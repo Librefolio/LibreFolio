@@ -304,6 +304,9 @@ class DailyPortfolioState:
     # The held market value of each asset (asset_id -> amount, every broker, the values summed into market_value; no
     # cash): the asset dimension of the allocations
     by_asset: dict[int, Decimal] = field(default_factory=dict)
+    # The part of by_asset that is sold short (asset_id -> amount, below zero, every broker's short positions summed), judged
+    # position by position: what is owned of an asset is by_asset less this. The three splits above hold owned units only.
+    short_by_asset: dict[int, Decimal] = field(default_factory=dict)
     # Data quality
     missing_price_asset_ids: set[int] = field(default_factory=set)
     missing_fx_pairs: set[str] = field(default_factory=set)
@@ -371,6 +374,7 @@ class StateSegment:
             by_sector=dict(state.by_sector),
             by_geography=dict(state.by_geography),
             by_asset=dict(state.by_asset),
+            short_by_asset=dict(state.short_by_asset),
             missing_price_asset_ids=set(state.missing_price_asset_ids),
             missing_fx_pairs=set(state.missing_fx_pairs),
             stale_price_asset_ids=set(state.stale_price_asset_ids),
@@ -569,6 +573,12 @@ class InternalAssetTransfer:
     value_at_arrival: Decimal | None
     # The historical cost the sender's pool gave up for them, in the target currency; None when that cost is incomplete.
     cost_moved: Decimal | None
+    # Units the sender did not own open a short there: their share of the units moved, and their part of ``cost_moved``,
+    # which is the short's basis.
+    shorted_share: Decimal = Decimal("0")
+    shorted_cost: Decimal = Decimal("0")
+    # Units that buy back a short of the receiver: their share of the units moved.
+    covering_share: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True, slots=True)

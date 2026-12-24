@@ -205,7 +205,7 @@ The KPI cards and the MWRR line of the chart follow the same rule on every day o
 * the portfolio's value on that day is above zero, and
 * the period still holds **net invested capital** on that day: the value it opened with, plus the deposits, minus the withdrawals made up to that day (the capital flows described above), is above zero.
 
-A portfolio you emptied is the exception, as described above. After a loss of everything, or with a debt left, there is no rate.
+A portfolio you emptied is the exception, as described above. After a loss of everything, or with a debt left, there is no rate. A day whose [value is not known](twrr.md#when-no-twrr) has none either: the days after it do.
 
 In every other case there is no rate: the card shows `—`, and the line has a gap (a point without a value). After net withdrawals, the gap starts on the day they take the net invested capital to zero or below, and lasts until new deposits bring it back above zero. The cards always show the line's last point, so a card without MWRR goes with a line that ends in a gap. A day also has no MWRR when no rate solves the cash-flow equation: LibreFolio never shows a rate that does not solve it.
 

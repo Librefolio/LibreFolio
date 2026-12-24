@@ -5,7 +5,7 @@ from __future__ import annotations
 import bisect
 import calendar
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import date as date_type
 from datetime import timedelta
 from decimal import Decimal
@@ -21,9 +21,10 @@ from backend.app.services.financial_math.average_cost import (
 )
 from backend.app.services.financial_math.portfolio.data_quality import build_data_quality_report
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyPortfolioState, DailyStates
-from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, closed_investment_capital, flows_by_snapshot_date, period_roi_cash_flows
+from backend.app.services.financial_math.portfolio.short_positions import SHORT, ShortPositions, base_with_shorts, owned_by_asset, short_positions
+from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, closed_investment_capital, flows_by_snapshot_date, is_observation, period_roi_cash_flows
 from backend.app.services.financial_math.series_steps import steps_from_rows
-from backend.app.services.financial_math.weights import amounts_by_group, slice_percents
+from backend.app.services.financial_math.weights import amounts_by_group, percent_of, slice_percents
 from backend.app.utils.asset.sector import sector_emoji
 
 
@@ -132,16 +133,26 @@ _HISTORY_AMOUNTS: tuple[tuple[str, Callable[[DailyPortfolioState], Decimal | Non
 # =============================================================================
 
 
-def type_family_items(by_type: Mapping[str, Decimal]) -> list[dict]:
+def type_family_items(by_type: Mapping[str, Decimal], base: Decimal | None = None) -> list[dict]:
     """Type slices summed by family (ETF_STOCK -> ETF), largest first: the inner ring of an allocation pie by type.
 
     The one place the families are summed: the dashboard's summary passes the day's type slices, the «Allocazione» tab
     its filtered base. A family's share is the share of its amount over the same total as the slices, never the sum of
-    its members' rounded shares; at or below zero every share is None (MF-C2). AllocationItem-like dicts, no emoji.
+    its members' rounded shares; at or below zero every share is None (MF-C2). ``base`` as ``weights.slice_percents``'s.
+    AllocationItem-like dicts, no emoji.
     """
     families = amounts_by_group(by_type, asset_type_family_name)
-    percents = slice_percents(families)
+    percents = slice_percents(families, base)
     return [{"name": name, "value": percent_cents(percents[name]), "amount": amount, "emoji": None} for name, amount in sorted(families.items(), key=lambda x: -x[1])]
+
+
+def short_component(shorts: Mapping[int, Decimal], base: Decimal | None) -> dict | None:
+    """The one component of an allocation history that stands for everything sold short, below zero, in every dimension; None
+    without shorts. ``base`` is what the slices divide by (``short_positions.base_with_shorts``)."""
+    if not shorts:
+        return None
+    amount = sum(shorts.values(), Decimal("0"))
+    return {"name": SHORT, "value": percent_cents(percent_of(amount, base) if base is not None else None), "amount": amount}
 
 
 class DerivedViewsBuilder:
@@ -460,13 +471,15 @@ class DerivedViewsBuilder:
 
     def opens_from_zero(self, date_from: date_type | None = None) -> bool:
         """True when the period's opening day started from nothing and brought money in: the portfolio was worth exactly 0
-        the day before, or had no day before. Its TWRR counts that day from the price paid
+        the day before, or had no day before; a day before whose value is not known says neither. Its TWRR counts that day from the price paid
         (:func:`returns.calculate_twrr_period_series`), whatever day the period was asked from."""
         if not self.daily_states:
             return False
         index = self._opening_index(date_from)
         state = self.daily_states[index]
         before = self.daily_states[index - 1] if index else None
+        if before is not None and not is_observation(before.nav_value, before.nav_complete):
+            return False
         value_before, capital_before = (before.nav_value, before.cumulative_external_cash_flow) if before is not None else (Decimal("0"), Decimal("0"))
         return value_before == 0 and state.cumulative_external_cash_flow > capital_before
 
@@ -478,6 +491,10 @@ class DerivedViewsBuilder:
             return None
         opening = self.daily_states[self._opening_index(date_from)]
         return opening.nav_value - opening.purchase_gain
+
+    def first_observation(self, start: date_type, end: date_type) -> date_type | None:
+        """The day the returns of a period are measured from: its first one whose value is known (``returns.is_observation``)."""
+        return next((day for day, state in self._change_rows(start, end) if is_observation(state.nav_value, state.nav_complete)), None)
 
     def _opening_index(self, date_from: date_type | None) -> int:
         """The position of the period's opening day: the last one on or before ``date_from``, the first without one."""
@@ -495,7 +512,8 @@ class DerivedViewsBuilder:
     ) -> tuple[list[dict], list[dict], list[dict]]:
         """Build current allocation from the last daily state.
 
-        Returns (by_type, by_sector, by_geography) as lists of AllocationItem-like dicts.
+        Returns (by_type, by_sector, by_geography) as lists of AllocationItem-like dicts. What is sold short is in none of
+        them (:meth:`build_short_positions`), and their shares divide by the slices plus the shorts.
         """
         if not self.daily_states:
             return [], [], []
@@ -503,7 +521,7 @@ class DerivedViewsBuilder:
         last = self.daily_states[-1]
 
         def _alloc(d: dict[str, Decimal], use_sector_emoji: bool = False) -> list[dict]:
-            percents = slice_percents(d)
+            percents = slice_percents(d, base_with_shorts(d.values(), last.short_by_asset))
             return [
                 {
                     "name": name,
@@ -520,20 +538,29 @@ class DerivedViewsBuilder:
         """The last day's type slices summed by family (:func:`type_family_items`): the dashboard pie's inner ring."""
         if not self.daily_states:
             return []
-        return type_family_items(self.daily_states[-1].by_type)
+        last = self.daily_states[-1]
+        return type_family_items(last.by_type, base_with_shorts(last.by_type.values(), last.short_by_asset))
+
+    def build_short_positions(self, unvalued: Collection[int] = ()) -> ShortPositions | None:
+        """What is sold short on the last day (:func:`short_positions.short_positions`); None without a short."""
+        return short_positions(self.daily_states[-1].short_by_asset if self.daily_states else {}, unvalued)
 
     def build_allocation_history(self, dimension: str, date_from: date_type | None = None) -> list[dict]:
         """Build allocation history series for a given dimension, in steps (D-P4).
 
-        Returns list of {date, through, components: [{name, value, amount}]} dicts.
+        Returns list of {date, through, components: [{name, value, amount}]} dicts; a day with something sold short has a
+        last component, ``Short``.
         """
         attr_map = {"type": "by_type", "sector": "by_sector", "geography": "by_geography"}
         attr = attr_map.get(dimension, "by_type")
 
         def components(state: DailyPortfolioState) -> list[dict]:
             d = getattr(state, attr, {})
-            percents = slice_percents(d)
-            return [{"name": name, "value": percent_cents(percents[name]), "amount": amt} for name, amt in sorted(d.items(), key=lambda x: -x[1])]
+            base = base_with_shorts(d.values(), state.short_by_asset)
+            percents = slice_percents(d, base)
+            slices = [{"name": name, "value": percent_cents(percents[name]), "amount": amt} for name, amt in sorted(d.items(), key=lambda x: -x[1])]
+            short = short_component(state.short_by_asset, base)
+            return slices if short is None else [*slices, short]
 
         return self.component_steps(components, date_from)
 
@@ -548,12 +575,14 @@ class DerivedViewsBuilder:
         return [{"date": step.date, "through": step.through, "components": step.row[1]} for step in steps]
 
     @staticmethod
-    def _asset_components(state: DailyPortfolioState, names: Mapping[int, str], *, with_emoji: bool) -> list[dict]:
-        """The asset dimension of one day: a slice per held asset (``by_asset``) and the Liquidity slice, as by_type's
-        (the cash and the cash in transit), with their shares of the total, largest first."""
-        slices: dict[int | None, Decimal] = dict(state.by_asset)
+    def _asset_components(state: DailyPortfolioState, names: Mapping[int, str], *, with_emoji: bool, with_shorts: bool = False) -> list[dict]:
+        """The asset dimension of one day: a slice per asset owned (``short_positions.owned_by_asset``) and the Liquidity
+        slice, as by_type's (the cash and the cash in transit), with their shares of the total, largest first.
+        ``with_shorts`` adds the ``Short`` component, which like Liquidity has no id."""
+        slices: dict[int | None, Decimal] = dict(owned_by_asset(state))
         slices[None] = state.cash_value + state.in_transit_cash_value
-        percents = slice_percents(slices)
+        base = base_with_shorts(slices.values(), state.short_by_asset)
+        percents = slice_percents(slices, base)
         components = []
         for asset_id, amount in sorted(slices.items(), key=lambda item: -item[1]):
             component = {
@@ -565,10 +594,13 @@ class DerivedViewsBuilder:
             if with_emoji:
                 component["emoji"] = None
             components.append(component)
+        short = short_component(state.short_by_asset, base) if with_shorts else None
+        if short is not None:
+            components.append({"name": short["name"], "id": None, "value": short["value"], "amount": short["amount"]})
         return components
 
     def allocation_asset_ids(self, date_from: date_type | None = None) -> set[int]:
-        """The assets with a slice in the asset dimension from ``date_from`` on (to name them)."""
+        """The assets with a value from ``date_from`` on, owned or sold short (to name them)."""
         if self._dates is None:
             return {asset_id for segment in self.daily_states.iter_segments(date_from, None) for asset_id in segment.state.by_asset}
         return {asset_id for state in self._window(date_from, None) for asset_id in state.by_asset}
@@ -591,7 +623,7 @@ class DerivedViewsBuilder:
     def build_asset_allocation_history(self, names: Mapping[int, str], date_from: date_type | None = None) -> list[dict]:
         """The asset dimension's history from ``date_from``: ``{date, through, components}`` steps, as
         build_allocation_history."""
-        return self.component_steps(lambda state: self._asset_components(state, names, with_emoji=False), date_from)
+        return self.component_steps(lambda state: self._asset_components(state, names, with_emoji=False, with_shorts=True), date_from)
 
     def build_data_quality_report(self, **kwargs: Any) -> DataQualityReport:
         """The data-quality report of these daily states: see ``data_quality.build_data_quality_report``."""
