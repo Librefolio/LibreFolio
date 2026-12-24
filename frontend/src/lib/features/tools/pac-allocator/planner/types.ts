@@ -74,6 +74,8 @@ export type PlannerLedgerRow = PlannerSolution['ledger_rows'][number];
 export type PlannerRoundingTopUp = PlannerSolution['rounding_top_ups'][number];
 /** The PAC's cash entry row (`PacCashEntryRow`): its value and limits, no share (SLIP-0 §5.2.2). */
 export type PlannerCashRow = PlannerSolution['cash_rows'][number];
+/** «All the cash» (release 1.5): with a weight an item as the others, with limits alone its value and limits. */
+export type PlannerOtherCashRow = NonNullable<PlannerSolution['other_cash_row']>;
 export type PlannerExposureRow = PlannerSolution['exposure_rows'][number];
 export type PlannerAccounting = PlannerSolution['accounting'];
 export type PlannerCosts = PlannerSolution['costs'];
