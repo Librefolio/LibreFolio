@@ -90,9 +90,24 @@ The merge may only downgrade a run's own verdict, never upgrade it (`merge_seede
 3. Else «infeasible, proven» when at least two runs say so; else «no plan» from a run that found none. A single
    «impossible» with nothing else is inconclusive and, like every run failing, raises `SeededRunsFailedError`.
 
+!!! note "A cash with a target makes the proof rarer"
+
+    Counting the [money lost](pipeline.md#lost-money) in the distance needs more squares in the model, and SCIP closes later.
+    The hardest case of the tests, a Rebalancer with 7 Assets, 7 Brokers and 2 weighted cash entries (`g5-browser`), was
+    measured on 13 seeds with 27 s a run, then read as every group of three runs, which is what a user gets:
+
+    | | Proven, without → with | Median wait |
+    |---|---|---|
+    | balanced | 89 % → 69 % | 15 → 26 s |
+    | «Target first» | 56 % → 31 % | 27 → 27 s |
+
+    The published plan stays as good. One run alone takes 1.98 times as long in the median (balanced), a figure that moves
+    much with the seeds.
+
 A plan not proven but bounded by two runs carries a **margin** (`proof.seeded_margin`, `NotProvenProof.margin`): how
 far below the published plan the best plan can still be. It is the published value less the second-highest usable
-lower bound of the runs, posted up to the currency's minor unit.
+lower bound of the runs, posted up to the currency's minor unit. Beside it, `scale_end` says where the scale the page draws
+it on ends: 0.00025 of the plan's base `R`, to the nearest minor unit and never below one (`planner._margin_scale_end`).
 
 !!! example "A margin"
 
