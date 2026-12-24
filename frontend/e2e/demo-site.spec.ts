@@ -118,6 +118,54 @@ test('the brokers wear their own drawings, and each file listed shows its pictur
     expect([...wrong, ...(await missing(page))]).toEqual([]);
 });
 
+test('a currency nobody recorded is offered only where an asset has it, and the bar says which there are', async ({page}) => {
+    await visit(page, 40);
+    const bar = page.getByTestId('demo-bar');
+    const choose = async (code: string) => {
+        await page.getByTestId('broker-page-target-currency-trigger').click();
+        await page.getByTestId(`search-select-option-${code}`).click();
+        await still(page);
+    };
+    await page.goto('/brokers');
+    await still(page);
+    const outside = await page.evaluate(async () => {
+        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+        const listed = (await read<{items: Array<{code: string}>}>('/api/v1/utilities/currencies?language=en')).items.map(({code}) => code);
+        const ofAssets = (await read<Array<{currency: string}>>('/api/v1/assets/query')).map(({currency}) => currency);
+        return {listed, foreign: ofAssets.filter((code) => !['EUR', 'USD', 'GBP', 'CHF', 'JPY'].includes(code))};
+    });
+    expect([...outside.listed].sort()).toEqual([...new Set(['EUR', 'USD', 'GBP', 'CHF', 'JPY', ...outside.foreign])].sort());
+    await choose(outside.foreign[0]);
+    await expect(bar).toHaveAttribute('data-state', 'currency');
+    await choose('EUR');
+    // The app keeps the report it already has, and asks nothing: only an answer takes the notice away.
+    await page.getByTestId('brokers-refresh').click();
+    await expect(bar).toHaveAttribute('data-state', 'normal');
+});
+
+test('on free days a line follows them, and no change of another period stands beside it', async ({page}) => {
+    const wrong = await visit(page, 40);
+    const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+    const day = (before: number) => new Date(Date.parse(recordedOn) - before * 86_400_000).toISOString().slice(0, 10);
+    // The period chosen on the Dashboard is the one of the lists opened next.
+    await page.goto(`/dashboard?start=${day(135)}&end=${day(51)}`);
+    await still(page);
+    for (const [path, card] of [
+        ['/fx', 'fx-card-'],
+        ['/assets', 'asset-card-'],
+    ]) {
+        await page.goto(path);
+        await expect(page.locator(`[data-testid^="${card}"]`).first()).toBeVisible();
+        await still(page);
+        const changes = await page.evaluate(async () => (globalThis as unknown as DemoPage).__lfDemo.log.filter(({url}) => url.endsWith('/period-changes')).map(({outcome}) => outcome));
+        expect(changes, `${path}: the changes are asked on free days`).toContain('nearest');
+        await expect(page.locator(`[data-testid^="${card}"] [data-direction]`), `${path}: no change is written`).toHaveCount(0);
+        await expect(page.getByTestId('demo-bar'), path).toHaveAttribute('data-state', 'series');
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+    }
+    expect(wrong).toEqual([]);
+});
+
 test('an index chosen on the Dashboard is the one of the asset opened next, even when it is that asset', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     const wrong = await visit(page, 40);
