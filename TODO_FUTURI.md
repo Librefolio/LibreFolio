@@ -1122,6 +1122,34 @@ definitivo; e un bisogno reale di più processi.
 float. Se mai si fa: una `SafeORJSONResponse` che passa da `jsonable_encoder` prima di `orjson.dumps()`, con test di output
 identico sugli endpoint `SafeDecimal` e un benchmark su dati reali.
 
+## ⏳ Il server aspetta che finiscano i calcoli prima di fermarsi (decisione del developer, 24/12/2026)
+
+**Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 Da approfondire più avanti · **Priorità**: non detta
+
+**L'idea del developer**: «avendo messo i timeout apposta, finché qualcosa nel server corre, il server non si deve
+arrestare, punto, bisogna impedirlo a monte».
+
+**Nella 1.5** si correggono solo le frasi: una ricerca chiusa da un arresto lo dice, invece di parlare di un errore, e
+l'ultimo piano resta a schermo. Il giro in corso viene ancora tagliato.
+
+**Quando capita.** Due casi, tutti e due rari: chi aggiorna il proprio LibreFolio in Docker mentre una ricerca corre, e
+LibreFolio che si riavvia da solo per un ripristino. Oggi il server si dà 8 secondi per chiudere e non aspetta quasi
+nessun lavoro. Al primo giro di una ricerca, senza un piano a schermo, il calcolo si perde e va rifatto; un backup tagliato
+va rifatto.
+
+**La proposta già scritta.** Un cancello solo per tutti gli arresti: chiude la porta ai lavori nuovi, aspetta quelli che un
+taglio farebbe perdere a una persona, poi ferma. Un giro di ricerca dura al massimo 52, 87 o 122 secondi, secondo che le CPU
+siano tre o più, due o una. Stima: circa sette giorni di corsia.
+
+**Da sapere prima di riaprirla**
+
+- Docker uccide un contenitore 10 secondi dopo l'ordine di fermarsi, se il file compose non dice altro
+  (`stop_grace_period`): allungare solo il tempo del server non basta.
+- Un arresto deve restare sempre possibile: l'attesa ha un tetto.
+- Un rifiuto «sto per riavviarmi» è una risposta nuova dell'API: prima se ne parla con chi la legge.
+
+**Dove**: piano nel developer journal, `Release_2/Phase_1.5/30_spazioIstanze/plan-phase1.5ArrestoServer.prompt.md`.
+
 ## 🩺 Database vivo danneggiato — accorgersene e non perdere il backup sano (23/12/2026)
 
 Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo backup sano: i passi sono nella guida,
