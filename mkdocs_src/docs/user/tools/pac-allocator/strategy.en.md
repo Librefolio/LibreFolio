@@ -89,7 +89,8 @@ The planner shows **Calculation in progress** and locks the configuration. **Sto
 ends it; the configuration stays as it is.
 
 The calculation runs three searches. On a server with fewer than three usable processors they take turns, and the
-panel says which turn it is on.
+panel says which turn it is on. While they search, its bar counts the seconds against their time limit; before and
+after, it only moves.
 
 If you change the draft after a result, a **Result not up to date** banner appears: the old figures stay readable,
 but no longer describe the draft.
