@@ -8,8 +8,8 @@ An account born from an external sign-in provider has no password. Its ``users.h
    itself neither; checking one costs one bcrypt check, as for any account, and logs nothing: the time and the log do not
    tell which accounts have no password.
 2. **The mode in force.** ``password_login_state`` says which mode was chosen, which one counts and why: the variable
-   always wins; without a provider the saved setting does not count; a saved ``off`` counts as ``admins`` while no active
-   administrator signed in from today's provider, and always in the managed profile. What cannot be read is ``admins``.
+   always wins; without a provider the saved setting does not count; a saved ``off`` stays ``off`` whoever can still come
+   in, but in the managed profile, where it always counts as ``admins``. A mode that cannot be read is ``admins``.
 3. **The API.** A password that is closed for its account is, at the sign-in, a wrong password: same answer, same bcrypt
    check, a failure for the limit. Password change, reset link and registration answer ``PASSWORD_LOGIN_CLOSED``; a
    refused link or invitation is not spent; the password still confirms who changes the email.
@@ -31,7 +31,6 @@ import httpx
 import pytest
 import pytest_asyncio
 from fastapi import FastAPI
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 from sqlmodel import SQLModel
@@ -196,39 +195,27 @@ async def test_with_a_provider_the_saved_setting_counts(engine: AsyncEngine, pro
 
 
 @pytest.mark.asyncio
-async def test_a_saved_off_counts_as_admins_until_an_administrator_signs_in_from_todays_provider(engine: AsyncEngine, provider: None, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_saved_off_stays_off_even_when_no_administrator_can_come_in(engine: AsyncEngine, provider: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """After a restore, or with another address of the provider: nothing reopens a door by itself, the operator does."""
     await _store(engine, "off")
-    not_proven = ("off", "admins", "not_proven", False)
-    assert _summary(await _state(engine)) == not_proven, "nobody is linked"
+    in_force = ("off", "off", "setting", False)
+    assert _summary(await _state(engine)) == in_force, "nobody is linked"
 
     anna = await _add(engine, "anna", admin=True)
     await _link(engine, anna, issuer="https://old.casa.example")
-    assert _summary(await _state(engine)) == not_proven, "the only link is to an earlier provider"
-
-    bruno = await _add(engine, "bruno", admin=False)
-    await _link(engine, bruno)
-    dario = await _add(engine, "dario", admin=True, active=False)
-    await _link(engine, dario)
-    await _link(engine, anna, signed_in=False)
-    assert _summary(await _state(engine)) == not_proven, "a member, an inactive administrator, a link nobody came in through"
-
+    assert _summary(await _state(engine)) == in_force, "the only link is to an earlier provider"
     async with AsyncSession(engine) as session:
-        link = (await session.execute(select(UserIdentity).where(UserIdentity.user_id == anna, UserIdentity.issuer == ISSUER))).scalar_one()
-        link.last_login_at = utcnow()
-        await session.commit()
-    assert _summary(await _state(engine)) == ("off", "off", "setting", False), "proven again, off counts by itself"
+        assert not await password_login.password_allowed(session, is_superuser=True), "not even an administrator's password"
 
-    monkeypatch.setenv("LIBREFOLIO_OIDC_ISSUER", ISSUER + "/")
-    assert _summary(await _state(engine)) == not_proven, "another address, even by a slash, is another provider"
-    monkeypatch.setenv("LIBREFOLIO_PASSWORD_LOGIN", "off")
-    assert _summary(await _state(engine)) == ("off", "off", "variable", True), "the variable is honoured, proven or not"
+    monkeypatch.setenv("LIBREFOLIO_PASSWORD_LOGIN", "on")
+    assert _summary(await _state(engine)) == ("on", "on", "variable", True), "the way back in"
 
 
 @pytest.mark.asyncio
 async def test_a_saved_off_never_counts_in_the_managed_profile(engine: AsyncEngine, provider: None, monkeypatch: pytest.MonkeyPatch) -> None:
     await _store(engine, "off")
     await _link(engine, await _add(engine, "anna", admin=True))
-    assert (await _state(engine)).mode == "off", "barrier: proven, off counts elsewhere"
+    assert (await _state(engine)).mode == "off", "barrier: off counts elsewhere"
     monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
     assert _summary(await _state(engine)) == ("off", "admins", "managed", False)
 
@@ -249,10 +236,9 @@ async def test_what_cannot_be_read_leaves_the_door_to_administrators_only_and_ne
     """The start stops on these variables: seen later, they close to members and keep a way in."""
     await _store(engine, "maybe")
     assert _summary(await _state(engine)) == ("on", "admins", "invalid", False)
-    await _store(engine, "off")
-    await _link(engine, await _add(engine, "anna", admin=True))
+    await _store(engine, "admins")
     monkeypatch.setenv("LIBREFOLIO_OIDC_ISSUER", "not an address")
-    assert (await _state(engine)).mode == "admins"
+    assert _summary(await _state(engine)) == ("admins", "admins", "setting", False), "a provider is meant: the saved setting counts"
     monkeypatch.setenv("LIBREFOLIO_PASSWORD_LOGIN", "false")
     assert _summary(await _state(engine)) == ("on", "admins", "invalid", True)
 
@@ -515,7 +501,7 @@ async def test_an_administrator_reads_what_counts_why_and_who_each_choice_would_
     body = answer.json()
     left_out = {choice["mode"]: {user["id"] for user in choice["left_out"]} for choice in body["choices"]}
     refusals = {choice["mode"]: choice["refusal"] for choice in body["choices"]}
-    assert (body["chosen"], body["mode"], body["reason"], body["locked"]) == ("off", "admins", "not_proven", False)
+    assert (body["chosen"], body["mode"], body["reason"], body["locked"]) == ("off", "off", "setting", False)
     assert left_out == {"on": {dario, elena}, "admins": {bruno, dario, elena}, "off": {anna, bruno, dario, elena}}
     assert refusals == {"on": None, "admins": None, "off": "PASSWORD_LOGIN_NOT_PROVEN"}
     assert {tuple(sorted(user)) for choice in body["choices"] for user in choice["left_out"]} == {("id", "username")}, "names, no address"

@@ -194,7 +194,7 @@ class GlobalSettingBulkUpdate(BaseModel):
 
 PasswordLoginMode = Literal["on", "admins", "off"]
 #: Why a password sign-in mode counts (``services/accounts/password_login.py``, ``password_login_state``).
-PasswordLoginReason = Literal["setting", "variable", "no_provider", "not_proven", "managed", "invalid"]
+PasswordLoginReason = Literal["setting", "variable", "no_provider", "managed", "invalid"]
 
 
 class PasswordLoginAccountRead(BaseModel):
@@ -217,7 +217,7 @@ class PasswordLoginRead(BaseModel):
 
     chosen: PasswordLoginMode = Field(..., description="The mode the setting, or the variable that pins it, says")
     mode: PasswordLoginMode = Field(..., description="The mode in force")
-    reason: PasswordLoginReason = Field(..., description="Why it is in force: setting, variable, no_provider, not_proven (off counts as admins until an administrator signs in from the provider), managed (off never counts) or invalid")
+    reason: PasswordLoginReason = Field(..., description="Why it is in force: setting, variable, no_provider, managed (off never counts) or invalid")
     locked: bool = Field(..., description="LIBREFOLIO_PASSWORD_LOGIN is set: the setting cannot be changed here")
     choices: list[PasswordLoginChoiceRead]
 
