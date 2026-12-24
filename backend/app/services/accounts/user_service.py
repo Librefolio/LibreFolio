@@ -20,7 +20,7 @@ from backend.app.config.accounts import USERNAME_LENGTH_MESSAGE, USERNAME_MAX_LE
 from backend.app.db.models import AccountToken, AccountTokenPurpose, Broker, BrokerUserAccess, Transaction, User, UserRole, UserSettings
 from backend.app.db.session import begin_writes
 from backend.app.services.accounts import token_service, whats_new_service
-from backend.app.services.accounts.auth_service import hash_password
+from backend.app.services.accounts.auth_service import NO_PASSWORD, hash_password
 from backend.app.services.brim import storage
 from backend.app.services.brokers.broker_service import BrokerService
 from backend.app.utils.datetime_utils import utcnow
@@ -233,6 +233,14 @@ async def address_is_a_username(session: AsyncSession, address: str, *, other_th
     return (await session.execute(stmt.limit(1))).first() is not None
 
 
+async def new_email_is_taken(session: AsyncSession, address: str, *, reserve_owner_address: bool) -> bool:
+    """Whether a NEW account cannot have ``address``: another account's address, the username of one from before A-21a (rule
+    2), or, with ``reserve_owner_address``, the one the host named for the owner of a managed instance (A-64 (a))."""
+    if await get_user_by_email(session, address) is not None or await address_is_a_username(session, address):
+        return True
+    return reserve_owner_address and await asyncio.to_thread(owner_address_reserved, address)
+
+
 async def get_user_by_id(session: AsyncSession, user_id: int) -> Optional[User]:
     """
     Get user by ID.
@@ -291,7 +299,7 @@ async def create_user(
     session: AsyncSession,
     username: str,
     email: str,
-    password: str,
+    password: str | None,
     is_superuser: bool = False,
     is_active: bool = True,
     commit: bool = True,
@@ -310,7 +318,8 @@ async def create_user(
         session: Database session
         username: Username
         email: Email address
-        password: Plain text password (will be hashed)
+        password: Plain text password (will be hashed); None for an account without one, which signs in through a
+            provider only (``auth_service.NO_PASSWORD``)
         is_superuser: Whether user is superuser
         is_active: Whether user is active
 
@@ -326,15 +335,14 @@ async def create_user(
         return None, AccountError("USERNAME_TAKEN", "Username already taken")
 
     # Check if email exists, or is the username of an account from before A-21a (rule 2): the same answer
-    existing = await get_user_by_email(session, email)
-    if existing or await address_is_a_username(session, email) or (reserve_owner_address and await asyncio.to_thread(owner_address_reserved, email)):
+    if await new_email_is_taken(session, email, reserve_owner_address=reserve_owner_address):
         return None, AccountError("EMAIL_TAKEN", "Email already registered")
 
     # Create user
     user = User(
         username=username,
         email=email,
-        hashed_password=await asyncio.to_thread(hash_password, password),
+        hashed_password=NO_PASSWORD if password is None else await asyncio.to_thread(hash_password, password),
         is_active=is_active,
         is_superuser=is_superuser,
         # A new account has seen every release up to the running one (C-54): no «What's new» for it
