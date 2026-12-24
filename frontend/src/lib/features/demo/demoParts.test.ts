@@ -82,7 +82,8 @@ describe('what the planners copy', () => {
     const pair = (name: string) => ({fx_quote_id: `fx:${name}:2027-02-11:aa`, pair: name});
     /** Asset 3 is off and held at broker 2; asset 4 is off and held nowhere; asset 12 must not be taken for 1. */
     const WHOLE = {
-        snapshot: {as_of: '2027-02-11', requested_sections: ['ALL']},
+        snapshot: {as_of: '2027-02-11'},
+        provenance: ['portfolio-ledger', 'market-data', 'broker-domain', 'saved-fx', 'runtime-wac'].map((name) => ({provenance_id: `source:${name}`})),
         assets: [asset(1), asset(2), asset(3, false), asset(4, false), asset(12)],
         brokers: [broker(1), broker(2)],
         holdings: [holding(1, 1), holding(1, 2), holding(3, 2)],
@@ -111,11 +112,24 @@ describe('what the planners copy', () => {
         expect(answer.issues).toEqual([issue('brokers', 'broker:1'), {code: 'general', path: {}}]);
     });
 
-    it('a section not asked is empty, and the answer says which were', () => {
+    it('a section not asked is empty', () => {
         const answer = cut({requested_sections: ['holdings']});
-        expect(answer.snapshot).toEqual({as_of: '2027-02-11', requested_sections: ['holdings']});
+        expect(answer.snapshot).toEqual(WHOLE.snapshot);
         expect([answer.assets, answer.brokers, answer.prices, answer.fx_quotes]).toEqual([[], [], [], []]);
         expect(answer.issues).toEqual([issue('holdings', 'holding:asset:1:broker:2'), {code: 'general', path: {}}]);
+    });
+
+    it.each([
+        [['holdings'], ['portfolio-ledger']],
+        [
+            ['brokers', 'cash_balances'],
+            ['portfolio-ledger', 'broker-domain'],
+        ],
+        [['classifications'], ['portfolio-ledger', 'market-data']],
+        [['fx_quotes'], ['portfolio-ledger', 'saved-fx']],
+        [['wac_contexts'], ['portfolio-ledger', 'saved-fx', 'runtime-wac']],
+    ])('%j say where they come from, and nothing of the others', (requested_sections, from) => {
+        expect(ids(cut({requested_sections}).provenance, 'provenance_id')).toEqual(from.map((name) => `source:${name}`));
     });
 
     it('with no asset named: the active ones, and those held in the brokers asked', () => {
