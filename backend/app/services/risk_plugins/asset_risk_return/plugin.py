@@ -105,7 +105,9 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
     # period: the day it last moved is one too. Nothing changes where nothing moved.
     # 1.10.0 (release 1.5, short positions) — with a short open, the real history's cash weights count it: its sale brought
     # cash in, and it weighs below zero. Nothing changes without one.
-    algorithm_version = "1.10.0"
+    # 1.11.0 (release 1.5, Trajectory) — a day of a portfolio's real history on which nothing of a known value is above zero has an
+    # unknown return, where it read as a loss of everything: the portfolio has no point for a period that holds one.
+    algorithm_version = "1.11.0"
     name_i18n_key = "risk.analytics.assetRiskReturn.name"
     description_i18n_key = "risk.analytics.assetRiskReturn.description"
     output_kind = RiskOutputKind.RISK_RETURN

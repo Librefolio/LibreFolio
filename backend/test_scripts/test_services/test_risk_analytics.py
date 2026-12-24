@@ -450,7 +450,7 @@ def test_drawdown_summary_trough_to_peak_gain_is_a_new_algorithm_version():
     # loss publishes remaining_to_peak_ratio as null instead of failing the computation. Every number 1.1.0 published
     # is unchanged. 1.3.0 (RN-14): the largest rally and the average drawdown join the payload (tested above).
     # 1.4.0: on a portfolio's real history, the day the value last moved after the last observation is one too.
-    assert DrawdownSummaryAnalytic.algorithm_version == "1.6.0"
+    assert DrawdownSummaryAnalytic.algorithm_version == "1.7.0"
 
 
 @pytest.mark.parametrize(
@@ -639,7 +639,7 @@ def test_asset_risk_return_registers_canonical_capabilities():
     # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
     # 1.5.0 (F-6 of 1.5): held cash and the line's slope. 1.6.0: the historical mode. 1.7.0: there, the day the value last moved
     # after the last observation is one too.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.10.0"
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.11.0"
     assert AssetRiskReturnAnalytic.name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 
@@ -1271,7 +1271,7 @@ def test_each_change_of_the_comparison_is_a_new_algorithm_version():
     # 1.6.0 (TJ-B7 of 1.5) loses the returns of each calendar year: `yearly_returns` gives them.
     # 1.7.0: on a portfolio's real history, the day the value last moved after the last observation is one too, for both sides.
     # 1.8.0: there, the benchmark stands at its last price wherever an asset held that day was quoted, one sold since included.
-    assert ComparisonAnalytic.algorithm_version == "1.10.0"
+    assert ComparisonAnalytic.algorithm_version == "1.11.0"
 
 
 # CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).
@@ -2774,7 +2774,7 @@ def test_historical_var_sturges_fallback_is_a_new_algorithm_version():
     # the horizon calendar days, compounded over the observations they hold (tested above).
     # 3.3.0 (RN-14): the best window it lived through (`best_horizon`), the twin of the worst; VaR and CVaR do not move.
     # 3.4.0: on a portfolio's real history, the day the value last moved after the last observation is one too.
-    assert HistoricalVarAnalytic.algorithm_version == "3.6.0"
+    assert HistoricalVarAnalytic.algorithm_version == "3.7.0"
 
 
 # ---------------------------------------------------------------------------
@@ -3816,7 +3816,7 @@ def test_historical_kpi_publishes_the_shape_of_the_days_of_its_series():
     shape = return_shape(returns, context.annualization_factor, annual_target_return=0.02)
     dates = context.primary_return_dates
 
-    assert HistoricalKpiAnalytic.algorithm_version == "2.6.0"
+    assert HistoricalKpiAnalytic.algorithm_version == "2.7.0"
     assert output.best_realization == shape.best_realization
     assert output.best_realization_date == dates[shape.best_realization_index]
     assert output.positive_observation_share == shape.positive_observation_share
@@ -3904,7 +3904,7 @@ def test_drawdown_summary_publishes_the_largest_rally_with_its_dates_and_the_ave
     rally = largest_rally(wealth_index(_RALLY_RETURNS))
     wealth_dates = (context.primary_baseline_date, *context.primary_return_dates)
 
-    assert DrawdownSummaryAnalytic.algorithm_version == "1.6.0"
+    assert DrawdownSummaryAnalytic.algorithm_version == "1.7.0"
     assert rally.gain > 0
     assert output.largest_rally == pytest.approx(rally.gain, rel=1e-12)
     assert output.largest_rally_start_date == wealth_dates[rally.trough_index]
