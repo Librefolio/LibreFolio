@@ -32,6 +32,10 @@
                 return $t(`${KEY}.memory`, {default: 'The server has no memory for another round: the plan below is the answer.'});
             case 'failed':
                 return $t(`${KEY}.failed`, {default: 'The next search stopped on an error: the plan below stays the answer.'});
+            case 'server_stopping':
+                return $t(`${KEY}.serverStopping`, {default: 'Search closed: the server is stopping. The plan below stays the answer.'});
+            case 'connection_lost':
+                return $t(`${KEY}.connectionLost`, {default: 'The connection with the server dropped: the plan below stays the answer.'});
             case 'configuration':
                 return stale ? $t(`${KEY}.changed`, {default: 'Search closed: you changed the configuration.'}) : $t(`${KEY}.reopened`, {default: 'Search closed: you went back to the configuration. The plan below stays the answer.'});
         }
