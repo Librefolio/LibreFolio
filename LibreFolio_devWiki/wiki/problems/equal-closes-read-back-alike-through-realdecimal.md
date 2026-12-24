@@ -7,6 +7,7 @@ tags: [backend, db, decimal, real-decimal, testing, lots, price-marks]
 related:
   - entities/lots-analysis-service
   - concepts/self-parity-needs-the-shared-step-pinned
+  - decisions/numbers-limited-by-significant-digits
 ---
 
 # Equal closes read back alike through RealDecimal
@@ -29,6 +30,10 @@ least six decimals (`READ_MIN_SCALE = 6`), and `_load_prices()` re-reads the clo
   tests pin that contract with forms the database cannot produce (`1.1` against `1.10`).
 - The book was rebuilt on the trade mark (a BUY of 15 for 1 650 on Wednesday, an equal close on the next Monday, no
   transaction that day).
+
+> *2026-12-24:* since 1.5 the column's scale (12) limits nothing: a close reads back with every decimal it was written
+> with, up to 15 significant digits. The padding to six decimals described here has not changed —
+> [[decisions/numbers-limited-by-significant-digits]].
 
 ## Source files
 

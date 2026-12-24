@@ -37,6 +37,7 @@ Every action is run as `./dev.py test db <action>`. The registry is in `scripts/
 | `migration-006-broker-profile` | Migration 006, broker operating profile step (`brokers.operating_profile`) |
 | `migration-007-adjusted-close` | Migration 007, drop of `price_history.adjusted_close` |
 | `migration-007-token-sent-at` | Migration 007, `account_tokens.sent_at` |
+| `migration-007-user-identities` | Migration 007, table `user_identities` |
 | `models-match-migrations` | `create_all` builds every table as the migrations do: types, foreign keys with `ON DELETE`, CHECKs, server defaults |
 | `session-pragmas` | SQLite session pragmas set on every engine (`db/session.py`) |
 | `asset-merge` | Folds a duplicate asset into another (FK migration policies) |

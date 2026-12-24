@@ -55,12 +55,14 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Ribilanciatore: «Investi e vendi».** Il piano può anche vendere, per avvicinarsi di più all'obiettivo, e stima le commissioni e le tasse di ogni vendita. Può partire anche senza denaro da investire.
   - Passo **Route**: ogni rotta ha una «Vendita minima» e una «Vendita massima»; «Consenti tutti» ed «Escludi tutti» valgono per acquisti e vendite.
-  - **Fisco**, un passo nuovo: un'aliquota per ogni Asset con «Applica a tutti…», i panieri in cui plus e minus si compensano, la ritenuta estera e le minus che hai già.
+  - **Fisco**, un passo nuovo: un'aliquota e una ritenuta estera per ogni Asset, entrambe con «Applica a tutti…», i panieri in cui plus e minus si compensano e le minus che hai già.
   - **Le vendite nel piano:** elencate per Broker, nell'ordine in cui darle, con incasso, plus o minus e tassa stimata. Il dettaglio di ogni vendita mostra costo, commissione, ritenuta estera, netto e perché si vende.
   - **«Tasse del piano»:** quanto trattengono i Broker, quanto mettere da parte, e «Plus e minus per tipo di Asset». Le plus che nessuna minus può compensare hanno una riga tutta loro. La tassa da mettere da parte resta sul Broker e nella valuta della vendita che la genera.
 - **Ribilanciatore: valore, prezzo medio di carico e «Plus latente» al passo Asset.** Ogni posizione mostra quanto vale e quanto guadagneresti vendendola oggi. Il suo «Prezzo medio di carico» è copiato dalle tue transazioni e si può cambiare. I cambi delle posizioni in un'altra valuta si leggono in questo passo.
 - **Allocatore PAC: la cassa di un Broker può avere un obiettivo**, come un ETF: «tieni il 10 % in cassa» è ora uno dei pesi del piano. Un obiettivo di cassa che il piano non può riempire è rifiutato, e il passo dice perché.
 - **Continua a cercare, o tieni il piano** (Allocatore PAC e Ribilanciatore). Quando il tempo finisce su un piano non dimostrato il migliore, il piano si vede subito, con «Continua a cercare» e «Va bene così». Il piano che vedi non si perde mai; senza risposta entro 2 minuti, resta quello.
+- **Il risultato dice quanto è buono il piano** (Allocatore PAC e Ribilanciatore). Sopra le etichette, «Quanto è buono» dice se il piano è dimostrato il migliore o di quanto al massimo potrebbe fare meglio il migliore, con un colore dal verde al giallo, e «Punteggio» mostra il punteggio con un suggerimento che lo spiega. Durante la ricerca, la barra di attesa conta i secondi sul limite di tempo della ricerca.
+- **Ribilanciatore: il campo della quantità dice da dove viene il valore.** Un'icona segna una quantità copiata da LibreFolio; se la cambi, una freccia gialla riporta il valore copiato. La valuta del prezzo medio di carico è nel titolo della colonna.
 - **Ricerche a turno:** su un server con meno di tre processori utilizzabili, il pannello d'attesa dice a quale turno sono le ricerche.
 
 #### 📈 Grafici
@@ -155,6 +157,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🎯 Ribilanciatore e Allocatore PAC
 
 - **Piani più ordinati** (Allocatore PAC e Ribilanciatore): a parità di punteggio, un piano lascia fuori i trasferimenti e i cambi che non gli servono, anche quando la ricerca si ferma al suo limite di tempo.
+- Nell'Allocatore PAC e nel Ribilanciatore, tenendo premuta una freccia in quasi tutti i campi numerici il valore cambia sempre più in fretta. Nel Ribilanciatore anche l'importo «Personalizzata» del passo Strategia si cambia con le frecce, e ogni posizione mostra il suo broker su una riga.
 
 #### 🤖 AI Export
 
@@ -210,6 +213,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un backup la cui copia del database risulta danneggiata rifà la copia, fino a tre volte, prima di avvisarti.
 - **Il backup di un database danneggiato non resta più sul server**: puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia. `backup create` senza `--output` termina con codice di uscita 1.
 - Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
+- Quando il database non può essere aggiornato, il log ora termina con poche righe chiare: LibreFolio non si è avviato, perché, che cosa digitare quando l'aggiornamento lo indica, e la pagina della guida. L'errore completo resta sopra.
 
 ### 🐛 Corretto
 
@@ -260,6 +264,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **TWRR nel giorno di un deposito**: quello che compri con denaro nuovo non falsa più il rendimento del denaro che avevi già. Un deposito di 5.000 € investito subito, su un conto di 50 €, poteva mostrare un forte guadagno o una forte perdita per un movimento di pochi euro. Il TWRR di alcuni portafogli cambia, nella Dashboard, nell'analisi del rischio, nei lotti e nell'esportazione AI.
 - **Il primo giorno conta**: TWRR e MWRR comprendono ora il giorno in cui un portafoglio comincia, o quello in cui ne riempi uno svuotato, a partire dal prezzo che hai pagato. Se depositi 5.000 €, compri subito e chiudi il giorno a 4.900 €, segnano tutti e due −2%, mentre prima quel giorno restava fuori. Nel giorno di un deposito, una commissione o un'imposta senza collegamento e il costo di un cambio di valuta si dividono ora su tutto il denaro che hai quel giorno. Un giorno che comincia con il portafoglio in debito conta 0.
 - **Saldi di cassa:** l'importo e la sua valuta sono di nuovo separati da uno spazio nella Panoramica, nella pagina di un Broker e nelle schede dei Broker.
+- **Il TWRR di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, la scheda mostrava «—» e la linea si fermava al giorno prima. Ora mostrano il rendimento fino a quel giorno, e restano lì finché non depositi di nuovo. Anche la scheda Rischio conta quel giorno, quindi il rendimento di un anno chiuso non cambia più quando depositi di nuovo.
+- **Il ROI di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, il ROI segnava −100% se eri uscito in perdita e 0% se eri uscito in guadagno, sia per il periodo sia accanto al P&L totale. Ora è il tuo guadagno o la tua perdita su tutto il denaro che hai versato: 5.000 € versati e 4.487 € prelevati danno −10,26%. Un nuovo deposito si aggiunge a quel denaro, quindi il ROI non salta più.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -302,6 +308,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Scheda Correlazione della pagina Asset sul telefono: l'elenco per aggiungere asset non si apre più in parte fuori dallo schermo, con la ricerca e i nomi tagliati.
 - Rischio sul telefono, «Cosa succede se…?»: il bottone che rigioca il periodo in cui tutti gli asset hanno un prezzo ora resta dentro il suo riquadro, su due righe quando serve.
 - **La fine del periodo nelle misure di rischio**: quando il valore del portafoglio si muoveva dopo l'ultimo prezzo di quello che possedevi (una vendita, un interesse, una commissione, un nuovo tasso di cambio), le misure lasciavano fuori quel movimento e potevano mostrare un rendimento diverso dalla Dashboard. Ora lo contano. Se quel movimento è la perdita di tutto il capitale mostrano «—», come per ogni perdita di questo tipo.
+- **Il confronto con un benchmark**: dopo la vendita di un asset, o con sola liquidità, alcuni giorni restavano fuori. Il tuo rendimento lì poteva essere diverso dalla Dashboard, e una vendita poteva cambiare beta e correlazione dei mesi precedenti. Ora quei giorni contano, con il benchmark al suo ultimo prezzo. Un benchmark in un'altra valuta parte dal tasso di cambio del primo giorno del periodo.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -411,6 +418,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il server termina con stato di uscita 78 quando un ripristino della 1.3 o della 1.4 è rimasto a metà, e non tocca niente: avvia una volta la versione che usavi prima.
 - `./dev.py backup pending --recover previous` mette da parte lo stato illeggibile e non sposta nessun dato.
 - In `./dev.py backup pending --json`, `safety_copy` riguarda il backup di sicurezza di quel ripristino, non più `.restore/previous/`.
+- **`dev.py backup restore` riavvia subito LibreFolio**, anche con `--yes` in uno script: tutti restano fermi mentre il ripristino viene applicato. Il comando attende l'esito, al massimo cinque minuti. Il codice di uscita 1 dice che il ripristino non è stato applicato; 0 che lo è stato, o che è confermato e non ancora concluso. Prima il ripristino aspettava che riavviassi tu LibreFolio: togli quel riavvio dai tuoi script e pianificali per un momento in cui nessuno lavora. Con LibreFolio fermo, il ripristino attende ancora il suo prossimo avvio, al massimo 24 ore.
 
 ## [1.4.0] - 2026-12-14
 

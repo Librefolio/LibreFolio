@@ -10,6 +10,7 @@ related:
   - decisions/import-wizard-default-plugin-check
   - features/F-009
   - sources/phase00-brim-scalable-2026-10
+  - decisions/icons-served-by-the-instance
 ---
 
 # Decision: a dedicated plugin's icon comes before the portal's favicon
@@ -34,6 +35,10 @@ selector parameter later"):
 3. the portal's favicon;
 4. the default plugin's icon, when the plugin is a generic fallback;
 5. the briefcase.
+
+*Since release 1.5 the order is the same, but every picture of another site comes from the instance. The portal's icon
+is a field the backend computes, `portal_icon_url`, no longer an address the page builds:
+[[decisions/icons-served-by-the-instance]].*
 
 The fallback threshold is **one constant**, `FALLBACK_PLUGIN_PRIORITY_LIMIT = 50`, with `isFallbackPlugin`
 (`utils/brim/pluginKind.ts`), on the bands of `BRIMProvider.detection_priority` (0–49 fallback). The icon cache

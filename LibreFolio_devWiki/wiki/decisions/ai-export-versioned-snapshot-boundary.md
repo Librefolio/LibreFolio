@@ -62,7 +62,7 @@ LibreFolio exposes a backend-owned AI Export snapshot platform with these invari
 - **Final analysis model:** one custom select presents icon, localized name, and localized description. A synthetic **Data Snapshot** maps the domain's factual snapshot task to `data_only`; every real analysis maps to `full_prompt`.
 - **Semantic composition remains modular:** analyses compose ordered
   required/optional datasets; public general/detailed exports hide internal
-  fragmentation. `*.all_data` remains an internal canonical union. See
+  fragmentation. (The internal unions `*.all_data` were removed in 1.5: nothing read them.) See
   [[concepts/ai-export-catalog-granularity-and-composition]].
 - **Contextual UI memory:** task, detail, mode, and raw notes draft persist under a client-session user ID plus `portfolio`, `broker:{id}`, `asset:{id}`, or `fx:{canonical_slug}`. Response language is always refreshed from the current locale. Snapshot may preserve hidden notes in memory, but normalization removes them from the exported prompt and clipboard. See [[decisions/ai-export-contextual-ui-memory]].
 - **Portal and documentation boundary:** the panel is appended to `document.body`, fixed and viewport-positioned above chart controls, while the book link targets the current domain's English manual or the localized shared fallback.
@@ -124,7 +124,7 @@ LibreFolio exposes a backend-owned AI Export snapshot platform with these invari
 - On 3 August 2026 the project owner explicitly approved empty-temporal-row hardening, explicit Broker nomenclature, and `20260801T085820.657238Z` as final targeted evidence. The run passed 4/4 prompts with no failures, skips, or regressions; UI/probe matched 4/4, the secret scan passed, and source/production databases were unchanged.
 - Applied Standard-policy run `20260803T164514.504966Z` passed 7/7 prompts with zero failures/public violations, UI/probe equivalence, a passed secret scan, and unchanged source/production databases.
 - Catalog explanation run `20260804T085052.052297Z` generated and read five representative Portfolio prompts (Overview, Asset Snapshot, Asset Comparison, PAC, and Rebalancing): 5/5 passed with zero failures/public-output violations, UI/probe equivalence, a passed secret scan, and unchanged source/production databases. The accompanying report verified all 49 public choices against the current runtime declarations.
-- Documentation closure is explicit: `mkdocs_src/docs/developer/test-walkthrough/api.md` lists AI Export API, service, probe, frontend-unit, and Playwright commands; `.github/copilot-instructions.md` states the AI Export product and backend/frontend boundary. User Guide IT/FR/ES translations remain deliberately deferred.
+- Documentation closure is explicit: `mkdocs_src/docs/developer/test-walkthrough/api.md` lists AI Export API, service, probe, frontend-unit, and Playwright commands; `CLAUDE.md` states the AI Export product and backend/frontend boundary. User Guide IT/FR/ES translations remain deliberately deferred.
 - Final baseline `20260804T214400.268752Z` and candidate
   `20260804T224056.073291Z` both completed 114/114 prompts. Comparison found
   114/114 unchanged stable keys and zero character, byte, composition, event or
@@ -162,7 +162,7 @@ The completed Phase 0 plan records approval by the project owner and implementat
 | Final audit plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/01_signalMigration/02_aiExport/plan-phase00AiExportFinalAuditAndLegacyRemoval.prompt.md` |
 | Final audit and closure | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/01_signalMigration/02_aiExport/report-phase00AiExportFinalAuditAndClosureV1.md` |
 | Developer architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md` |
-| Composition and `all_data` semantics | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
+| Composition | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
 | Runtime schemas | `backend/app/schemas/ai_export_runtime.py` |
 | Runtime service | `backend/app/services/ai_export/runtime_service.py` |
 | Composer (required/optional datasets, dedup) | `backend/app/services/ai_export/composer.py` |
@@ -186,4 +186,4 @@ The completed Phase 0 plan records approval by the project owner and implementat
 | Final UI unit coverage | `frontend/src/lib/features/ai-export/__tests__/aiExportMemory.test.ts`, `frontend/src/lib/features/ai-export/__tests__/aiExportOptions.test.ts`, `frontend/src/lib/features/ai-export/__tests__/aiExportUi.test.ts` |
 | Final UI browser coverage | `frontend/e2e/ai-export/` |
 | AI Export test walkthrough | `mkdocs_src/docs/developer/test-walkthrough/api.md` |
-| Repository product/boundary instructions | `.github/copilot-instructions.md` |
+| Repository product/boundary instructions | `CLAUDE.md` |

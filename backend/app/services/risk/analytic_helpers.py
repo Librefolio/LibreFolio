@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import date
+from itertools import pairwise
 
 from backend.app.schemas.risk.outputs import RiskWorstHorizonWindow
 from backend.app.schemas.risk.results import RiskWarning
@@ -12,6 +13,8 @@ from backend.app.schemas.risk.vocabulary import RiskErrorCode
 from backend.app.services.financial_math.returns import float_price_return
 from backend.app.services.risk.acquired import average_drawdown
 from backend.app.services.risk.base import RiskExecutionContext, RiskUnavailableError
+from backend.app.services.risk.benchmark_days import closes_on_edge_moves, closes_on_observed_days
+from backend.app.services.risk.level_chain import ROUNDING
 from backend.app.services.risk.metrics import HorizonWindow, ReturnShape, largest_rally, wealth_index
 
 # Below this a weight is float noise, not money: the published `cash_weight` and `excluded_weight` come from two separate
@@ -70,17 +73,21 @@ def prepared_asset_return_points(
 
 def benchmark_return_points(context: RiskExecutionContext, asset_id: int) -> tuple[tuple[date, date, float], ...]:
     """As :func:`prepared_asset_return_points`, for the benchmark the primary series is compared with: a portfolio's real history
-    does not wait for the first price of every holding, so its benchmark is read from the beginning too. It ends with a return
-    up to the day that closes the portfolio's, when it has a value and no quote there (``benchmark_closings``)."""
+    does not wait for the first price of every holding, so its benchmark is read from the beginning too. And it stands at its last
+    price on the days the portfolio's side needs it to have a value (``benchmark_days``)."""
     series = context.benchmark_series.get(asset_id) or _prepared_series(context, asset_id)
-    points = _return_points(series)
-    closing_day, close = context.primary_closing_day, context.benchmark_closings.get(asset_id)
-    if closing_day is None or close is None:
-        return points
-    last = max((point for point in series.valuations.points if point.valuation_date < closing_day), key=lambda point: point.valuation_date, default=None)
-    if last is None:
-        return points
-    return (*(point for point in points if point[0] < closing_day), (closing_day, last.valuation_date, float_price_return(last.target_close, close)))
+    last_prices = context.benchmark_last_prices.get(asset_id)
+    if not last_prices:
+        return _return_points(series)
+    dates = context.primary_return_dates
+    own = {point.valuation_date: point.target_close for point in series.valuations.points}
+    if context.primary_baseline_date in last_prices:
+        own[context.primary_baseline_date] = last_prices[context.primary_baseline_date].close
+    closes = closes_on_observed_days(dates, observed=context.primary_observed_days, closes=own, last_prices=last_prices)
+    moved = [day for day, value in zip(dates, context.primary_returns, strict=True) if abs(value) > ROUNDING]
+    shared = [day for day in dates if day in closes]
+    edges = closes_on_edge_moves((moved[0], moved[-1]) if moved else None, (shared[0], shared[-1]) if shared else None, last_prices)
+    return tuple((day, before, float_price_return(start, end)) for (before, start), (day, end) in pairwise(sorted({**closes, **edges}.items())))
 
 
 def _return_points(series: PreparedAssetSeries) -> tuple[tuple[date, date, float], ...]:

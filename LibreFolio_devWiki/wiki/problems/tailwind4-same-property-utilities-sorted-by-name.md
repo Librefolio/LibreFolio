@@ -83,7 +83,7 @@ modal must stop setting a default border colour on that path. This is recorded i
 ternary; `AssetCurrencyChangeModal` passes `tone="danger"` and no longer sets its border through `contentClass`.
 
 ## Prevention
-- Rule 8 of the `theme-roles` skill: one property, one ternary; a state that must beat a caller is a variant; check
+- Rule 4 of the `design-system` skill: one property, one ternary; a state that must beat a caller is a variant; check
   every class prop before migrating either side.
 - Before converting a component, look for a property set twice on one element (always-on plus conditional) and for
   class props that callers fill with colours.
@@ -103,5 +103,5 @@ No wrong colour shipped: the problem was caught on the first lot that met it, be
 | Border and text as classes, so a caller's `contentClass` can win; the `tone` prop since `1ed424af3` | `frontend/src/lib/components/ui/modals/ModalBase.svelte` |
 | A caller passing a border through `contentClass` (`tone="danger"` since `1ed424af3`) | `frontend/src/lib/features/assets/AssetCurrencyChangeModal.svelte` |
 | The `dark` custom variant | `frontend/src/app.css` |
-| The rule for every migration (rule 8) | `.github/skills/design-tools/theme-roles/SKILL.md` |
+| The rule: one property, one ternary (rule 4) | `.claude/skills/design-system/SKILL.md`, named by `.claude/skills/theme-roles/SKILL.md` |
 | Tailwind version | `frontend/package.json` |

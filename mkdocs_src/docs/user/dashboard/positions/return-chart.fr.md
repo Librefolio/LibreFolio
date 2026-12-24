@@ -40,7 +40,7 @@ Lesquelles de vos positions ont fait mieux que le portefeuille, et lesquelles on
     et non le gain de vos positions sur le capital qu'elles ont employé. Les deux peuvent donc différer, même avec
     toutes les positions cochées ; une phrase sous le graphique le précise.
 
-    Les jours où votre portefeuille vaut zéro ou moins, il n'y a pas de rendement pondéré dans le temps ; la ligne
+    Les jours où vos dettes dépassent ce que vous détenez, il n'y a pas de rendement pondéré dans le temps ; la ligne
     présente donc un trou en **%**
     ([Quand aucun TWRR n'est affiché](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
 

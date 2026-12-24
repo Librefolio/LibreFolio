@@ -42,7 +42,7 @@ L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di te
 
 ??? info "Avvisi su un piano"
 
-    - Quando la ricerca si è fermata a un limite, o per un errore numerico all'interno del solver, un avviso dice che potrebbe
+    - Quando la ricerca si è fermata al limite di nodi, o per un errore numerico all'interno del solver, un avviso dice che potrebbe
       esistere un piano migliore. Quando l'arresto ha riguardato solo uno spareggio, l'avviso dice che potrebbe esistere un piano ugualmente buono.
     - Se l'arrotondamento lascia un Broker leggermente a corto, un avviso dice quanta liquidità in più serve a quel Broker.
     - Con importi pari a circa dieci miliardi di unità di una valuta o più, il solver può perdere precisione: lo strumento può fermarsi

@@ -49,6 +49,17 @@ le proprie vendite.
     Compri 10 a 100 € presso un broker e 10 a 200 € presso un altro, poi vendi 5 a 250 € presso il secondo. In
     **Periodo** la vendita realizza +250 €, non i +750 € che darebbe un'unica coda.
 
+!!! note "Conti tassabili in Canada"
+
+    Per le tasse canadesi il costo di un investimento (*adjusted cost base*) è un'unica media su tutti i tuoi conti
+    tassabili, qualunque sia il broker. **Globale** mostra quella media solo fino alla prima vendita: da lì in poi ogni
+    vendita usa il costo del proprio broker. Dopo la vendita qui sopra, a **Globale** restano 2.000 € per 15 unità; con la
+    regola canadese sarebbero 2.250 €.
+
+    LibreFolio non calcola le tue tasse. Vedi la guida ufficiale alle plusvalenze ([inglese](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html),
+    [francese](https://www.canada.ca/fr/agence-revenu/services/formulaires-publications/publications/t4037/gains-capital.html))
+    e un [esempio svolto con due broker](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (in inglese).
+
 Un trasferimento tra due broker che vedi non sposta nulla fuori dall'asset.
 
 ---

@@ -94,6 +94,7 @@ from backend.app.services.platform.instance_key import INSTANCE_KEY_MIN_LENGTH, 
 from backend.app.services.platform.storage_limit import problem_after_restore, safety_backup_estimate
 from backend.app.services.platform.stored_currencies import find_stored_currency_findings
 from backend.app.services.plugin_settings.crypto import SUBKEY_LENGTH, SUBKEY_PURPOSE, count_unreadable_secrets, rekey_plugin_secrets, settings_subkey
+from backend.app.utils.runtime.upgrade_report import split_report
 
 logger = get_logger(__name__)
 
@@ -739,7 +740,7 @@ def _upgrade(database: Path) -> None:
         logger.error("The upgrade of a restore copy could not start", error=str(exc))
         raise StagingError("upgrade_failed", "The upgrade of the copy could not start") from None
     if result.returncode != 0:
-        logger.error("The upgrade of a restore copy failed", returncode=result.returncode, stderr=result.stderr[-4000:])
+        logger.error("The upgrade of a restore copy failed", returncode=result.returncode, stderr=split_report(result.stderr)[0][-4000:])  # its report is about the live database
         raise StagingError("upgrade_failed", "The upgrade of the copy failed: the log of the server has the details")
 
 
