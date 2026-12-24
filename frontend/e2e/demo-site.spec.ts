@@ -21,6 +21,9 @@ const PAGES: Array<[path: string, ready: string]> = [
     ['/settings/profile', 'settings-page'],
 ];
 
+/** A pair of currencies with no rate at all: the app's own backend refuses it in the same words, and the page says so. */
+const NO_RATE = '[API] 404 POST /api/v1/fx/currencies/convert {}';
+
 interface LogLine {
     outcome: string;
     method: string;
@@ -53,13 +56,17 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
     });
     page.on('pageerror', (error) => wrong.push(`error: ${String(error).split('\n')[0]}`));
     page.on('console', (line) => {
-        if (line.type() === 'error' && line.text().startsWith('[API]')) wrong.push(`console: ${line.text().slice(0, 300)}`);
+        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE) wrong.push(`console: ${line.text().slice(0, 300)}`);
     });
     return wrong;
 }
 
 const logOf = (page: Page) => page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.log.map(({outcome, method, url}) => ({outcome, method, url})));
-const still = (page: Page) => expect.poll(() => page.evaluate(() => document.querySelectorAll('#app-splash, [data-busy="true"]').length), {message: 'the page comes to rest', timeout: 60_000}).toBe(0);
+const still = async (page: Page) => {
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll('#app-splash, [data-busy="true"]').length), {message: 'the page comes to rest', timeout: 60_000}).toBe(0);
+    // What a page left behind was still reading is cut off, and the app calls it a network error: a visitor's click does the same.
+    await page.waitForLoadState('networkidle');
+};
 const missing = async (page: Page) => (await logOf(page)).filter(({outcome}) => outcome === 'unknown').map(({method, url}) => `not recorded: ${method} ${url}`);
 
 for (const daysLater of DAYS_LATER) {
@@ -103,8 +110,10 @@ test('the brokers wear their own drawings, and each file listed shows its pictur
     await page.goto('/files');
     await page.getByTestId('files-tab-static').click();
     await still(page);
-    const pictures = page.locator('[data-testid="files-page"] img.actual-img');
+    const pictures = page.getByTestId('files-table-static').locator('img');
     await expect(pictures.first()).toBeVisible();
+    // The table reads a picture when it comes into view.
+    for (const picture of await pictures.all()) await picture.scrollIntoViewIfNeeded();
     await expect.poll(() => loaded(pictures), {message: 'every picture of the list loads'}).not.toContain(false);
     expect([...wrong, ...(await missing(page))]).toEqual([]);
 });
