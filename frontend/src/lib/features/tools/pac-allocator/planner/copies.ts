@@ -623,7 +623,7 @@ export interface RefreshSummary {
     issues: SourceIssue[];
 }
 
-/** Structural, one per Broker (LibreFolio stores no fees or order modes): the Broker step says it once. */
+/** One per Broker whose account has no operating profile, or one without order modes: no news of the re-read, so its summary leaves it out. */
 const EXECUTION_PROFILE_CODE = 'allocation.broker_execution_profile_unsupported';
 
 const ascending = (a: number, b: number) => a - b;

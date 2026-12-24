@@ -25,7 +25,7 @@ that waits on a gate the test opens (an ``asyncio.Event``) — so «at the same 
 """
 
 import asyncio
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
@@ -191,7 +191,7 @@ async def test_the_claim_ends_with_the_sync_whatever_its_end(http, fake_sync):
 @pytest.mark.asyncio
 async def test_a_refused_date_range_holds_no_pair(http, fake_sync):
     fake_sync.gate.set()
-    refused = await http.post("/fx/currencies/sync", json={"pairs": ["EUR-USD"], "start": TODAY.isoformat(), "end": (TODAY.replace(year=TODAY.year - 1)).isoformat()})
+    refused = await http.post("/fx/currencies/sync", json={"pairs": ["EUR-USD"], "start": TODAY.isoformat(), "end": (TODAY - timedelta(days=365)).isoformat()})
     assert refused.status_code == 400
     assert (await _post(http, "EUR-USD")).status_code == 200
 
