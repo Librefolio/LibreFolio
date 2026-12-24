@@ -4,7 +4,7 @@ Una dirección de email pertenece a una sola cuenta, sean cuales sean sus mayús
 
 Si la base de datos de una versión anterior tiene dos cuentas con direcciones que solo difieren en mayúsculas (`Anna@example.com` y `anna@example.com`), la actualización se detiene en la migración que comprueba esto y el servidor no arranca.
 
-Las migraciones anteriores quedan aplicadas, no se cambia ninguna cuenta y el siguiente arranque continúa desde ahí. El registro (o la salida de `db upgrade`) termina con un resumen entre dos líneas de separación: el motivo, qué escribir y esta página. Nombra las cuentas por id y nombre de usuario, nunca por dirección; un `;` separa un grupo del siguiente:
+Las migraciones anteriores quedan aplicadas, no se cambia ninguna cuenta y el siguiente arranque continúa desde ahí. El registro (o la salida de `db upgrade`) termina con un resumen entre dos líneas de separación: el motivo, qué escribir y la página de la guía sobre la base de datos. Nombra las cuentas por id y nombre de usuario, nunca por dirección; un `;` separa un grupo del siguiente:
 
 ```text
 ==============================================================================
