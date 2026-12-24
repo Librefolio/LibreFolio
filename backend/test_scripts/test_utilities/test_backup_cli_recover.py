@@ -101,7 +101,7 @@ no_inherited_restore_limit = base.no_inherited_restore_limit
 within_the_24_hours = base.within_the_24_hours
 
 #: The keys of the line, always present (interface, ``backup pending --json``).
-KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices"}
+KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices", "space"}
 #: What a state's ``choices`` are, by ``state``.
 CHOICES = {"none": [], "pending": ["cancel"], "in_progress": [], "committed": [], "rolled_back": [], "unreadable": ["previous"]}
 #: The backup the states ``base.write_state`` writes were made from.
@@ -335,6 +335,7 @@ def test_pending_json_names_why_a_pending_restore_waits(tmp_path, monkeypatch, c
     ran = go(capsys, "pending", "--json")
     line = the_line(ran)
     assert (ran.code, line["state"], line["waiting"], line["choices"]) == (0, "pending", waiting, ["cancel"]), f"{waiting}: {line}"
+    assert line["space"] is None, "no measure in a state written before there was one"
     print_success(f"waiting {waiting}")
 
 
