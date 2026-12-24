@@ -4,11 +4,11 @@ Un **enriquecedor** es una fuente que lee el perfil de un activo de un sitio web
 
 | Enriquecedor | Normalmente lee |
 |---|---|
-| [justETF](../../providers/justetf.md) | ETFs y ETCs: descripción, coste anual, tamaño del fondo, países, sectores, la estructura del fondo (índice, gestora, replicación, tratamiento de rentas, domicilio, divisa) |
-| [Yahoo Finance](../../providers/yahoo-finance.md) | Acciones: descripción, sector, industria, país, capitalización bursátil. Fondos: descripción, coste anual, gestora, fecha de constitución, sectores |
-| [Borsa Italiana](../../providers/borsa-italiana.md) | Bonos: cupones, vencimiento, rendimientos, duración modificada, emisor, descripción, países, sectores. Acciones: sector, capitalización bursátil y, desde la página de perfil de la empresa, su descripción, país, sitio web y los ingresos y el beneficio neto del último ejercicio fiscal. Fondos: divisa, fecha de constitución, comisión de gestión |
+| [justETF](../../providers/justetf.md) | ETFs y ETCs: descripción, coste anual, tamaño del fondo, países, sectores, la estructura del fondo (índice, gestora, replicación, política de distribución, domicilio, divisa) |
+| [Yahoo Finance](../../providers/yahoo-finance.md) | Acciones: descripción, sector, industria, país, capitalización bursátil. Fondos: descripción, coste anual, gestora, fecha de lanzamiento, sectores |
+| [Borsa Italiana](../../providers/borsa-italiana.md) | Bonos: cupones, vencimiento, rentabilidades, duración modificada, emisor, descripción, países, sectores. Acciones: sector, capitalización bursátil y, desde la página de perfil de la empresa, su descripción, país, sitio web y los ingresos y el beneficio neto del último ejercicio fiscal. Fondos: divisa, fecha de lanzamiento, comisión de gestión |
 | ESMA (FIRDS) | Cualquier instrumento negociado en un mercado europeo, a partir del registro oficial de la Autoridad Europea de Valores y Mercados: el LEI del emisor y la forma jurídica; de un bono, su vencimiento, el tipo de cupón, un cupón fijo y si lo garantiza un Estado; de un fondo, si acumula o distribuye. Va después de las demás fuentes, rellenando lo que estas dejan vacío |
-| [CoinGecko](../../providers/coingecko.md#profile) | Solo criptomonedas: descripción, sitio web, fecha de inicio (el día del primer bloque), capitalización de mercado, categorías. Necesita la clave de API de CoinGecko de la instancia |
+| [CoinGecko](../../providers/coingecko.md#profile) | Solo criptomonedas: descripción, sitio web, fecha de lanzamiento (el día del primer bloque), capitalización bursátil, categorías. Necesita la clave de API de CoinGecko de la instancia |
 
 Los datos siguen siendo de las fuentes, con sus condiciones de uso: LibreFolio los lee para el uso personal de quienes usan la instancia.
 

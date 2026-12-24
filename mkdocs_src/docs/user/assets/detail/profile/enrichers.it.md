@@ -5,10 +5,10 @@ Un **arricchitore** è una fonte che legge il profilo di un asset da un sito web
 | Arricchitore | Tipicamente legge |
 |---|---|
 | [justETF](../../providers/justetf.md) | ETF ed ETC: descrizione, costo annuo, dimensione del fondo, paesi, settori, struttura del fondo (indice, società di gestione, replica, trattamento dei proventi, domicilio, valuta) |
-| [Yahoo Finance](../../providers/yahoo-finance.md) | Azioni: descrizione, settore, industria, paese, capitalizzazione di mercato. Fondi: descrizione, costo annuo, società di gestione, data di costituzione, settori |
-| [Borsa Italiana](../../providers/borsa-italiana.md) | Obbligazioni: cedole, scadenza, rendimenti, duration modificata, emittente, descrizione, paesi, settori. Azioni: settore, capitalizzazione di mercato e, dalla pagina del profilo della società, descrizione, paese, sito web, ricavi e utile netto dell'ultimo esercizio. Fondi: valuta, data di costituzione, commissione di gestione |
+| [Yahoo Finance](../../providers/yahoo-finance.md) | Azioni: descrizione, settore, ramo, paese, capitalizzazione. Fondi: descrizione, costo annuo, società di gestione, data di lancio, settori |
+| [Borsa Italiana](../../providers/borsa-italiana.md) | Obbligazioni: cedole, scadenza, rendimenti, duration modificata, emittente, descrizione, paesi, settori. Azioni: settore, capitalizzazione e, dalla pagina del profilo della società, descrizione, paese, sito web, fatturato e utile netto dell'ultimo esercizio. Fondi: valuta, data di lancio, commissione di gestione |
 | ESMA (FIRDS) | Qualsiasi strumento negoziato su un mercato europeo, dal registro ufficiale dell'Autorità europea degli strumenti finanziari e dei mercati (ESMA): il LEI dell'emittente e la forma giuridica; per un'obbligazione, la scadenza, il tipo di cedola, una cedola fissa e se è garantita da uno Stato; per un fondo, se accumula o distribuisce. Viene dopo le altre fonti e riempie ciò che queste lasciano vuoto |
-| [CoinGecko](../../providers/coingecko.md#profile) | Solo criptovalute: descrizione, sito web, data di nascita (il giorno del primo blocco), capitalizzazione di mercato, categorie. Richiede la chiave API CoinGecko dell'istanza |
+| [CoinGecko](../../providers/coingecko.md#profile) | Solo criptovalute: descrizione, sito web, data di lancio (il giorno del primo blocco), capitalizzazione, categorie. Richiede la chiave API CoinGecko dell'istanza |
 
 I dati restano delle fonti, alle loro condizioni d'uso: LibreFolio li legge per l'uso personale di chi usa l'istanza.
 
@@ -33,7 +33,7 @@ flowchart LR
 Nel modulo dell'asset ([Crea e modifica](../../create-edit/index.md)), il pulsante **Arricchitori** si trova accanto a **Chiedi al Provider**, con il numero di arricchitori scelti. Apre la finestra **Arricchitori dell'asset**:
 
 - **Arricchitori scelti** — l'elenco, nel suo ordine. Trascina una riga per spostarla (frecce su telefono); **#1** è il primo a essere interrogato. Ogni riga mostra l'identificativo che l'arricchitore legge, cosa compila (costi, paesi, settori, cedole…) e, per un asset già esistente, la sua ultima lettura e com'è andata (*letto il …*, *…: non trovato*, *…: nessuna risposta*).
-- Apri una riga (✏️, **Cambia il legame**), usa **Cerca su** per cercare in quella fonte, imposta a mano il **Tipo di identificativo** e l'**Identificativo**, quindi usa **Testa Configurazione**: la prova indica cosa ha trovato e cosa compilerebbe. Un arricchitore che legge un solo tipo di identificativo lo mostra come fisso (*ISIN · l'unico che ESMA (FIRDS) legge*): nessuna scelta da fare.
+- Apri una riga (✏️, **Cambia il legame**), usa **Cerca su** per cercare in quella fonte, imposta a mano il **Tipo identificativo** e l'**Identificativo**, quindi usa **Prova il collegamento**: la prova indica cosa ha trovato e cosa compilerebbe. Un arricchitore che legge un solo tipo di identificativo lo mostra come fisso (*ISIN · l'unico che ESMA (FIRDS) legge*): nessuna scelta da fare.
 - **Mostra gli altri arricchitori** elenca quelli non presenti nell'elenco, con il motivo (*rimosso da te*, *non copre questo tipo di asset*…); **+** ne aggiunge uno all'elenco.
 - **Usa questi arricchitori** riporta l'elenco al modulo dell'asset. Nulla viene salvato finché non salvi l'asset.
 
