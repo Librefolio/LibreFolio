@@ -11,7 +11,7 @@ does, and the setting does not show.
 | Choice | Who uses a password | If the provider stops |
 | --- | --- | --- |
 | **Everyone** (default) | Everybody who has one | They still come in |
-| <span class="lf-recommended"></span>**Administrators only** | Administrators, as a spare key | An administrator comes in and can set **Everyone** again |
+| **Administrators only** | Administrators, as a spare key | An administrator comes in and can set **Everyone** again |
 | **Nobody** | Nobody, not even you | **Nobody comes in**, until you [reopen it from the server](#way-out) |
 
 **Administrators only** is the one to choose when everyone has the provider: one door for all, and a spare key for you.

@@ -17,8 +17,13 @@ For an account you already have, opened with a password:
 2. Type your LibreFolio password: it checks that it is you.
 3. Sign in at the provider. You come back to your Profile, with your account linked.
 
-From then on you sign in with either. When LibreFolio can send emails, it tells you that a link was made: if it was not
-you, change your password and tell your administrator.
+From then on you sign in with either. When LibreFolio can send emails, it tells you that a link was made.
+
+!!! warning "It was not you who made the link"
+
+    1. Tell your administrator at once.
+    2. Click [**Unlink**](#unlink): until you do, whoever made the link can still sign in.
+    3. [Change your password](password.md): it also closes the other sessions.
 
 An account created **from** the provider is linked from the start.
 
