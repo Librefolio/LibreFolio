@@ -120,6 +120,8 @@ class CompiledProgram:
     # Lot ZB of project 67: the wide model, which holds every plan the replay could accept, solved only when the prudent
     # one closed infeasible (``planner.plan_exact_scenario``).
     outer: bool = False
+    # Release 1.5: the model that proves the distance of the PAC's «Target first» again (``solver._prove_again``).
+    second_proof: bool = False
 
 
 def _require_supported_scope(scenario: ExactPlannerScenario, view: ExactPolicyView) -> None:
@@ -187,12 +189,13 @@ def _create_variables(model: Model, scenario: ExactPlannerScenario, view: ExactP
     return CompiledVariables(quanta=quanta, buy_active=buy_active, funding_active=funding_active, buy_fee=buy_fee, fx_active=fx_active, pool=pool, sell_active=sell_active, sell_fee=sell_fee, asset_side=asset_side)
 
 
-def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False) -> CompiledProgram:
+def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False, second_proof: bool = False) -> CompiledProgram:
     """Build one complete SCIP model for ``scenario``/``view``: variables,
     hard constraints, and the ordered objective cascade. Never solves.
 
     The default model is prudent: the replay accepts every plan it holds. ``outer`` builds the one that holds every plan
-    the replay could accept (lot ZB of project 67), whose «infeasible» alone is a proof.
+    the replay could accept (lot ZB of project 67), whose «infeasible» alone is a proof. ``second_proof`` builds the default
+    model with its distance in finer units, for ``solver._prove_again``.
     """
     _require_supported_scope(scenario, view)
     facts = build_scenario_facts(scenario)
@@ -202,7 +205,7 @@ def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView
     # The probe first: V5 resolves shares of the reference, which only the exact do-nothing replay gives (specification §15 n. 17).
     objective_inputs, reference = _probe_objective_inputs(scenario, view)
     cells = compile_hard_constraints(model, scenario, facts, variables, resolve_scenario_limits(scenario, reference), outer=outer)
-    objective_stages = tuple(build_objective_cascade(model, scenario, facts, variables, objective_inputs, view, cells))
+    objective_stages = tuple(build_objective_cascade(model, scenario, facts, variables, objective_inputs, view, cells, second_proof=second_proof))
     return CompiledProgram(
         model=model,
         scenario=scenario,
@@ -212,4 +215,5 @@ def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView
         objective_stages=objective_stages,
         objective_inputs=objective_inputs,
         outer=outer,
+        second_proof=second_proof,
     )

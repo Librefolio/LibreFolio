@@ -37,6 +37,15 @@ is a proof, and the planner still replays the returned candidate itself:
   finished stage. A disagreement beyond SCIP's tolerance sets ``anomaly``,
   and ``proof.py`` then refuses to call the plan optimal.
 
+**The PAC's «Target first» proves its distance twice** (``_prove_again``, release
+1.5), when its largest order counts ``objectives.FINE_DISTANCE_STEPS`` steps or
+more. SCIP can close that stage on a plan that is not the best. So, once both
+objectives have closed, a second model with stricter settings looks for a plan
+nearer to the targets than the one held, in the time left. It runs after the
+named tie-breaks and before the fixed order of the decisions. None exists: the
+proof stands. One exists: it is published, not proven. The time ends first: the
+plan held is published, not proven.
+
 **A search may work in rounds** (``PausableSearch``, lot PN-P1 of release 1.5).
 A search stopped at its limit on an objective stage keeps its model, and a
 second ``optimize()`` goes on from there. The later stages would free that
@@ -73,7 +82,7 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from typing import Literal
 
@@ -91,7 +100,7 @@ from backend.app.services.pac_allocator.models import (
     Checkpoint,
     check_budget,
 )
-from backend.app.services.pac_allocator.objectives import ObjectiveStage
+from backend.app.services.pac_allocator.objectives import ObjectiveStage, largest_order_steps, proves_distance_twice
 from backend.app.services.pac_allocator.progress import ProgressReporter, report_phase
 
 logger = get_logger(__name__)
@@ -128,7 +137,7 @@ DEFAULT_SOLVER_TIME_BUDGET_SECONDS = 3.5
 
 # From this many steps of its largest order up, the PAC runs without SCIP's aggregation separator (``_apply_engine_settings``).
 # An order counts in its own steps: whole units, or cents when it is placed by amount. Measured on 22 and 23/12/2026, on
-# invented requests: the separator closed the first stage on a worse plan only with large orders (the smallest wrong PAC
+# invented requests: the separator closed the first stage on a worse plan only with large orders (the smallest PAC it misled
 # reaches 472 000 steps), while switching it off slows small ones: five ETFs on two Brokers without fees, orders of 150
 # steps, went from 0.66 to 9.2 s. Deposits and conversions do not count: always in cents, they would pass this number at
 # 1 000 €, and slow the same shape. The Rebalancer has no threshold: it was not measured on small orders, and no cost was
@@ -321,6 +330,8 @@ class SolverRunResult:
     #: which its exact replay refused (``_take_candidate``); None when the plan held is publishable, or there is none. The
     #: planner answers «no plan» on it instead of raising. Internal: never on the wire.
     held_unpublishable_at: int | None = None
+    #: The run owes a second proof (``_owes_a_second_proof``) that did not confirm its plan: ``proof.py`` never calls it proven.
+    unconfirmed: bool = False
     exact_replay_required: Literal[True] = True
 
 
@@ -444,6 +455,9 @@ def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float,
       Without the handler, five Assets on two Brokers with taxes lost the proof of one search in two;
     * «Target first»: ``nlhdlr/convex/enabled`` is off. With the mark, each residual has a tolerance of its own, its square
       sits further below the truth than the band, and the exact check withdrew three times as many proofs.
+
+    The PAC keeps the handler, but for its second proof (``_prove_again``). There that false line was not seen; without the
+    handler the last false bound of the measured searches went away, for a reason not proven.
     """
     model = program.model
     settings = [SolverSetting(name="time_budget", value=f"{time_budget_seconds:g}")]
@@ -452,11 +466,11 @@ def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float,
         settings.append(SolverSetting(name="limits/nodes", value=str(node_limit)))
     model.setParam("expr/pow/expandmaxexponent", 1)
     settings.append(SolverSetting(name="expr/pow/expandmaxexponent", value="1"))
-    if program.scenario.product == "rebalancer" or max((access.upper_quanta for access in program.view.decisions if access.family == "buy_quantum"), default=0) >= LARGE_ORDER_STEPS:
+    if program.scenario.product == "rebalancer" or largest_order_steps(program.view) >= LARGE_ORDER_STEPS:
         model.setParam("separating/aggregation/freq", -1)
         settings.append(SolverSetting(name="separating/aggregation/freq", value="-1"))
     fidelity = program.scenario.target_fidelity
-    if program.scenario.product == "rebalancer" and fidelity is not None and fidelity.kind == "target_first":
+    if program.second_proof or (program.scenario.product == "rebalancer" and fidelity is not None and fidelity.kind == "target_first"):
         model.setParam("nlhdlr/convex/enabled", False)
         settings.append(SolverSetting(name="nlhdlr/convex/enabled", value="false"))
     if seed is not None:
@@ -474,12 +488,16 @@ def solve_policy_program(
     checkpoint: Checkpoint | None = None,
     progress: ProgressReporter | None = None,
     seed: int | None = None,
+    second_proof: bool = True,
 ) -> SolverRunResult:
     """Run the lexicographic cascade over ``program`` and return a candidate.
 
     ``seed`` sets SCIP's ``randomization/randomseedshift`` and publishes it among the settings (lot SEEDS of project 67);
     None leaves SCIP's own: the planner passes one to every run of both Tools (``planner._seeds_for``), so None comes only
     from a caller that asks for no seed.
+
+    ``second_proof`` False leaves out the PAC's (``_prove_again``), for a caller that asks for a plan and not for a proof:
+    the run is then ``unconfirmed``.
 
     The returned candidate is a *proposal*: it has not been checked in exact
     arithmetic and must be replayed through ``evaluate_exact_candidate``
@@ -493,8 +511,8 @@ def solve_policy_program(
     settings = _apply_engine_settings(program, time_budget_seconds, node_limit, seed=seed)
     tolerances = _read_tolerances(model)
     started = time.monotonic()
-    cascade = _Cascade(program=program, checkpoint=checkpoint, reports=[])
-    _run_cascade(cascade, _Clock(started, time_budget_seconds), progress)
+    cascade = _Cascade(program=program, checkpoint=checkpoint, reports=[], second_proof=second_proof)
+    _run_cascade(cascade, _Clock(started, time_budget_seconds), progress, node_limit=node_limit)
     return _run_result(cascade, settings, tolerances, time.monotonic() - started)
 
 
@@ -522,6 +540,16 @@ class _StageObservation:
 
 
 @dataclass(slots=True)
+class _SecondProof:
+    """The second proof of a cascade (``_prove_again``): its model, None before it is built, and what SCIP last said of it."""
+
+    program: CompiledProgram | None = None
+    observation: _StageObservation | None = None
+    #: The plan it found nearer to the targets than the one to confirm, with its exact stage values.
+    better: tuple[CandidateActionVector, tuple[Fraction, ...]] | None = None
+
+
+@dataclass(slots=True)
 class _Cascade:
     """The state of one run of the cascade, shared by its helpers."""
 
@@ -543,6 +571,15 @@ class _Cascade:
     rejected: set[int] = field(default_factory=set)
     # The pins on the model so far, in cascade order: a copy of a paused search takes them all.
     pins: list[tuple[ObjectiveStage, float]] = field(default_factory=list)
+    # False for a run that asks for no second proof (``solve_policy_program``).
+    second_proof: bool = True
+    # The second proof while it is open, and whether it confirmed the plan.
+    second: _SecondProof | None = None
+    confirmed: bool = False
+    # What the second proof runs with, where it differs from the search: published beside the search's own settings.
+    second_settings: list[SolverSetting] = field(default_factory=list)
+    # The stage the cascade started from: it leaves the reserve to the later ones (``_optimize_stage``).
+    first: int = 0
 
     def flag(self, anomaly: str) -> None:
         """Keep the first anomaly: every later fact descends from it."""
@@ -753,6 +790,12 @@ class SolverStageError(RuntimeError):
     """SCIP failed inside a stage before the cascade held any plan: nothing to publish, a defect for the administrator."""
 
 
+# The settings only the second proof has (``_apply_engine_settings``); the others are the search's.
+_SECOND_PROOF_SETTINGS = ("nlhdlr/convex/enabled",)
+
+# What a search that never ran would say: ``_resume_stage`` starts it from here (``_prove_again``).
+_NOT_STARTED = _StageObservation(scip_status="not_started", has_solution=False, primal=None, dual=None, absolute_gap=None, relative_gap=None, solving_seconds=0.0, nodes=0)
+
 # A stage SCIP could not finish because it failed inside (lot CR of project 67: G5 seed 5 met «unresolved numerical
 # troubles in LP» in a tie-break): no observation can be read off a model in that state.
 _SOLVER_ERROR = _StageObservation(scip_status="solver_error", has_solution=False, primal=None, dual=None, absolute_gap=None, relative_gap=None, solving_seconds=0.0, nodes=0)
@@ -888,6 +931,140 @@ def _close_stage(cascade: _Cascade, stage: ObjectiveStage, index: int, observati
     return True
 
 
+def _wants_a_second_proof(program: CompiledProgram) -> bool:
+    """The requests of ``proves_distance_twice``, on the prudent model: nothing the wide one returns is ever proven
+    (``proof.py``)."""
+    return not program.outer and proves_distance_twice(program.scenario, program.view)
+
+
+def _owes_a_second_proof(cascade: _Cascade) -> bool:
+    """Whether ``cascade``, at the fixed order of the decisions, would call its plan proven and must prove the distance again
+    first. Only the objectives count: a tie-break may stay open without touching the proof."""
+    if not cascade.second_proof or cascade.confirmed or not _wants_a_second_proof(cascade.program):
+        return False
+    # A plan its own bounds contradict is not proven already: this check is the last one's, made early.
+    _flag_contradicted_bounds(cascade)
+    closed = all(report.status == "finished" for stage, report in zip(cascade.program.objective_stages, cascade.reports, strict=False) if not stage.tie_break)
+    return cascade.anomaly is None and cascade.best_values is not None and closed
+
+
+def _prove_again(cascade: _Cascade, clock: _Clock, node_limit: int | None) -> Literal["confirmed", "better", "refused", "open"]:
+    """Look, in the time left, for a plan nearer to the targets than the one held, which the cascade closed its objectives on.
+
+    Why (measured on 23/12/2026, invented PACs of 300 to 3 000 € in cents, journal ``01_planner/notes/diagnosi-prova-falsa.md``):
+    a relaxation can come back a hair too high, and the distance closes on a worse plan. In thousandths
+    (``objectives._DISTANCE_UNITS``) three known searches still did, by up to 0.14 €. The settings that stopped it, finer units
+    and no convex handler, cost too much for a whole search, and are not sound by construction either: one search with them
+    closed on a plan 0.66 € worse. Asked only whether a nearer plan exists, on a model of their own, they confirmed 5 of 1 540
+    plans made worse on purpose, each 1.2 cents from the best: that one spent a last cent the model keeps for the rounding of
+    the cash, and the search alone is as prudent. None of the known false proofs passed both.
+
+    The plan's exact distance is SCIP's objective limit, so «infeasible» means that no plan is nearer. ``open``: the clock or
+    another limit stopped it; ``cascade.second`` keeps the model, and a second call goes on from there. ``refused``: the nearer
+    plan fails its exact replay, so the plan held stays, not proven.
+    """
+    # ``proof.py`` reads this module, so its rule for «equal» values is imported here.
+    from backend.app.services.pac_allocator.proof import seeded_runs_agree  # noqa: PLC0415
+
+    program = cascade.program
+    main = program.objective_stages[0]
+    held = cascade.best_values[0] / main.scale
+    if cascade.second is None:
+        cascade.second = _SecondProof()
+    second = cascade.second
+    if clock.remaining() <= _TAIL_MINIMUM_SECONDS:
+        return "open"
+    if second.program is None:
+        second.program = compile_policy_program(program.scenario, program.view, second_proof=True)
+        stage = second.program.objective_stages[0]
+        applied = _apply_engine_settings(second.program, clock.budget, node_limit, seed=program.model.getParam("randomization/randomseedshift"))
+        cascade.second_settings = [SolverSetting(name=f"second_proof/{setting.name}", value=setting.value) for setting in applied if setting.name in _SECOND_PROOF_SETTINGS]
+        cascade.second_settings.append(SolverSetting(name="second_proof/distance_units", value=str(stage.units)))
+        second.program.model.setObjective(stage.expression, "minimize")
+        second.program.model.setObjlimit(float(held * stage.scale))
+    stage = second.program.objective_stages[0]
+    remaining = clock.remaining()
+    if remaining <= _TAIL_MINIMUM_SECONDS:
+        return "open"
+    observation = _resume_stage(second.program.model, stage, second.observation or _NOT_STARTED, remaining, None, node_limit, cascade.checkpoint)
+    second.observation = observation
+    nearer = refused = False
+    if observation.has_solution:
+        candidate = _extract_candidate(second.program.model, second.program, 1)
+        values, publishable = _replay(cascade, candidate)
+        found = None if values is None else values[0] / main.scale
+        nearer = found is not None and found < held and not seeded_runs_agree(held, found, found, band=Fraction(stage.band) / stage.scale)
+        refused = values is None or (nearer and not publishable)
+        if nearer and publishable:
+            second.better = (candidate, values)
+    if observation.scip_status not in ("optimal", "infeasible"):
+        return "open"
+    return "refused" if refused else "better" if nearer else "confirmed"
+
+
+def _second_report(cascade: _Cascade, status: Literal["finished", "unfinished"]) -> SolverStageReport:
+    """The distance's report after a second proof that did not confirm it, in the main model's units: its bound is the second
+    proof's, since the first one's is the bound in doubt; without one, there is none."""
+    first, second = cascade.reports[0], cascade.second
+    seen = second.observation
+    if seen is None:
+        return replace(first, status=status, dual=None, absolute_gap=None, relative_gap=None, scip_status="budget_exhausted")
+    main = cascade.program.objective_stages[0]
+    rescaled = float(main.scale / second.program.objective_stages[0].scale)
+    primal = first.primal if second.better is None else float(second.better[1][0]) if seen.primal is None else seen.primal * rescaled
+    dual = None if seen.dual is None else min(seen.dual * rescaled, primal)
+    return replace(
+        first,
+        status=status,
+        primal=primal,
+        dual=dual,
+        absolute_gap=None if dual is None else primal - dual,
+        relative_gap=None if second.better is None else seen.relative_gap,
+        scip_status=seen.scip_status,
+        solving_seconds=first.solving_seconds + seen.solving_seconds,
+        nodes=first.nodes + seen.nodes,
+    )
+
+
+def _hold_the_better_plan(cascade: _Cascade) -> None:
+    cascade.best, cascade.best_values = cascade.second.better
+
+
+def _start_again_from_the_better_plan(cascade: _Cascade, clock: _Clock, node_limit: int | None) -> None:
+    """The second proof closed on a nearer plan: it is the plan now, never proven, since the search that called another one
+    the best was wrong. The objective after the distance and the tie-breaks run again on it, with the usual settings and a
+    model of their own, given this plan: the pins of the old one can keep it out."""
+    program, report = cascade.program, _second_report(cascade, "finished")
+    logger.warning("A second proof found a better plan than the one a search had closed on; it is published, not proven")
+    cascade.flag("a second proof of the first stage found a better plan than the one it had closed on")
+    _hold_the_better_plan(cascade)
+    fresh = compile_policy_program(program.scenario, program.view)
+    _apply_engine_settings(fresh, clock.budget, node_limit, seed=program.model.getParam("randomization/randomseedshift"))
+    _offer_stored_plans(cascade.second.program.model, fresh.model)
+    cascade.program, cascade.second, cascade.first, cascade.in_tail = fresh, None, 1, False
+    cascade.reports[:] = [report]
+    cascade.pins.clear()
+    cascade.rejected.clear()
+    stage = fresh.objective_stages[0]
+    cascade.pending_pin = (stage, _exact_pin_value(stage, None, cascade.best_values[0]))
+
+
+def _leave_unproven(cascade: _Cascade) -> None:
+    """The time ended with the second proof still open: the plan held, or the nearer one it found, is the best found. Neither
+    objective is closed. The plan held has had the tie-breaks the reader sees; a nearer one has not, and the finishing pass
+    (``refinement``) redoes only what serves its orders."""
+    stages, count = cascade.program.objective_stages, len(cascade.reports)
+    better = cascade.second.better is not None
+    distance = _second_report(cascade, "unfinished")
+    # The later objectives were valued on the plan held: with another plan their numbers say nothing.
+    # Otherwise they stand, unfinished as after any stage a limit left open: «rejected» is said only while the proof holds.
+    later = _not_reached(stages[:count], 0) if better else [replace(report, status="unfinished", rejected=False) for report in cascade.reports[1:]]
+    if better:
+        _hold_the_better_plan(cascade)
+    cascade.reports[:] = [distance, *later, *_not_reached(stages, count - 1)]
+    cascade.in_tail = True
+
+
 def _outside_reported_bounds(report: SolverStageReport, value: Fraction, stage: ObjectiveStage) -> bool:
     if _is_integral_stage(stage):
         below = report.dual is not None and value < math.ceil(report.dual - _BOUND_CHECK_TOLERANCE)
@@ -973,8 +1150,9 @@ def _optimize_stage(cascade: _Cascade, index: int, remaining: float, reserve: fl
         _add_pin(cascade, *cascade.pending_pin)
         cascade.pending_pin = None
     before = None if resumed is None else resumed.observation
-    # A resumed stage leaves the reserve whatever its rank, for the stages after it, as stage 1 does.
-    leaves_reserve = index == 0 or before is not None
+    # A resumed stage leaves the reserve whatever its rank, for the stages after it, as stage 1 does; so does the stage the
+    # cascade starts again from on a better plan (``_start_again_from_the_better_plan``).
+    leaves_reserve = index == cascade.first or before is not None
     limit = _stage_time_limit(cascade, stage, 0 if leaves_reserve else index, remaining, reserve)
     retry_limit = remaining if leaves_reserve and limit < remaining else None
     if before is None:
@@ -988,6 +1166,25 @@ def _optimize_stage(cascade: _Cascade, index: int, remaining: float, reserve: fl
     return observation
 
 
+def _settle_the_proof(cascade: _Cascade, clock: _Clock, progress: ProgressReporter | None, index: int, node_limit: int | None, pausable: bool) -> tuple[bool, _Pause | None]:
+    """Prove the distance again and act on the answer: whether the cascade goes on with the fixed order of the decisions, from
+    ``index``, and, when it does not, where it paused (None: it ended)."""
+    verdict = _prove_again(cascade, clock, node_limit)
+    if verdict == "open":
+        seen = cascade.second.observation
+        if pausable and (seen is None or seen.scip_status in _RESUMABLE_STATUSES):
+            return False, _Pause(index, None)
+        _leave_unproven(cascade)
+        return False, None
+    if verdict == "better":
+        _start_again_from_the_better_plan(cascade, clock, node_limit)
+        return False, _run_cascade(cascade, clock, progress, first=cascade.first, node_limit=node_limit)
+    if verdict == "refused":
+        cascade.flag("the plan the second proof found failed its exact replay")
+    cascade.confirmed, cascade.second = verdict == "confirmed", None
+    return True, None
+
+
 def _run_cascade(cascade: _Cascade, clock: _Clock, progress: ProgressReporter | None, *, first: int = 0, resumed: _Pause | None = None, node_limit: int | None = None, pausable: bool = False) -> _Pause | None:
     """Run the cascade on its program's model, from stage ``first`` on.
 
@@ -996,6 +1193,9 @@ def _run_cascade(cascade: _Cascade, clock: _Clock, progress: ProgressReporter | 
     """
     stages = cascade.program.objective_stages
     reserve = stage_one_reserve_seconds(clock.budget)
+    # The second proof comes after the tie-breaks the reader sees (fewer operations: 0.2 s at most in 95 searches of 100), and
+    # before the fixed order of the decisions, which only chooses the same plan every time and may take many seconds.
+    fixed_order = next((index for index, stage in enumerate(stages) if stage.code.startswith(_TIE_STAGE_PREFIX)), len(stages))
     # V2 (project 67): the phase ``search`` counts the named stages only; the canonical vector is one stage per decision.
     named_total = sum(1 for stage in stages if not stage.code.startswith(_TIE_STAGE_PREFIX))
 
@@ -1006,6 +1206,10 @@ def _run_cascade(cascade: _Cascade, clock: _Clock, progress: ProgressReporter | 
         # And so does the phase report (V2): between stages, never from inside SCIP.
         if index < named_total:
             report_phase(progress, "search", index + 1, named_total)
+        if index == fixed_order and _owes_a_second_proof(cascade):
+            goes_on, pause = _settle_the_proof(cascade, clock, progress, index, node_limit, pausable)
+            if not goes_on:
+                return pause
         may_pause = pausable and not stage.tie_break
         here = resumed if resumed is not None and resumed.index == index else None
         # Read once, before the pin is added: a second reading could hand SCIP a limit below zero.
@@ -1035,12 +1239,13 @@ def _run_result(cascade: _Cascade, settings: list[SolverSetting], tolerances: So
         stages=tuple(cascade.reports),
         engine=ENGINE_NAME,
         version=str(cascade.program.model.version()),
-        settings=tuple(settings),
+        settings=(*settings, *cascade.second_settings),
         tolerances=tolerances,
         wall_seconds=wall_seconds,
         finished_stage_count=sum(1 for report in cascade.reports if report.status == "finished"),
         anomaly=cascade.anomaly,
         held_unpublishable_at=cascade.held_unpublishable_at,
+        unconfirmed=_wants_a_second_proof(cascade.program) and not cascade.confirmed,
     )
 
 
@@ -1048,10 +1253,10 @@ class PausableSearch:
     """One search that works a round at a time and keeps its model in between (lot PN-P1 of release 1.5).
 
     ``run_round`` goes on with the first objective stage not closed yet: the score, or the stage of the «Target first»
-    chain the limit cut. While it stops at its limit the search stays ``open``, and the round's plan gets the later stages
-    on a copy (``_finish_on_a_copy``). Once the objective stages close, the rest of the cascade runs on the search's own
-    model, as in ``solve_policy_program``: that answer is final. A tie-break cut by a limit does not keep a search open,
-    since it does not touch the proof.
+    chain the limit cut, or its second proof (``_not_confirmed_yet``). While it stops at its limit the search stays ``open``,
+    and the round's plan gets the later stages on a copy (``_finish_on_a_copy``). Once the objective stages close, the rest of
+    the cascade runs on the search's own model, as in ``solve_policy_program``: that answer is final. A tie-break cut by a
+    limit does not keep a search open, since it does not touch the proof.
 
     From a round to the next, SCIP's bound never falls and the plan never gets worse in exact arithmetic: a round that
     stops keeps the plan already shown unless its own is at least as good, stage by stage. Only a round that closes every
@@ -1088,7 +1293,7 @@ class PausableSearch:
         # A round that fails leaves a model nobody can go on from.
         self.open = False
         self._pause = _run_cascade(self._cascade, clock, progress, first=0 if self._pause is None else self._pause.index, resumed=self._pause, node_limit=self.node_limit, pausable=True)
-        published = self._cascade if self._pause is None else self._finish_on_a_copy(self._pause, clock, progress)
+        published = self._cascade if self._pause is None else self._not_confirmed_yet() if self._cascade.second is not None else self._finish_on_a_copy(self._pause, clock, progress)
         if self._pause is None:
             self._keep_a_better_shown_plan()
         self._shown = (published.best, published.best_values)
@@ -1108,6 +1313,15 @@ class PausableSearch:
             return
         if cascade.best_values is None or values < cascade.best_values:
             cascade.best, cascade.best_values, cascade.outcome, cascade.held_unpublishable_at = best, values, "incumbent", None
+
+    def _not_confirmed_yet(self) -> _Cascade:
+        """The round's plan when its time ended in the second proof, which the next round goes on with (``_prove_again``)."""
+        published = replace(self._cascade, reports=list(self._cascade.reports))
+        _leave_unproven(published)
+        best, values = self._shown
+        if values is not None and values < published.best_values:
+            published.best, published.best_values = best, values
+        return published
 
     def _finish_on_a_copy(self, pause: _Pause, clock: _Clock, progress: ProgressReporter | None) -> _Cascade:
         """The round's plan, with the stages after the paused one run on a second model of the same problem.
