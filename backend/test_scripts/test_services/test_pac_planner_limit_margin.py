@@ -202,6 +202,43 @@ def test_a_large_cash_ends_on_its_maximum(fidelity: dict) -> None:
     assert plan == {A: 5000}
 
 
+# -- the money beside idle cash ------------------------------------------------------------
+
+
+@FIDELITIES
+def test_a_large_purchase_beside_idle_cash_uses_the_plans_money_to_the_cent(fidelity: dict) -> None:
+    """21 000 € on Fineco, 20 000 of them the plan's. B, at 5 000 € a share, has a minimum of 15 000 €: the other 5 000 € move,
+    and with the 500 € of the deposit they buy 11 shares of A."""
+    payload = idle._case(held={idle.FINECO: "21000"}, moves={("fineco", "directa"): "20000"}, minimum=amount_limit("15000"))
+
+    plan, solution = _plan(_priced(payload, a=500, b=5000), fidelity)
+
+    assert plan == {A: 5500, B: 15000}
+    assert idle._final_cash(solution, "fineco") == 1000
+
+
+@pytest.mark.parametrize("amount", [10001, 20000, 90000])
+def test_a_minimum_of_all_the_money_there_is_proven(amount: int) -> None:
+    payload = idle._case(held={idle.FINECO: str(amount + 1000)}, moves={("fineco", "directa"): str(amount)}, minimum=amount_limit(str(amount)))
+
+    assert idle._bought(idle._run(payload)) == {A: 500, B: amount}
+
+
+@pytest.mark.parametrize(("road", "bought"), [(40000, {A: 0, B: 20000}), (39999, None)])
+def test_a_large_deposit_idle_in_part_pays_with_the_rest_of_it(road: int, bought: dict | None) -> None:
+    """Of a deposit of 40 000 €, Directa takes 20 000 at most, so 20 000 are idle wherever they are. A purchase of 20 000 € on
+    Fineco needs those there first: with a road for one euro less, the last euro would be idle cash."""
+    payload = idle._case(held={}, deposits={"salary": {"directa": "20000", "fineco": str(road)}}, minimum=amount_limit("20000"))
+    payload["contributions"][0]["amount"]["amount"] = "40000"
+    result = idle._run(payload)
+
+    if bought is None:
+        assert idle._refused(result) == [B]
+        return
+    assert idle._bought(result) == bought
+    assert idle._final_cash(result.primary_solution, "fineco") == 20000
+
+
 # -- every plan of small cases -------------------------------------------------------------
 
 
