@@ -573,6 +573,12 @@ class InternalAssetTransfer:
     value_at_arrival: Decimal | None
     # The historical cost the sender's pool gave up for them, in the target currency; None when that cost is incomplete.
     cost_moved: Decimal | None
+    # Units the sender did not own open a short there: their share of the units moved, and their part of ``cost_moved``,
+    # which is the short's basis.
+    shorted_share: Decimal = Decimal("0")
+    shorted_cost: Decimal = Decimal("0")
+    # Units that buy back a short of the receiver: their share of the units moved.
+    covering_share: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True, slots=True)

@@ -198,7 +198,9 @@ def rebase_to_period(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[
 
 
 def net_holding_return(market_pnl: Decimal | None, income: Decimal, costs: Decimal, cost_basis: Decimal) -> Decimal | None:
-    """Net return of a holding on its cost: (market P&L + income − costs) / cost basis.
+    """Net return of a holding on the size of its cost: (market P&L + income − costs) / |cost basis|.
+
+    What a short sale brought in is a basis below zero: a loss on it is a return below zero.
 
     A missing market P&L (no price) counts as 0, so a holding valued at cost still shows the return
     of its coupons and dividends net of fees and taxes. None when the cost basis is 0.
@@ -206,7 +208,7 @@ def net_holding_return(market_pnl: Decimal | None, income: Decimal, costs: Decim
     if cost_basis == 0:
         return None
     market = market_pnl if market_pnl is not None else Decimal("0")
-    return (market + income - costs) / cost_basis
+    return (market + income - costs) / abs(cost_basis)
 
 
 def gain_loss_ratio(gain: Decimal | None, base: Decimal | None, *, positive_base: bool) -> Decimal | None:

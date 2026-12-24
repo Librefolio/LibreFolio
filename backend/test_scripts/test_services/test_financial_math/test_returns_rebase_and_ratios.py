@@ -403,7 +403,7 @@ class TestRebaseToPeriod:
 
 
 class TestNetHoldingReturn:
-    """``net_holding_return``: ``((market_pnl or 0) + income − costs) / cost_basis``, ``None`` on a zero cost basis."""
+    """``net_holding_return``: ``((market_pnl or 0) + income − costs) / |cost_basis|``, ``None`` on a zero cost basis."""
 
     def test_market_pnl_plus_income_minus_costs_over_cost_basis(self):
         result = returns.net_holding_return(market_pnl=Decimal("150.50"), income=Decimal("20.25"), costs=Decimal("5.75"), cost_basis=Decimal("1000"))
@@ -438,13 +438,30 @@ class TestNetHoldingReturn:
         assert tenth == Decimal("0.1")
         assert third == Decimal("100") / Decimal("3")
 
+    @pytest.mark.parametrize(
+        ("market_pnl", "costs", "expected"),
+        [
+            # 10 sold short at 48, now 50: 20 lost on the 480 received, and 4 of fees.
+            pytest.param("-20", "4", "-0.05", id="a-loss-is-below-zero"),
+            pytest.param("52", "4", "0.1", id="a-gain-is-above-zero"),
+            # Now 100: more is lost than the sale brought in.
+            pytest.param("-520", "8", "-1.1", id="a-loss-larger-than-the-basis"),
+        ],
+    )
+    def test_a_short_is_measured_on_the_size_of_what_its_sale_brought_in(self, market_pnl, costs, expected):
+        result = returns.net_holding_return(market_pnl=Decimal(market_pnl), income=Decimal("0"), costs=Decimal(costs), cost_basis=Decimal("-480"))
+
+        assert result == Decimal(expected)
+        assert _position_net_return_today(Decimal(market_pnl), Decimal("0"), Decimal(costs), Decimal("-480")) == -Decimal(expected), "the old formula turned the sign"
+
     def test_matches_today_position_formula(self):
-        """Characterization: every value today's position block computes, the function computes too."""
+        """Characterization: every value today's position block computes, the function computes too. A basis below zero is
+        aside: the test above."""
         grid = itertools.product(
             (None, Decimal("0"), Decimal("150.50"), Decimal("-420.10")),
             (Decimal("0"), Decimal("33.40")),
             (Decimal("0"), Decimal("12.15")),
-            (Decimal("1000"), Decimal("3"), Decimal("-500"), Decimal("0"), Decimal("0.00")),
+            (Decimal("1000"), Decimal("3"), Decimal("0"), Decimal("0.00")),
         )
         for market_pnl, income, costs, cost_basis in grid:
             expected = _position_net_return_today(market_pnl, income, costs, cost_basis)

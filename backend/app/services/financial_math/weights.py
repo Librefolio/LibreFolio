@@ -75,18 +75,30 @@ def amounts_by_group[K, G](amounts: Mapping[K, Decimal], group_of: Callable[[K],
     return grouped
 
 
-def slice_percents[K](amounts: Mapping[K, Decimal]) -> dict[K, Decimal | None]:
+def slice_percents[K](amounts: Mapping[K, Decimal], base: Decimal | None = None) -> dict[K, Decimal | None]:
     """The slices of an allocation as percentages of their sum, unrounded, in the mapping's order.
+
+    ``base`` replaces the sum when the slices are not the whole: what is sold short is in no slice, and the shares divide by
+    the slices plus the shorts (``portfolio.short_positions.base_with_shorts``).
 
     An allocation keeps signed slices — cash below zero is a slice below zero, and the others then add up to more than
     100 (see ``AllocationItem.value``) — so this divides by the signed sum. A sum at or below zero gives no share
     (MF-C2): every slice is None, its amount stays the caller's — never a percentage of an arbitrary divisor, as
     :func:`share_of`. An empty allocation has no slices.
     """
-    total = sum(amounts.values(), _ZERO)
+    total = sum(amounts.values(), _ZERO) if base is None else base
     if total <= 0:
         return dict.fromkeys(amounts)
     return {name: amount / total * _HUNDRED for name, amount in amounts.items()}
+
+
+def sum_of_sizes(values: Iterable[Decimal | None]) -> Decimal | None:
+    """Σ|x|, None as soon as one is unknown: the base of a ratio over parts of either sign.
+
+    One asset owned at a broker and sold short at another is measured on both bases, 800 bought and 480 received: 1 280,
+    never their difference.
+    """
+    return sum_or_none(None if value is None else abs(value) for value in values)
 
 
 def gross_weights(values: Mapping[int, Decimal]) -> dict[int, Decimal]:

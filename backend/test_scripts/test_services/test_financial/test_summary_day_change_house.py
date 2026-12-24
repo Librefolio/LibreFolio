@@ -19,7 +19,7 @@ move's sign, as the percent column always did. The values are proved in
 
 - ``test_the_columns_ask_the_house`` — a structural guard, not a value test (J-14's idea): recorders that delegate to
   the house's ``change_ratio`` and ``holding_day_change_percent`` replace them in the summary's own namespace. One
-  summary asks the house exactly twice for the book's one holding, in this order: ``change_ratio`` for the price column
+  summary asks the house exactly twice for the day columns of the book's one holding, in this order: ``change_ratio`` for the price column
   with (today's price − the day before's, the day before's price), both converted into EUR;
   ``holding_day_change_percent`` for the percent with (the position's change, its value the day before). The columns
   are what HEAD's expressions give on those very figures, digit for digit and exponent included. An inline copy,
@@ -246,6 +246,13 @@ def _record_the_house(monkeypatch: pytest.MonkeyPatch) -> _Calls:
     return calls
 
 
+def _day_columns(calls: _Calls, holding: PortfolioHolding) -> _Calls:
+    """The calls of the two day columns: what is left after the first one, the gain or loss over the cost (SH-3 of 1.5)."""
+    assert calls, "the house was not asked"
+    assert calls[0][:2] == ("change_ratio", {"change": holding.gain_loss, "base": holding.cost_basis}), f"first, the gain or loss over the cost: {calls[0]}"
+    return calls[1:]
+
+
 def _texts(arguments: dict[str, object]) -> dict[str, str]:
     """The arguments as text: a Decimal's digits and exponent."""
     return {name: str(value) for name, value in arguments.items()}
@@ -270,8 +277,9 @@ class TestTheDayColumnsAskTheHouse:
         async with _private_book(tmp_path, scenario) as book:
             holding = await _holding(book)
 
+        calls = _day_columns(calls, holding)
         assert str(holding.current_price) == str(current_price), "precondition: today's price converted as the test converts it"
-        assert [name for name, _arguments, _result in calls] == ["change_ratio", "holding_day_change_percent"], f"the house was not asked twice for the holding: {calls}"
+        assert [name for name, _arguments, _result in calls] == ["change_ratio", "holding_day_change_percent"], f"the house was not asked twice for the day columns: {calls}"
         (_, price_arguments, price_ratio), (_, percent_arguments, percent) = calls
         assert _texts(price_arguments) == {"change": str(current_price - prev_price_base), "base": str(prev_price_base)}, "first, the price column"
         assert _texts(percent_arguments) == {"change": str(gain_loss_change_1d), "previous_value": str(previous_position_value)}, "second, the percent"
@@ -293,6 +301,7 @@ class TestTheDayColumnsAskTheHouse:
         async with _private_book(tmp_path, scenario) as book:
             holding = await _holding(book)
 
+        calls = _day_columns(calls, holding)
         assert [(name, result) for name, _arguments, result in calls][1:] == [("holding_day_change_percent", None)], f"the house was not asked for the percent, or gave one: {calls}"
         assert calls[0][:2] == ("change_ratio", {"change": D("0.40"), "base": D("4.00")}), f"the price column's change over the day before's price, as stored: {calls[0]}"
         assert calls[1][1] == {"change": D("0.0004"), "previous_value": D("0.004")}, f"the percent asked on the position's figures: {calls[1]}"

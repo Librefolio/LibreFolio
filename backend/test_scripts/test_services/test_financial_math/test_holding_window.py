@@ -23,8 +23,9 @@ never at module level, so the file collects on HEAD and every test fails there o
 
 - ``TestParityOnSplitFreeStreams`` — on a corpus without splits the new functions give what HEAD's gave: each case
   pins the expected value, checks HEAD's algorithm gives it, then the new one. Same-day ordering by id, partial
-  consumption, full close and reopen, transfer in and out, an ADJUSTMENT in, an oversell, a dust residual (its window;
-  its oldest open lot is MF-A7's, below), quantities of None and 0;
+  consumption, full close and reopen, transfer in and out, an ADJUSTMENT in, a dust residual (its window;
+  its oldest open lot is MF-A7's, below), quantities of None and 0. A sale of more units than are owned at that point is
+  aside (``SALES_PAST_THE_UNITS_OWNED``);
 - ``TestSplitRescalesTheOpenLots`` — the change: a forward split keeps the date, a reverse split keeps it with lots
   5 / 5, a split with nothing open is ignored, a split then a full sale leaves nothing open; the same +10 without
   the split link is still an acquisition. Each case names HEAD's answer next to the new one;
@@ -65,6 +66,18 @@ quantity. Before it (HEAD 79d526d9d) the moves carried the raw quantity: on a br
   closes on the sale at half and never at the whole broker; the default share is the whole broker on the corpus; a
   split at half still rescales and keeps the dates; a share of 0 moves nothing, as the engine's; ``exits_in`` counts
   the same at any positive share.
+
+A position can be sold short, and then its quantity is below zero. The old functions could not read that: they dropped the
+units sold past the ones owned. Now:
+
+- ``TestSalesPastTheUnitsOwned`` — a sale entered before the purchase of the same day sells what that purchase brought in,
+  so nothing is left open and nothing is short; a sale of more units than were ever owned leaves a short lot of its own day.
+  Each case names the old answer next to the new one;
+- ``TestTheDayOrder`` — on a day whose sales in id order would go past the units owned, what came in goes first; every
+  other day, and one that starts with a short open, stays in id order;
+- ``TestAShortPosition`` — a sale opens lots, a purchase closes the oldest first, one move can close a position and open the
+  opposite one, a split rescales the units owed and keeps their dates;
+- ``TestExitsOfAShort`` — a purchase that buys back is an exit, the sale that opened the short is not.
 
 Pure: no database, no server, no network.
 """
@@ -175,23 +188,23 @@ SPLIT_FREE_CORPUS: dict[str, tuple[list[_Tx], date | None, tuple[date | None, da
     # BUY 10, SELL 10 (closed), BUY 5: the open lot is the reopening; the first opening and the close stay.
     "full-close-and-reopen": ([_tx(D3, 3, "5"), _tx(D2, 2, "-10"), _tx(D1, 1, "10")], D3, (D1, D2)),
     "full-close": ([_tx(D2, 2, "-10"), _tx(D1, 1, "10")], None, (D1, D2)),
-    # Same day, ids out of list order: SELL (id 1) replays before BUY (id 2), so it consumes nothing and the BUY stays
-    # open. In list order the BUY would be sold and nothing would be open.
-    "same-day-sell-before-buy-by-id": ([_tx(D1, 2, "5"), _tx(D1, 1, "-5")], D1, (D1, None)),
+    # Same day, SELL (id 1) entered before BUY (id 2) with nothing owned: what came in goes first, so the 5 bought are the 5
+    # sold. Nothing is left open, and nothing was sold short.
+    "same-day-sell-before-buy-by-id": ([_tx(D1, 2, "5"), _tx(D1, 1, "-5")], None, (D1, D1)),
     # BUY 5 on D1; on D2 SELL 5 (id 2) then BUY 5 (id 3): closed on D2 and reopened the same day.
     "same-day-close-and-reopen-by-id": ([_tx(D2, 3, "5"), _tx(D2, 2, "-5"), _tx(D1, 1, "5")], D2, (D1, D2)),
     # The other way round on D2: BUY 5 (id 2) then SELL 5 (id 3) — FIFO sells the D1 lot, never closed.
     "same-day-buy-before-sell-by-id": ([_tx(D2, 3, "-5"), _tx(D2, 2, "5"), _tx(D1, 1, "5")], D2, (D1, None)),
-    # An id of None orders as 0: the SELL without id replays before the BUY id 1 of the same day.
-    "id-none-orders-first": ([_tx(D1, 1, "5"), _tx(D1, None, "-5")], D1, (D1, None)),
+    # An id of None orders as 0, so the SELL without id comes before the BUY id 1 of the same day: the same case.
+    "id-none-orders-first": ([_tx(D1, 1, "5"), _tx(D1, None, "-5")], None, (D1, D1)),
     # A transfer in opens a lot dated at its arrival here (D-MF2 (a)); a transfer out consumes the oldest.
     "transfer-in-then-out": ([_tx(D3, 3, "-4"), _tx(D2, 2, "10"), _tx(D1, 1, "3")], D2, (D1, None)),
     "transfer-in-only": ([_tx(D2, 7, "10")], D2, (D2, None)),
     "transfer-out-whole-then-back": ([_tx(D1, 1, "10"), _tx(D2, 2, "-10"), _tx(D4, 4, "10")], D4, (D1, D2)),
     # An ADJUSTMENT in (not a split) opens a lot like a BUY.
     "adjustment-in": ([_tx(D1, 1, "10"), _tx(D2, 2, "5"), _tx(D3, 3, "-12")], D2, (D1, None)),
-    # SELL more than held: every lot gone; the running quantity goes below zero, which counts as a close.
-    "oversell": ([_tx(D1, 1, "10"), _tx(D2, 2, "-12")], None, (D1, D2)),
+    # SELL 12 of 10 owned: the 10 are closed on D2, and the 2 not owned are a short opened on D2.
+    "oversell": ([_tx(D1, 1, "10"), _tx(D2, 2, "-12")], D2, (D1, D2)),
     # BUY 1, SELL 0.999998: a residual of 0.000002 is a close for the window and, since MF-A7, no open lot — a residual
     # of dust or less is set aside (HEAD: the D1 lot still open, see DUST_SET_ASIDE_BY_MF_A7).
     "dust-residual": ([_tx(D1, 1, "1"), _tx(D2, 2, "-0.999998")], None, (D1, D2)),
@@ -204,7 +217,16 @@ SPLIT_FREE_CORPUS: dict[str, tuple[list[_Tx], date | None, tuple[date | None, da
 # MF-A7: the corpus cases whose oldest open lot date departs from HEAD's, with HEAD's — a residual of dust or less set
 # aside. Their window is still HEAD's; their new date is checked by TestDustResidualIsNotAnOpenLot.
 DUST_SET_ASIDE_BY_MF_A7: dict[str, date] = {"dust-residual": D1, "dust-residual-in-tranches": D1}
-OLDEST_PARITY_CORPUS = {name: case for name, case in SPLIT_FREE_CORPUS.items() if name not in DUST_SET_ASIDE_BY_MF_A7}
+
+# The corpus cases with a sale past the units owned when it replays, with the old functions' answers (oldest open lot date,
+# window): they sold nothing, or dropped the units past the ones owned. The new answers are the corpus's.
+SALES_PAST_THE_UNITS_OWNED: dict[str, tuple[date | None, tuple[date | None, date | None]]] = {
+    "same-day-sell-before-buy-by-id": (D1, (D1, None)),
+    "id-none-orders-first": (D1, (D1, None)),
+    "oversell": (None, (D1, D2)),
+}
+NEVER_PAST_THE_UNITS_OWNED = {name: case for name, case in SPLIT_FREE_CORPUS.items() if name not in SALES_PAST_THE_UNITS_OWNED}
+OLDEST_PARITY_CORPUS = {name: case for name, case in NEVER_PAST_THE_UNITS_OWNED.items() if name not in DUST_SET_ASIDE_BY_MF_A7}
 
 
 class TestParityOnSplitFreeStreams:
@@ -214,7 +236,7 @@ class TestParityOnSplitFreeStreams:
         assert _head_oldest_open_lot_date(txns) == expected_oldest, "the case is not what HEAD gave: fix the corpus"
         assert _oldest(txns) == expected_oldest
 
-    @pytest.mark.parametrize("txns, expected_oldest, expected_window", list(SPLIT_FREE_CORPUS.values()), ids=list(SPLIT_FREE_CORPUS))
+    @pytest.mark.parametrize("txns, expected_oldest, expected_window", list(NEVER_PAST_THE_UNITS_OWNED.values()), ids=list(NEVER_PAST_THE_UNITS_OWNED))
     def test_closed_position_window_is_heads(self, txns, expected_oldest, expected_window):
         """The expected (first opening, last close), from HEAD's algorithm and from the new one."""
         assert _head_closed_position_window(txns) == expected_window, "the case is not what HEAD gave: fix the corpus"
@@ -232,6 +254,140 @@ class TestParityOnSplitFreeStreams:
 
         assert module.closed_position_window(moves, dust=Decimal("0")) == (D1, None)
         assert module.closed_position_window(moves) == module.closed_position_window(moves, dust=QUANTITY_DUST_THRESHOLD) == (D1, D2)
+
+
+# =============================================================================
+# Sales past the units owned, and the positions sold short
+# =============================================================================
+
+
+class TestSalesPastTheUnitsOwned:
+    @pytest.mark.parametrize("name", list(SALES_PAST_THE_UNITS_OWNED))
+    def test_the_old_answer_and_the_new_one(self, name):
+        """On the first two the net quantity is 0, yet the old functions kept a lot of 5 open; on the third they lost the 2
+        units owed."""
+        txns, expected_oldest, expected_window = SPLIT_FREE_CORPUS[name]
+        old_oldest, old_window = SALES_PAST_THE_UNITS_OWNED[name]
+        assert (_head_oldest_open_lot_date(txns), _head_closed_position_window(txns)) == (old_oldest, old_window), "precondition: the old answers"
+
+        assert (_oldest(txns), _window(txns)) == (expected_oldest, expected_window)
+
+    @pytest.mark.parametrize("bought", [pytest.param("5", id="part"), pytest.param("12", id="more-than-the-sale")])
+    def test_a_sale_entered_before_the_days_purchase_is_no_short(self, bought):
+        """3 owned from D1; on D2 a SELL of 7 (id 2) and a BUY (id 3) of 5 or of 12: the sale takes the 3, then 4 of the
+        day's purchase, whose rest of 1 or of 8 is a lot of D2. Never closed: with what came in first the units go 8 → 1,
+        or 15 → 8."""
+        txns = [_tx(D1, 1, "3"), _tx(D2, 2, "-7"), _tx(D2, 3, bought)]
+
+        assert _oldest(txns) == D2
+        assert _window(txns) == (D1, None)
+
+    def test_a_sale_past_what_the_day_brought_in_too_is_short(self):
+        """SELL 12 (id 1) and BUY 5 (id 2) on D1: the 5 are sold, the other 7 are owed since D1."""
+        txns = [_tx(D1, 1, "-12"), _tx(D1, 2, "5")]
+
+        assert _oldest(txns) == D1
+        assert _oldest([*txns, _tx(D2, 3, "7")]) is None, "the 7 bought on D2 are the ones owed"
+
+
+class TestTheDayOrder:
+    @staticmethod
+    def _orders(txns: list[_Tx]) -> list[int]:
+        return [move.order for move in _holding_window().quantity_moves(txns, set())]
+
+    def test_what_came_in_goes_first_only_on_the_day_that_needs_it(self):
+        """D2 sells 5 of the 10 owned, then buys: in id order. D3 would sell 20 of 9: the purchases go first, each side
+        still by id."""
+        txns = [_tx(D1, 1, "10"), _tx(D2, 2, "-5"), _tx(D2, 3, "4"), _tx(D3, 4, "-12"), _tx(D3, 5, "6"), _tx(D3, 6, "-8"), _tx(D3, 7, "5")]
+
+        assert self._orders(txns) == [1, 2, 3, 5, 7, 4, 6]
+
+    def test_a_sale_of_exactly_the_units_owned_moves_nothing(self):
+        assert self._orders([_tx(D1, 1, "10"), _tx(D2, 2, "-10"), _tx(D2, 3, "10")]) == [1, 2, 3]
+
+    def test_a_day_that_starts_with_a_short_open_stays_in_id_order(self):
+        assert self._orders([_tx(D1, 1, "-10"), _tx(D2, 2, "-5"), _tx(D2, 3, "20")]) == [1, 2, 3]
+
+
+class TestAShortPosition:
+    def test_a_sale_of_units_not_owned_opens_a_lot_of_its_day(self):
+        txns = [_tx(D1, 1, "-10")]
+
+        assert _oldest(txns) == D1
+        assert _window(txns) == (D1, None)
+
+    @pytest.mark.parametrize(
+        ("bought", "expected"),
+        [
+            pytest.param("4", D1, id="part-of-the-first-lot"),
+            pytest.param("10", D2, id="the-first-lot-exactly"),
+            pytest.param("12", D2, id="into-the-second-lot"),
+        ],
+    )
+    def test_a_purchase_buys_back_the_oldest_lot_first(self, bought, expected):
+        """10 sold short on D1, 5 on D2: still short after the purchase of D3, so never closed."""
+        txns = [_tx(D1, 1, "-10"), _tx(D2, 2, "-5"), _tx(D3, 3, bought)]
+
+        assert _oldest(txns) == expected
+        assert _window(txns) == (D1, None)
+
+    def test_bought_back_whole_it_is_closed_on_that_day(self):
+        txns = [_tx(D1, 1, "-10"), _tx(D2, 2, "-5"), _tx(D3, 3, "15")]
+
+        assert _oldest(txns) is None
+        assert _window(txns) == (D1, D3)
+
+    def test_a_dust_residual_of_a_short_is_no_open_lot(self):
+        """0.000002 still owed: closed. 0.00002: open."""
+        closed, still_open = ([_tx(D1, 1, "-10"), _tx(D2, 2, bought)] for bought in ("9.999998", "9.99998"))
+
+        assert (_oldest(closed), _window(closed)) == (None, (D1, D2))
+        assert (_oldest(still_open), _window(still_open)) == (D1, (D1, None))
+
+    @pytest.mark.parametrize(
+        "first, second",
+        [pytest.param("10", "-15", id="owned-then-short"), pytest.param("-10", "15", id="short-then-owned")],
+    )
+    def test_one_move_closes_a_position_and_opens_the_opposite_one(self, first, second):
+        """The first position is closed on D2 and the 5 units past it are a lot of D2: 5 the other way on D3 leave nothing."""
+        txns = [_tx(D1, 1, first), _tx(D2, 2, second)]
+        back = _tx(D3, 3, "5" if second.startswith("-") else "-5")
+
+        assert (_oldest(txns), _window(txns)) == (D2, (D1, D2))
+        assert (_oldest([*txns, back]), _window([*txns, back])) == (None, (D1, D3))
+
+    @pytest.mark.parametrize(
+        ("split", "bought", "expected"),
+        [
+            # 2:1, 20 more owed: lots of 20 and 20.
+            pytest.param("-20", "19.99", D1, id="forward-the-first-lot-is-twenty"),
+            pytest.param("-20", "20", D2, id="forward-the-first-lot-bought-back"),
+            # 1:2, 10 fewer owed: lots of 5 and 5.
+            pytest.param("10", "4.99", D1, id="reverse-the-first-lot-is-five"),
+            pytest.param("10", "5", D2, id="reverse-the-first-lot-bought-back"),
+        ],
+    )
+    def test_a_split_rescales_the_units_owed_and_keeps_their_dates(self, split, bought, expected):
+        """10 sold short on D1 and 10 on D2, the split on D3, a purchase on D4 that shows how large the D1 lot is."""
+        txns = [_tx(D1, 1, "-10"), _tx(D2, 2, "-10"), _tx(D3, 3, split), _tx(D4, 4, bought)]
+
+        assert _oldest(txns, split_ids=(3,)) == expected
+        assert _window(txns, split_ids=(3,)) == (D1, None)
+
+    def test_at_the_owners_share_the_dates_are_the_same(self):
+        module = _holding_window()
+        moves = module.quantity_moves([_tx(D1, 1, "-10"), _tx(D2, 2, "-5"), _tx(D3, 3, "10")], set(), share=Decimal("0.5"))
+
+        assert [move.quantity for move in moves] == [Decimal("-5"), Decimal("-2.5"), Decimal("5")]
+        assert module.oldest_open_lot_date(moves) == D2
+
+    def test_a_coupon_is_paid_on_owned_units_only(self):
+        """A short opened on D1 and bought back past zero on D2: held from D2, 5 units."""
+        module = _holding_window()
+        short, crossing = module.quantity_moves([_tx(D1, 1, "-10"), _tx(D2, 2, "15")], set())
+
+        assert module.holding_spans([short]) == []
+        assert [(span.start, span.through, span.quantity) for span in module.holding_spans([short, crossing])] == [(D2, None, Decimal("5"))]
 
 
 # =============================================================================
@@ -449,6 +605,29 @@ class TestExitsIn:
         assert _holding_window().exits_in([], D1, D5) == 0
 
 
+class TestExitsOfAShort:
+    def test_a_purchase_that_buys_back_is_an_exit_and_the_sales_are_not(self):
+        """10 and 5 sold short on D1 and D2, 4 and 11 bought back on D3 and D4: two exits."""
+        txns = [_tx(D1, 1, "-10"), _tx(D2, 2, "-5"), _tx(D3, 3, "4"), _tx(D4, 4, "11")]
+
+        assert _exits(txns, None, D5) == 2
+        assert _exits(txns, D3, D4) == 1, "the start day is out, the end day in"
+
+    @pytest.mark.parametrize("first, second", [("10", "-15"), ("-10", "15")], ids=["owned-then-short", "short-then-owned"])
+    def test_a_move_past_zero_is_one_exit(self, first, second):
+        """It closes the first position; the units past it only open the other."""
+        txns = [_tx(D1, 1, first), _tx(D2, 2, second)]
+
+        assert _exits(txns, None, D5) == 1
+
+    def test_a_split_of_a_short_is_no_exit(self):
+        """A reverse split takes 5 off the 10 owed: units come in, and no purchase bought them back."""
+        txns = [_tx(D1, 1, "-10"), _tx(D2, 2, "5"), _tx(D3, 3, "5")]
+
+        assert _exits(txns, None, D5, split_ids=(2,)) == 1
+        assert _exits(txns, None, D5) == 2, "without the split link the same 5 are a buy-back"
+
+
 # =============================================================================
 # MF-A7: a dust residual is no open lot
 # =============================================================================
@@ -577,9 +756,10 @@ class TestTheDustIsAParameterOfTheOldestOpenLot:
 
         assert _oldest_with(txns, Decimal("0")) == _head_oldest_open_lot_date(txns) == D1
 
-    @pytest.mark.parametrize("txns, expected_oldest, expected_window", list(SPLIT_FREE_CORPUS.values()), ids=list(SPLIT_FREE_CORPUS))
+    @pytest.mark.parametrize("txns, expected_oldest, expected_window", list(NEVER_PAST_THE_UNITS_OWNED.values()), ids=list(NEVER_PAST_THE_UNITS_OWNED))
     def test_no_tolerance_is_heads_rule_on_the_corpus(self, txns, expected_oldest, expected_window):
-        """``dust=0`` on the split-free corpus, its dust residuals included: HEAD's date on every case."""
+        """``dust=0`` on the split-free corpus, its dust residuals included: HEAD's date on every case without a sale past
+        the units owned."""
         assert _oldest_with(txns, Decimal("0")) == _head_oldest_open_lot_date(txns)
 
     def test_no_tolerance_keeps_a_lot_a_reverse_split_shrank_to_dust(self):
@@ -681,7 +861,7 @@ class TestQuantityMovesAtTheOwnersShare:
 
     @pytest.mark.parametrize("txns, expected_oldest, expected_window", list(SPLIT_FREE_CORPUS.values()), ids=list(SPLIT_FREE_CORPUS))
     def test_the_default_share_is_the_whole_broker(self, txns, expected_oldest, expected_window):
-        """No ``share`` given: the whole broker, the moves HEAD gave — on the corpus, its dates and windows unchanged."""
+        """No ``share`` given: the whole broker, on the whole corpus."""
         module = _holding_window()
         default = module.quantity_moves(txns, set())
 

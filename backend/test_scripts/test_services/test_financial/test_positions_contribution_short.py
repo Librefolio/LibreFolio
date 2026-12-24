@@ -1,14 +1,10 @@
 """A short in the dashboard's figures: the Performance row, the summary's identity, and the engine's cache.
 
-**The row.** A buy-back's gain is the row's, but it is not one of the row's sales. Under test: ``PortfolioService.get_positions_contribution`` (``backend/app/services/portfolio/positions.py``). The
-annualized return of a position closed in the period divides the row's result by the cost of the units that left it, and
-only when the realized sales are as many as the outgoing movements (``contributions.closed_position_base``). The
-purchase that buys a short back realizes a gain without any held unit leaving: counted as a sale, it would break that
-count and the figure would go to «—»; counted in the cost sold, it would enlarge the base.
-
-- A short sold at 50 and bought back at 45 realizes 50. Its row has no annualized return, whatever is counted: it
-  never held a unit, so it has no closing date (``holding_window.closed_position_window``).
-- A position sold across zero has both a closing and a buy-back: there the figure depends on the count.
+**The row.** Under test: ``PortfolioService.get_positions_contribution`` (``backend/app/services/portfolio/positions.py``).
+A position sold short is the mirror of one owned (SH-3 of release 1.5): its base is what its sale brought in, as a size,
+and its flight runs from the sale that opened it to the purchase that bought it back. A position sold across zero has
+both a sale and a buy-back: its base is the cost of the units sold plus what the short's sale brought in, its flight runs
+from the first purchase to the buy-back.
 
 **The identity.** Once nothing is short, the period's P&L is what was realized plus what is unrealized: a position that
 crossed zero leaves nothing in the «other» result, in the summary and in the table.
@@ -18,8 +14,7 @@ depends on a row of a broker it does not hold: editing only that row must give n
 (``engine.compute_tx_fingerprint``'s caller in ``PortfolioCalculationEngine.calculate``).
 
 Every book is a private SQLite file under ``tmp_path``: nothing is read from, or written to, the lane's database. The
-row is found by its broker and asset. Amounts are invented, all in EUR; for the annualized return the closing falls 365
-days after the opening, so it is the plain ratio.
+row is found by its broker and asset. Amounts are invented, all in EUR.
 """
 
 from __future__ import annotations
@@ -134,18 +129,19 @@ async def _row(directory: Path, *movements: Movement) -> AssetPeriodContribution
 class TestShortInThePerformanceTable:
     @pytest.mark.asyncio
     async def test_a_short_bought_back_realizes_its_gain_on_the_row(self, tmp_path):
-        """10 sold at 50, bought back at 45."""
+        """10 sold at 50, bought back at 45 a year later: 50 gained on the 500 the sale brought in, 10 %."""
         row = await _row(tmp_path, (TransactionType.SELL, OPENED, "-10", "500"), (TransactionType.BUY, CLOSED, "10", "-450"))
 
         assert (row.period_realized_gain_loss, row.period_pnl) == (D("50"), D("50"))
         assert (row.is_fully_sold, row.end_value) == (True, ZERO)
-        assert row.annualized_return is None, "no unit was ever held: no flight to annualize over"
+        assert (row.direction, row.closed_by) == ("SHORT", "BUY")
+        assert row.annualized_return == D("0.1")
 
     @pytest.mark.asyncio
-    async def test_a_buy_back_is_neither_a_sale_nor_a_cost_sold(self, tmp_path):
+    async def test_a_position_sold_across_zero_is_measured_on_both_bases(self, tmp_path):
         """10 held at 40, 15 sold at 50 a year later, the 5 short bought back at 45: 100 + 25 of gain on the 400 the held
-        units cost, 31.25% over 365 days. Were the buy-back counted as a sale there would be no figure; were its 225 in
-        the cost sold, it would be 125 on 625, 20%."""
+        units cost and the 250 the short brought in, 19.23 % (rounded, as the table does)
+        from the first purchase to the buy-back, 457 days."""
         row = await _row(
             tmp_path,
             (TransactionType.BUY, OPENED, "10", "-400"),
@@ -154,7 +150,7 @@ class TestShortInThePerformanceTable:
         )
 
         assert (row.period_realized_gain_loss, row.period_pnl, row.is_fully_sold) == (D("125"), D("125"), True)
-        assert row.annualized_return == D("0.3125")
+        assert row.annualized_return == pytest.approx(D(str(1.1923 ** (365 / 457) - 1)), abs=D("0.000001"))
 
 
 class TestPeriodAcrossZero:
