@@ -7,12 +7,17 @@ is called proven. One case for each kind of posting: a purchase, the credit of a
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from backend.app.schemas.pac_allocator.preview import REBALANCER_TOOL_INPUT_ADAPTER, PacPlannerRequest
 from backend.app.services.pac_allocator import planner
+from backend.app.services.pac_allocator.numeric import ExactRatio as R
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON
+from backend.app.services.pac_allocator.seed_runs import RUN_GRACE_SECONDS
 from backend.test_scripts.test_services import _reb_small_requests as reb
+from backend.test_scripts.test_services import test_pac_planner_cash_rule as cash_rule
 from backend.test_scripts.test_services import test_pac_planner_idle_cash as idle
 from backend.test_scripts.test_services import test_pac_planner_pac_cash as pac
 from backend.test_scripts.test_services._pac_synthetic_requests import amount_limit, asset_entry, cash_entry, fx_conversion_request
@@ -120,3 +125,23 @@ def test_a_cent_short_of_the_best_plan_the_plan_stays_and_loses_the_word_proven(
     assert not result.primary_solution.rounding_top_ups and not result.issues
     assert result.stop_reason == "completed"
     assert (result.proof.kind, getattr(result.proof, "reason_code", None)) == (("optimal_proven", None) if proven else ("not_proven", PROOF_NOT_CONFIRMED_REASON))
+
+
+def test_a_wide_model_asked_at_the_end_of_the_time_answers_before_the_run_is_stopped(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The prudent model may close «infeasible» on its last second. The wide one then gets a tenth of the run's time more: above
+    50 s that was longer than the grace, all three runs were stopped, and a request with a plan failed."""
+    cash, price, _, _ = cash_rule._ZERO_BAND_CASES["far, B rounds"]
+    scenario = cash_rule._cash_band_scenario("zero-band", cash, price, R(2000), R(2000))
+    real, given = planner._search, []
+
+    def search(scenario, view, *, outer=False, solver_time_budget_seconds=None, **options):
+        given.append((outer, solver_time_budget_seconds))
+        return real(scenario, view, outer=outer, solver_time_budget_seconds=5.0, **options)
+
+    monkeypatch.setattr(planner, "_search", search)
+    limit = 60.0
+    found = real(scenario, planner.build_exact_policy_view(scenario), checkpoint=None, solver_time_budget_seconds=5.0, seed=1)
+    planner._publish_run(scenario, planner.build_exact_policy_view(scenario), (), None, limit, planner._rebalancer_product(None), None, found, started=time.monotonic() - limit, seed=1)
+
+    assert [outer for outer, _seconds in given] == [True], "PREMISE: the prudent model is infeasible"
+    assert given[0][1] < RUN_GRACE_SECONDS
