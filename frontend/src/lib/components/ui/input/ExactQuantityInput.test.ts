@@ -506,7 +506,7 @@ describe('ExactQuantityInput — the digit budget says why it refuses (C-97b)', 
 
 /**
  * W-B64 — the digit budget counts no zero the backend drops. The backend counts no leading zero of the integer part and no
- * trailing zero of the fraction (`precision._digit_counts`); this wrapper counted characters too (`withinDigitBudget`), so
+ * trailing zero of the fraction (`significant_digits.digit_counts`); this wrapper counted characters too (`withinDigitBudget`), so
  * a parent value of `0.10000000000` — one decimal — was past a budget of 10: shown as given, and refused.
  *
  * The contract: within the budget once those zeros are dropped, a parent value is shown as the decimal it is
@@ -538,7 +538,7 @@ describe('ExactQuantityInput — the digit budget counts no zero the backend dro
 
 /**
  * B-48 — at most fifteen significant digits (D-K3-6). The backend keeps a quantity of at most 15 significant digits,
- * leading and trailing zeros not counted (`precision._digit_counts`, refusal `significantDigitsExceeded`); the form
+ * leading and trailing zeros not counted (`significant_digits.digit_counts`, refusal `significantDigitsExceeded`); the form
  * caps the integer digits (15) and the decimals (10) apart, so `999999999999999.5` — fifteen and one, sixteen
  * significant — passes both budgets and is refused on save.
  *
