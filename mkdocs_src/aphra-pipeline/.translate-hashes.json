@@ -12734,7 +12734,7 @@
     }
   },
   "admin/backup_moving.en.md": {
-    "md5": "e77e52d96a7dee20b6f318dc777c4ca8",
+    "md5": "a93310f671500d1c11474ac0f8de123b",
     "langs_done": [
       "es",
       "fr",
@@ -12754,7 +12754,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1405.9,
-        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12767,7 +12767,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1129.9,
-        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12780,7 +12780,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1337.9,
-        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17484,7 +17484,7 @@
     }
   },
   "admin/cli_backup/pending.en.md": {
-    "md5": "61832cc86614fbd77e9f7edab10dfc46",
+    "md5": "120594d493f3d7be0cf8ad4fd7e9b727",
     "langs_done": [
       "es",
       "fr",
@@ -17493,21 +17493,21 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/cli_backup/pending_scripts.en.md": {
-    "md5": "22698d8106cbce1dd8e6cd3e0dde12c4",
+    "md5": "a2c5f5e35bcced2c3ae94e812fe3fdce",
     "langs_done": [
       "es",
       "fr",
@@ -17516,15 +17516,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19554,7 +19554,7 @@
     }
   },
   "admin/cli_backup/restore.en.md": {
-    "md5": "c097c4e328e2a71405edb8eb7626e64e",
+    "md5": "731281f3232e9b761e0126730f53ebf7",
     "langs_done": [
       "es",
       "fr",
@@ -19563,15 +19563,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19830,7 +19830,7 @@
     }
   },
   "admin/backup_restore/next_start.en.md": {
-    "md5": "5057c8fcf4b0991915d224f509a8dd0e",
+    "md5": "fc7c7755e5e56d967ebfd66e1f6cdac2",
     "langs_done": [
       "es",
       "fr",
@@ -19839,15 +19839,15 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21164,7 +21164,7 @@
     }
   },
   "admin/backup_restore/restore_cli.en.md": {
-    "md5": "d6c28d826344c5e5cd3add1584f24cf6",
+    "md5": "faed2d4c22bec82d02761fbe4bfd0573",
     "langs_done": [
       "es",
       "fr",
@@ -21184,7 +21184,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 239.0,
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21197,7 +21197,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 484.6,
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21210,7 +21210,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 360.0,
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -22248,7 +22248,7 @@
     }
   },
   "admin/backup_restore/restore_app.en.md": {
-    "md5": "c6c7de7cdab026b026956ca09e6ff4fc",
+    "md5": "8dff000e59cb4815b6fb77690b874a27",
     "langs_done": [
       "es",
       "fr",
@@ -22268,7 +22268,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 540.9,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22281,7 +22281,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.0,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22294,7 +22294,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.8,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -22776,7 +22776,7 @@
     }
   },
   "admin/backup_restore/kept.en.md": {
-    "md5": "e8a600b04dc8e6f6a19609924a9d24d7",
+    "md5": "4acc8f118f0a4d4fbf04323de414a0aa",
     "langs_done": [
       "es",
       "fr",
@@ -22796,7 +22796,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 262.3,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22809,7 +22809,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 526.3,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22822,7 +22822,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 575.8,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }

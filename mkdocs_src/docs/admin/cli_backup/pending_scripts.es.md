@@ -7,11 +7,20 @@ Un script, o una máquina que llega al servidor por `ssh`, lee el estado con `--
 | Clave | Valor |
 | --- | --- |
 | `state` | `none`, `pending`, `in_progress`, `committed`, `rolled_back` o `unreadable` |
-| `reason` | El motivo de reversión de un estado `rolled_back` (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`, `stage_expired`), `owner_assignment` para un estado `committed` cuya cuenta del propietario falló, o `io`, `not_a_file`, `invalid` para uno `unreadable`; `null` en caso contrario |
+| `reason` | El motivo de reversión de un estado `rolled_back` (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`, `stage_expired`, `allowed_backups_not_enough`), `owner_assignment` para un estado `committed` cuya cuenta del propietario falló, o `io`, `not_a_file`, `invalid` para uno `unreadable`; `null` en caso contrario |
 | `waiting` | Por qué un inicio no aplicó una restauración que espera: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, `no_space` (no hay espacio para la copia de seguridad previa), o `null` |
 | `backup_created_at` | Cuándo se hizo la copia de seguridad de la restauración, como `2026-10-23T03:00:12Z` (UTC); `null` sin estado, o con uno ilegible |
 | `safety_copy` | `{"present": true, "at": "<date>Z"}` mientras se conserva la copia de seguridad previa de esta misma restauración, siendo `at` cuándo se hizo; si no, `{"present": false, "at": null}`. Con `unreadable`, `false` significa que no se sabe: busca una copia de seguridad `pre-restore` en `backups/` |
 | `choices` | Las palabras que acepta `--recover` ahora, en la tabla de abajo |
+| `space` | Con `"waiting":"no_space"`, lo que la restauración necesita ahora, en la tabla de abajo; `null` en caso contrario, y cuando no se puede medir |
+
+**`space`.** Un objeto con tres claves: `remedy`, en la tabla de abajo; `missing_bytes`, cuánto liberar para que el siguiente inicio aplique la restauración sin ningún otro permiso, `0` con `restart`; `backups`, cuántas copias de seguridad conservadas el permiso deja eliminar a la restauración, o le dejaría.
+
+| `remedy` | Significa | Qué hacer |
+| --- | --- | --- |
+| `allow_removing_backups` | Eliminar copias de seguridad conservadas haría sitio, y nadie lo ha permitido | `backup pending --allow-removing-backups`, o libera espacio y reinicia |
+| `free_space` | Ni siquiera eso bastaría | Libera `missing_bytes` y reinicia |
+| `restart` | Ahora hay espacio, o lo que puede eliminarse basta | Reinicia LibreFolio |
 
 Después de un `--recover`, la línea describe el estado **después** de él y añade `recover`, `{"choice": "<word>", "done": true}` o `false`, y, con un código de salida distinto de `0`, `error`, la palabra de la tabla de códigos de salida.
 
@@ -32,8 +41,9 @@ La clave no aparece cuando la cuenta se configura en el siguiente inicio, ni cua
 | `unreadable` | El estado no se puede leer: [Un estado de restauración ilegible](pending.md#backup-pending-unreadable) | `previous` |
 
 ```json
-{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"]}
-{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"]}
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null}
+{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4}}
 ```
 
 La línea nunca contiene un nombre de usuario, un correo, una ruta ni un identificador: quién confirmó, el directorio de datos y la copia comprobada no están en ella.
@@ -47,7 +57,7 @@ La línea nunca contiene un nombre de usuario, un correo, una ruta ni un identif
 | Salida | Cuándo | `error` en la línea |
 | --- | --- | --- |
 | `0` | Hecho: el estado se apartó, o la restauración en espera se descartó | ninguno |
-| `2` | Error de uso: `--recover` sin elección, `--recover` con `--cancel`, o `--json` con `--cancel` (usa `--recover cancel`) | ninguno: la línea no se escribe |
+| `2` | Error de uso: `--recover` sin elección, `--recover` con `--cancel`, o `--json` con `--cancel` (usa `--recover cancel`) o con `--allow-removing-backups` | ninguno: la línea no se escribe |
 | `3` | Nada que recuperar: no hay estado de restauración, o la elección ya se hizo | `nothing_to_recover` |
 | `4` | La elección no es válida en este estado, como `previous` mientras el estado se puede leer, `cancel` mientras no se puede, o una palabra que no es una elección: nada cambia | `choice_not_valid` |
 | `5` | Falló: LibreFolio está en marcha sobre este directorio de datos (`restore_in_use`), una versión anterior dejó datos en `.restore/previous/`, y no se tocó nada (`restore_apply_failed`: [qué hacer](../configuration_security/shutdown.md#exit-78)), la restauración no se puede descartar (`failed`): no se declara nada hecho. Con un directorio de datos ausente, `5` también, pero sin línea: stdout vacío, stderr dice por qué | `restore_in_use`, `restore_apply_failed` o `failed` |
