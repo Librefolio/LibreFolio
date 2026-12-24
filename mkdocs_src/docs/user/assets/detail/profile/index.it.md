@@ -56,8 +56,9 @@ Dall'alto verso il basso:
 3. **Dati** — una scheda per ogni cifra chiave. Costo annuo, patrimonio del fondo, capitalizzazione di mercato, rendimento lordo, duration modificata
    e cedola annua disegnano anche un piccolo grafico dei loro valori nel periodo.
 4. **Dettagli** — i gruppi elencati [sopra](#what-the-profile-holds).
-5. **Ultime variazioni** — un pannello, inizialmente chiuso ([sotto](changes.md#latest-changes)).
-6. **Arricchitori dell'asset** — gli arricchitori dell'asset nel loro ordine, ciascuno con un link alla sua pagina sulla fonte, per confrontare a occhio un valore con la fonte. Questa sezione non viene mostrata quando l'asset non ha arricchitori.
+5. **[Cedole](#coupons)**, solo su un'obbligazione: quando paga, e quanto.
+6. **Ultime variazioni** — un pannello, inizialmente chiuso ([sotto](changes.md#latest-changes)).
+7. **Arricchitori dell'asset** — gli arricchitori dell'asset nel loro ordine, ciascuno con un link alla sua pagina sulla fonte, per confrontare a occhio un valore con la fonte. Questa sezione non viene mostrata quando l'asset non ha arricchitori.
 
 Da sapere:
 
@@ -66,6 +67,51 @@ Da sapere:
 - Patrimonio del fondo, capitalizzazione di mercato, rendimenti, duration e rateo interessi cambiano a ogni lettura. Quando una fonte non ne ha
   confermato uno da più di 30 giorni, sotto il valore compare *Confermato il …, non aggiornato*.
 - Un **pallino** sulla scheda **Profilo** significa che l'asset non ha arricchitori: nulla mantiene aggiornato il suo profilo.
+
+## 🎟️ Le cedole di un'obbligazione {: #coupons }
+
+Su un asset di tipo **Obbligazione**, la scheda **Cedole** dice quando l'obbligazione paga e quanto per 100 di nominale,
+dall'inizio del periodo della pagina alla scadenza.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="Cedola fissa" alt="La scheda Cedole di un'obbligazione a tasso fisso: la prossima cedola con il suo giorno e il suo importo per 100, il godimento, la scadenza, la frequenza, il tipo e il calcolo dei giorni, il grafico con le corsie Piano e Cedole, e la tabella dei giorni di pagamento, ciascuno a 2,00 per 100">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="Cedola variabile" alt="La scheda Cedole di un'obbligazione a tasso variabile: la prossima cedola a 1,90 per 100, le successive da fissare, e il premio fedeltà di 0,80 nell'ultimo giorno di pagamento">
+</div>
+
+Clicca una cedola nel grafico per trovare la sua riga nella tabella, o una riga per trovare la sua cedola nel grafico.
+
+!!! example "Cosa significa 2,00 per 100"
+
+    Chi ha 1.000 di nominale riceve 20,00 a ogni pagamento, prima delle imposte.
+
+Da sapere:
+
+- Una cedola *pagata* è una cedola il cui giorno di pagamento è passato. Se i soldi sono arrivati a **te** lo dice la
+  Dashboard, nel [Calendario delle cedole](../../../dashboard/coupon-calendar.md) delle obbligazioni che hai.
+- *Da fissare* significa che la data è nota e l'importo non ancora, come per le cedole più lontane di un'obbligazione a
+  tasso variabile.
+- La scheda legge il profilo **di oggi**, qualunque sia il periodo. Il periodo decide solo da quale giorno parte la
+  tabella, e da quale giorno si contano *prossima* e i giorni.
+
+### 🧩 I dati che servono al calendario {: #coupons-missing }
+
+Quando manca qualcosa, la scheda lo nomina, con accanto un pulsante **Modifica i dati** per [scriverlo a
+mano](changes.md#edit-data). Per un'obbligazione quotata, un [arricchitore](enrichers.md) può compilarlo per te.
+
+| Dato | Cosa fornisce |
+|------|---------------|
+| **Scadenza** e **Frequenza della cedola** | I giorni di pagamento. Senza, non c'è calendario. A un'obbligazione **Zero coupon** basta la scadenza. |
+| **Data di godimento** | Le cedole già pagate. Senza, il calendario parte da oggi, o dalla fine del periodo se viene prima. |
+| **Tipo di cedola** | Come si leggono gli importi. Senza, i giorni ci sono e gli importi no. |
+| **Cedola annua** o **Cedola del periodo** | L'importo di una cedola **Fissa**. |
+| **Piano delle cedole** | Gli importi di una cedola **Crescente**, un tasso per ogni tratto. |
+| **Cedola del periodo**, aggiornata a ogni periodo | L'importo di una cedola **Variabile**, **Indicizzata all'inflazione** o **Strutturata**. Un periodo senza valore resta *da fissare*. |
+| **Premio fedeltà** | Un secondo importo nell'ultimo giorno di pagamento. |
+
+Un'obbligazione **Zero coupon**, o una che paga **Alla scadenza**, non ha cedole da elencare: il grafico mostra solo la
+sua scadenza.
+
+---
 
 ## 🔌 Da dove arrivano i dati {: #where-from }
 

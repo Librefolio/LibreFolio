@@ -103,6 +103,7 @@ The **Overview** answers "how is this account doing?" with the same blocks as th
 - **Cash Balances** — the cash held here at the end of the period, per currency.
 - **Growth chart** — the **Abs**, **%** and **P&L** views, with P&L as **Line**, **Candles** or **Income** ([Portfolio Growth Chart](../dashboard/charts/growth.md), [P&L mode](../dashboard/charts/pnl.md)). The view you pick is shared with the Dashboard.
 - **Allocation** — by type, sector and geography ([Allocation Panel](../dashboard/charts/allocation-panel.md)); **Analyze** opens the broker's [Allocation tab](../dashboard/allocation.md), where you can keep only some classes and leave assets out of the 100%.
+- **Coupon calendar**: when the bonds held here pay, and what was collected ([Coupon Calendar](../dashboard/coupon-calendar.md)). Only when there are bonds.
 
 Coming back to a broker you already opened shows its last figures at once, refreshed in the background if something changed ([Coming back and refreshing](../dashboard/index.md#coming-back-and-refreshing)). **Refresh** recalculates on demand, the **Risk** tab and the lots panel included.
 
