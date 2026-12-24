@@ -31,6 +31,14 @@ Usage
     python3 check_source_paths.py --quiet    # only the summary line
     python3 check_source_paths.py --page X   # one page
 
+Paths inside a dot folder (`.claude/rules/…`, `.github/…`) are checked in the whole
+page and in `index.md`, not only in the table: the rule files are cited in prose, and
+their move from `.github/` to `.claude/` (21/12/2026) left dead citations this check
+could not see, because it skipped every path that starts with a dot.
+
+A page that names on purpose a path that is no longer there says so right after it:
+`` `the/path` (gone: …) ``. Only that citation is left out, not its line or its page.
+
 A path Git ignores (`frontend/build/`, `backend/data/`, the generated client…)
 is not counted as missing: it exists only once the checkout has been built or
 run. The summary lists those paths on a line of their own.
@@ -53,7 +61,10 @@ JOURNAL_PARENT = Path(GIT_COMMON).parent.parent
 
 # A path cited inside a markdown table cell, wrapped in backticks. Cells that
 # carry prose rather than a path are filtered out by the heuristics below.
-CELL = re.compile(r"`([^`]+)`")
+CELL = re.compile(r"`([^`]+)`(?!`)( \(gone\b)?")
+# A folder of the repository whose name starts with a dot. Not `./dev.py`, not `.../foo.md`, not a bare `.env`.
+DOT_FOLDER = re.compile(r"\.(claude|github)/")
+JOURNAL = "LibreFolio_developer_journal/"
 
 
 # Not paths: prose, globs, symbols, URLs, npm packages, API endpoints and shell
@@ -65,25 +76,26 @@ def looks_like_path(s: str) -> bool:
         return False
     if s.startswith(("http", "$", "-", "#", "@", "...", "/", "~")) or "://" in s:
         return False
-    if "*" in s or "{" in s or "(" in s:
+    if "*" in s or "{" in s or "(" in s or "<" in s or "…" in s:
         return False
     # A repo-relative path has at least one separator. A bare `Foo.svelte` is a
     # name, not a location: resolving it would require guessing, and guessing is
     # what produced the invented paths in the first place.
-    return "/" in s and not s.startswith(".")
+    return "/" in s and (not s.startswith(".") or bool(DOT_FOLDER.match(s)) or s.startswith(f"../{JOURNAL}"))
 
 
 def cited_paths(page: Path) -> list[tuple[int, str]]:
-    """Every path cited under a `## Source files` heading, with its line number."""
+    """Every path cited under a `## Source files` heading, and every dot-folder path of the page, with its line number."""
     out: list[tuple[int, str]] = []
     in_section = False
     for n, line in enumerate(page.read_text(encoding="utf8").splitlines(), 1):
         if line.startswith("## "):
             in_section = "source files" in line.lower()
             continue
-        if not in_section or not line.lstrip().startswith("|"):
-            continue
-        for cell in CELL.findall(line):
+        in_table = in_section and line.lstrip().startswith("|")
+        for cell, gone in CELL.findall(line):
+            if gone or not (in_table or DOT_FOLDER.match(cell)):
+                continue
             # Strip a trailing line or symbol reference: `foo.py:120`,
             # `foo.py::function`, `foo.py (~line 42)`
             cleaned = re.sub(r"::.*$", "", cell).strip()
@@ -95,6 +107,7 @@ def cited_paths(page: Path) -> list[tuple[int, str]]:
 
 
 def resolve(p: str) -> bool:
+    p = p.removeprefix("../") if p.startswith(f"../{JOURNAL}") else p
     if p.startswith("LibreFolio_developer_journal"):
         # Since 10/12/2026 this app's journal lives in its project folder `librefolio/` of the journal repository;
         # pages written before cite the old root, which still names the same file one level up.
@@ -115,7 +128,7 @@ def git_ignored(paths: list[str]) -> set[str]:
     They are real locations — they exist in the main checkout once it has been built or run — but never in a clean
     worktree, so they are not counted as missing. Journal paths belong to another repository and are not asked.
     """
-    repo_paths = [p for p in paths if not p.startswith("LibreFolio_developer_journal")]
+    repo_paths = [p for p in paths if not p.removeprefix("../").startswith(JOURNAL)]
     if not repo_paths:
         return set()
     out = subprocess.run(["git", "-C", str(REPO), "check-ignore", "--stdin"], input="\n".join(repo_paths) + "\n", capture_output=True, text=True)
@@ -128,7 +141,7 @@ def main() -> int:
     ap.add_argument("--page", help="check a single page")
     args = ap.parse_args()
 
-    pages = [WIKI / args.page] if args.page else sorted((WIKI / "wiki").rglob("*.md"))
+    pages = [WIKI / args.page] if args.page else [*sorted((WIKI / "wiki").rglob("*.md")), WIKI / "index.md"]
 
     missing: dict[str, list[tuple[Path, int]]] = defaultdict(list)
     total = 0

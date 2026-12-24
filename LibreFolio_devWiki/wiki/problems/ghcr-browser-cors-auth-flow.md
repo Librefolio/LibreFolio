@@ -8,6 +8,7 @@ tags: [backend, frontend, ghcr, docker, auth, cors, update-check, fail-closed]
 related:
   - concepts/ci-release-pipeline
   - decisions/single-docker-image
+  - decisions/update-check-asked-by-the-server
 ---
 
 # Problem: Browser GHCR image probe could not complete the anonymous Bearer flow
@@ -22,8 +23,9 @@ authenticated-manifest sequence because the required cross-origin requests are
 not exposed through a usable CORS flow.
 
 The fix moves only the image-availability probe behind an authenticated,
-same-origin LibreFolio endpoint. Release metadata remains a separate browser
-probe. An update is announced only when the stable release is newer **and** its
+same-origin LibreFolio endpoint. Release metadata stayed a separate browser
+probe until release 1.5, when it moved to the server too
+([[decisions/update-check-asked-by-the-server]]). An update is announced only when the stable release is newer **and** its
 fixed LibreFolio image tag is pullable.
 
 ## Symptom
@@ -59,7 +61,8 @@ exist.
 
 ### Keep the two probes separate
 
-- The frontend continues to query GitHub Releases for stable release metadata,
+- The frontend gets the stable release metadata (from GitHub directly until 1.4, from
+  the instance's own `/api/v1/system/latest-release` since 1.5). It goes on to
   validate and normalize the release tag, compare versions, and apply its
   cache/dismissal policy.
 - Only when a newer release exists does it call the authenticated same-origin
@@ -147,6 +150,7 @@ a release before its container image is pullable.
 
 - [[concepts/ci-release-pipeline]]
 - [[decisions/single-docker-image]]
+- [[decisions/update-check-asked-by-the-server]] — the other half of the check, moved to the server in 1.5
 
 ## Source files
 
@@ -155,6 +159,6 @@ a release before its container image is pullable.
 | Fixed-target GHCR probe and trust validation | `backend/app/services/platform/container_registry.py` |
 | Authenticated same-origin endpoint | `backend/app/api/v1/system/container_image.py` |
 | Typed status/reason contract | `backend/app/schemas/system.py` |
-| Release metadata probe, image gate, and fail-closed mapping | `frontend/src/lib/features/update-check/updateCheck.ts` |
+| Image gate and fail-closed mapping | `frontend/src/lib/features/update-check/updateCheck.ts` |
 | Registry protocol and endpoint regressions | `backend/test_scripts/test_services/test_container_registry.py` |
 | Integrated Round 5 plan and rationale | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound5-GHCRAuth.prompt.md` |

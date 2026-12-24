@@ -30,6 +30,10 @@ expression does not depend on the store and is not recomputed.
 2026-11-07 lint: only `BrokerCard.svelte` is legacy (`export let`, still so today). `BrokerSharingPanel.svelte`
 already used `$props()` at `3d2378626`; it received the same template-level read, but not because of this trap.
 
+2026-12-24 lint: nothing is legacy any more. `BrokerCard.svelte` and the last components in the old syntax moved to runes on
+2026-12-14 ([[concepts/svelte5-runes]]), where a helper that reads the store is tracked. The page stays as the explanation of
+what the old syntax did.
+
 ## Solution
 
 Commit `3d2378626` (train 38): the store is read in the template expression itself —

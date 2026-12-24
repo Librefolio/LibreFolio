@@ -100,5 +100,5 @@ stores the MD5 of every language) came out of the same investigation.
 | `inline-code-missing` | `mkdocs_src/aphra-pipeline/validate_translations.py` |
 | Cache tests (`utils translation-cache`) | `backend/test_scripts/test_utilities/test_translation_cache.py` |
 | Validator tests (`utils translation-validator`) | `backend/test_scripts/test_utilities/test_translation_validator.py` |
-| «Manual Edits → Stamp» | `.github/skills/devpy-tools/devpy-mkdocs/SKILL.md` |
+| «Manual Edits → Stamp» | `.claude/skills/devpy-mkdocs/SKILL.md` |
 | Journal (batches 11 and 13) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |

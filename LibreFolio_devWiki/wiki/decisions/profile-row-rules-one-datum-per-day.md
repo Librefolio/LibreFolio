@@ -30,6 +30,16 @@ and deleted only to «Forget» it. Three rules decide when a read writes a row, 
    A volatile voice (fund size, market cap, gross and net yield, modified duration, accrued interest) is
    «Confirmed on …, not up to date» when no source confirmed it for more than **30 days**.
 
+*2026-12-24 (release 1.5) — two rules for a row by hand:*
+
+- **«True from»** (`since`, never in the future). A value typed by hand can say since when it is true. It is compared with the
+  value in force **on that day**, not with «now», and a past day puts the row inside the history without moving «now». No
+  schema change: `read_on` already meant this.
+- **«Correct»** (`PATCH /assets/profile`). A hand-written row is corrected in place; a row of a source never is: the correction
+  is a row by hand beside it. The page sends back the read it showed, and gets a 409 if the row changed since.
+
+A row by hand and a row of a source weigh the same: on the same day the last written holds, on different days both stay.
+
 ## Context
 
 - Rule 1 alone made the history quiet, but **hid confirmations**: a weekly read that gives the same value writes no
@@ -70,7 +80,8 @@ and deleted only to «Forget» it. Three rules decide when a read writes a row, 
 - The overwrite of rule 2 must set a new `created_at`: the portfolio report and engine key their caches on
   `rows_fingerprint` (count, sum of ids, latest `created_at` of the country and sector rows), and an overwrite changes
   neither the count nor the ids.
-- Showing every version on a time axis (a Gantt of the profile) is in `TODO_FUTURI.md` for 1.5.
+- ~~Showing every version on a time axis (a Gantt of the profile) is in `TODO_FUTURI.md` for 1.5.~~ *Built in 1.5:* «Versions
+  over time» in the Classification card, on a generic lanes chart ([[entities/asset-profile-enrichers]]).
 
 ## Source files
 
@@ -83,3 +94,4 @@ and deleted only to «Forget» it. Three rules decide when a read writes a row, 
 | The portfolio cache key on profile rows | `backend/app/services/portfolio/report.py` |
 | The «data as of» chooser (`compositionDays`) | `frontend/src/lib/features/assets/profile/profileTabState.ts` |
 | Project 87 plan (B8) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/87_assetProfileUx/plan-phase02AssetProfileUx.prompt.md` |
+| «True from» and «Correct» (1.5) | `frontend/src/lib/features/assets/profile/ProfileCorrectModal.svelte`, `backend/test_scripts/test_services/test_asset_profile_since.py` |

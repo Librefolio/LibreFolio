@@ -51,5 +51,5 @@ will start.*
 | Copy gate | `frontend/src/lib/features/onboarding/guideCopy.test.ts` |
 | Step table (literal keys) | `frontend/src/lib/features/onboarding/components/OnboardingOverlayHost.svelte` |
 | Catalogue (in the base catalogue at filing, the onboarding one since `e47f45c98`) | `frontend/src/lib/features/onboarding/i18n/en.json` |
-| Authoring rules | `.github/skills/onboarding-tools/onboarding-guide/SKILL.md` |
+| Authoring rules | `.claude/skills/onboarding-guide/SKILL.md` |
 | Developer doc | `mkdocs_src/docs/developer/frontend/onboarding/index.md` |
