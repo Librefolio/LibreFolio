@@ -277,7 +277,9 @@
         "match": "With this password you will sign in after the restore.",
         "mismatch": "This is not their password.",
         "noPassword": "{username} has no password to try: they sign in with {provider}.",
-        "noPasswordRemedy": "After the restore they sign in from there, if the provider is the same. Otherwise «dev.py user reset» is needed on the server.",
+        "noPasswordRemedy": "After the restore they sign in from there, if the provider is the same. Otherwise they need a link to get back in: another administrator creates it, or «dev.py user reset-link» on the server.",
+        "passwordLoginOff": "This is their password, but after the restore nobody signs in here with a password.",
+        "passwordLoginOffRemedy": "Sign in with {provider}. If that does not work, only the server can open it again: LIBREFOLIO_PASSWORD_LOGIN=on and a restart.",
         "failed": "The password could not be checked: try again."
       },
       "kept": {

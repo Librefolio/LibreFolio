@@ -277,7 +277,9 @@
         "match": "Con questa password accederai dopo il ripristino.",
         "mismatch": "Non è la sua password.",
         "noPassword": "{username} non ha una password da provare: entra con {provider}.",
-        "noPasswordRemedy": "Dopo il ripristino entra da lì, se il provider è lo stesso. Altrimenti serve «dev.py user reset» sul server.",
+        "noPasswordRemedy": "Dopo il ripristino entra da lì, se il provider è lo stesso. Altrimenti serve un link per rientrare: lo crea un altro amministratore, oppure «dev.py user reset-link» sul server.",
+        "passwordLoginOff": "È la sua password, ma dopo il ripristino qui nessuno entra con la password.",
+        "passwordLoginOffRemedy": "Si entra con {provider}. Se non funziona, si riapre solo dal server: LIBREFOLIO_PASSWORD_LOGIN=on e un riavvio.",
         "failed": "Non è stato possibile verificare la password: riprova."
       },
       "kept": {

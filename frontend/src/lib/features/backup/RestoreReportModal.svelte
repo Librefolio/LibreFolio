@@ -123,7 +123,7 @@
     }
 
     // --- C9-8: a password tried against an administrator of the backup --------------------------------------------------
-    type VerifyState = 'idle' | 'checking' | 'match' | 'mismatch' | 'no_password' | 'failed';
+    type VerifyState = 'idle' | 'checking' | 'match' | 'mismatch' | 'no_password' | 'password_login_off' | 'failed';
     let verifyUser = $state('');
     let verifyPassword = $state('');
     let verifyState = $state<VerifyState>('idle');
@@ -138,7 +138,7 @@
         verifyState = 'checking';
         try {
             const {matches, reason} = await onVerify(verifyUser, password);
-            verifyState = reason === 'no_password' ? 'no_password' : matches ? 'match' : 'mismatch';
+            verifyState = reason ?? (matches ? 'match' : 'mismatch');
         } catch {
             verifyState = 'failed';
         }
@@ -334,6 +334,15 @@
                         {$_('backup.restore.verify.noPassword', {values: {username: verifyUser, provider: signInDoor(instanceConfig.config).label}})}
                         {$_('backup.restore.verify.noPasswordRemedy')}
                     </p>
+                {:else if verifyState === 'password_login_off'}
+                    <!-- The right password, but the rule after the restore lets nobody in with one -->
+                    <div class="flex items-start gap-2" role="status" data-testid="restore-verify-result" data-result="password_login_off">
+                        <TriangleAlert class="mt-0.5 shrink-0 text-lf-warning" size={16} aria-hidden="true" />
+                        <div>
+                            <p class="text-lf-warning">{$_('backup.restore.verify.passwordLoginOff')}</p>
+                            <p class="text-xs text-lf-secondary">{$_('backup.restore.verify.passwordLoginOffRemedy', {values: {provider: signInDoor(instanceConfig.config).label}})}</p>
+                        </div>
+                    </div>
                 {:else if verifyState === 'failed'}
                     <p class="flex items-center gap-2 text-lf-danger" role="alert" data-testid="restore-verify-result" data-result="failed"><TriangleAlert size={16} aria-hidden="true" />{$_('backup.restore.verify.failed')}</p>
                 {/if}

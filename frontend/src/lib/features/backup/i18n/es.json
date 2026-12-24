@@ -277,7 +277,9 @@
         "match": "Con esta contraseña entrarás después de la restauración.",
         "mismatch": "No es su contraseña.",
         "noPassword": "{username} no tiene una contraseña que probar: entra con {provider}.",
-        "noPasswordRemedy": "Después de la restauración entra desde ahí, si el proveedor es el mismo. Si no, hace falta «dev.py user reset» en el servidor.",
+        "noPasswordRemedy": "Después de la restauración entra desde ahí, si el proveedor es el mismo. Si no, hace falta un enlace para volver a entrar: lo crea otro administrador, o «dev.py user reset-link» en el servidor.",
+        "passwordLoginOff": "Es su contraseña, pero después de la restauración aquí nadie entra con contraseña.",
+        "passwordLoginOffRemedy": "Se entra con {provider}. Si no funciona, solo se vuelve a abrir desde el servidor: LIBREFOLIO_PASSWORD_LOGIN=on y un reinicio.",
         "failed": "No se ha podido comprobar la contraseña: inténtalo de nuevo."
       },
       "kept": {
