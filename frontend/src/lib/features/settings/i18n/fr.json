@@ -91,7 +91,8 @@
       "scheduler_enabled": "Planificateur Activé",
       "registration_mode": "Inscription",
       "default_chart_line_shape": "Forme de Ligne par Défaut",
-      "update_check_enabled": "Vérifier s'il existe une nouvelle version"
+      "update_check_enabled": "Vérifier s'il existe une nouvelle version",
+      "password_login": "Connexion par mot de passe"
     },
     "globalSettingDescriptions": {
       "session_ttl_hours": "Durée de validité d'une session utilisateur avant reconnexion",
@@ -107,7 +108,8 @@
       "scheduler_history_sync_horizon_days": "Nombre de jours en arrière pour chercher les données historiques manquantes",
       "registration_mode": "Qui peut créer un compte : tout le monde (ouverte), seulement les personnes qui ont un lien d'invitation (sur invitation), ou personne (fermée).",
       "default_chart_line_shape": "Forme des lignes des graphiques pour chaque utilisateur qui n'en a pas choisi",
-      "update_check_enabled": "Une fois par heure, quand un administrateur ouvre LibreFolio, le serveur demande à GitHub la dernière version. Désactivé, la vérification se fait seulement à la main."
+      "update_check_enabled": "Une fois par heure, quand un administrateur ouvre LibreFolio, le serveur demande à GitHub la dernière version. Désactivé, la vérification se fait seulement à la main.",
+      "password_login": "Qui peut se connecter avec un mot de passe LibreFolio : tout le monde, les administrateurs seulement ou personne."
     },
     "globalSettingUnits": {
       "session_ttl_hours": "heures",
@@ -267,7 +269,8 @@
         "protected": "Protégé",
         "pendingSetup": "En attente de configuration",
         "pendingVerification": "En attente de vérification",
-        "pendingEmailChange": "Changement d'e-mail en attente"
+        "pendingEmailChange": "Changement d'e-mail en attente",
+        "noWayIn": "Sans accès"
       },
       "actions": {
         "deactivate": "Désactiver",
@@ -277,7 +280,8 @@
         "resetLink": "Lien de réinitialisation",
         "signOut": "Déconnecter partout",
         "restartGuides": "Relancer les guides",
-        "cancelSetup": "Annuler le lien de configuration"
+        "cancelSetup": "Annuler le lien de configuration",
+        "backLink": "Lien pour revenir"
       },
       "reasons": {
         "protected": "Ce compte est protégé : personne ne peut le désactiver, le rétrograder ou le supprimer.",
@@ -360,7 +364,7 @@
       "toasts": {
         "signedOut": "{username} est déconnecté partout.",
         "guidesRestarted": "Les guides de {username} recommencent.",
-        "resetLinkCreated": "Lien de réinitialisation créé pour {username}.",
+        "resetLinkCreated": "Lien créé pour {username}.",
         "setupCancelled": "Le lien de configuration de {username} ne fonctionne plus."
       },
       "pendingSetupHint": "Ce compte administrateur s'active par son lien de configuration. Si le lien est perdu, lancez « dev.py user setup-link » sur le serveur, ou demandez à votre hébergeur.",
@@ -404,6 +408,44 @@
         "usedBy": "par {username}",
         "anyone": "Toute personne ayant le lien",
         "revoke": "Révoquer"
+      },
+      "lastSso": "Dernière connexion SSO : {date}",
+      "door": {
+        "ssoOnly": {
+          "reason": "Se connecte uniquement avec {provider}, qui ne prévient pas LibreFolio s’il suspend ou supprime un utilisateur : le signe est une dernière connexion lointaine.",
+          "remedy": "Cette personne doit revenir ? Créez un lien pour revenir. Elle ne doit plus entrer ? Désactivez le compte : ses données restent."
+        },
+        "both": {
+          "reason": "Peut se connecter avec le mot de passe et avec {provider}.",
+          "remedy": "Pour exclure cette personne, désactivez le compte : la supprimer seulement de {provider} ne suffit pas."
+        },
+        "closedAdmins": {
+          "reason": "{username} ne peut pas se connecter : ici, le mot de passe est réservé aux administrateurs, et le compte n’est pas associé à {provider}."
+        },
+        "closedOff": {
+          "reason": "{username} ne peut pas se connecter : ici, le mot de passe est désactivé, et le compte n’est pas associé à {provider}."
+        },
+        "closedRemedy": "Créez un lien pour revenir et partagez-le avec {username} : l’utilisateur s’associe depuis là.",
+        "stranded": {
+          "reason": "{username} ne peut pas se connecter : pas de mot de passe, ni aucun autre moyen d’entrer.",
+          "remedy": "Créez un lien pour revenir et partagez-le avec {username} : le choix du moyen de connexion se fait depuis là."
+        }
+      },
+      "back": {
+        "title": "Lien pour faire revenir {username}",
+        "once": "Il ne sert qu’une fois, pendant 30 minutes. Les liens créés auparavant pour ce compte cessent de fonctionner.",
+        "choose": {
+          "reason": "{username} n’a pas de mot de passe et se connecte avec {provider}.",
+          "remedy": "Ce lien permet de choisir un mot de passe, ou d’associer un autre utilisateur {provider}."
+        },
+        "closed": {
+          "reason": "Sur ce LibreFolio, {username} ne peut se connecter qu’avec {provider}.",
+          "remedy": "Ce lien permet d’associer un utilisateur {provider}. Vérifiez d’abord qu’il y est actif."
+        },
+        "stranded": {
+          "reason": "{username} n’a pas de mot de passe, ni aucun autre moyen d’entrer.",
+          "remedy": "Ce lien permet de choisir comment se connecter."
+        }
       }
     },
     "linkShare": {
@@ -510,6 +552,138 @@
     "attention": {
       "count": "{count, plural, one {# point à vérifier} other {# points à vérifier}}",
       "dot": "À vérifier"
+    },
+    "sso": {
+      "title": "Compte SSO",
+      "unlink": "Dissocier",
+      "sync": "Synchroniser",
+      "unlinkTitle": "Dissocier {provider} ?",
+      "unlinkBody": "Désormais, vous vous connectez uniquement avec votre mot de passe LibreFolio. Vous pourrez l’associer à nouveau quand vous voudrez.",
+      "ask": {
+        "reason": "Saisissez votre mot de passe LibreFolio : il sert à vérifier que c’est bien vous.",
+        "remedy": "Ensuite, vous passez par {provider} et vous revenez ici."
+      },
+      "unlinked": {
+        "reason": "Votre compte n’est pas associé à {provider}.",
+        "remedy": "Associez-le pour vous connecter aussi de cette façon, sans saisir votre mot de passe."
+      },
+      "lastCall": {
+        "reason": "Ici, on se connecte désormais uniquement avec {provider}, et votre compte n’est pas associé : à la fin de cette session, vous ne pourrez plus entrer.",
+        "remedy": "Associez-le maintenant : votre mot de passe LibreFolio suffit."
+      },
+      "stranded": {
+        "reason": "Vous n’avez pas de mot de passe, ni aucun autre moyen d’entrer : à la fin de cette session, vous ne pourrez plus entrer.",
+        "remedy": "Demandez tout de suite à un administrateur un lien pour revenir."
+      },
+      "linked": {
+        "reason": "Associé à {provider} depuis le {date}. Dernière connexion : {last}.",
+        "reasonNever": "Associé à {provider} depuis le {date}.",
+        "remedy": "Vous pouvez vous connecter ainsi ou avec votre mot de passe."
+      },
+      "onlyWay": {
+        "reason": "Vous ne pouvez pas le dissocier : c’est votre seul moyen d’entrer.",
+        "remedy": "Il vous faut d’abord un mot de passe, comme expliqué ci-dessus."
+      },
+      "closedWay": {
+        "reason": "Vous ne pouvez pas le dissocier : ici, vous vous connectez uniquement avec {provider}, et vous ne pourriez plus entrer.",
+        "remedy": "Pour passer à un autre utilisateur {provider}, demandez à un administrateur un lien pour revenir."
+      },
+      "noPassword": {
+        "reason": "Vous n’en avez pas : vous vous connectez avec {provider}.",
+        "remedy": "Si vous en voulez un, demandez à un administrateur un lien pour revenir : vous le choisirez depuis là."
+      },
+      "noPasswordAdmin": {
+        "reason": "Vous n’en avez pas : vous vous connectez avec {provider}, et s’il s’arrête, vous ne pourrez plus entrer.",
+        "remedy": "Pour en avoir un, demandez un lien pour revenir à un autre administrateur, ou exécutez « dev.py user reset-link » sur le serveur."
+      },
+      "noPasswordNeeded": {
+        "reason": "Vous n’en avez pas, et vous n’en avez pas besoin : ici, vous vous connectez avec {provider}."
+      },
+      "followed": {
+        "reason": "Elle vient de {provider} : elle se modifie là-bas, pas ici.",
+        "remedy": "LibreFolio la met à jour à chaque connexion. Avec « Synchroniser », c’est immédiat."
+      },
+      "done": {
+        "linked": {
+          "reason": "Votre compte est associé à {provider}.",
+          "remedy": "Vous pouvez désormais vous connecter aussi de cette façon."
+        },
+        "email_updated": {
+          "reason": "Adresse e-mail mise à jour.",
+          "remedy": "C’est maintenant {email}."
+        },
+        "email_unchanged": {
+          "reason": "L’adresse e-mail est déjà celle de {provider}.",
+          "remedy": "Vous venez de la modifier là-bas ? Vérifiez que vous l’avez enregistrée, puis réessayez."
+        }
+      },
+      "error": {
+        "sessionChanged": {
+          "reason": "Pendant que vous étiez sur {provider}, le compte ouvert dans LibreFolio a changé : rien n’a été associé.",
+          "remedy": "Vérifiez avec quel compte vous êtes ici, puis réessayez."
+        },
+        "otherIdentity": {
+          "reason": "Sur {provider}, vous avez utilisé un autre utilisateur : rien n’a changé ici.",
+          "remedy": "Déconnectez-vous de {provider}, connectez-vous avec votre utilisateur, puis appuyez à nouveau sur « Synchroniser »."
+        },
+        "emailTaken": {
+          "reason": "La nouvelle adresse e-mail sur {provider} appartient déjà à un autre compte : l’ancienne reste.",
+          "remedy": "Modifiez-la sur {provider}, ou demandez à un administrateur de vérifier les deux comptes."
+        },
+        "emailUnverified": {
+          "reason": "{provider} indique que la nouvelle adresse e-mail n’est pas encore vérifiée : l’ancienne reste.",
+          "remedy": "Vérifiez-la sur {provider}, puis appuyez à nouveau sur « Synchroniser »."
+        },
+        "emailMissing": {
+          "reason": "{provider} ne nous a pas donné votre adresse e-mail : l’ancienne reste.",
+          "remedy": "Demandez à la personne qui gère {provider} d’ajouter une adresse e-mail à votre utilisateur, puis appuyez à nouveau sur « Synchroniser »."
+        },
+        "expired": {
+          "reason": "Plus de 10 minutes se sont écoulées sur la page de {provider} : rien n’a changé ici.",
+          "remedy": "Réessayez depuis cette page."
+        },
+        "unavailable": {
+          "reason": "{provider} ne répond pas : rien n’a changé ici.",
+          "remedy": "Réessayez dans quelques minutes."
+        }
+      }
+    },
+    "passwordLogin": {
+      "modes": {
+        "on": "Tout le monde",
+        "admins": "Administrateurs seulement",
+        "off": "Personne"
+      },
+      "everyLinked": "Avec {provider}, tout compte associé peut se connecter.",
+      "noAdmin": {
+        "reason": "« Administrateurs seulement » est indisponible : aucun administrateur actif n’a de mot de passe, il ne resterait donc aucun accès de secours.",
+        "remedy": "Donnez-en un à un administrateur : un autre administrateur crée le lien depuis l’onglet Utilisateurs, ou exécutez « dev.py user reset-link » sur le serveur."
+      },
+      "notProven": {
+        "reason": "« Personne » est indisponible : vous n’avez pas encore essayé de vous connecter avec {provider}, et vous pourriez ne plus entrer.",
+        "remedy": "Associez votre compte depuis votre Profil, déconnectez-vous et reconnectez-vous avec {provider}. Puis revenez ici."
+      },
+      "confirm": {
+        "admins": {
+          "title": "Réserver le mot de passe aux administrateurs ?",
+          "confirm": "Réserver aux administrateurs",
+          "inside": "Les utilisateurs déjà connectés avec un mot de passe le restent jusqu’à la fin de leur session. Ensuite, ils se connectent uniquement avec {provider}. Les administrateurs continuent à se connecter aussi avec leur mot de passe."
+        },
+        "off": {
+          "title": "Désactiver la connexion par mot de passe ?",
+          "confirm": "Désactiver",
+          "inside": "Les personnes déjà connectées avec un mot de passe le restent jusqu’à la fin de leur session. Ensuite, on se connecte uniquement avec {provider}. Cela vaut aussi pour les administrateurs."
+        },
+        "sooner": "Vous voulez déconnecter quelqu’un plus tôt ? Utilisez « Déconnecter partout » dans l’onglet Utilisateurs.",
+        "risk": {
+          "reason": "Si {provider} s’arrête, plus personne ne peut se connecter, pas même vous.",
+          "remedy": "On ne le rouvre que depuis le serveur : LIBREFOLIO_PASSWORD_LOGIN=on et un redémarrage."
+        },
+        "leftOut": {
+          "reason": "{count, plural, one {# compte actif n’est pas associé à {provider} et ne pourrait plus entrer.} many {# comptes actifs ne sont pas associés à {provider} et ne pourraient plus entrer.} other {# comptes actifs ne sont pas associés à {provider} et ne pourraient plus entrer.}}",
+          "remedy": "Avant de confirmer, demandez-leur d’appuyer sur « Associer un compte SSO » dans leur Profil, ou créez ensuite pour chacun un lien pour revenir depuis l’onglet Utilisateurs."
+        }
+      }
     }
   }
 }
