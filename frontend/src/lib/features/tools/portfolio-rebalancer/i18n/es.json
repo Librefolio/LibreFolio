@@ -64,7 +64,12 @@
             "percent": "Un porcentaje: «35%» significa el 35% del total que entra en el plan.",
             "percentTotal": "Un porcentaje: «35%» significa el 35% del total que entra en el plan, {total}."
           },
-          "nowOtherCash": "de ello, liquidez sin fila propia: {weight}"
+          "nowOtherCash": "de ello, liquidez sin fila propia: {weight}",
+          "otherCash": "Toda la liquidez",
+          "otherCashRest": "Liquidez · todo lo demás",
+          "otherCashAny": "cualquier bróker y divisa",
+          "otherCashChoice": "cualquier bróker, cualquier divisa",
+          "otherCashIncluded": "incluida en «Toda la liquidez»"
         },
         "removal": {
           "cashEntry": "Liquidez de los objetivos {broker} · {currency}"
@@ -161,7 +166,8 @@
             "costs": "Costes y comisiones",
             "costsHelp": "Lo que el plan gasta: comisiones, diferenciales de cambio, márgenes de precio, impuestos y redondeos. Nada antes del plan. Junto con la liquidez sin objetivo forma lo que no se invierte.",
             "sold": "Valor vendido",
-            "soldHelp": "El valor de lo que el plan vende de este activo, al precio de mercado: antes de comisiones, margen de precio e impuestos."
+            "soldHelp": "El valor de lo que el plan vende de este activo, al precio de mercado: antes de comisiones, margen de precio e impuestos.",
+            "otherCashNote": "“{name}” repite “{untargeted}”, para compararla con tus límites: no se suma al 100 %."
           },
           "kpi": {
             "valueToday": "Vale hoy",
@@ -192,7 +198,7 @@
             "score": "Puntuación {value}",
             "scoreHelp": "Lo lejos que queda el plan de tus objetivos, más lo que cuesta. Cuanto más baja, mejor: entre todos los planes, el cálculo busca el de la puntuación más baja.\n\nEstá en dinero ({currency}) porque la distancia también se cuenta como un gasto: lo máximo que aceptarías pagar por corregirla, con la fidelidad al objetivo elegida en Estrategia. Así se puede sumar a los costes. Lo que pagas de verdad son solo los costes.\n\nAquí: {distance} de distancia en dinero × {lambda} (fidelidad al objetivo) + {lost} de costes y comisiones.",
             "distance": "Distancia en dinero {value}",
-            "distanceHelp": "Lo lejos que acaba la cartera de sus objetivos, en dinero: las diferencias al cuadrado de cada partida sobre toda la cartera. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones.",
+            "distanceHelp": "Lo lejos que acaba la cartera de sus objetivos, en dinero: las diferencias al cuadrado de cada partida sobre toda la cartera. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones. Los costes cuentan como liquidez de más, donde más pesan: así gastar nunca acerca.",
             "moneyLost": "Costes y comisiones {value}"
           },
           "ledger": {
