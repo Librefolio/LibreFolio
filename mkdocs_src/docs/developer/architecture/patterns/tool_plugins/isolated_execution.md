@@ -112,7 +112,7 @@ Each item task has an `_ItemTicket` and a registered done callback:
 
 A stop has two moments:
 
-1. **At the signal**, before uvicorn's drain ends, `begin_shutdown()` refuses new jobs with `service_unavailable`, closes a paused calculation with the reason `failed`, and cancels every other running job. It never cancels an item's task, so an open request, streamed or not, still answers: the last result shown, or a retryable `service_unavailable` when none was. It needs no shutdown budget (`0` included), and a further signal changes nothing.
+1. **At the signal**, before uvicorn's drain ends, `begin_shutdown()` refuses new jobs with `service_unavailable`, ends a paused calculation and cancels every other running job. It never cancels an item's task, so an open request, streamed or not, still answers: the last result shown, closed with the reason `server_stopping`, or a retryable `service_unavailable` when none was. It needs no shutdown budget (`0` included), and a further signal changes nothing.
 2. **After the drain**, `shutdown()` (the lifespan's `tool-executor` step) finishes the cleanup: it cancels the item tasks still tracked, signals the owned jobs, and waits within the cleanup budget. Jobs with unconfirmed termination remain quarantined. The process-local executor reference is cleared only when its pending count reaches zero.
 
 ### 📋 Platform defaults
@@ -214,7 +214,7 @@ stateDiagram-v2
 | The same user | They start another resumable calculation, in either planner Tool, on either compute route. | `replaced` |
 | Memory | The job goes over its limit while it waits. | `memory` |
 | The worker | It exits while it waits. | `failed` |
-| The server | It is asked to stop ([Shutdown](#shutdown)). | `failed` |
+| The server | It is asked to stop ([Shutdown](#shutdown)). | `server_stopping` |
 
 - **No pause near the limit.** A round that ends with the job at `round_memory_percent` (80 %) of its memory limit or more offers no pause: the calculation closes with `memory`.
 - **Other calculations of a paused user.** A paused calculation keeps nobody busy: it is left out of the user's and the process's admission counts. So the user can still run a `preview`, which closes the pause only when no lane is free; a new plan always closes it.

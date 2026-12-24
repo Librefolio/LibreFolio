@@ -3807,8 +3807,9 @@ async def test_the_signal_ends_a_running_item_and_a_waiting_one_with_an_answer(r
 
 @pytest.mark.asyncio
 async def test_the_signal_closes_a_pause_with_the_shown_result(runtime):
-    """Paused: the answer is the result shown, as a success, after «closed: failed». Two signals are as one. It ends as after
-    an answer, not as a calculation that broke: the log has no failed round."""
+    """Paused: the answer is the result shown, as a success, after «closed: server_stopping»: the page tells the user that the
+    server is stopping, not that the search broke. Two signals are as one. It ends as after an answer, not as a calculation
+    that broke: the log has no failed round."""
     executor = runtime.executor(workers=1)
     search = await _paused(runtime, executor)
     shown = search.rounds[0].result.result
@@ -3821,16 +3822,16 @@ async def test_the_signal_closes_a_pause_with_the_shown_result(runtime):
 
     assert [entry["event"] for entry in logs if entry["log_level"] != "info"] == []
     assert (result.status, result.result, result.execution_id) == ("success", shown, search.handle.execution_id)
-    assert search.closed == ["failed"] and search.lines[-1].kind == "closed"
+    assert search.closed == ["server_stopping"] and search.lines[-1].kind == "closed"
     await _shut_down_after_all(executor, search.handle)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("answer", "reason"), [("enough", "accepted"), ("continue", "failed")])
+@pytest.mark.parametrize(("answer", "reason"), [("enough", "accepted"), ("continue", "server_stopping")])
 async def test_the_signal_does_not_take_back_an_answer_given_just_before(runtime, answer, reason):
     """The user answered in the same step of the event loop, an instant before the signal. «Enough» stands: the plan was
-    accepted, and that is what the page reads. «Continue» stands too, so the next search is under way and is cancelled: its
-    plan is the one shown before it. That search would wait for a command which never comes."""
+    accepted, and that is what the page reads. «Continue» stands too, so the next search is under way and is cancelled by the
+    stop: its plan is the one shown before it. That search would wait for a command which never comes."""
     executor = runtime.executor(workers=1)
     search = await _paused(runtime, executor, rounds=2, hold_round=2)
     job = search.job
@@ -3846,17 +3847,112 @@ async def test_the_signal_does_not_take_back_an_answer_given_just_before(runtime
     await _shut_down_after_all(executor, search.handle)
 
 
+def _signal(executor: ToolExecutor) -> Callable[[], None]:
+    """The server's stop as a step of a job's own thread: the event loop carries it out, as at the signal, while the thread
+    stands where it called this."""
+    loop = asyncio.get_running_loop()
+
+    def signal_and_wait() -> None:
+        done = threading.Event()
+
+        def stop() -> None:
+            executor.begin_shutdown()
+            done.set()
+
+        loop.call_soon_threadsafe(stop)
+        assert done.wait(_WAIT)
+
+    return signal_and_wait
+
+
 @pytest.mark.asyncio
-async def test_the_signal_leaves_the_reason_of_a_job_already_cancelled(runtime):
-    """A job cancelled for a reason of its own an instant before the signal answers as it would have: ``execution_limit``."""
+async def test_the_signal_between_a_shown_round_and_its_pause_is_the_server_s_too(runtime, monkeypatch):
+    """The plan is kept and its pause not open yet: the signal finds no pause to close and cancels the job, which sees it in the
+    pause it opens next. The plan is the answer, and the reason is the stop."""
     executor = runtime.executor(workers=1)
-    search = await _search(runtime, executor, hold_round=1)
+    signalled = _signal(executor)
+    found = []
+    open_pause = JobRounds.open_pause
+
+    def signal_then_open(rounds, now):
+        found.append((rounds.count, rounds.paused))
+        signalled()
+        found.append((rounds.count, rounds.paused, rounds.closed))
+        return open_pause(rounds, now)
+
+    monkeypatch.setattr(JobRounds, "open_pause", signal_then_open)
+    search = await _search(runtime, executor, rounds=2)
+    result = await search.result()
+
+    assert found == [(1, False), (1, False, None)], "PREMISE: a round was shown, and there was no pause to close"
+    assert (result.status, result.result["text"], _texts(search)) == ("success", "round 1", ["round 1"])
+    assert search.closed == ["server_stopping"] and search.lines[-1].kind == "closed"
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+async def test_a_memory_limit_met_while_the_server_stops_is_still_the_memory(runtime, monkeypatch):
+    """The next search passes its memory limit in the instant of the signal: the job ended for the memory, and says so."""
+    executor = runtime.executor(workers=1)
+    signalled = _signal(executor)
+    search = await _paused(runtime, executor, rounds=2, hold_round=2)
+    job = search.job
+
+    def over_the_limit():
+        signalled()
+        job.tree.memory_limit_exceeded = True
+        raise ToolExecutionError("memory_limit")
+
+    assert search.answer("continue") is True
+    monkeypatch.setattr(job.tree, "observe_memory_limit", over_the_limit)
+    result = await search.result()
+
+    assert job.cancel.is_set() and job.cancel_code == "service_unavailable", "PREMISE: the stop found the job running"
+    assert (result.status, result.result["text"], search.closed) == ("success", "round 1", ["memory"])
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+async def test_a_result_that_had_arrived_before_the_signal_is_the_answer(runtime, monkeypatch):
+    """The last round ended by itself and its result was accepted; the signal comes while its process is put away. The answer is
+    that result, not the plan shown before it, and nothing says «closed»."""
+    executor = runtime.executor(workers=1)
+    signalled = _signal(executor)
+    search = await _paused(runtime, executor, rounds=1, hold_round=2)
+    job = search.job
+    cleanup = job.tree.cleanup
+
+    def signal_then_clean(deadline):
+        signalled()
+        return cleanup(deadline)
+
+    monkeypatch.setattr(job.tree, "cleanup", signal_then_clean)
+    assert search.answer("continue") is True
+    await asyncio.to_thread(search.handle.send, "release")
+    result = await search.result()
+
+    assert job.cancel.is_set() and job.cancel_code == "service_unavailable", "PREMISE: the stop found the job still there"
+    assert (result.status, result.result["text"]) == ("success", "round 2")
+    assert (search.closed, _texts(search)) == ([], ["round 1"])
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("plan", [False, True], ids=["no-plan-yet", "plan-shown"])
+async def test_the_signal_leaves_the_reason_of_a_job_already_cancelled(runtime, plan):
+    """A job cancelled for a reason of its own an instant before the signal answers as it would have: ``execution_limit``, or
+    the plan it showed, closed as «failed»: it is not the stop that ended it."""
+    executor = runtime.executor(workers=1)
+    search = await (_paused(runtime, executor) if plan else _search(runtime, executor, hold_round=1))
 
     search.job.cancel.set()
     executor.begin_shutdown()
     result = await search.result()
 
-    assert (result.status, result.error.code, result.error.retryable) == ("error", "execution_limit", True)
+    if plan:
+        assert (result.status, result.result["text"], search.closed) == ("success", "round 1", ["failed"])
+    else:
+        assert (result.status, result.error.code, result.error.retryable) == ("error", "execution_limit", True)
     await _shut_down_after_all(executor, search.handle)
 
 
@@ -4019,6 +4115,31 @@ async def test_a_round_that_fails_leaves_the_shown_result(runtime, monkeypatch, 
     assert (failure["code"], failure["round"], failure["execution_id"]) == (code, 1, search.handle.execution_id)
     assert [event["execution_id"] for event in _crash_events(logs)] == ([search.handle.execution_id] if how == "crash" else [])
     assert "PRIVATE" not in repr(logs)
+    await _assert_nothing_left(executor, search.handle)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("where", ["in-the-pause", "in-the-next-round"])
+async def test_a_memory_that_cannot_be_read_is_not_the_server_stopping(runtime, monkeypatch, where):
+    """Reading the memory fails with the very code a stop gives, ``service_unavailable``, and nobody stopped the server: the
+    search failed. The reason goes by who ended the calculation, not by its code."""
+    monkeypatch.setattr(executor_module, "_PAUSE_WATCH_SECONDS", 0.05)
+    executor = runtime.executor(workers=1)
+
+    def unreadable():
+        raise ToolExecutionError("service_unavailable", retryable=True)
+
+    with capture_logs() as logs:
+        search = await _paused(runtime, executor, rounds=2, hold_round=2)
+        job = search.job
+        if where == "in-the-next-round":
+            assert search.answer("continue") is True
+        monkeypatch.setattr(job.tree, "observe_memory_limit", unreadable)
+        result = await search.result()
+
+    (failure,) = [entry for entry in logs if entry["event"] == "Tool round failed after a shown result"]
+    assert (failure["code"], job.cancel.is_set(), executor.snapshot().available) == ("service_unavailable", False, True)
+    assert (result.status, result.result["text"], search.closed) == ("success", "round 1", ["failed"])
     await _assert_nothing_left(executor, search.handle)
 
 
