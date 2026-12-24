@@ -55,12 +55,14 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Reequilibrador de cartera: «Invertir y vender».** El plan también puede vender, para acercarse más al objetivo, y estima las comisiones y los impuestos de cada venta. Puede empezar sin dinero para invertir.
   - Paso **Rutas**: cada ruta tiene una «Venta mínima» y una «Venta máxima»; «Permitir todo» y «Excluir todo» valen para compras y ventas.
-  - **Fiscalidad**, un paso nuevo: un tipo para cada activo con «Aplicar a todos…», cestas donde plusvalías y minusvalías se compensan, la retención extranjera y las minusvalías que ya tienes.
+  - **Fiscalidad**, un paso nuevo: un tipo y una retención extranjera para cada activo, ambos con «Aplicar a todos…», cestas donde plusvalías y minusvalías se compensan y las minusvalías que ya tienes.
   - **Las ventas en el plan:** por bróker, en el orden en que darlas, con importe obtenido, plusvalía o minusvalía e impuesto estimado. El detalle de cada venta muestra coste, comisión, retención extranjera, importe neto y por qué se vende.
   - **«Impuestos del plan»:** lo que retienen los brókers, lo que hay que reservar, y «Plusvalías y minusvalías por tipo de activo». Las plusvalías que ninguna minusvalía puede compensar tienen una fila propia. El impuesto por reservar se queda en el bróker y en la divisa de la venta que lo genera.
 - **Reequilibrador de cartera: valor, precio medio de compra y «Plusvalía latente» en el paso Activos.** Cada posición muestra cuánto vale y cuánto ganarías vendiéndola hoy. Su «Precio medio de compra» se copia de tus transacciones y se puede cambiar. Los tipos de cambio de las posiciones en otra divisa se leen en este paso.
 - **Asignador PAC: la liquidez de un bróker puede tener un objetivo**, como un ETF: «mantener un 10 % en liquidez» es ahora uno de los pesos del plan. Un objetivo de liquidez que el plan no puede cubrir se rechaza, y el paso dice por qué.
 - **Seguir buscando, o quedarse con el plan** (Asignador PAC y Reequilibrador de cartera). Cuando se acaba el tiempo con un plan que no está demostrado como el mejor, el plan se muestra enseguida, con «Seguir buscando» y «Está bien así». El plan que ves nunca se pierde; sin respuesta en 2 minutos, se queda.
+- **El resultado dice la calidad del plan** (Reequilibrador de cartera y Asignador PAC). Encima de las insignias, «Calidad del plan» indica si el plan está probado como el mejor o cuánto como máximo podría mejorarlo el mejor, con un color del verde al amarillo, y «Puntuación» muestra la puntuación con una ayuda emergente que la explica. Durante la búsqueda, la barra de espera cuenta los segundos frente al límite de tiempo de la búsqueda.
+- **Reequilibrador de cartera: el campo de la cantidad dice de dónde viene el valor.** Un icono marca una cantidad copiada de LibreFolio; si la cambias, una flecha amarilla recupera el valor copiado. La divisa del precio medio de compra está en el título de la columna.
 - **Búsquedas por turnos:** en un servidor con menos de tres procesadores utilizables, el panel de espera dice en qué turno están las búsquedas.
 
 #### 📈 Gráficos
@@ -87,6 +89,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Los paneles de hosting ven qué disco se queda sin espacio.** `GET /api/v1/panel/status` da `space_needed`: lo que el volumen de datos y la carpeta de trabajo aún deben ganar para los trabajos detenidos por falta de espacio, o `null`. La comprobación de una restauración enviada por el panel dice también si la detiene el límite de espacio o el disco, y cuánto espacio falta.
 - **Recordatorio de copia de seguridad.** Tras 30 días sin una copia, los administradores ven un punto en la pestaña Copia de seguridad, y de nuevo cada 30 días; la pestaña dice cuánto tiempo tiene la última copia.
 - La guía explica qué hacer con una base de datos dañada.
+- **Una restauración puede eliminar copias antiguas para hacer sitio a su copia de seguridad previa.** Si el disco está casi lleno, LibreFolio muestra las copias que podrían eliminarse, para que puedas descargarlas antes, y elimina solo las necesarias, empezando por la más antigua. Sin tu permiso solo se eliminan las que borrarían tus límites de limpieza.
 
 ### 🔄 Cambios
 
@@ -155,6 +158,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
 - **Planes más limpios** (Asignador PAC y Reequilibrador de cartera): con la misma puntuación, un plan deja fuera las transferencias y los cambios de divisa que no necesita, también cuando la búsqueda se para en su límite de tiempo.
+- En el Asignador PAC y el Reequilibrador de cartera, mantener pulsada una flecha en casi todos los campos numéricos cambia el valor cada vez más deprisa. En el Reequilibrador, el importe «Personalizada» del paso Estrategia también se cambia con las flechas, y cada posición muestra su bróker en una línea.
 
 #### 🤖 Exportación IA
 
@@ -210,6 +214,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una copia de seguridad cuya copia de la base de datos sale dañada la repite, hasta tres veces, antes de avisarte.
 - **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
+- Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
 
 ### 🐛 Corregido
 
@@ -260,6 +265,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **TWRR el día de un depósito**: lo que compras con dinero nuevo ya no distorsiona la rentabilidad del dinero que ya tenías. Un depósito de 5.000 € invertido enseguida, en una cuenta de 50 €, podía mostrar una gran ganancia o pérdida por un movimiento de pocos euros. El TWRR de algunas carteras cambia, en el Panel, en el análisis de riesgo, en los lotes y en la exportación para IA.
 - **El primer día cuenta**: el TWRR y el MWRR incluyen ahora el día en que empieza una cartera, o el día en que llenas una que estaba vacía, a partir del precio que pagaste. Si depositas 5.000 €, compras enseguida y cierras el día en 4.900 €, los dos marcan −2 %, mientras que antes ese día quedaba fuera. En el día de un depósito, una comisión o un impuesto sin enlace y el coste de un cambio de divisa se reparten ahora entre todo el dinero que tienes ese día. Un día que empieza con la cartera endeudada cuenta como 0.
 - **Saldos de efectivo:** el importe y su divisa vuelven a estar separados por un espacio en el Resumen, la página de un bróker y las tarjetas de los brókeres.
+- **El TWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, la tarjeta mostraba «—» y la línea se detenía el día anterior. Ahora muestran la rentabilidad hasta ese día, y se quedan ahí hasta que vuelvas a depositar. La pestaña Riesgo también cuenta ese día, así que la rentabilidad de un año cerrado ya no cambia cuando vuelves a depositar.
+- **El ROI de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el ROI marcaba −100% si habías salido con pérdidas y 0% si habías salido con ganancias, tanto en el período como junto al P&L total. Ahora es tu ganancia o tu pérdida sobre todo el dinero que aportaste: 5.000 € aportados y 4.487 € retirados dan −10,26%. Un nuevo depósito se suma a ese dinero, así que el ROI ya no salta.
+- **El MWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el MWRR y el Efecto timing marcaban "—". Ahora se quedan en la rentabilidad que habías alcanzado, y los días en que la cartera está vacía no cuentan. Si vuelves a poner dinero, el MWRR del período también deja fuera esos días vacíos, así que puede ser algo distinto de antes; el anualizado no cambia.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -302,13 +310,14 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Pestaña Correlación de la página Activos en el teléfono: la lista para añadir activos ya no se abre en parte fuera de la pantalla, con el buscador y los nombres cortados.
 - Riesgo en el teléfono, «¿Qué pasa si…?»: el botón que repite el periodo en que todos los activos tienen precio ahora queda dentro de su recuadro, en dos líneas cuando hace falta.
 - **El final del periodo en las medidas de riesgo**: cuando el valor de la cartera se movía después del último precio de lo que tenías (una venta, intereses, una comisión, un nuevo tipo de cambio), las medidas dejaban fuera ese movimiento y podían mostrar una rentabilidad distinta de la del Panel. Ahora lo cuentan. Si ese movimiento es la pérdida de todo el capital, muestran «—», como en cualquier pérdida de ese tipo.
+- **La comparación con un índice de referencia**: después de vender un activo, o solo con efectivo, algunos días quedaban fuera. Tu rentabilidad allí podía ser distinta de la del Panel, y una venta podía cambiar la beta y la correlación de los meses anteriores. Ahora esos días cuentan, con el índice a su último precio. Un índice en otra divisa parte del tipo de cambio del primer día del periodo.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
 - Reequilibrador de cartera: copiar tus posiciones ya no muestra un aviso fiscal sin explicación por cada una.
 - **Detener un cálculo:** el botón dice «Detener el cálculo», y la página dice que detenerlo termina el cálculo, en lugar de decir que el servidor podría terminarlo de todos modos.
 - **Reequilibrador de cartera: un «Óptimo demostrado» falso.** El plan podía pararse antes del más cercano y mostrar igualmente «Óptimo demostrado», sobre todo con «El objetivo ante todo» en importes grandes, pero también en carteras corrientes. Ahora se acerca más al objetivo; algunos planes se demuestran con menos frecuencia.
-- **Asignador PAC: un «Óptimo demostrado» falso con órdenes muy grandes.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; con estas órdenes un plan puede tardar más y se demuestra con menos frecuencia.
+- **Asignador PAC: un «Óptimo demostrado» falso.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado»: con «El objetivo ante todo» también en PAC corrientes, y con órdenes muy grandes. Con «El objetivo ante todo» y órdenes por importe, a partir de unos 100 €, un «Óptimo demostrado» ahora se confirma con una segunda prueba; si esta encuentra un plan mejor, ves ese plan, como «Óptimo local». Algunos planes se demuestran un poco menos a menudo.
 - **Escenarios muy grandes:** cuando un escenario es demasiado grande para calcularlo, ahora los pasos lo dicen, en lugar de decir que el cálculo no se ve afectado.
 - **Si el servidor se detiene o se reinicia durante un cálculo,** el plan ya mostrado se conserva, y un primer cálculo dice que el servicio no está disponible y propone reintentar. El servidor también se detiene antes.
 - **Las cifras de hoy en carteras grandes:** con muchos activos y brókeres, los pasos podían perder los valores, los pesos y las ganancias de hoy, porque su cálculo agotaba el tiempo. Ahora es mucho más rápido. Tampoco desaparecen ya cuando el servidor está ocupado.
@@ -365,6 +374,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Confirmar de nuevo una restauración que ya está en espera ya no dice que su comprobación ha caducado.
 - `backup pending` dice qué archivo tiene el propietario equivocado, y el comando que lo corrige.
 - **Copias de seguridad en el teléfono.** El título de las copias conservadas sigue siendo legible y sus botones quedan dentro del recuadro; los botones de la página Archivos ya no se cortan.
+- El espacio que necesita una copia ya no se subestima cuando hay muchos archivos pequeños o nombres de archivo largos.
 
 ### ⚠️ Cambios incompatibles
 
@@ -411,6 +421,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El servidor termina con estado de salida 78 cuando una restauración de la 1.3 o la 1.4 quedó a medias, y no toca nada: inicia una vez la versión que usabas antes.
 - `./dev.py backup pending --recover previous` aparta el estado ilegible y no mueve ningún dato.
 - En `./dev.py backup pending --json`, `safety_copy` se refiere a la copia de seguridad previa de esa restauración, ya no a `.restore/previous/`.
+- **`dev.py backup restore` reinicia LibreFolio de inmediato**, también con `--yes` en un script: nadie puede usarlo mientras se aplica la restauración. El comando espera el resultado, cinco minutos como máximo. El código de salida 0 indica que la restauración se aplicó, o que LibreFolio está detenido o bloqueado y la restauración espera su próximo inicio; 1, que no se aplicó; 6, que está confirmada pero aún no se ha aplicado, y conviene revisarla. `--yes` por sí solo nunca permite eliminar copias: si la copia de seguridad previa puede necesitar su espacio, no se restaura nada, salvo que añadas `--allow-removing-backups`. Antes, la restauración esperaba a que reiniciaras LibreFolio tú mismo: quita ese reinicio de tus scripts y prográmalos para un momento en que nadie trabaje. Con LibreFolio detenido, la restauración sigue esperando su próximo inicio, 24 horas como máximo.
 
 ## [1.4.0] - 2026-12-14
 

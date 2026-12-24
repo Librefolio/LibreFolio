@@ -191,7 +191,7 @@ Each worker runs the step, and only one creates the administrator.
    its other setup links revoked.
 4. **The answer is the login's**: `200` `AuthLoginResponse`, `show_donation_popup` and `user.whats_new`
    ([What's new](../../frontend/onboarding/deferred-popups.md#whats-new)) included, and the session cookie of
-   `_issue_session_cookie()`. The administrator is signed in.
+   `issue_session_cookie()`. The administrator is signed in.
 
 ### 🚫 Links Refused at Their Spending {: #links-refused-at-their-spending }
 

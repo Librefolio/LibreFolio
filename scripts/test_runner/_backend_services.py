@@ -128,6 +128,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_trajectory_service.py",
     "backend/test_scripts/test_services/test_risk_yearly_returns.py",
     "backend/test_scripts/test_services/test_risk_closing_move.py",
+    "backend/test_scripts/test_services/test_risk_benchmark_days.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -181,6 +182,7 @@ PAC_PLANNER_CASH_RULE_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_SEEDS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_seeds.py"
 PAC_PLANNER_CENTS_OUTSIDE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_cents_outside.py"
 PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_soundness.py"
+PAC_PLANNER_SECOND_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_second_proof.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -275,6 +277,13 @@ def services_pac_planner_soundness(verbose: bool = False, test_names: list = Non
     print_section("Services: Rebalancer Distance Soundness")
     cmd = _build_pytest_cmd(PAC_PLANNER_SOUNDNESS_TEST_PATH, test_names)
     return run_command(cmd, "Rebalancer distance soundness tests", verbose=verbose)
+
+
+def services_pac_planner_second_proof(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the PAC's «Target first»: a closed distance is proven again before a plan is called the best."""
+    print_section("Services: PAC Second Proof")
+    cmd = _build_pytest_cmd(PAC_PLANNER_SECOND_PROOF_TEST_PATH, test_names)
+    return run_command(cmd, "PAC second proof tests", verbose=verbose)
 
 
 def services_pac_planner_sequence(verbose: bool = False, test_names: list = None) -> bool:
@@ -541,11 +550,11 @@ def services_risk_rolling_windows(verbose: bool = False, test_names: list = None
 
 
 def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the trajectory, its instants, tracks and four layers, the returns by calendar year, and the day that closes a period, through the risk service."""
+    """Test the trajectory, its instants, tracks and four layers, the returns by calendar year, the day that closes a period, and the benchmark beside it, through the risk service."""
     print_section("Services: Risk Trajectory")
-    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py; closing_move of risk/level_chain.py")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py; closing_move of risk/level_chain.py; risk/benchmark_days.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
-    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py", "test_risk_closing_move.py"):
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py", "test_risk_closing_move.py", "test_risk_benchmark_days.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
 
@@ -1455,6 +1464,70 @@ def services_session_version(verbose: bool = False, test_names: list = None) -> 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_session_version.py", test_names)
     return run_command(cmd, "Session version tests", verbose=verbose)
+
+
+def services_password_login_policy(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-1: accounts without a password, and who may sign in with one (LIBREFOLIO_PASSWORD_LOGIN, password_login)."""
+    print_section("Services: Password Sign-in Policy")
+    print_info("Testing: auth_service.py (NO_PASSWORD, has_password), password_login.py, the gates of api/v1/auth.py, registration and resend, the password_login setting")
+    print_info("Tests: one bcrypt check and the same 401 for a closed password, PASSWORD_LOGIN_CLOSED elsewhere with nothing spent, the mode in force and why, the three refused choices, who each choice leaves out")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_password_login_policy.py", test_names)
+    return run_command(cmd, "Password sign-in policy tests", verbose=verbose)
+
+
+def services_config_oidc(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-1: the configuration of the sign-in provider and what the start makes of it."""
+    print_section("Services: Sign-in Provider Configuration")
+    print_info("Testing: config/oidc.py, password_login_override (config/accounts.py), log_configuration_audit")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_config_oidc.py", test_names)
+    return run_command(cmd, "Sign-in provider configuration tests", verbose=verbose)
+
+
+def services_oidc_client(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: the conversation with the sign-in provider and what is believed of its ticket."""
+    print_section("Services: Sign-in Provider Client")
+    print_info("Testing: oidc_client.py against an httpx.MockTransport with keys of its own")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_client.py", test_names)
+    return run_command(cmd, "Sign-in provider client tests", verbose=verbose)
+
+
+def services_oidc_identity(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: who comes in from the sign-in provider, and the cookie of a round."""
+    print_section("Services: Sign-in Provider Identity")
+    print_info("Testing: oidc_identity.py, oidc_flow.py, open_account (registration_service.py), confirm_by_provider and resend_to_waiting (email/verification.py)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_identity.py", test_names)
+    return run_command(cmd, "Sign-in provider identity tests", verbose=verbose)
+
+
+def services_oidc_login(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: whole rounds through the routes, with the fake provider of the test lanes."""
+    print_section("Services: Sign-in through a Provider")
+    print_info("Testing: api/v1/auth_oidc.py, api/fake_oidc_provider.py, the provider in GET /system/instance")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_login.py", test_names)
+    return run_command(cmd, "Sign-in through a provider tests", verbose=verbose)
+
+
+def services_oidc_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-3: an account linked to the sign-in provider, unlinked, synchronised, and brought back by an administrator's link."""
+    print_section("Services: Link to a Sign-in Provider")
+    print_info("Testing: services/accounts/oidc_linking.py, api/v1/auth_oidc.py, the ways in of GET /users, forgot password")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_link.py", test_names)
+    return run_command(cmd, "Link to a sign-in provider tests", verbose=verbose)
+
+
+def services_session_limits(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-S: the two 24-hour limits of a session, and the cookie renewed by a change."""
+    print_section("Services: Session Limits")
+    print_info("Testing: auth_service.py (origin, iat, session_length), api/v1/auth.py (get_current_user, renew_session_cookie, /auth/me)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_session_limits.py", test_names)
+    return run_command(cmd, "Session limits tests", verbose=verbose)
 
 
 def services_address_probe(verbose: bool = False, test_names: list = None) -> bool:
@@ -3097,6 +3170,14 @@ def services_launcher(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Launcher tests", verbose=verbose)
 
 
+def services_backup_restart_request(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the restart a restore confirmed on the command line asks of the running server."""
+    print_section("Services: the restart the command line asks for")
+    print_info("Testing: backend/app/services/platform/instance_backup/restart_request.py, apply.py (serving_now, restart_refusal), the lifespan's step, the idle monitor's check")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_restart_request.py", test_names)
+    return run_command(cmd, "Restart request tests", verbose=verbose)
+
+
 def services_backup_replace(verbose: bool = False, test_names: list = None) -> bool:
     """Test a restore applied in place behind a safety backup (lot CLD-3c)."""
     print_section("Services: a restore applied in place")
@@ -3111,6 +3192,14 @@ def services_backup_space_needed(verbose: bool = False, test_names: list = None)
     print_info("Testing: backend/app/services/platform/instance_backup/space_needed.py, jobs.py, restore_jobs.py (no_space)")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_space_needed.py", test_names)
     return run_command(cmd, "Backup space needed tests", verbose=verbose)
+
+
+def services_backup_restore_room(verbose: bool = False, test_names: list = None) -> bool:
+    """Test which kept backups may go for the safety backup of a restore, and who decides."""
+    print_section("Services: the room of a restore's safety backup")
+    print_info("Testing: backend/app/services/platform/instance_backup/restore_room.py, apply.py (confirm_restore, _swap), retention.py (policy_of_data_dir), backup_reminder.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_restore_room.py", test_names)
+    return run_command(cmd, "Restore room tests", verbose=verbose)
 
 
 def services_backup_last_backup(verbose: bool = False, test_names: list = None) -> bool:
@@ -3426,6 +3515,15 @@ def services_tools_lifecycle(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Tool lifecycle tests", verbose=verbose)
 
 
+def services_tools_worker_startup(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what a Tool worker loads and builds before it answers: no database module, its own Tool only, no snapshot."""
+    print_section("Services: Tool Worker Start-up")
+    print_info("Testing: tools/worker.py (_execute) and tools/registry.py (load_definition), each job in a fresh interpreter")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_tools_worker_startup.py", test_names)
+    return run_command(cmd, "Tool worker start-up tests", verbose=verbose)
+
+
 def services_tool_settings_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the settings of the Tool family: rules, quarantine, tool-code keys, worker binding, refusal of an unconfigured Tool."""
     print_section("Services: Tool Settings Contract")
@@ -3618,6 +3716,14 @@ Note: No backend server required.
         services_pac_planner_soundness,
         name="Rebalancer Distance Soundness",
         desc="Every square of the Rebalancer's distance holds one variable; the G5 seed whose cuts excluded better plans no longer bounds the score above a valid plan",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-second-proof",
+        services_pac_planner_second_proof,
+        name="PAC Second Proof",
+        desc="The PAC's «Target first» never calls a plan proven while a better one exists: the known false seeds, plans made worse on purpose, the time that ends first, a search that pauses",
         isolation="pure",
     )
     add_test(
@@ -4469,6 +4575,15 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "backup-restart-request",
+        services_backup_restart_request,
+        name="Backup Restart Request",
+        desc="instance_backup/restart_request.py: taken once and answered before the restart; refused for a restore of the panel or the app, another one, an expired one, one left waiting, a copy not seen, another data directory, a blocked instance; older than a minute, not one of ours or a link → removed, nothing restarts. apply.serving_now asks under the restore's lock; the lifespan's step; no suspension while a request waits",
+        # Data directories under tmp_path; restart.request_restart records instead of signalling: no lane DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "sleep-wake-activity",
         services_sleep_wake_activity,
         name="Sleep and Wake Activity",
@@ -4499,6 +4614,70 @@ Note: No backend server required.
         desc="sv claim: SessionClaims round trip, no sv = version 0, untrusted tokens are None, get_current_user refuses another version, end_sessions, +1 by reset/deactivate/demote only, refusals change nothing; A-27: reset_password and a real address change revoke the live reset links, nothing else",
         # PURE: every database is a private file under tmp_path built with create_all; no session on the lane DB, no
         # server. The JWT secret and hash_password are replaced with monkeypatch, in this process only.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "password-login-policy",
+        services_password_login_policy,
+        name="Password Sign-in Policy (OD-1)",
+        desc="An account without a password (marker !oidc) costs one bcrypt check and answers as any other; password_login_state: the variable wins, no provider = on, a saved off stays off but in the managed profile (admins); a closed password is a wrong one at the sign-in and in the resend, PASSWORD_LOGIN_CLOSED for change, reset and registration without spending link or invitation; the setting hidden without a provider, PASSWORD_LOGIN_NO_ADMIN / NOT_PROVEN / OFF_MANAGED, GET /settings/global/password-login",
+        # PURE: a private database under tmp_path and the app in process, its session dependency overridden; no lane DB,
+        # no server. Every variable is set with monkeypatch.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "config-oidc",
+        services_config_oidc,
+        name="Sign-in Provider Configuration (OD-1)",
+        desc="LIBREFOLIO_OIDC_*: the issuer kept character by character, https but in a test lane, defaults, openid always asked for, secret from its file and never in a message; LIBREFOLIO_PASSWORD_LOGIN; the start stops on what cannot be used, on off without a provider and in the managed profile, and warns about likely slips",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-client",
+        services_oidc_client,
+        name="Sign-in Provider Client (OD-2)",
+        desc="Discovery (exact issuer, https, no redirect, 5 s, 512 KB, kept 30 s and a failure 5 s), PKCE S256, state and nonce, the code exchanged with the client's own way, the ID token's signature, algorithm, iss, aud, azp, times, nonce and sub, keys re-read once, userinfo of the same person only, groups, email_verified; no claim in an error",
+        # PURE: an httpx.MockTransport, no database, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-identity",
+        services_oidc_identity,
+        name="Sign-in Provider Identity (OD-2)",
+        desc="Group, linked account, new account under registration mode, invitation, limit and first administrator, address taken (verified: told first; not verified: only to who may register), email verification, username, address that follows the provider, two first sign-ins at once, the round's cookie, the page to land on",
+        # PURE: a private database under tmp_path; no lane DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-login",
+        services_oidc_login,
+        name="Sign-in through a Provider (OD-2)",
+        desc="Whole rounds on the app in process with the fake provider: session cookie and landing page, one code per refusal in /?auth_error=, a return used once and by its own browser, the limit per address, the invitation by POST, OIDC_WRONG_ADDRESS, the public configuration, no fake provider outside a test lane; a blocked or over-limit instance lets a linked and active account in and nobody else, writes nothing for a round begun before",
+        # PURE: a private database under tmp_path and the app in process, its session dependency overridden; the fake
+        # provider answers through httpx.ASGITransport. Every variable is set with monkeypatch.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-link",
+        services_oidc_link,
+        name="Link to a Sign-in Provider (OD-3)",
+        desc="Whole rounds with the fake provider: link with the current password (a closed one too), the session that began is the one that ends, one person one account, unlink never the last way in, synchronise the address and nothing else, an administrator's link that replaces every link and is spent only when it works, no forgot-password link for a password that cannot be used, what Profile and the Users tab read, where a round ends",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "session-limits",
+        services_session_limits,
+        name="Session Limits (OD-S)",
+        desc="A session from the sign-in provider lasts 24 hours at most, whatever the instance's duration; one from a password its account may no longer use ends 24 hours after its sign-in, a cookie without a mark included; a change of password or of address keeps the moment and the origin of the sign-in; GET /auth/me says the origin",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
         isolation="pure",
     )
     add_test(
@@ -5911,6 +6090,16 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "backup-restore-room",
+        services_backup_restore_room,
+        name="Instance Backup Restore Room",
+        desc="L10, the room of a restore's safety backup: the forecast on the kept backups (room: nothing named; the clean-up's rules enough: nothing asked; else a yes for exactly the backups needed, the oldest first, rules off included; not even all enough), never a safety backup; the check's report names them instead of the blocker storage_limit, but for the instance's own limit and a hosting panel's restore; the yes saved with its time, refused for what is not a kept backup or from the panel; the start removes on the archive's real weight, the restored data's growth counted, only as many as needed and only when enough, never one made after the yes nor the backup the restore started from; on one disk for the work folder and the data the archive is tried first, then the backups go by the estimate and it is tried once more; not enough: rolled back allowed_backups_not_enough with a yes, waiting no_space without, nothing removed and the data as before; an approved one already gone, a start killed after the removal, one that cannot be removed, a full work folder; the reminder on at once when no sound backup is left, until the next one",
+        # PURE: every data directory, work folder, database and archive under tmp_path; alembic processes make the
+        # databases; the disks are replaced in the module. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "backup-last-backup",
         services_backup_last_backup,
         name="Instance Backup Last Date",
@@ -6075,7 +6264,7 @@ Note: No backend server required.
         "storage-limit",
         services_storage_limit,
         name="Storage Limit",
-        desc="Lot C8: judge (no limit or 0 never refuses, the limit inclusive, required_mb rounded up and at least 1, disk_missing_bytes the growth less the free space and never negative), problem_for_added and problem_for_total over a data directory (no or unreadable limit never a problem, the space used now in the problem, a total not summed with it), backup_estimate_bytes (the database, the uploads and the reports only), storage_limit_detail (the 507 body), and the backup started by hand (fits: starts; past the limit: the clean-up first, then it starts if it made room; still past: 507 and nothing starts; panel and cli never asked)",
+        desc="Lot C8: judge (no limit or 0 never refuses, the limit inclusive, required_mb rounded up and at least 1, disk_missing_bytes the growth less the free space and never negative), problem_for_added and problem_for_total over a data directory (no or unreadable limit never a problem, the space used now in the problem, a total not summed with it), backup_estimate_bytes (the database, the uploads, the reports and the risk scenarios, and a margin that keeps it above a real archive of many small, long-named or incompressible files), storage_limit_detail (the 507 body), and the backup started by hand (fits: starts; past the limit: the clean-up first, then it starts if it made room; still past: 507 and nothing starts; panel and cli never asked)",
         # PURE: data directories under tmp_path, read_limit and shutil.disk_usage replaced; jobs.start_backup and the clean-up
         # replaced by recorders. No lane DB, no server, no network.
         isolation="pure",
@@ -6282,6 +6471,15 @@ Note: No backend server required.
         services_tools_registry,
         name="Tool Registry",
         desc="Typed plugins, transactional discovery, quarantine and read-only catalog",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "tools-worker-startup",
+        services_tools_worker_startup,
+        name="Tool Worker Start-up",
+        desc="PN-AVVIO: every shipped Tool, a preview and a plan each in a fresh interpreter through the worker's _execute: it answers, no sqlalchemy, sqlmodel, aiosqlite or backend.app.db module is loaded, only its own Tool is built, once, and no snapshot is published; a Tool loaded alone is the published one, byte for byte",
+        # PURE: short-lived interpreters on the shipped registry; no DB, no server, no network, no process group signalled.
         isolation="pure",
     )
     add_test(

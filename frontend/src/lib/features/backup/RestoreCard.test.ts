@@ -124,6 +124,8 @@ vi.mock('./backupApi', async () => {
         restoreOutcome: vi.fn(),
         // C9-6: the checks waiting for a decision; none unless a case says otherwise.
         listWaitingRestoreChecks: vi.fn(() => Promise.resolve([])),
+        // L10: the kept backups, read only by a report that asks a yes for some of them.
+        listInstanceBackups: vi.fn(),
         // C9-9: a kept backup taken as the archive: the modal's (A10), never the card's.
         restoreFromKeptBackup: vi.fn(),
         // B4: the download card beside this one in BackupTab may read the options of a secure backup as it mounts.
@@ -212,7 +214,7 @@ const MIB = 1024 * 1024;
 const POLL_MS = 1000;
 const WORD = 'violet';
 
-const REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing', 'stage_expired'];
+const REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing', 'stage_expired', 'allowed_backups_not_enough'];
 const WAITINGS: WaitingReason[] = ['backup_running', 'other_data_directory', 'server_running', 'instance_blocked'];
 
 type StatusFields = Omit<Partial<RestoreStatus>, 'waiting'> & {waiting?: WaitingReason | null};
@@ -540,6 +542,18 @@ describe('RestoreCard — loading and idle', () => {
         expect(screen.getByTestId('restore-last-result')).toHaveAttribute('data-result', 'rolled_back');
         expect(i18n.asked).toContain('backup.restore.last.rolledBackFromSafety');
         expect(i18n.asked).not.toContain('backup.restore.last.rolledBack');
+    });
+
+    it.each<[string, Partial<RestoreStatus>, string]>([
+        ['with the amount it lacked', {missing_bytes: 7 * 1024 * 1024}, 'backup.restore.reason.allowed_backups_not_enough_missing'],
+        ['with how many backups went', {removed_backups: 2}, 'backup.restore.reason.allowed_backups_not_enough_removed'],
+        ['without a number', {}, 'backup.restore.reason.allowed_backups_not_enough'],
+    ])('L10: after a restore that cancelled itself for room, the reason %s', async (_case, room, key) => {
+        await mount({...rolledBack('allowed_backups_not_enough'), ...room} as RestoreStatus);
+
+        const reasons = i18n.asked.filter((asked) => asked.startsWith('backup.restore.reason.'));
+        expect([...new Set(reasons)]).toEqual([key]);
+        if (room.missing_bytes !== undefined) expect(screen.getByTestId('restore-last-result')).toHaveTextContent(/7[.,]0/);
     });
 
     it('a restore being applied: in_progress, not busy, nothing offered', async () => {
@@ -1383,6 +1397,24 @@ async function chooseOwner(): Promise<void> {
     await fireEvent.click(within(ownerModal()).getByTestId('owner-choice-confirm'));
     await settle();
 }
+
+describe('L10 — RestoreCard: the backups the restore may delete go with the confirmation', () => {
+    it('the yes given in the report: confirmRestore(stage_id, null, ids)', async () => {
+        const kept = {job_id: 'b1'.repeat(16), created_at: '2026-10-01T08:00:00Z', file_size: 10, file_name: 'a.zip', origin: 'ui'};
+        vi.mocked(backupApi.listInstanceBackups).mockResolvedValueOnce([kept] as unknown as Awaited<ReturnType<typeof backupApi.listInstanceBackups>>);
+        await reportCard(report({backups_to_allow: [kept.job_id]}));
+        await settle();
+        await fireEvent.click(screen.getByTestId('restore-allow-check'));
+        api.confirmRestore.mockResolvedValueOnce(pending());
+        api.requestRestart.mockResolvedValueOnce(accepted());
+        serve('down');
+
+        await typeAndConfirm();
+        await settle();
+
+        expect(api.confirmRestore.mock.calls).toEqual([[STAGE_ID, null, [kept.job_id]]]);
+    });
+});
 
 describe('B5-1b — RestoreCard: the owner chosen goes with the confirmation', () => {
     it('an administrator chosen: confirmRestore(stage_id, id) once, then the restart at once — the overlay waiting, no modal left', async () => {

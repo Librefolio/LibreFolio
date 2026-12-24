@@ -3,7 +3,8 @@
 
   The server decides: the date, the days and whether it is overdue (`backup_reminder` of the list of kept backups). The
   line reads it when it mounts and again whenever a backup ends or one is deleted (`backupListSignal`, «Refresh»
-  included). Overdue, it takes the warning colour and says what to do. No line while the server has nothing to say.
+  included). Overdue, it takes the warning colour and says what to do; when a restore
+  deleted the backups to make room for its safety backup, it says so instead of the age. No line while the server has nothing to say.
 
   A component of its own, not a part of the list below: the list folds, this stays.
 
@@ -45,7 +46,9 @@
             <History class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
         {/if}
         <span>
-            {#if reminder.last_backup_at}
+            {#if reminder.removed_by_restore}
+                {$_(reminder.removed_by_restore === 'all' ? 'backup.reminder.removedAll' : 'backup.reminder.removedSound')}
+            {:else if reminder.last_backup_at}
                 {$_('backup.reminder.last', {values: {days: reminder.days_ago ?? 0, date: formatAxisDate(undefined, reminder.last_backup_at, true)}})}
                 {#if reminder.overdue}{$_('backup.reminder.makeNew')}{/if}
             {:else}

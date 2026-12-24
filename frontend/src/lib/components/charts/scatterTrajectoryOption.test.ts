@@ -179,6 +179,14 @@ describe('the dots', () => {
         expect(dot(result, 'portfolio').symbolSize).toBeCloseTo(symbolSizeForWeight(1) * 0.8, 10);
     });
 
+    it('draw a short position filled, as large as a holding of the same weight', () => {
+        const short = subject('short', 'asset', () => ({volatility: 0.2, annualReturn: 0.1, weight: -0.25}));
+        const result = build({trajectory: {...trajectory, subjects: [...trajectory.subjects, short]}});
+
+        expect(dot(result, 'short').symbolSize).toBeCloseTo(symbolSizeForWeight(0.25), 10);
+        expect(dot(result, 'short').itemStyle).toEqual(dot(result, 'held').itemStyle);
+    });
+
     it('are empty and dashed for an asset not held that day', () => {
         const unheld = dot(build(), 'sold');
         expect(unheld.itemStyle).toMatchObject({color: chartNeutrals(false).trajectory.hollow, borderColor: themed(RISK_RETURN_COLORS.other, false), borderType: [3, 2]});

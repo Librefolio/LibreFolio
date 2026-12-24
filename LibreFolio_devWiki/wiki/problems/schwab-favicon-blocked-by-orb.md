@@ -1,12 +1,13 @@
 ---
 title: "Since 2026-10-13 www.schwab.com answers headless Chromium with a bot check: its favicon is blocked (`ERR_BLOCKED_BY_ORB`) and the broker shows the fallback icon"
 category: problem
-status: accepted
+status: resolved
 date: 2026-10-13
 tags: [frontend, broker-icon, third-party, chromium, orb, gallery, release-gate, workstream-m, release-1.2]
 related:
   - problems/broker-icon-race-condition
   - decisions/gallery-is-a-release-gate-with-real-data
+  - decisions/icons-served-by-the-instance
 ---
 
 # Problem: a favicon that became a bot check
@@ -38,6 +39,10 @@ plugin's generic icon.
 
 ## Status
 
+**Since release 1.5** the server fetches the icon and the browser never asks the site, so this block no longer applies
+([[decisions/icons-served-by-the-instance]]). When the server gets no usable image, the chain goes on to the neutral
+icon. Not verified against the live site. What follows is the state at 1.2.
+
 **Accepted** (developer, 2026-10-13). The answer to question 16 first brought the logo into 1.2: U-6 (`d450c87d6`)
 bundled it, a frame of the site's favicon taken from a web archive capture, served like Scalable's. The same day the
 developer had it undone (U-6b, `69f3da6ce`):
@@ -58,6 +63,6 @@ Schwab.
 | The Schwab plugin | `backend/app/services/brim_providers/broker_schwab/` |
 | A bundled broker icon, the precedent | `frontend/static/icons/brokers/scalable.png` |
 | The icon chain | `frontend/src/lib/utils/broker/brokerIconChain.svelte.ts` |
-| The gallery's favicon mark | `frontend/e2e/fixtures/galleryReportSets.ts` (`FAVICON_MARK`, `keepFaviconImagesLoading`) |
+| Icons in the gallery since 1.5 | `frontend/e2e/fixtures/instanceIcons.ts` |
 | M's lot 35 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
 | U-6 and U-6b | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/45_pluginModules/plan-phase00PluginModules.prompt.md` |

@@ -1,14 +1,16 @@
 # 📊 5. Leer el resultado {: #reading-the-result }
 
-Un plan calculado se abre con una cabecera: la fecha del escenario, la divisa de valoración, la revisión del borrador y la versión del backend, y después una fila de insignias. Pasa el puntero sobre una insignia, tócala o enfócala para leer qué significa.
+Un plan calculado se abre con una cabecera: la fecha del escenario, la divisa de valoración, la revisión del borrador y la versión del backend. Debajo, dos recuadros resumen el plan, seguidos de una fila de insignias. Pasa el puntero sobre una insignia, tócala o enfócala para leer qué significa.
 
-- La **Puntuación** es la $J$ del plan ([Estrategia](strategy.md)); su explicación da el $\lambda$, la
-  **Distancia en dinero** y los **Costes y comisiones**.
+- **Calidad del plan** dice si está [demostrado que el plan es el mejor, o lo lejos que puede estar del mejor](#proven-or-not).
+- La **Puntuación** es la $J$ del plan ([Estrategia](strategy.md)): cuanto más baja, mejor. La explican su título y su
+  insignia, con el $\lambda$, la **Distancia en dinero** y los **Costes y comisiones**. Con **El objetivo ante todo**,
+  el recuadro muestra la distancia y los costes por separado.
 - Una insignia cuenta las notas que dejó el cálculo; se listan en **Notas sobre el cálculo**.
 - **Editar configuración** te devuelve a **Revisión**; **Calcular nuevo plan** ejecuta el cálculo de nuevo.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un plan calculado: la cabecera con sus insignias de resultado, la Puntuación y las notas, Editar configuración y Calcular nuevo plan; las Cifras clave, con las partes de la mayoría de ellas y, bajo Queda en liquidez, el efectivo al inicio y al final divisa por divisa, junto a la caja de Cálculo; y la tabla de Asignación por partida, con la parte objetivo de cada activo junto a su parte final, su valor ideal y su valor final, y luego las filas de Liquidez libre y Costes de la base, cada una explicada bajo la tabla">
+    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un plan calculado: la cabecera con los recuadros Calidad del plan y Puntuación, sus insignias de resultado y las notas, Editar configuración y Calcular nuevo plan; las Cifras clave, con las partes de la mayoría de ellas y, bajo Queda en liquidez, el efectivo al inicio y al final divisa por divisa, junto a la caja de Cálculo; y la tabla de Asignación por partida, con la parte objetivo de cada activo junto a su parte final, su valor ideal y su valor final, y luego las filas de Liquidez libre y Costes de la base, cada una explicada bajo la tabla">
 </div>
 
 ---
@@ -27,7 +29,7 @@ Un plan calculado se abre con una cabecera: la fecha del escenario, la divisa de
 
 Para los tres últimos resultados no se calcula nada. Los problemas se listan con un enlace a su paso; **Detalles** añade el código de cada problema.
 
-### 🏅 Demostrado o no
+### 🏅 Demostrado o no {: #proven-or-not }
 
 Un **Plan disponible** lleva una de dos insignias:
 
@@ -36,11 +38,19 @@ Un **Plan disponible** lleva una de dos insignias:
   una estimación, no una prueba. Cuando otra búsqueda puede mejorar el plan, la página pregunta si quieres
   [seguir buscando](strategy.md#keep-searching).
 
+En **Calidad del plan**, una marca de verificación señala un plan demostrado. Si no, el recuadro, como la insignia, pasa del verde al amarillo: cuanto más lejos del mejor pueda estar el plan, más amarillo, y una barra muestra dónde se sitúa. Cuando esa distancia no se conoce, el recuadro es amarillo.
+
+!!! example "Óptimo local con un margen de 2,00 €"
+
+    El mejor plan posible debería tener una puntuación como máximo 2,00 € inferior a la de este. Cuanto más grande es el plan, más euros hacen falta para que el color llegue al amarillo.
+
+<!-- [Screenshot Placeholder: pac-result-margin — la cabecera de un plan «Óptimo local con un margen de …», con los dos recuadros y la barra de color] -->
+
 Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al margen del solver: **Verificado en Decimal**. La última insignia indica cómo terminó la búsqueda: **Completado**, **Límite de tiempo** o **Límite de nodos**.
 
 ??? info "Avisos sobre un plan"
 
-    - Cuando la búsqueda se detuvo en un límite, o por un error numérico dentro del solver, un aviso indica que puede
+    - Cuando la búsqueda se detuvo en el límite de nodos, o por un error numérico dentro del solver, un aviso indica que puede
       existir un plan mejor. Cuando solo se detuvo un desempate, indica que puede existir un plan igual de bueno.
     - Si el redondeo deja a un bróker con un ligero déficit, un aviso indica cuánto más efectivo necesita ese bróker.
     - Con importes de unos diez mil millones de unidades de una divisa o más, el solver puede perder precisión: la

@@ -125,7 +125,8 @@ An invitation is an `invite` [account token](../security/account-tokens.md#accou
 - **Listed** by `list_pending_invites()`: the live ones (not consumed, revoked or expired), oldest first.
 - **Revoked** by `account_links.revoke_link(session, link_id)`, which answers `not_found` or `not_revocable` for
   anything that is not a live, revocable link. It flushes and does not commit.
-- **Spent** only by `register_user()`, as above.
+- **Spent** only by the account it opens, in `open_account()`: a registration, as above, or the first
+  [sign-in from the external provider](../security/sign-in-provider.md#provider-who).
 
 ### 🔎 Inspecting a Link {: #inspecting-a-link }
 
@@ -226,6 +227,8 @@ flowchart TD
 - **The lists**: `ALLOWED_WHEN_OVER_LIMIT` is `ALLOWED_WHEN_BLOCKED` less the six routes of the administrator's backup.
   `ALLOWED_WHEN_OVER_LIMIT_ADMIN` holds those six and the two routes of the choice. The app's own restore is in
   neither list.
+- **Signing in through the provider** is on the list, so an administrator without a password reaches the choice. Only a
+  [linked and active account](../security/sign-in-provider.md#provider-closed) comes in.
 - **`GET /users/over-limit`** lists the active accounts: who is `protected`, how many brokers each owns alone.
 - **`POST /users/over-limit/resolve {keep_user_ids}`** deactivates the others in **one transaction** under SQLite's
   write lock, as `update_user_status(is_active=False)` does (sessions end, links retired), never `delete_user`.

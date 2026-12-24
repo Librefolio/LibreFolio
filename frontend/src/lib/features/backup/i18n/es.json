@@ -100,6 +100,9 @@
         "swap_failed": "no se pudo hacer la copia de seguridad previa, o sus carpetas no se pudieron colocar en su sitio",
         "stage_missing": "su archivo subido ya no estaba",
         "stage_expired": "caducó 24 horas después de su confirmación, antes de que un inicio la aplicara, y los datos no se han tocado",
+        "allowed_backups_not_enough": "las copias que aprobaste no bastaban para hacer sitio a la copia de seguridad previa, y los datos no se han tocado",
+        "allowed_backups_not_enough_missing": "las copias que aprobaste no bastaban para hacer sitio a la copia de seguridad previa, faltaban otros {missing}; no se eliminó ninguna",
+        "allowed_backups_not_enough_removed": "las copias que aprobaste no bastaban para hacer sitio a la copia de seguridad previa; {removed, plural, one {se eliminó #} other {se eliminaron #}}, y los datos no se han tocado",
         "unknown": "el motivo está en el registro del servidor"
       },
       "waiting": {
@@ -163,6 +166,11 @@
         "word": "restaurar",
         "instruction": "Para restaurar este archivo, escribe esta palabra. Luego LibreFolio se reinicia y su inicio aplica la restauración:",
         "safetyBackup": "Antes de sustituir los datos, el arranque hace una copia de seguridad de los datos actuales (como mucho {size}): si la restauración no sale bien, los datos se reponen desde ella. Se borra cuando la restauración termina; para conservar los datos actuales, haz antes una copia de seguridad.",
+        "allow": {
+          "notice": "Para hacer sitio a la copia de seguridad previa, podrían eliminarse todas las copias de la lista de abajo: descárgalas ahora si las necesitas.",
+          "total": "{count, plural, one {# copia} other {# copias}}, {size} en total",
+          "check": "Entiendo: las copias de la lista pueden eliminarse"
+        },
         "label": "Palabra de confirmación",
         "button": "Restaurar y reiniciar",
         "words": "ventana naranja planeta puente velero bosque cocina escalera mercado espejo pimienta bolsillo conejo escuela sombra primavera verano billete tomate viajero pueblo invierno amarillo canasta castillo guitarra chaqueta cohete atardecer trueno cartera mariposa paraguas cuaderno estrella camino sonrisa cereza chocolate caballo botella pincel manzana ciudad camisa zapato"
@@ -223,6 +231,7 @@
         "restore_stage_expired": "La comprobación es demasiado antigua: vuelve a comprobar el archivo.",
         "restore_stage_outdated": "LibreFolio se actualizó, o la dirección del titular cambió, después de la comprobación: vuelve a comprobar el archivo.",
         "restore_not_restorable": "Este archivo no se puede restaurar.",
+        "backups_not_removable": "La lista de copias cambió mientras la leías, así que no se confirmó nada. Inténtalo de nuevo y vuelve a leer la lista.",
         "restore_already_pending": "Otra restauración ya espera el próximo inicio.",
         "restore_not_pending": "Ninguna restauración espera el próximo inicio.",
         "restore_pending": "Una restauración espera aplicar esta copia: cancélala primero.",
@@ -377,7 +386,9 @@
       "last": "La última copia de seguridad es de hace {days, plural, =0 {menos de un día} one {# día} other {# días}} ({date}).",
       "makeNew": "Haz una nueva.",
       "never": "Todavía no hay ninguna copia de seguridad.",
-      "make": "Haz una."
+      "make": "Haz una.",
+      "removedAll": "No hay copias en este servidor: la última restauración las eliminó para hacer sitio. Haz una nueva.",
+      "removedSound": "No hay copias íntegras en este servidor: la última restauración eliminó las demás para hacer sitio. Haz una nueva."
     }
   }
 }

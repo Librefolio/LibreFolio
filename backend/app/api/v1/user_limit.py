@@ -10,8 +10,10 @@ A signed-in user meets ``423 Locked`` with the code ``user_limit_exceeded`` on e
 without a session gets the 401 of ``get_current_user``, as on an instance that is not over the limit.
 
 - ``ALLOWED_WHEN_OVER_LIMIT`` answers everyone: the list of ``ALLOWED_WHEN_BLOCKED`` (``instance_block.py``) but for the
-  six routes of the full backup of an administrator. Copied by reference, so a route added to the block's list for the
-  same reason is allowed here too; a test pins the difference.
+  six routes of the full backup of an administrator. The sign-in through the provider is among them: an administrator
+  without a password has to reach the choice; whoever has no active account yet is refused there (``oidc_identity``).
+  Copied by reference, so a route added to the block's list for the same reason is allowed here too; a test pins the
+  difference.
 - ``ALLOWED_WHEN_OVER_LIMIT_ADMIN`` answers an administrator only: the choice of who keeps the access (``GET`` and ``POST``
   ``/users/over-limit``) and the full backup, so the data can be taken away before anybody is deactivated. The restore of
   the app is in neither list: an administrator over the limit chooses first.

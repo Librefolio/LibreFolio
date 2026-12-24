@@ -10,6 +10,7 @@ related:
   - problems/broker-icon-race-condition
   - features/F-074
   - sources/phase00-release-images-and-gallery-2026-10
+  - decisions/icons-served-by-the-instance
 ---
 
 # Problem: the logos that only the gallery could not load
@@ -32,14 +33,18 @@ Every one of those `<img>` failed.
 
 ## Solution
 
-`keepFaviconImagesLoading` (`27b2834b8`, 2026-10-08), an init script installed before the first navigation, writes
-those URLs with a query, `…/favicon.ico?lf-gallery`: Playwright no longer takes them for the favicon, and every host
-involved answers with the same bytes. It rewrites only the URL written into an image — the `src` property,
+> **The cause is gone from our pages since release 1.5** (`fc93241b4`): icons have the instance's own address, which does not
+> end in `/favicon.ico`, and the workaround below was removed. The trap remains for any page that shows an image with
+> such an address: [[decisions/icons-served-by-the-instance]].
+
+Until 1.4, `keepFaviconImagesLoading` (`27b2834b8`, 2026-10-08), an init script installed before the first navigation, wrote
+those URLs with a query, `…/favicon.ico?lf-gallery`: Playwright no longer took them for the favicon, and every host
+involved answered with the same bytes. It rewrote only the URL written into an image — the `src` property,
 `setAttribute('src', …)` and `src` attributes in HTML set through `innerHTML` — so each logo is the same live image
 from the same host, and no product code changes. A URL that does not end in `/favicon.ico` (BOE's
 `favicon.svg?ver=…`) is left alone.
 
-`expectFaviconImagesLoading` checks at the end of each test that the script is still in force.
+`expectFaviconImagesLoading` checked at the end of each test that the script was still in force.
 
 ## Prevention
 
@@ -54,7 +59,7 @@ from the same host, and no product code changes. A URL that does not end in `/fa
 
 | Role | Path |
 |------|------|
-| `keepFaviconImagesLoading`, `expectFaviconImagesLoading` | `frontend/e2e/fixtures/galleryReportSets.ts` |
+| Icons of the instance in tests and gallery (since 1.5) | `frontend/e2e/fixtures/instanceIcons.ts` |
 | Gallery spec (outer `beforeEach`) | `frontend/e2e/gallery.spec.ts` |
 | The favicon fallback of a broker logo | `frontend/src/lib/utils/broker/brokerIconChain.svelte.ts` |
 | Portal origin helpers | `frontend/src/lib/utils/broker/brokerHelpers.ts` |

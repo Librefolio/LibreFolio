@@ -17,7 +17,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
-from decimal import Decimal
 from itertools import groupby
 from typing import Any, Optional, TypeVar
 
@@ -37,11 +36,12 @@ from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskReturnBasis, 
 from backend.app.services.market_series import AssetPriceReading, UnionAssetSeries, prepare_union_calendar_series
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.risk.base import RiskComputation, RiskExecutionContext, RiskUnavailableError
+from backend.app.services.risk.benchmark_days import LastPrice
 from backend.app.services.risk.plan import PORTFOLIO_TRACK, AnalyticPlan
 from backend.app.services.risk.portfolio_track import PortfolioTrack, build_portfolio_track, load_portfolio_reading
 from backend.app.services.risk.results import assets_excluded_warnings, never_held_warnings
 from backend.app.services.risk.rolling import DatedWindows, WindowSamples, dated_windows, holding_a_day, window_samples
-from backend.app.services.risk.scope import ScopeInputs, closes_on_days, excluded_assets_of, load_never_priced_asset_ids, portfolio_reference, read_observed_prices
+from backend.app.services.risk.scope import ScopeInputs, excluded_assets_of, last_prices_on, load_never_priced_asset_ids, portfolio_reference, read_observed_prices
 
 MIN_WINDOW_DAYS = 91
 """Three months: below it a volatility says little (decision A8)."""
@@ -129,8 +129,8 @@ class Trajectory:
     labels: Mapping[int, str] = field(default_factory=dict)
     # The portfolio's own track, for its layer alone
     portfolio: Optional[PortfolioTrack] = None
-    # What the comparison asset was worth on the closing days of that track it is not quoted on
-    benchmark_closings: Mapping[date, Decimal] = field(default_factory=dict)
+    # Beside that track, the last price of the comparison asset on the days it has no value of its own (``benchmark_days``)
+    benchmark_last_prices: Mapping[date, LastPrice] = field(default_factory=dict)
 
     @property
     def instants(self) -> tuple[date, ...]:
@@ -280,11 +280,10 @@ class TrajectoryContexts:
         excluded = tuple(item for item in answer.excluded_assets if item.asset_id == comparison_asset_id)
         portfolio = self._portfolios[trajectory.window_days]
         benchmark = trajectory.tracks.get(comparison_asset_id) if comparison_asset_id is not None else None
-        closings = {}
-        if benchmark is not None and portfolio.closing_days:
-            valued = {point.valuation_date for point in benchmark.series.prepared.valuations.points}
-            unquoted = [day for day in portfolio.closing_days if day not in valued]
-            closings = await closes_on_days(self._db, asset_id=benchmark.asset_id, days=unquoted, target_currency=self._request.target_currency)
+        last_prices = {}
+        if benchmark is not None:
+            unquoted = portfolio.days.difference(point.valuation_date for point in benchmark.series.prepared.valuations.points)
+            last_prices = await last_prices_on(self._db, asset_id=benchmark.asset_id, days=unquoted, target_currency=self._request.target_currency)
         picked = self._scope_inputs.slice_asset_ids
         warnings = self._scope_inputs.warnings
         if picked:
@@ -298,7 +297,7 @@ class TrajectoryContexts:
             data_quality=self._scope_inputs.data_quality,
             excluded_assets=excluded,
             execution_warnings=(*warnings, *assets_excluded_warnings(excluded)),
-            trajectory=replace(trajectory, portfolio=portfolio, benchmark_closings=closings),
+            trajectory=replace(trajectory, portfolio=portfolio, benchmark_last_prices=last_prices),
         )
 
     async def _prepare(self, window_days: int, asset_ids: tuple[int, ...]) -> RiskExecutionContext:

@@ -120,5 +120,5 @@ To prove that a label is not hardcoded, mount the component in a marker locale, 
 | Converted assertions | `frontend/src/lib/features/brokers/BrokerSharingPanel.test.ts` |
 | Catalogue-comparison precedent | `frontend/src/lib/utils/files/imageCrop.test.ts` |
 | English catalogue | `frontend/src/lib/i18n/base/en.json` |
-| Rule as stated for the test author | `.github/agents/test-author.agent.md` — rule 5 |
+| Rule as stated for the test author | `.claude/agents/test-author.md` — rule 5 |
 | Playwright-side rule | `LibreFolio_devWiki/wiki/concepts/e2e-data-testid-rule.md` |

@@ -19,11 +19,12 @@
         phase?: 'refresh' | 'compute';
         built?: BuiltRequest | null;
         /**
-         * How long the tool client waits for the answer before it gives up (the descriptor's `client_timeout_ms`). With it the bar fills with the
-         * time that passes; without it, or while the copied data is read again, the bar only moves. It measures the wait, never the work done:
-         * the solver reports no progress (P4a).
+         * How long the search may run: the engine's limit of the plan operation (`engine_timeout_ms`), longer when the searches
+         * take turns. PN-R2B: while the search phase runs the bar fills against it, from the moment the phase begins; before and
+         * after, without it, or while the copied data is read again, the bar only moves. It measures the wait, never the work
+         * done: the solver reports no progress (P4a). The client's own limit (`client_timeout_ms`) is not shown.
          */
-        timeoutMs?: number | null;
+        engineTimeoutMs?: number | null;
         /** The phases the calculation reports, in the order the service declares them (V3 of project 67); none for a Tool without phases. */
         progressPhases?: readonly string[];
         /** The phase the calculation last reported, as the service names it. */
@@ -36,7 +37,7 @@
         onstop: () => void;
     }
 
-    let {phase = 'compute', built = null, timeoutMs = null, progressPhases = [], progressPhase = null, progressSteps = null, round = 1, kept = null, onstop}: Props = $props();
+    let {phase = 'compute', built = null, engineTimeoutMs = null, progressPhases = [], progressPhase = null, progressSteps = null, round = 1, kept = null, onstop}: Props = $props();
 
     // The phase labels are the Tool's own keys (created by V2 in the plugin's fragment), written whole: a key composed with the
     // phase's name at run time is one the i18n audit cannot prove (plan §3 n. 2).
@@ -75,21 +76,29 @@
     const margin = $derived(kept !== null && isReady(kept) ? planMargin(kept, catalogCurrencyDigits(kept.catalogs.currencies)) : null);
     const turn = $derived(built && progressSteps && shownPhase === 'search' ? searchTurn(progressSteps, built.resolved.target_fidelity.kind === 'target_first') : null);
 
-    /** The wait starts when the panel does: one panel per request, one per re-read of the copied data. */
-    const startedAt = Date.now();
-    let elapsedMs = $state(0);
+    /** The search's own clock (PN-R2B): from the moment its phase begins, again on a further round. */
+    let searchStartedAt = $state<number | null>(null);
+    $effect.pre(() => {
+        void round;
+        searchStartedAt = shownPhase === 'search' ? Date.now() : null;
+    });
+
+    let now = $state(Date.now());
     const TICK_MS = 250;
 
     // A timer, not an animation frame: a tab in the background keeps counting the wait.
     $effect(() => {
-        const timer = setInterval(() => (elapsedMs = Date.now() - startedAt), TICK_MS);
+        const timer = setInterval(() => (now = Date.now()), TICK_MS);
         return () => clearInterval(timer);
     });
 
-    const limited = $derived(phase === 'compute' && timeoutMs !== null && timeoutMs > 0);
-    const limitSeconds = $derived(limited && timeoutMs !== null ? Math.round(timeoutMs / 1000) : 0);
-    const elapsedSeconds = $derived(Math.min(Math.floor(elapsedMs / 1000), limitSeconds || Number.POSITIVE_INFINITY));
-    const percent = $derived(limited && timeoutMs !== null ? Math.min(100, (elapsedMs / timeoutMs) * 100) : 0);
+    const limited = $derived(phase === 'compute' && searchStartedAt !== null && engineTimeoutMs !== null && engineTimeoutMs > 0);
+    /** The search is behind: the checks still run, for a few seconds, and no figure is given for them. */
+    const searchOver = $derived(phase === 'compute' && progressPhases.includes('search') && shownIndex > progressPhases.indexOf('search'));
+    const limitSeconds = $derived(limited && engineTimeoutMs !== null ? Math.round(engineTimeoutMs / 1000) : 0);
+    const elapsedMs = $derived(searchStartedAt === null ? 0 : Math.max(0, now - searchStartedAt));
+    const elapsedSeconds = $derived(Math.min(Math.floor(elapsedMs / 1000), limitSeconds));
+    const percent = $derived(limited && engineTimeoutMs !== null ? Math.min(100, (elapsedMs / engineTimeoutMs) * 100) : 0);
 </script>
 
 <section class={CARD} aria-labelledby={domId('busy-title', profile)} data-testid={testId('busy', profile)} data-phase={phase} data-round={round} aria-busy="true">
@@ -127,8 +136,12 @@
             data-mode={limited ? 'elapsed' : 'indeterminate'}
         />
         {#if limited}
-            <p class="mt-1 {HINT} tabular-nums" data-testid={testId('busy-elapsed', profile)}>
-                {$t('tools.pacAllocator.planner.busy.elapsed', {default: 'Waiting {elapsed} s of at most {limit} s', values: {elapsed: elapsedSeconds, limit: limitSeconds}})}
+            <p class="mt-1 {HINT} tabular-nums" data-testid={testId('busy-elapsed', profile)} data-stage="search">
+                {$t('tools.pacAllocator.planner.busy.searchElapsed', {default: 'Search: {elapsed} s of at most {limit}', values: {elapsed: elapsedSeconds, limit: limitSeconds}})}
+            </p>
+        {:else if searchOver}
+            <p class="mt-1 {HINT}" data-testid={testId('busy-elapsed', profile)} data-stage="done">
+                {$t('tools.pacAllocator.planner.busy.searchDone', {default: 'Search finished: a few more seconds for the checks'})}
             </p>
         {/if}
     </div>

@@ -1,7 +1,7 @@
 ---
 title: "Domain: CALCULATIONS"
 category: domain
-features: [F-056, F-057, F-058, F-107, F-108, F-110]
+features: [F-056, F-057, F-058, F-107, F-108, F-110, F-115, F-116]
 status: stable
 mkdocs: null
 ---
@@ -32,7 +32,7 @@ ledger ([[decisions/native-cash-daily-revaluation]]).
 | [[F-057]] | Currency Conversion (triangulation via FX graph) | backend | core — multi-hop cross-currency conversion | implemented |
 | [[F-058]] | ROI Calculations (TWRR + MWRR) | backend | core — portfolio return percentage computation | documented |
 | [[F-107]] | PAC allocator (a Tool: SCIP search, exact Decimal replay) | fullstack | plans purchases toward target weights; the frontend only builds the scenario and shows the result | documented |
-| [[F-108]] | Portfolio Rebalancer (a Tool on the same planner engine, with held positions) | fullstack | plans the buys that bring a held portfolio back towards its targets; buy-only in 1.4 | documented |
+| [[F-108]] | Portfolio Rebalancer (a Tool on the same planner engine, with held positions) | fullstack | plans the buys, and since 1.5 the sales with their taxes, that bring a held portfolio back towards its targets | documented |
 | [[F-110]] | Risk engine (analytic plugins over prepared series; QuantLib and riskfolio-lib in spawned processes) | backend | computes every risk figure the Risk tabs and the Lab show | documented |
 
 ## Architecture at a glance
@@ -60,7 +60,9 @@ graph TD
 
 - [[decisions/fifo-runtime-decision]] — FIFO lots are **never persisted**. The decision record covers the analysis of the alternative (caching lots in the DB): rejected because retroactive transaction edits (fixing a BRIM import error) would require cascading invalidation across cached lot states. Runtime recalculation is simpler and correct by construction.
 - **Backend-only calculations** (see [[concepts/backend-only-calculations]]) — all F-056, F-057, F-058 logic lives exclusively in the backend. The frontend receives pre-computed values (NAV in user currency, P&L numbers, ROI percentages) and renders them. This prevents divergence between the display and the truth, and allows any future client (mobile app, API consumer) to get consistent results.
-- **FIFO-first, fiscal method selection deferred** — Phase 7 ships FIFO only. LIFO, PMC (Prezzo Medio di Carico / Average Cost), and SelectID are deferred to Phase 8+ via [[F-081]]. The API response includes a `method` field from the start so clients can label which method was used.
+- **FIFO first, LIFO beside it since 1.4** — Phase 7 shipped FIFO only and deferred LIFO, PMC (average cost) and SelectID to
+  [[F-081]]. FIFO and LIFO now come in one request; only a saved preference and SelectID stay deferred. The two notes below say
+  when each part arrived.
   *2026-11-07 lint: the average purchase cost (WAC, the PMC/PRU of the UI) is now computed and shown everywhere by one
   function, `backend/app/services/financial_math/average_cost.py` ([[decisions/financial-math-single-average-cost]]);
   what stays deferred is the user's choice of a fiscal sale method, [[F-081]] (`planned`).*
@@ -74,6 +76,19 @@ graph TD
   fixed-reference L2 before anything else; it keeps its own exact engine in `services/pac_allocator/`. *Since 1.4
   (project 67) the objective is [[decisions/planner-one-score-objective]], shared with the Portfolio Rebalancer
   ([[F-108]]); the lexicographic decision is superseded. 2026-12-04.*
+- [[decisions/rebalancer-invest-and-sell-taxes-in-the-plan]] — the tax on sales belongs to the plan: foreign withholding,
+  offset by scope and basket, domestic rate, in `financial_math/taxes.py` (release 1.5).
+
+**Release 1.5, in preparation**
+
+- Returns: [[decisions/twrr-day-with-new-money-split-at-the-purchase]] (a day with a deposit is cut at the purchase).
+- Risk: [[decisions/portfolio-risk-reads-its-own-daily-series]], [[concepts/risk-observation-days]],
+  [[entities/risk-trajectory]], [[decisions/yearly-returns-over-the-portfolio-life]].
+- Bonds: [[entities/coupon-calendar]].
+- The planner behind [[F-107]] and [[F-108]]: [[decisions/pac-cash-as-a-target]],
+  [[decisions/planner-compact-exposures-and-size-limits]], [[decisions/planner-pause-between-search-rounds]],
+  [[problems/scip-false-proof-three-causes]], [[problems/planner-limit-cut-plan-kept-useless-moves]].
+- What may stay in the browser: the list in [[concepts/backend-only-calculations]].
 
 ## Known problems / limitations
 
@@ -89,6 +104,11 @@ workstream J lot CP-6 (2026-10-16).*
 
 - [[F-081]] Fiscal Sale Method — allow users to choose FIFO / LIFO / PMC / SelectID per fiscal jurisdiction. This will be an additive change to F-056, not a rewrite. *1.4: FIFO and LIFO shipped (project 69); a saved preference and SelectID remain.*
 - [[F-091]] Multi-Worker Cache Server — if the deployment model moves to multiple hosts, the in-process cache (currently `theine` per-process) would need a Redis backend. The abstraction in `utils/runtime/cache.py` (`cache_utils.py` until 2026-10-12) makes this a provider-swap change.
+
+## Where this comes from
+
+- Release 1.4: [[sources/release14-rewards-lifo-global-view-2026-11]] (rewards at their value, lots in LIFO).
+- Release 1.5: [[sources/release-1.5-planner-2026-12]], [[sources/release15-trajectory-2026-12]], [[sources/release15-duplicates-2026-12]].
 
 ## Source files
 

@@ -58,6 +58,12 @@ si vuole usare; se un utente non vuole usare quella liquidità, è giusto che po
   `limits.check_minimums_exceed_reference`, `limits.trapped_cash_by_cell`).
 - In the PAC the allocation table's «Costs of the base» is `F − W − trapped_loss`, what the base lost; the Rebalancer
   keeps `F − W`. The «Costs and fees» tile stays `F − W` in both Tools.
+- *Since contract `2.1.0` (1.5) `trapped_loss` and the other terms of the identity are no longer published, because no
+  screen read them: the engine keeps them in its exact evaluation (`models/outcome.py`), and the result schema derives
+  the lost part back from the published lines to check it
+  ([[decisions/planner-compact-exposures-and-size-limits]]).*
+- *Also since 1.5, cash with no road beside a cash entry that has a **weight** is refused at the entry
+  ([[decisions/pac-cash-as-a-target]]).*
 
 ## Prevention
 - The nine drafts are a test (`test_cash_with_no_road_pays_its_own_conversion`), with the large-contribution drafts
@@ -75,7 +81,7 @@ si vuole usare; se un utente non vuole usare quella liquidità, è giusto che po
 | `trapped_loss`, final value of no-road cash | `backend/app/services/pac_allocator/evaluation/economics.py` |
 | Who has a road | `backend/app/services/pac_allocator/evaluation/reachability.py` |
 | Minimums check | `backend/app/services/pac_allocator/limits.py` |
-| Result identity and bounds | `backend/app/schemas/pac_allocator/results.py`, `backend/app/services/pac_allocator/models.py` |
+| Result identity and bounds | `backend/app/schemas/pac_allocator/results.py`, `backend/app/services/pac_allocator/models/outcome.py` |
 | Uninvested row | `backend/app/services/pac_allocator/rebalancer_report.py` |
 | Tests | `backend/test_scripts/test_services/test_pac_planner_slip.py` |
 | Consultant's re-reading and the form | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step8Slip.prompt.md` («Cassa senza strada») |

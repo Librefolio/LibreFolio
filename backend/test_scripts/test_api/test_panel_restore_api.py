@@ -115,7 +115,7 @@ from backend.app.services.platform.instance_backup import apply as apply_module
 from backend.app.services.platform.instance_backup import restart as restart_module
 from backend.app.services.platform.instance_backup import restore_jobs, staging
 from backend.app.services.platform.instance_backup.envelope import encrypt_file
-from backend.app.services.platform.instance_backup.paths import SWAPPED_FOLDERS, restore_dir, restore_state_path, upload_path, uploads_dir
+from backend.app.services.platform.instance_backup.paths import SWAPPED_FOLDERS, restart_request_file, restore_dir, restore_state_path, upload_path, uploads_dir
 from backend.app.services.platform.instance_backup.staging import read_report
 from backend.app.services.platform.sleep_wake import activity as activity_module
 from backend.app.services.platform.storage_limit import StorageLimitProblem
@@ -1086,6 +1086,7 @@ async def test_a_confirmation_is_pending_via_the_panel_and_carries_the_kid_in_th
     body = response.json()
     assert set(body) == STATUS_FIELDS, f"PanelRestoreStatus, exactly: {sorted(body)}"
     assert (body["state"], body["stage_id"], body["confirmed_via"]) == ("pending", stage_id, "panel"), f"pending, this stage, via the panel: {body}"
+    assert panel.restarts == [] and not os.path.lexists(restart_request_file(panel.root)), "a confirmation never restarts by itself: POST …/restart does, and no request is left for the server"
     with_kid = [event for event in events if event.get("event") != access_module.REQUEST_LINE and event.get("kid") == signed.kid]
     assert with_kid, f"a line of the confirmation, beside the access line, carries the ticket's kid {signed.kid!r}: {[event.get('event') for event in events]}"
 

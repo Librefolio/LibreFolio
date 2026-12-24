@@ -250,6 +250,7 @@ plugins:
             "📊 Dashboard": "📊 Dashboard"
             Positions & Analysis: Posizioni & Analisi
             Growth Chart: Grafico della crescita
+            Coupon Calendar: Calendario delle cedole
             Data Quality Banner: "Banner di qualità dei dati"
             P&L View: Vista P&L
             Allocation Panel: "Pannello di allocazione"
@@ -776,6 +777,7 @@ plugins:
             "📊 Dashboard": "📊 Tableau de Bord"
             Positions & Analysis: Positions & Analyse
             Growth Chart: Graphique de croissance
+            Coupon Calendar: Calendrier des coupons
             Data Quality Banner: "Bannière de qualité des données"
             P&L View: Vue P&L
             Allocation Panel: "Panneau de l'allocation"
@@ -1303,6 +1305,7 @@ plugins:
             "📊 Dashboard": "📊 Panel"
             Positions & Analysis: Posiciones y Análisis
             Growth Chart: Gráfico de crecimiento
+            Coupon Calendar: Calendario de cupones
             Data Quality Banner: "Banner de calidad de datos"
             P&L View: Vista P&L
             Allocation Panel: "Panel de asignación"
@@ -1717,6 +1720,7 @@ nav:
               - Growth Chart: user/dashboard/charts/growth.md
               - P&L View: user/dashboard/charts/pnl.md
               - Allocation Panel: user/dashboard/charts/allocation-panel.md
+          - Coupon Calendar: user/dashboard/coupon-calendar.md
           - Data Quality Banner: user/dashboard/data-quality.md
           - Positions & Analysis:
               - Overview: user/dashboard/positions/index.md
@@ -2308,6 +2312,7 @@ nav:
               - Security & Authentication:
                   - Overview: developer/architecture/security/index.md
                   - Sign-in and the Session Cookie: developer/architecture/security/sign-in.md
+                  - Sign-in through an External Provider: developer/architecture/security/sign-in-provider.md
                   - Sessions and the Email Address: developer/architecture/security/sessions.md
                   - Passwords and the Sign-in Limit: developer/architecture/security/passwords.md
                   - Single-use Account Tokens: developer/architecture/security/account-tokens.md

@@ -205,13 +205,13 @@ class TestDepositDayOfAPeriodOpeningAtZero:
         """RED on HEAD: 0.100000 — the card of the period ending on the deposit day."""
         point = period_mwrr(DEPOSIT_DAY_SNAPSHOTS[:3], DEPOSIT_DAY_FLOWS, DEPOSIT_DAY, DEPOSIT)
 
-        assert point == MWRRPoint(date=DEPOSIT_DAY, mwrr=None), f"the card of {OPEN_DAY}..{DEPOSIT_DAY} should be «—», got {point}"
+        assert (point.date, point.mwrr) == (DEPOSIT_DAY, None), f"the card of {OPEN_DAY}..{DEPOSIT_DAY} should be «—», got {point}"
 
     def test_period_mwrr_of_the_next_day_unchanged(self):
         """GREEN guard: the card of the period ending on 2/3 is the series' point, 0.440251."""
         point = period_mwrr(DEPOSIT_DAY_SNAPSHOTS, DEPOSIT_DAY_FLOWS, NEXT_DAY, Decimal("1001"))
 
-        assert point == MWRRPoint(date=NEXT_DAY, mwrr=Decimal("0.440251")), point
+        assert (point.date, point.mwrr) == (NEXT_DAY, Decimal("0.440251")), point
 
 
 class TestAccountEmptiedAndRefunded:

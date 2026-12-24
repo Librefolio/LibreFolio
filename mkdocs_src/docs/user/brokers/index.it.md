@@ -103,6 +103,7 @@ La **Panoramica** risponde alla domanda "come sta andando questo conto?" con gli
 - **Saldi di cassa** — la liquidità detenuta qui alla fine del periodo, per valuta.
 - **Grafico di crescita** — le viste **Abs**, **%** e **P&L**, con il P&L come **Linea**, **Candele** o **Reddito** ([Grafico di crescita del portafoglio](../dashboard/charts/growth.md), [Modalità P&L](../dashboard/charts/pnl.md)). La vista che scegli è condivisa con la Dashboard.
 - **Allocazione** — per tipo, settore e area geografica ([Pannello Allocazione](../dashboard/charts/allocation-panel.md)); **Analizza** apre la [scheda Allocazione](../dashboard/allocation.md) del broker, dove puoi mantenere solo alcune classi ed escludere degli asset dal 100%.
+- **Calendario delle cedole**: quando pagano le obbligazioni detenute qui, e cosa è stato incassato ([Calendario delle cedole](../dashboard/coupon-calendar.md)). Solo quando ci sono obbligazioni.
 
 Tornando su un broker che hai già aperto, vedi subito i suoi ultimi dati, aggiornati in background se qualcosa è cambiato ([Tornare e aggiornare](../dashboard/index.md#coming-back-and-refreshing)). **Aggiorna** ricalcola su richiesta anche la scheda **Rischio** e il pannello dei lotti.
 

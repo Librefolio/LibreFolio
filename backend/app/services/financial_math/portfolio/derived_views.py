@@ -21,7 +21,7 @@ from backend.app.services.financial_math.average_cost import (
 )
 from backend.app.services.financial_math.portfolio.data_quality import build_data_quality_report
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyPortfolioState, DailyStates
-from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, flows_by_snapshot_date, period_roi_cash_flows
+from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, closed_investment_capital, flows_by_snapshot_date, period_roi_cash_flows
 from backend.app.services.financial_math.series_steps import steps_from_rows
 from backend.app.services.financial_math.weights import amounts_by_group, slice_percents
 from backend.app.utils.asset.sector import sector_emoji
@@ -390,7 +390,7 @@ class DerivedViewsBuilder:
             return self._sparse_performance_inputs(date_from, days)
         prev_baseline = Decimal("0")
         states = self._window(self._opening_day(date_from), None) if date_from is not None else list(self.daily_states)
-        nav_snapshots = [NAVSnapshot(date=s.date, nav=s.nav_value, purchase_gain=s.purchase_gain) for s in states]
+        nav_snapshots = [NAVSnapshot(date=s.date, nav=s.nav_value, purchase_gain=s.purchase_gain, is_known=s.nav_complete) for s in states]
         if date_from is not None and states:
             # The opening state: its baseline is where the period's flows start from
             prev_baseline = states[0].cumulative_external_cash_flow
@@ -419,6 +419,14 @@ class DerivedViewsBuilder:
             nav_snapshots, cash_flows = self.build_performance_inputs(None, days=days)
         return period_roi_cash_flows(nav_snapshots, cash_flows, date_from)
 
+    def closed_capital_since_the_start(self) -> Decimal | None:
+        """What the ROI since the start divides by once the scope came down to 0 (:func:`returns.closed_investment_capital` on its
+        whole history), None when it never was. The history is read only when some day of it is worth exactly 0."""
+        states = (segment.state for segment in self.daily_states.segments) if isinstance(self.daily_states, DailyStates) else self.daily_states
+        if not any(state.nav_value == 0 for state in states):
+            return None
+        return closed_investment_capital(*self.build_performance_inputs())[-1]
+
     def _sparse_performance_inputs(self, date_from: date_type | None, days: Iterable[date_type] | None) -> tuple[list, list]:
         """:meth:`build_performance_inputs` on the engine's DailyStates: the snapshots of the opening day and of ``days``
         after it (default: every segment start and the last day), the flows of the segment starts (D-P4)."""
@@ -434,7 +442,8 @@ class DerivedViewsBuilder:
             snapshot_days.add(last)
         else:
             snapshot_days.update(day for day in days if opening < day <= last)
-        nav_snapshots = [NAVSnapshot(date=day, nav=states.segment_at(day).state.nav_value) for day in sorted(snapshot_days)]
+        on_days = [(day, states.segment_at(day).state) for day in sorted(snapshot_days)]
+        nav_snapshots = [NAVSnapshot(date=day, nav=state.nav_value, is_known=state.nav_complete) for day, state in on_days]
         # A day's purchase gain counts where the money that paid for it does: on the first snapshot on or after its day
         gains = flows_by_snapshot_date(nav_snapshots, (CashFlowInput(date=segment.start, amount=segment.state.purchase_gain) for segment in segments[opening_index:] if segment.start >= opening and segment.state.purchase_gain))
         nav_snapshots = [snapshot._replace(purchase_gain=gains[snapshot.date]) if snapshot.date in gains else snapshot for snapshot in nav_snapshots]

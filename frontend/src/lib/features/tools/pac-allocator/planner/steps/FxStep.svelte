@@ -24,7 +24,7 @@
     import {presentSourceIssues} from '../issues';
     import {listIssue} from '../labels';
     import {loadPairSetups, pairSetup, type PairSetup} from '../fxSetup';
-    import {BADGE, CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE} from '../ui';
+    import {BADGE, CARD, HINT, HOLD, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE} from '../ui';
     import AutoManualToggle from '../shared/AutoManualToggle.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
@@ -276,7 +276,7 @@
                             <div class="flex flex-wrap items-center gap-2" data-testid={testId('fx-rate-manual', profile)}>
                                 <label for="{ids}-{pair}" class="flex items-center gap-1 whitespace-nowrap tabular-nums">1 <CurrencyCode code={base} testid={testId('fx-rate-base', profile)} /> =</label>
                                 <span class="w-40">
-                                    <ExactDecimalInput id="{ids}-{pair}" value={fx?.rate ?? ''} step="0.0001" className={INPUT} testid={testId('fx-rate', profile)} onchange={(value) => setRate(pair, value)} />
+                                    <ExactDecimalInput {...HOLD} id="{ids}-{pair}" value={fx?.rate ?? ''} step="0.0001" className={INPUT} testid={testId('fx-rate', profile)} onchange={(value) => setRate(pair, value)} />
                                 </span>
                                 <CurrencyCode code={quote} testid={testId('fx-rate-quote', profile)} />
                                 <HelpTip label={pairLabel(pair)} help={manualHelp(fx)} testid={testId('fx-rate-help', profile)} />
@@ -345,7 +345,7 @@
                 />
             </div>
             <div class="relative">
-                <ExactDecimalInput id="{ids}-spread" bind:value={draft.data.fxSpreadPercent} step="0.01" max="100" className="{INPUT} pr-10" testid={testId('fx-spread', profile)} />
+                <ExactDecimalInput {...HOLD} id="{ids}-spread" bind:value={draft.data.fxSpreadPercent} step="0.01" max="100" className="{INPUT} pr-10" testid={testId('fx-spread', profile)} />
                 <span class={INPUT_ADORNMENT} aria-hidden="true">%</span>
             </div>
         </div>

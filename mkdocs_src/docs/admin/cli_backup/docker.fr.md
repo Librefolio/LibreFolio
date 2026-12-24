@@ -3,22 +3,19 @@
 **Où : terminal du serveur, dossier de `docker-compose.yml`.** La commande s’exécute dans le conteneur, où le répertoire de données est `/app/backend/data/prod-docker`.
 
 ```bash
-# Write an archive: on the host, it appears in its own folder of ./LibreFolio-data/backups/
+# Écrivez une archive : sur l’hôte, elle apparaît dans son propre dossier de ./LibreFolio-data/backups/
 docker compose exec librefolio python dev.py backup create
 
-# Check it, with its path inside the container
+# Contrôlez-la, avec son chemin dans le conteneur
 docker compose exec librefolio python dev.py backup inspect /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
 
-# Try a restore of it on a copy: the instance stays as it is
+# Essayez sa restauration sur une copie : l’instance reste telle quelle
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip --dry-run
 
-# Restore it: the same check, then type "restore" to confirm
+# Restaurez-la : le même contrôle, puis tapez « restore » pour confirmer. LibreFolio redémarre et l’applique
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
 
-# Restart the container: its start applies the restore
-docker compose restart librefolio
-
-# Then see how it went
+# Voyez comment s’est passée la dernière restauration, chaque fois que vous en avez besoin
 docker compose exec librefolio python dev.py backup pending
 ```
 

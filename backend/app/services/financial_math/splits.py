@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import AssetEvent, AssetEventType, Transaction, TransactionType
-from backend.app.db.precision import round_to_significant
+from backend.app.services.financial_math.significant_digits import round_to_significant
 
 # Wide enough that the quotient of two figures a REAL can hold is exact or far past the 15th digit: the only rounding is the last.
 _QUOTIENT_PRECISION = 80
