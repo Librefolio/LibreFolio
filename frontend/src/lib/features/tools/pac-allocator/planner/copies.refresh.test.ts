@@ -15,7 +15,7 @@
  *
  * The cure (X-R45b-ui). `RefreshSummary.issues`: the re-read source's `issues` minus the structural
  * `allocation.broker_execution_profile_unsupported`, as `CopyNotice` does after an explicit copy. The backend adds
- * that issue for every Broker it reads, and the re-read reads the Broker of every copied cash row.
+ * that issue for a Broker without a usable operating profile, and the re-read reads the Broker of every copied cash row.
  *
  * Scenario. Valuation EUR. USD cash copied from Broker 7, so the scenario needs EUR/USD; the Auto pair EUR/USD
  * filled by the FX step's read (`applyAwaitingFxRates`) and left unchanged. The re-read asks for Brokers, cash and
@@ -88,7 +88,7 @@ const SKIPPED: SourceIssue = {
     ],
 };
 
-/** The structural issue `entities.py` adds for every Broker it reads: LibreFolio stores no fees or order modes. */
+/** The structural issue `entities.py` adds for a Broker whose account has no operating profile, or one without order modes. */
 const PROFILE: SourceIssue = {
     code: PROFILE_CODE,
     kind: 'unsupported',
