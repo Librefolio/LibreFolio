@@ -83,7 +83,7 @@ Un [archivo sellado](sealed.md#backup-sealed) `.tar`, sin contraseña que dar.
 
 Cuando tres copias de tres no superan la comprobación de integridad, algo está dañado en la base de datos:
 
-- **Sin `-o`** la copia no se conserva en `backups/`, así que nunca ocupa el lugar de una sana. El comando imprime `❌ The database failed its integrity check, three copies out of three: …`, luego la ruta del archivo en la [carpeta de trabajo](../filesystem.md#work-folder), y termina con código de salida `1`. Mueve el archivo ahora si lo quieres: el siguiente inicio del servidor lo elimina, y también la siguiente copia de seguridad después de una hora.
+- **Sin `-o`** la copia no se conserva en `backups/`, así que nunca ocupa el lugar de una sana. El comando imprime `❌ Backup not kept: the database failed its integrity check, three copies out of three`, luego la ruta del archivo en la [carpeta de trabajo](../filesystem.md#work-folder), y termina con código de salida `1`. Mueve el archivo ahora si lo quieres: el siguiente inicio del servidor lo elimina, y también la siguiente copia de seguridad después de una hora.
 - **Con `-o`** el archivo va donde lo pediste, con una advertencia y código de salida `0`.
 
 Cómo volver a una base de datos sana: [Una base de datos dañada](../backup_restore/damaged_database.md#damaged-database).
@@ -99,7 +99,7 @@ Cómo volver a una base de datos sana: [Una base de datos dañada](../backup_res
     **No donde lo pediste**: la copia de seguridad se escribe, código de salida `1`.
 
     - `⚠️ <reason>: the archive was written to <path> instead`, luego las líneas habituales: `-o` no pudo recibir la copia de seguridad, que está en `backups/` como un archivo suelto, fuera de la lista de copias conservadas. Muévela donde quieras.
-    - `❌ <reason>: the archive stays in <path>. Move it now: the next start of the server removes it, and so does the next backup after an hour.`: `backups/` tampoco pudo recibirla. Está en la [carpeta de trabajo](../filesystem.md#work-folder): muévela antes de entonces.
+    - `❌ The archive could not be moved to --output`: `backups/` tampoco pudo recibirla. Está en la [carpeta de trabajo](../filesystem.md#work-folder): muévela ahora, porque el siguiente inicio del servidor la elimina, y también la siguiente copia de seguridad después de una hora.
 
     **Errores**: no se escribe ninguna copia de seguridad, código de salida `1`.
 
@@ -108,6 +108,7 @@ Cómo volver a una base de datos sana: [Una base de datos dañada](../backup_res
     - `❌ <data dir>/backups is not a plain folder (a link, or a file): …`: vuelve a convertir `backups/` en una carpeta real. `❌ The backup could not run in <data dir>/backups: <reason>`: la carpeta de la copia no se puede crear allí, por ejemplo porque el directorio de datos no es escribible.
     - Una línea `❌` que nombra una carpeta de la carpeta de trabajo: incumple una de las reglas de [`LIBREFOLIO_WORK_DIR`](../configuration/server.md#librefolio-work-dir) (un enlace, un archivo, de otro usuario, legible por otros).
     - `❌ Backup failed (backup_no_space): not enough free space`: no hay espacio suficiente al empezar, o un disco o una cuota se llenó durante la copia, incluso a mitad de un archivo. Libera espacio en el disco de la carpeta de trabajo o, para una copia conservada, en el disco del directorio de datos.
+    - `❌ Backup failed: the database is damaged (backup_database_damaged)`: una parte del archivo de la base de datos no se puede leer, así que no se puede hacer ninguna copia. Sigue [Una base de datos dañada](../backup_restore/damaged_database.md#damaged-database).
     - `❌ Backup failed (backup_failed): the cause is in the log above`: cualquier otro error, por ejemplo un error de lectura a mitad de un archivo que se está copiando en la copia.
     - Parte de un archivo no se puede sacar de un zip, así que se detiene toda la copia; un archivo que falla antes de la copia se deja fuera con la advertencia de arriba.
 

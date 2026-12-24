@@ -83,7 +83,7 @@ Une [archive scellée](sealed.md#backup-sealed) `.tar`, sans mot de passe à don
 
 Quand trois copies sur trois échouent au contrôle d’intégrité, quelque chose dans la base de données est endommagé :
 
-- **Sans `-o`**, la sauvegarde n’est pas conservée dans `backups/`, elle ne prend donc jamais la place d’une sauvegarde saine. La commande affiche `❌ The database failed its integrity check, three copies out of three: …`, puis le chemin de l’archive dans le [dossier de travail](../filesystem.md#work-folder), et se termine avec le code de sortie `1`. Déplacez l’archive maintenant si vous la voulez : le prochain démarrage du serveur la supprime, et la prochaine sauvegarde après une heure aussi.
+- **Sans `-o`**, la sauvegarde n’est pas conservée dans `backups/`, elle ne prend donc jamais la place d’une sauvegarde saine. La commande affiche `❌ Backup not kept: the database failed its integrity check, three copies out of three`, puis le chemin de l’archive dans le [dossier de travail](../filesystem.md#work-folder), et se termine avec le code de sortie `1`. Déplacez l’archive maintenant si vous la voulez : le prochain démarrage du serveur la supprime, et la prochaine sauvegarde après une heure aussi.
 - **Avec `-o`**, l’archive va à l’endroit demandé, avec un avertissement et le code de sortie `0`.
 
 Comment revenir à une base de données saine : [Une base de données endommagée](../backup_restore/damaged_database.md#damaged-database).
@@ -99,7 +99,7 @@ Comment revenir à une base de données saine : [Une base de données endommagé
     **Pas à l’endroit demandé** : l’archive est écrite, code de sortie `1`.
 
     - `⚠️ <reason>: the archive was written to <path> instead`, puis les lignes habituelles : `-o` n’a pas pu recevoir l’archive, qui se trouve dans `backups/` comme fichier isolé, hors de la liste des sauvegardes conservées. Déplacez-la où vous voulez.
-    - `❌ <reason>: the archive stays in <path>. Move it now: the next start of the server removes it, and so does the next backup after an hour.` : `backups/` n’a pas pu la recevoir non plus. Elle se trouve dans le [dossier de travail](../filesystem.md#work-folder) : déplacez-la avant.
+    - `❌ The archive could not be moved to --output` : `backups/` n’a pas pu la recevoir non plus. Elle se trouve dans le [dossier de travail](../filesystem.md#work-folder) : déplacez-la maintenant, car le prochain démarrage du serveur la supprime, et la prochaine sauvegarde après une heure aussi.
 
     **Erreurs** : aucune archive écrite, code de sortie `1`.
 
@@ -108,6 +108,7 @@ Comment revenir à une base de données saine : [Une base de données endommagé
     - `❌ <data dir>/backups is not a plain folder (a link, or a file): …` : refaites de `backups/` un vrai dossier. `❌ The backup could not run in <data dir>/backups: <reason>` : le dossier de la sauvegarde ne peut pas y être créé, par exemple parce que le répertoire de données n’est pas accessible en écriture.
     - Une ligne `❌` qui nomme un dossier du dossier de travail : il enfreint l’une des règles de [`LIBREFOLIO_WORK_DIR`](../configuration/server.md#librefolio-work-dir) (un lien, un fichier, celui d’un autre utilisateur, lisible par d’autres).
     - `❌ Backup failed (backup_no_space): not enough free space` : espace insuffisant au départ, ou un disque ou un quota qui s’est rempli pendant la sauvegarde, même au milieu d’un fichier. Libérez de l’espace sur le disque du dossier de travail ou, pour une sauvegarde conservée, sur le disque du répertoire de données.
+    - `❌ Backup failed: the database is damaged (backup_database_damaged)` : une partie du fichier de la base de données est illisible, aucune copie ne peut donc en être faite. Suivez [Une base de données endommagée](../backup_restore/damaged_database.md#damaged-database).
     - `❌ Backup failed (backup_failed): the cause is in the log above` : toute autre erreur, par exemple une erreur de lecture à mi-chemin d’un fichier en cours de copie dans l’archive.
     - Une partie de fichier ne peut pas être retirée d’un zip, donc toute la sauvegarde s’arrête ; un fichier qui échoue avant la copie est plutôt laissé de côté avec l’avertissement ci-dessus.
 
