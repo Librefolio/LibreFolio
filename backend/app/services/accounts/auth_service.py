@@ -6,9 +6,10 @@ Provides password hashing/verification and JWT token management.
 
 import functools
 import secrets
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Optional
+from typing import Any, Optional
 
 import bcrypt
 import jwt
@@ -165,6 +166,28 @@ def create_jwt_token(user_id: int, ttl_hours: int, session_version: int) -> str:
     token = jwt.encode(payload, _JWT_SECRET, algorithm=_JWT_ALGORITHM)
     logger.debug("JWT token created", user_id=user_id)
     return token
+
+
+class PurposeTokenExpiredError(Exception):
+    """A token this server signed for ``purpose``, past its time."""
+
+
+def create_purpose_token(purpose: str, claims: Mapping[str, Any], ttl: timedelta) -> str:
+    """Sign ``claims`` for one use other than a session, which ``decode_jwt_token`` never takes for one. Signed, not
+    encrypted: whoever holds it can read it."""
+    now = utcnow()
+    return jwt.encode({**claims, "purpose": purpose, "iat": now, "exp": now + ttl}, _JWT_SECRET, algorithm=_JWT_ALGORITHM)
+
+
+def read_purpose_token(purpose: str, token: str) -> dict[str, Any] | None:
+    """The claims of a token signed here for ``purpose``, None for anything else; ``PurposeTokenExpiredError`` past its time."""
+    try:
+        claims = jwt.decode(token, _JWT_SECRET, algorithms=[_JWT_ALGORITHM], options={"require": ["exp", "purpose"]})
+    except jwt.ExpiredSignatureError:
+        raise PurposeTokenExpiredError(purpose) from None
+    except jwt.InvalidTokenError:
+        return None
+    return claims if claims["purpose"] == purpose else None
 
 
 def decode_jwt_token(token: str) -> Optional[SessionClaims]:
