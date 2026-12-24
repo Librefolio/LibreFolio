@@ -70,7 +70,7 @@ and the conversion is planned at the triangle — [[decisions/pac-rounding-again
 |------|------|
 | `ExactNumber` writer | `backend/app/services/pac_allocator/wire_numbers.py` |
 | Ledger row field | `backend/app/schemas/pac_allocator/rows.py` |
-| Coherence check | `backend/app/services/pac_allocator/normalize.py` |
+| Coherence check | `backend/app/services/pac_allocator/normalize/fx.py` |
 | Report | `backend/app/services/pac_allocator/planner_report.py` |
 | Adaptive display | `frontend/src/lib/features/tools/pac-allocator/planner/format.ts` |
 | Planner and normalizer tests | `backend/test_scripts/test_services/test_pac_planner_planner.py`, `backend/test_scripts/test_services/test_pac_planner_normalize.py` |

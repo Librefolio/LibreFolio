@@ -38,7 +38,8 @@ From the developer's mockup rounds of 11/11/2026 (`decisioni-REB.md` §7.1–7.3
 - **M17 — amount or share.** A limit is `{kind: "amount"}` in the valuation currency or `{kind: "share"}`, a fraction of
   the Tool's reference: in the PAC the money the plan can reach (`fixed_reference`, the total shown at the head of the
   Targets step), in the Rebalancer `F`, everything that enters the plan (`request.PlannerEntryLimitInput`). A cash cell can
-  have limits too; in the PAC a cash entry has limits only, no target weight.
+  have limits too; in the PAC a cash entry had limits only, until 1.5 gave it
+  a target weight too ([[decisions/pac-cash-as-a-target]]).
 - **M19 — «Required purchase» is removed** from both Tools, interface and contract (`70bbcd89a`, `7a0cc05ed`,
   13/11/2026). A route keeps its «Minimum purchase», which applies only **if** the plan buys on that route. Who wants to
   oblige a purchase sets a minimum on the Asset's target. The developer: «ora è molto più sensato» (M34).

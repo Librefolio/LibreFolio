@@ -4,7 +4,7 @@ category: decision
 status: resolved
 date: 2026-09-28
 tags: [backend, frontend, brim, import, report-sets, danske-bank, gap-fix, upload, issue-26]
-related: [features/F-103, features/F-012, features/F-013, decisions/brim-broker-scoped, decisions/brim-parser-only, decisions/brim-fake-asset-id, entities/import-wizard-modal, workflows/brim-import-flow, problems/brim-compatible-plugins-frozen-at-upload, sources/phase00-brim-danske-bank-2026-10, decisions/credit-agricole-securities-only-cash-neutral-brim]
+related: [features/F-103, features/F-012, features/F-013, decisions/brim-broker-scoped, decisions/brim-parser-only, decisions/brim-fake-asset-id, entities/import-wizard-modal, workflows/brim-import-flow, problems/brim-compatible-plugins-frozen-at-upload, sources/phase00-brim-danske-bank-2026-10, decisions/credit-agricole-securities-only-cash-neutral-brim, decisions/import-computed-opening-balance]
 ---
 
 # Decision: report sets
@@ -51,7 +51,26 @@ several files become one import without changing the single-file plugins.
 - The upload contract gained `batch_id` (a UUID, else 422) and files gained `combined_into` — see
   [[decisions/brim-broker-scoped]].
 
+## Since 1.5 (2026-12-24)
+
+What a bank gives is not always a full pair of files, so the contract of a set plugin grew:
+
+- **A role may be optional** (`required=False`): Crédit Agricole's account export. The securities export alone is a
+  complete set; the account export alone is still refused.
+- **A role may start late** (`may_start_late`): no warning when it begins after the period it should cover, because the
+  plugin has an answer for the days before. `multiple` and `must_cover` still drive the grouping, but they left the
+  API's answer ([[decisions/unread-contract-fields-leave-the-response]]).
+- **Rows made without a role's data are tagged** (`no_account_tag`), so a later import can tell what the account backed.
+  The parse then lists the rows already held (`represented_indexes`), and `neutral_leg_of` ties a neutral cash leg to
+  its row: the wizard selects the two together.
+- **A verification can become a correction** (`corrects_if_opening_dropped`), when the opening it stood beside falls
+  before the saved history: [[decisions/import-computed-opening-balance]].
+- Danske Bank and Crédit Agricole share the combined table (`brim_report_set_core.py`). Danske's code is now cut by job
+  in `_rows`, `_classify`, `_pairing`, `_analysis`, `_table` and `_parse`; `plugin.py` keeps the declarations.
+
 ## Links
+
+- [[decisions/import-computed-opening-balance]]
 
 - [[features/F-103]] · [[workflows/brim-import-flow]] · [[entities/import-wizard-modal]]
 - Source: [[sources/phase00-brim-danske-bank-2026-10]]
@@ -66,6 +85,7 @@ several files become one import without changing the single-file plugins.
 | `BRIMReportRole`, `batch_id`, `combined_into` | `backend/app/schemas/brim.py` |
 | Upload with `batch_id`; `/sets/preview`, `/sets/combine`, `/gap-fix` | `backend/app/api/v1/brokers/` |
 | Danske Bank set plugin | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
+| Shared core of the set plugins | `backend/app/services/brim/brim_report_set_core.py` |
 | Wizard set logic | `frontend/src/lib/features/transactions/import/importReportSets.ts` |
 | Set card, gap-fix step | `frontend/src/lib/features/transactions/import/ReportSetCard.svelte` |
 | Gap-fix step | `frontend/src/lib/features/transactions/import/GapFixStep.svelte` |

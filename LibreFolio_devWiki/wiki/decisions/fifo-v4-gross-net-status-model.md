@@ -92,6 +92,8 @@ A red line saying «figures may be incomplete» did not stop a non-expert user f
   `_REPLAY_FREE_ANALYSES`), with its missing rates kept in `data_quality`. The panel draws the price line, the axis
   dates and the bubbles from it in every analysis, and no longer requests the per-lot `PRICE_HISTORY` (still in the
   API): a FAILED chart keeps its price line, and the line no longer breaks off on days without an open lot.
+  *Gone in 1.5 (`344a980b5`): the per-lot `PRICE_HISTORY`, with the custody and performance histories, is refused with a
+  422; `MARKET_PRICE_HISTORY` is the only price line.*
 
 **What it costs.** A FAILED asset shows no lot until its transactions are fixed. The two halves must reach the target
 branch together: a panel without the backend half finds no flagged issue, so its notice lists nothing and the

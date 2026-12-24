@@ -60,6 +60,8 @@ context can paint over it. The regression is covered by `frontend/e2e/assets/ass
 
 - A `z-index` on a fixed popover is global only if no ancestor creates a stacking context. Inside tables, modals and
   sticky layouts, portal the popover to `body`.
+- Moving a list to `body` has a price: a parent that asks «is this click inside me?» by containment now answers no. In 1.5
+  that closed a calendar when its month was chosen ([[concepts/one-placement-engine-for-floating-panels]]).
 - When an E2E fails with «… intercepts pointer events» from a sticky header, look for a stacking context before
   blaming the test. Check that a red written first fails for the reason it was written for.
 

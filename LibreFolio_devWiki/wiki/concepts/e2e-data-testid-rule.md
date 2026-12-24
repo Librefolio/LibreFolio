@@ -44,7 +44,7 @@ await page.getByRole('button', {name: 'Search'}).click();  // breaks on i18n
 
 ```svelte
 <!-- Button example -->
-<button data-testid="asset-sync-button" on:click={syncAsset}>
+<button data-testid="asset-sync-button" onclick={syncAsset}>
     {$t('assets.sync')}
 </button>
 
