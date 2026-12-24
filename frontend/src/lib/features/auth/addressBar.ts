@@ -14,3 +14,8 @@ export function replaceAddress(path: string): void {
         history.replaceState(history.state, '', path);
     }
 }
+
+/** Leaves the app for `url`, the sign-in provider's page. */
+export function leaveFor(url: string): void {
+    window.location.assign(url);
+}
