@@ -19,7 +19,7 @@ password-reset link, and the app learns the mode before anyone signs in. The pub
    ``TOKEN_INVALID`` and changes nothing. The new password meets the backend's password rules (point 8), checked before
    the link: one that breaks them is 400 ``PASSWORD_TOO_WEAK`` and the link stays valid; an empty one is still a 422.
 4. ``GET /system/instance`` carries ``accounts: {registration_mode, registration_locked, first_account_open,
-   password_rules}`` — the effective mode, whether the variable sets it, (lot A6d) whether the instance has no account
+   password_rules, provider, password_login}`` — the effective mode, whether the variable sets it, (lot A6d) whether the instance has no account
    yet, so that its first one may register in any mode, and (lot A6c) the password rules —, public, and nothing else
    about users: no count, no limit, no billing link.
 5. ``PATCH /settings/global/bulk`` writing ``registration_mode`` while ``LIBREFOLIO_REGISTRATION`` sets it: 409
@@ -128,6 +128,8 @@ ADMIN_ONLY_KEYS = frozenset({"limit", "used", "max_users", "billing_url"})
 #: Lot A6c (decision 37): the password rules every instance publishes in accounts.password_rules, as (code, value) — a
 #: value left out and a null one read alike. The backend's, the same on every instance: compared exactly.
 PASSWORD_RULES = [("min_length", 8), ("uppercase", None), ("lowercase", None), ("digit", None), ("special", None)]
+#: What ``accounts`` says of the external sign-in provider without one (OD-2): nothing, and every password works.
+NO_PROVIDER = {"provider": None, "password_login": "on"}
 #: The refusal of a password that breaks the rules carries exactly these keys in its detail.
 PASSWORD_TOO_WEAK_KEYS = {"error_code", "message", "rules"}
 #: Long enough for the schema of before A6c, so that there it reaches the rest of the request: it misses three rules.
@@ -866,7 +868,7 @@ class TestInstanceAccounts:
         ],
     )
     async def test_accounts_holds_the_effective_mode_and_whether_the_variable_locks_it(self, private: _Private, monkeypatch: pytest.MonkeyPatch, row: Optional[str], variable: Optional[str], mode: str, locked: bool) -> None:
-        """INSTANCE-001: ``accounts`` is exactly ``{registration_mode, registration_locked, first_account_open, password_rules}``: the effective mode, whether the variable sets it, — this instance having no account — its first account open, and (lot A6c) the password rules; no session needed. A new install is ``invite`` (lot A6d, decision 36)."""
+        """INSTANCE-001: ``accounts`` is exactly ``{registration_mode, registration_locked, first_account_open, password_rules, provider, password_login}``: the effective mode, whether the variable sets it, — this instance having no account — its first account open, and (lot A6c) the password rules; no session needed. A new install is ``invite`` (lot A6d, decision 36)."""
         if row is not None:
             await _set_mode_row(private.engine, row)
         if variable is not None:
@@ -876,7 +878,7 @@ class TestInstanceAccounts:
             response = await client.get(INSTANCE)
 
         assert response.status_code == 200, f"{response.status_code} {response.text}"
-        expected = {"registration_mode": mode, "registration_locked": locked, "first_account_open": True, "password_rules": PASSWORD_RULES}
+        expected = {"registration_mode": mode, "registration_locked": locked, "first_account_open": True, "password_rules": PASSWORD_RULES, **NO_PROVIDER}
         assert _comparable_accounts(response.json().get("accounts")) == expected, f"row {row!r}, {REGISTRATION_VARIABLE}={variable!r}, no account: expected {expected}, the rules as (code, value), got {response.text}"
 
     @pytest.mark.asyncio
@@ -895,7 +897,7 @@ class TestInstanceAccounts:
         # H-62 (contract L3 §6) adds ``mode``; B-33 (22/10) adds ``restore_interrupted``, H5-3 (24/10) ``restore_interrupted_reason``, PV-U1 ``update_check_enabled``
         keys = {"profile", "accounts", "email", "support_url", "legal", "client_log_level", "mode", "restore_interrupted", "restore_interrupted_reason", "update_check_enabled"}
         assert set(body) == keys, f"the public configuration holds profile, accounts, email, support_url, legal, client_log_level, mode, restore_interrupted, restore_interrupted_reason and update_check_enabled — nothing missing, nothing undeclared: {body}"
-        assert set(body["accounts"]) == {"registration_mode", "registration_locked", "first_account_open", "password_rules"}, f"accounts says nothing about users but whether the first account is still open, beside the mode, its lock and the password rules: {body['accounts']}"
+        assert set(body["accounts"]) == {"registration_mode", "registration_locked", "first_account_open", "password_rules", *NO_PROVIDER}, f"accounts says nothing about users but whether the first account is still open, beside the mode, its lock and the password rules: {body['accounts']}"
         assert body["accounts"]["first_account_open"] is False, f"first_account_open is a yes or no, false once an account exists — never a count: {body['accounts']}"
         assert _comparable_accounts(body["accounts"])["password_rules"] == PASSWORD_RULES, f"the password rules are the backend's, the same on every instance: expected {PASSWORD_RULES} as (code, value), got {body['accounts']['password_rules']}"
         assert BILLING_LINK not in response.text
@@ -908,7 +910,7 @@ class TestInstanceAccounts:
 
 #: ``accounts`` of a new install without any account: registration by invitation, not pinned, the first account open, and
 #: the password rules (lot A6c) as (code, value), as _comparable_accounts reads them.
-NEW_INSTANCE_ACCOUNTS = {"registration_mode": "invite", "registration_locked": False, "first_account_open": True, "password_rules": PASSWORD_RULES}
+NEW_INSTANCE_ACCOUNTS = {"registration_mode": "invite", "registration_locked": False, "first_account_open": True, "password_rules": PASSWORD_RULES, **NO_PROVIDER}
 #: A session cookie no server ever issued.
 FORGED_SESSION = "forged.session.token-not-issued-by-this-instance"
 
@@ -924,7 +926,7 @@ class TestFirstAccountOnANewInstance:
 
     @pytest.mark.asyncio
     async def test_a_new_install_answers_invite_with_its_first_account_open(self, private: _Private) -> None:
-        """FIRST-001: a new install — the defaults seeded, no account, no variable —: GET /system/instance without a session → 200, ``accounts`` exactly ``{registration_mode: invite, registration_locked: false, first_account_open: true, password_rules}``, the rules those of every instance (lot A6c)."""
+        """FIRST-001: a new install — the defaults seeded, no account, no variable —: GET /system/instance without a session → 200, ``accounts`` exactly ``{registration_mode: invite, registration_locked: false, first_account_open: true, password_rules, provider: null, password_login: on}``, the rules those of every instance (lot A6c)."""
         print_section("FIRST-001: a new install, by invitation, its first account open")
         assert await _usernames(private.engine) == set(), "setup: the new install has no account"
 
@@ -965,7 +967,7 @@ class TestFirstAccountOnANewInstance:
         async with _browser(private) as founder_device:
             founder = await _register(founder_device, "founder")
 
-        expected = {"registration_mode": mode, "registration_locked": source == "env", "first_account_open": True, "password_rules": PASSWORD_RULES}
+        expected = {"registration_mode": mode, "registration_locked": source == "env", "first_account_open": True, "password_rules": PASSWORD_RULES, **NO_PROVIDER}
         assert response.status_code == 200 and _comparable_accounts(response.json().get("accounts")) == expected, f"registration {mode} by the {source}, no account: expected {expected}, the rules as (code, value), got {response.status_code} {response.text}"
         assert founder.status_code == 201 and founder.json()["user"]["is_superuser"] is True, f"the flag promised the first account: registration {mode} by the {source} must let it in, as the administrator: {founder.status_code} {founder.text}"
 
@@ -981,7 +983,7 @@ class TestFirstAccountOnANewInstance:
         async with _browser(private) as stranger:
             walkin = await _register(stranger, "walkin")
 
-        expected = {"registration_mode": "invite", "registration_locked": False, "first_account_open": False, "password_rules": PASSWORD_RULES}
+        expected = {"registration_mode": "invite", "registration_locked": False, "first_account_open": False, "password_rules": PASSWORD_RULES, **NO_PROVIDER}
         assert response.status_code == 200 and _comparable_accounts(response.json().get("accounts")) == expected, f"an inactive account is an account, so the first one is taken: expected {expected}, the rules as (code, value), got {response.status_code} {response.text}"
         assert (walkin.status_code, _error_code(walkin)) == (403, "INVITE_REQUIRED"), f"the backend agrees with the flag: the next registration is not the first one: {walkin.status_code} {walkin.text}"
         assert await _usernames(private.engine) == {"dormant"}, "the refused registration must create no account"
@@ -1126,7 +1128,7 @@ class TestReviewOfTheSettingAndTheUrls:
             instance = await client.get(INSTANCE)
             registered = await _register(client, "walkin")
 
-        expected = {"registration_mode": "open", "registration_locked": False, "first_account_open": False, "password_rules": PASSWORD_RULES}
+        expected = {"registration_mode": "open", "registration_locked": False, "first_account_open": False, "password_rules": PASSWORD_RULES, **NO_PROVIDER}
         assert instance.status_code == 200 and _comparable_accounts(instance.json().get("accounts")) == expected, f"an invalid {variable} must leave the instance open: expected {expected}, the rules as (code, value), got {instance.status_code} {instance.text}"
         assert registered.status_code == 201, f"an invalid {variable} must not stop an open registration: {registered.status_code} {registered.text}"
         assert registered.json()["user"]["is_superuser"] is False

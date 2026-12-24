@@ -125,7 +125,8 @@ An invitation is an `invite` [account token](../security/account-tokens.md#accou
 - **Listed** by `list_pending_invites()`: the live ones (not consumed, revoked or expired), oldest first.
 - **Revoked** by `account_links.revoke_link(session, link_id)`, which answers `not_found` or `not_revocable` for
   anything that is not a live, revocable link. It flushes and does not commit.
-- **Spent** only by `register_user()`, as above.
+- **Spent** only by the account it opens, in `open_account()`: a registration, as above, or the first
+  [sign-in from the external provider](../security/sign-in-provider.md#provider-who).
 
 ### 🔎 Inspecting a Link {: #inspecting-a-link }
 

@@ -170,6 +170,13 @@ class PasswordRuleRead(StrictModel):
     value: Optional[int] = Field(None, description="The rule's value, when it has one: the minimum length")
 
 
+class SignInProviderConfig(StrictModel):
+    """The external sign-in provider as the login page shows it."""
+
+    label: str = Field(..., description="The name on the button, chosen by whoever installed the instance (LIBREFOLIO_OIDC_BUTTON_LABEL)")
+    start_url: str = Field(..., description="The full address the button opens, on LIBREFOLIO_PUBLIC_URL: a page load, never a fetch; ``redirect`` adds the page to land on")
+
+
 class AccountsInstanceConfig(StrictModel):
     """The accounts part of ``GET /system/instance``: public, the same for whoever asks."""
 
@@ -177,6 +184,21 @@ class AccountsInstanceConfig(StrictModel):
     registration_locked: bool = Field(..., description="LIBREFOLIO_REGISTRATION pins the mode: the global setting cannot change it")
     first_account_open: bool = Field(False, description="No account yet: the next registration creates the first account, an administrator, whatever the mode")
     password_rules: list[PasswordRuleRead] = Field(default_factory=list, description="The rules every new password must meet, in order (decision 37)")
+    provider: Optional[SignInProviderConfig] = Field(None, description="The external sign-in provider; null when none is configured")
+    password_login: Literal["on", "admins", "off"] = Field("on", description="Who may sign in with a password now: on (everyone), admins (administrators only), off (nobody)")
+
+
+class OidcInviteRequest(StrictModel):
+    """``POST /auth/oidc/invite``: open the account of an invitation with the sign-in provider."""
+
+    invite_token: str = Field(..., min_length=1, max_length=200, description="The token of the invitation link")
+    redirect: Optional[str] = Field(None, max_length=2000, description="The page of the app to land on; anything else is the dashboard")
+
+
+class OidcRoundResponse(StrictModel):
+    """A round trip to the sign-in provider that starts from a request of the app: where to send the browser."""
+
+    authorization_url: str = Field(..., description="The provider's page: a page load, never a fetch")
 
 
 class ChangePasswordResponse(BaseModel):
