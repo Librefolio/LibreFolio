@@ -63,14 +63,14 @@ ROOT = Path(__file__).resolve().parents[3]
 FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "pac_allocator"
 GENERATED_CONTRACT = ROOT / "frontend" / "src" / "lib" / "api" / "tool-contracts.openapi.json"
 
-PLANNER_PARAMETER_BYTES = 131_072
 from backend.app.schemas.pac_allocator.base import AllocationStrictModel, NotProvenReasonCode, PlannerIntegerText, PlannerIssueCode, PlannerPositiveWholeDecimal, PlannerWholeQuantityStep
 from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, NotProvenProof, ObjectiveSense, RebalancerOptimalProvenProof, RebalancerReadyPlanProof, ReportedFloatingSolverEvidence, SolverStatusWitness
 from backend.app.schemas.pac_allocator.request import NoFeeCap, NoOrderCap, NoOrderMinimum, PlannerOrderRouteInput, PlannerSellOrderRouteInput, QuantityOrderCap, WholeQuantityCapability, WholeQuantityMinimum
 from backend.app.schemas.pac_allocator.rows import PlannerCatalogAsset, PlannerFundingAction
 from backend.app.schemas.pac_allocator.solutions import DeploymentCoincident, DeploymentUnavailable
 
-#: The platform's cap, under which the plan's own is clamped (``services/tools/catalog.py``).
+#: The platform's caps, under which the plan's own are clamped (``services/tools/catalog.py``).
+PLANNER_PARAMETER_BYTES = ToolPlatformPolicy().max_parameter_bytes
 PLANNER_RESULT_BYTES = ToolPlatformPolicy().max_result_bytes
 CANDIDATE_FIXTURE_STATUS = "structural specimen only; not capacity proof"
 
