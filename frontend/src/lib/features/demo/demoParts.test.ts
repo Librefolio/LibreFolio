@@ -5,8 +5,8 @@
 import {describe, expect, it} from 'vitest';
 import {questionKey, type DemoRequest, type Json} from './demoKey';
 import {createNearest} from './demoNearest';
-import {cutLots, cutSource, isSourceCut, wholeLotsBody, wholeSourceBody} from './demoParts';
-import {answerQuestion, readQuestion} from './demoQuestion';
+import {joinComparisons, splitComparisons, cutLots, cutSource, isSourceCut, wholeLotsBody, wholeSourceBody} from './demoParts';
+import {answerQuestion, readQuestion, wholeBody} from './demoQuestion';
 
 const FRAME = {recordedOn: '2027-02-11', periods: []};
 const keyOf = (url: string, body: Json) => readQuestion({method: 'POST', url, body}, FRAME).pieces[0].key;
@@ -82,7 +82,8 @@ describe('what the planners copy', () => {
     const pair = (name: string) => ({fx_quote_id: `fx:${name}:2027-02-11:aa`, pair: name});
     /** Asset 3 is off and held at broker 2; asset 4 is off and held nowhere; asset 12 must not be taken for 1. */
     const WHOLE = {
-        snapshot: {as_of: '2027-02-11', requested_sections: ['ALL']},
+        snapshot: {as_of: '2027-02-11'},
+        provenance: ['portfolio-ledger', 'market-data', 'broker-domain', 'saved-fx', 'runtime-wac'].map((name) => ({provenance_id: `source:${name}`})),
         assets: [asset(1), asset(2), asset(3, false), asset(4, false), asset(12)],
         brokers: [broker(1), broker(2)],
         holdings: [holding(1, 1), holding(1, 2), holding(3, 2)],
@@ -111,11 +112,24 @@ describe('what the planners copy', () => {
         expect(answer.issues).toEqual([issue('brokers', 'broker:1'), {code: 'general', path: {}}]);
     });
 
-    it('a section not asked is empty, and the answer says which were', () => {
+    it('a section not asked is empty', () => {
         const answer = cut({requested_sections: ['holdings']});
-        expect(answer.snapshot).toEqual({as_of: '2027-02-11', requested_sections: ['holdings']});
+        expect(answer.snapshot).toEqual(WHOLE.snapshot);
         expect([answer.assets, answer.brokers, answer.prices, answer.fx_quotes]).toEqual([[], [], [], []]);
         expect(answer.issues).toEqual([issue('holdings', 'holding:asset:1:broker:2'), {code: 'general', path: {}}]);
+    });
+
+    it.each([
+        [['holdings'], ['portfolio-ledger']],
+        [
+            ['brokers', 'cash_balances'],
+            ['portfolio-ledger', 'broker-domain'],
+        ],
+        [['classifications'], ['portfolio-ledger', 'market-data']],
+        [['fx_quotes'], ['portfolio-ledger', 'saved-fx']],
+        [['wac_contexts'], ['portfolio-ledger', 'saved-fx', 'runtime-wac']],
+    ])('%j say where they come from, and nothing of the others', (requested_sections, from) => {
+        expect(ids(cut({requested_sections}).provenance, 'provenance_id')).toEqual(from.map((name) => `source:${name}`));
     });
 
     it('with no asset named: the active ones, and those held in the brokers asked', () => {
@@ -330,4 +344,120 @@ describe('the laboratory, cut to the assets chosen', () => {
         const answer = 'missing' in found ? null : (found.body as typeof recorded);
         expect(answer?.items.map(({error}) => error.details)).toEqual([refused([1, 5], []), {asset_ids: [5]}]);
     });
+});
+
+describe('the bars by year', () => {
+    const URL_ = '/api/v1/risk/query';
+    const EVERY = [4, 7, 9, 12];
+    const all = {brokers: [1, 2], pairs: [], benchmarks: EVERY, positions: []};
+    const ask = (benchmark_asset_ids: number[], include_portfolio = true, more: Json = {}) => ({
+        scope: {kind: 'portfolio', broker_ids: [1]},
+        date_range: {start: '2026-02-11', end: '2027-02-11'},
+        target_currency: 'EUR',
+        analytics: [{instance_id: 'bars', analytic_code: 'yearly_returns', parameters: {benchmark_asset_ids, include_portfolio}}],
+        ...more,
+    });
+    const request = (body: Json): DemoRequest => ({method: 'POST', url: URL_, body});
+    const excluded = (asset_id: number) => ({asset_id, reason: 'missing_price', details: {}});
+    const warning = (code: string, asset_ids: number[]) => ({code, details: {asset_ids}});
+    /** Index 9 has no price; a warning about a slice of the portfolio names asset 7, which is an index too. */
+    const live = (ids: number[], include_portfolio: boolean, status = 'ok') => ({
+        items: [
+            {
+                instance_id: 'bars',
+                analytic_code: 'yearly_returns',
+                status,
+                output: {kind: 'yearly_returns', portfolio_years: include_portfolio ? [{year: 2026}] : [], benchmarks: ids.map((asset_id) => ({asset_id, years: asset_id === 9 ? [] : [{year: 2026}], unavailable_reason: asset_id === 9 ? 'missing_price' : null}))},
+                metadata: {n_observations: include_portfolio ? 250 : 0, params: {benchmark_asset_ids: ids, include_portfolio}, excluded_assets: ids.filter((id) => id === 9).map(excluded)},
+                warnings: [warning('slice_never_held', [7]), ...(ids.includes(9) ? [warning('assets_excluded', [9])] : [])],
+                data_quality: {data_quality_status: 'ok', issues: [{affected_asset_ids: [7]}]},
+            },
+        ],
+    });
+    const recorded = Object.fromEntries([true, false].map((portfolio) => [readQuestion(request(ask(EVERY, portfolio)), FRAME).pieces[0].key, live(EVERY, portfolio, 'partial')]));
+    const answer = (body: Json) => answerQuestion(readQuestion(request(body), FRAME), async (key) => recorded[key]);
+
+    it.each([[[7]], [[12, 4, 9]], [[]]])('of the indexes %j: their rows, as the live app gives them, with the portfolio and without', async (ids) => {
+        for (const portfolio of [true, false]) {
+            const found = (await answer(ask(ids, portfolio))) as {body: unknown};
+            // One index without prices makes the whole recorded answer partial: the page treats the two alike.
+            expect(found.body).toEqual(live(ids, portfolio, 'partial'));
+        }
+    });
+
+    it('an index nobody recorded has no answer, never the bars of another one', async () => {
+        expect(await answer(ask([7, 99]))).toHaveProperty('missing');
+    });
+
+    it('the portfolio, the brokers, the currency and the days stay in the question', () => {
+        const keys = [ask([]), ask([], false), ask([], true, {target_currency: 'USD'}), ask([], true, {scope: {kind: 'portfolio', broker_ids: [2]}}), ask([], true, {date_range: {start: '2026-08-11', end: '2027-02-11'}})].map((body) => keyOf(URL_, body));
+        expect(new Set(keys).size).toBe(5);
+        expect(keyOf(URL_, ask([4]))).toBe(keys[0]);
+    });
+
+    it('beside another analysis they are a question of their own', () => {
+        const beside = (ids: number[]) => keyOf(URL_, {...ask(ids), analytics: [...(ask(ids).analytics as Json[]), {analytic_code: 'kpi', parameters: {}}]});
+        expect(beside([4])).not.toBe(beside([7]));
+    });
+
+    it('are recorded with every index', () => {
+        expect(wholeBody(request(ask([7], false)), all)).toEqual(ask(EVERY, false));
+        expect(() => wholeBody(request(ask([])), {...all, benchmarks: Array.from({length: 21}, (_one, index) => index + 1)})).toThrow(/20/);
+    });
+
+    it('a refusal is handed out as it is', async () => {
+        const refused = {items: [{instance_id: 'bars', analytic_code: 'yearly_returns', status: 'unavailable', output: null, metadata: null, error: {code: 'insufficient_history'}}]};
+        expect(await answerQuestion(readQuestion(request(ask([7])), FRAME), async () => refused)).toMatchObject({body: refused});
+    });
+});
+
+describe('the comparison with an index', () => {
+    const EVERY = [4, 7, 9];
+    const all = {brokers: [1, 2], pairs: [], benchmarks: EVERY, positions: []};
+    const ask = (index: number, more: Json = {}, instance_id = 'l3') => ({
+        scope: {kind: 'asset', asset_id: 5},
+        date_range: {start: '2026-02-11', end: '2027-02-11'},
+        target_currency: 'EUR',
+        analytics: [{instance_id, analytic_code: 'comparison', parameters: {comparison_asset_id: index, risk_free_annual_rate: 0}}],
+        ...more,
+    });
+    const request = (body: Json): DemoRequest => ({method: 'POST', url: '/api/v1/risk/query', body});
+    /** The live answer to one index asked alone; index 9 cannot be measured. */
+    const live = (index: number, instance_id = 'l3') => ({items: [{instance_id, analytic_code: 'comparison', ...(index === 9 ? {status: 'unavailable', output: null, error: {code: 'insufficient_history'}} : {status: 'ok', output: {comparison_asset_id: index, beta: index / 10}})}]});
+    const whole = wholeBody(request(ask(4)), all) as Json;
+    const recorded = joinComparisons(
+        splitComparisons(whole)!.map((one) => {
+            const [{instance_id, parameters}] = one.analytics as Array<{instance_id: string; parameters: {comparison_asset_id: number}}>;
+            return live(parameters.comparison_asset_id, instance_id);
+        }),
+    );
+    const answer = (body: Json) => answerQuestion(readQuestion(request(body), FRAME), async (key) => (key === keyOf('/api/v1/risk/query', ask(4)) ? recorded : undefined));
+
+    it('is one recorded answer for every index, and gives the one asked as the live app does', async () => {
+        for (const index of EVERY) expect(await answer(ask(index))).toMatchObject({body: live(index)});
+    });
+
+    it('with an index nobody recorded has no answer, never the one of another', async () => {
+        expect(await answer(ask(99))).toHaveProperty('missing');
+        const near = createNearest([keyOf('/api/v1/risk/query', ask(4))], FRAME);
+        const closest = (index: number) => answerQuestion(readQuestion(request(ask(index, {date_range: {start: '2026-03-20', end: '2027-02-11'}})), FRAME), async (key) => (key === keyOf('/api/v1/risk/query', ask(4)) ? recorded : undefined), near);
+        expect(await closest(7)).toMatchObject({body: live(7)});
+        expect(await closest(99)).toHaveProperty('missing');
+    });
+
+    it('is asked one index at a time: beside another one its days would change', () => {
+        expect(splitComparisons(whole)).toEqual(EVERY.map((index) => ask(index, {}, String(index))));
+        expect(splitComparisons(ask(4, {analytics: [{instance_id: 'k', analytic_code: 'kpi', parameters: {}}]}))).toBeNull();
+    });
+
+    it('beside another analysis stays a question of its own', () => {
+        const beside = (index: number) => keyOf('/api/v1/risk/query', {...ask(index), analytics: [...ask(index).analytics, {instance_id: 'k', analytic_code: 'kpi', parameters: {}}]});
+        expect(beside(4)).not.toBe(beside(7));
+        expect(keyOf('/api/v1/risk/query', ask(4, {target_currency: 'USD'}))).not.toBe(keyOf('/api/v1/risk/query', ask(4)));
+    });
+});
+
+it('the whole question of any other route is the question itself', () => {
+    const body = {dimension: 'sector', broker_ids: [1]};
+    expect(wholeBody({method: 'POST', url: '/api/v1/portfolio/allocation', body}, {brokers: [1, 2], pairs: [], benchmarks: [], positions: []})).toBe(body);
 });
