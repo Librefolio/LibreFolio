@@ -131,8 +131,8 @@ backend/app/services/financial_math/
 │   │                        dates, from the engine's states and frames: an asset's share of the value,
 │   │                        none when not held or held without a value (told apart), and the exact
 │   │                        share of cash with the value in transit
-│   ├── purchase_gain.py     what a day's purchases gained by the close, minus the day's free costs,
-│   │                        read by the TWRR of a day with new money
+│   ├── purchase_gain.py     what a day's purchases and short sales gained by the close, minus the
+│   │                        day's free costs, read by the TWRR of a day with new money
 │   ├── held_spans.py        the days each asset of a perimeter was held, sold ones and transit included
 │   ├── position_money.py    the money each position's movements put in or took out, day by day
 │   ├── perimeter_returns.py the daily returns, unrounded, of a perimeter: the whole scope, a broker or a
