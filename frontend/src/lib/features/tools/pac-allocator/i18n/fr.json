@@ -1103,7 +1103,9 @@
             "memory": "Le serveur n’a pas assez de mémoire pour un autre tour : le plan ci-dessous est la réponse.",
             "failed": "La recherche suivante s’est arrêtée sur une erreur : le plan ci-dessous reste la réponse.",
             "changed": "Recherche fermée : vous avez modifié la configuration.",
-            "reopened": "Recherche fermée : vous avez rouvert la configuration. Le plan ci-dessous reste la réponse."
+            "reopened": "Recherche fermée : vous avez rouvert la configuration. Le plan ci-dessous reste la réponse.",
+            "serverStopping": "Recherche fermée : le serveur est en train de s’arrêter. Le plan ci-dessous reste la réponse.",
+            "connectionLost": "La connexion avec le serveur a été interrompue : le plan ci-dessous reste la réponse."
           }
         }
       },
