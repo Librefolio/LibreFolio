@@ -642,6 +642,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/DocsLink.test.ts",
             "src/lib/components/ui/OrderableList.test.ts",
             "src/__tests__/disabledMatchers.test.ts",
+            "src/__tests__/noNetwork.test.ts",
             "src/lib/components/ui/ContextMenu.test.ts",
             "src/lib/components/ui/ContextMenu.placement.test.ts",
             "src/lib/components/ui/feedback/DataQualityBanner.nonIso.test.ts",
