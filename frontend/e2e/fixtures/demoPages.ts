@@ -95,16 +95,11 @@ export async function visitSettings(visit: DemoVisit): Promise<void> {
     for (const category of ['profile', 'preferences', 'plugins', 'about']) await visit.go(`settings ${category}`, `/settings/${category}`, 'settings-page');
 }
 
-/** The index chosen once is the one of every page: on the next assets the comparison starts by itself. */
-export async function visitAsset(visit: DemoVisit, asset: number, benchmark: number): Promise<void> {
-    const {page} = visit;
+/** One asset is measured alone: its page has no index to choose (`RiskLevelsPanel`, `oneAsset`), and none is asked. */
+export async function visitAsset(visit: DemoVisit, asset: number): Promise<void> {
     await visit.go(`asset ${asset}`, `/assets/${asset}`, 'asset-detail-page');
     await visit.press('asset-detail-tab-profile');
     await openRisk(visit, 'asset-detail-tab-risk');
-    const chosen = page.getByTestId('risk-l3-benchmark-select-control');
-    if ((await chosen.getAttribute('data-benchmark-id')) === String(benchmark)) return;
-    await page.getByTestId('risk-l3-benchmark-select-trigger').click();
-    await visit.press(`search-select-option-${benchmark}`);
 }
 
 export async function visitPair(visit: DemoVisit, slug: string): Promise<void> {

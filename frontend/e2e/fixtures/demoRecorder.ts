@@ -59,6 +59,19 @@ const ICONS = '/api/v1/icons/';
 const isRead = ({method, url}: DemoRequest) => (method === 'GET' && !pathOf(url).startsWith(ICONS)) || (method === 'POST' && (READS_BY_POST.has(pathOf(url)) || pathOf(url) === `${COMPUTE}/stream`));
 
 /** Listens to a page, and stands between it and the suppliers. */
+/** A step has its own short limit: without one a control that is not there would hold the recording until the part's. */
+const CONTROL_MS = 30_000;
+const PAGE_MS = 60_000;
+
+/** The same promise, refused by name when it takes too long: `page.evaluate` has no limit of its own. */
+async function within<T>(limit: number, what: string, work: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, refuse) => {
+        timer = setTimeout(() => refuse(new Error(`${what}: no answer in ${limit / 1000} s`)), limit);
+    });
+    return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 export class DemoVisit {
     readonly seen: Seen[] = [];
     readonly problems: string[] = [];
@@ -67,6 +80,8 @@ export class DemoVisit {
     private quietSince = Date.now();
 
     constructor(readonly page: Page) {
+        page.setDefaultTimeout(CONTROL_MS);
+        page.setDefaultNavigationTimeout(PAGE_MS);
         page.on('request', (request) => {
             if (!pathOf(request.url()).startsWith('/api/') || request.resourceType() === 'eventsource') return;
             this.flying.add(request);
@@ -111,7 +126,8 @@ export class DemoVisit {
         const until = Date.now() + limit;
         let busy: string[] = [];
         while (Date.now() < until) {
-            busy = await this.page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-busy="true"], [aria-busy="true"], #app-splash')].map((one) => one.dataset.testid ?? one.id ?? one.tagName)).catch(() => ['a page not drawn']);
+            const signs = this.page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-busy="true"], [aria-busy="true"], #app-splash')].map((one) => one.dataset.testid ?? one.id ?? one.tagName));
+            busy = await within(CONTROL_MS, 'the page', signs).catch(() => ['a page not drawn']);
             if (busy.length === 0 && this.flying.size === 0 && Date.now() - this.quietSince >= 500) return;
             await new Promise((done) => setTimeout(done, 100));
         }
@@ -135,7 +151,7 @@ export class DemoVisit {
 
     /** Some cards ask only when they come into view. */
     private async scroll(): Promise<void> {
-        await this.page.evaluate(async () => {
+        const scrolled = this.page.evaluate(async () => {
             for (const box of [document.scrollingElement, ...document.querySelectorAll('main')]) {
                 if (!box) continue;
                 for (let top = 0; top < box.scrollHeight; top += 700) {
@@ -145,6 +161,7 @@ export class DemoVisit {
                 box.scrollTop = 0;
             }
         });
+        await within(PAGE_MS, 'scrolling the page', scrolled);
     }
 }
 
