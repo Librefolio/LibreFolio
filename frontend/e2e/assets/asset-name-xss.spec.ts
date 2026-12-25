@@ -6,7 +6,9 @@
  * raw, and `DataTable` renders `html` cells with `{@html}`. The backend stores any string as a name
  * and assets are global, so a name written by one user ran as script in the browser of every user who
  * opened the asset list. The same cell draws the icon as `<img src="${icon_url}">`, where a quote in
- * the stored URL closes the attribute and opens one of its own.
+ * the stored URL closes the attribute and opens one of its own. Since release 1.5 the API gives the
+ * icon of another site as an address of the instance that holds the stored one in base64url
+ * (`services/icons/signing.py`): no quote is left in it, and what follows proves the page all the same.
  *
  * What this file proves, for each view, in a real browser:
  *   · the payload is shown as the characters it is made of — the text contains `<img src=x`;
@@ -38,6 +40,12 @@ test.setTimeout(60_000);
 
 /** Closes `src="…"` and opens an `onerror` of its own, if the URL is pasted into markup unescaped. */
 const ICON_BREAKOUT = 'x" onerror="window.__k13XssIcon=1';
+
+/** The address inside a served one, `/api/v1/icons/<address in base64url>.<signature>`; null when it is no served address. */
+function addressInside(iconUrl: string | null | undefined): string | null {
+    const token = /^\/api\/v1\/icons\/([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(iconUrl ?? '')?.[1];
+    return token ? Buffer.from(token, 'base64url').toString('utf8') : null;
+}
 
 /** What the payloads write when their handler runs: undefined means nothing ran. */
 type XssCounters = {__k13Xss?: number; __k13XssIcon?: number};
@@ -83,7 +91,8 @@ async function createXssAssets(page: Page): Promise<XssAssets> {
     expect(read.ok(), await read.text()).toBeTruthy();
     const stored = (await read.json()) as Array<{asset_id: number; display_name: string; icon_url?: string | null}>;
     expect(stored.find((a) => a.asset_id === assets.nameId)?.display_name, 'the backend must store the hostile name verbatim').toBe(hostileName);
-    expect(stored.find((a) => a.asset_id === assets.iconId)?.icon_url, 'the backend must store the breakout icon URL verbatim').toBe(ICON_BREAKOUT);
+    const servedIcon = stored.find((a) => a.asset_id === assets.iconId)?.icon_url;
+    expect(addressInside(servedIcon), `the backend must store the breakout icon URL verbatim, and serve it by an address of its own: ${servedIcon}`).toBe(ICON_BREAKOUT);
     return assets;
 }
 
