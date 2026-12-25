@@ -2,8 +2,8 @@
 
 Subject: ``scripts/test_runner/_scheduler.py`` (``group_count``, ``plan``) and ``_executor.py`` (``run_groups``).
 
-Two release coverage runs were lost in one day (25/12/2026) to the same event: the machine ran out of memory and the
-kernel killed one of three pytest processes, each holding a third of the services and 0.9 GB. A run of four hours cannot be
+Two release coverage runs were lost in one day (25/12/2026) to the same event: the memory was fragmented and the kernel
+killed the largest process, one of three pytest processes, each holding a third of the services and 0.9 GB. A run of four hours cannot be
 resumed, so the pass now cuts the units into smaller groups, which give their memory back, and runs a killed group once
 more. A red group never runs again: that would hide a flaky test.
 
@@ -29,7 +29,7 @@ live.touch()
 (folder / f"seen.{name}").write_text(str(len(list(folder.glob("live.*")))))
 """
 GREEN = ALIVE + "time.sleep(0.2); live.unlink(); junit.write_text('<testsuites/>'); print('1 passed')"
-RED = ALIVE + "live.unlink(); junit.write_text('<testsuites/>'); print('1 failed'); sys.exit(1)"
+RED = ALIVE + "live.unlink(); junit.write_text('<testsuites/>'); print('FAILED unit.py::test_a - no'); print('1 failed'); sys.exit(1)"
 KILLED = ALIVE + "live.unlink(); print('half way', flush=True); os.kill(os.getpid(), 9)"
 KILLED_ONCE = ALIVE + "live.unlink()\nif len((folder / f'runs.{name}').read_text()) == 1: os.kill(os.getpid(), 9)\njunit.write_text('<testsuites/>'); print('1 passed')"
 
@@ -38,7 +38,8 @@ KILLED_ONCE = ALIVE + "live.unlink()\nif len((folder / f'runs.{name}').read_text
 def groups(monkeypatch, tmp_path):
     """Runs one group per script given: ``groups([GREEN, RED], workers=2)``; ``groups.runs(0)`` counts the starts of the first."""
     monkeypatch.setattr(_executor, "PARTS_DIR", tmp_path / "parts")
-    monkeypatch.setattr(_executor, "_write_worker_logs", lambda results: None)
+    logged = []
+    monkeypatch.setattr(_executor, "_write_worker_logs", lambda results: logged.append([r["index"] for r in results]))
 
     def run(scripts, workers):
         names = [f"unit{i}.py" for i in range(len(scripts))]
@@ -50,6 +51,7 @@ def groups(monkeypatch, tmp_path):
         monkeypatch.setattr(_executor, "_pytest_cmd", command)
         return _executor.run_groups([[name] for name in names], workers=workers)
 
+    run.logged = logged
     run.runs = lambda i: len((tmp_path / f"runs.unit{i}.py").read_text())
     run.alive_together = lambda: max(int(seen.read_text()) for seen in tmp_path.glob("seen.*"))
     return run
@@ -82,6 +84,12 @@ class TestGroups:
         assert [groups.runs(i) for i in range(3)] == [1, 1, 1]
         # Its junit report names what failed: nothing to add.
         assert outcome["unreported"] == set()
+
+    def test_a_group_is_logged_and_its_reds_are_named_as_soon_as_it_ends(self, groups, capsys):
+        groups([RED, GREEN], workers=1)
+        assert groups.logged == [[0], [1]]
+        printed = capsys.readouterr().out
+        assert printed.index("FAILED unit.py::test_a - no") < printed.index("group 1:")
 
 
 class TestGroupCount:
