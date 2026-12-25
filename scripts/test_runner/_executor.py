@@ -196,6 +196,19 @@ def _run_group(index: int, paths: list, coverage: bool, timeout: int, pass_no: i
     }
 
 
+def _report_group(r: dict) -> None:
+    """One group's line, its reds by name, and its log. At once, not when the last group ends: a long pass would hide for
+    half an hour which test is red."""
+    lines = r["output"].strip().splitlines() or ["(no output)"]
+    mark = f"{Colors.GREEN}✓{Colors.NC}" if r["returncode"] == 0 else f"{Colors.RED}✗{Colors.NC}"
+    print(f"  {mark} group {r['index']}: {r['elapsed']:6.1f}s  {len(r['paths']):3d} unit(s) | {lines[-1]}", flush=True)
+    if r["returncode"] != 0:
+        for line in lines:
+            if line.startswith(("FAILED ", "ERROR ")):
+                print(f"      {line[:300]}", flush=True)
+    _write_worker_logs([r])
+
+
 def run_groups(groups: list, verbose: bool = False, coverage: bool = False, timeout: int = 3600, workers: int | None = None) -> dict:
     """Run each group in its own process, ``workers`` at a time (all together when not given); return per-group outcomes.
 
@@ -220,9 +233,7 @@ def run_groups(groups: list, verbose: bool = False, coverage: bool = False, time
         for future in as_completed([pool.submit(_run_group, i, paths, coverage, timeout, pass_no) for i, paths in enumerate(groups)]):
             r = future.result()
             results.append(r)
-            summary = (r["output"].strip().splitlines() or ["(no output)"])[-1]
-            mark = f"{Colors.GREEN}✓{Colors.NC}" if r["returncode"] == 0 else f"{Colors.RED}✗{Colors.NC}"
-            print(f"  {mark} group {r['index']}: {r['elapsed']:6.1f}s  {len(r['paths']):3d} unit(s) | {summary}", flush=True)
+            _report_group(r)
     finally:
         # Ctrl-C reaches the children too: the groups still waiting must not start after it.
         pool.shutdown(wait=True, cancel_futures=True)
@@ -230,8 +241,6 @@ def run_groups(groups: list, verbose: bool = False, coverage: bool = False, time
     results.sort(key=lambda r: r["index"])
     wall = time.time() - started
     ok = all(r["returncode"] == 0 for r in results)
-
-    _write_worker_logs(results)
 
     if not ok:
         for r in results:
