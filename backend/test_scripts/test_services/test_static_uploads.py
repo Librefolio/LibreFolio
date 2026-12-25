@@ -292,7 +292,7 @@ class TestListUploads:
 TIED_INSTANT = datetime(2026, 1, 15, 9, 30, tzinfo=UTC)
 
 # Ids are chosen, not drawn: their order is known in advance and made to disagree with the name order.
-FIXED_ID_NUMBERS = (1, 2, 3)
+FIXED_ID_NUMBERS = (1, 2, 3, 4, 5)
 
 DEFAULT_AVATARS = [f"men_{n:02d}.png" for n in range(1, 16)] + [f"woman_{n:02d}.png" for n in range(1, 16)]
 
@@ -428,6 +428,29 @@ class TestListUploadsOrder:
         assert seeded == len(DEFAULT_AVATARS), f"seed_default_avatars() seeded {seeded} avatars, expected {len(DEFAULT_AVATARS)}"
         _assert_listed_in_order(DEFAULT_AVATARS, _name)
         print_success(f"{seeded} seeded avatars → men_01 … woman_15 for both directory orders")
+
+    def test_a_list_looks_the_folder_up_as_often_with_two_files_as_with_five(self, monkeypatch):
+        """The uploads folder is looked up for the list, never for each of its files.
+
+        On a test server the lookup also checks that the folder is not production's, which takes milliseconds: once per
+        file, a list of 80 files took 0.7 s, and past the page's 10 s with the server measured (25/12/2026).
+        """
+        lookups = []
+        real = static_uploads.get_uploads_dir
+        monkeypatch.setattr(static_uploads, "get_uploads_dir", lambda: lookups.append(None) or real())
+
+        def lookups_of_a_list_of(numbers: tuple[int, ...]) -> int:
+            for n in numbers:
+                _save_upload_as(f"{n}.txt", file_id=_fixed_id(n), at=TIED_INSTANT)
+            lookups.clear()
+            assert set(numbers) <= {int(info.id[-3:]) for info in list_uploads()[0] if info.original_name.endswith(".txt")}, "precondition: the files are listed"
+            return len(lookups)
+
+        with_two = lookups_of_a_list_of((1, 2))
+        with_five = lookups_of_a_list_of((3, 4, 5))
+
+        assert with_two > 0, "precondition: the list looks the folder up"
+        assert with_five == with_two, f"{with_five} lookups for five files, {with_two} for two: the list looks the folder up for each file"
 
 
 # ============================================================================

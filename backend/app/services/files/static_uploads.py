@@ -163,13 +163,17 @@ def _get_file_url(file_id: str) -> str:
     return f"/api/v1/uploads/file/{file_id}"
 
 
-def _load_metadata(file_id: str) -> Optional[dict]:
+def _load_metadata(file_id: str, uploads_dir: Optional[Path] = None) -> Optional[dict]:
     """Load metadata from its JSON sidecar, cached (TTL) while the sidecar on disk is the one read.
 
     The stamp of the sidecar (inode, mtime, size) is checked at every read: a sidecar replaced or deleted by another
     worker is never answered from this worker's cache.
+
+    Args:
+        file_id: File UUID
+        uploads_dir: The uploads folder, when the caller has it already: a list reads many sidecars of one folder
     """
-    meta_path = get_uploads_dir() / f"{file_id}.json"
+    meta_path = (uploads_dir or get_uploads_dir()) / f"{file_id}.json"
     try:
         stat = meta_path.stat()
     except (OSError, ValueError):
@@ -439,7 +443,8 @@ def list_uploads(user_id: Optional[int] = None) -> Tuple[List[UploadFileInfo], i
     files = []
     uploads_dir = get_uploads_dir()
     for meta_path in uploads_dir.glob("*.json"):
-        metadata = _load_metadata(meta_path.stem)
+        # The folder is passed on: looking it up checks, on a test server, that it is not production's (8 ms, 25/12/2026).
+        metadata = _load_metadata(meta_path.stem, uploads_dir)
         if metadata:
             # Filter by user if requested
             if user_id is not None and metadata.get("uploaded_by_user_id") != user_id:
