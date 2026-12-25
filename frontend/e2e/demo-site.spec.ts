@@ -94,6 +94,36 @@ for (const daysLater of DAYS_LATER) {
     });
 }
 
+test('each asset, broker and pair opens, and asks nothing that is not recorded', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    await page.goto('/brokers');
+    await still(page);
+    const {assets, brokers, pairs} = await page.evaluate(async () => {
+        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+        return {
+            assets: (await read<Array<{id: number}>>('/api/v1/assets/query')).map(({id}) => id),
+            brokers: (await read<{items: Array<{id: number}>}>('/api/v1/brokers?include_inaccessible=true')).items.map(({id}) => id),
+            pairs: (await read<{items: Array<{base: string; quote: string}>}>('/api/v1/fx/providers/routes')).items.map(({base, quote}) => `${base}-${quote}`),
+        };
+    });
+    const pages = [...assets.map((id) => [`/assets/${id}`, 'asset-detail-page']), ...brokers.map((id) => [`/brokers/${id}`, 'broker-detail-page']), ...[...new Set(pairs)].map((slug) => [`/fx/${slug}`, 'fx-detail-page'])];
+    for (const [path, ready] of pages) {
+        await page.goto(path);
+        await expect(page.getByTestId(ready).first(), path).toBeVisible();
+        await still(page);
+        const tabs = await page.locator('[data-testid^="broker-tab-"]').evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.testid as string));
+        if (path.startsWith('/brokers/')) expect(tabs.length, path).toBeGreaterThan(0);
+        for (const tab of tabs) {
+            await page.getByTestId(tab).first().click();
+            await still(page);
+        }
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+    }
+    expect(wrong).toEqual([]);
+});
+
 test('each ready period is the one recorded, never the closest', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     const wrong = await visit(page, 40);

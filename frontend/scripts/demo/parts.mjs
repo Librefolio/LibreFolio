@@ -94,11 +94,12 @@ export function pickParts({category, part = 'all', currency, filter = ''}) {
 
 export const partFolder = (/** @type {string} */ root, /** @type {string} */ name) => path.join(root, name.replaceAll(' ', '-'));
 
-/** The parts that finished, and those that did not or were never recorded, by name. */
+/** The parts that finished, and those that did not or were never recorded, by name; `untouched`: of these, the ones no run has started. */
 export function partsOnDisk(/** @type {string} */ root) {
     const names = PARTS.map(({name}) => name);
     const done = (/** @type {string} */ name) => existsSync(path.join(partFolder(root, name), INDEX));
-    return {recorded: names.filter(done), missing: names.filter((name) => !done(name))};
+    const missing = names.filter((name) => !done(name));
+    return {recorded: names.filter(done), missing, untouched: missing.filter((name) => !existsSync(partFolder(root, name)))};
 }
 
 /** The finished parts of another day or API, or of a database before the last one: they would be recorded again. */

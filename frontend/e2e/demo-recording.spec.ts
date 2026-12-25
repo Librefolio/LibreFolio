@@ -16,7 +16,7 @@ import {computeStartDate} from '$lib/components/ui/date/datePresets';
 import type {DemoFrame, DemoRequest, Json} from '$lib/features/demo/demoKey';
 import {api as client} from '$lib/api/generated';
 import {RATES} from '$lib/features/demo/demoBatch';
-import {isComparisonCut, LOTS, PLANNER_SOURCE} from '$lib/features/demo/demoParts';
+import {isComparisonCut, isYearlyCut, LOTS, PLANNER_SOURCE, yearlyAlone} from '$lib/features/demo/demoParts';
 import {RISK} from '$lib/features/demo/demoNearest';
 import {POSITIONS, REPORT, wholeReportBody} from '$lib/features/demo/demoQuestion';
 import {todayIso} from '$lib/utils/dateOnly';
@@ -255,11 +255,17 @@ const firstDayOf = (title: string, steps: (visit: DemoVisit, session: Session, b
 
 /**
  * The questions that name an index, for the other marked ones, or for the assets that are not marked. The comparison itself
- * is recorded with every index where it is asked.
+ * is recorded with every index where it is asked. The bars by year too, together with the portfolio: here the indexes alone,
+ * as a page asks them that opens with one already chosen.
  */
 async function everyIndex(session: Session, currency: string, benchmark: number, page: DemoVisit, which: 'marked' | 'others', choice: {from: number[]; groups: number[][]}) {
     const requests = asked(page).filter(({body}) => JSON.stringify(body)?.includes(`"comparison_asset_id":${benchmark}`) && !isComparisonCut(body as Json));
-    await variations(session, currency).everyPeriod([{requests, ...choice, indexes: which === 'marked' ? session.marked.filter((id) => id !== benchmark) : session.benchmarks.filter((id) => !session.marked.includes(id))}]);
+    const bars = which === 'others' ? [] : asked(page).flatMap((request) => (request.url === RISK && isYearlyCut(request.body as Json) ? [{...request, body: yearlyAlone(request.body as Json)}] : []));
+    if (which === 'marked' && bars.length === 0) throw new Error('The page asked no bars by year: the indexes alone would be missing');
+    await variations(session, currency).everyPeriod([
+        {requests, ...choice, indexes: which === 'marked' ? session.marked.filter((id) => id !== benchmark) : session.benchmarks.filter((id) => !session.marked.includes(id))},
+        {requests: bars, ...choice},
+    ]);
     await session.end([]);
 }
 
@@ -320,9 +326,12 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         const {brokerIds} = session;
         const {benchmark, asAsked, everyPeriod} = variations(session, currency);
         const page = await session.visit('broker page', {}, (one) => visitBroker(one, brokerIds[0], benchmark));
-        await asAsked(asked(page));
+        // What a page asks of its broker alone (its data, its files) has no currency: the home one's part opens every page.
+        const others: DemoVisit[] = [];
+        if (currency === HOME) for (const id of brokerIds.slice(1)) others.push(await session.visit(`page of broker ${id}`, {}, (one) => visitBroker(one, id, benchmark)));
+        await asAsked(asked(page, ...others));
         await everyPeriod([{requests: ofPortfolio(asked(page), currency), from: [brokerIds[0]], groups: brokerIds.map((id) => [id])}]);
-        await session.end(seenIn(page));
+        await session.end(seenIn(page, ...others));
     },
     'brokers indexes': brokerIndexes('marked'),
     'brokers other-indexes': brokerIndexes('others'),
