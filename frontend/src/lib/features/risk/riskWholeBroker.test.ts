@@ -25,6 +25,13 @@ vi.mock('$lib/features/risk/riskStore.svelte', async (importOriginal) => {
     return {...actual, fetchRiskCatalog, fetchRiskScenarioCatalog, queryRisk, invalidateRisk, hasRiskCapability: () => true};
 });
 
+// What the panel reads beside `riskStore`: the assets, the currencies, a query of its own. Left to the network they fail after
+// the test has ended, and what they then write to the console can end the whole run in error.
+vi.mock('$lib/api', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('$lib/api')>()),
+    zodiosApi: new Proxy({}, {get: (_target, name) => async () => (String(name).startsWith('list_assets') ? [] : {items: []})}),
+}));
+
 vi.mock('echarts', () => ({
     init: (dom: unknown) => ({
         setOption: () => {},
