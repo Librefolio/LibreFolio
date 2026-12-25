@@ -352,6 +352,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Gros montants :** avec beaucoup d'argent à investir, le calcul se terminait parfois sans plan alors qu'il en existait un.
 - **Des taux de change qui concordent bien :** le planificateur pouvait refuser comme non concordants des taux enregistrés par LibreFolio, surtout avec des devises comme le yen, le won ou la roupie indonésienne. Seule la dernière décimale d'un taux enregistré était en cause. Il les accepte désormais.
 - Avec de l'argent ou des actifs dans une autre devise, l'étape Cibles disait qu'un taux de change déjà enregistré manquait : elle le lit désormais tout de suite.
+- Allocateur PAC et Rééquilibreur de portefeuille : une liste de vos courtiers qui ne se charge pas n'est plus lue comme « vous n'êtes propriétaire d'aucun courtier ». Les fenêtres de copie, les étapes Actifs et Change et « Calculer le plan » indiquent désormais qu'elle n'a pas pu être chargée.
 
 #### 🤖 Export IA
 
