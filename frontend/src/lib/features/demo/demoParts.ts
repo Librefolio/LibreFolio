@@ -278,7 +278,13 @@ const withParameters = (body: Json, change: (parameters: Json) => Json): Json =>
 /** The question without its indexes. The portfolio stays: without it the observations and the coverage change too. */
 export const yearlyName = (body: Json): Json => withParameters(body, ({benchmark_asset_ids: _indexes, ...left}) => left);
 
-/** The question with every index that can be chosen: the recorder asks it with the portfolio and without. */
+/**
+ * The question of the indexes alone. A page that knows them asks all at once; one that hears of them after the portfolio's
+ * answer asks only them, so which one a visit asks is chance.
+ */
+export const yearlyAlone = (body: Json): Json => withParameters(body, (parameters) => ({...parameters, include_portfolio: false}));
+
+/** The question with every index that can be chosen. */
 export function wholeYearlyBody(body: Json, benchmark_asset_ids: number[]): Json {
     if (benchmark_asset_ids.length > MAX_INDEXES) throw new Error(`The bars by year take ${MAX_INDEXES} indexes at a time, and ${benchmark_asset_ids.length} can be chosen: record them in groups`);
     return withParameters(body, (parameters) => ({...parameters, benchmark_asset_ids}));

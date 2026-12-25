@@ -292,7 +292,8 @@ describe('the parts of the demo', () => {
             one.close();
         }
         openSection(partFolder(folder, rest[0]), {...HEAD, whole});
-        expect(partsOnDisk(folder)).toEqual({recorded: [first, second], missing: rest});
+        // The one opened did not finish; the others no run has started, which is not a failure.
+        expect(partsOnDisk(folder)).toEqual({recorded: [first, second], missing: rest, untouched: rest.slice(1)});
     });
 });
 
