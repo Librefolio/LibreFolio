@@ -26,6 +26,9 @@ export default defineConfig({
         globalSetup: ['./scripts/i18n-catalog-build.mjs'],
         // A request that no test stands in for fails at once, instead of leaving for a server that is not there.
         setupFiles: ['./src/__tests__/noNetwork.ts'],
+        // A hook that loads a component also compiles what it imports. Measured and with the machine full, that took 10 s,
+        // Vitest's own limit, and a whole file was lost (25/12/2026). Only a measured run has more: elsewhere 10 s stay.
+        hookTimeout: process.env.COVERAGE_JS === '1' ? 60_000 : 10_000,
         // L'ambiente resta `node` per i ~190 test esistenti, che non toccano il DOM
         // e in jsdom pagherebbero l'avvio senza guadagnarci nulla. I component test
         // lo chiedono file per file con `// @vitest-environment jsdom` in testa.
