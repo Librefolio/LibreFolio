@@ -397,6 +397,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il grafico delle quote di un broker si disegna anche quando un proprietario ha un avatar preso da un altro sito.
 - **Il limite sulle password errate vale anche per i tentativi inviati nello stesso momento.** Molte password errate inviate insieme potevano essere controllate tutte, oltre il limite di 10. Ora ognuna conta prima del controllo, all'accesso, nel cambio di password e di email e in «invia di nuovo il link».
 - Sul telefono, l'email e la data di un account restano dentro la sua riga nella scheda **Utenti**, e un elenco delle impostazioni in fondo alla pagina si apre verso l'alto.
+- **Preferenze**: quando il server rifiuta il salvataggio, la pagina dice il motivo, invece di «Request failed with status code 403».
 
 #### 🐳 Docker, backup e documentazione
 
