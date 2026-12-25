@@ -287,6 +287,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le ROI d'un portefeuille ou d'un courtier que vous avez vidé** : après avoir tout vendu et retiré les liquidités, le ROI affichait −100 % si vous étiez sorti à perte et 0 % si vous étiez sorti avec un gain, pour la période comme à côté du P&L total. C'est désormais votre gain ou votre perte sur tout l'argent que vous avez versé : 5 000 € versés et 4 487 € retirés donnent −10,26 %. Un nouveau dépôt s'ajoute à cet argent, donc le ROI ne saute plus.
 - **Le MWRR d'un portefeuille ou d'un courtier que vous avez vidé** : après avoir tout vendu et retiré les liquidités, le MWRR et l'Effet timing affichaient « — ». Ils restent désormais au rendement que vous aviez atteint, et les jours où le portefeuille est vide ne comptent pas. Si vous remettez de l'argent, le MWRR de la période laisse lui aussi ces jours vides de côté : il peut donc différer légèrement d'avant ; le MWRR annualisé ne change pas.
 - **Les ventes à découvert comptent dans la valeur du portefeuille** : avec les ventes à découvert autorisées, l'argent encaissé était compté mais pas les parts qu'il vous reste à racheter ; la valeur nette, le gain et les rendements étaient donc trop élevés. Une position à découvert compte désormais comme une dette au prix du jour : elle gagne quand le prix baisse et perd quand il monte. C'est une ligne marquée « SHORT », sous les camemberts la ligne « Positions à découvert » dit ce qui est dû, l'historique de l'allocation la dessine sous zéro et les analyses sur les poids d'aujourd'hui indiquent qu'elles ne savent pas la compter.
+- **Courtiers** : tant que les chiffres d'un courtier ne sont pas arrivés, ou s'ils ne peuvent pas être lus, sa carte affiche « — » au lieu de « Aucune position de trésorerie » et de zéro actif.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -397,6 +398,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le graphique des parts d'un courtier s'affiche aussi quand un propriétaire a un avatar provenant d'un autre site.
 - **La limite de mots de passe erronés vaut aussi pour les tentatives envoyées au même moment.** De nombreux mots de passe erronés envoyés ensemble pouvaient tous être vérifiés, au-delà de la limite de 10. Chacun compte désormais avant d'être vérifié, à la connexion, au changement de mot de passe et d'e-mail et lors du renvoi du lien.
 - Sur un téléphone, l'adresse e-mail et la date d'un compte restent dans sa ligne dans l'onglet **Utilisateurs**, et une liste des paramètres en bas de page s'ouvre vers le haut.
+- **Préférences** : quand le serveur refuse l'enregistrement, la page en donne la raison, au lieu de « Request failed with status code 403 ».
 
 #### 🐳 Docker, sauvegardes et documentation
 
