@@ -103,8 +103,9 @@ node scripts/js-coverage-probe.mjs compare coverage-js/e2e-raw-full coverage-js/
 ## 🧠 Worker memory
 
 With the counter sum and the light read, a worker's memory does not grow with its life, so a frontend category is one
-Playwright run, with or without JS coverage. Measured on `front-utility all` run whole (47 specs, 463 tests in one
-Playwright run): every worker's heap peaked under 2 GB, the highest at 1 700 MB, at a worker's first full read.
+Playwright run, with or without JS coverage. Measured on a whole coverage run (2,186 tests, 3 workers, 25/12/2026): the
+heap peaked at 443 MB and the process at 650 MB. The page read took 0.2 s per test at the median, 0.5 s at the 95th
+percentile.
 
 ---
 
