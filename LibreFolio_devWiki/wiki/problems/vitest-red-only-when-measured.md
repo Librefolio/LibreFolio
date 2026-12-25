@@ -36,11 +36,19 @@ The weight of the bundle does not change (+489 bytes compressed over the whole a
 the test had ended, and the app wrote the failure to the console while Vitest was closing the worker. It takes a loaded
 machine to see it: alone, the file is green and silent.
 
-**Solution** (`cfdf606831`). The test stands in for the whole API client, so nothing is left in flight.
+**Solution.** Two steps:
+
+1. `cfdf606831`: the test stands in for the whole API client, so nothing is left in flight.
+2. One rule for every test, because about twenty other files let a request out: a setup file makes a request that no test stands in for
+   fail at once, as with the server off. It cannot end after its test any more.
+
+The rule found a defect of the app within minutes. `ensureBrokersLoaded()` resolves also when its request fails, so a menu that caught
+the error never saw one, and told the user that they own no broker. A test had passed only because it was faster than the failure.
 
 ## Prevention
 
 - A component test answers **every** read of what it mounts, not only the one it checks.
+- After an `ensure…Loaded()` of a shared store, an empty list is not «none»: ask the store whether it was read.
 - To see what a test leaves in flight: wait a few seconds in `afterEach`, after `cleanup()`, and print the console calls.
 - Before a coverage run of hours, run the whole Vitest once with `COVERAGE_JS=1`: 15 minutes that show both kinds of red.
 
@@ -50,5 +58,6 @@ machine to see it: alone, the file is green and silent.
 |------|------|
 | The charts' module | `frontend/src/lib/components/charts/echarts.ts` |
 | The library in the tests (`vi.mock` reaches it) | `frontend/src/__mocks__/echartsCore.ts` |
+| The rule: no request leaves a unit test | `frontend/src/__tests__/noNetwork.ts` |
 | The test that asked the network | `frontend/src/lib/features/risk/riskWholeBroker.test.ts` |
 | Coverage settings | `frontend/vitest.config.ts` |
