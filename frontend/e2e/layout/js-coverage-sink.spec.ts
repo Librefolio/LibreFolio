@@ -25,13 +25,17 @@
  *   - JCS-08…09 (step 3.8) the page side, on `about:blank` with a fake `__coverage__`: `readCoverageInPage` returns the
  *     counters alone of the files the sink knows in that build and that the test touched, the full object of every other
  *     (zeros included: an untouched file is still in the denominator), and in compare mode a full copy taken in the same
- *     synchronous run, so a timer that keeps counting cannot set the two forms apart.
+ *     synchronous run, so a timer that keeps counting cannot set the two forms apart. The answer is one string of JSON,
+ *     which `parsePageRead` parses.
  *   - JCS-10 a page that leaves its document (`collectBeforeLeaving`): the hits of the document it leaves reach the sink
  *     before it goes, the counters read are zeroed in the page so a document that stays is never counted twice, and the
  *     undo puts the page's own calls back.
  *   - JCS-11 the read is the collection's time: a read that does not answer within its budget is left behind and the call
  *     goes on, and the time waited is reported (`spent`); JCS-12, in a run under `--coverage js`, the fixture adds that
  *     time to the test's timeout, so a test that signs in and then opens its page is not charged the worker's first read.
+ *   - JCS-13 the extra time of a test under JS coverage (`giveMoreTime`) is on top of its limit and of each one it sets, once,
+ *     whatever is added later; JCS-14 this very test has it in a run under `--coverage js`, and exactly its limits in any
+ *     other run.
  *   - JCP-01 `scripts/js-coverage-probe.mjs timing` reads the stopwatch lines: per field n, mean, p50, p95, total, max.
  *   - JCP-02 `scripts/js-coverage-probe.mjs compare` says whether two directories of worker files hold the same coverage:
  *     files on one side only, files whose maps or counters differ, and those that differ only by istanbul's fold.
@@ -43,7 +47,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {expect, test} from '../fixtures/playwright';
-import {WorkerCoverageSink, collectBeforeLeaving, counterArrays, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, TimingLog, type CoveragePayload} from '../fixtures/js-coverage-sink';
+import {WorkerCoverageSink, addToTimeout, collectBeforeLeaving, counterArrays, giveMoreTime, parsePageRead, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, TimingLog, type CoveragePayload, type PageRead} from '../fixtures/js-coverage-sink';
 
 /** istanbul-lib-coverage, from the same `node_modules` the sink and the report load it from: the reference of every case. */
 const libCoverage = createRequire(import.meta.url)('istanbul-lib-coverage') as {
@@ -365,6 +369,11 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
         }, coverage);
     }
 
+    /** One read as the fixture makes it: the string the page answers, parsed. */
+    async function readPage(page: import('@playwright/test').Page, arg: Parameters<typeof readCoverageInPage>[0]): Promise<PageRead | null> {
+        return parsePageRead(await page.evaluate(readCoverageInPage, arg));
+    }
+
     test('JCS-08 counters for the known and touched files, the full object for unknown, other builds and untouched-unknown', async ({page}) => {
         const touched = module('/fake/a.ts', 'ha', {s: [1, 0, 2], f: [1], b: [[0, 1]]});
         const untouched = module('/fake/b.ts', 'hb', {s: [0, 0, 0], f: [0], b: [[0, 0]]});
@@ -372,7 +381,8 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
         const rebuilt = module('/fake/d.ts', 'hd-new', {s: [1, 1, 1], f: [1], b: [[1, 1]]});
         await blankWith(page, {...touched, ...untouched, ...unknown, ...rebuilt});
 
-        const read = await page.evaluate(readCoverageInPage, {known: {'/fake/a.ts': 'ha', '/fake/b.ts': 'hb', '/fake/d.ts': 'hd-old'}, compare: false});
+        const known = {'/fake/a.ts': 'ha', '/fake/b.ts': 'hb', '/fake/d.ts': 'hd-old'};
+        const read = await readPage(page, {known, compare: false});
 
         expect(read).not.toBeNull();
         expect(Object.keys(read!.light).sort(), 'an untouched known file adds nothing: it is not sent').toEqual(['/fake/a.ts', '/fake/c.ts', '/fake/d.ts']);
@@ -380,7 +390,11 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
         expect(read!.light['/fake/c.ts'], 'unknown, even all zeros: in full, for the denominator').toEqual(unknown['/fake/c.ts']);
         expect(read!.light['/fake/d.ts'], 'another build of a known file: in full').toEqual(rebuilt['/fake/d.ts']);
         expect(read!.full, 'no full copy outside compare mode').toBeUndefined();
-        expect(await page.evaluate(readCoverageInPage, {known: {}, compare: false}), 'every file in full when the worker knows none').toEqual({light: {...touched, ...untouched, ...unknown, ...rebuilt}});
+        expect(await readPage(page, {known: {}, compare: false}), 'every file in full when the worker knows none').toEqual({light: {...touched, ...untouched, ...unknown, ...rebuilt}});
+        // An object would cross Playwright value by value, tens of seconds for a worker's first read
+        expect(typeof (await page.evaluate(readCoverageInPage, {known, compare: false})), 'the page answers one string').toBe('string');
+        await page.goto('data:text/html,<p>no counters here</p>');
+        expect(await readPage(page, {known, compare: false}), 'a page without counters answers nothing').toBeNull();
     });
 
     test('JCS-08b a sink fed by the page, test after test, writes what the full slices would', async ({page}) => {
@@ -393,7 +407,7 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
 
         for (const coverage of tests) {
             await blankWith(page, coverage);
-            const read = await page.evaluate(readCoverageInPage, {known: sink.knownHashes(), compare: false});
+            const read = await readPage(page, {known: sink.knownHashes(), compare: false});
             await sink.addLight(read!.light);
         }
 
@@ -409,7 +423,7 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
         await expect.poll(() => page.evaluate(() => (window as unknown as {__coverage__: Record<string, {s: Record<string, number>}>}).__coverage__['/fake/a.ts'].s['0'])).toBeGreaterThan(5);
 
         for (let i = 0; i < 20; i++) {
-            const read = await page.evaluate(readCoverageInPage, {known: {'/fake/a.ts': 'ha'}, compare: true});
+            const read = await readPage(page, {known: {'/fake/a.ts': 'ha'}, compare: true});
             const light = read!.light['/fake/a.ts'] as {s: number[]};
             const full = (read!.full as Record<string, {s: Record<string, number>}>)['/fake/a.ts'];
             expect(light.s[0], `read ${i}`).toBe(full.s['0']);
@@ -419,7 +433,7 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
     test('JCS-10 a page read before it leaves its document: its hits reach the sink, zeroed in the page, never counted twice', async ({page}) => {
         const sink = new WorkerCoverageSink(join(dir, 'e2e-raw'), 0, process.pid, 100);
         const collect = async (target: typeof page) => {
-            const read = await target.evaluate(readCoverageInPage, {known: sink.knownHashes(), compare: false, reset: true});
+            const read = await readPage(target, {known: sink.knownHashes(), compare: false, reset: true});
             if (read) await sink.addLight(read.light);
         };
         const counters = () => page.evaluate(() => (window as unknown as {__coverage__?: Record<string, {s: Record<string, number>; f: Record<string, number>; b: Record<string, number[]>}>}).__coverage__?.['/fake/a.ts']);
@@ -443,7 +457,7 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
             }, second);
             await collect(page);
             expect(await counters(), 'the counters read are zero in the page').toMatchObject({s: {'0': 0, '1': 0, '2': 0}, f: {'0': 0}, b: {'0': [0, 0]}});
-            const teardown = await page.evaluate(readCoverageInPage, {known: sink.knownHashes(), compare: false});
+            const teardown = await readPage(page, {known: sink.knownHashes(), compare: false});
             expect(teardown, 'nothing new since: the teardown read sends nothing').toEqual({light: {}});
             expect(await written(sink), 'each hit once: the first document, then the second').toEqual(oldPath(first, second));
         } finally {
@@ -482,6 +496,33 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
         const before = test.info().timeout;
         await page.goto('data:text/html,<p>next</p>');
         expect(test.info().timeout, 'the read of the document left is the collection’s time: the timeout grew by it').toBeGreaterThan(before);
+    });
+
+    test('JCS-13 the extra time is on top of the test’s limit and of each limit it sets, and is never added twice', () => {
+        const info = {
+            timeout: 30_000,
+            setTimeout(ms: number) {
+                this.timeout = ms;
+            },
+        };
+        giveMoreTime(info, 90_000);
+        expect(info.timeout, 'the limit it had').toBe(120_000);
+        addToTimeout(info, 500);
+        addToTimeout(info, 500);
+        expect(info.timeout, 'two reads of the counters add their own time only').toBe(121_000);
+        info.setTimeout(60_000);
+        expect(info.timeout, 'a limit the test sets').toBe(150_000);
+        info.setTimeout(0);
+        addToTimeout(info, 500);
+        expect(info.timeout, 'no limit stays no limit').toBe(0);
+    });
+
+    test('JCS-14 a test has the extra time under JS coverage, and exactly its limits without', () => {
+        // Why: set from a fixture with a timeout of its own, the time would go to that fixture and the test would keep 30 s.
+        const extra = process.env.COVERAGE_JS === '1' ? 90_000 : 0;
+        expect(test.info().timeout, 'the limit of the configuration').toBe(test.info().project.timeout + extra);
+        test.setTimeout(45_000);
+        expect(test.info().timeout, 'a limit the test sets itself').toBe(45_000 + extra);
     });
 });
 

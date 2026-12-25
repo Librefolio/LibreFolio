@@ -64,8 +64,9 @@
  * ### The page side (step 3.8)
  *
  * After each test the fixture reads every page with `readCoverageInPage`, handing it `knownHashes()`: the files this sink
- * already holds come back as counters alone, the others in full. `LF_COV_COMPARE=1` runs a second, full sink beside it
- * (`coverage-js/e2e-raw-full/`, outside every report) fed from the same reads, for `js-coverage-probe compare`.
+ * already holds come back as counters alone, the others in full, all in one string of JSON (`parsePageRead`).
+ * `LF_COV_COMPARE=1` runs a second, full sink beside it (`coverage-js/e2e-raw-full/`, outside every report) fed from the
+ * same reads, for `js-coverage-probe compare`.
  *
  * ### A page that leaves its document
  *
@@ -78,11 +79,11 @@
  * app makes on its own (`location.href = …`) is not one of these calls, and what that document counted is still lost.
  *
  * Such a read runs inside the test, where the teardown's ran in the collection's own budget: the first read of a worker
- * sends every file in full and takes tens of seconds on a loaded machine. So the read is the collection's time, not the
+ * sends every file in full and takes seconds, more on a loaded machine. So the read is the collection's time, not the
  * test's: the fixture adds what each one took to the test's timeout (`spent`), and a read that has not answered within
  * `budgetMs` is left to finish on its own while the call goes on — a navigation is never held by its collection. Without
- * the first, a 30 s test that signs in and then opens its page spent most of its time reading; and since Playwright
- * replaces the worker after a failed test, the next test met an empty sink and paid the full read again.
+ * the first, a 30 s test that signs in and then opens its page is charged for that reading; and since Playwright
+ * replaces the worker after a failed test, the next test meets an empty sink and pays the full read again.
  *
  * ### The stopwatches
  *
@@ -212,8 +213,13 @@ export type LightEntry = {hash: string; s: number[]; f: number[]; b: number[][];
 const valuesOf = <T>(counter: Record<string, T>): T[] => Object.keys(counter).map((key) => counter[key]);
 const copyHit = (hit: Hit): Hit => (Array.isArray(hit) ? [...hit] : hit);
 
-/** What one page hands back after a test (`readCoverageInPage`): its slice in the light form, and in compare mode a full copy. */
+/** What one page hands back after a test (`readCoverageInPage`, as JSON): its slice in the light form, and in compare mode a full copy. */
 export type PageRead = {light: CoveragePayload; full?: CoveragePayload};
+
+/** The answer of `readCoverageInPage`, parsed; `null` stays `null`, a page without counters. */
+export function parsePageRead(text: string | null): PageRead | null {
+    return text === null ? null : (JSON.parse(text) as PageRead);
+}
 
 /** The page calls that throw the document away, with its `window.__coverage__`: what `collectBeforeLeaving` reads before. */
 export const LEAVING_CALLS = ['goto', 'reload', 'goBack', 'goForward', 'setContent', 'close'] as const;
@@ -262,6 +268,33 @@ export function collectBeforeLeaving<P extends object>(page: P, collect: (page: 
     return () => undo.reverse().forEach((step) => step());
 }
 
+/** What `giveMoreTime` and `addToTimeout` need of Playwright's `TestInfo`. */
+export type TimedTest = {readonly timeout: number; setTimeout(ms: number): void};
+
+/** What each test was given on top of its limits (`giveMoreTime`). */
+const extraTime = new WeakMap<TimedTest, number>();
+
+/**
+ * Give a test `extraMs` more than its limit, and more than every limit it sets itself from here on: `test.setTimeout(ms)`
+ * goes through `testInfo.setTimeout`, which now means `ms + extraMs`. `test.slow()` triples the limit in force, this time
+ * included. A limit of 0 is no limit, and stays 0.
+ *
+ * Playwright applies `setTimeout` to the time slot that is running. Call this from a fixture without a `timeout` of its own:
+ * one that has it runs in a slot of its own, and would lengthen that slot instead of the test's.
+ */
+export function giveMoreTime(testInfo: TimedTest, extraMs: number): void {
+    const setLimit = testInfo.setTimeout.bind(testInfo);
+    testInfo.setTimeout = (ms: number) => setLimit(ms > 0 ? ms + extraMs : ms);
+    extraTime.set(testInfo, extraMs);
+    testInfo.setTimeout(testInfo.timeout);
+}
+
+/** Add `ms` to the limit in force. `setTimeout(timeout + ms)` would add the time of `giveMoreTime` again at every call. */
+export function addToTimeout(testInfo: TimedTest, ms: number): void {
+    // A timeout of 0 is no timeout (`--timeout 0`, a debug session): nothing to extend.
+    if (testInfo.timeout > 0) testInfo.setTimeout(testInfo.timeout - (extraTime.get(testInfo) ?? 0) + ms);
+}
+
 /**
  * Read one page's coverage after a test, inside the page (`page.evaluate(readCoverageInPage, {known, compare})`): for every
  * file whose `hash` is the one the worker's sink already holds (`known`, from `knownHashes()`), its counters alone as
@@ -269,42 +302,42 @@ export function collectBeforeLeaving<P extends object>(page: P, collect: (page: 
  * unknown, another build — the full istanbul object, zeros included, since a file never run still belongs in the
  * denominator. `null` without `window.__coverage__`.
  *
+ * The answer is one string of JSON, for `parsePageRead`. Playwright copies a returned object value by value, and checks each
+ * value against the fifteen fields of its `SerializedValue` schema, when it sends it and again when it receives it, in the
+ * worker; a string is one value. A worker's first read, 33 MB, took 25.7 s as an object and takes 1.9 s as a string.
+ *
  * The bulk of a slice is in the parts that never change (`inputSourceMap` with the sources, the maps): sending them once per
  * worker instead of after every test is the whole saving (step 3.7 measured ~18 s and ~25 MB per test for the full read).
  *
- * With `compare`, a full copy is returned too, taken in the same synchronous run: no timer of the page can count between the
- * two forms, so the light sum and the full sum can be compared hit for hit (`LF_COV_COMPARE=1`, `js-coverage-probe compare`).
+ * With `compare`, the full form is written too, in the same synchronous run: no timer of the page can count between the two
+ * forms, so the light sum and the full sum can be compared hit for hit (`LF_COV_COMPARE=1`, `js-coverage-probe compare`).
  *
- * With `reset`, the counters of the page are set to zero once read, in the same synchronous run: the read before a page
+ * With `reset`, the counters of the page are set to zero once written, in the same synchronous run: the read before a page
  * leaves its document (`collectBeforeLeaving`), so that a later read of a document that stayed adds only new hits.
  *
  * Self-contained on purpose: Playwright sends its source to the page, where nothing of this module exists.
  */
-export function readCoverageInPage(arg: {known: Record<string, string>; compare: boolean; reset?: boolean}): PageRead | null {
+export function readCoverageInPage(arg: {known: Record<string, string>; compare: boolean; reset?: boolean}): string | null {
     const live = (window as unknown as {__coverage__?: Record<string, Record<string, unknown>>}).__coverage__;
     if (!live) return null;
-    // In compare mode both forms are built from one copy, taken at once: the light one too, so that not even the full
-    // objects it hands back by reference can tick between the two.
-    const coverage = arg.compare ? (JSON.parse(JSON.stringify(live)) as Record<string, Record<string, unknown>>) : live;
-    // A reset copies what it hands back in full, and that only: an object handed back by reference is serialised after
-    // this function returns, when its counters are already zero. The files sent as counters are copies already.
-    const detach = arg.reset && !arg.compare;
     const values = <T>(counter: Record<string, T>): T[] => Object.keys(counter).map((key) => counter[key]);
     const light: Record<string, unknown> = {};
-    for (const key of Object.keys(coverage)) {
-        const file = coverage[key];
+    for (const key of Object.keys(live)) {
+        const file = live[key];
         if (arg.known[key] === undefined || file.hash !== arg.known[key]) {
-            light[key] = detach ? JSON.parse(JSON.stringify(file)) : file;
+            light[key] = file;
             continue;
         }
         const s = values(file.s as Record<string, number>);
         const f = values(file.f as Record<string, number>);
-        const b = values(file.b as Record<string, number[]>).map((hits) => hits.slice());
+        const b = values(file.b as Record<string, number[]>);
         if (!s.some(Boolean) && !f.some(Boolean) && !b.some((hits) => hits.some(Boolean))) continue;
         const entry: Record<string, unknown> = {hash: file.hash, s, f, b};
-        if (file.bT) entry.bT = values(file.bT as Record<string, number[]>).map((hits) => hits.slice());
+        if (file.bT) entry.bT = values(file.bT as Record<string, number[]>);
         light[key] = entry;
     }
+    // The text is the snapshot, of both forms alike: written before the counters go to zero.
+    const text = JSON.stringify(arg.compare ? {light, full: live} : {light});
     if (arg.reset) {
         for (const file of Object.values(live)) {
             for (const name of ['s', 'f']) {
@@ -317,7 +350,7 @@ export function readCoverageInPage(arg: {known: Record<string, string>; compare:
             }
         }
     }
-    return arg.compare ? {light, full: coverage} : {light};
+    return text;
 }
 
 /** The counters of a full file coverage as arrays: what a page sends for a file the sink already holds (step 3.8). */

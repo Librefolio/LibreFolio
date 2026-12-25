@@ -287,6 +287,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El ROI de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el ROI marcaba −100% si habías salido con pérdidas y 0% si habías salido con ganancias, tanto en el período como junto al P&L total. Ahora es tu ganancia o tu pérdida sobre todo el dinero que aportaste: 5.000 € aportados y 4.487 € retirados dan −10,26%. Un nuevo depósito se suma a ese dinero, así que el ROI ya no salta.
 - **El MWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el MWRR y el Efecto timing marcaban "—". Ahora se quedan en la rentabilidad que habías alcanzado, y los días en que la cartera está vacía no cuentan. Si vuelves a poner dinero, el MWRR del período también deja fuera esos días vacíos, así que puede ser algo distinto de antes; el anualizado no cambia.
 - **Las ventas en corto cuentan en el valor de la cartera**: con las ventas en corto permitidas, se contaba el dinero cobrado pero no los títulos que aún tienes que recomprar, así que el patrimonio neto, la ganancia y las rentabilidades eran demasiado altos. Ahora una posición corta cuenta como una deuda al precio de hoy: gana cuando el precio baja y pierde cuando sube. Es una fila marcada «SHORT», bajo los gráficos circulares la línea «Posiciones en corto» dice cuánto se debe, el historial de asignación la dibuja por debajo de cero y los análisis con los pesos de hoy dicen que no saben contarla.
+- **Brókers**: mientras los datos de un bróker no han llegado, o si no se pueden leer, su tarjeta muestra «—» en vez de «Sin posiciones de efectivo» y cero activos.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -397,6 +398,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El gráfico de participaciones de un bróker se dibuja también cuando un propietario tiene un avatar tomado de otro sitio.
 - **El límite de contraseñas erróneas vale también para los intentos enviados en el mismo momento.** Muchas contraseñas erróneas enviadas a la vez podían comprobarse todas, más allá del límite de 10. Ahora cada una cuenta antes de comprobarse, en el inicio de sesión, el cambio de contraseña y de correo y el reenvío del enlace.
 - En el teléfono, el correo y la fecha de una cuenta se quedan dentro de su fila en la pestaña **Usuarios**, y una lista de la configuración al final de la página se abre hacia arriba.
+- **Preferencias**: cuando el servidor rechaza el guardado, la página dice el motivo, en vez de «Request failed with status code 403».
 
 #### 🐳 Docker, copias de seguridad y documentación
 

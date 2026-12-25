@@ -625,6 +625,19 @@ describe('PreferencesTab — when the save fails', () => {
         expect(banner()!).toHaveTextContent('Request failed with status code 500');
     });
 
+    it('says why the server refused, when it gave a reason, and not the status code of the request', async () => {
+        const refused = {status: 403, data: {detail: {code: 'read_only', message: 'Nothing is saved here.'}}};
+        userPut().mockRejectedValue(Object.assign(axiosError('Request failed with status code 403'), {response: refused}));
+        await mount();
+        await chooseTheme('dark');
+
+        await fireEvent.click(rowButton(themeRow(), 'save')!);
+
+        await waitFor(() => expect(banner()).not.toBeNull());
+        expect(banner()!).toHaveTextContent('Nothing is saved here.');
+        expect(banner()!).not.toHaveTextContent('status code');
+    });
+
     it('falls back to a translated failure for anything that is not an axios error', async () => {
         userPut().mockRejectedValue(new TypeError('boom'));
         await mount();
