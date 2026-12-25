@@ -80,7 +80,6 @@ describe('the key of a question', () => {
             reportKey({target_currency: 'USD'}),
             reportKey({broker_ids: [1, 2]}),
             reportKey({broker_ids: null}),
-            reportKey({apply_ownership_share: false}),
             reportKey({include_breakdown: true}),
             reportKey({date_range: {start: '2027-01-11', end: '2027-02-11'}}),
             reportKey({date_range: null}),
@@ -257,15 +256,31 @@ describe('a field outside the written list', () => {
         ['/api/v1/portfolio/allocation-source', {broker_ids: [1], asset_ids: [1], as_of: range.end, requested_sections: ['assets'], fx_pairs: []}],
     ];
 
-    it.each(asked)('%s: the ownership share, a field nobody knows and a query are other questions', (url, body) => {
+    it.each(asked)('%s: a field nobody knows, the ownership share spelled out and a query are other questions', (url, body) => {
         const recorded = keyOf(post(url, body));
-        const others = [keyOf(post(url, {...body, apply_ownership_share: false})), keyOf(post(url, {...body, apply_ownership_share: true})), keyOf(post(url, {...body, written_tomorrow: 1})), keyOf(post(`${url}?written_tomorrow=1`, body))];
-        expect(new Set([recorded, ...others]).size).toBe(5);
+        const others = [keyOf(post(url, {...body, apply_ownership_share: true})), keyOf(post(url, {...body, written_tomorrow: 1})), keyOf(post(`${url}?written_tomorrow=1`, body))];
+        expect(new Set([recorded, ...others]).size).toBe(4);
     });
 
-    it('reads the ownership share inside the scope of a risk question', () => {
-        const risk = (scope: Json) => keyOf(post('/api/v1/risk/query', {scope: {kind: 'portfolio', broker_ids: [1], ...scope}, date_range: range}));
-        expect(risk({apply_ownership_share: false})).not.toBe(risk({}));
+    // «Demo» owns its brokers whole: a broker's page, which counts them whole, and the Dashboard on that broker show the
+    // same numbers. The site is not made if one differs (`readRecording`).
+    it.each(asked)('%s: a broker counted whole is the question of the Dashboard, and it is asked as the page did', (url, body) => {
+        const piece = onlyPiece(post(url, {...body, apply_ownership_share: false}));
+        expect(piece.key).toBe(keyOf(post(url, body)));
+        expect(piece.named.body).not.toHaveProperty('apply_ownership_share');
+        expect(piece.ask.body).toMatchObject({apply_ownership_share: false});
+    });
+
+    it('so it is in the scope of a risk question, where the Dashboard spells the share out', () => {
+        const risk = (scope: Json) => post('/api/v1/risk/query', {scope: {kind: 'portfolio', broker_ids: [1], ...scope}, date_range: range});
+        const piece = onlyPiece(risk({apply_ownership_share: false}));
+        expect(piece.key).toBe(keyOf(risk({apply_ownership_share: true})));
+        expect(piece.ask).toEqual(risk({apply_ownership_share: false}));
+        expect(piece.key).not.toBe(keyOf(risk({apply_ownership_share: true, broker_ids: [2]})));
+    });
+
+    it('elsewhere it stays in the question', () => {
+        expect(keyOf(post('/api/v1/another', {apply_ownership_share: false}))).not.toBe(keyOf(post('/api/v1/another', {})));
     });
 
     it('keeps the breakdown by broker in the question: it changes the summary itself', () => {

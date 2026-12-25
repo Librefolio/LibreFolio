@@ -15,8 +15,11 @@ const WORDS: Readonly<Record<string, Readonly<Record<DemoRefusal, string>>>> = {
     es: {save: 'En la demo no se guarda nada', missing: 'No disponible en la demo', download: 'En la demo no se puede descargar', sign_out: 'La demo no tiene inicio de sesión: sigues dentro'},
 };
 
+/** Whether the app is written in that language: the four codes, `it`. */
+export const speaks = (code: string): boolean => Object.hasOwn(WORDS, code);
+
 /** `language` as the app keeps it, `it`, or as a browser says it, `it-IT`. English for any other, as the app does. */
 export function refusalText(refusal: DemoRefusal, language: string): string {
     const code = language.slice(0, 2).toLowerCase();
-    return (Object.hasOwn(WORDS, code) ? WORDS[code] : WORDS.en)[refusal];
+    return (speaks(code) ? WORDS[code] : WORDS.en)[refusal];
 }
