@@ -163,7 +163,7 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
     const choices = createKeptChoices(async (path) => {
         const answer = await answerQuestion(readQuestion({method: 'GET', url: path, body: null}, frame), recorded);
         return 'missing' in answer ? undefined : answer.body;
-    });
+    }, language());
     const currencyNotice: DemoNotice = {kind: 'currency', currencies: manifest.currencies ?? []};
     const isUnknownCurrency = (code: string) => manifest.currencies !== undefined && !manifest.currencies.includes(code);
     const refusal = (status: number, code: string, reason: DemoRefusal) => json(status, {detail: {code, message: refusalText(reason, language())}});

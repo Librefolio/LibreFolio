@@ -27,8 +27,11 @@ const POSITIONS_AT_ONCE = 50;
 const MOST_FAILURES = 200;
 const FX_PROVIDERS = '/api/v1/fx/providers';
 export const ELIGIBILITY = '/api/v1/risk/eligibility';
-/** Calls that would reach a supplier, or that a visitor cannot make: the page hears nothing. */
-const NEVER = /^\/api\/v1\/(?:assets\/provider\/|assets\/prices\/sync|fx\/currencies\/sync)/;
+/**
+ * Calls that would reach a supplier, or that a visitor cannot make: the page hears nothing. Which supplier an asset has
+ * (`provider/assignments`) is read from the database: its page asks it.
+ */
+const NEVER = /^\/api\/v1\/(?:assets\/provider\/(?:search|probe|impact)|assets\/prices\/sync|fx\/currencies\/sync)/;
 
 /** What `recording.mjs` opens. */
 export interface DemoSection {
@@ -58,7 +61,6 @@ const pathOf = (url: string) => new URL(url, 'http://demo.invalid').pathname;
 const ICONS = '/api/v1/icons/';
 const isRead = ({method, url}: DemoRequest) => (method === 'GET' && !pathOf(url).startsWith(ICONS)) || (method === 'POST' && (READS_BY_POST.has(pathOf(url)) || pathOf(url) === `${COMPUTE}/stream`));
 
-/** Listens to a page, and stands between it and the suppliers. */
 /** A step has its own short limit: without one a control that is not there would hold the recording until the part's. */
 const CONTROL_MS = 30_000;
 const PAGE_MS = 60_000;
@@ -72,6 +74,7 @@ async function within<T>(limit: number, what: string, work: Promise<T>): Promise
     return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
+/** Listens to a page, and stands between it and the suppliers. */
 export class DemoVisit {
     readonly seen: Seen[] = [];
     readonly problems: string[] = [];

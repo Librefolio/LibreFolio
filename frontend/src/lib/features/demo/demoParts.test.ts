@@ -5,7 +5,7 @@
 import {describe, expect, it} from 'vitest';
 import {questionKey, type DemoRequest, type Json} from './demoKey';
 import {createNearest} from './demoNearest';
-import {joinComparisons, splitComparisons, cutLots, cutSource, isSourceCut, wholeLotsBody, wholeSourceBody} from './demoParts';
+import {joinComparisons, splitComparisons, cutLots, cutSource, isSourceCut, wholeLotsBody, wholeSourceBody, yearlyAlone} from './demoParts';
 import {answerQuestion, readQuestion, wholeBody} from './demoQuestion';
 
 const FRAME = {recordedOn: '2027-02-11', periods: []};
@@ -400,8 +400,10 @@ describe('the bars by year', () => {
         expect(beside([4])).not.toBe(beside([7]));
     });
 
-    it('are recorded with every index', () => {
+    it('are recorded with every index, and once more for the indexes alone', () => {
         expect(wholeBody(request(ask([7], false)), all)).toEqual(ask(EVERY, false));
+        expect(yearlyAlone(ask([7]))).toEqual(ask([7], false));
+        expect(keyOf(URL_, yearlyAlone(ask([7])))).not.toBe(keyOf(URL_, ask([7])));
         expect(() => wholeBody(request(ask([])), {...all, benchmarks: Array.from({length: 21}, (_one, index) => index + 1)})).toThrow(/20/);
     });
 

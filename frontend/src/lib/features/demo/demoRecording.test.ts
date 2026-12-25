@@ -182,6 +182,31 @@ describe('the sections of a recording', () => {
         for (const words of [/pages/, /plans/, /portfolio\/report/]) expect(both).toThrow(words);
     });
 
+    it('may write a number of the portfolio in two ways only where one is the pages of the brokers, never two numbers', () => {
+        const asked: Array<[url: string, body: (whole?: boolean) => object]> = [
+            ['/api/v1/portfolio/allocation', (whole) => ({broker_ids: [7], dimension: 'type', ...(whole ? {apply_ownership_share: false} : {})})],
+            ['/api/v1/risk/query', (whole) => ({scope: {kind: 'portfolio', broker_ids: [7], apply_ownership_share: !whole}})],
+        ];
+        for (const [url, body] of asked) {
+            rmSync(folder, {recursive: true, force: true});
+            const sections = (...names: string[]) => readRecording(names.map((name) => path.join(folder, name)));
+            const answer = (name: string, value: string, whole?: boolean) => {
+                const one = section(name);
+                one.keep(pieceOf(post(url, body(whole))), {items: [{value}]}, 'backend');
+                one.close();
+            };
+            answer('dashboard-one-broker-EUR', '10.50');
+            answer('brokers-pages', '10.5000', true);
+            const both = () => sections('dashboard-one-broker-EUR', 'brokers-pages');
+            expect(Object.values(both().answers)).toEqual([expect.stringContaining(`${path.sep}dashboard-one-broker-EUR${path.sep}`)]);
+            answer('brokers-pages', '10.51', true);
+            for (const words of [/dashboard-one-broker-EUR and brokers-pages/, new RegExp(url), /10\.50" ≠ "10\.51/]) expect(both).toThrow(words);
+            // Two parts of the Dashboard ask the same thing: they receive the same text.
+            answer('dashboard-indexes-EUR', '10.5000');
+            expect(() => sections('dashboard-one-broker-EUR', 'dashboard-indexes-EUR')).toThrow(/10\.50" ≠ "10\.5000/);
+        }
+    });
+
     it('go together from two versions of the app, which are both named: only the publication minds', () => {
         record('pages', '/api/v1/a');
         record('plans', '/api/v1/b', {version: 'v1.5.1'});
@@ -292,7 +317,8 @@ describe('the parts of the demo', () => {
             one.close();
         }
         openSection(partFolder(folder, rest[0]), {...HEAD, whole});
-        expect(partsOnDisk(folder)).toEqual({recorded: [first, second], missing: rest});
+        // The one opened did not finish; the others no run has started, which is not a failure.
+        expect(partsOnDisk(folder)).toEqual({recorded: [first, second], missing: rest, untouched: rest.slice(1)});
     });
 });
 
