@@ -32,6 +32,9 @@
  *   - JCS-11 the read is the collection's time: a read that does not answer within its budget is left behind and the call
  *     goes on, and the time waited is reported (`spent`); JCS-12, in a run under `--coverage js`, the fixture adds that
  *     time to the test's timeout, so a test that signs in and then opens its page is not charged the worker's first read.
+ *   - JCS-13 the extra time of a test under JS coverage (`giveMoreTime`) is on top of its limit and of each one it sets, once,
+ *     whatever is added later; JCS-14 this very test has it in a run under `--coverage js`, and exactly its limits in any
+ *     other run.
  *   - JCP-01 `scripts/js-coverage-probe.mjs timing` reads the stopwatch lines: per field n, mean, p50, p95, total, max.
  *   - JCP-02 `scripts/js-coverage-probe.mjs compare` says whether two directories of worker files hold the same coverage:
  *     files on one side only, files whose maps or counters differ, and those that differ only by istanbul's fold.
@@ -43,7 +46,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {expect, test} from '../fixtures/playwright';
-import {WorkerCoverageSink, collectBeforeLeaving, counterArrays, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, TimingLog, type CoveragePayload} from '../fixtures/js-coverage-sink';
+import {WorkerCoverageSink, addToTimeout, collectBeforeLeaving, counterArrays, giveMoreTime, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, TimingLog, type CoveragePayload} from '../fixtures/js-coverage-sink';
 
 /** istanbul-lib-coverage, from the same `node_modules` the sink and the report load it from: the reference of every case. */
 const libCoverage = createRequire(import.meta.url)('istanbul-lib-coverage') as {
@@ -482,6 +485,33 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
         const before = test.info().timeout;
         await page.goto('data:text/html,<p>next</p>');
         expect(test.info().timeout, 'the read of the document left is the collection’s time: the timeout grew by it').toBeGreaterThan(before);
+    });
+
+    test('JCS-13 the extra time is on top of the test’s limit and of each limit it sets, and is never added twice', () => {
+        const info = {
+            timeout: 30_000,
+            setTimeout(ms: number) {
+                this.timeout = ms;
+            },
+        };
+        giveMoreTime(info, 90_000);
+        expect(info.timeout, 'the limit it had').toBe(120_000);
+        addToTimeout(info, 500);
+        addToTimeout(info, 500);
+        expect(info.timeout, 'two reads of the counters add their own time only').toBe(121_000);
+        info.setTimeout(60_000);
+        expect(info.timeout, 'a limit the test sets').toBe(150_000);
+        info.setTimeout(0);
+        addToTimeout(info, 500);
+        expect(info.timeout, 'no limit stays no limit').toBe(0);
+    });
+
+    test('JCS-14 a test has the extra time under JS coverage, and exactly its limits without', () => {
+        // Why: set from a fixture with a timeout of its own, the time would go to that fixture and the test would keep 30 s.
+        const extra = process.env.COVERAGE_JS === '1' ? 90_000 : 0;
+        expect(test.info().timeout, 'the limit of the configuration').toBe(test.info().project.timeout + extra);
+        test.setTimeout(45_000);
+        expect(test.info().timeout, 'a limit the test sets itself').toBe(45_000 + extra);
     });
 });
 

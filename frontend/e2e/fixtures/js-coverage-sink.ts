@@ -262,6 +262,33 @@ export function collectBeforeLeaving<P extends object>(page: P, collect: (page: 
     return () => undo.reverse().forEach((step) => step());
 }
 
+/** What `giveMoreTime` and `addToTimeout` need of Playwright's `TestInfo`. */
+export type TimedTest = {readonly timeout: number; setTimeout(ms: number): void};
+
+/** What each test was given on top of its limits (`giveMoreTime`). */
+const extraTime = new WeakMap<TimedTest, number>();
+
+/**
+ * Give a test `extraMs` more than its limit, and more than every limit it sets itself from here on: `test.setTimeout(ms)`
+ * goes through `testInfo.setTimeout`, which now means `ms + extraMs`. `test.slow()` triples the limit in force, this time
+ * included. A limit of 0 is no limit, and stays 0.
+ *
+ * Playwright applies `setTimeout` to the time slot that is running. Call this from a fixture without a `timeout` of its own:
+ * one that has it runs in a slot of its own, and would lengthen that slot instead of the test's.
+ */
+export function giveMoreTime(testInfo: TimedTest, extraMs: number): void {
+    const setLimit = testInfo.setTimeout.bind(testInfo);
+    testInfo.setTimeout = (ms: number) => setLimit(ms > 0 ? ms + extraMs : ms);
+    extraTime.set(testInfo, extraMs);
+    testInfo.setTimeout(testInfo.timeout);
+}
+
+/** Add `ms` to the limit in force. `setTimeout(timeout + ms)` would add the time of `giveMoreTime` again at every call. */
+export function addToTimeout(testInfo: TimedTest, ms: number): void {
+    // A timeout of 0 is no timeout (`--timeout 0`, a debug session): nothing to extend.
+    if (testInfo.timeout > 0) testInfo.setTimeout(testInfo.timeout - (extraTime.get(testInfo) ?? 0) + ms);
+}
+
 /**
  * Read one page's coverage after a test, inside the page (`page.evaluate(readCoverageInPage, {known, compare})`): for every
  * file whose `hash` is the one the worker's sink already holds (`known`, from `knownHashes()`), its counters alone as
