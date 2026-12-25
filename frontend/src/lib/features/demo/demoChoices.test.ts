@@ -15,8 +15,8 @@ const RECORDED: Record<string, unknown> = {
     [GUIDES]: {flows: [TOUR, IMPORT]},
     [VISITOR]: {user: {id: 1, username: 'Demo', whats_new: {since: null, release: '1.5.0'}}},
 };
-const page = (recorded = RECORDED) => {
-    const choices = createKeptChoices(async (path) => recorded[path]);
+const page = (recorded = RECORDED, language?: string) => {
+    const choices = createKeptChoices(async (path) => recorded[path], language);
     return {...choices, now: (path: string) => choices.read(path, RECORDED[path])};
 };
 
@@ -36,6 +36,16 @@ describe('the preferences', () => {
         expect(now(PREFERENCES)).toEqual({language: 'en', base_currency: 'EUR', ui_preferences: {chart: 'line'}});
         // Only the picture is taken away by a null.
         expect((await write('PUT', PREFERENCES, {avatar_url: null}))?.body).toMatchObject({avatar_url: null, language: 'en'});
+    });
+});
+
+describe('the language', () => {
+    it('is the one the demo opened in, until the visitor saves another', async () => {
+        const {write, now} = page(RECORDED, 'it');
+        expect(now(PREFERENCES)).toEqual({...(RECORDED[PREFERENCES] as object), language: 'it'});
+        expect((await write('PUT', PREFERENCES, {ui_preferences: {theme: 'dark'}}))?.body).toMatchObject({language: 'it'});
+        expect((await write('PUT', PREFERENCES, {language: 'fr'}))?.body).toMatchObject({language: 'fr'});
+        expect(now(PREFERENCES)).toMatchObject({language: 'fr'});
     });
 });
 

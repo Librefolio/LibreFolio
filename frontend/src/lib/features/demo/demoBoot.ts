@@ -10,9 +10,11 @@
  */
 
 import {localIso} from '$lib/utils/dateOnly';
+import {readStorage} from '$lib/utils/storedValue';
 import {createDemoBackend, type DemoLogLine, type DemoManifest} from './demoBackend';
 import {lagMs, lateDate} from './demoClock';
 import {DEMO_NOTICE_EVENT, type DemoNotices} from './demoNotice';
+import {speaks} from './demoWords';
 
 interface DemoGlobals {
     __LF_DEMO_MANIFEST__?: DemoManifest;
@@ -28,13 +30,15 @@ const RealDate = page.Date;
 const visitorToday = localIso(new RealDate());
 const manifest = page.__LF_DEMO_MANIFEST__ ?? {recordedOn: visitorToday, periods: [], answers: {}};
 
-/** As the app reads it (`$lib/api/zodios-client`). */
+/**
+ * The language the app shows itself in, chosen as `getInitialLocale` of `$lib/i18n` does: the one kept, the browser's,
+ * English. Nobody signs in to the demo, so on a first visit none is kept.
+ */
 function language(): string {
-    try {
-        return localStorage.getItem('librefolio-locale') || 'en';
-    } catch {
-        return 'en';
-    }
+    const kept = readStorage('librefolio-locale');
+    if (kept !== null && speaks(kept)) return kept;
+    const [own = ''] = (navigator.language ?? '').split('-');
+    return speaks(own) ? own : 'en';
 }
 
 const backend = createDemoBackend({

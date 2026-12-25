@@ -58,9 +58,10 @@ if (options.list) {
     console.log(`🎬 The parts of the demo (✅ recorded, 🕰️ of another day, API or database, ▫️ not recorded):${listed(chosen().map(({name}) => `${mark(name)} ${name}`))}`);
 }
 if (options.outcome) {
-    const {recorded} = partsOnDisk(RECORDING);
+    const {recorded, untouched} = partsOnDisk(RECORDING);
     const lines = chosen().flatMap(({name}) => {
         const file = path.join(RECORDING, 'reports', `${path.basename(partFolder(RECORDING, name))}.json`);
+        if (untouched.includes(name) && !existsSync(file)) return [`➖ ${name}: not recorded, no run has started it`];
         /** @type {{seconds?: number, problems?: string[], differences?: string[], refused?: string[]}} */
         const {seconds, problems = [], differences = [], refused = []} = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {problems: ['it did not finish: no report']};
         const took = seconds ? ` · ${(seconds / 60).toFixed(1)} min` : '';

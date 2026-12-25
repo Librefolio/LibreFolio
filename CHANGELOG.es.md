@@ -352,6 +352,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Importes grandes:** con mucho dinero para invertir, a veces el cálculo terminaba sin un plan aunque lo hubiera.
 - **Tipos de cambio que sí son coherentes:** el planificador podía rechazar como no coherentes entre sí unos tipos guardados por LibreFolio, sobre todo con divisas como el yen, el won o la rupia indonesia. La causa era solo el último decimal de un tipo guardado. Ahora los acepta.
 - Con dinero o activos en otra divisa, el paso Objetivos decía que faltaba un tipo de cambio ya guardado: ahora lo lee de inmediato.
+- Asignador PAC y Reequilibrador de cartera: una lista de tus brókeres que no se carga ya no se lee como «no eres propietario de ningún bróker». Las ventanas de copia, los pasos Activos y Cambio y «Calcular plan» ahora dicen que no se ha podido cargar.
 
 #### 🤖 Exportación IA
 
@@ -363,6 +364,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un lote cerrado ya no muestra en el prompt un mínimo resultado no realizado.
 - La Exportación IA de un par de divisas ya no falla cuando una posición vinculada no tiene un valor conocido: enumera esa posición y da el total de su divisa como no conocido.
 - La Exportación IA de un par de divisas ya no falla cuando falta un tipo de cambio en la aplicación: da los importes en su propia divisa e indica a la IA qué tipo falta.
+- **Exportación IA**: cuando no se puede leer la lista de tus brókeres, por ejemplo porque se corta la conexión, las opciones siguen activas. Antes se desactivaban y la página decía que no posees ningún bróker.
 
 #### 🖥️ Interfaz y accesibilidad
 

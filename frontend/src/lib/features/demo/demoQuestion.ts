@@ -6,7 +6,7 @@
  * report's sections, the positions, the transactions, and those of `demoParts.ts`. The ones that take a list are read entry
  * by entry (`demoBatch.ts`). Nothing is computed: an answer is chosen and cut.
  *
- * What may differ is a written list: `DRAWING_ONLY`, `REPORT_SECTIONS`, `positions`, `TRANSACTION_FILTERS`, the names
+ * What may differ is a written list: `DRAWING_ONLY`, `asDashboard`, `REPORT_SECTIONS`, `positions`, `TRANSACTION_FILTERS`, the names
  * `demoBatch.ts` and `demoParts.ts` leave out, and what the visitor writes freely (`demoNearest.ts`), which the bar tells.
  * Every other field, one written tomorrow too, is part of the question: a request that differs there is another question,
  * and the demo answers «not available» rather than another one's figures.
@@ -158,12 +158,33 @@ function answerCompute(recorded: unknown, body: Json): unknown {
     return {...answer, request_id: body.request_id, results: answer.results.map((result, index) => ({...result, correlation_id: (body.items as Json[])[index].correlation_id}))};
 }
 
+/** The field that counts a broker whole, not for the share the user owns: a broker's page asks so. */
+const SHARE = 'apply_ownership_share';
+
+/**
+ * The question of the Dashboard a broker's page stands for. «Demo» owns its brokers whole, so the two show the same numbers,
+ * and only the Dashboard's are recorded for every period. The page's own are compared with them, number by number, when the
+ * site is made (`readRecording`): the day «Demo» owns a part of a broker, there is no site.
+ */
+function asDashboard(request: DemoRequest): DemoRequest {
+    const {pathname} = new URL(request.url, 'http://demo.invalid');
+    const body = (request.body ?? {}) as Json;
+    if (pathname.startsWith('/api/v1/portfolio/') && body[SHARE] === false) return {...request, body: without(body, [SHARE])};
+    const scope = (body.scope ?? {}) as Json;
+    // Here the Dashboard spells the share out.
+    if (pathname === RISK && scope[SHARE] === false) return {...request, body: {...body, scope: {...scope, [SHARE]: true}}};
+    return request;
+}
+
 /** The one answer a request that is not a list asks for. */
 function readWhole(request: DemoRequest): DemoPiece {
     const {pathname, searchParams} = new URL(request.url, 'http://demo.invalid');
     const isPost = request.method.toUpperCase() === 'POST';
     const body = (request.body ?? {}) as Json;
-    const piece = (named: DemoRequest, ask: DemoRequest = request, cut: DemoPiece['cut'] = same): DemoPiece => ({key: questionKey(named), ask, named, keep: same, cut});
+    const piece = (question: DemoRequest, ask: DemoRequest = request, cut: DemoPiece['cut'] = same): DemoPiece => {
+        const named = asDashboard(question);
+        return {key: questionKey(named), ask, named, keep: same, cut};
+    };
     const but = (names: Iterable<string>): DemoRequest => ({...request, body: without(body, names)});
 
     if (isPost && pathname === REPORT) {

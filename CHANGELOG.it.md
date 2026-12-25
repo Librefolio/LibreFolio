@@ -352,6 +352,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Importi grandi:** con molti soldi da investire, a volte il calcolo finiva senza un piano anche se uno c'era.
 - **Tassi di cambio che in realtà concordano:** il pianificatore poteva rifiutare come non coerenti tra loro dei tassi salvati da LibreFolio, soprattutto con valute come lo yen, il won o la rupia indonesiana. Dipendeva solo dall'ultimo decimale di un tasso salvato. Ora li accetta.
 - Con soldi o Asset in un'altra valuta, il passo Obiettivi diceva che mancava un tasso di cambio già salvato: ora lo legge subito.
+- Allocatore PAC e Ribilanciatore di portafoglio: un elenco dei tuoi Broker che non si carica non viene più letto come «non hai nessun Broker di proprietà». Le finestre di copia, i passi Asset e FX e «Calcola piano» ora dicono che non è stato possibile caricarlo.
 
 #### 🤖 AI Export
 
@@ -363,6 +364,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un lotto chiuso non mostra più nel prompt un minuscolo risultato non realizzato.
 - L'AI Export di una coppia di valute non fallisce più quando una posizione collegata non ha un valore noto: elenca quella posizione e dà il totale della sua valuta come non noto.
 - L'AI Export di una coppia di valute non fallisce più quando nell'app manca un tasso di cambio: dà gli importi nella loro valuta e dice all'AI quale tasso manca.
+- **AI Export**: quando l'elenco dei tuoi broker non si può leggere, per esempio perché cade la connessione, le scelte restano attive. Prima si spegnevano e la pagina diceva che non possiedi nessun broker.
 
 #### 🖥️ Interfaccia e accessibilità
 

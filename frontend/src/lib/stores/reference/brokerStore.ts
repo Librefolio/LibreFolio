@@ -150,6 +150,9 @@ export const ensureBrokersLoaded = async (): Promise<void> => {
     ensurePluginIconsLoaded(); // fire-and-forget — populates _pluginIconCache for getBrokerIconUrl
 };
 
+/** Whether the broker list was read. `ensureBrokersLoaded()` resolves also when the request fails: false after it means that. */
+export const areBrokersLoaded = store.isLoaded;
+
 /** Force reload — discards the cache and re-fetches.
  *  Also kicks off plugin icon cache loading (fire-and-forget). */
 export const refreshAllBrokers = async (): Promise<void> => {

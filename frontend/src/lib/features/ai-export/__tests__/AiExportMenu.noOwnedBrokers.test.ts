@@ -97,4 +97,24 @@ describe('nothing is off when the user owns a broker, or when the fact is not kn
         expect(screen.getByTestId('ai-export-copy-button')).not.toHaveAttribute('data-disabled-reason');
         expect(screen.queryByTestId('ai-export-selection-reason')).toBeNull();
     });
+
+    it('the request of the brokers fails: the prepare button stays on, and gives no reason', async () => {
+        const written = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const compatibility = compatibilityFixture();
+        render(AiExportMenu, {
+            domain: 'portfolio',
+            compatibility,
+            memoryKey: 'portfolio',
+            defaultSelectionId: 'portfolio.overview_and_history',
+            labels: buildAiExportMenuLabels((key: string) => key, compatibility, 'AI Export'),
+            onprepare: vi.fn(),
+            oncopied: vi.fn(),
+            onerror: vi.fn(),
+        });
+        await fireEvent.click(screen.getByTestId('ai-export-button'));
+        await waitFor(() => expect(written).toHaveBeenCalledWith('[API]', expect.stringContaining('/brokers'), expect.anything()));
+        await new Promise((done) => setTimeout(done));
+        expect(screen.getByTestId('ai-export-copy-button')).not.toHaveAttribute('data-disabled-reason');
+        expect(screen.getByTestId('ai-export-copy-button')).toBeEnabled();
+    });
 });
