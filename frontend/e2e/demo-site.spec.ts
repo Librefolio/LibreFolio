@@ -67,6 +67,16 @@ const still = async (page: Page) => {
     // What a page left behind was still reading is cut off, and the app calls it a network error: a visitor's click does the same.
     await page.waitForLoadState('networkidle');
 };
+/** At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops. */
+const askedAtRest = async (page: Page) => {
+    const before = (await logOf(page)).length;
+    await page.clock.runFor(5_000);
+    await still(page);
+    return (await logOf(page))
+        .slice(before)
+        .filter(({outcome}) => outcome !== 'quiet')
+        .map(({method, url}) => `${method} ${url}`);
+};
 const missing = async (page: Page) => (await logOf(page)).filter(({outcome}) => outcome === 'unknown').map(({method, url}) => `not recorded: ${method} ${url}`);
 
 for (const daysLater of DAYS_LATER) {
@@ -199,16 +209,11 @@ test('a notice goes and comes back with the choice it is about, and no page asks
     await still(page);
     await expect(bar, 'back on the same days').toHaveAttribute('data-state', 'period');
 
-    // At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops.
-    const before = (await logOf(page)).length;
-    await page.clock.runFor(5_000);
-    await still(page);
-    const more = (await logOf(page)).slice(before).filter(({outcome}) => outcome !== 'quiet');
-    expect(more, 'asked by a page nobody touched').toEqual([]);
+    expect(await askedAtRest(page), 'asked by a page nobody touched').toEqual([]);
     expect(wrong).toEqual([]);
 });
 
-test('an index chosen on the Dashboard is the one of the asset opened next, even when it is that asset', async ({page}, info) => {
+test('an index chosen on the Dashboard is the one of the broker opened next, and an asset opens without one', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     const wrong = await visit(page, 40);
     const index = page.getByTestId('risk-l3-benchmark-select-control');
@@ -222,13 +227,42 @@ test('an index chosen on the Dashboard is the one of the asset opened next, even
     await expect(index).toHaveAttribute('data-benchmark-state', 'set');
     await still(page);
     wrong.push(...(await missing(page)));
-    const assets = await page.evaluate(async () => ((await (await fetch('/api/v1/assets/query')).json()) as Array<{id: number}>).map(({id}) => id));
-    for (const asset of [assets.find((id) => id !== chosen), chosen]) {
-        await page.goto(`/assets/${asset}`);
+    const {broker, asset} = await page.evaluate(async () => {
+        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+        return {broker: (await read<{items: Array<{id: number}>}>('/api/v1/brokers?include_inaccessible=true')).items[0].id, asset: (await read<Array<{id: number}>>('/api/v1/assets/query'))[0].id};
+    });
+    await page.goto(`/brokers/${broker}`);
+    await page.getByTestId('broker-tab-risk').click();
+    await expect(index).toHaveAttribute('data-benchmark-id', String(chosen));
+    await still(page);
+    wrong.push(...(await missing(page)).map((line) => `broker: ${line}`));
+    // One asset is measured alone, the index itself too: nothing is asked with the choice.
+    for (const id of new Set([asset, chosen])) {
+        await page.goto(`/assets/${id}`);
         await page.getByTestId('asset-detail-tab-risk').click();
-        await expect(index).toHaveAttribute('data-benchmark-id', String(chosen));
+        await expect(page.getByTestId('risk-levels-panel')).toHaveAttribute('data-busy', 'false');
         await still(page);
-        wrong.push(...(await missing(page)).map((line) => `asset ${asset}: ${line}`));
+        wrong.push(...(await missing(page)).map((line) => `asset ${id}: ${line}`));
+    }
+    expect(wrong).toEqual([]);
+});
+
+test('the lists on everything receive each day, draw it, and ask no more', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    await page.goto('/dashboard');
+    await still(page);
+    await page.getByTestId('date-range-picker-root').first().getByTestId('date-preset-max').click();
+    await still(page);
+    for (const [path, card] of [
+        ['/assets', 'asset-card-'],
+        ['/fx', 'fx-card-'],
+    ]) {
+        await page.goto(path);
+        await expect(page.locator(`[data-testid^="${card}"] canvas`).first()).toBeVisible();
+        await still(page);
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+        wrong.push(...(await askedAtRest(page)).map((line) => `${path}, asked by a page nobody touched: ${line}`));
     }
     expect(wrong).toEqual([]);
 });
