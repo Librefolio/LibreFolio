@@ -75,7 +75,9 @@ function* jsonFiles(input) {
         yield full;
         return;
     }
-    for (const entry of fs.readdirSync(full, {withFileTypes: true})) {
+    // By name: the first copy of a file nobody loaded is the one that counts, and a directory lists in any order.
+    const entries = fs.readdirSync(full, {withFileTypes: true}).sort((a, b) => (a.name < b.name ? -1 : 1));
+    for (const entry of entries) {
         if (entry.isDirectory()) yield* jsonFiles(path.join(full, entry.name));
         else if (entry.name.endsWith('.json')) yield path.join(full, entry.name);
     }
