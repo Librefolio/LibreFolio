@@ -164,3 +164,11 @@ hygiene»; what a lot adds to the train in `release-coordinator`, «What a lot a
   theory about the network, look for a server process killed for lack of memory at that minute, `journalctl` («Out of
   memory: Killed process N») and the category's archived `shared-backend.log` («Child process [N] died»). Same N in both
   → the machine's red: repeat that group alone, and check that no other group lost a process.
+- 25/12/2026 — A run whose log stops moving is looked at at once, not at its limit: a demo recording waited 90 minutes for a
+  control the page did not have. Every step of a long run gets a short limit of its own, and says what it was waiting for.
+- 25/12/2026 — Before a coverage run of hours, run the whole Vitest measured (`COVERAGE_JS=1`, 15 minutes) and one slow browser spec under
+  `--coverage`: both kinds of red seen that night were always there, and only when measured.
+- 25/12/2026 — A container started or stopped during a browser run changes the machine's network and can abort a page load: compare
+  the red's minute with `journalctl | grep -E "veth|new Veth device"`, and keep containers inside a lock turn.
+- 25/12/2026 — Two lanes give two numbers for the same thing (36 or 74 MB per currency): measure it yourself on the files before
+  putting a question to the developer that stands on it.
