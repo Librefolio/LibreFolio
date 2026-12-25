@@ -80,8 +80,8 @@ question, not an average of two.
 - **What it measures.** `src/**/*.{js,ts,svelte}` minus the test files, `__tests__/`, `__mocks__/` and `app.d.ts`.
 - **When it writes.** A `json` report at the end of every process, of a process with a red test too
   (`reportOnFailure: true`).
-- **More time for the hooks.** `hookTimeout` is 60 s with `COVERAGE_JS=1`, 10 s otherwise: a hook that loads a component
-  compiles and instruments everything it imports.
+- **More time.** With `COVERAGE_JS=1` a hook has 60 s and a test 30 s (`hookTimeout`, `testTimeout`), 10 s and 5 s
+  otherwise: a hook that loads a component compiles and instruments everything it imports.
 - **One directory per launch.** A run launches Vitest once per frontend category, or once per action with
   `--no-consolidate`; in a shared directory each process would delete the previous one's report. So the runner names
   a directory per launch, `coverage-js/unit/<category>-<n>/`, through `LF_VITEST_COVERAGE_DIR` (`vitest_env()` in
