@@ -216,8 +216,13 @@ print(sorted(folders))
 def test_sqlite_really_writes_its_temporary_files_in_the_data_directory(world, tmp_path):
     """Behaviour, not the variable: a process that imports the app as uvicorn does gets its SQLite temporary file in
     ``.sqlite-tmp/`` of its data directory, not in the system's temporary folder. Red when the variable is set after
-    ``sqlite3`` is imported: SQLite then keeps the folder it read at import."""
-    env = {name: value for name, value in os.environ.items() if name not in {SQLITE_TMPDIR_VARIABLE, "LIBREFOLIO_TEST_MODE", "LIBREFOLIO_TEST_DATA_DIR"}}
+    ``sqlite3`` is imported: SQLite then keeps the folder it read at import.
+
+    The child is never measured: under ``COVERAGE_PROCESS_START`` coverage's own start-up file imports ``sqlite3`` before
+    the app's first line, so SQLite would keep the folder of a process the app never is (red in the coverage run of
+    25/12)."""
+    dropped = {SQLITE_TMPDIR_VARIABLE, "LIBREFOLIO_TEST_MODE", "LIBREFOLIO_TEST_DATA_DIR"}
+    env = {name: value for name, value in os.environ.items() if name not in dropped and not name.startswith("COVERAGE_")}
     env.update({"LIBREFOLIO_DATA_DIR": str(world), "TMPDIR": str(tmp_path / "system-tmp"), "PYTHONPATH": str(PROJECT_ROOT)})
     (tmp_path / "system-tmp").mkdir()
     ran = subprocess.run([sys.executable, "-c", SQLITE_PROBE, str(world)], cwd=PROJECT_ROOT, env=env, capture_output=True, text=True, timeout=120)

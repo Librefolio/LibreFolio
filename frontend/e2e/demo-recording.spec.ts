@@ -130,7 +130,9 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, curre
         await one.start();
         // What the page asked before a step went wrong is recorded all the same: the part stays open, and says every reason.
         await steps(one).catch(async (error: unknown) => {
-            one.problems.push(`${one.step}: ${String(error).split('\n')[0]}`);
+            const text = String(error);
+            // The control it waited for is written under the first line.
+            one.problems.push(`${one.step}: ${[text.split('\n')[0], ...(/waiting for .+/.exec(text) ?? [])].join(' ')}`);
             await one.page.screenshot({path: reportOf(name).replace('.json', `-${title.replaceAll(' ', '-')}.png`)}).catch(() => {});
         });
         await own.close();
@@ -144,11 +146,13 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, curre
         // The pages are opened in one currency: its parts have compared them already.
         const differences = currency === null || currency === HOME ? await recorder.compare(seen) : [];
         const recorded = recorder.section.recorded();
-        // A question that leaves out the brokers or the currency would be recorded as it is for every other choice of them.
+        // A question that leaves out the brokers or the currency would be recorded as it is for every other choice of them. The
+        // other pages mean every broker by it, whatever the Dashboard's choice is: the laboratory's «All mine».
+        const choosesBrokers = /^(?:dashboard|brokers) /.test(name);
         const unnamed = new Set(
             questions.flatMap(({url, body}) => {
                 const text = JSON.stringify(body);
-                const lacks = [...(/"broker_ids":\[|"kind":"(?!portfolio)/.test(text) ? [] : ['broker']), ...(url === LOTS || /"target_currency":"/.test(text) ? [] : ['currency'])];
+                const lacks = [...(!choosesBrokers || /"broker_ids":\[|"kind":"(?!portfolio)/.test(text) ? [] : ['broker']), ...(url === LOTS || /"target_currency":"/.test(text) ? [] : ['currency'])];
                 return (VALUED.has(url) || url === LOTS) && lacks.length > 0 ? [`${url} names no ${lacks.join(' and no ')}: ${text.slice(0, 300)}`] : [];
             }),
         );
@@ -282,8 +286,8 @@ async function everyIndicator({read, starts, recorder, say, end}: Session, catal
     await end([]);
 }
 
-const everyAsset = async (one: DemoVisit, {assets}: Session, benchmark: number) => {
-    for (const {id} of assets) await visitAsset(one, id, benchmark);
+const everyAsset = async (one: DemoVisit, {assets}: Session) => {
+    for (const {id} of assets) await visitAsset(one, id);
 };
 
 /** How each part of `parts.mjs` is recorded: `currency` is the one of the part, the home one where it has none. */
@@ -360,7 +364,7 @@ type Part = {name: string; kind: string; currency: string | null; tool?: string}
 const record = ({name, kind, currency}: Part) =>
     test(name, async ({browser, baseURL}, info) => {
         test.skip(!MODE || info.project.name !== 'desktop', 'only the recording of the demo runs this (dev.py mkdocs demo)');
-        test.setTimeout(90 * 60_000);
+        test.setTimeout(45 * 60_000);
         const session = await begin(browser, baseURL, {name, currency});
         try {
             await RECORD[kind](session, currency ?? HOME);

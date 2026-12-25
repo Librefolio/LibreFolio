@@ -788,15 +788,9 @@ def test_three_seeded_runs_of_t4_are_proven_with_the_chosen_seed_on_record() -> 
     assert {settings.get("randomization/randomseedshift") for settings in _settings(result)} == {"17"}
 
 
-def _two_stages(seed: int, progress, budget=None) -> int:
-    """A search of two named stages, 0.4 s each: what a search reports, in miniature."""
-    if progress is not None:
-        progress("search", step=1, total=2)
-    time.sleep(0.4)
-    if progress is not None:
-        progress("search", step=2, total=2)
-    time.sleep(0.4)
-    return seed
+#: How long a stage of the stream test waits for its own line. The line is a pipe message, read in milliseconds: only a line
+#: that never comes takes this long, however loaded the machine.
+_LINE_WAIT_SECONDS = 10.0
 
 
 @pytest.mark.parametrize("cpus", [1, 2, 3])
@@ -804,21 +798,37 @@ def test_every_turn_reports_its_search_so_the_stream_is_never_silent_long(monkey
     """TURNI step 4d (the coordinator's merge condition, 21/11): the Tool's stream forwards a progress line only when it is
     new, so later turns repeating stages already reported were silent, for minutes on one CPU, which a reverse proxy can cut
     (Nginx: 60 s). Each turn now reports its stages as steps of the whole: turn × stages + stage, of turns × stages. Every
-    line is new, the steps only go up, and no gap between two lines exceeds one search's stage plus a margin. With one turn
-    (three CPUs) the steps are today's."""
+    line is new, the steps only go up, and no silence is longer than one stage of a search. With one turn (three CPUs) the
+    steps are today's.
+
+    The silence is proven by order, not by a clock: a stage goes on only once the stream has said its line, so a line kept
+    back until the run ends, or never said, leaves the run with no result. (A bound of 0.9 s between two lines measured the
+    machine: 1.00 s in the coverage run of 25/12.)"""
     monkeypatch.setattr(seed_runs, "usable_cpus", lambda: cpus)
-    heard: list[tuple[float, int, int]] = []
+    seeds, stages = (1, 2, 3), 2
+    turns = -(-len(seeds) // cpus)
+    said = [multiprocessing.get_context("fork").Event() for _ in range(turns * stages)]
+    heard: list[tuple[int, int]] = []
 
     def listen(phase: str, step: int | None = None, total: int | None = None) -> None:
         assert phase == "search"
-        heard.append((time.monotonic(), step, total))
+        heard.append((step, total))
+        said[step - 1].set()
 
-    started = time.monotonic()
-    seed_runs.run_seeds(_two_stages, seeds=(1, 2, 3), time_budget_seconds=5, window_seconds=15, progress=listen)
-    turns = -(-3 // cpus)
-    assert [(step, total) for _at, step, total in heard] == [(step, 2 * turns) for step in range(1, 2 * turns + 1)]
-    instants = [started, *(at for at, _step, _total in heard)]
-    assert max(later - earlier for earlier, later in zip(instants, instants[1:], strict=False)) < 0.4 + 0.5, "no long silence"
+    def staged(seed: int, progress, budget=None) -> int:
+        """A search of two named stages, each going on only when its line is out."""
+        turn = seeds.index(seed) // cpus
+        for stage in range(stages):
+            progress("search", step=stage + 1, total=stages)
+            if not said[turn * stages + stage].wait(_LINE_WAIT_SECONDS):
+                raise TimeoutError(f"turn {turn}, stage {stage}: no line in the stream")
+        return seed
+
+    # A run's limit is past the two waits of a silent run: it then fails with its own name, never as overdue.
+    limit = stages * _LINE_WAIT_SECONDS + 5
+    runs = seed_runs.run_seeds(staged, seeds=seeds, time_budget_seconds=limit, window_seconds=limit * turns, progress=listen)
+    assert [(run.seed, run.result, run.failure) for run in runs] == [(seed, seed, None) for seed in seeds], "a stage went on with no line in the stream"
+    assert heard == [(step, stages * turns) for step in range(1, stages * turns + 1)]
 
 
 def test_searches_that_close_early_wait_no_longer_with_turns(monkeypatch) -> None:
