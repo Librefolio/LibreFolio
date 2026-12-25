@@ -397,6 +397,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A broker's share chart is drawn also when an owner has an avatar taken from another site.
 - **The limit on wrong passwords holds for attempts sent at the same moment.** Many wrong passwords sent together could all be checked, past the limit of 10. Now each one counts before it is checked, at the sign-in, the password and email changes and «send the link again».
 - On a phone, the email address and the date of an account stay inside its row in the **Users** tab, and a settings list near the bottom of the page opens upwards.
+- **Preferences**: when the server refuses to save, the page says why, instead of «Request failed with status code 403».
 
 #### 🐳 Docker, backups and documentation
 
