@@ -582,6 +582,15 @@ def utils_coverage_combine(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Coverage combine tests", verbose=verbose)
 
 
+def utils_parallel_groups(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how the parallel pass cuts the units into groups and runs a group the system killed once more."""
+    print_section("Utils: Parallel Groups")
+    print_info("Testing: scripts/test_runner/_scheduler.py (group_count, plan), _executor.py (run_groups)")
+    print_info("Tests: never more processes than workers, a killed group runs once more, killed twice is red and named, a red group never runs again")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_parallel_groups.py", test_names)
+    return run_command(cmd, "Parallel groups tests", verbose=verbose)
+
+
 def utils_coverage_quotable(verbose: bool = False, test_names: list = None) -> bool:
     """Test the runner's quotable-coverage plumbing, step by step (release 1.4, project 71, block 3)."""
     print_section("Utils: Coverage Quotable")
@@ -1305,6 +1314,15 @@ Tests for utility modules and helper functions:
         name="Coverage Combine",
         desc="Coverage parts are combined as a directory: a part coverage renames while the combine starts and one landing after coverage's own listing are both folded in with nothing left behind, the shared backend's parts in the cwd too (.coveragerc is never a part), and a failed combine turns the parallel pass red; a run's parts/run-* directory goes once combined and stays, named with the unreadable part, when not; --cov-clean-backend empties parts/ of coverage data and keeps the junit reports; a finished part holding coverage's schema and no rows is removed and named without failing the combine (worker parts and the shared backend's alike), one with a transient name is never judged empty",
         # Temporary files and coverage subprocesses on them, cwd moved into tmp_path: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "parallel-groups",
+        utils_parallel_groups,
+        name="Parallel Groups",
+        desc="The parallel pass of --workers N: a large category is cut into more groups than workers (group_count, up to four each, at least twenty units), the plan loses no unit, never more than N processes run together; a group killed by the system (SIGKILL, out of memory) runs once more, killed twice it is red and its units are named without a junit report, a red group never runs again and stops nothing",
+        # Each group is a real process running a few lines of Python in tmp_path: no DB, no server, no network, no repo writes.
         isolation="pure",
     )
     add_test(

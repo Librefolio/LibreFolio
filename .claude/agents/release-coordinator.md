@@ -270,7 +270,7 @@ Several coordinators and many children share one 15 GB laptop. Lanes keep the da
     warning is never left unread: the train's note says what was done with each.
   - every train and every release coverage passes `--log-dir <run folder>_testlog` to `dev.py test`: a red of a
     parallel pass shows only «worker N failed» in the run log, and its test and assertion are in
-    `backend-parallel__worker<N>.log` there (skill `testing-backend`, «Reading a red of the parallel pass»).
+    `backend-parallel__group<N>.log` there (skill `testing-backend`, «Reading a red of the parallel pass»).
 - **Light checks wait for the load.** Single unit files, Vitest of a few files (`--maxWorkers=1`),
   ruff/black/Prettier: only while the 1-minute load (`cut -d' ' -f1 /proc/loadavg`) is below 50, so that they never
   starve a running train. Docs builds go through `~/.cache/librefolio-test-tmp/docs.sh` (their own lock).

@@ -68,7 +68,7 @@ in `server/`. It keeps the JUnit reports.
 | Path | What it holds |
 |---|---|
 | `run-<YYYYMMDD-HHMMSS>-<pid>/` | One runner process's parallel-pass parts, until they are combined. |
-| `junit.wN.xml` | The workers' JUnit reports, rewritten by each parallel pass: per-unit verdicts and durations. |
+| `junit.wN.xml` | The groups' JUnit reports, rewritten by each parallel pass: per-unit verdicts and durations. |
 | `server/` | The test servers' parts ([Python Coverage Data](../coverage-model/python-data.md)). |
 
 The durations read from the JUnit reports are kept in `.coverage_data/unit_durations.json`, which the scheduler reads

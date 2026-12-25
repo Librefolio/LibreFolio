@@ -312,10 +312,10 @@ exceptions that carry a written `exclusive_because`.
     Read the reds with the `test-triage` skill *before* writing any declaration: on `api` the
     thirteen reds all pointed at the two files that were failing, and the cause was a third one.
 
-**Reading a red of the parallel pass.** The parallel pass captures each worker's output (it cannot interleave
-several workers on one terminal), so the run's own log shows only `worker 1 failed (exit 1)` with a count. The
-detail — the failing test, its assertion, the units the worker ran — is in the log directory, one file per worker:
-`<log-dir>/backend-parallel__worker<N>.log` (`_2`, `_3`… for the later parallel passes of the same run). `--log-dir`
+**Reading a red of the parallel pass.** The pass cuts a category into groups of units and runs N of them at a time. It
+captures each group's output (it cannot interleave several on one terminal), so the run's own log shows only `group 1
+failed (exit 1)` with a count. The detail — the failing test, its assertion, the units the group ran — is in the log
+directory, one file per group: `<log-dir>/backend-parallel__group<N>.log` (`_2`, `_3`… for the later parallel passes of the same run). `--log-dir`
 defaults to `.testLog` in the checkout that runs; pass it **explicitly** for every long or shared run (a train, a
 release coverage, a lane's macro test), pointing at the run's own folder next to its main log, e.g.
 `--log-dir ~/.cache/librefolio-test-tmp/<lane>/<run>_testlog`: a later run in the same worktree archives `.testLog`
