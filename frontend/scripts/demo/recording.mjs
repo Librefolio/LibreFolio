@@ -139,6 +139,13 @@ export function isRecorded(/** @type {string} */ folder, /** @type {Pick<Head, '
     return index !== null && index.recordedOn === recordedOn && index.api === api && index.database === database;
 }
 
+/**
+ * The pages of the brokers ask the Dashboard's questions in their own way (`asDashboard` of `demoQuestion.ts`), and the backend
+ * may write one number in two ways. Any other two sections receive the same text.
+ */
+const BROKER_PAGES = 'brokers-pages';
+const OF_THE_PORTFOLIO = /^\/api\/v1\/(?:portfolio\/|risk\/query$)/;
+
 /** What two sections must agree on, in the words for one that does not. @type {[(one: Head) => string, (one: Head) => string][]} */
 const AGREED = [
     [(one) => one.recordedOn, (one) => `recorded on ${one.recordedOn}`],
@@ -184,8 +191,10 @@ export function readRecording(folders, current) {
             // Named after its content: another name may only be another time of the calculation.
             if (path.basename(before) === name) continue;
             const [route, url] = key.split(' ');
-            const found = differences(open(before), open(file), {route: `${route} ${url}`});
-            if (found.length > 0) throw new Error(`${path.basename(path.dirname(before))} and ${path.basename(one.folder)} answer the same question differently: ${key.slice(0, 200)}\n  ${found.join('\n  ')}`);
+            const names = [before, file].map((each) => path.basename(path.dirname(each)));
+            const asNumbers = names.includes(BROKER_PAGES) && OF_THE_PORTFOLIO.test(url);
+            const found = differences(open(before), open(file), {route: `${route} ${url}`, asNumbers});
+            if (found.length > 0) throw new Error(`${names.join(' and ')} answer the same question differently: ${key.slice(0, 200)}\n  ${found.join('\n  ')}`);
         }
         for (const [key, refusal] of Object.entries(one.refusals)) recording.refusals[key] ??= refusal;
     }

@@ -3,6 +3,7 @@
  * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
  */
 import {expect, test, type Locator, type Page} from '@playwright/test';
+import {refusalText} from '$lib/features/demo/demoWords';
 
 /** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
 const DAYS_LATER = [0, 40, 200];
@@ -182,6 +183,33 @@ test('a currency nobody recorded is offered only where an asset has it, and the 
     await expect(bar).toHaveAttribute('data-state', 'normal');
 });
 
+test.describe('a first visit with a browser in Italian', () => {
+    test.use({locale: 'it-IT'});
+
+    test('the preferences say Italian, and a save that is refused says why in Italian', async ({page}) => {
+        await visit(page, 40);
+        await page.goto('/settings/preferences');
+        await expect(page.getByTestId('settings-page')).toBeVisible();
+        await still(page);
+        const {kept, preferred, unknown} = await page.evaluate(async () => {
+            const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+            const assets = await read<Array<{currency: string}>>('/api/v1/assets/query');
+            return {
+                kept: localStorage.getItem('librefolio-locale'),
+                preferred: (await read<{language: string}>('/api/v1/settings/user')).language,
+                unknown: assets.map(({currency}) => currency).find((code) => !['EUR', 'USD', 'GBP', 'CHF', 'JPY'].includes(code)),
+            };
+        });
+        expect([kept, preferred], 'premise: nothing kept from before').toEqual([null, 'it']);
+        const row = page.getByTestId('preference-currency');
+        await row.getByRole('combobox').click();
+        await page.getByTestId(`search-select-option-${unknown}`).click();
+        await row.getByTestId('setting-save').click();
+        await expect(page.getByTestId('info-banner-error')).toContainText(refusalText('save', 'it'));
+        expect(await missing(page)).toEqual([]);
+    });
+});
+
 test('on free days a line follows them, and no change of another period stands beside it', async ({page}) => {
     const wrong = await visit(page, 40);
     const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
@@ -275,6 +303,33 @@ test('an index chosen on the Dashboard is the one of the broker opened next, and
         wrong.push(...(await missing(page)).map((line) => `asset ${id}: ${line}`));
     }
     expect(wrong).toEqual([]);
+});
+
+test('the laboratory answers with any asset as the index, not only with those marked as one', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    await visit(page, 40);
+    await page.goto('/assets?tab=correlation');
+    await still(page);
+    const others = await page.evaluate(async () => {
+        const assets = (await (await fetch('/api/v1/assets/query')).json()) as Array<{id: number; is_benchmark?: boolean | null}>;
+        return assets.filter(({is_benchmark}) => !is_benchmark).map(({id}) => id);
+    });
+    let chosen = 0;
+    for (const id of others) {
+        await page.getByTestId('risk-asset-set-benchmark-trigger').click();
+        const option = page.getByTestId(`search-select-option-${id}`);
+        await expect(option).toBeVisible();
+        // One that has no prices for the period cannot be chosen, as in the app.
+        if (await option.isDisabled()) {
+            await page.keyboard.press('Escape');
+            continue;
+        }
+        await option.click();
+        await still(page);
+        chosen += 1;
+        expect(await missing(page), `asset ${id} as the index`).toEqual([]);
+    }
+    expect(chosen).toBeGreaterThan(0);
 });
 
 test('the lists on everything receive each day, draw it, and ask no more', async ({page}, info) => {
