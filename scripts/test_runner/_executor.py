@@ -6,18 +6,22 @@ units are parallelised and they need nothing else. The database, the port and
 the E2E user join the lot when the write classes are activated; the shape here
 is built to take them.
 
-The failure policy is deliberate: at the first red the scheduler stops handing
-out work, but workers already running are left to finish. Killing a worker
-mid-flight loses its coverage, and coverage that goes missing without failing
-is the most expensive kind of defect this project has met.
+The failure policy is deliberate: a red stops nothing, every group runs. Killing
+a worker mid-flight loses its coverage, and coverage that goes missing without
+failing is the most expensive kind of defect this project has met. For the same
+reason a group the system killed (SIGKILL: the machine ran out of memory) runs
+once more: nobody judged its tests. A red group never runs again.
 """
 
 import itertools
 import os
+import signal
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
-from ._common import Colors, apply_subprocess_coverage_env, print_error, print_info, print_success
+from ._common import Colors, apply_subprocess_coverage_env, print_error, print_info, print_success, print_warning
 from ._inventory import PROJECT_ROOT
 
 PARTS_DIR = PROJECT_ROOT / ".coverage_data" / "parts"
@@ -28,6 +32,8 @@ PARTS_DIR = PROJECT_ROOT / ".coverage_data" / "parts"
 # a run fold in another run's leftovers.
 RUN_PARTS_DIR = PARTS_DIR / f"run-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
 _PASS_NUMBERS = itertools.count(1)
+# How a SIGKILL reads: from the child itself, or from a shell or pipenv in between.
+KILLED = (-signal.SIGKILL, 128 + signal.SIGKILL)
 
 
 def _worker_env(index: int, coverage: bool, pass_no: int = 1) -> dict:
@@ -150,61 +156,76 @@ def _write_worker_logs(results: list) -> None:
         return
     for r in results:
         try:
-            path = log_file_for(log_dir, "backend-parallel", f"worker{r['index']}")
-            header = f"# worker {r['index']} | exit={r['returncode']} | {r['elapsed']:.1f}s\n" f"# units ({len(r['paths'])}):\n" + "".join(f"#   {p}\n" for p in r["paths"]) + "\n"
+            path = log_file_for(log_dir, "backend-parallel", f"group{r['index']}")
+            header = f"# group {r['index']} | exit={r['returncode']} | {r['elapsed']:.1f}s\n" f"# units ({len(r['paths'])}):\n" + "".join(f"#   {p}\n" for p in r["paths"]) + "\n"
             path.write_text(header + (r["output"] or ""), encoding="utf-8", errors="replace")
         except Exception as exc:  # noqa: S110 — per-worker log writing must not fail the run
             _ = exc
 
 
-def run_groups(groups: list, verbose: bool = False, coverage: bool = False, timeout: int = 3600) -> dict:  # noqa: C901 — flat worker spawn/collect loops, no nested logic
-    """Run each group in its own process; return per-group outcomes.
+def _run_group(index: int, paths: list, coverage: bool, timeout: int, pass_no: int) -> dict:
+    """One group in its own process. A group the system killed runs once more, whole."""
+    junit = PARTS_DIR / f"junit.w{index}.xml"
+    cmd = _pytest_cmd([f"backend/test_scripts/{p}" for p in paths], coverage, str(junit))
+    env = _worker_env(index, coverage, pass_no)
+    started = time.time()
+    kills = 0
+    while True:
+        try:
+            done = subprocess.run(cmd, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=timeout)
+            rc, output = done.returncode, done.stdout or ""
+        except subprocess.TimeoutExpired as exc:
+            partial = exc.stdout or ""
+            output = partial.decode(errors="replace") if isinstance(partial, bytes) else partial
+            rc, output = 1, output + f"\n[group {index}] timed out after {timeout}s"
+        if rc not in KILLED:
+            break
+        kills += 1
+        if kills == 2:
+            break
+        # Its data file is erased by pytest-cov when it starts again, so nothing is counted twice.
+        print_warning(f"group {index}: killed by the system, out of memory? Its {len(paths)} unit(s) run once more")
+    return {
+        "index": index,
+        "returncode": rc,
+        "elapsed": time.time() - started,
+        "paths": paths,
+        "output": output,
+        "kills": kills,
+        "reported": Path(junit).exists(),
+    }
 
-    Returns ``{"ok": bool, "results": [...], "wall": seconds}`` where each result
-    carries the group index, exit code, elapsed time, paths and captured output.
+
+def run_groups(groups: list, verbose: bool = False, coverage: bool = False, timeout: int = 3600, workers: int | None = None) -> dict:
+    """Run each group in its own process, ``workers`` at a time (all together when not given); return per-group outcomes.
+
+    Returns ``{"ok": bool, "results": [...], "wall": seconds, "unreported": set}`` where each result carries the group
+    index, exit code, elapsed time, paths and captured output, and ``unreported`` holds the units of the groups that ended
+    badly without a junit report: nothing else can name them.
     """
     if not groups:
-        return {"ok": True, "results": [], "wall": 0.0}
+        return {"ok": True, "results": [], "wall": 0.0, "unreported": set()}
 
     started = time.time()
-    running = []
     pass_no = next(_PASS_NUMBERS)
+    slots = max(1, min(workers or len(groups), len(groups)))
     PARTS_DIR.mkdir(parents=True, exist_ok=True)
     for old in PARTS_DIR.glob("junit.w*.xml"):
         old.unlink(missing_ok=True)
-    for i, paths in enumerate(groups):
-        junit = str(PARTS_DIR / f"junit.w{i}.xml")
-        cmd = _pytest_cmd([f"backend/test_scripts/{p}" for p in paths], coverage, junit)
-        proc = subprocess.Popen(
-            cmd,
-            cwd=PROJECT_ROOT,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            env=_worker_env(i, coverage, pass_no),
-        )
-        running.append({"index": i, "proc": proc, "paths": paths, "t0": time.time()})
-        print_info(f"worker {i}: {len(paths)} unit(s) started")
 
+    print_info(f"{sum(len(g) for g in groups)} unit(s) in {len(groups)} group(s), {slots} at a time")
     results = []
-    for w in running:
-        try:
-            output, _ = w["proc"].communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            w["proc"].kill()
-            output, _ = w["proc"].communicate()
-            output = (output or "") + f"\n[worker {w['index']}] timed out after {timeout}s"
-        rc = w["proc"].returncode
-        elapsed = time.time() - w["t0"]
-        results.append(
-            {
-                "index": w["index"],
-                "returncode": rc,
-                "elapsed": elapsed,
-                "paths": w["paths"],
-                "output": output or "",
-            }
-        )
+    pool = ThreadPoolExecutor(max_workers=slots)
+    try:
+        for future in as_completed([pool.submit(_run_group, i, paths, coverage, timeout, pass_no) for i, paths in enumerate(groups)]):
+            r = future.result()
+            results.append(r)
+            summary = (r["output"].strip().splitlines() or ["(no output)"])[-1]
+            mark = f"{Colors.GREEN}✓{Colors.NC}" if r["returncode"] == 0 else f"{Colors.RED}✗{Colors.NC}"
+            print(f"  {mark} group {r['index']}: {r['elapsed']:6.1f}s  {len(r['paths']):3d} unit(s) | {summary}", flush=True)
+    finally:
+        # Ctrl-C reaches the children too: the groups still waiting must not start after it.
+        pool.shutdown(wait=True, cancel_futures=True)
 
     results.sort(key=lambda r: r["index"])
     wall = time.time() - started
@@ -212,21 +233,17 @@ def run_groups(groups: list, verbose: bool = False, coverage: bool = False, time
 
     _write_worker_logs(results)
 
-    for r in results:
-        summary = (r["output"].strip().splitlines() or ["(no output)"])[-1]
-        mark = f"{Colors.GREEN}✓{Colors.NC}" if r["returncode"] == 0 else f"{Colors.RED}✗{Colors.NC}"
-        print(f"  {mark} worker {r['index']}: {r['elapsed']:6.1f}s  {len(r['paths']):3d} unit(s) | {summary}")
-
     if not ok:
         for r in results:
             if r["returncode"] != 0:
-                print_error(f"worker {r['index']} failed (exit {r['returncode']})")
+                print_error(f"group {r['index']} failed (exit {r['returncode']}{', killed by the system twice' if r['kills'] == 2 else ''})")
                 if not verbose:
                     print(r["output"])
     else:
         print_success(f"parallel pass green in {wall:.1f}s")
 
-    return {"ok": ok, "results": results, "wall": wall}
+    unreported = {p for r in results if r["returncode"] != 0 and not r["reported"] for p in r["paths"]}
+    return {"ok": ok, "results": results, "wall": wall, "unreported": unreported}
 
 
 def combine_coverage(source: str = "backend") -> bool:
