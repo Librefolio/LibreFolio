@@ -23,7 +23,7 @@ import {fileURLToPath} from 'node:url';
 import {TEST_USER} from './test-users';
 import {cspCollectorEnabled, isKnown, loadBaseline, type CspViolation} from './csp';
 import {collectPageErrors} from './pageErrors';
-import {WorkerCoverageSink, TimingLog, addToTimeout, collectBeforeLeaving, giveMoreTime, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
+import {WorkerCoverageSink, TimingLog, addToTimeout, collectBeforeLeaving, giveMoreTime, parsePageRead, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
 
 const COVERAGE_ON = process.env.COVERAGE_JS === '1';
 
@@ -83,7 +83,8 @@ const JS_COVERAGE_TIMEOUT_MS = 120_000;
 /**
  * The longest a call that leaves its document (`page.goto`, `reload`, `close`…) waits for the read of that document's
  * counters (sink module, «A page that leaves its document»): half the collection's budget. The first read of a worker,
- * every file in full, measured 21.6 s on a quiet lane; past this the call goes on, and the read finishes on its own.
+ * every file in full, takes about 2 s with one page at work (25/12/2026); past this the call goes on, and the read
+ * finishes on its own.
  */
 const LEAVING_READ_BUDGET_MS = JS_COVERAGE_TIMEOUT_MS / 2;
 
@@ -454,12 +455,15 @@ const test = testBase.extend<
                 const reads = (
                     await Promise.all(
                         pages.map(async (page) => {
+                            let text: string | null;
                             try {
-                                return await page.evaluate(readCoverageInPage, {known, compare: COMPARE_ON, reset});
+                                text = await page.evaluate(readCoverageInPage, {known, compare: COMPARE_ON, reset});
                             } catch {
                                 // Page already closed, or a document that is not the app's: not an error of the test.
                                 return null;
                             }
+                            // Parsed page by page, as each answers: no text outlives its own parse.
+                            return parsePageRead(text);
                         }),
                     )
                 ).filter((read): read is PageRead => read !== null);
@@ -480,7 +484,7 @@ const test = testBase.extend<
                     spent.flush_ms += added.flush_ms;
                 });
                 additions = adding.catch((e) => console.warn('[coverage-js] collection failed:', e));
-                // The size is measured only with the stopwatches on: a first read is ~25 MB, and stringifying it again
+                // The size is measured only with the stopwatches on: a first read is ~33 MB, and stringifying it again
                 // is a cost the collection must not pay for a number nobody asked for.
                 if (TIMING_ON) spent.bytes += payloadBytes(entries);
                 await adding;

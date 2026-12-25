@@ -17,7 +17,8 @@ nothing starts before the test — the instrumented build counts by itself — s
    `hash`).
 2. **The page answers** with **counters alone**, as arrays, for the files the worker knows and the test touched. For
    any other file — unknown to the worker, or of another build — it answers the full istanbul object, zeros included:
-   a file that never ran still belongs in the denominator.
+   a file that never ran still belongs in the denominator. The answer is **one string of JSON**, parsed in the worker:
+   Playwright checks and copies a returned object value by value, about fourteen times slower on a first read.
 3. **Add to the worker's sum**, held by the worker-scoped fixture `jsCoverageSink`
    (`frontend/e2e/fixtures/js-coverage-sink.ts`). No file is written per test.
 
@@ -28,7 +29,7 @@ sequenceDiagram
     participant S as jsCoverageSink
     T->>S: knownHashes()
     T->>P: readCoverageInPage(known)
-    P-->>T: counters, or full object for new files
+    P-->>T: one JSON string: counters, full objects for new files
     T->>S: addLight(...)
     S-->>S: write worker file every 20 tests
 ```
@@ -43,8 +44,8 @@ sourcemap back to the source (`inputSourceMap`), which the report script follows
 ### 🪶 The light read
 
 The full object of a module is mostly what never changes: its statement, function and branch maps and the
-`inputSourceMap` with the sources inside. So a worker reads it in full once, on its first test (about 25 MB on the
-instrumented build), and after that only counters: about 0.6 MB per test.
+`inputSourceMap` with the sources inside. So a worker reads it in full once, on its first test (about 33 MB on the
+instrumented build), and after that only counters: about 0.7 MB per test.
 
 When no page exposes `window.__coverage__` and the build has no instrumentation sentinel, the fixture warns once per
 worker that nothing will be collected — the case of Playwright launched by hand against a plain build.
