@@ -269,6 +269,9 @@ worker killed outright loses at most the tests since its last write. The teardow
 `JS_COVERAGE_TIMEOUT_MS` (120 s): without it the collection was charged to the test's after-hooks slot (30 s) and,
 under load, turned green tests red (V-28). A collection that overruns fails as «Fixture "jsCoverage" timeout …
 exceeded during teardown», never as a slow test.
+Every test also gets 90 s more than its limit (`COVERAGE_EXTRA_TIME_MS`), only when the flag is on, from the fixture
+`coverageTime`: the limit of the configuration and the ones a test sets itself alike. The `expect` timeout and the
+waits written in a helper stay as they are.
 
 Two switches for measuring the collection itself, never needed for a normal run:
 
