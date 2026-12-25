@@ -27,6 +27,15 @@ Confirm, in a few lines, and write the answers at the top of the recap file:
   answer: use the existing sessions, or ask whether to use background sub-agents, and keep the new sessions as a ready
   list for the morning.
 - **Anything he wants to be woken for** (rare: data loss, security incident, a broken shared environment).
+- **Free the memory** (developer, 25/12/2026: he did it by hand and often forgot):
+  - **the file indexer of KDE (Baloo)** is your job, no question needed. `heavy.sh` suspends it during a run and
+    resumes it after. Check with `balooctl6 status` when a long run starts and when you close; `balooctl6 resume` if
+    it stayed suspended with no run going;
+  - **a new big folder beside the repository** (a clone, a folder of worktrees) goes in its exclude list:
+    `balooctl6 config add excludeFolders <path>`;
+  - **sessions that have finished** each keep about 160 MB: list them by name, with their topic, and archive them on
+    his yes. First copy what Git ignores in their worktree (logs, gallery images): archiving deletes it. One with
+    Remote Control open is refused: he closes it.
 
 ## 2. Deciding alone vs. parking a question
 
