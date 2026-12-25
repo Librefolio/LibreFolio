@@ -28,7 +28,7 @@ import pytest
 from backend.app.services.fx.base import FXRateLimitedError, FXServiceError
 from backend.app.services.fx_providers.cnb import plugin as cnb_mod
 from backend.app.services.fx_providers.cnb.plugin import CNBProvider
-from backend.test_scripts.test_services.test_rate_limit_http_providers import _route
+from backend.test_scripts.test_services.test_rate_limit_http_providers import _pauses, _route
 
 BASE_URL = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/"
 RANGE_2025 = (date(2025, 1, 1), date(2025, 12, 31))
@@ -240,12 +240,7 @@ async def test_cnb_skips_a_malformed_date_line(monkeypatch: pytest.MonkeyPatch):
 async def test_cnb_pauses_between_two_years_but_not_before_the_first(monkeypatch: pytest.MonkeyPatch):
     """Three years: two pauses of ``PAUSE_SECONDS`` (0.3), none before the first request."""
     monkeypatch.setattr(CNBProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(cnb_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, cnb_mod)
     asked = _route(monkeypatch, cnb_mod, lambda request: _text("Date|1 USD\n"))
 
     await CNBProvider().fetch_rates((date(2024, 1, 1), date(2026, 1, 1)), ["USD"])
@@ -257,12 +252,7 @@ async def test_cnb_pauses_between_two_years_but_not_before_the_first(monkeypatch
 @pytest.mark.asyncio
 async def test_cnb_one_year_needs_no_pause(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(CNBProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(cnb_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, cnb_mod)
     _route(monkeypatch, cnb_mod, lambda request: _text(FILE_2025))
 
     await CNBProvider().fetch_rates(RANGE_2025, ["USD"])
