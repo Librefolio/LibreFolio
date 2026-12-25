@@ -363,6 +363,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un lotto chiuso non mostra più nel prompt un minuscolo risultato non realizzato.
 - L'AI Export di una coppia di valute non fallisce più quando una posizione collegata non ha un valore noto: elenca quella posizione e dà il totale della sua valuta come non noto.
 - L'AI Export di una coppia di valute non fallisce più quando nell'app manca un tasso di cambio: dà gli importi nella loro valuta e dice all'AI quale tasso manca.
+- **AI Export**: quando l'elenco dei tuoi broker non si può leggere, per esempio perché cade la connessione, le scelte restano attive. Prima si spegnevano e la pagina diceva che non possiedi nessun broker.
 
 #### 🖥️ Interfaccia e accessibilità
 
