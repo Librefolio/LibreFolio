@@ -215,8 +215,8 @@ Several coordinators and many children share one 15 GB laptop. Lanes keep the da
 
 - **Heavy runs go through one lock.** A heavy run is `all-backend`, a whole category, any E2E block, `front check`,
   Vitest wider than a few files, the gallery. Every heavy run goes through `~/.cache/librefolio-test-tmp/heavy.sh
-  <cmd>` (the flock `/tmp/librefolio-heavy.lock`, its own systemd scope with `MemoryMax`, `choom`), never a bare
-  `flock`: the machine has 15 GB and the app dies on an OOM. Vitest `--maxWorkers=4`, E2E and gallery `--workers 3`
+  <cmd>` (the flock `/tmp/librefolio-heavy.lock`, its own systemd scope with `MemoryMax`, `choom`, and KDE's file
+  indexer suspended until the run ends), never a bare `flock`: the machine has 15 GB and the app dies on an OOM. Vitest `--maxWorkers=4`, E2E and gallery `--workers 3`
   at most. When another coordinator shares the machine, agree how its trains and yours alternate on the lock.
 - **Full suites are yours, and rare** (developer decision, 11/11/2026). Children deliver light checkpoints
   (`coordinated-workstream`, «Your checkpoint is light»). You run `all-backend` / `all-frontend` on the merged result once enough changes have piled up across
