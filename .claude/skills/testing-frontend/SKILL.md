@@ -258,7 +258,9 @@ import type {Page} from '../fixtures/playwright';
 when the flag is on — at flag off it returns at once and costs nothing. In its teardown it reads every page of the test
 with `readCoverageInPage`, handing it the files the worker already holds (`knownHashes()`): those come back as their
 counters alone, and only when touched; any other file comes in full, zeros included. A worker therefore reads the
-~25 MB of full objects once, then ~0.6 MB per test (`front-fx all`: 18.5 s → 0.9 s per test, 66 → 18 min). The sink,
+~33 MB of full objects once, then ~0.7 MB per test (`front-fx all`, when this came in: 18.5 s → 0.9 s per test,
+66 → 18 min). The page answers one string of JSON (`parsePageRead`), never an object: Playwright checks and copies an
+object value by value, 25.7 s for the first read against 1.9 s. The sink,
 held by the worker-scoped fixture `jsCoverageSink` (`e2e/fixtures/js-coverage-sink.ts`), keeps each module's fixed
 parts once and its counters as arrays, and replays istanbul's merge exactly (items keyed by position, folded from a
 file's second slice on). The sum is
