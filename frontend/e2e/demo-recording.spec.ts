@@ -274,13 +274,6 @@ const dashboardIndexes = (which: 'marked' | 'others') => async (session: Session
     const page = await session.visit('dashboard', {}, (one) => visitDashboard(one, benchmark));
     await everyIndex(session, currency, benchmark, page, which, {from: session.brokerIds, groups: session.groups});
 };
-const brokerIndexes = (which: 'marked' | 'others') => async (session: Session, currency: string) => {
-    const {brokerIds} = session;
-    const {benchmark} = variations(session, currency);
-    const page = await session.visit('broker page', {}, (one) => visitBroker(one, brokerIds[0], benchmark));
-    await everyIndex(session, currency, benchmark, page, which, {from: [brokerIds[0]], groups: brokerIds.map((id) => [id])});
-};
-
 /** Each indicator alone, in every period. */
 async function everyIndicator({read, starts, recorder, say, end}: Session, catalogue: string, more: Json[], ask: (start: string, signals: Json[]) => DemoRequest[]) {
     const signals: Json[] = (await read<{items: Signal[]}>(catalogue)).items.map(({signal_code, default_params}) => ({instance_id: signal_code, signal_code, params: default_params ?? {}}));
@@ -322,19 +315,14 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
     'dashboard indexes': dashboardIndexes('marked'),
     'dashboard other-indexes': dashboardIndexes('others'),
     'dashboard first-day': firstDayOf('dashboard', (one, _session, benchmark) => visitDashboard(one, benchmark)),
+    /** The numbers of each broker's page are the Dashboard's on that broker, which are recorded for every choice: these prove it. */
     async 'brokers pages'(session, currency) {
-        const {brokerIds} = session;
-        const {benchmark, asAsked, everyPeriod} = variations(session, currency);
-        const page = await session.visit('broker page', {}, (one) => visitBroker(one, brokerIds[0], benchmark));
-        // What a page asks of its broker alone (its data, its files) has no currency: the home one's part opens every page.
-        const others: DemoVisit[] = [];
-        if (currency === HOME) for (const id of brokerIds.slice(1)) others.push(await session.visit(`page of broker ${id}`, {}, (one) => visitBroker(one, id, benchmark)));
-        await asAsked(asked(page, ...others));
-        await everyPeriod([{requests: ofPortfolio(asked(page), currency), from: [brokerIds[0]], groups: brokerIds.map((id) => [id])}]);
-        await session.end(seenIn(page, ...others));
+        const {benchmark, asAsked} = variations(session, currency);
+        const pages: DemoVisit[] = [];
+        for (const id of session.brokerIds) pages.push(await session.visit(`page of broker ${id}`, {}, (one) => visitBroker(one, id, benchmark)));
+        await asAsked(asked(...pages));
+        await session.end(seenIn(...pages));
     },
-    'brokers indexes': brokerIndexes('marked'),
-    'brokers other-indexes': brokerIndexes('others'),
     'lists pages': pagesOf('lists', visitLists),
     async 'lists settings'(session, currency) {
         const {recorder} = session;
@@ -373,7 +361,8 @@ type Part = {name: string; kind: string; currency: string | null; tool?: string}
 const record = ({name, kind, currency}: Part) =>
     test(name, async ({browser, baseURL}, info) => {
         test.skip(!MODE || info.project.name !== 'desktop', 'only the recording of the demo runs this (dev.py mkdocs demo)');
-        test.setTimeout(45 * 60_000);
+        // Three times the longest part, measured: 19 minutes.
+        test.setTimeout(60 * 60_000);
         const session = await begin(browser, baseURL, {name, currency});
         try {
             await RECORD[kind](session, currency ?? HOME);

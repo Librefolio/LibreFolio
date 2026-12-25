@@ -37,9 +37,8 @@ export const CATEGORIES = {
         'first-day': {pages: DASHBOARD},
     },
     brokers: {
-        pages: {pages: BROKER, everyCurrency: true},
-        indexes: {pages: BROKER, everyCurrency: true},
-        'other-indexes': {pages: BROKER, everyCurrency: true},
+        // As the pages open: every other choice is answered by the Dashboard on that broker.
+        pages: {pages: BROKER},
     },
     lists: {
         pages: {pages: LISTS, everyCurrency: true},
