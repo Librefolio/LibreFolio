@@ -30,7 +30,7 @@ beforeEach(() => {
     offers = [];
     notices = [];
     register.mockClear();
-    network.mockClear();
+    network.mockReset().mockImplementation(async () => Response.json([{opened_on: '2026-02-11'}]));
     vi.stubGlobal('location', {origin: 'https://demo.example'});
     vi.stubGlobal('navigator', {serviceWorker: {register}});
     vi.stubGlobal('fetch', network);
@@ -75,9 +75,46 @@ it('what the bar must say is at hand, fired when it changes, and taken away on r
     expect(notices).toEqual([{kind: 'signed_in'}, null]);
 });
 
-it('a refusal speaks the language the app is read in', async () => {
-    await open();
-    expect(await (await fetch('/api/v1/brokers', {method: 'POST', body: '{}'})).json()).toMatchObject({detail: {message: 'Nella demo non si salva'}});
+describe('the language the app is read in', () => {
+    const PREFERENCES = '/api/v1/settings/user';
+    const RECORDED = {...MANIFEST, answers: {[`GET ${PREFERENCES} [[],null]`]: 'preferences.json'}};
+    /** The app as the browser finds it: what it kept from before, and the browser's own language. */
+    async function read(kept: string | null, language: string | undefined) {
+        const storage = {kept};
+        vi.stubGlobal('localStorage', {getItem: (name: string) => (name === 'librefolio-locale' ? storage.kept : null)});
+        vi.stubGlobal('navigator', {serviceWorker: {register}, language});
+        network.mockImplementation(async () => Response.json({language: 'en', theme: 'light'}));
+        await open(RECORDED);
+        const refused = async () => ((await (await fetch('/api/v1/brokers', {method: 'POST', body: '{}'})).json()) as {detail: {message: string}}).detail.message;
+        const preferred = async () => ((await (await fetch(PREFERENCES)).json()) as {language: string}).language;
+        return {storage, refused, preferred};
+    }
+    const WORDS: Record<string, string> = {en: 'Nothing is saved in the demo', it: 'Nella demo non si salva', fr: 'Rien n’est enregistré dans la démo', es: 'En la demo no se guarda nada'};
+
+    it.each([
+        ['nothing kept, a browser in Italian', null, 'it-IT', 'it'],
+        ['nothing kept, a browser in a language the app has not', null, 'de-DE', 'en'],
+        ['nothing kept, a browser that does not say', null, undefined, 'en'],
+        ['the one kept wins over the browser', 'fr', 'it-IT', 'fr'],
+        ['one kept that the app has not leaves it to the browser', 'de', 'es-MX', 'es'],
+    ])('%s: the refusals speak it and the preferences say it', async (_case, kept, browser, language) => {
+        const {refused, preferred} = await read(kept, browser);
+        expect(await refused()).toBe(WORDS[language]);
+        expect(await preferred()).toBe(language);
+    });
+
+    it('a language saved in the preferences is read there again', async () => {
+        const {preferred} = await read(null, 'it-IT');
+        await fetch(PREFERENCES, {method: 'PUT', body: JSON.stringify({language: 'fr'})});
+        expect(await preferred()).toBe('fr');
+    });
+
+    it('the flag of the header changes the refusals at once, and leaves the preferences as they were', async () => {
+        const {storage, refused, preferred} = await read(null, 'it-IT');
+        storage.kept = 'es';
+        expect(await refused()).toBe(WORDS.es);
+        expect(await preferred()).toBe('it');
+    });
 });
 
 it('the app asks through the stand-in, and has no other way out', async () => {

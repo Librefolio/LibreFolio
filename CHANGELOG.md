@@ -352,6 +352,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Large amounts:** with a lot of money to invest, the calculation sometimes ended without a plan although there was one.
 - **Exchange rates that do match:** the planner could refuse rates saved by LibreFolio as inconsistent with one another, above all with currencies such as the yen, the won or the rupiah. The cause was only the last decimal of a saved rate. It now accepts them.
 - With money or assets in another currency, the Targets step said an exchange rate already saved was missing: it now reads it at once.
+- PAC allocator and Portfolio rebalancer: a list of your Brokers that cannot be loaded is no longer read as «you own no Broker». The copy windows, the Assets and FX steps and «Calculate plan» now say that it could not be loaded.
 
 #### 🤖 AI Export
 
@@ -363,6 +364,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A closed lot no longer shows a tiny unrealized result in the prompt.
 - AI Export of a currency pair no longer fails when a linked position has no known value: it lists that position and gives the total of its currency as not known.
 - AI Export of a currency pair no longer fails when an exchange rate is missing in the app: it gives the amounts in their own currency and tells the AI which rate is missing.
+- **AI Export**: when the list of your brokers cannot be read, for example because the connection drops, the choices stay on. Before, they turned off and the page said that you own no broker.
 
 #### 🖥️ Interface and accessibility
 

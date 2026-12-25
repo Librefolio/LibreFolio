@@ -37,9 +37,12 @@ function changed(before: Json, updates: Json): Json {
     return Object.fromEntries(fields.map(([name, value]) => [name, name === 'ui_preferences' ? joined(value) : value]));
 }
 
-/** `recorded` gives the recorded answer of an address; undefined when there is none. */
-export function createKeptChoices(recorded: (path: string) => Promise<unknown>): KeptChoices {
-    const preferences: Json = {};
+/**
+ * `recorded` gives the recorded answer of an address; undefined when there is none. `language` is the one the demo opened
+ * in: the preferences begin with it, not with the one recorded, and then only a save changes them, as in the app.
+ */
+export function createKeptChoices(recorded: (path: string) => Promise<unknown>, language?: string): KeptChoices {
+    const preferences: Json = language === undefined ? {} : {language};
     const guides = new Map<string, Guide>();
     let newsSeen = false;
 

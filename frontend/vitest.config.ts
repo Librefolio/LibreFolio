@@ -24,6 +24,8 @@ export default defineConfig({
         // The translation catalogue (src/lib/i18n/<lang>.json) is generated from its sources and not tracked:
         // generate it once before any test imports or reads it.
         globalSetup: ['./scripts/i18n-catalog-build.mjs'],
+        // A request that no test stands in for fails at once, instead of leaving for a server that is not there.
+        setupFiles: ['./src/__tests__/noNetwork.ts'],
         // L'ambiente resta `node` per i ~190 test esistenti, che non toccano il DOM
         // e in jsdom pagherebbero l'avvio senza guadagnarci nulla. I component test
         // lo chiedono file per file con `// @vitest-environment jsdom` in testa.
