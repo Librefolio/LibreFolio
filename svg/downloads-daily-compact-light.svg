@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="392" viewBox="0 0 480 392" role="img" aria-label="Container image downloads per day, 05 Nov 2026 to 23 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
-<title>Container image downloads per day, 05 Nov 2026 to 23 Dec 2026</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="392" viewBox="0 0 480 392" role="img" aria-label="Container image downloads per day, 05 Nov 2026 to 24 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title>Container image downloads per day, 05 Nov 2026 to 24 Dec 2026</title>
 <text x="0.0" y="18.0" font-size="16" font-weight="600" text-anchor="start" fill="#1f2328">Downloads per day</text>
-<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">05 Nov 2026 – 23 Dec 2026.</text>
+<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">05 Nov 2026 – 24 Dec 2026.</text>
 <text x="0.0" y="54.0" font-size="12" font-weight="400" text-anchor="start" fill="#59636e">Vertical lines: releases. Lighter last bar: the day still open.</text>
 <line x1="40.0" y1="364.0" x2="474.0" y2="364.0" stroke="#8c959f" stroke-width="1"/>
 <text x="34.0" y="368.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">0</text>
@@ -13,63 +13,65 @@
 <text x="34.0" y="170.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">300</text>
 <line x1="40.0" y1="100.0" x2="474.0" y2="100.0" stroke="#d8dee4" stroke-width="1"/>
 <text x="34.0" y="104.0" font-size="11" font-weight="400" text-anchor="end" fill="#59636e">400</text>
-<line x1="84.3" y1="81.0" x2="84.3" y2="364.0" stroke="#8c959f" stroke-width="1"/>
-<text x="88.3" y="78.0" font-size="11" font-weight="400" text-anchor="start" fill="#1f2328">1.3.0</text>
-<line x1="376.6" y1="81.0" x2="376.6" y2="364.0" stroke="#8c959f" stroke-width="1"/>
-<text x="380.6" y="78.0" font-size="11" font-weight="400" text-anchor="start" fill="#1f2328">1.4.0</text>
-<path d="M41.0,364.0v-36.8q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v36.8z" fill="#257de0" fill-opacity="1"><title>05 Nov 2026: 61</title></path>
-<path d="M49.9,364.0v-33.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v33.5z" fill="#257de0" fill-opacity="1"><title>06 Nov 2026: 56</title></path>
-<path d="M58.7,364.0v-34.9q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v34.9z" fill="#257de0" fill-opacity="1"><title>07 Nov 2026: 58</title></path>
-<path d="M67.6,364.0v-37.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v37.5z" fill="#257de0" fill-opacity="1"><title>08 Nov 2026: 62</title></path>
-<path d="M76.4,364.0v-56.0q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v56.0z" fill="#257de0" fill-opacity="1"><title>09 Nov 2026: 90</title></path>
-<path d="M85.3,364.0v-48.7q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v48.7z" fill="#257de0" fill-opacity="1"><title>10 Nov 2026: 79</title></path>
-<path d="M94.1,364.0v-48.7q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v48.7z" fill="#257de0" fill-opacity="1"><title>11 Nov 2026: 79</title></path>
-<path d="M103.0,364.0v-35.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v35.5z" fill="#257de0" fill-opacity="1"><title>12 Nov 2026: 59</title></path>
-<path d="M111.9,364.0v-39.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v39.5z" fill="#257de0" fill-opacity="1"><title>13 Nov 2026: 65</title></path>
-<path d="M120.7,364.0v-25.0q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v25.0z" fill="#257de0" fill-opacity="1"><title>14 Nov 2026: 43</title></path>
-<path d="M129.6,364.0v-42.1q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v42.1z" fill="#257de0" fill-opacity="1"><title>15 Nov 2026: 69</title></path>
-<path d="M138.4,364.0v-38.2q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v38.2z" fill="#257de0" fill-opacity="1"><title>16 Nov 2026: 63</title></path>
-<path d="M147.3,364.0v-46.1q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v46.1z" fill="#257de0" fill-opacity="1"><title>17 Nov 2026: 75</title></path>
-<path d="M156.1,364.0v-48.7q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v48.7z" fill="#257de0" fill-opacity="1"><title>18 Nov 2026: 79</title></path>
-<path d="M165.0,364.0v-67.9q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v67.9z" fill="#257de0" fill-opacity="1"><title>19 Nov 2026: 108</title></path>
-<path d="M173.9,364.0v-71.8q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v71.8z" fill="#257de0" fill-opacity="1"><title>20 Nov 2026: 114</title></path>
-<path d="M182.7,364.0v-60.6q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v60.6z" fill="#257de0" fill-opacity="1"><title>21 Nov 2026: 97</title></path>
-<path d="M191.6,364.0v-67.2q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v67.2z" fill="#257de0" fill-opacity="1"><title>22 Nov 2026: 107</title></path>
-<path d="M200.4,364.0v-57.3q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v57.3z" fill="#257de0" fill-opacity="1"><title>23 Nov 2026: 92</title></path>
-<path d="M209.3,364.0v-114.7q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v114.7z" fill="#257de0" fill-opacity="1"><title>24 Nov 2026: 179</title></path>
-<path d="M218.1,364.0v-66.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v66.5z" fill="#257de0" fill-opacity="1"><title>25 Nov 2026: 106</title></path>
-<path d="M227.0,364.0v-68.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v68.5z" fill="#257de0" fill-opacity="1"><title>26 Nov 2026: 109</title></path>
-<path d="M235.9,364.0v-65.9q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v65.9z" fill="#257de0" fill-opacity="1"><title>27 Nov 2026: 105</title></path>
-<path d="M244.7,364.0v-73.8q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v73.8z" fill="#257de0" fill-opacity="1"><title>28 Nov 2026: 117</title></path>
-<path d="M253.6,364.0v-66.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v66.5z" fill="#257de0" fill-opacity="1"><title>29 Nov 2026: 106</title></path>
-<path d="M262.4,364.0v-73.1q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v73.1z" fill="#257de0" fill-opacity="1"><title>30 Nov 2026: 116</title></path>
-<path d="M271.3,364.0v-82.4q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v82.4z" fill="#257de0" fill-opacity="1"><title>01 Dec 2026: 130</title></path>
-<path d="M280.1,364.0v-65.9q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v65.9z" fill="#257de0" fill-opacity="1"><title>02 Dec 2026: 105</title></path>
-<path d="M289.0,364.0v-170.2q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v170.2z" fill="#257de0" fill-opacity="1"><title>03 Dec 2026: 263</title></path>
-<path d="M297.9,364.0v-80.4q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v80.4z" fill="#257de0" fill-opacity="1"><title>04 Dec 2026: 127</title></path>
-<path d="M306.7,364.0v-59.9q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v59.9z" fill="#257de0" fill-opacity="1"><title>05 Dec 2026: 96</title></path>
-<path d="M315.6,364.0v-35.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v35.5z" fill="#257de0" fill-opacity="1"><title>06 Dec 2026: 59</title></path>
-<path d="M324.4,364.0v-43.4q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v43.4z" fill="#257de0" fill-opacity="1"><title>07 Dec 2026: 71</title></path>
-<path d="M333.3,364.0v-61.9q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v61.9z" fill="#257de0" fill-opacity="1"><title>08 Dec 2026: 99</title></path>
-<path d="M342.1,364.0v-40.1q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v40.1z" fill="#257de0" fill-opacity="1"><title>09 Dec 2026: 66</title></path>
-<path d="M351.0,364.0v-43.4q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v43.4z" fill="#257de0" fill-opacity="1"><title>10 Dec 2026: 71</title></path>
-<path d="M359.9,364.0v-44.8q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v44.8z" fill="#257de0" fill-opacity="1"><title>11 Dec 2026: 73</title></path>
-<path d="M368.7,364.0v-52.7q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v52.7z" fill="#257de0" fill-opacity="1"><title>12 Dec 2026: 85</title></path>
-<path d="M377.6,364.0v-75.8q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v75.8z" fill="#257de0" fill-opacity="1"><title>13 Dec 2026: 120</title></path>
-<path d="M386.4,364.0v-51.4q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v51.4z" fill="#257de0" fill-opacity="1"><title>14 Dec 2026: 83</title></path>
-<path d="M395.3,364.0v-59.9q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v59.9z" fill="#257de0" fill-opacity="1"><title>15 Dec 2026: 96</title></path>
-<path d="M404.1,364.0v-77.1q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v77.1z" fill="#257de0" fill-opacity="1"><title>16 Dec 2026: 122</title></path>
-<path d="M413.0,364.0v-96.9q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v96.9z" fill="#257de0" fill-opacity="1"><title>17 Dec 2026: 152</title></path>
-<path d="M421.9,364.0v-79.7q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v79.7z" fill="#257de0" fill-opacity="1"><title>18 Dec 2026: 126</title></path>
-<path d="M430.7,364.0v-85.0q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v85.0z" fill="#257de0" fill-opacity="1"><title>19 Dec 2026: 134</title></path>
-<path d="M439.6,364.0v-86.3q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v86.3z" fill="#257de0" fill-opacity="1"><title>20 Dec 2026: 136</title></path>
-<path d="M448.4,364.0v-127.3q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v127.3z" fill="#257de0" fill-opacity="1"><title>21 Dec 2026: 198</title></path>
-<path d="M457.3,364.0v-211.7q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v211.7z" fill="#257de0" fill-opacity="1"><title>22 Dec 2026: 326</title></path>
-<text x="460.7" y="143.8" font-size="11" font-weight="400" text-anchor="middle" fill="#1f2328">326</text>
-<path d="M466.1,364.0v-6.5q0,-3.4 3.4,-3.4h0.0q3.4,0 3.4,3.4v6.5z" fill="#257de0" fill-opacity="0.45"><title>23 Dec 2026: 15 (day still open)</title></path>
-<text x="460.0" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">23 Dec</text>
-<text x="381.0" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">13 Dec</text>
-<text x="292.4" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">03 Dec</text>
-<text x="203.9" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">23 Nov</text>
-<text x="115.3" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">13 Nov</text>
+<line x1="83.4" y1="81.0" x2="83.4" y2="364.0" stroke="#8c959f" stroke-width="1"/>
+<text x="87.4" y="78.0" font-size="11" font-weight="400" text-anchor="start" fill="#1f2328">1.3.0</text>
+<line x1="369.8" y1="81.0" x2="369.8" y2="364.0" stroke="#8c959f" stroke-width="1"/>
+<text x="373.8" y="78.0" font-size="11" font-weight="400" text-anchor="start" fill="#1f2328">1.4.0</text>
+<path d="M41.0,364.0v-36.9q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v36.9z" fill="#257de0" fill-opacity="1"><title>05 Nov 2026: 61</title></path>
+<path d="M49.7,364.0v-33.6q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v33.6z" fill="#257de0" fill-opacity="1"><title>06 Nov 2026: 56</title></path>
+<path d="M58.4,364.0v-34.9q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v34.9z" fill="#257de0" fill-opacity="1"><title>07 Nov 2026: 58</title></path>
+<path d="M67.0,364.0v-37.6q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v37.6z" fill="#257de0" fill-opacity="1"><title>08 Nov 2026: 62</title></path>
+<path d="M75.7,364.0v-56.1q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v56.1z" fill="#257de0" fill-opacity="1"><title>09 Nov 2026: 90</title></path>
+<path d="M84.4,364.0v-48.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v48.8z" fill="#257de0" fill-opacity="1"><title>10 Nov 2026: 79</title></path>
+<path d="M93.1,364.0v-48.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v48.8z" fill="#257de0" fill-opacity="1"><title>11 Nov 2026: 79</title></path>
+<path d="M101.8,364.0v-35.6q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v35.6z" fill="#257de0" fill-opacity="1"><title>12 Nov 2026: 59</title></path>
+<path d="M110.4,364.0v-39.6q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v39.6z" fill="#257de0" fill-opacity="1"><title>13 Nov 2026: 65</title></path>
+<path d="M119.1,364.0v-25.0q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v25.0z" fill="#257de0" fill-opacity="1"><title>14 Nov 2026: 43</title></path>
+<path d="M127.8,364.0v-42.2q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v42.2z" fill="#257de0" fill-opacity="1"><title>15 Nov 2026: 69</title></path>
+<path d="M136.5,364.0v-38.2q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v38.2z" fill="#257de0" fill-opacity="1"><title>16 Nov 2026: 63</title></path>
+<path d="M145.2,364.0v-46.2q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v46.2z" fill="#257de0" fill-opacity="1"><title>17 Nov 2026: 75</title></path>
+<path d="M153.8,364.0v-48.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v48.8z" fill="#257de0" fill-opacity="1"><title>18 Nov 2026: 79</title></path>
+<path d="M162.5,364.0v-67.9q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v67.9z" fill="#257de0" fill-opacity="1"><title>19 Nov 2026: 108</title></path>
+<path d="M171.2,364.0v-71.9q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v71.9z" fill="#257de0" fill-opacity="1"><title>20 Nov 2026: 114</title></path>
+<path d="M179.9,364.0v-60.7q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v60.7z" fill="#257de0" fill-opacity="1"><title>21 Nov 2026: 97</title></path>
+<path d="M188.6,364.0v-67.3q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v67.3z" fill="#257de0" fill-opacity="1"><title>22 Nov 2026: 107</title></path>
+<path d="M197.2,364.0v-57.4q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v57.4z" fill="#257de0" fill-opacity="1"><title>23 Nov 2026: 92</title></path>
+<path d="M205.9,364.0v-114.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v114.8z" fill="#257de0" fill-opacity="1"><title>24 Nov 2026: 179</title></path>
+<path d="M214.6,364.0v-66.6q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v66.6z" fill="#257de0" fill-opacity="1"><title>25 Nov 2026: 106</title></path>
+<path d="M223.3,364.0v-68.6q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v68.6z" fill="#257de0" fill-opacity="1"><title>26 Nov 2026: 109</title></path>
+<path d="M232.0,364.0v-66.0q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v66.0z" fill="#257de0" fill-opacity="1"><title>27 Nov 2026: 105</title></path>
+<path d="M240.6,364.0v-73.9q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v73.9z" fill="#257de0" fill-opacity="1"><title>28 Nov 2026: 117</title></path>
+<path d="M249.3,364.0v-66.6q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v66.6z" fill="#257de0" fill-opacity="1"><title>29 Nov 2026: 106</title></path>
+<path d="M258.0,364.0v-73.2q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v73.2z" fill="#257de0" fill-opacity="1"><title>30 Nov 2026: 116</title></path>
+<path d="M266.7,364.0v-82.5q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v82.5z" fill="#257de0" fill-opacity="1"><title>01 Dec 2026: 130</title></path>
+<path d="M275.4,364.0v-66.0q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v66.0z" fill="#257de0" fill-opacity="1"><title>02 Dec 2026: 105</title></path>
+<path d="M284.0,364.0v-170.2q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v170.2z" fill="#257de0" fill-opacity="1"><title>03 Dec 2026: 263</title></path>
+<path d="M292.7,364.0v-80.5q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v80.5z" fill="#257de0" fill-opacity="1"><title>04 Dec 2026: 127</title></path>
+<path d="M301.4,364.0v-60.0q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v60.0z" fill="#257de0" fill-opacity="1"><title>05 Dec 2026: 96</title></path>
+<path d="M310.1,364.0v-35.6q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v35.6z" fill="#257de0" fill-opacity="1"><title>06 Dec 2026: 59</title></path>
+<path d="M318.8,364.0v-43.5q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v43.5z" fill="#257de0" fill-opacity="1"><title>07 Dec 2026: 71</title></path>
+<path d="M327.4,364.0v-62.0q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v62.0z" fill="#257de0" fill-opacity="1"><title>08 Dec 2026: 99</title></path>
+<path d="M336.1,364.0v-40.2q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v40.2z" fill="#257de0" fill-opacity="1"><title>09 Dec 2026: 66</title></path>
+<path d="M344.8,364.0v-43.5q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v43.5z" fill="#257de0" fill-opacity="1"><title>10 Dec 2026: 71</title></path>
+<path d="M353.5,364.0v-44.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v44.8z" fill="#257de0" fill-opacity="1"><title>11 Dec 2026: 73</title></path>
+<path d="M362.2,364.0v-52.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v52.8z" fill="#257de0" fill-opacity="1"><title>12 Dec 2026: 85</title></path>
+<path d="M370.8,364.0v-75.9q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v75.9z" fill="#257de0" fill-opacity="1"><title>13 Dec 2026: 120</title></path>
+<path d="M379.5,364.0v-51.4q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v51.4z" fill="#257de0" fill-opacity="1"><title>14 Dec 2026: 83</title></path>
+<path d="M388.2,364.0v-60.0q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v60.0z" fill="#257de0" fill-opacity="1"><title>15 Dec 2026: 96</title></path>
+<path d="M396.9,364.0v-77.2q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v77.2z" fill="#257de0" fill-opacity="1"><title>16 Dec 2026: 122</title></path>
+<path d="M405.6,364.0v-97.0q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v97.0z" fill="#257de0" fill-opacity="1"><title>17 Dec 2026: 152</title></path>
+<path d="M414.2,364.0v-79.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v79.8z" fill="#257de0" fill-opacity="1"><title>18 Dec 2026: 126</title></path>
+<path d="M422.9,364.0v-85.1q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v85.1z" fill="#257de0" fill-opacity="1"><title>19 Dec 2026: 134</title></path>
+<path d="M431.6,364.0v-86.4q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v86.4z" fill="#257de0" fill-opacity="1"><title>20 Dec 2026: 136</title></path>
+<path d="M440.3,364.0v-127.3q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v127.3z" fill="#257de0" fill-opacity="1"><title>21 Dec 2026: 198</title></path>
+<path d="M449.0,364.0v-211.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v211.8z" fill="#257de0" fill-opacity="1"><title>22 Dec 2026: 326</title></path>
+<text x="452.3" y="143.8" font-size="11" font-weight="400" text-anchor="middle" fill="#1f2328">326</text>
+<path d="M457.6,364.0v-83.8q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v83.8z" fill="#257de0" fill-opacity="1"><title>23 Dec 2026: 132</title></path>
+<text x="461.0" y="271.9" font-size="11" font-weight="400" text-anchor="middle" fill="#1f2328">132</text>
+<path d="M466.3,364.0v-7.2q0,-3.3 3.3,-3.3h0.0q3.3,0 3.3,3.3v7.2z" fill="#257de0" fill-opacity="0.45"><title>24 Dec 2026: 16 (day still open)</title></path>
+<text x="460.0" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">24 Dec</text>
+<text x="382.9" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">14 Dec</text>
+<text x="296.1" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">04 Dec</text>
+<text x="209.3" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">24 Nov</text>
+<text x="122.5" y="382.0" font-size="11" font-weight="400" text-anchor="middle" fill="#59636e">14 Nov</text>
 </svg>
