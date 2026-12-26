@@ -18,8 +18,7 @@ from pathlib import Path
 from PIL import Image
 
 from backend.app.config import PROJECT_ROOT
-from scripts.docker.png_to_webp import convert_folder, main
-from scripts.gallery_webp import WEBP_QUALITY
+from scripts.docker.png_to_webp import AVATAR_WEBP_QUALITY, convert_folder, main
 
 
 def make_png(path: Path, mode: str = "RGB", size: tuple[int, int] = (64, 48)) -> Path:
@@ -76,18 +75,19 @@ def test_only_the_png_directly_inside_are_converted(tmp_path):
     assert (tmp_path / "sub" / "deep.png").is_file() and (tmp_path / "note.txt").is_file()
 
 
-def test_the_quality_defaults_to_the_gallerys_and_can_be_given(tmp_path):
-    assert WEBP_QUALITY == 85  # the image's avatars and the gallery's screenshots share one setting
-    sizes = {}
-    for quality in (None, 20):
+def test_the_quality_defaults_to_the_avatars_own_and_can_be_given(tmp_path):
+    assert AVATAR_WEBP_QUALITY == 85  # the image's avatars keep their setting, apart from the gallery's
+    noisy = Image.effect_noise((256, 256), 80).convert("RGB")
+    written = {}
+    for quality in (None, 85, 75):
         folder = tmp_path / str(quality)
         folder.mkdir()
-        noisy = Image.effect_noise((256, 256), 80).convert("RGB")
         noisy.save(folder / "a.png")
         assert main(["png_to_webp.py", str(folder)] + ([] if quality is None else [str(quality)])) == 0
-        sizes[quality] = (folder / "a.webp").stat().st_size
+        written[quality] = (folder / "a.webp").read_bytes()
 
-    assert sizes[20] < sizes[None]
+    assert written[None] == written[85]
+    assert len(written[75]) < len(written[None])
 
 
 def test_run_as_a_script_like_the_dockerfile_does(tmp_path):
