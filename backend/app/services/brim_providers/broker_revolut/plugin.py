@@ -369,15 +369,11 @@ class RevolutBrokerProvider(BRIMProvider):
         skips = io.RowSkips(reader.fieldnames)
         field_todos: List[BRIMFieldTodo] = []
         quiet = 0
-        rows = list(reader)
-        file_currency = _most_frequent_currency(rows)
+        numbered_rows = [(reader.line_num, row) for row in reader]  # the file's line: DictReader skips blank lines, a counter would drift
+        file_currency = _most_frequent_currency([row for _, row in numbered_rows])
         held: Dict[str, Decimal] = {}  # shares per ticker, from the rows above: what a split row multiplies
 
-        row_num = 1
-
-        for row in rows:
-            row_num += 1
-
+        for row_num, row in numbered_rows:
             tx_type_raw = row.get(COL_TYPE, "").strip().lower()
             if not tx_type_raw:
                 continue
@@ -517,10 +513,8 @@ class RevolutBrokerProvider(BRIMProvider):
         extracted_assets: Dict[int, BRIMExtractedAssetInfo] = {}
         asset_to_fake_id: Dict[str, int] = {}
         next_fake_id = FAKE_ASSET_ID_BASE
-        row_num = 1
-
         for row in reader:
-            row_num += 1
+            row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
 
             tx_type_raw = row.get(COL_TYPE, "").strip()
             tx_type_key = tx_type_raw.lower()

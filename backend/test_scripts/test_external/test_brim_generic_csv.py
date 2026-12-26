@@ -505,3 +505,10 @@ class TestNoValidTransactions:
 
         assert len(out.transactions) == 1
         assert [notice.code for notice in out.warnings] == []
+
+
+def test_a_notice_names_the_line_of_the_file_blank_lines_counted(tmp_path: Path):
+    """RED before the change: the blank line moved the number of every row after it by one."""
+    out = _parse(tmp_path, _csv(HEADER, "2025-03-05,deposit,,10,EUR,,,", "", "31/31/2025,deposit,,10,EUR,,,"))
+
+    assert [(notice.context or {}).get("row") for notice in out.warnings if notice.code == "date_unreadable"] == [4]
