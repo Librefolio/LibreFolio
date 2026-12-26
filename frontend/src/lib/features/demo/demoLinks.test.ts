@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-/** demoBoot, the links: the browser follows them by itself, so one to a file of the API must stop at the demo's script. */
+/**
+ * demoBoot, the clicks that stop at the demo's script: a link to a file of the API, which the browser follows by itself, and
+ * the button to sign out, or the app would add its own red message to what the bar says.
+ */
 import {afterAll, beforeAll, beforeEach, expect, it, vi} from 'vitest';
 import type {DemoNotices} from './demoNotice';
 
@@ -46,6 +49,28 @@ it('a link the app makes and clicks by itself stops too, and so does the middle 
     page.__lfDemo.clearNotices();
     expect(press(made, 'auxclick')).toBe(false);
     expect(page.__lfDemo.notice).toEqual({kind: 'download'});
+});
+
+function signOut(): HTMLButtonElement {
+    const button = Object.assign(document.createElement('button'), {innerHTML: '<svg></svg><span>x</span>'});
+    button.dataset.testid = 'logout-button';
+    document.body.append(button);
+    return button;
+}
+
+it.each([
+    ['the button', () => signOut()],
+    ['its icon', () => signOut().querySelector('svg')!],
+])('to sign out, %s: the click stops, the app does not hear it, the bar is told', (_case, target) => {
+    press(target());
+    expect(heard).not.toHaveBeenCalled();
+    expect(page.__lfDemo.notice).toEqual({kind: 'signed_in'});
+});
+
+it('the middle button on it does nothing, as in the app', () => {
+    press(signOut(), 'auxclick');
+    expect(heard).toHaveBeenCalledOnce();
+    expect(page.__lfDemo.notice).toBeNull();
 });
 
 it.each([
