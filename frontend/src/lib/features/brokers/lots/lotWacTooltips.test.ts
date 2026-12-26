@@ -8,19 +8,24 @@
  * quantity every digit (masked under privacy, D5′), a price per unit exact and public, an amount exact and personal —
  * `formatExactCurrencyAmountPlain` on the value's decimal text, where a price kept 4 significant digits and an amount 2
  * decimals. Each value here passes through a double (`safeDecimal`), so each stays within 15 significant digits.
+ *
+ * The last blocks pin which rows each kind of event has, in which order, what a missing figure reads, what the box of the
+ * pointed day lists and when it gives way to a marker's, and the income marker's box.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 import {setupI18n} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {formatExactDecimal, priceFractionDigits} from '$lib/utils/core/formatFixed';
+import {formatPercent} from '$lib/utils/core/formatPercent';
 import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {formatCurrencyAmountPlain, formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import type {EventMarkerDatum, LotTimelineEventSchema} from './lotWacChartData';
 import type {LotWacLabels} from './lotWacLabels';
-import {buildAxisTooltip, buildMarkerTooltip, type LotWacTooltipView} from './lotWacTooltips';
+import {buildAxisTooltip, buildIncomeEventTooltip, buildMarkerTooltip, type LotWacTooltipView} from './lotWacTooltips';
 
 /** Every label reads as its own key, so a row is found by what it names. */
 const labels = new Proxy({}, {get: (_target, key) => (key === 'eventType' ? new Proxy({}, {get: (_inner, kind) => String(kind)}) : String(key))}) as unknown as LotWacLabels;
@@ -194,5 +199,204 @@ describe('buildMarkerTooltip — the lot state is the row’s own', () => {
         expect(masked).toContain(PRIVACY_PLACEHOLDER);
         expect(masked, 'no digit of a held quantity under privacy').not.toMatch(/\d/);
         setPrivacyEnabled(false);
+    });
+});
+
+/** The names of the box's rows, top to bottom. */
+function rowLabels(html: string): string[] {
+    return [...html.matchAll(/<span>([A-Za-z_]+)<\/span><b>/g)].map((match) => match[1]);
+}
+
+/** The line at the top of the box: the first thing inside it. */
+function headerOf(html: string): string {
+    const holder = document.createElement('div');
+    holder.innerHTML = html;
+    return holder.firstElementChild?.firstElementChild?.textContent ?? '';
+}
+
+const dayLabel = (day: string) => formatAxisDate(uiLocale(), day, true);
+
+describe('buildMarkerTooltip — the rows of each kind of event', () => {
+    beforeEach(() => setPrivacyEnabled(false));
+
+    it('there is no box without an event', () => {
+        expect(buildMarkerTooltip(null, view())).toBe('');
+    });
+
+    it('a purchase: quantity, price on the quote scale, opening value, broker', () => {
+        const scaled: LotWacTooltipView = {...view(), scaleUnitPrice: (value) => (value == null ? null : value * 100)};
+        const html = buildMarkerTooltip(markerDatum({kind: 'BUY', quantity: '4', unit_price: '0.98', opening_value: '3.92', broker_id: 61}), scaled);
+
+        expect(headerOf(html)).toBe(`BUY · ${formatDayWithWeekday('2026-01-12')}`);
+        expect(rowLabels(html)).toEqual(['quantity', 'unitPrice', 'openingValue', 'broker']);
+        expect(rowValue(html, 'unitPrice')).toBe(escapeHtml(formatExactCurrencyAmountPlain('98', 'EUR', {sensitivity: 'public'})));
+        expect(rowValue(html, 'broker')).toBe('Broker 61');
+    });
+
+    it('a purchase with no figures writes «—», and works no opening value out', () => {
+        const html = buildMarkerTooltip(markerDatum({kind: 'BUY'}), view());
+
+        expect([rowValue(html, 'quantity'), rowValue(html, 'unitPrice'), rowValue(html, 'openingValue')]).toEqual(['—', '—', '—']);
+    });
+
+    it('a sale: quantity, price, proceeds, result; with no figures each is «—»', () => {
+        const html = buildMarkerTooltip(markerDatum({kind: 'SELL'}), view());
+
+        expect(rowLabels(html)).toEqual(['quantitySold', 'salePrice', 'proceeds', 'realizedPnl']);
+        expect(rowLabels(html).map((label) => rowValue(html, label))).toEqual(['—', '—', '—', '—']);
+    });
+
+    it('a sale reads the unit price when it has no closing price', () => {
+        const html = buildMarkerTooltip(markerDatum({kind: 'SELL', unit_price: '12'}), view());
+
+        expect(rowValue(html, 'salePrice')).toBe(escapeHtml(formatExactCurrencyAmountPlain('12', 'EUR', {sensitivity: 'public'})));
+    });
+
+    /** One leg of a transfer from broker 61 to broker 62, pointed on 12 January. */
+    function leg(kind: 'TRANSFER_DEPART' | 'TRANSFER_ARRIVE', other: {transferDepartDate?: string; transferArriveDate?: string} = {}, extra: Record<string, unknown> = {quantity: '3'}): string {
+        const datum = {...markerDatum({kind, source_broker_id: 61, destination_broker_id: 62, ...extra}), ...other};
+        return buildMarkerTooltip(datum, view());
+    }
+
+    it('a transfer: from, to, quantity, and the days it was on the way', () => {
+        const departing = leg('TRANSFER_DEPART', {transferArriveDate: '2026-01-15'});
+        const arriving = leg('TRANSFER_ARRIVE', {transferDepartDate: '2026-01-09'});
+
+        expect(rowLabels(departing)).toEqual(['from', 'to', 'quantity', 'transitInterval']);
+        expect([rowValue(departing, 'from'), rowValue(departing, 'to'), rowValue(departing, 'quantity')]).toEqual(['Broker 61', 'Broker 62', '3']);
+        expect(rowValue(departing, 'transitInterval')).toBe(escapeHtml(`${dayLabel('2026-01-12')} → ${dayLabel('2026-01-15')}`));
+        expect(rowValue(arriving, 'transitInterval')).toBe(escapeHtml(`${dayLabel('2026-01-09')} → ${dayLabel('2026-01-12')}`));
+    });
+
+    it('a transfer within one day, or with the other leg unknown, names one day', () => {
+        const oneDay = escapeHtml(dayLabel('2026-01-12'));
+
+        expect(rowValue(leg('TRANSFER_DEPART', {transferArriveDate: '2026-01-12'}), 'transitInterval')).toBe(oneDay);
+        expect(rowValue(leg('TRANSFER_DEPART'), 'transitInterval')).toBe(oneDay);
+        expect(rowValue(leg('TRANSFER_ARRIVE'), 'transitInterval')).toBe(oneDay);
+    });
+
+    it('a transfer leg with no quantity writes «—»', () => {
+        expect(rowValue(leg('TRANSFER_DEPART', {}, {quantity: null}), 'quantity')).toBe('—');
+    });
+
+    it('an adjustment names itself, its day, the quantity and the effect', () => {
+        const html = buildMarkerTooltip(markerDatum({kind: 'ADJUSTMENT_OUT', quantity: '3'}), view());
+
+        expect(rowLabels(html)).toEqual(['adjustmentType', 'eventDate', 'quantity', 'quantityEffect']);
+        expect(rowValue(html, 'adjustmentType')).toBe('ADJUSTMENT_OUT');
+        expect(rowValue(html, 'eventDate')).toBe(escapeHtml(dayLabel('2026-01-12')));
+    });
+
+    it.each([
+        ['ADJUSTMENT_OUT', '-3'],
+        ['ADJUSTMENT_IN', '+3'],
+    ])('with no state on the row, an %s takes its sign from its kind', (kind, effect) => {
+        expect(rowValue(buildMarkerTooltip(markerDatum({kind, quantity: '3'}), view()), 'quantityEffect')).toBe(effect);
+    });
+
+    it('an adjustment with no quantity writes «—» for it and for its effect', () => {
+        const html = buildMarkerTooltip(markerDatum({kind: 'ADJUSTMENT_IN'}), view());
+
+        expect([rowValue(html, 'quantity'), rowValue(html, 'quantityEffect')]).toEqual(['—', '—']);
+    });
+
+    it.each([
+        ['ADJUSTMENT_OUT', 'OUT', 'TRANSFER_OUT'],
+        ['ADJUSTMENT_IN', 'IN', 'TRANSFER_IN'],
+    ])('an %s at the edge of the scope reads as a transfer, not as an adjustment', (kind, boundary, name) => {
+        const html = buildMarkerTooltip(markerDatum({kind, quantity: '3', scope_boundary: boundary}), view());
+
+        expect(headerOf(html)).toContain(name);
+        expect(rowLabels(html)).toEqual(['eventDate', 'quantity', 'quantityEffect']);
+    });
+
+    it('a split names its ratio at the top, whether the backend sends it as text or number', () => {
+        const day = formatDayWithWeekday('2026-01-12');
+
+        expect(headerOf(buildMarkerTooltip(markerDatum({kind: 'SPLIT', ratio: '2'}), view()))).toBe(`SPLIT 2:1 · ${day}`);
+        expect(headerOf(buildMarkerTooltip(markerDatum({kind: 'SPLIT', ratio: 0.5}), view()))).toBe(`SPLIT 0.5:1 · ${day}`);
+        expect(headerOf(buildMarkerTooltip(markerDatum({kind: 'SPLIT'}), view()))).toBe(`SPLIT · ${day}`);
+    });
+
+    it('a split: quantity and price before and after, and a total cost that does not change', () => {
+        const html = buildMarkerTooltip(markerDatum({kind: 'SPLIT', ratio: '2'}), view());
+
+        expect(rowLabels(html)).toEqual(['previousQuantity', 'nextQuantity', 'previousPrice', 'nextPrice', 'totalCost']);
+        expect(rowValue(html, 'totalCost')).toBe('unchanged');
+    });
+});
+
+describe('buildAxisTooltip — what the box of the pointed day lists', () => {
+    const line = (seriesName: string, value: unknown, extra: Record<string, unknown> = {}) => ({seriesType: 'line', seriesName, value: ['2026-01-12', value], axisValue: '2026-01-12', ...extra});
+    const marker = (kind: string) => ({seriesType: 'scatter', seriesName: kind, value: ['2026-01-12', 5], data: {meta: markerDatum({kind, quantity: '3'})}});
+    const price = (amount: string) => escapeHtml(formatExactCurrencyAmountPlain(amount, 'EUR', {sensitivity: 'public'}));
+
+    it('over a single marker it is that marker’s box', () => {
+        expect(buildAxisTooltip([line('WAC', 5), marker('BUY')], view())).toBe(buildMarkerTooltip(markerDatum({kind: 'BUY', quantity: '3'}), view()));
+    });
+
+    it('over two markers it is the day’s prices, the markers left out', () => {
+        const html = buildAxisTooltip([line('WAC', 5), marker('BUY'), marker('SELL'), line('Market', 7)], view());
+
+        expect(rowLabels(html)).toEqual(['WAC', 'Market']);
+        expect(rowValue(html, 'Market')).toBe(price('7'));
+    });
+
+    it('leaves out a line with no price that day, and is empty when none has one', () => {
+        const none = [line('Gap', null), line('Blank', ''), line('Broken', 'x')];
+
+        expect(rowLabels(buildAxisTooltip([...none, line('WAC', 0)], view()))).toEqual(['WAC']);
+        expect(buildAxisTooltip(none, view())).toBe('');
+        expect(buildAxisTooltip([marker('BUY'), marker('SELL')], view())).toBe('');
+    });
+
+    it('in percent mode writes the returns as percentages', () => {
+        const html = buildAxisTooltip([line('WAC', 12.5)], {...view(), displayMode: 'percent'});
+
+        expect(rowValue(html, 'WAC')).toBe(escapeHtml(formatPercent(12.5)));
+    });
+
+    it('takes a plain number as the price of a series with no date of its own', () => {
+        const html = buildAxisTooltip([{seriesType: 'line', seriesName: 'WAC', value: 5, axisValue: '2026-01-12'}], view());
+
+        expect(rowValue(html, 'WAC')).toBe(price('5'));
+    });
+
+    it.each([
+        ['the axis’ day as a text', {axisValue: '2026-01-12T00:00:00'}],
+        ['the axis’ day as a time', {axisValue: Date.UTC(2026, 0, 12, 12)}],
+        ['the point’s own day', {axisValue: undefined}],
+    ])('heads the box with %s', (_case, extra) => {
+        const html = buildAxisTooltip([line('WAC', 5, extra)], view());
+
+        expect(html).toContain('data-tooltip-from="2026-01-12" data-tooltip-to="2026-01-12"');
+    });
+});
+
+describe('buildIncomeEventTooltip — the box of an income marker', () => {
+    const income = {type: 'DIVIDEND' as const, date: '2026-01-12', broker_id: 62, amount: '12.5', lot_ids: [1, 2]};
+    const francs = (): LotWacTooltipView => ({...view(), currency: 'CHF'});
+    const values = (html: string) => [...html.matchAll(/<b>(.*?)<\/b>/g)].map((match) => match[1]);
+
+    it('there is no box without an income', () => {
+        expect(buildIncomeEventTooltip(null, view())).toBe('');
+    });
+
+    it('writes the day, the broker by name, the amount in the view’s currency and how many lots share it', () => {
+        setPrivacyEnabled(false);
+        const written = values(buildIncomeEventTooltip(income, francs()));
+
+        expect(written.slice(1)).toEqual([escapeHtml(formatAxisDate(undefined, income.date, true)), 'Broker 62', escapeHtml(formatCurrencyAmountPlain(12.5, 'CHF', {showSign: true})), '2']);
+    });
+
+    it('writes «—» for an amount with no rate, and hides one under privacy', () => {
+        expect(values(buildIncomeEventTooltip({...income, amount: null}, francs()))[3]).toBe('—');
+
+        setPrivacyEnabled(true);
+        const masked = values(buildIncomeEventTooltip(income, francs()))[3];
+        setPrivacyEnabled(false);
+        expect(masked).toContain(PRIVACY_PLACEHOLDER);
+        expect(masked).not.toMatch(/\d/);
     });
 });
