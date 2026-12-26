@@ -12,4 +12,5 @@ Esporta lo storico delle transazioni in formato **CSV** da Saxo e caricalo in Li
 
 - Scritto sui file di esempio — alcuni casi limite potrebbero non essere ancora coperti.
 - Una compravendita con il prezzo in una valuta diversa da quella dello strumento viene lasciata fuori, con un avviso: la valuta non viene mai indovinata.
+- Una riga il cui importo ha il segno sbagliato per il suo tipo (una vendita o un dividendo che tolgono denaro, un acquisto o una commissione che ne portano) viene lasciata fuori, con un avviso: il segno non viene mai girato. Inseriscila a mano.
 - Hai trovato un problema o vuoi documentare i passaggi di export? [Apri una segnalazione](../../../community/contribute.md) — ogni contributo è benvenuto!

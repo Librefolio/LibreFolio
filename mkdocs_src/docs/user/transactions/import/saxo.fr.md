@@ -12,4 +12,5 @@ Exportez l'historique de vos transactions au format **CSV** depuis Saxo et impor
 
 - Écrit à partir des fichiers d'exemple — certains cas limites peuvent ne pas encore être couverts.
 - Une transaction dont le prix est dans une autre devise que celle de l'instrument est laissée de côté, avec un avertissement : la devise n'est jamais devinée.
+- Une ligne dont le montant a le mauvais signe pour son type (une vente ou un dividende qui retire de l'argent, un achat ou des frais qui en apportent) est laissée de côté, avec un avertissement : le signe n'est jamais inversé. Saisissez-la à la main.
 - Vous avez trouvé un problème ou souhaitez documenter les étapes d'export ? [Ouvrez un rapport](../../../community/contribute.md) — les contributions sont les bienvenues !

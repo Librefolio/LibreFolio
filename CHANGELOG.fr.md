@@ -250,6 +250,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'assistant d'import ne garde plus l'avis de limite d'espace d'un téléversement refusé après que vous l'avez fermé et rouvert.
 - Assistant d'import : l'avis sur un titre arrivé à échéance, dans le formulaire de l'actif, est maintenant dans votre langue.
 - Assistant d'import : la vérification affiche les étiquettes d'une ligne exactement comme elles sont écrites dans le fichier.
+- Rabobank et Saxo : une ligne dont le montant a le mauvais signe pour son type (un dividende qui retire de l'argent, des frais qui en apportent) n'est plus importée avec le signe inversé ; elle est listée dans un avertissement avec un lien pour ouvrir un ticket. Pour Rabobank, les intérêts débités sont des frais, et l'impôt sur dividende (`Dividendbelasting`) est un impôt lié à son dividende. Les lignes importées par une version antérieure restent telles quelles.
 
 #### 🧾 Transactions et frais liés
 

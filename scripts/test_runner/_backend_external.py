@@ -594,6 +594,26 @@ def external_brim_shared_helpers(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "BRIM shared helpers tests", verbose=verbose)
 
 
+def external_brim_rabobank(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Rabobank plugin's signs and its dividend tax."""
+    print_section("External: BRIM Rabobank Tests")
+    print_info("Testing: broker_rabobank — signs and its dividend tax")
+    print_info("Tests: A sign the type does not explain leaves the row out, the file's sign kept, interest charged as a FEE, Dividendbelasting linked to the one dividend of its day and ISIN")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_rabobank.py", test_names or None)
+    return run_command(cmd, "BRIM Rabobank tests", verbose=verbose)
+
+
+def external_brim_saxo(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Saxo plugin's signs."""
+    print_section("External: BRIM Saxo Tests")
+    print_info("Testing: broker_saxo — signs")
+    print_info("Tests: A sign the type does not explain leaves the row out, the file's sign kept")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_saxo.py", test_names or None)
+    return run_command(cmd, "BRIM Saxo tests", verbose=verbose)
+
+
 def external_brim_rare_rows(verbose: bool = False, test_names: list = None) -> bool:
     """Test the rare rows of five beta plugins: the ``*-rare-rows.csv`` samples of Bitvavo, CoinTracking, Delta, Rabobank and Saxo."""
     print_section("External: BRIM Rare Rows Tests")
@@ -1021,6 +1041,28 @@ These tests verify external API integrations:
         prereq="None",
         tests="first_line_has, header_has, per-plugin header labels, cash sign and asset rules per transaction type, coin fake IDs, combined file order and reading",
         # PURE: literals and files of tmp_path; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-rabobank",
+        external_brim_rabobank,
+        name="BRIM Rabobank",
+        desc="Test the Rabobank plugin's signs and its dividend tax",
+        prereq="None (invented rows)",
+        tests="A sign the type does not explain leaves the row out, the file's sign kept, interest charged as a FEE, Dividendbelasting linked to the one dividend of its day and ISIN",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-saxo",
+        external_brim_saxo,
+        name="BRIM Saxo",
+        desc="Test the Saxo plugin's signs",
+        prereq="None (invented rows)",
+        tests="A sign the type does not explain leaves the row out, the file's sign kept",
+        # PURE: tmp_path files; no server, no database.
         isolation="pure",
     )
     add_test(

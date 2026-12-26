@@ -250,6 +250,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El asistente de importación ya no conserva el aviso del límite de espacio de una subida rechazada después de cerrarlo y volver a abrirlo.
 - Asistente de importación: el aviso sobre un valor vencido, en el formulario del activo, está ahora en tu idioma.
 - Asistente de importación: la revisión muestra las etiquetas de una fila exactamente como están escritas en el archivo.
+- Rabobank y Saxo: una fila cuyo importe tiene el signo equivocado para su tipo (un dividendo que retira dinero, una comisión que lo aporta) ya no se importa con el signo invertido; se lista en un aviso con un enlace para abrir una incidencia. En Rabobank, los intereses cargados son una comisión, y el impuesto sobre dividendo (`Dividendbelasting`) es un impuesto vinculado a su dividendo. Las filas importadas por una versión anterior se quedan como están.
 
 #### 🧾 Transacciones y gastos vinculados
 

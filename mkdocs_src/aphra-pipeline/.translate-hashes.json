@@ -7910,7 +7910,7 @@
     }
   },
   "user/transactions/import/rabobank.en.md": {
-    "md5": "534aabe44d4b7cdae1e7357cd1153321",
+    "md5": "894b04e4a517648a1074c689e1ec967a",
     "langs_done": [
       "es",
       "fr",
@@ -7919,15 +7919,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-26T18:06:31.191556+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-26T18:06:31.191556+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-26T18:06:31.191556+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7956,7 +7956,7 @@
     }
   },
   "user/transactions/import/saxo.en.md": {
-    "md5": "95cbf14dfc6fd1fe823f106d48ed8539",
+    "md5": "d066a0830c0f874e24ab1f765a8a0712",
     "langs_done": [
       "es",
       "fr",
@@ -7965,15 +7965,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-26T18:06:44.227188+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-26T18:06:44.227188+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-26T18:06:44.227188+00:00",
         "stamped_by": "translate-stamp"
       }
     }
