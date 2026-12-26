@@ -114,6 +114,8 @@
     /** C9-1: the space limit refused an upload: said inside the uploader, or the report dialog, where the user is. */
     let uploadRefusal = $state.raw<StorageLimitNumbers | null>(null);
     let brimRefusal = $state.raw<StorageLimitNumbers | null>(null);
+    /** Any other failure of the report upload: said in its dialog too, never behind it. */
+    let brimError = $state<string | null>(null);
     // C9-1: `?storage=limit` (an «Open the settings» link) opens the «Advanced» panel of the space bar.
     const storageLimitOpen = $derived($page.url.searchParams.get('storage') === 'limit');
     let pendingStaticFiles = $state.raw<globalThis.File[]>([]); // Track files in static uploader
@@ -152,7 +154,7 @@
     let fileBrokerAssignments = $state.raw<BrokerAssignments>(new Map());
     /** One selection is one report set, a retry included. */
     let brimBatchId: string | null = null;
-    let sendingReports = false;
+    let sendingReports = $state(false);
 
     // The image of the static uploader being edited
     const imageEdit = createImageEdit((index, file) => fileUploaderRef?.replaceFile(index, file));
@@ -456,6 +458,7 @@
         if (sendingReports || !allReportsAssigned(pendingBrimFiles.length, fileBrokerAssignments)) return;
         sendingReports = true;
         brimRefusal = null;
+        brimError = null;
         const sent = new Set<globalThis.File>();
 
         try {
@@ -478,24 +481,26 @@
                 await axiosInstance.post(`/api/v1/brokers/import/upload`, formData);
                 sent.add(file);
             }
-
-            // Reset state
-            closeBrimUploadModal();
-            await reloadFiles('files-reload', {soft: true});
         } catch (e) {
             // The list shows the reports that arrived; then they leave the dialog, so «Upload» again sends only the others.
             await reloadFiles('files-reload', {soft: true});
             ({files: pendingBrimFiles, assignments: fileBrokerAssignments} = withoutSentReports(pendingBrimFiles, fileBrokerAssignments, sent));
-            // The space limit refused a report: said in the dialog, with what to do (C9-1); any other error in the page.
+            // Said in the dialog: the space limit with what to do (C9-1), any other error as it is.
             brimRefusal = storageLimitNumbersOfError(e);
-            if (brimRefusal === null) error = e instanceof Error ? e.message : 'Upload failed';
+            if (brimRefusal === null) brimError = e instanceof Error ? e.message : 'Upload failed';
+            return;
         } finally {
             sendingReports = false;
         }
+
+        // All sent: the dialog closes, free before the list is read, so the next selection is not born locked.
+        closeBrimUploadModal();
+        await reloadFiles('files-reload', {soft: true});
     }
 
     function closeBrimUploadModal() {
         brimRefusal = null;
+        brimError = null;
         showBrimUploadModal = false;
         showBrimUploader = false;
         pendingBrimFiles = [];
@@ -508,6 +513,8 @@
 
     /** The ✕, the backdrop and Escape of the assignment dialog: with reports selected, they ask first. */
     function requestCloseBrimModal() {
+        // The backdrop and Escape still arrive while the reports are on their way.
+        if (sendingReports) return;
         if (pendingBrimFiles.length > 0) {
             showCloseUploaderConfirm = true;
             closeUploaderCallback = () => {
@@ -713,7 +720,7 @@
             {#if activeTab === 'static'}
                 <Button label={showUploader ? $t('common.close') : $t('uploads.upload')} variant={showUploader ? 'secondary' : 'primary'} disabled={uploadingStatic} onclick={toggleStaticUploader} data-testid="upload-button" />
             {:else if activeTab === 'brim' && brokers.length > 0}
-                <Button label={showBrimUploader ? $t('common.close') : $t('uploads.upload')} variant={showBrimUploader ? 'secondary' : 'primary'} onclick={toggleBrimUploader} data-testid="upload-button" />
+                <Button label={showBrimUploader ? $t('common.close') : $t('uploads.upload')} variant={showBrimUploader ? 'secondary' : 'primary'} disabled={sendingReports} onclick={toggleBrimUploader} data-testid="upload-button" />
             {/if}
             <Button label={$t('common.refresh')} icon={RefreshCw} display="icon" busy={pageBusy.busy} onclick={() => reloadFiles('files-refresh', {soft: true})} data-testid="files-refresh-button" data-busy={pageBusy.busy ? 'true' : 'false'} />
             <DocsLink path="user/files/" label={$t('uploads.docsHelp')} icon="book" size={16} testId="files-docs" />
@@ -844,6 +851,8 @@
     {viewerBrokerIds}
     bind:assignments={fileBrokerAssignments}
     refusal={brimRefusal}
+    error={brimError}
+    busy={sendingReports}
     onRequestClose={requestCloseBrimModal}
     onCancel={cancelBrimUpload}
     onConfirm={confirmBrimUpload}
