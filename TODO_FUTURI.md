@@ -90,6 +90,17 @@ pagamento vedi `RESIDUO_CLOUD.md`.
 - `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.3/PROSSIMI_LAVORI.md` (#50, #51, #52).
 - «💱 Settlement multicurrency ed esposizione»: F-MC-1 e F-MC-2 restano lì.
 
+## 🎁 Premio fedeltà di BTP Valore e BTP Italia: correzione a mano per utente (26/12/2026)
+
+**Decisione del developer (26/12/2026)**: nella 1.5 il premio si conta da solo, dai movimenti di ogni utente, sul nominale tenuto
+dall'emissione. La correzione a mano resta qui.
+
+**Cosa manca.** Il nominale con diritto scritto dall'utente per un titolo: un numero, non un sì/no, perché un sì/no non sa dire chi ne ha
+diritto solo per una parte. Serve per eredità, date sbagliate e trasferimenti, e ha senso solo sopra il conto dai movimenti.
+
+**Cosa servirebbe** (circa 3 giorni di corsia): un dato nuovo per utente e asset nella migrazione unica della release, l'API, il controllo
+nella card «Cedole», la chiave della cache del report, la guida.
+
 ## 🔀 Split e prezzi rettificati dai fornitori (MF-SPL1, 23/10/2026)
 
 **Il problema.** Dopo uno split, Yahoo **riscrive all'indietro** le chiusure (e i dividendi) nelle unità di oggi, anche
