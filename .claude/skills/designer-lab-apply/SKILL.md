@@ -1,6 +1,6 @@
 ---
 name: designer-lab-apply
-description: "Use this skill when an export of the Designer Lab (designer-lab-changes.json / .md, schema lf-designer-lab/1) has to be checked, discussed or applied to the frontend code: verify it against the current code, group the changes by layer, apply them occurrence by occurrence (never a blind global replace), then prove the effect with a same-day gallery diff."
+description: "Use this skill when an export of the Designer Lab (designer-lab-changes.json / .md, schema lf-designer-lab/1) has to be checked, discussed or applied to the frontend code: verify it against the current code, group the changes by layer, apply them occurrence by occurrence (never a blind global replace), then prove the effect with a same-day gallery diff. Also when the designer hands over a package of sheets and values (HTML, Markdown, JSON) instead of an export: how to check it before a value reaches the code."
 ---
 
 # Applying a Designer Lab export
@@ -103,6 +103,25 @@ source is used. The export says where she was and what sets the colour today:
 Exports and snapshots live outside the repository, in the visual-review work dir (`lab-exports/`, `snapshots/`,
 `diffs/`): `--work-dir`, else `$LF_VISUAL_REVIEW_DIR`, else `LibreFolio_subRepo/LibreFolio_visual_review` next to the
 main checkout (`scripts/visual_review/README.md`).
+
+## When the designer hands over a package instead of an export
+
+A review round may end with a package of its own: sheets in HTML, a table of values in Markdown, the same values in
+JSON, a note with one answer per question. There is no occurrence list and no verify script, so check it by hand
+**before** any value reaches the code:
+
+1. **The files agree with each other:** the JSON, the table and the note give the same value for the same thing. Two
+   sheets may draw the same thing in two ways: the later answer of the note decides; if it is silent, ask.
+2. **Names against ours, one by one.** The package may name a thing differently, or name a list we sent without names:
+   match each row by the **old value** it replaces, not by its label. A label that does not fit is a question, never a
+   guess.
+3. **Every pair we measure, on the new values** (`CONTRAST_PAIRS`), and every place where colours meet (skill
+   `design-system`, «Judging a colour value»): the package measures its own sheets, not our screens.
+4. **What the package does not cover** — a case of the app that its drawing lacks, a series nobody asked about — goes
+   back as one short, self-contained message with a proposal per point, readable without our code.
+5. **The approved values are not improved.** A failed minimum follows D-T6; anything else goes back.
+
+The values then land role by role, in `tokens.css` and the tables of `lib/theme/`, with the tests that pin them.
 
 ## 4. Final report
 
