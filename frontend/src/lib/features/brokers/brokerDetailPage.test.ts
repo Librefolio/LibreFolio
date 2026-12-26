@@ -11,6 +11,8 @@
  * What is read: test ids, attributes, and the data the fake server holds. Never a translated word.
  */
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {addMessages, dictionary} from 'svelte-i18n';
+import {get} from 'svelte/store';
 import {AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig} from 'axios';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {axiosInstance} from '$lib/api';
@@ -206,6 +208,22 @@ describe('the head and the Info tab', () => {
         expect(screen.queryByTestId('broker-opened-at')).toBeNull();
         // An anchor without an address has no link role: the element itself must be missing.
         expect(screen.getByTestId('broker-detail-header').querySelector('a')).toBeNull();
+    });
+
+    it.each<[string, boolean, string]>([
+        ['an active account', true, '✓ open-marker'],
+        ['a closed one', false, '✗ closed-marker'],
+    ])('say the state of %s from the catalogue, with its sign', async (_state, active, said) => {
+        // Synthetic words: what is read is that the catalogue is asked, never a translation.
+        const dictionaryBefore = structuredClone(get(dictionary));
+        addMessages('en', {brokers: {statusActive: 'open-marker', statusClosed: 'closed-marker'}});
+        try {
+            server.broker = broker({is_active: active});
+            await openPage();
+            expect(screen.getByTestId('broker-active-state')).toHaveTextContent(said);
+        } finally {
+            dictionary.set(dictionaryBefore);
+        }
     });
 
     it('name the broker to the panels, with empty values for what it lacks', async () => {

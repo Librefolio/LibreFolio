@@ -231,8 +231,8 @@
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between">
                         <span class="text-lf-muted">{$_('brokers.isActive')}</span>
-                        <span class="font-medium {broker.is_active ? 'text-lf-success' : 'text-lf-danger'}">
-                            {broker.is_active ? '✓ Active' : '✗ Closed'}
+                        <span class="font-medium {broker.is_active ? 'text-lf-success' : 'text-lf-danger'}" data-testid="broker-active-state">
+                            {broker.is_active ? `✓ ${$_('brokers.statusActive')}` : `✗ ${$_('brokers.statusClosed')}`}
                         </span>
                     </div>
                     {#if safeString(broker.opened_at)}

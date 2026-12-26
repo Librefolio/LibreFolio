@@ -380,6 +380,8 @@
     },
     "iconAlt": "Icône du courtier",
     "listLoadFailed": "La liste des courtiers n'a pas pu être chargée.",
-    "listDataIncomplete": "Les données ci-dessous peuvent être incomplètes."
+    "listDataIncomplete": "Les données ci-dessous peuvent être incomplètes.",
+    "statusActive": "Actif",
+    "statusClosed": "Clôturé"
   }
 }
