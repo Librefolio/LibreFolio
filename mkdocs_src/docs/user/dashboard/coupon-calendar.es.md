@@ -125,7 +125,7 @@ Las líneas bajo la tabla nombran cada bono que el calendario no puede contar po
 |-----------------|-----------|
 | *sin calendario; faltan: …* | Al perfil del bono le falta el **Vencimiento** o la **Frecuencia del cupón**. Haz clic en **Abrir el perfil** y [añádelos](../assets/detail/profile/index.md#coupons-missing). |
 | *tus importes no se pueden calcular; faltan: …* | Las fechas están, los importes no. Haz clic en **Abrir el perfil** y [añade los datos que nombra](../assets/detail/profile/index.md#coupons-missing). |
-| *faltan: la fecha de devengo, para la prima de fidelidad* | Los cupones se cuentan, la prima no. Haz clic en **Abrir el perfil** y añade la [**Fecha de devengo**](../assets/detail/profile/index.md#coupons-missing). |
+| *prima de fidelidad no contada en los importes esperados: falta la fecha de devengo* | Los cupones se cuentan, la prima no. Haz clic en **Abrir el perfil** y añade la [**Fecha de devengo**](../assets/detail/profile/index.md#coupons-missing). |
 | *faltan: la cantidad en nominal* | El precio del bono no es por 100 (**Unidades por precio unitario** en el [formulario del activo](../assets/create-edit/index.md)), así que su cantidad no se puede leer como un nominal. Si su precio es por 100, corrige ese campo. |
 | *… no encontró su cupón* | Un interés del periodo está demasiado lejos de cualquier día de pago. Establece su **Evento Enlazado**, como arriba. |
 | *Faltan los tipos de cambio …* | Los cupones que necesitan esos tipos quedan fuera de los totales. [Sincroniza el par](../fx/sync.md). |
