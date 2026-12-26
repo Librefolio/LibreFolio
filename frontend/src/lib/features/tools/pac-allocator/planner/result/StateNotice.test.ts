@@ -68,23 +68,17 @@ interface TopUp {
     broker_id: string;
     currency: string;
     amount: string;
-    rounded_postings: number;
-    valuation_amount: {value: {kind: 'finite_decimal'; value: string}; currency: string};
 }
 
-function topUp(broker_id: string, currency: string, amount: string, valuation: string, rounded_postings = 1): TopUp {
-    return {broker_id, currency, amount, rounded_postings, valuation_amount: {value: {kind: 'finite_decimal', value: valuation}, currency: 'EUR'}};
-}
-
-const ONE_CENT = topUp('broker-one', 'EUR', '0.01', '0.01');
+const ONE_CENT: TopUp = {broker_id: 'broker-one', currency: 'EUR', amount: '0.01'};
 /** Listed first on the wire although its broker sorts second: the rows must keep the wire order. */
-const ONE_YEN = topUp('broker-two', 'JPY', '1', '0.006');
+const ONE_YEN: TopUp = {broker_id: 'broker-two', currency: 'JPY', amount: '1'};
 
 function money(value: string) {
     return {value: {kind: 'finite_decimal', value}, currency: 'EUR'};
 }
 
-function incumbent(stop_reason: 'completed' | 'time_limit', rounding_top_ups: TopUp[]): PlannerReadyResult {
+function incumbent(stop_reason: 'completed' | 'time_limit' | 'node_limit', rounding_top_ups: TopUp[]): PlannerReadyResult {
     const stages = stop_reason === 'completed' ? [{status: 'finished'}] : [{status: 'finished'}, {status: 'unfinished'}];
     // A plan always carries its proof (contract): the notice reads it to tell a stopped search from a stopped tie-break.
     return {result_state: 'ready_incumbent', stop_reason, proof: {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed'}, solver_evidence: {stages}, primary_solution: {rounding_top_ups}} as unknown as PlannerReadyResult;
@@ -190,7 +184,7 @@ describe('StateNotice rounding top-ups', () => {
         expect(screen.queryByTestId('pac-planner-top-up')).toBeNull();
         cleanup();
 
-        await mount(incumbent('time_limit', []));
+        await mount(incumbent('node_limit', []));
         stateNotice('limit');
         expect(screen.queryByTestId('pac-planner-top-up')).toBeNull();
     });
@@ -213,9 +207,9 @@ describe('StateNotice rounding top-ups', () => {
     });
 
     it('a limit stop shows both its notice and the top-up of the plan it published', async () => {
-        await mount(incumbent('time_limit', [ONE_CENT]));
+        await mount(incumbent('node_limit', [ONE_CENT]));
 
-        expect(stateNotice('limit')).toHaveAttribute('data-stop', 'time_limit');
+        expect(stateNotice('limit')).toHaveAttribute('data-stop', 'node_limit');
         const [row] = topUpRows();
         expect(row).toHaveAttribute('data-broker', 'broker-one');
     });
@@ -334,8 +328,8 @@ describe('StateNotice limits banner (F2, M20)', () => {
  * - **A numerical error** (`allocation.solver_numerical_error`, lot SE): named as the cause (`data-cause`), in both Tools.
  * - **The PAC** (SLIP-D3): the same cascade since A2b, so the same reading.
  */
-function limitedResult(stages: {objective_code: string; status: string}[], issues: {code: string}[] = [], proof: object = {kind: 'optimal_proven'}): PlannerReadyResult {
-    return {result_state: 'ready_incumbent', stop_reason: 'time_limit', issues, proof, solver_evidence: {stages}, primary_solution: {rounding_top_ups: []}} as unknown as PlannerReadyResult;
+function limitedResult(stages: {objective_code: string; status: string}[], issues: {code: string}[] = [], proof: object = {kind: 'optimal_proven'}, stop_reason: 'time_limit' | 'node_limit' = 'time_limit'): PlannerReadyResult {
+    return {result_state: 'ready_incumbent', stop_reason, issues, proof, solver_evidence: {stages}, primary_solution: {rounding_top_ups: []}} as unknown as PlannerReadyResult;
 }
 
 async function mountRebalancer(result: PlannerReadyResult): Promise<void> {
@@ -370,7 +364,7 @@ describe('the «limited» notice says why the search stopped (F4a step 7)', () =
     });
 
     it('Rebalancer: the score closed but its proof not confirmed (lot SEEDS): never «proven»', async () => {
-        await mountRebalancer(limitedResult(SCORE_CLOSED, [], {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed'}));
+        await mountRebalancer(limitedResult(SCORE_CLOSED, [], {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed'}, 'node_limit'));
         const notice = screen.getByTestId('rebalancer-planner-state');
         expect(notice).toHaveAttribute('data-scope', 'search');
         expect(counts(notice)).toEqual(['1', '0']);
@@ -405,7 +399,7 @@ describe('the «limited» notice says why the search stopped (F4a step 7)', () =
     });
 
     it('Rebalancer: an objective stopped: the search, counting the objectives only', async () => {
-        await mountRebalancer(limitedResult(DISTANCE_STOPPED));
+        await mountRebalancer(limitedResult(DISTANCE_STOPPED, [], {kind: 'optimal_proven'}, 'node_limit'));
         const notice = screen.getByTestId('rebalancer-planner-state');
         expect(notice).toHaveAttribute('data-scope', 'search');
         expect(counts(notice)).toEqual(['1', '1']);
@@ -429,9 +423,54 @@ describe('the «limited» notice says why the search stopped (F4a step 7)', () =
     });
 
     it('the PAC: an objective stopped: the search, counting the objectives only (SLIP-D3)', async () => {
-        await mount(limitedResult(DISTANCE_STOPPED));
+        await mount(limitedResult(DISTANCE_STOPPED, [], {kind: 'optimal_proven'}, 'node_limit'));
         const notice = screen.getByTestId('pac-planner-state');
         expect(notice).toHaveAttribute('data-scope', 'search');
         expect(counts(notice)).toEqual(['1', '1']);
+    });
+});
+
+/**
+ * PN-R2B of release 1.5 (approved on 24/12/2026): a search stopped by the time limit shows no notice of its own, in
+ * either Tool. The header says how good the plan is, the pause asks what to do, and «Proof and solver» lists the stages.
+ * Everything else stays: a node limit, a numerical error, a tie-break, no plan, limits that rule everything out.
+ */
+describe('a search stopped at the time limit shows no notice (PN-R2B)', () => {
+    it('neither for the PAC nor for the Rebalancer, whatever the proof', async () => {
+        const unproven = {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed'};
+        for (const proof of [{kind: 'optimal_proven'}, unproven]) {
+            await mount(limitedResult(DISTANCE_STOPPED, [], proof));
+            expect(screen.queryByTestId('pac-planner-state')).toBeNull();
+            cleanup();
+            await mountRebalancer(limitedResult(DISTANCE_STOPPED, [], proof));
+            expect(screen.queryByTestId('rebalancer-planner-state')).toBeNull();
+            cleanup();
+        }
+    });
+
+    it('the top-up of the plan stays', async () => {
+        await mount(incumbent('time_limit', [ONE_CENT]));
+        expect(screen.queryByTestId('pac-planner-state')).toBeNull();
+        expect(topUpRows()).toHaveLength(1);
+    });
+
+    it('a numerical error still says so, though the time limit stopped the search', async () => {
+        await mount(limitedResult(DISTANCE_STOPPED, [{code: 'allocation.solver_numerical_error'}]));
+        const notice = screen.getByTestId('pac-planner-state');
+        expect(notice).toHaveAttribute('data-cause', 'solver_error');
+        expect(notice).toHaveAttribute('data-scope', 'search');
+    });
+});
+
+describe('StateNotice and «All the cash» (release 1.5)', () => {
+    it.each([
+        [false, 'tools.portfolioRebalancer.planner.targets.otherCash'],
+        [true, 'tools.portfolioRebalancer.planner.targets.otherCashRest'],
+    ])('the limits banner names it (rest: %s)', async (rest, key) => {
+        await mount(infeasible(), [{kind: 'other_cash', id: 'other_cash', brokerId: null, currency: null, rest, minimum: {kind: 'share', share: '0.35'}, maximum: null}]);
+
+        const [row] = limitRows();
+        expect(row.getAttribute('data-kind')).toBe('other_cash');
+        expect(row).toHaveTextContent(get(t)(key));
     });
 });

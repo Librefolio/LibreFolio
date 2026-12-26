@@ -216,16 +216,16 @@ Un backup sigillato si apre ovunque si trovi la sua chiave privata, in tre modi.
 **Con LibreFolio — dove si trova la chiave privata, terminale, nella cartella di LibreFolio.** I comandi che accettano un backup sicuro accettano anche uno sigillato, con `--identity-file`, il file della chiave privata:
 
 ```bash
-# Is it whole, and what does it hold?
+# È integro, e che cosa contiene?
 pipenv run ./dev.py backup inspect librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt
 
-# Can this installation restore it? A restore tried on a copy
+# Questa installazione può ripristinarlo? Un ripristino provato su una copia
 pipenv run ./dev.py backup restore librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt --dry-run
 
-# Restore it at the next start of the server
+# Ripristinalo: LibreFolio si riavvia per applicarlo
 pipenv run ./dev.py backup restore librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt
 
-# The plain zip inside, to use by hand
+# Lo zip in chiaro al suo interno, da usare a mano
 pipenv run ./dev.py backup decrypt librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt -o backup.zip
 ```
 

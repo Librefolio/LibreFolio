@@ -28,7 +28,7 @@ from backend.app.config import get_version
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup.manifest import MANIFEST_MAX_BYTES, BackupManifest, BackupOrigin, ManifestDatabase, ManifestError, ManifestFile, ManifestInstanceKey
 from backend.app.services.platform.instance_backup.paths import ARCHIVED_FOLDERS, DATABASE_ENTRY, INSTANCE_KEY_ENTRY, MANIFEST_ENTRY, database_path
-from backend.app.services.platform.instance_backup.snapshot import file_digest, snapshot_database
+from backend.app.services.platform.instance_backup.snapshot import DatabaseDescription, file_digest, snapshot_database
 from backend.app.services.platform.instance_backup.totals import ledger_totals_of
 from backend.app.utils.runtime.durable_files import fsync_dir
 from backend.app.utils.runtime.upload_files import is_provisional_upload
@@ -36,7 +36,7 @@ from backend.app.utils.runtime.upload_files import is_provisional_upload
 logger = get_logger(__name__)
 
 _CHUNK = 1024 * 1024
-#: Free space kept beyond the estimate: the file system needs some room for itself.
+#: Free space a build always leaves where it writes: the file system needs some room for itself.
 _SPACE_MARGIN = 64 * 1024 * 1024
 #: The oldest and the latest times a zip entry can carry (the format counts seconds in twos).
 _ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)
@@ -46,17 +46,23 @@ _ENTRY_READ_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, OSError)
 #: An instance key entry larger than this is not one LibreFolio wrote.
 INSTANCE_KEY_MAX_BYTES = 4096
 
+#: How many times the database is copied, at most, while the copy fails its integrity check (L5).
+_COPY_ATTEMPTS = 3
+
 Phase = Literal["preparing", "database", "files", "finalizing"]
 Progress = Callable[[Phase, int, int], None]
 
-#: The warnings of a build, as stable codes: the database failed its integrity check, has foreign-key violations, or
+#: The warnings of a build, as stable codes: the copy of the database failed its integrity check
+#: every time it was made, has foreign-key violations, or
 #: some files were left out (links, special files, files or folders that could not be read, files removed meanwhile).
 BuildWarning = Literal["database_integrity", "foreign_key_violations", "files_skipped"]
 
 
 class BackupNoSpaceError(RuntimeError):
-    """The free space where the archive is written is less than the backup needs. ``disk``: where it is short, the work
-    folder (the archive is built there) or the volume (a kept archive moved into the data directory), CLD-3d."""
+    """The free space where the archive is written is less than the backup needs. ``needed``: for a build, the estimate of
+    ``required_space``, an upper bound; ``free``: what was free before it wrote anything (at least ``needed`` when something
+    else filled the disk meanwhile). ``disk``: where it is short, the work folder (the archive is built there) or the
+    volume (a kept archive moved into the data directory), CLD-3d."""
 
     def __init__(self, needed: int, free: int, *, disk: Literal["volume", "work_dir"] = "work_dir"):
         super().__init__(f"A backup needs about {needed} bytes free, {free} are")
@@ -149,10 +155,15 @@ def collect_files(data_dir: Path) -> tuple[list[SourceFile], list[str]]:
 
 
 def required_space(data_dir: Path, files: list[SourceFile]) -> int:
-    """What a build needs free where it writes: the database twice (its copy, then inside the archive), the files, a margin."""
+    """The most a build can need free where it writes: the database twice (its copy, then inside the archive), the files, a
+    margin. An upper bound, since the archive is compressed: never a reason to refuse a build, it is the room to ask for once
+    one stopped."""
+    return 2 * _database_bytes(data_dir) + sum(file.size for file in files) + _SPACE_MARGIN
+
+
+def _database_bytes(data_dir: Path) -> int:
     database = database_path(data_dir)
-    database_bytes = sum(_size_or_none(path) for path in (database, database.with_name(database.name + "-wal")))
-    return 2 * database_bytes + sum(file.size for file in files) + _SPACE_MARGIN
+    return sum(_size_or_none(path) for path in (database, database.with_name(database.name + "-wal")))
 
 
 def _size_or_none(path: Path) -> int:
@@ -168,20 +179,20 @@ def build_archive(data_dir: Path, work_dir: Path, target: Path, *, origin: Backu
     """Build the archive of ``data_dir`` at ``target``, working in ``work_dir`` (same file system as ``target``).
 
     ``instance_key``: the key a secure backup carries (decision 39), as the entry ``secrets/instance.key``; the caller
-    encrypts the archive. Raises ``BackupNoSpaceError`` before writing anything when the space is short. The work files
-    left in ``work_dir`` on an error are the caller's to remove.
+    encrypts the archive. Raises ``BackupNoSpaceError`` before writing anything when not even the copy of the database fits,
+    and while it writes the archive, as soon as less than the margin is left: the real size decides, and the disk never
+    runs full. The work files left in ``work_dir`` on an error are the caller's to remove.
     """
     report = progress or (lambda phase, done, total: None)
     report("preparing", 0, 0)
     files, skipped = collect_files(data_dir)
     needed = required_space(data_dir, files)
     free = shutil.disk_usage(work_dir).free
-    if free < needed:
+    if free < _database_bytes(data_dir) + _SPACE_MARGIN:
         raise BackupNoSpaceError(needed, free)
 
-    report("database", 0, 0)
     snapshot_path = work_dir / "app.db"
-    database = snapshot_database(database_path(data_dir), snapshot_path)
+    database = _copy_of_database(database_path(data_dir), snapshot_path, report)
     # J's totals of the ledger, read on the snapshot before it is zipped and removed; None leaves them out.
     control_totals = ledger_totals_of(snapshot_path)
     total = database.size + sum(file.size for file in files)
@@ -201,6 +212,9 @@ def build_archive(data_dir: Path, work_dir: Path, target: Path, *, origin: Backu
         def on_bytes(count: int) -> None:
             nonlocal done
             done += count
+            # Never an OSError: an entry's would leave its file out of the archive, and the build would go on.
+            if shutil.disk_usage(work_dir).free < _SPACE_MARGIN:
+                raise BackupNoSpaceError(needed, free)
             report("files" if entries else "database", done, total)
 
         entries.append(_add_file(archive, snapshot_path, DATABASE_ENTRY, on_bytes))
@@ -237,6 +251,22 @@ def build_archive(data_dir: Path, work_dir: Path, target: Path, *, origin: Backu
     os.replace(partial, target)
     fsync_dir(target.parent)
     return BuiltArchive(path=target, size=size, sha256=sha256, manifest=manifest, warnings=tuple(warnings), skipped=tuple(skipped))
+
+
+def _copy_of_database(source: Path, target: Path, report: Progress) -> DatabaseDescription:
+    """Copy the database, again from the start while the copy fails its integrity check, ``_COPY_ATTEMPTS`` times at most
+    (L5): a memory or disk error may spoil one copy of a sound database. The last copy stays, sound or not, and the caller
+    warns. The damaged one is removed first, so that no try needs more room than the first. Broken references are the
+    database's own, and a copy that cannot be made raises: neither is tried again."""
+    for attempt in range(1, _COPY_ATTEMPTS + 1):
+        report("database", 0, 0)
+        database = snapshot_database(source, target)
+        if database.integrity_check == "ok":
+            break
+        logger.warning("The copy of the database for a backup failed its integrity check", attempt=attempt, attempts=_COPY_ATTEMPTS, integrity_check=database.integrity_check)
+        if attempt < _COPY_ATTEMPTS:
+            target.unlink()
+    return database
 
 
 def _add_file(archive: zipfile.ZipFile, path: Path, entry: str, on_bytes: Callable[[int], None]) -> ManifestFile:

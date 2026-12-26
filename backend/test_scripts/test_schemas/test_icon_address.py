@@ -549,8 +549,6 @@ def _planner_broker(**fields: Any) -> dict[str, Any]:
         "ownership_share": "1",
         "observed_currencies": ["EUR"],
         "active": True,
-        "allow_cash_overdraft": False,
-        "allow_asset_shorting": False,
         "operating_profile_status": "not_available",
         "provenance_id": "source:broker-domain",
         **fields,

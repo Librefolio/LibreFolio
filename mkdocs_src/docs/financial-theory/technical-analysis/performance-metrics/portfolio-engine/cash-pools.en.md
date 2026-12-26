@@ -34,6 +34,7 @@ Spending takes the returns first and the capital last; a withdrawal does the opp
     - A transfer or conversion with both legs in the scope moves $R$ and $K$ from source to destination without touching $W$. Any gap between the two legs — another currency, another day's rate, another ownership share — is a result.
     - A cash leg whose other leg is outside the scope, or that has lost its pair, moves the pools as a DEPOSIT or a WITHDRAWAL of its amount ([example E](#e-cash-from-outside-the-view)).
     - An exchange result on foreign cash goes to $R_b$; a loss larger than $R_b$ comes out of $K_b$, as a FEE does. $\mathrm{CapitalBaseline}$ does not move ([below](#exchange-result-on-foreign-cash)).
+    - What a **short sale** brings in goes to $K_b$: it is owed until the units are bought back. The buy-back takes it out of $K_b$, and only what it gained or lost goes to $R_b$.
 
 ---
 

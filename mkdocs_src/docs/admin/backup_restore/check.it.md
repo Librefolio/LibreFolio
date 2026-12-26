@@ -20,7 +20,7 @@ Installazione host: `pipenv run ./dev.py backup …` con il percorso dell'archiv
 
 !!! tip "🖱️ La stessa verifica dall'app"
 
-    **Ripristinare un archivio**, in Impostazioni › Amministrazione › Backup, esegue la stessa verifica di `--dry-run` su un archivio dal tuo computer: leggi il report, poi **Abbandona questo archivio** e nulla cambia ([Ripristino dall'app](restore_app.md#restore-settings)).
+    **Ripristina un archivio**, in Impostazioni › Amministrazione › Backup, esegue la stessa verifica di `--dry-run` su un archivio dal tuo computer: leggi il report, poi **Scarta questo archivio** e nulla cambia ([Ripristino dall'app](restore_app.md#restore-settings)).
 
 ---
 
@@ -30,7 +30,7 @@ Installazione host: `pipenv run ./dev.py backup …` con il percorso dell'archiv
 | --- | --- | --- |
 | Risponde | Se l'archivio è integro: dimensione e SHA-256 di ogni voce, confrontati con il manifest | Se questa installazione può ripristinarlo: archivio estratto in una copia, aggiornato e verificato |
 | Mostra | Chi ha creato l'archivio e quando, revisione del database, righe e tabelle, file, se la chiave dell'istanza è inclusa | Lo stesso, più: le migrazioni che un ripristino applicherebbe, i totali del registro della copia confrontati con quelli dell'archivio, le chiavi dei provider ricifrate con la chiave di questa installazione o da inserire di nuovo, gli amministratori con cui accederesti |
-| Richiede | Un LibreFolio qualsiasi, con server in esecuzione o arrestato; nessuna directory dei dati, tranne per un backup protetto, che decifra lì | L'installazione che riceverebbe l'archivio (il server può continuare a funzionare) e spazio libero nella sua directory dei dati: archivio estratto + due volte il suo database + 64 MB |
+| Richiede | Un LibreFolio qualsiasi, con server in esecuzione o arrestato; nessuna directory dei dati, tranne per un backup protetto, che decifra nella sua [cartella di lavoro](../filesystem.md#work-folder) | L'installazione che riceverebbe l'archivio (il server può continuare a funzionare) e spazio libero nella sua [cartella di lavoro](../filesystem.md#work-folder): archivio estratto + due volte il suo database + 64 MB |
 | Termina con | `✅ Every entry matches the manifest` | `✅ The archive can be restored. Dry run: the instance was left as it is, and the copy removed.` |
 
 - 🗝️ `--dry-run` indica cosa accade alle chiavi salvate dei provider di dati: `Saved provider keys: 2 re-encrypted with this instance's key` se il backup contiene la chiave che le ha cifrate, `⚠️ 1 saved provider key cannot be read with this instance's key: enter it again after the restore` per quelle che non può leggere ([La chiave dell'istanza](instance_key.md#instance-key)).
@@ -46,7 +46,7 @@ Entrambi i comandi chiedono prima la password di un `.lfbk`, al terminale o con 
 docker compose exec librefolio python dev.py backup inspect /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk
 ```
 
-- 📂 Lo decifrano in una cartella privata della directory dei dati, che solo l'utente del server può aprire, e rimuovono l'archivio decifrato alla fine: serve spazio anche per questo, circa la dimensione del `.lfbk`.
+- 📂 Lo decifrano in una cartella privata della [cartella di lavoro](../filesystem.md#work-folder), fuori dalla directory dei dati, che solo l'utente del server può aprire, e rimuovono l'archivio decifrato alla fine: lì serve spazio anche per questo, circa la dimensione del `.lfbk`.
 - ✅ Il report aggiunge `Secure backup: decrypted with its password`. Password errata: `❌ The password does not open this backup (wrong_password)`.
 
 ??? info "⚡ Dopo un'interruzione brusca"

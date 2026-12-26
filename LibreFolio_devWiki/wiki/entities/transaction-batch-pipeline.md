@@ -56,6 +56,11 @@ in 1.3 after this page was written; a negative cost basis does not stop the batc
   (`9fb24b3a2`): `_validate_linked_pair` refuses a `link_uuid` group of two rows of the same non-pair type
   (`pairTypeNotLinkable`) — [[decisions/linked-charges-child-to-parent]], [[sources/project66-linked-charges-2026-11]].
 
+- Since 1.5 `check_decimal_limits` counts significant digits and digits before the point, no longer decimals
+  ([[decisions/numbers-limited-by-significant-digits]]), and `apply_updates` reads the note and the tags through
+  `model_fields_set`: left out means unchanged, sent empty means cleared
+  ([[problems/emptied-note-and-tags-came-back]]).
+
 ## History
 - 2026-04-29: unified validate/commit pipeline ([[decisions/unified-batch-pipeline]]).
 - 2026-09-11 (`fa1a2db04`): SP16 decomposition — [[sources/phase00-transaction-batch-refactor-2026-09]].

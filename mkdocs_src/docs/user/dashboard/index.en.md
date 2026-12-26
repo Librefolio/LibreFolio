@@ -28,6 +28,7 @@ is performing, and where your money is allocated.
 | **Cash Balances** | Liquid balances by currency across the brokers in scope. |
 | **[Growth Chart](charts/growth.md)** | Portfolio value over time in three views: absolute values (Abs), rates of return (%), and the money actually earned (P&L). |
 | **[Allocation Panel](charts/allocation-panel.md)** | What the portfolio is made of, by Type, Sector, Area or Asset, today and over time. |
+| **[Coupon Calendar](coupon-calendar.md)** | When your bonds pay, how much, and what was collected. Only when you hold bonds. |
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="main" alt="The Dashboard Overview: the KPI cards and Cash Balances at the top, then the Portfolio Growth chart in Abs view beside the Asset Allocation donut by type" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -145,6 +146,7 @@ pairs it affects, and how to fix them: [Data Quality Banner](data-quality.md).
 
 - 💰 **[KPI Cards](kpi-cards.md)** — Net Worth, Period P&L, and Returns explained
 - 📊 **[Charts](charts/index.md)** — Growth Chart and Allocation Panel explained
+- 🗓️ **[Coupon Calendar](coupon-calendar.md)**: your bonds' coupons, collected and expected
 - 🌡️ **[Data Quality Banner](data-quality.md)** — missing or old prices and rates, and what to do
 - 🔍 **[Positions & Analysis](positions/index.md)** — Open positions, table vs. map views, and detailed FIFO tax lot analysis.
 - 🥧 **[Allocation](allocation.md)** — Filter your portfolio and see where that part is exposed, by sector, area, type or asset.

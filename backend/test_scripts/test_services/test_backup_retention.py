@@ -21,7 +21,8 @@ Under test: ``backend/app/services/platform/instance_backup/paths.py`` (``kept_f
     so one backup is never removed; a policy of 0 and 0 removes nothing. The age first: older than ``max_days`` days,
     against the ``now`` given (a backup exactly ``max_days`` old stays). Then the space, on the backups that stay: while
     their archives add up to more than ``max_mb`` MiB the oldest goes, until it fits or one is left (exactly ``max_mb``
-    MiB fits). Whatever the order of ``kept``.
+    MiB fits). Whatever the order of ``kept``. Nor the most recent **sound** one (L8: no warning ``database_integrity``,
+    not a restore's safety backup), when the most recent is not.
 (d) ``apply_cleanup(data_dir, policy, now=...)``: removes, with ``shutil.rmtree``, the folders ``list_kept`` names and the
     plan picks, and answers the job ids it removed, as a tuple; it never raises (a policy that cannot be read, a listing
     that fails, a folder that cannot be removed: the other folders still go). Nothing but a kept backup is touched, however
@@ -46,7 +47,7 @@ import shutil
 import stat
 import uuid
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from types import ModuleType
@@ -572,6 +573,32 @@ def test_the_plan_does_not_depend_on_the_order_of_the_list():
         assert plan_of(plan_cleanup(order, cleanup_policy(1, 0))) == expected, "the same plan, whatever the order"
     newest = max(backups, key=lambda item: item.job.created_at)
     assert newest.job.job_id not in expected, "and the most recent is not in it"
+
+
+def damaged(created: datetime, size: int = 10) -> Any:
+    """A kept backup whose database failed its integrity check, as an earlier version kept it."""
+    item = in_memory(created, size)
+    return replace(item, job=replace(item.job, warnings=("files_skipped", "database_integrity")))
+
+
+@pytest.mark.parametrize("policy", [(0, 30), (1, 0), (1, 30)], ids=["age", "space", "both"])
+def test_the_most_recent_sound_backup_is_never_removed(policy):
+    """(c) L8: the most recent ones are damaged: the latest stays, as ever, and so does the latest sound one, however old
+    and big. The damaged one between them and the sound one before go."""
+    latest, between = damaged(NOW - 1 * DAY, MIB), damaged(NOW - 40 * DAY, MIB)
+    sound, before = in_memory(NOW - 50 * DAY, MIB), in_memory(NOW - 60 * DAY, MIB)
+    plan = plan_of(plan_cleanup([before, latest, sound, between], cleanup_policy(*policy)))
+    assert set(plan) == {between.job.job_id, before.job.job_id}, f"the latest and the latest sound one stay: {plan}"
+    print_success("damaged latest: the latest sound one stays")
+
+
+def test_a_safety_backup_is_never_the_sound_one_and_only_damaged_ones_keep_the_latest():
+    """(c) L8: a restore's safety backup holds the data a restore replaced: the latest of the others is protected with it.
+    With no sound backup at all, only the latest stays."""
+    safety, sound, old = in_memory(NOW - 1 * DAY, 10, origin="pre-restore"), in_memory(NOW - 40 * DAY, 10), in_memory(NOW - 50 * DAY, 10)
+    assert plan_of(plan_cleanup([safety, sound, old], cleanup_policy(0, 30))) == {old.job.job_id: "age"}, "the latest is a safety backup: the latest sound one stays too"
+    latest, older = damaged(NOW - 1 * DAY), damaged(NOW - 40 * DAY)
+    assert plan_of(plan_cleanup([latest, older], cleanup_policy(0, 30))) == {older.job.job_id: "age"}, "none is sound: only the latest stays"
 
 
 # =============================================================================

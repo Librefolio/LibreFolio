@@ -66,7 +66,7 @@ from backend.app.schemas.pac_allocator.evidence import RebalancerOptimalProvenPr
 from backend.app.schemas.pac_allocator.exact import ExactRatio as WireExactRatio
 from backend.app.schemas.pac_allocator.exact import FiniteDecimal, exact_fraction, validate_weight_availability
 from backend.app.schemas.pac_allocator.results import PacPlannerReadyIncumbentResult
-from backend.app.schemas.pac_allocator.solutions import DeploymentUnavailable, PacIncumbentSolution
+from backend.app.schemas.pac_allocator.solutions import PacIncumbentSolution
 from backend.app.services.pac_allocator import models as pac_models
 from backend.app.services.pac_allocator import planner as PL
 from backend.app.services.pac_allocator import planner_report as PR
@@ -91,7 +91,6 @@ from backend.test_scripts.test_services.test_pac_planner_evaluator import (
     _fee,
     _fx_rate,
     _order_route,
-    _pac_scenario,
     _pac_scenario_with_asset_minimum,
     _scenario,
 )
@@ -510,17 +509,17 @@ def test_tie_stages_are_filtered_from_solver_evidence() -> None:
     assert len(result.stages) > len(evidence.stages), "the solver ran no tie stages, so there is nothing to prove filtered"
 
 
-def test_tie_break_is_published_exactly_once_in_objective_results() -> None:
-    """The canonical tie-break vector lives on ``objectives.tie_break`` (the
-    one place it is published), carrying the view's own ordered decision ids —
-    not hidden inside the solver evidence stage list.
+def test_the_canonical_tie_break_is_named_beside_the_objective_stages() -> None:
+    """The canonical order is named on ``objectives.tie_break``, not hidden
+    inside the solver evidence stage list. The decisions it orders stay in the
+    engine (``test_total_tie_covers_every_decision_once_in_semantic_order``).
     """
     scenario = _two_asset_pac_scenario()
     view, evaluation = _evaluate(scenario)
     objectives = PR.build_objective_results(scenario, view, evaluation)
 
     assert objectives.tie_break.code == "canonical_key"
-    assert objectives.tie_break.ordered_keys == list(view.tie_breaks[0].decision_ids)
+    assert not any(stage.objective_code.startswith("tie") for stage in objectives.stages)
 
 
 # --------------------------------------------------------------------------
@@ -795,30 +794,23 @@ def test_manual_conversions_take_the_next_step_and_automatic_ones_none(alpha_mod
 def test_rounding_top_ups_are_projected_not_recomputed() -> None:
     """``build_rounding_top_ups`` only re-expresses the classifier's dataclasses.
 
-    The amount goes out as fixed-decimal text in the pool's own currency; the
-    valuation, already computed by the classifier, as money in the scenario's
-    valuation currency: ``finite_decimal`` when it terminates (EUR 1/100),
-    ``exact_ratio`` when it does not (USD 0.01 valued at EUR 1/120). The input
-    order is deliberately not the canonical (broker, currency) one, so "order
-    preserved" is a real assertion: a projection never re-sorts.
+    The amount goes out as fixed-decimal text in the pool's own currency; its
+    value in the valuation currency and the postings it counts stay in the
+    engine. The input order is deliberately not the canonical (broker,
+    currency) one, so "order preserved" is a real assertion: a projection never
+    re-sorts.
     """
-    scenario = _pac_scenario()
-    assert scenario.valuation_currency == "EUR"
     top_ups = (
-        pac_models.ExactRoundingTopUp(broker_id="broker:b", currency="USD", amount=R(1, 100), rounded_postings=2, valuation_amount=R(1, 120)),
+        pac_models.ExactRoundingTopUp(broker_id="broker:b", currency="USD", amount=R(2, 100), rounded_postings=2, valuation_amount=R(1, 60)),
         pac_models.ExactRoundingTopUp(broker_id="broker:a", currency="EUR", amount=R(1, 100), rounded_postings=1, valuation_amount=R(1, 100)),
     )
 
-    rows = PR.build_rounding_top_ups(scenario, top_ups)
+    rows = PR.build_rounding_top_ups(top_ups)
 
-    assert [(row.broker_id, row.currency, row.rounded_postings) for row in rows] == [("broker:b", "USD", 2), ("broker:a", "EUR", 1)]
-    assert [Decimal(row.amount) for row in rows] == [Decimal("0.01"), Decimal("0.01")]
-    assert [row.model_dump(mode="json")["amount"] for row in rows] == ["0.01", "0.01"]
-    usd, eur = rows
-    assert (eur.valuation_amount.currency, eur.valuation_amount.value.kind) == ("EUR", "finite_decimal")
-    assert exact_fraction(eur.valuation_amount.value) == Fraction(1, 100)
-    assert (usd.valuation_amount.currency, usd.valuation_amount.value.kind) == ("EUR", "exact_ratio")
-    assert exact_fraction(usd.valuation_amount.value) == Fraction(1, 120)
+    assert [row.model_dump(mode="json") for row in rows] == [
+        {"broker_id": "broker:b", "currency": "USD", "amount": "0.02"},
+        {"broker_id": "broker:a", "currency": "EUR", "amount": "0.01"},
+    ]
 
 
 # --------------------------------------------------------------------------
@@ -939,7 +931,6 @@ def test_full_ready_incumbent_result_validates_end_to_end_with_uncategorised_ass
         issues=[],
         proof=proof,
         primary_solution=solution,
-        deployment=DeploymentUnavailable(kind="unavailable", reason_code="allocation.deployment_omitted"),
     )
 
     # The uncategorised residual survived into the published solution.
@@ -955,8 +946,11 @@ def test_full_ready_incumbent_result_validates_end_to_end_with_uncategorised_ass
     sequences = _numbered_steps(published_solution.funding_actions, published_solution.conversions, published_solution.order_rows)
     assert len(sequences) == len(set(sequences))
 
-    # The accounting identity closes exactly.
-    assert exact_fraction(full.primary_solution.accounting.identity_delta.value) == Fraction(0)
+    # The accounting closes exactly: what the reference does not invest is the free cash, the costs and the rounding.
+    accounting, costs = full.primary_solution.accounting, full.primary_solution.costs
+    missing = _wire_fraction(accounting.fixed_reference) - _wire_fraction(accounting.final_invested)
+    spent = sum((_wire_fraction(getattr(costs, name)) for name in type(costs).model_fields), Fraction())
+    assert missing == _wire_fraction(accounting.free_cash) + spent + _wire_fraction(accounting.rounding_delta)
 
 
 # --------------------------------------------------------------------------
@@ -1284,11 +1278,6 @@ def test_float_text_keeps_its_spelling_of_signed_and_absent_observations(value: 
     assert PR._float_text(value, nonnegative=nonnegative) == expected
 
 
-def test_tolerance_text_spells_a_float_tolerance_positionally() -> None:
-    """A SCIP tolerance such as ``1e-06`` is published positionally, as the wire pattern requires."""
-    assert PR._tolerance_text(1e-06) == "0.000001"
-
-
 def test_solver_evidence_bounds_use_the_published_unit() -> None:
     """B2-9, D2: the view's ``plan_score`` is ``J``. Since lot S1 of project 67 SCIP minimizes ``J`` itself, in euros
     (``λ·D/F + C``, the residuals over ``√F``): the stage's scale is 1, and the evidence publishes its primal, dual and gap
@@ -1349,7 +1338,7 @@ def test_rebalancer_objective_publishes_the_score_and_its_parts() -> None:
     scenario = cases.t4()
     view, evaluation, run = _rebalancer_plan(scenario)
     score = RR.build_score(scenario, view, evaluation, run)
-    assert (exact_fraction(score.distance_weight), exact_fraction(score.target_distance), _wire_fraction(score.wealth_loss)) == (1, 50, 5)
+    assert (exact_fraction(score.distance_weight), _wire_fraction(score.distance_per_wealth), _wire_fraction(score.wealth_loss)) == (1, Fraction(50, 10_000), 5)
     assert _wire_fraction(score.plan_score) == Fraction(1_001, 200) == _wire_fraction(score.distance_per_wealth) + 5
     stages = {stage.objective_code: exact_fraction(stage.value) for stage in PR.build_objective_results(scenario, view, evaluation).stages}
     assert stages["plan_score"] == Fraction(1_001, 200)
@@ -1424,7 +1413,7 @@ def test_a_tie_of_the_largest_deviation_names_the_first_item() -> None:
 def test_plan_accounts_sum_the_money_lost_to_f_minus_w(build) -> None:
     """The shared accounts type (contract §6.1) read off the exact accounting and costs: the entries, rounding included,
     sum to ``F − W`` on a plan with a conversion spread and an FX credit rounded against the plan, for either product; the
-    PAC's ``N`` is its shortfall plus its trapped cash."""
+    PAC's ``N``, its uninvested row, is its shortfall."""
     scenario = build()
     view, evaluation = _evaluate(scenario)
     accounts = PR.build_plan_accounts(scenario, evaluation)
@@ -1434,7 +1423,7 @@ def test_plan_accounts_sum_the_money_lost_to_f_minus_w(build) -> None:
     if scenario.product == "pac":
         # N = R − invested (SLIP-0 §6.2): the shortfall, the PAC having no cash with a target; the trapped cash is not in it.
         expected = evaluation.accounting.shortfall
-        assert _wire_fraction(accounts.uninvested) == Fraction(expected.numerator, expected.denominator)
+        assert _wire_fraction(RR.build_uninvested_row(scenario, evaluation).final_value) == Fraction(expected.numerator, expected.denominator)
 
 
 def test_pac_plan_accounts_keep_trapped_cash_out_of_the_uninvested() -> None:
@@ -1460,7 +1449,8 @@ def test_pac_plan_accounts_keep_trapped_cash_out_of_the_uninvested() -> None:
     accounts = PR.build_plan_accounts(scenario, evaluation)
     assert evaluation.accounting.trapped_funding == R(12)
     # Nothing is bought (the do-nothing candidate): the shortfall is the 10 reachable; the trapped 12 stay out of N.
-    assert (_wire_fraction(accounts.initial_wealth), _wire_fraction(accounts.uninvested)) == (22, 10)
+    uninvested = RR.build_uninvested_row(scenario, evaluation)
+    assert (_wire_fraction(accounts.initial_wealth), _wire_fraction(uninvested.before_value), _wire_fraction(uninvested.final_value)) == (22, 10, 10)
 
 
 # =============================================================================

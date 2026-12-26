@@ -17,7 +17,7 @@ System-wide configuration with a lock toggle, by category (each with its own ent
 | Category | Settings |
 |---|---|
 | `session` | `session_ttl_hours` |
-| `security` | `registration_mode`, `require_email_verification` |
+| `security` | `registration_mode`, [`password_login`](#password-login), `require_email_verification` |
 | `sync` | `scheduler_enabled` (the scheduler's other keys through `SchedulerConfigModal`), `update_check_enabled` |
 | `memory` | `max_file_upload_mb`, `storage_limit_mb`; the [cache panel](#cachepanel) |
 | `defaults` | The new-user defaults: `default_currency`, `default_language`, `default_theme`, `default_chart_line_shape` |
@@ -100,6 +100,25 @@ The server variable `LIBREFOLIO_REGISTRATION` can pin it
 - So the login page's **Register here**, the `/invite` page, the
   [open-registration warning](../auth/after-login.md#open-registration-notice) and the Security tab's
   [finding](security.md#securitytab) of the same name, with its badge, follow the new mode on this page load.
+
+### 🔑 Who signs in with a password {: #password-login }
+
+`password_login`, in the *Security* category, exists only where a
+[sign-in provider](../../../../architecture/security/sign-in-provider.md) is configured: without one the server does not list
+it. It is a `SettingSelect` with `on`, `admins` and `off`. `lib/features/settings/passwordLoginMode.ts` knows its rules.
+
+- **The value shown is the rule in force**, `mode` of `GET /settings/global/password-login`, not the stored one.
+- **A choice the server would refuse** is off, with its reason under the row (`password-login-refused`, its code in
+  `data-code`). `off` on a managed instance is not listed at all.
+- **Pinned by `LIBREFOLIO_PASSWORD_LOGIN`**, or when the server's answer cannot be read, the row is read-only
+  (`data-locked="true"`) and **Reset All to Defaults** skips it.
+- **A narrower rule asks first**, from its own Save and from **Save All**. The state is read again, then
+  `PasswordLoginConfirm` (`password-login-confirm`, `data-mode`) names every account left without a way in
+  (`password-login-left-out`, `data-count`). A wider rule is saved at once.
+- **A refusal of the save** (`409` `PASSWORD_LOGIN_NO_ADMIN` or `PASSWORD_LOGIN_NOT_PROVEN`) shows the same words, and the
+  row goes back to the rule in force.
+- After a save the tab reads the rule again and calls `instanceConfig.load({force: true})`: Profile, Users and the login
+  page follow it.
 
 ---
 

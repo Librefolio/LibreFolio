@@ -1355,6 +1355,15 @@ def e2e_backup_restore_interrupted(verbose: bool = False, test_names: list = Non
     return run_command(cmd, "Backup restore interrupted E2E tests", verbose=verbose)
 
 
+def e2e_backup_restore_restarts(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that restore --yes restarts the running server, with one worker and with two, and says how it ended."""
+    print_section("E2E: Backup Restore Restarts the Server")
+    print_info("Testing: python -m backend.app.launcher on a Unix socket, scripts/backup_cli.py restore --yes in a process of its own")
+    print_info("Tests: 1 and 2 workers → restarted in place, committed, exit 0, the archive's data served")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_e2e/test_backup_restore_restarts.py", test_names)
+    return run_command(cmd, "Backup restore restarts E2E tests", verbose=verbose)
+
+
 def e2e_backup_roundtrip_l3(verbose: bool = False, test_names: list = None) -> bool:
     """Test the sealed nightly backup restored through the hosting panel: two real servers on Unix sockets (contract L3)."""
     print_section("E2E: Sealed Backup Restored by the Panel (L3)")
@@ -1639,7 +1648,7 @@ Tests for REST API endpoints (server auto-started):
         "backup-restore-apply",
         api_backup_restore_apply,
         name="Backup API Restore Confirmation",
-        desc="The restore confirmed through /backup/restore (lot B3): POST /stage/{id}/confirm → 202 pending, .restore/restore.json 0600 with the report's backup and action, confirmed_by the administrator, the copy kept; every refusal (404 restore_stage_not_found, 409 restore_stage_running / restore_not_restorable / restore_stage_outdated / restore_already_pending, 410 restore_stage_expired, 500 restore_folder_unusable for a .restore link or file; checks/ or stage/ a link → 404), nothing written; GET /status none (nothing created), each phase, links never followed; DELETE /pending 204 or 404 restore_not_pending without creating the lock; POST /restart 202 then one SIGTERM to the server's root process through restart.send_signal after the answer, 409 without a pending restore; the copy of an active restore: DELETE /stage 409 restore_pending, prune keeps it however old (the CLI's unrecorded copy too); administrators only (403); none of the routes allowed when blocked; OpenAPI; lot B5c: the restart's one-time ticket (43 characters, only its hash on disk, 0600, no-store, replaced by a second restart, none on a 409), GET /outcome without a session, the ticket in X-Restore-Ticket only, every invalid ticket the same 404 restore_outcome_not_found, the outcome's three fields, read again until it expires, a final outcome included (decision N53), never logged, answered on a blocked instance (H's allow-list entry); B-17: DELETE /pending drops the copy and its check record, and the ticket; B-32: a state the file system cannot read (os.open refusing restore.json alone with EACCES or EIO, or its mode 000 unless root): GET /status, DELETE /pending, POST /restart and the confirmation of a fresh check 500 restore_state_unreadable, the reader's error logged, no path or system words in the answer, nothing written (state, copy, check record, ticket untouched; no ticket issued, no restart), the restore still pending once readable; GET /outcome still the one 404, its ticket kept (guard); OpenAPI names restore_state_unreadable in the four 500s; B-41: a ticket that does not open the outcome never makes it open the state file nor log that it cannot (every case of (i) the ticket alone decides, the state made unreadable); B5-1g: a backup with a pending administrator (inactive, an unused admin_setup link) and nobody holding the owner's address is 409 owner_conflict whatever the choice, 202 when another account holds the address; a backup with no active administrator (nobody holds the address; the only account a plain user or a disabled administrator holding it) is 409 restore_not_restorable on a managed instance whatever owner it names or none, the blocker named",
+        desc="The restore confirmed through /backup/restore (lot B3): POST /stage/{id}/confirm → 202 pending, .restore/restore.json 0600 with the report's backup and action, confirmed_by the administrator, the copy kept; every refusal (404 restore_stage_not_found, 409 restore_stage_running / restore_not_restorable / restore_stage_outdated / restore_already_pending, 410 restore_stage_expired, 500 restore_folder_unusable for a .restore link or file; checks/ or stage/ a link → 404), nothing written; GET /status none (nothing created), each phase, links never followed; DELETE /pending 204 or 404 restore_not_pending without creating the lock; POST /restart 202 then one SIGTERM to the server's root process through restart.send_signal after the answer, 409 without a pending restore; the copy of an active restore: DELETE /stage 409 restore_pending, prune keeps it however old (the CLI's unrecorded copy too); administrators only (403); none of the routes allowed when blocked; OpenAPI; lot B5c: the restart's one-time ticket (43 characters, only its hash on disk, 0600, no-store, replaced by a second restart, none on a 409), GET /outcome without a session, the ticket in X-Restore-Ticket only, every invalid ticket the same 404 restore_outcome_not_found, the outcome's three fields, read again until it expires, a final outcome included (decision N53), never logged, answered on a blocked instance (H's allow-list entry); B-17: DELETE /pending drops the copy and its check record, and the ticket; B-32: a state the file system cannot read (os.open refusing restore.json alone with EACCES or EIO, or its mode 000 unless root): GET /status, DELETE /pending, POST /restart and the confirmation of a fresh check 500 restore_state_unreadable, the reader's error logged, no path or system words in the answer, nothing written (state, copy, check record, ticket untouched; no ticket issued, no restart), the restore still pending once readable; GET /outcome still the one 404, its ticket kept (guard); OpenAPI names restore_state_unreadable in the four 500s; B-41: a ticket that does not open the outcome never makes it open the state file nor log that it cannot (every case of (i) the ticket alone decides, the state made unreadable); B5-1g: a backup with a pending administrator (inactive, an unused admin_setup link) and nobody holding the owner's address is 409 owner_conflict whatever the choice, 202 when another account holds the address; a backup with no active administrator (nobody holds the address; the only account a plain user or a disabled administrator holding it) is 409 restore_not_restorable on a managed instance whatever owner it names or none, the blocker named; lot L10: what a restore waiting for room needs, in the status with the backups to list and in the outcome without them, and the restart that carries the yes",
         # PURE: an app of the test holds backup_router under /api/v1 (get_current_user overridden), the data directory
         # of restore.py, restore_jobs.py and apply.py is under tmp_path and the process's own one is a folder of the
         # test that must stay absent; restart.send_signal and os.kill as restart sees them record and never signal;
@@ -1759,7 +1768,7 @@ Tests for REST API endpoints (server auto-started):
         "login-throttle",
         api_login_throttle,
         name="Login Throttle API",
-        desc="F15 (A8a): 429 TOO_MANY_ATTEMPTS with an exact Retry-After before any password check, the same for an unknown identifier; the identifier locked from its address only (the right password from another signs in); per address; change of password and of address under the account's username from that address; the switch; GET /security/checks admin-only, every check once, no secret in the body",
+        desc="F15 (A8a): 429 TOO_MANY_ATTEMPTS with an exact Retry-After before any password check, the same for an unknown identifier; the identifier locked from its address only (the right password from another signs in); per address; attempts sent together checked up to the limit at the four routes; change of password and of address under the account's username from that address; the switch; GET /security/checks admin-only, every check once, no secret in the body",
         # PURE: in-process apps on private SQLite files under tmp_path, limiters of their own on a fake clock; no lane DB,
         # no server.
         isolation="pure",
@@ -2126,6 +2135,17 @@ Complete workflow tests via REST API:
         # PURE: the source, the target, the archives and the work folders are under tmp_path, made by child processes in
         # test mode pointed at them (populate, alembic, the start, the killed start); the lane's data directory, database
         # and server are never read nor written (the shared conftest's session fixture aside, as for every pure unit).
+        isolation="pure",
+    )
+    add_test(
+        e2e,
+        "backup-restore-restarts",
+        e2e_backup_restore_restarts,
+        name="Backup Restore Restarts",
+        desc="restore --yes against the real server under the launcher, with one worker and with two: it restarts in place once, applies the restore and answers again with the archive's accounts, brokers and files; the command waits and exits 0; a stop still ends the launcher",
+        tests="Server up → Restore --yes → Restarted in place → Committed → Exit 0",
+        # PURE: data directories, work folders and archives under tmp_path; the server is a child of the test on a Unix
+        # socket in a short folder under /tmp (never a TCP port), killed with its group at the end.
         isolation="pure",
     )
     add_test(

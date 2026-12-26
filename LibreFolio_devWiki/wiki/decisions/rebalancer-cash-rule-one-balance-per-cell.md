@@ -50,6 +50,10 @@ start), then conversions (with the existing `FX_NO_RELAY`, a cell that sends a c
 conversion), then purchases. A cycle needs converted money to travel, and R2 forbids it. R1 is not needed for this; it
 removes useless exchanges.
 
+*Since 1.5 the plan can also sell* ([[decisions/rebalancer-invest-and-sell-taxes-in-the-plan]]): what a sale brings counts
+as the cell's own money, so it can travel (`4a0d7538e`). The step counter puts sales right after the deposits, and each next
+step is the first one the balances can pay.
+
 **A conversion into a cash cell.** Because converted money never travels, a cash entry in another currency can be filled
 only by a conversion on its own Broker: `reachability.fx_decision_specs` also opens a conversion towards a cash cell
 with a weight or a minimum, not only towards a purchase. A **maximum alone opens nothing** — the boundary that

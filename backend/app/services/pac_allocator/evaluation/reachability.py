@@ -76,6 +76,10 @@ def can_reach_buy_over_lanes(
     return False
 
 
+def _all_cash_is_a_target(scenario: ExactPlannerScenario) -> bool:
+    return scenario.product == "pac" and scenario.other_cash_weight > _EXACT_ZERO
+
+
 def can_reach_target(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
@@ -88,8 +92,11 @@ def can_reach_target(
 
     In the PAC a cash with a weight is a destination like an Asset, so the base ``R`` counts the money that can reach only it
     (the developer's decision of 22/12/2026, which widens «reaches a buy» of 02/12). The Rebalancer's base is the whole ``F``:
-    its reading stays the buys alone. Without a cash weight the two readings are the same.
+    its reading stays the buys alone. Without a cash weight the two readings are the same. «All the cash» with a weight is a
+    destination that every cash is already in (release 1.5): the PAC's base is then all the selected money.
     """
+    if _all_cash_is_a_target(scenario):
+        return True
     if can_reach_buy_over_lanes(scenario, index, broker_id=broker_id, currency=currency, checkpoint=checkpoint):
         return True
     return scenario.product == "pac" and any(entry.weight > _EXACT_ZERO and entry.broker_id == broker_id and converts_into(index, currency, entry.currency) for entry in scenario.cash_entries)
@@ -118,6 +125,9 @@ def source_reachability(
     # nonnegative and reconcile with `ExactFundingSourceEvaluation`'s
     # invariant, instead of raising before the violation can be reported.
     effective_remaining = max(remaining, _EXACT_ZERO)
+    if not buys_only and _all_cash_is_a_target(scenario):
+        # Also a contribution with no route, or beyond its routes' caps: left where it is, it is cash all the same.
+        return effective_remaining, _EXACT_ZERO
     if source_broker_id is not None and reaches(
         scenario,
         index,
@@ -141,41 +151,44 @@ def source_reachability(
     return reachable, trapped
 
 
-def buy_pool_currencies(
+def broker_cash_currencies(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
+    checkpoint: Checkpoint | None,
+) -> dict[str, set[str]]:
+    """Return, per Broker, the currencies that hold (or can hold) cash there.
+
+    They are existing cash, funding-route destinations, transfer lanes into the Broker (B3, project 67) and the proceeds of its
+    SELL routes. One pass over the scenario serves every buy: a caller builds the map once and reads it per route with
+    ``buy_pool_currencies``. The budget is checked once per pass, because in the Tool worker each check polls a pipe.
+    """
+    check_budget(checkpoint)
+    currencies: dict[str, set[str]] = {}
+    for cash in scenario.existing_cash:
+        currencies.setdefault(cash.broker_id, set()).add(cash.selected.currency)
+    for route in scenario.funding_routes:
+        currencies.setdefault(route.broker_id, set()).add(route.currency)
+    for lane in scenario.transfer_lanes:
+        currencies.setdefault(lane.destination_broker_id, set()).add(lane.currency)
+    for order in scenario.order_routes:
+        if order.side == "sell":
+            currencies.setdefault(order.broker_id, set()).add(index.assets[order.asset_id].quote.price.currency)
+    return currencies
+
+
+def buy_pool_currencies(
+    index: ScenarioIndex,
+    cash_currencies: Mapping[str, set[str]],
     *,
     broker_id: str,
     quote_currency: str,
-    checkpoint: Checkpoint | None,
 ) -> tuple[str, ...]:
-    """Return the other currencies whose cash can fund a BUY at ``broker_id``.
+    """Return the other currencies whose cash can fund a BUY at ``broker_id``, sorted.
 
-    Candidates are currencies that actually hold (or can hold) cash at this
-    Broker: existing cash, funding-route destinations, transfer lanes into
-    it (B3, project 67), and other SELL routes' proceeds at the same Broker. Only currencies with a known direct
-    FX pair to ``quote_currency`` qualify (anti-cascade: a pool currency must
-    convert in one direct hop, never through a chain).
+    ``cash_currencies`` is ``broker_cash_currencies`` of the same scenario. Only currencies with a known direct FX pair to
+    ``quote_currency`` qualify (anti-cascade: a pool currency must convert in one direct hop, never through a chain).
     """
-    candidates: set[str] = set()
-    for cash in scenario.existing_cash:
-        check_budget(checkpoint)
-        if cash.broker_id == broker_id:
-            candidates.add(cash.selected.currency)
-    for route in scenario.funding_routes:
-        check_budget(checkpoint)
-        if route.broker_id == broker_id:
-            candidates.add(route.currency)
-    for lane in scenario.transfer_lanes:
-        check_budget(checkpoint)
-        if lane.destination_broker_id == broker_id:
-            candidates.add(lane.currency)
-    for other in scenario.order_routes:
-        check_budget(checkpoint)
-        if other.broker_id == broker_id and other.side == "sell":
-            candidates.add(index.assets[other.asset_id].quote.price.currency)
-    candidates.discard(quote_currency)
-    return tuple(sorted(currency for currency in candidates if fx_pair_key(currency, quote_currency) in index.fx_rate_by_pair))
+    return tuple(sorted(currency for currency in cash_currencies.get(broker_id, ()) if currency != quote_currency and fx_pair_key(currency, quote_currency) in index.fx_rate_by_pair))
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,15 +233,10 @@ def fx_decision_specs(
         destinations.append((route.broker_id, index.assets[route.asset_id].quote.price.currency))
     # Both Tools (the PAC since SLIP of project 67, specification §17.3): a cash item with a weight or a minimum.
     destinations += [(entry.broker_id, entry.currency) for entry in scenario.cash_entries if entry.weight > _EXACT_ZERO or entry.minimum is not None]
+    cash_currencies = broker_cash_currencies(scenario, index, checkpoint)
     for broker_id, quote_currency in destinations:
         check_budget(checkpoint)
-        for currency in buy_pool_currencies(
-            scenario,
-            index,
-            broker_id=broker_id,
-            quote_currency=quote_currency,
-            checkpoint=checkpoint,
-        ):
+        for currency in buy_pool_currencies(index, cash_currencies, broker_id=broker_id, quote_currency=quote_currency):
             pairs.add((broker_id, currency, quote_currency))
     specs: list[FxDecisionSpec] = []
     for broker_id, source_currency, destination_currency in sorted(pairs):
@@ -331,8 +339,7 @@ def opposite_lane_pairs(scenario: ExactPlannerScenario) -> tuple[tuple[str, str]
 
     A plan uses at most one route of a pair: if both carried money, taking the smaller amount off both would end every cash
     cell the same with one move less, so the rule loses no plan. The argument needs every route free to go down to zero:
-    so it is, since a funding route's lower bound is 0 in the primary search, and the deployment pass freezes it at the
-    primary candidate the replay has verified, which already keeps the rule. The model reads it as an SOS1 constraint on
+    so it is, since a funding route's lower bound is 0. The model reads it as an SOS1 constraint on
     the two routes' amounts (``constraints.funding``), the exact replay as ``FUNDING_NO_OPPOSITE_LANES``. Today only the
     PAC has such routes: the Rebalancer moves cash on its transfer lanes, under the cash rule (``transfer_relay_groups``).
     """

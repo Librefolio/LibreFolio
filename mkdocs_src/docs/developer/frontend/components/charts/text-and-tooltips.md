@@ -20,10 +20,11 @@ legend, a label, an axis or a tooltip falls back to the system, which prints two
   through to that default and keeps its font.
 - `CHART_INIT_THEME`: `{textStyle: {fontFamily: CHART_FONT_FAMILY}}`.
 
-Every chart is created with that theme, and with the options of [`chartInitOptions`](#chart-pixel-density):
+[`createEChartHost`](index.md#chart-modules) creates every chart with that theme, and with the options of
+[`chartInitOptions`](#chart-pixel-density):
 
 ```typescript
-chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
+chart = echarts.init(target, CHART_INIT_THEME, chartInitOptions(target));
 ```
 
 ### 🎭 Why a theme
@@ -49,9 +50,9 @@ only for page text that needs it: canvas text does not count. Two steps cover th
    calls `document.fonts.load()` once, with a flag as sample text (other text would load nothing), and never rejects,
    so a face that fails to load leaves the system fallback. Without `document.fonts`, in a test or on the server, it
    resolves at once.
-2. `scheduleFirstRenderStabilityFix` (`echartsTooltipHelpers.ts`), which a chart calls once after its first full
-   `setOption`, checks `chartFontLoaded()`. When the face is not in yet, it repaints the chart (`resize()`) once the
-   request of `chartFontReady()` settles. Every chart calls it except `LotGanttChart` and `ProfileHistoryChart`.
+2. `scheduleFirstRenderStabilityFix` (`echartsTooltipHelpers.ts`), which `createEChartHost` calls once after a chart's
+   first drawing, checks `chartFontLoaded()`. When the face is not in yet, it repaints the chart (`resize()`) once the
+   request of `chartFontReady()` settles.
 
 ## 🔍 Pixel density {: #chart-pixel-density }
 

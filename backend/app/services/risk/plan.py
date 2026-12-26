@@ -17,6 +17,10 @@ from backend.app.services.risk.base import (
 PORTFOLIO_TRACK = "trajectory_portfolio"
 # The layers of the trajectory: none reads the portfolio's history of the period (the portfolio's own reads a longer one)
 TRAJECTORY_ANALYTICS = frozenset({"trajectory_positions", "trajectory_ratios", "trajectory_benchmark", PORTFOLIO_TRACK})
+# The portfolio's returns by calendar year, over its whole life
+YEARLY_RETURNS = "yearly_returns"
+# The analytics that read days of their own: a request for them alone reads neither the period's prices nor its history
+OWN_DAYS_ANALYTICS = TRAJECTORY_ANALYTICS | {YEARLY_RETURNS}
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +43,15 @@ def is_simulation_plan(plan: AnalyticPlan) -> bool:
 def is_trajectory_plan(plan: AnalyticPlan) -> bool:
     """One layer of the trajectory: it reads the prices from one window before the period, on a calendar of its own."""
     return plan.request.analytic_code in TRAJECTORY_ANALYTICS
+
+
+def is_yearly_returns_plan(plan: AnalyticPlan) -> bool:
+    """The returns by calendar year: they read the portfolio's whole life, whatever the period."""
+    return plan.request.analytic_code == YEARLY_RETURNS
+
+
+def reads_days_of_its_own(plan: AnalyticPlan) -> bool:
+    return plan.request.analytic_code in OWN_DAYS_ANALYTICS
 
 
 def is_hypothetical_plan(plan: AnalyticPlan) -> bool:

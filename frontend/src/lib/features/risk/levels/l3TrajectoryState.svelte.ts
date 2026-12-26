@@ -3,8 +3,12 @@
  * and the tracks on screen. Created by the panel, like its controller, so `data-busy` and L3's disclosures can read it.
  *
  * The question never holds the time bar, so moving it asks nothing. The tracks on screen stay while a new question is
- * answered. A write only marks the memory old: the question is asked again when the page reloads (`reloadMark`), and the
- * memory then asks the server for what is old alone — in silence, as the rest of the page reloads (Y5-1).
+ * answered, and with them the benchmark they were asked with: the view draws that one, not the picker's (B29). A write only
+ * marks the memory old: the question is asked again when the page reloads (`reloadMark`), and the memory then asks the
+ * server for what is old alone — in silence, as the rest of the page reloads (Y5-1).
+ *
+ * A question that fails leaves no figures of another one under the new choices (B30): the tracks go, and the still view of
+ * the whole period stands in. Only the question already on screen keeps its tracks, and the page is told.
  */
 import {untrack} from 'svelte';
 
@@ -30,14 +34,20 @@ export interface L3TrajectoryInputs {
     reloadMark: unknown;
 }
 
-export function createL3TrajectoryState(inputs: () => L3TrajectoryInputs) {
+export interface L3TrajectoryOptions {
+    /** The question on screen was asked again and failed: its tracks stay, and the page says so. */
+    onrefreshfailed?: () => void;
+}
+
+export function createL3TrajectoryState(inputs: () => L3TrajectoryInputs, options: L3TrajectoryOptions = {}) {
     let chosen = $state<L3Window | null>(null);
     /** The window B2 picked for a young portfolio, for the period it was picked on. */
     let fallback = $state<{period: string; window: L3Window} | null>(null);
     /** The period B2 has already looked at: it applies once. The reader's choice wins over it (see `window`). */
     let looked: string | null = null;
 
-    let shown = $state.raw<TrajectorySnapshot | null>(null);
+    /** What is on screen, with its question and the benchmark that asked: the tracks do not carry it, and a held one has no role. */
+    let shown = $state.raw<(TrajectorySnapshot & {question: string; benchmarkId: number | null}) | null>(null);
     let pending = $state(false);
     let failed = $state(false);
     let sequence = 0;
@@ -55,7 +65,7 @@ export function createL3TrajectoryState(inputs: () => L3TrajectoryInputs) {
     });
 
     function show(asked: TrajectoryQuestion, snapshot: TrajectorySnapshot): void {
-        shown = snapshot;
+        shown = {...snapshot, question: JSON.stringify(asked), benchmarkId: asked.benchmarkId};
         const portfolio = snapshot.tracks?.portfolio;
         const askedPeriod = `${asked.dateStart}|${asked.dateEnd}`;
         if (!portfolio || !snapshot.tracks || looked === askedPeriod) return;
@@ -70,16 +80,21 @@ export function createL3TrajectoryState(inputs: () => L3TrajectoryInputs) {
         if (held.tracks && held.missing.length === 0) show(asked, held);
         // What is held may already call for a narrower window: that question is the one to ask.
         if (windowDaysOf(window) !== asked.windowDays) return;
-        // The same question again is a reload, not news for the reader.
+        // The same question again is a reload, not news for the reader: after a failure the still view stays until it answers.
         const key = JSON.stringify(asked);
-        if (key !== lastQuestion) pending = true;
+        if (key !== lastQuestion) {
+            pending = true;
+            failed = false;
+        }
         lastQuestion = key;
-        failed = false;
         try {
             const answered = await queryTrajectory(asked);
             if (mine === sequence && answered) show(asked, answered);
         } catch {
-            if (mine === sequence) failed = true;
+            if (mine !== sequence) return;
+            failed = true;
+            if (shown?.question === key) options.onrefreshfailed?.();
+            else shown = null;
         } finally {
             if (mine === sequence) pending = false;
         }
@@ -108,6 +123,10 @@ export function createL3TrajectoryState(inputs: () => L3TrajectoryInputs) {
         },
         get tracks(): TrajectoryTracks | null {
             return tracks;
+        },
+        /** The benchmark of the answer on screen; null when it was asked without one, or nothing is on screen yet. */
+        get benchmarkId(): number | null {
+            return shown?.benchmarkId ?? null;
         },
         /** Each layer's own answer: its warnings, what it left out, the rate it was charged, why it refused. */
         get results(): TrajectoryResults {

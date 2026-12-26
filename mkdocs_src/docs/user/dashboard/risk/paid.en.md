@@ -15,7 +15,7 @@ Risk is worth taking only if it pays. This block sets the return of your portfol
 - **Beta** — how much a holding moves when the benchmark moves → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlation** — how closely a holding moves with the benchmark → [Correlation](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 - **Difference**, **Tracking error** and **Information ratio** — with a benchmark, in the three boxes under **Compared with**, each with a sentence that reads it and the period it covers: how far your portfolio ended above or below it over the period, in percentage points; how far the two drifted apart, over a year; and how regular that gap was. If a holding has its first price inside the period, the boxes still cover all of it, while the **Beta** and **Correlation** of each holding start on the day all of them have a price. → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
-- **Return by year** — with a benchmark, the bars under the table: your portfolio's return in each calendar year beside the benchmark's and those of the other assets marked as benchmarks. The first three are on, a badge above the chart turns a series on or off, and a year marked \* is not whole → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
+- **Return by year** — the bars under the table: your portfolio's return in each calendar year beside the benchmarks' → [Return by year](#by-year)
 - **Compared with** and the dashed line — your benchmark, and the line between better and worse paid → [Benchmark Selection](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **How to read it**
@@ -26,6 +26,24 @@ Risk is worth taking only if it pays. This block sets the return of your portfol
 - **Click** a column title to sort the table, or a row to find its dot in the chart. Hover a title (on a phone, press and hold it) for what it measures.
 - **The Portfolio row** follows the portfolio as you really held it, day by day, with your purchases and sales. Dividends and interest count in it.
 - **A holding's row** reads that asset's own price over the period: dividends and coupons are not counted yet.
+
+---
+
+## 📊 Return by year {: #by-year }
+
+The bars answer «how did each year go?», since your portfolio exists. They **do not follow the period** chosen at the top of the page.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="The Return by year bars: one group per calendar year, the portfolio beside the benchmarks, a badge above the chart for each series, and a star on a year that is not whole" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+1. Turn a series on or off with its badge. The benchmarks are the assets marked «benchmark»; the one in **Compared with** comes first, and the first three start on.
+2. When the years do not all fit, the chart opens on the latest ones: drag it, or use two fingers on a phone, to see the earlier ones.
+3. Point at a year to read the figures. A year marked \* is not whole: the tooltip says from when to when.
+
+!!! example "A portfolio opened in May 2022"
+
+    Its 2022 group is marked \*, because it starts in May. A benchmark has no bar in a year it had no prices: it is not a zero.
 
 ---
 

@@ -624,6 +624,9 @@ def validate_test_data_dir(  # noqa: C901 — ordered safety boundary: identity,
         Path(".restore"),
         # The registry of the hosting panel's used tickets (workstream H, H-61 L2: ticket_registry.REGISTRY_FILE)
         Path("panel_tickets.sqlite3"),
+        # The counted attempts and the lock of their opening (services/platform/attempt_store.py: ATTEMPTS_FILE)
+        Path("attempt_limits.sqlite3"),
+        Path(".attempt_limits.lock"),
         # Where an earlier version kept the PDF viewer's CJK fonts (H-55); they are in the cache folder now (CLD-3b,
         # pdf_fonts.remove_legacy_cache removes the old copies at the first start)
         Path("cache"),

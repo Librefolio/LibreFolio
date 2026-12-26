@@ -172,6 +172,17 @@ export const READABLE_PANEL_WIDTH = 512;
 /** From this viewport width (Tailwind's `sm`) a panel may grow past its trigger to `readableWidth`; below, nothing changes. */
 const WIDE_VIEWPORT = 640;
 
+/**
+ * The horizontal edge of a panel that hangs under its trigger (`SelectPopover` without a `placement`): the trigger's
+ * left edge (`'start'`), else its right edge (`'end'`). Where neither side fits, as on a phone, the panel slides to stay
+ * 8 px inside the viewport: the number is its left edge, counted from the trigger's.
+ */
+export function hangingPanelPlace(trigger: {left: number; right: number}, width: number, viewportWidth: number): 'start' | 'end' | number {
+    if (trigger.left + width <= viewportWidth - GAP) return 'start';
+    if (trigger.right - width >= GAP) return 'end';
+    return Math.max(GAP, viewportWidth - GAP - width) - trigger.left;
+}
+
 /** How a dropdown is placed: see `dropdownPlacement`. */
 export interface DropdownPlacementOptions {
     position: 'top' | 'bottom' | 'auto';

@@ -12,7 +12,7 @@ La carte **Sauvegarder l'instance** crée l'archive sur le serveur et la remet �
 
 1. Ouvrez **Paramètres › Administration › Sauvegarde**, section **Sauvegarder l'instance**.
 2. Choisissez le type : **En clair** (par défaut), un simple `.zip` que quiconque possède le fichier peut lire ; ou **Sécurisée**, un `.lfbk` que seul votre mot de passe ouvre et qui contient aussi les clés des fournisseurs de données ([Sauvegardes sécurisées](secure.md#secure)).
-3. Pour une sauvegarde sécurisée, saisissez le mot de passe dans **Mot de passe de la sauvegarde**, puis à nouveau dans **Le même mot de passe à nouveau**. L'indicateur sous le premier champ liste, au fur et à mesure de la saisie, les règles d'un mot de passe de compte ; **Créer une sauvegarde** reste désactivé tant que les deux champs diffèrent.
+3. Pour une sauvegarde sécurisée, saisissez le mot de passe dans **Mot de passe de la sauvegarde**, puis à nouveau dans **Le même mot de passe, à nouveau**. L'indicateur sous le premier champ liste, au fur et à mesure de la saisie, les règles d'un mot de passe de compte ; **Créer une sauvegarde** reste désactivé tant que les deux champs diffèrent.
 4. Cliquez sur **Créer une sauvegarde**. Les champs de mot de passe se vident aussitôt et la carte suit la sauvegarde phase par phase.
 5. Quand **Sauvegarde prête** s'affiche, cliquez sur **Télécharger**.
 
@@ -30,7 +30,8 @@ Le navigateur enregistre `librefolio-backup-20261015-121500.zip` (date et heure 
 
 ## ⚠️ Avertissements et sauvegarde déjà en cours {: #warnings }
 
-- ⚠️ **La sauvegarde est complète, avec des avertissements** : la base de données n'a pas passé son contrôle d'intégrité ou contient des références cassées et a été archivée telle quelle ; ou certains fichiers ont été omis ; ou, pour une sauvegarde sécurisée, la clé d'instance n'a pas pu être utilisée ([Créer une sauvegarde sécurisée](../backup_moving.md#secure-problems)). L'archive est écrite malgré tout : lisez les avertissements avant de vous y fier.
+- ⚠️ **Sauvegarde terminée, avec des avertissements** : la base de données contient des références cassées et a été archivée telle quelle ; ou certains fichiers ont été omis ; ou, pour une sauvegarde sécurisée, la clé d'instance n'a pas pu être utilisée ([Créer une sauvegarde sécurisée](../backup_moving.md#secure-problems)). L'archive est écrite malgré tout : lisez les avertissements avant de vous y fier.
+- 🩺 **La base de données a échoué au contrôle d'intégrité**, trois copies sur trois : quelque chose dans la base de données est endommagé. Cette sauvegarde n'est pas conservée sur le serveur, elle ne prend donc jamais la place d'une sauvegarde saine. Téléchargez-la dans l'heure, avant que LibreFolio ne redémarre : elle peut contenir vos données les plus récentes. Que faire ensuite : [Une base de données endommagée](damaged_database.md#damaged-database).
 - 🚦 **Une autre sauvegarde est en cours**, depuis l'application ou la ligne de commande : la carte l'indique ; réessayez lorsqu'elle est terminée.
 
 ??? info "🔄 Ce que fait la carte avec une sauvegarde déjà en cours"

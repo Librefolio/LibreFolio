@@ -246,8 +246,10 @@ CASES = {
     "from-zero-on-an-observed-day": Case(_Book([_deposit(30, "5000"), _buy(30, "A", "40", "4100")], {"A": A}), YOUNG, opens=(30, 29)),
     "from-zero-on-a-day-not-observed": Case(_Book([_deposit(33, "5000"), _buy(33, "A", "40", "4100")], {"A": A}), YOUNG, opens=(33, 33)),
     "from-zero-in-cash": Case(_Book([_deposit(30, "5000"), _buy(37, "A", "40", "4100")], {"A": A}), YOUNG, opens=(30, 30)),
-    "emptied-then-refilled": Case(_Book([*EMPTIED, _deposit(78, "9000"), _buy(78, "B", "150", "7900", name="B")], {"A": A, "B": B}), (None, NO_VALUE, TOO_FEW, None), opens=(78, 77)),
+    "emptied-then-refilled": Case(_Book([*EMPTIED, _deposit(79, "9000"), _buy(79, "B", "150", "7900", name="B")], {"A": A, "B": B}), (None, NO_VALUE, TOO_FEW, None), opens=(79, 78)),
     "refilled-on-a-day-not-observed": Case(_Book([*EMPTIED, _deposit(82, "9000"), _buy(82, "B", "150", "7900", name="B")], {"A": A, "B": B}), (None, NO_VALUE, TOO_FEW, None), opens=(82, 82)),
+    # Emptied on day 64: the day after is one that starts from zero, and quoted
+    "refilled-the-day-after": Case(_Book([*EMPTIED, _deposit(65, "9000"), _buy(65, "B", "150", "7900", name="B")], {"A": A, "B": B}), FULL, opens=(65, 64)),
     "in-debt-then-above-it": Case(_Book(ON_CREDIT, {"A": quoted(1, **at("40", 64, 69))}), (None, NO_VALUE, TOTAL_LOSS, None)),
     "refilled-from-debt": Case(_Book([*ON_CREDIT, *REFILL], {"A": quoted(1, **at("40", 64, 69)), "B": B}), (None, NO_VALUE, TOTAL_LOSS, None)),
     "total-loss-then-above-it": Case(_Book(ON_CREDIT, {"A": quoted(1, **at("50", 64, 69))}), (None, NO_VALUE, TOTAL_LOSS, None)),
@@ -528,6 +530,17 @@ def test_the_weights_tell_a_number_from_unknown_and_from_not_held():
     assert (output.cash_weights[third], output.sold_weights[third]) == (None, None)
 
 
+def test_the_weight_of_a_short_is_a_number_below_zero():
+    """Nothing would read «not held that day»; the cash its sale brought in can pass 100 %."""
+    weights = [held(day, {1: "0.1", 2: "-0.3"}, "1.2") for day in WINTER_INSTANTS]
+
+    output = answer(weights=weights, scope=(1, 2)).output
+
+    assert output.subjects["asset:2"].weights == dict.fromkeys(WINTER_INSTANTS, -0.3)
+    assert output.subjects["asset:2"].unvalued == []
+    assert set(output.cash_weights.values()) == {1.2}
+
+
 def test_the_weights_the_cash_and_the_assets_sold_since_make_one():
     """4 and 5 are sold for good before the end; 5 has no value on the first instant, and none is counted."""
     weights = [held(day, {1: "0.25", 4: "0.4", 5: "0.15"}, "0.2") if day < date(2026, 2, 1) else held(day, {1: "0.7", 4: None, 5: None}, "0.3") for day in WINTER_INSTANTS]
@@ -634,7 +647,7 @@ def test_what_the_layer_declares():
 
     assert plugin.supported_scopes == (RiskScopeKind.PORTFOLIO,)
     assert plugin.supported_modes == (RiskMode.HISTORICAL,)
-    assert (plugin.output_kind, plugin.min_observations, plugin.algorithm_version) == (LAYER, RISK_MIN_OBSERVATIONS, "1.0.0")
+    assert (plugin.output_kind, plugin.min_observations, plugin.algorithm_version) == (LAYER, RISK_MIN_OBSERVATIONS, "1.5.0")
     assert (plugin.name_i18n_key, plugin.description_i18n_key) == ("risk.analytics.trajectoryPortfolio.name", "risk.analytics.trajectoryPortfolio.description")
 
 

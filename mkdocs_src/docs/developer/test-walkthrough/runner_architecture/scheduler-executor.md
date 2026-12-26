@@ -37,6 +37,10 @@ them all.
 test name or a directory shape. Which classes qualify is decided by the caller: PURE always, READ and WRITE-SCOPED
 too on a backend category with the shared backend up (see [the four classes](inventory.md#the-four-classes)).
 
+**More groups than workers.** A pytest process keeps what its tests loaded until it ends: under coverage a third of the
+services held 0.9 GB. So `group_count()` cuts a large category into up to four groups per worker, never below about
+twenty units each, and a worker that is free takes the next one.
+
 **Balancing is longest-processing-time first**: the longest unit goes to the currently shortest group. Round-robin
 was measured losing about half the gain, because the run is only as fast as its slowest group (32 s for one group,
 84 s for another).
@@ -56,22 +60,22 @@ pile every unknown into one group.
 
 ## ⚙️ The executor {: #the-executor }
 
-`run_groups()` starts each group as one pytest process with an environment of its own
+`run_groups()` starts each group as one pytest process, N at a time, with an environment of its own
 (`_worker_env()`):
 
-| Resource | Serial path | Per worker |
+| Resource | Serial path | Per group |
 |---|---|---|
 | `COVERAGE_FILE` | `.coverage`, swapped in and out of `.coverage_data/<source>` | `.coverage_data/parts/run-<YYYYMMDD-HHMMSS>-<pid>/.coverage.p<pass>.wN` |
 | `DATABASE_URL` | the lane's test database | the same test database, shared |
 | JUnit report | — | `.coverage_data/parts/junit.wN.xml` |
 
-So the only per-worker resource is the coverage file. Workers that share the database are safe because the plan
-puts together only units whose class allows it. After the pass, `combine_coverage()` folds the worker files into
+So the only resource of its own is the coverage file. Groups that share the database are safe because the plan
+puts together only units whose class allows it. After the pass, `combine_coverage()` folds the groups' files into
 the accumulated database ([Coverage swap and worker parts](coverage-swap.md)).
 
 Workers run with `-p no:cacheprovider` and without `--cov-report`: a shared `.pytest_cache` and a shared
-`htmlcov-backend/` would be written by every worker at once. With `--log-dir`, each worker's captured output goes
-to its own log file, `backend-parallel__worker<N>.log`.
+`htmlcov-backend/` would be written by every worker at once. With `--log-dir`, each group's captured output goes
+to its own log file, `backend-parallel__group<N>.log`.
 
 ---
 
@@ -86,7 +90,10 @@ action. Workers already running are still left to finish. Killing a worker mid-f
 and coverage that disappears without a red is the most expensive defect this project has met.
 
 A unit that failed in the parallel pass is named from the JUnit reports (`read_failed_units()`), so its category
-turns red even though the serial pass skips it. A worker that dies without a report fails every action it covered.
+turns red even though the serial pass skips it. A group that dies without a report fails every action it covered.
+
+**A group the system killed runs once more.** Exit by SIGKILL means the machine ran out of memory, not that a test
+failed: the run says so in yellow and repeats that group, whole. Killed twice, it is red. A red group never runs again.
 
 !!! note "Compare coverage per file, not on the total"
 

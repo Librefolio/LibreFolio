@@ -40,8 +40,10 @@ Lascialo non impostato su un'installazione propria: il limite si imposta nella b
 
 **Predefinito**: _non impostato_.
 
-- **Impostata**: prevale sull'impostazione **Limite di spazio (MB)**, qualunque valore un amministratore abbia salvato, e la blocca: il campo nella barra dello spazio è disattivato (in grigio) e il salvataggio viene rifiutato.
+- **Impostata**: prevale sull'impostazione **Spazio totale di LibreFolio (MB)**, qualunque valore un amministratore abbia salvato, e la blocca: il campo nella barra dello spazio è disattivato (in grigio) e il salvataggio viene rifiutato.
 - **Non impostata**: decide l'impostazione, `0` finché un amministratore non salva un altro valore.
 - **Non un numero intero**: viene ignorato e vale l'impostazione.
 
 Oltre il limite, LibreFolio rifiuta un file caricato, un report del broker, un backup avviato a mano e un ripristino che porterebbe i dati oltre; non elimina nulla. L'amministratore non può alzarlo da qui: il messaggio chiede di farlo a chi ospita l'istanza.
+
+Sotto il limite, o senza limite, le stesse aggiunte, tranne un backup, vengono rifiutate quando il disco resterebbe con meno di 64 MB liberi: [La riserva del disco](../backup_restore/space.md#disk-reserve).

@@ -14,7 +14,9 @@ Module under test: the parse endpoint of ``api/v1/brokers/`` (``parse_file``), w
    the plugin has nothing to say.
 3. **Any other ``ValueError``** (an unknown plugin) keeps a plain string ``detail`` (400); ``FileNotFoundError`` stays 404.
 4. **The file goes to ``failed`` with the English text as its stored ``error_message``** (the diagnostic, as before): the
-   error's own message for a parse error, the guard's whole sentence for a refusal.
+   error's own message for a parse error, the guard's whole sentence for a refusal. A coded refusal also keeps
+   ``error_code`` and ``error_context``, the reason's code and context, so the files table says it in the user's language
+   (CF-1). Without a code both stay ``None``, as for a file that failed before.
 
 The real server runs in another process, so a plugin of the tests cannot be registered in it: these tests call the endpoint
 function itself, with the plugin registered in this process (``_brim_settings_lab`` registers it for the length of a test) and
@@ -28,6 +30,7 @@ length of a test and taken out again; no database is reached (a plugin that decl
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar, Optional
@@ -36,6 +39,7 @@ import pytest
 from fastapi import HTTPException
 
 from backend.app.api.v1.brokers import parse as brokers_api
+from backend.app.db import session as db_session
 from backend.app.schemas.brim import BRIMParseOutput, BRIMParseRequest, BRIMRefusal
 from backend.app.services.brim import brim_parse_pool, storage
 from backend.app.services.brim.brim_provider import BRIMParseError
@@ -116,11 +120,17 @@ class _SilentRefusal(_Plugin):
 
 
 @pytest.fixture(autouse=True)
-def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Test mode (the plugins are ``test_only``), a data directory of this test, no settings database."""
+def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
+    """Test mode (the plugins are ``test_only``), a data directory of this test, no settings database.
+
+    The engine is one per process: opened here, it would point the files that run after this one at this test's directory.
+    """
     monkeypatch.setenv("LIBREFOLIO_TEST_MODE", "1")
     monkeypatch.setenv("LIBREFOLIO_TEST_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(brim_parse_pool, "_pool_disabled", True)
+    engine = db_session.async_engine
+    yield
+    assert db_session.async_engine is engine, "the test opened a database: use a plugin that declares no setting"
 
 
 @pytest.fixture
@@ -155,10 +165,10 @@ async def _parse(file_id: str, plugin_code: str) -> HTTPException:
 
 
 def _stored(file_id: str) -> tuple:
-    """``(status, error_message)`` the file keeps."""
+    """``(status, error_message, error_code, error_context)`` the file keeps."""
     info = storage.get_file_info(file_id)
     assert info is not None, "premise: the file is still there"
-    return str(getattr(info.status, "value", info.status)), info.error_message
+    return str(getattr(info.status, "value", info.status)), info.error_message, info.error_code, info.error_context
 
 
 # =============================================================================
@@ -183,7 +193,7 @@ async def test_a_parse_error_with_a_code_and_a_context_gives_the_reason_the_wiza
         "plugin_name": _CodedError.name,
         "reason": {"code": "test_code", "message": "boom", "context": {"n": 2}},
     }
-    assert _stored(uploaded) == ("failed", "boom")
+    assert _stored(uploaded) == ("failed", "boom", "test_code", {"n": 2})
     print_success("the coded parse error reaches the client as parse_failed with its reason")
 
 
@@ -200,7 +210,7 @@ async def test_a_parse_error_without_a_code_gives_a_reason_with_no_code_and_no_c
     assert set(error.detail) == DETAIL_KEYS, error.detail
     assert (error.detail["code"], error.detail["message"], error.detail["plugin_name"]) == ("parse_failed", "Parse error: it broke", _UncodedError.name)
     assert error.detail["reason"] == {"code": None, "message": "it broke", "context": {}}
-    assert _stored(uploaded) == ("failed", "it broke")
+    assert _stored(uploaded) == ("failed", "it broke", None, None)
 
 
 @pytest.mark.asyncio
@@ -246,7 +256,7 @@ async def test_the_guard_refusal_carries_the_plugins_coded_reason(uploaded: str)
         "plugin_name": _CodedRefusal.name,
         "reason": {"code": "test_refusal", "message": "the test says no", "context": {"n": 3}},
     }
-    assert _stored(uploaded) == ("failed", english)
+    assert _stored(uploaded) == ("failed", english, "test_refusal", {"n": 3})
     print_success("the refusal reaches the client with the plugin's code and context")
 
 
@@ -265,7 +275,7 @@ async def test_the_guard_refusal_of_a_plugin_with_nothing_to_say_has_an_empty_re
     assert (error.detail["code"], error.detail["message"], error.detail["plugin_code"], error.detail["plugin_name"]) == ("parse_failed", english, _SilentRefusal.code, _SilentRefusal.name)
     reason = error.detail["reason"]
     assert reason["code"] is None and not reason["message"] and reason["context"] == {}, reason
-    assert _stored(uploaded) == ("failed", english)
+    assert _stored(uploaded) == ("failed", english, None, None)
 
 
 # =============================================================================
@@ -286,7 +296,8 @@ async def test_an_unknown_plugin_keeps_a_plain_string_detail(uploaded: str):
 @pytest.mark.asyncio
 async def test_a_file_nobody_uploaded_is_still_404():
     """3: ``FileNotFoundError`` stays 404 "File not found"."""
-    error = await _parse("00000000-0000-0000-0000-000000000000", "broker_generic_csv")
+    with brim_lab.registered_settings_brim(_CodedError):
+        error = await _parse("00000000-0000-0000-0000-000000000000", _CodedError.code)
 
     assert error.status_code == 404
     assert error.detail == "File not found"

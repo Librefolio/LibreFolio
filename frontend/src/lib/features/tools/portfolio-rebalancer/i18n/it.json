@@ -31,7 +31,10 @@
           "costBasisMissing": "LibreFolio non ha il prezzo medio di carico di {broker}: scrivilo, oppure il piano non può stimare la tassa su una vendita.",
           "valueHelp": "Quantità × prezzo, nella valuta del prezzo.",
           "gain": "Plus latente",
-          "gainHelp": "Quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno costo di carico, nella valuta di valutazione."
+          "gainHelp": "Quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno costo di carico, nella valuta di valutazione.",
+          "quantityCopied": "Copiato da LibreFolio",
+          "quantityModified": "Modificato da te. Clicca per tornare a {quantity}, la quantità copiata.",
+          "quantityRestore": "Torna alla quantità copiata"
         },
         "brokers": {
           "cashOnly": "solo cassa",
@@ -61,7 +64,12 @@
             "percent": "Una percentuale: «35%» vuol dire il 35% del totale che entra nel piano.",
             "percentTotal": "Una percentuale: «35%» vuol dire il 35% del totale che entra nel piano, {total}."
           },
-          "nowOtherCash": "di cui cassa senza voce: {weight}"
+          "nowOtherCash": "di cui cassa senza voce: {weight}",
+          "otherCash": "Tutta la cassa",
+          "otherCashRest": "Cassa · tutto il resto",
+          "otherCashAny": "qualsiasi broker e valuta",
+          "otherCashChoice": "qualsiasi broker, qualsiasi valuta",
+          "otherCashIncluded": "compresa in «Tutta la cassa»"
         },
         "removal": {
           "cashEntry": "Cassa degli obiettivi {broker} · {currency}"
@@ -78,7 +86,7 @@
         "summary": {
           "positionsOnly": "Solo posizioni",
           "entries": "Voci",
-          "saleRoutes": "Rotte di vendita"
+          "saleRoutes": "Route SELL"
         },
         "strategy": {
           "investOnly": "Investi soltanto",
@@ -158,7 +166,8 @@
             "costs": "Costi e commissioni",
             "costsHelp": "Ciò che il piano spende: commissioni, spread dei cambi, margini di prezzo, tasse e arrotondamenti. Nulla prima del piano. Insieme alla cassa senza obiettivo fa ciò che non è investito.",
             "sold": "Valore venduto",
-            "soldHelp": "Il valore di ciò che il piano vende di questo Asset, al prezzo di quotazione: prima di commissioni, margine sul prezzo e tasse."
+            "soldHelp": "Il valore di ciò che il piano vende di questo Asset, al prezzo di quotazione: prima di commissioni, margine sul prezzo e tasse.",
+            "otherCashNote": "“{name}” ripete “{untargeted}”, per confrontarla con i tuoi limiti: non si somma al 100 %."
           },
           "kpi": {
             "valueToday": "Vale oggi",
@@ -187,9 +196,9 @@
           },
           "header": {
             "score": "Punteggio {value}",
-            "scoreHelp": "Il punteggio che il piano rende minimo: λ × distanza in denaro + costi e commissioni. Qui λ {lambda}, distanza in denaro {distance}, costi e commissioni {lost}.",
+            "scoreHelp": "Quanto il piano resta lontano dagli obiettivi, più quanto costa. Più è basso, meglio è: fra tutti i piani, il calcolo cerca quello col punteggio più basso.\n\nÈ in denaro ({currency}) perché anche la distanza è contata come una spesa: quanto accetteresti al massimo di pagare per correggerla, con la fedeltà al target scelta in Strategia. Così si può sommare ai costi. Quello che paghi davvero sono solo i costi.\n\nQui: {distance} di distanza in denaro × {lambda} (fedeltà al target) + {lost} di costi e commissioni.",
             "distance": "Distanza in denaro {value}",
-            "distanceHelp": "Quanto il portafoglio finisce lontano dai suoi obiettivi, in denaro: gli scarti al quadrato di ogni voce sull’intero portafoglio. «Target prima di tutto» la rende più piccola possibile, poi i costi e le commissioni.",
+            "distanceHelp": "Quanto il portafoglio finisce lontano dai suoi obiettivi, in denaro: gli scarti al quadrato di ogni voce sull’intero portafoglio. «Target prima di tutto» la rende più piccola possibile, poi i costi e le commissioni. I costi contano come cassa in più, dove pesano di più: così spendere non avvicina mai.",
             "moneyLost": "Costi e commissioni {value}"
           },
           "ledger": {
@@ -217,7 +226,9 @@
             "help": {
               "status": "Se il solver ha chiuso questo stadio. «Terminato»: ha dimostrato il valore migliore. «Non terminato»: si è fermato al limite di tempo oppure, per uno spareggio, il suo piano è stato scartato perché non era migliore, in aritmetica esatta, sugli obiettivi sopra. Dopo uno stadio che si è fermato, i successivi hanno cercato solo fra i piani buoni quanto quello già trovato, quindi lì anche un gap 0 non dimostra niente."
             },
-            "fixedOrderNotApplied": "L’ordine fisso non si è potuto applicare a questo piano: può esistere un piano altrettanto buono, e gli stessi dati possono darne uno diverso."
+            "fixedOrderNotApplied": "L’ordine fisso non si è potuto applicare a questo piano: può esistere un piano altrettanto buono, e gli stessi dati possono darne uno diverso.",
+            "minorUnits": "{value} {count, plural, one {unità minima} other {unità minime}}",
+            "reserveOutsideSalesHelp": "La tassa messa da parte oltre quella che le vendite dello stesso Broker e della stessa valuta possono dovere, contata nell’unità più piccola di ogni valuta (i centesimi per l’euro e il dollaro)."
           },
           "badges": {
             "help": {
@@ -344,10 +355,15 @@
           "carriedTitle": "Minus che hai già",
           "carriedHelp": "Minus degli anni passati che puoi ancora compensare.",
           "carriedDeclared": "Broker in dichiarativo (tutti insieme)",
-          "noSaleRoutes": "Nessuna rotta di vendita: il piano non venderà."
+          "noSaleRoutes": "Nessuna rotta di vendita: il piano non venderà.",
+          "assetsTitle": "Aliquote per asset",
+          "applyAllUnchanged": "Non cambia"
         },
         "liquidity": {
           "noMoney": "Senza denaro da investire il piano può solo vendere per comprare: serve la strategia «Investi e vendi» (passo Strategia)."
+        },
+        "busy": {
+          "snapshotSelling": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Asset}} · {brokers, plural, one {# Broker operativo} other {# Broker operativi}} · {routes, plural, one {# route BUY} other {# route BUY}} · {sellRoutes, plural, one {# route SELL} other {# route SELL}} · {pairs, plural, one {# coppia FX} other {# coppie FX}}"
         }
       }
     }

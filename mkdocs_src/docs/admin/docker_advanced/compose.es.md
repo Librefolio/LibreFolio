@@ -42,6 +42,8 @@ Para los marcadores de posición `${…}` del archivo Compose, como `${PORT:-604
 **Montaje bind** junto al archivo Compose: base de datos SQLite, subidas personalizadas, informes de brókers, registros.
 Sobrevive a detener, reiniciar y eliminar el contenedor; haces la copia de seguridad directamente desde el host.
 
+La carpeta de trabajo de las copias de seguridad y la caché se quedan en el `/tmp` del contenedor, en el disco de Docker, no en la RAM: el espacio que necesita una copia de seguridad se toma ahí ([Carpetas fuera del directorio de datos](../filesystem.md#outside-folders)).
+
 ---
 
 ## 🎮 Personalizar `docker-compose.yml` {: #1-customizing-docker-composeyml }

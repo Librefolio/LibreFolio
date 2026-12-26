@@ -157,6 +157,7 @@ PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "resto
 PANEL_RESTORE_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id"})
 STAGE_ID = "0123456789abcdef0123456789abcdef"
 BACKUP_CREATED_AT = datetime(2026, 10, 23, 3, 0, 12, tzinfo=UTC)
+CONFIRMED_AT = datetime(2026, 10, 23, 3, 10, tzinfo=UTC)
 #: Whoever confirmed a restore: a canary, never in the panel's status.
 CONFIRMED_BY = "h62canary_confirmer"
 
@@ -164,7 +165,7 @@ CONFIRMED_BY = "h62canary_confirmer"
 #: the panel status's ``restore`` for each (contract L3 §10, option A).
 UNREADABLE_REASONS = ("io", "not_a_file", "invalid")
 #: The reasons of a rolled-back restore (``RestoreStatus.reason``), which ``PanelRestoreSummary.reason`` keeps taking.
-ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing")
+ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough")
 UNREADABLE_STATE = "unreadable"
 
 
@@ -199,6 +200,13 @@ def h62(module: str, name: str) -> Any:
 # =============================================================================
 # THE APP IN PROCESS, ON A PRIVATE DATABASE
 # =============================================================================
+
+
+@pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module, "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
 
 
 @pytest.fixture(scope="module")
@@ -325,7 +333,7 @@ def write_state(root: Path, status: str, *, waiting: str | None = None) -> None:
         status=status,
         stage_id=STAGE_ID,
         data_dir=str(root.resolve()),
-        confirmed_at=datetime(2026, 10, 23, 2, 0, tzinfo=UTC),
+        confirmed_at=CONFIRMED_AT,
         confirmed_by=CONFIRMED_BY,
         backup_created_at=BACKUP_CREATED_AT,
         backup_app_version="v1.3.0",

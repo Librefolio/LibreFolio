@@ -82,6 +82,7 @@ o una conversione non risolvibile — mai a un mercato chiuso:
 Per una serie di portafoglio, il denominatore è costituito dai **giorni di osservazione** del portafoglio. L'analisi legge il
 [rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md) del portafoglio solo nei giorni in cui almeno un
 asset detenuto quel giorno aveva una propria quotazione, e concatena il rendimento di ogni altro giorno in quello successivo.
+Ciò che muove il valore dopo l'ultimo di questi giorni, come una vendita o un tasso di cambio, conta nel giorno dell'ultimo movimento.
 
 Il denominatore conta quei giorni nell'intero arco — o ogni giorno di calendario coperto, se nessun asset detenuto aveva una
 quotazione propria. In un tratto con sola liquidità, o con soli asset non ancora quotati o senza quotazioni da più di una

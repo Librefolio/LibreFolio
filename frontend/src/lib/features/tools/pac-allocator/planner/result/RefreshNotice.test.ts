@@ -77,7 +77,7 @@ const SKIPPED: SourceIssue = {
     ],
 };
 
-/** The answer to a re-read of EUR/USD, as the backend serialises it (`message_key` included; the parser drops it). */
+/** The answer to a re-read of EUR/USD, as the backend serialises it. */
 function response(issues: readonly SourceIssue[]) {
     const generatedAt = `${AS_OF}T09:30:00Z`;
     return {
@@ -94,7 +94,7 @@ function response(issues: readonly SourceIssue[]) {
         classifications: [],
         fx_quotes: [{fx_quote_id: QUOTE_ID, pair: PAIR, rate: USED.rate, reference_date: USED.date, source: 'ECB', days_before_requested: 5, provenance_id: 'source:saved-fx'}],
         current_distribution: null,
-        issues: issues.map((issue) => ({...issue, message_key: issue.code})),
+        issues: [...issues],
     };
 }
 

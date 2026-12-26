@@ -325,7 +325,8 @@
       "resource_limit_horizon_or_sampling": "Questa simulazione Quasi-Monte Carlo è troppo grande per essere eseguita. Accorcia l'orizzonte o scegli il campionamento Monte Carlo.",
       "resource_limit_positions": "Una simulazione può includere al massimo 100 posizioni, e questo portafoglio ne ha di più. Simula invece un broker con meno posizioni.",
       "resource_limit_period_or_assets": "Questa analisi è troppo grande per essere eseguita: questi asset coprono troppi giorni di prezzi. Scegli un periodo più breve o meno asset.",
-      "resource_limit_horizon": "Questa simulazione è troppo grande da eseguire, anche abbassando i percorsi a 1.024. Usa un orizzonte più breve."
+      "resource_limit_horizon": "Questa simulazione è troppo grande da eseguire, anche abbassando i percorsi a 1.024. Usa un orizzonte più breve.",
+      "short_position_open": "Non disponibile: {count, plural, one {c'è una posizione allo scoperto aperta} other {ci sono posizioni allo scoperto aperte}} ({names}). Questa analisi usa i pesi di oggi e non sa contare uno scoperto."
     },
     "warnings": {
       "sharpe_undefined": "Sharpe non definito perché la volatilità è zero.",
@@ -534,9 +535,18 @@
           "title": "Rendimento per anno: il portafoglio e i benchmark",
           "legend": "Serie del grafico",
           "portfolio": "Portafoglio",
-          "note": "Ogni gruppo è un anno solare; un anno segnato * non è intero (comincia più tardi, o arriva a oggi). Le barre del portafoglio seguono il portafoglio come l'hai avuto davvero, e composte danno la differenza qui sopra. I benchmark sono gli asset marcati «benchmark»; quello scelto in alto è il primo.",
+          "note": "Ogni gruppo è un anno solare, da quando il portafoglio esiste: questo grafico non segue il periodo scelto in alto. Un anno segnato * non è intero (comincia più tardi, o arriva a oggi). Le barre del portafoglio seguono il portafoglio come l'hai avuto davvero. Un benchmark non ha barra negli anni in cui non aveva prezzi. I benchmark sono gli asset marcati «benchmark»; quello scelto in alto è il primo.",
           "partial": "dal {start} al {end}",
-          "unavailable": "Non misurabile su questo periodo"
+          "unavailable": "Non misurabile",
+          "hidden": "Mostrati gli ultimi {count} anni di {total}: trascina il grafico per vedere i precedenti.",
+          "reason": {
+            "missing_price": "Nessun prezzo negli anni del portafoglio",
+            "no_price_source": "Nessun prezzo mai registrato",
+            "missing_fx": "Manca il cambio verso la tua valuta",
+            "invalid_currency": "La valuta dei suoi prezzi non è valida",
+            "zero_price": "C'è un prezzo salvato a zero: correggilo nella pagina dell'asset",
+            "insufficient_history": "Troppo pochi prezzi per calcolare un rendimento"
+          }
         },
         "trajectory": {
           "weightsToday": "pesi di oggi",

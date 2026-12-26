@@ -89,7 +89,14 @@ describe('scatterChartHelpers', () => {
             expect(symbolSizeForWeight(undefined)).toBe(MIN_SYMBOL_PX);
             expect(symbolSizeForWeight(0)).toBe(MIN_SYMBOL_PX);
             expect(symbolSizeForWeight(Number.NaN)).toBe(MIN_SYMBOL_PX);
-            expect(symbolSizeForWeight(-0.3)).toBe(MIN_SYMBOL_PX);
+        });
+
+        it('sizes the dot of a short position by its weight without the sign', () => {
+            const result = buildScatterOption({points: [point({id: 'short', role: 'asset', weight: -0.25}), point({id: 'long', role: 'asset', weight: 0.25})], labels: LABELS});
+            const sizes = Object.fromEntries((result.option.series as {type: string; data: {id: string; symbolSize: number}[]}[]).filter((series) => series.type === 'scatter').flatMap((series) => series.data.map((datum) => [datum.id, datum.symbolSize])));
+
+            expect(sizes.long, 'premise: the dot is sized by its weight').toBe(symbolSizeForWeight(0.25));
+            expect(sizes.short).toBe(sizes.long);
         });
 
         it('never exceeds the ceiling, even for a weight above 1', () => {

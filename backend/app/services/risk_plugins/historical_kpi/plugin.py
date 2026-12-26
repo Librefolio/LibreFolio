@@ -110,7 +110,11 @@ class HistoricalKpiAnalytic(RiskAnalytic):
     analytic_code = "historical_kpi"
     # 2.3.0 (RN-14) — the shape of the days: the best day, the share of positive days, the average up and down day,
     # the longest positive streak, gains against losses (Omega), the semi-deviation and the extreme-day ratio.
-    algorithm_version = "2.3.0"
+    # 2.4.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
+    # period: the day it last moved is one too. Nothing changes where nothing moved.
+    # 2.7.0 (release 1.5, Trajectory) — a day of a portfolio's real history on which nothing of a known value is above zero has an
+    # unknown return, where it read as a loss of everything: there are no figures for a period that holds one.
+    algorithm_version = "2.7.0"
     name_i18n_key = "risk.analytics.historicalKpi.name"
     description_i18n_key = "risk.analytics.historicalKpi.description"
     output_kind = RiskOutputKind.KPI

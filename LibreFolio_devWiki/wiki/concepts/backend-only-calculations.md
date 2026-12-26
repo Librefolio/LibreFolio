@@ -3,7 +3,7 @@ title: "Backend-Only Calculations Rule"
 category: concept
 tags: [architecture, backend, frontend, calculations]
 related_features: [F-056, F-057, F-058]
-related: [decisions/financial-math-one-home, decisions/signal-backend-plugin-architecture]
+related: [decisions/financial-math-one-home, entities/risk-trajectory, entities/coupon-calendar, sources/release15-duplicates-2026-12, decisions/signal-backend-plugin-architecture]
 ---
 
 # Concept: Backend-Only Calculations
@@ -32,6 +32,28 @@ All financial calculations in LibreFolio are performed exclusively in the backen
 > chart adapter) may live in the frontend in one shared helper (developer decision 25/10/2026, `CLAUDE.md` «Key
 > Architectural Decisions» 1).
 
+## The pole star (the developer, 16/12/2026)
+
+> A calculation stays in the frontend only if the user sees it change in real time while typing or choosing. If it waits
+> for the backend's data anyway, it belongs to the backend.
+
+The question is no longer «is it small?» but «who is waiting for it?». Two cases side by side: the footer of the Lots table
+sums the rows the user selects or filters, so it stays in the browser; the row of a group of rewards has fixed variants, so it
+comes from the backend.
+
+- **An exception is declared twice**: with a `@financial-math-exception` note where it lives, and in the list of rule 6 of
+  `.claude/rules/financial-math.md`. It is a small sum or product in a shared helper, never copied.
+- Declared in 1.5:
+  - the value proposed for an event created from an income ([[entities/coupon-calendar]]);
+  - the value of a position on the Assets step of the Rebalancer ([[features/F-108]]), quantity × price ÷ quote base while the
+    reader types either: `positionValue.ts`, which calls the transaction form's own product instead of writing a second one. No
+    conversion: a value in another currency is the backend's;
+  - the tooltip of a currency conversion pair: the implied rate from the two amounts typed, and its spread from the market;
+  - the flows of a chart grouped by week, month or year, at the resolution the zoom chooses;
+  - the drawing between two dates of the risk chart ([[entities/risk-trajectory]]), where every written figure stays the backend's.
+- What the rule is for: the hunt for duplicates found the lots' average cost recomputed in the browser with other rules than
+  the backend ([[sources/release15-duplicates-2026-12]]).
+
 ## Why
 - Single source of truth — no risk of frontend and backend computing different numbers
 - Auditable and testable in isolation
@@ -51,3 +73,6 @@ All financial calculations in LibreFolio are performed exclusively in the backen
 | Asset service (sync, caching) | `backend/app/services/assets/` |
 | FX service (conversion graph) | `backend/app/services/fx/conversion.py` |
 | API schemas | `backend/app/schemas/` |
+| The rule and the list of exceptions | `.claude/rules/financial-math.md` |
+| Declared exceptions of 1.5 | `frontend/src/lib/features/transactions/events/eventValue.ts`, `frontend/src/lib/features/tools/pac-allocator/planner/positionValue.ts`, `frontend/src/lib/features/fx/fxConversionHelper.ts`, `frontend/src/lib/components/charts/timeSeriesAggregation.ts`, `frontend/src/lib/components/charts/scatterTrajectory.ts` |
+| The gate: a financial formula outside the list fails | `frontend/src/financialMathExceptions.gate.test.ts` |

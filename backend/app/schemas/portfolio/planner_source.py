@@ -139,9 +139,6 @@ class PortfolioPlannerSourceSnapshot(StrictModel):
     as_of: date_type
     target_currency: CurrencyCode
     generated_at: datetime
-    requested_sections: List[PlannerSourceSection]
-    #: 1.1.0 (project 67, P3): a Broker row carries its operating profile and `operating_profile_status`.
-    source_revision: Literal["1.1.0"]
 
     @field_validator("generated_at")
     @classmethod
@@ -203,8 +200,6 @@ class PortfolioPlannerSourceBroker(StrictModel):
     ownership_share: SafeDecimal = Field(..., ge=0, le=1)
     observed_currencies: List[CurrencyCode]
     active: bool
-    allow_cash_overdraft: bool
-    allow_asset_shorting: bool
     #: `available` when the account keeps a readable operating profile (P3 of project 67); then `operating_profile` is it.
     operating_profile_status: Literal["not_available", "available"]
     operating_profile: Optional[BrokerOperatingProfile] = None
@@ -273,22 +268,9 @@ class PortfolioPlannerSourceClassification(StrictModel):
     provenance_id: PlannerSourceProvenanceId
 
 
-class PortfolioPlannerSourceWacFxEvidence(StrictModel):
-    """Saved FX observation used by the canonical runtime WAC calculation."""
-
-    source_currency: CurrencyCode
-    destination_currency: CurrencyCode
-    rate: Optional[SafeDecimal] = Field(..., gt=0)
-    reference_date: Optional[date_type]
-    source: Optional[str]
-    inverted: bool
-    status: Literal["available", "missing"]
-
-
 class PortfolioPlannerWacContext(StrictModel):
     """Canonical per-holding WAC projected into the requested calculation currency."""
 
-    wac_id: PlannerSourceEntityId
     holding_id: PlannerSourceEntityId
     asset_id: PlannerSourceEntityId
     broker_id: PlannerSourceEntityId
@@ -296,7 +278,6 @@ class PortfolioPlannerWacContext(StrictModel):
     unit_cost: Optional[SafeDecimal]
     target_currency: CurrencyCode
     as_of: date_type
-    fx_evidence: List[PortfolioPlannerSourceWacFxEvidence]
     provenance_id: PlannerSourceProvenanceId
 
 
@@ -475,7 +456,6 @@ class PortfolioPlannerSourceIssue(StrictModel):
     kind: Literal["missing", "invalid", "unsupported", "info"]
     severity: Literal["error", "warning", "info"]
     path: PortfolioPlannerSourceIssuePath
-    message_key: Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")]
     params: List[PortfolioPlannerSourceIssueParam] = Field(..., max_length=8)
 
     @field_validator("params")

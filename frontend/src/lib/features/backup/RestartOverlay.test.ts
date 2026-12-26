@@ -29,8 +29,6 @@
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {readable, writable} from 'svelte/store';
 import type {Component} from 'svelte';
-import type {z} from 'zod';
-import type {schemas} from '$lib/api';
 import {cleanup, fireEvent, render, screen} from '$test/component';
 
 const i18n = vi.hoisted(() => ({asked: [] as string[]}));
@@ -74,7 +72,7 @@ vi.mock('$lib/api', () => {
     return {zodiosApi, schemas: {}, axiosInstance: {}, ApiError: class ApiError extends Error {}};
 });
 
-type RestoreStatus = z.infer<typeof schemas.RestoreStatus>;
+type RestoreStatus = import('./backupApi').RestoreStatus;
 type RollbackReason = NonNullable<RestoreStatus['reason']>;
 /** The waiting reasons of §0.5: the generated client does not know `instance_blocked` yet (P7). */
 type WaitingReason = NonNullable<RestoreStatus['waiting']> | 'instance_blocked';
@@ -106,7 +104,7 @@ function overlayComponent(): Component<Record<string, unknown>> {
 
 // --- Fixtures ---------------------------------------------------------------------------------------------------------
 
-const REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing'];
+const REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing', 'stage_expired', 'allowed_backups_not_enough'];
 const WAITINGS: WaitingReason[] = ['backup_running', 'other_data_directory', 'server_running', 'instance_blocked', 'no_space'];
 
 type StatusFields = Omit<Partial<RestoreStatus>, 'waiting'> & {waiting?: WaitingReason | null};

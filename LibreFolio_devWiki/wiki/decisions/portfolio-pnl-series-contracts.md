@@ -66,7 +66,8 @@ obvious implementation that gives a wrong answer.
 - **Rejected**: summing daily candles, and bucketing each asset to week/month before combining assets — both give
   highs and lows that never happened.
 - No volume; an asset without intraday data contributes a flat candle; a day with a missing valuation is a gap,
-  never a guessed candle; a real short position makes the series unavailable (fail closed).
+  never a guessed candle; a short position is part of the candle, its high and low
+  swapped (the asset's highest price is the short's worst).
 - Display-only: never fed to Risk or AI Export. Lazy (`include_pnl_candles`): requested on the first switch to the
   candle sub-mode, because it is the expensive one.
 
@@ -80,8 +81,8 @@ obvious implementation that gives a wrong answer.
 
 ### Shared rules
 
-- Every optional flag enters the backend L2 cache key, the frontend cache key and `included_features`; the
-  frontend passes them as a typed options object, not positional booleans.
+- Every optional flag enters the backend L2 cache key, the frontend cache key and `included_features` (in
+  memory only since 1.5, no longer in the response); the frontend passes them as a typed options object, not positional booleans.
 - Bucket labels follow the calendar (commit `86b392454`, "P&L periods follow the calendar"), superseding the
   first end-anchored buckets (Round 4, D16).
 

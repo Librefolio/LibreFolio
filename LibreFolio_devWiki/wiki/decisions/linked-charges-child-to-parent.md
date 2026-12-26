@@ -30,6 +30,9 @@ many charges, and nothing in the parent changes when a charge is added. One colu
 
 - Children (`charge_role = "charge"` in `type_metadata.py`): **FEE, TAX**.
 - Parents (`charge_role = "parent"`): **BUY, SELL, DIVIDEND, INTEREST, DEPOSIT, WITHDRAWAL**.
+  *2026-12-24: **REWARD** is a parent too since 1.5. Staking rewards arrive net or with a fee and a tax of their own, and
+  the tax was left without an owner. On the lots the charge follows the reward's income:
+  [[decisions/linked-charge-lots-step-zero]].*
 - The two lists share no type, so chains cannot happen. A leg of a pair is neither parent nor child
   (`chargeRowIsPaired`): split the pair first.
 
@@ -91,5 +94,5 @@ The import rules in full: [[decisions/linked-charge-import-linking]].
 | Rules and refusals | `backend/app/services/transactions/charges.py` |
 | Refusal codes | `backend/app/schemas/transactions/batch.py` |
 | Frontend link rules | `frontend/src/lib/features/transactions/chargeLinkRules.ts` |
-| Danske Bank split | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
+| Danske Bank split | `backend/app/services/brim_providers/broker_danske_bank/_parse.py` |
 | Developer manual | `mkdocs_src/docs/developer/backend/transactions/linked_charges/index.md` |

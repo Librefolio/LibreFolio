@@ -44,6 +44,7 @@ from backend.app.schemas.backup import (
     RestoreOwnerCandidate,
     RestoreOwnerChoice,
     RestoreRestartAccepted,
+    RestoreRestartRequest,
     RestoreSecretCounts,
     RestoreStage,
     RestoreStageReport,
@@ -57,8 +58,18 @@ from backend.app.schemas.backup import (
     RestoreWaitingCheck,
     RestoreWaitingList,
 )
-from backend.app.services.platform.instance_backup import outcome, restart, restore_jobs, stage_peek
-from backend.app.services.platform.instance_backup.apply import RestoreNotPendingError, RestoreState, RestoreStateError, RestoreStateUnreadableError, cancel_restore, prepare_restart, read_restore
+from backend.app.services.platform.instance_backup import outcome, restart, restore_jobs, restore_room, stage_peek
+from backend.app.services.platform.instance_backup.apply import (
+    RestoreBackupsNotRemovableError,
+    RestoreNotPendingError,
+    RestoreState,
+    RestoreStateError,
+    RestoreStateUnreadableError,
+    allow_removing_backups,
+    cancel_restore,
+    prepare_restart,
+    read_restore,
+)
 from backend.app.services.platform.instance_backup.envelope import EnvelopeError
 from backend.app.services.platform.instance_backup.jobs import out_of_space
 from backend.app.services.platform.instance_backup.paths import BackupPathError
@@ -82,8 +93,9 @@ _CONFIRM_FAILED = {"description": "The restore folder of the data directory is a
 _CANCEL_FAILED = {"description": "The restore could not be dropped (code `restore_cancel_failed`): it still waits for the next start; or the state of the restore cannot be read (code `restore_state_unreadable`): nothing dropped"}
 _OUTCOME_NOT_FOUND = {"description": "No restore outcome for this ticket: none, malformed, unknown, expired, replaced or removed, or of another restore, all alike (code `restore_outcome_not_found`)"}
 _RESTART_NOT_PREPARED = {
-    "description": "The restore folder of the data directory is a link or a file (code `restore_folder_unusable`), the ticket of the outcome could not be written (code `restore_restart_failed`), or the state of the restore cannot be read (code `restore_state_unreadable`): no restart"
+    "description": "The restore folder of the data directory is a link or a file (code `restore_folder_unusable`), the ticket of the outcome, or the permission to remove kept backups, could not be written (code `restore_restart_failed`), or the state of the restore cannot be read (code `restore_state_unreadable`): no restart"
 }
+_RESTART_FAILED = "The restart could not be prepared: the server's log has the cause"
 _STATE_UNREADABLE = {
     "description": "The state of the restore cannot be read (code `restore_state_unreadable`, with `reason`: `io`, its owner or permissions or a disk error; `not_a_file`, a link or a folder in its place; `invalid`, no state this LibreFolio reads); whether a restore waits is not known: `dev.py backup pending` on the server says what to do"
 }
@@ -225,6 +237,8 @@ def _report_view(report: StagingReport) -> RestoreStageReport:
         storage_disk_missing_bytes=report.storage_disk_missing_bytes,
         storage_reason=report.storage_reason,
         safety_backup_bytes=report.safety_backup_bytes,
+        backups_to_allow=report.backups_to_allow,
+        room_missing=report.room_missing,
         restorable=report.restorable,
         expires_at=report.expires_at,
         owner_choice=_owner_choice_view(report),
@@ -389,16 +403,17 @@ def get_restore_check(stage_id: str, admin: User = Depends(require_admin)) -> Re
     },
 )
 async def verify_restore_password(stage_id: str, body: RestoreVerifyPasswordRequest, _admin: User = Depends(require_admin)) -> RestoreVerifyPasswordAnswer:
-    """Whether a password is the one an administrator of the checked backup signs in with after the restore (C9-8): its
-    hash in the copy, compared with bcrypt in a thread. The password is never stored, logged, or sent back."""
+    """Whether a password is the one an administrator of the checked backup signs in with after the restore (C9-8), and
+    the reason when it will not let them in: its hash in the copy, compared with bcrypt in a thread. The password is never
+    stored, logged, or sent back."""
     password = body.password.get_secret_value()
     try:
-        matches = await asyncio.to_thread(stage_peek.verify_admin_password, get_data_dir(), stage_id, body.username, password)
+        check = await asyncio.to_thread(stage_peek.verify_admin_password, get_data_dir(), stage_id, body.username, password)
     except stage_peek.StageCopyGoneError:
         raise coded_http_error(status.HTTP_409_CONFLICT, "restore_stage_copy_gone", "The check has no opened copy any more") from None
     except stage_peek.StageAdminNotFoundError:
         raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_admin_not_found", "The backup has no active administrator with this username") from None
-    return RestoreVerifyPasswordAnswer(matches=matches)
+    return RestoreVerifyPasswordAnswer(matches=check.matches, reason=check.reason)
 
 
 @restore_router.get(
@@ -484,7 +499,7 @@ def _status_view(state: RestoreState | None) -> RestoreStatus:
         400: {"description": "An owner's account named on an instance that is not managed (code `owner_choice_not_applicable`): nothing confirmed"},
         404: {"description": "No check has this id, or its copy is gone (code `restore_stage_not_found`)"},
         409: {
-            "description": "The check still runs (code `restore_stage_running`); it refused the archive, or found what forbids a restore (code `restore_not_restorable`); LibreFolio was updated since the check (code `restore_stage_outdated`); or another restore waits (code `restore_already_pending`). On a managed instance (B5-1): no owner's account named (code `owner_choice_required`), one the report does not offer (code `owner_choice_invalid`), no `LIBREFOLIO_ADMIN_EMAIL` (code `owner_email_not_set`), the owner's address changed since the check (code `restore_stage_outdated`), or the backup holds two accounts on one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link while no account holds the owner's address (code `owner_conflict`)"
+            "description": "The check still runs (code `restore_stage_running`); it refused the archive, or found what forbids a restore (code `restore_not_restorable`); LibreFolio was updated since the check (code `restore_stage_outdated`); another restore waits (code `restore_already_pending`); or `allow_removing_backups` names what is not a kept backup a restore may remove, one deleted meanwhile included, or no longer covers the room that lacks now (code `backups_not_removable`): check the archive again. On a managed instance (B5-1): no owner's account named (code `owner_choice_required`), one the report does not offer (code `owner_choice_invalid`), no `LIBREFOLIO_ADMIN_EMAIL` (code `owner_email_not_set`), the owner's address changed since the check (code `restore_stage_outdated`), or the backup holds two accounts on one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link while no account holds the owner's address (code `owner_conflict`)"
         },
         410: {"description": "The check expired: check the archive again (code `restore_stage_expired`)"},
         500: _CONFIRM_FAILED,
@@ -498,8 +513,9 @@ def confirm_restore_check(stage_id: str, body: RestoreConfirmRequest | None = No
     is confirmed, since the state is written last and atomically (B-31). A state that cannot be read answers 500
     ``restore_state_unreadable``: a restore that may be half applied is never written over (B-32)."""
     try:
-        owner_user_id = body.owner_user_id if body is not None else None
-        return _status_view(restore_jobs.confirm_check(stage_id, confirmed_by=admin.username, owner_user_id=owner_user_id, data_dir=get_data_dir()))
+        body = body or RestoreConfirmRequest()
+        confirmed = restore_jobs.confirm_check(stage_id, confirmed_by=admin.username, owner_user_id=body.owner_user_id, allow_removing_backups=body.allow_removing_backups, data_dir=get_data_dir())
+        return _status_view(confirmed)
     except restore_jobs.CheckNotFoundError:
         raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
     except restore_jobs.CheckRunningError:
@@ -523,10 +539,13 @@ def get_restore_status(_admin: User = Depends(require_admin)) -> RestoreStatus:
     """The restore waiting for the next start, the one being applied, or the last one that ended; ``none`` when there was
     none. A state the file system does not let be read answers 500 ``restore_state_unreadable``, never ``none``: a
     restore may wait behind it (B-32)."""
+    data_dir = get_data_dir()
     try:
-        return _status_view(read_restore(get_data_dir()))
+        state = read_restore(data_dir)
     except RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
+    # L10: what the room of the safety backup needs, for the administrators' status alone: the panel's has no such field.
+    return _status_view(state).model_copy(update=restore_room.told(data_dir, state))
 
 
 @restore_router.delete("/restore/pending", status_code=status.HTTP_204_NO_CONTENT, responses={404: {"description": f"{_NOT_PENDING} (code `restore_not_pending`)"}, 500: _CANCEL_FAILED})
@@ -551,31 +570,49 @@ def cancel_pending_restore(_admin: User = Depends(require_admin)) -> Response:
     "/restore/restart",
     status_code=status.HTTP_202_ACCEPTED,
     response_model=RestoreRestartAccepted,
-    responses={409: {"description": f"{_NOT_PENDING} (code `restore_not_pending`)"}, 500: _RESTART_NOT_PREPARED},
+    responses={
+        409: {"description": f"{_NOT_PENDING} (code `restore_not_pending`); one of the kept backups allowed to go is no longer there, or they are no longer enough (code `backups_not_removable`): nothing saved, no restart"},
+        500: _RESTART_NOT_PREPARED,
+    },
 )
-def restart_for_restore(background_tasks: BackgroundTasks, response: Response, _admin: User = Depends(require_admin)) -> RestoreRestartAccepted:
+def restart_for_restore(background_tasks: BackgroundTasks, response: Response, body: RestoreRestartRequest | None = None, _admin: User = Depends(require_admin)) -> RestoreRestartAccepted:
     """Stop the server once this answer is sent, so that its next start applies the restore waiting. Whatever supervises
     the server (Docker, systemd, a hosting provider) starts it again; without one it stays stopped until someone does.
 
     The answer carries a one-time ticket, valid one hour: ``GET /backup/restore/outcome`` with it tells what became of the
-    restore, without a session. A new restart request replaces it."""
+    restore, without a session. A new restart request replaces it.
+
+    ``allow_removing_backups``, for a restore that waits for room (L10): the yes is saved first, as ``backup pending
+    --allow-removing-backups`` does, and stays if the restart then cannot be prepared."""
     data_dir = get_data_dir()
     try:
+        if body is not None and body.allow_removing_backups:
+            _allow(body.allow_removing_backups, data_dir)
         state, ticket = prepare_restart(data_dir=data_dir)
     except RestoreNotPendingError:
         raise coded_http_error(status.HTTP_409_CONFLICT, "restore_not_pending", _NOT_PENDING) from None
+    except RestoreBackupsNotRemovableError as exc:
+        raise coded_http_error(status.HTTP_409_CONFLICT, exc.code, str(exc)) from None
     except RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
     except BackupPathError:
         raise _folder_unusable() from None
     except OSError as exc:
         logger.error("The ticket of the restore's outcome could not be written: no restart", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_restart_failed", "The restart could not be prepared: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_restart_failed", _RESTART_FAILED) from None
     background_tasks.add_task(_restart)
     response.headers["Cache-Control"] = "no-store"
     view = _status_view(state)
     # CF-7b: confirmed_via leaves model_dump (exclude=True) but stays on the object, as on the status.
     return RestoreRestartAccepted(**view.model_dump(), confirmed_via=view.confirmed_via, outcome_ticket=ticket)
+
+
+def _allow(job_ids: list[str], data_dir: Path) -> None:
+    try:
+        allow_removing_backups(job_ids, data_dir=data_dir)
+    except OSError as exc:
+        logger.error("The permission to remove kept backups could not be saved: no restart", error=f"{type(exc).__name__}: {exc.strerror or exc}")
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_restart_failed", _RESTART_FAILED) from None
 
 
 @restore_router.get("/restore/outcome", response_model=RestoreOutcome, responses={404: _OUTCOME_NOT_FOUND})
@@ -587,7 +624,7 @@ def get_restore_outcome(response: Response, x_restore_ticket: str | None = Heade
     only for the ticket of a restart not expired, so no other caller makes LibreFolio read it, nor log that it cannot
     (B-41)."""
     data_dir = get_data_dir()
-    found = outcome.read_outcome(x_restore_ticket, lambda: _state_for_outcome(data_dir), data_dir=data_dir)
+    found = outcome.read_outcome(x_restore_ticket, lambda: _state_for_outcome(data_dir), room=lambda state: restore_room.told(data_dir, state, named=False), data_dir=data_dir)
     if found is None:
         raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_outcome_not_found", "No restore outcome for this ticket")
     response.headers["Cache-Control"] = "no-store"

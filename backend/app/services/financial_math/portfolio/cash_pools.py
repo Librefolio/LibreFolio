@@ -23,6 +23,14 @@ def _deposit_pools(bid: int, amount: Decimal, K: dict[int, Decimal], R: dict[int
     return withdrawn - restore
 
 
+def _result_pools(bid: int, result: Decimal, K: dict[int, Decimal], R: dict[int, Decimal]) -> None:
+    """The pools of a result realized (a sale's, a buy-back's): a gain is a return in R, a loss eats the returns and then the capital."""
+    R[bid] += result
+    if R[bid] < 0:
+        K[bid] += R[bid]
+        R[bid] = Decimal("0")
+
+
 def _withdrawal_pools(bid: int, amount: Decimal, K: dict[int, Decimal], R: dict[int, Decimal], withdrawn: Decimal) -> Decimal:
     """The pools of cash leaving the scope (a WITHDRAWAL): capital first, then returns, which go to the withdrawn pool.
     Returns the withdrawn pool after it."""

@@ -66,6 +66,7 @@ On an instance someone hosts for you, the command line is on their server: use S
 
 - 📏 Archives larger than the installation accepts: [Restore Size Limits](restore_limits.md#restore-upload-limit).
 - 🔄 What the start after the confirmation does, and who starts LibreFolio again: [The Start After a Restore](next_start.md#next-start).
+- 🩺 The database of this installation is damaged: [A Damaged Database](damaged_database.md#damaged-database).
 - 🏠 Moving to another installation, and what each refusal means: [Moving and Troubleshooting](../backup_moving.md).
 
 ---

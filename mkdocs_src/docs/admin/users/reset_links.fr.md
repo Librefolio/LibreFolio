@@ -25,6 +25,20 @@ Lorsque quelqu'un a oublié son mot de passe, envoyez-lui un lien pour en choisi
 
 ---
 
+## 🚪 Un lien pour revenir {: #way-back }
+
+Avec un [fournisseur de connexion](../configuration_accounts/sso.md#sso) défini, le lien que vous créez dans l'application fait aussi revenir quelqu'un qui a perdu son moyen d'entrer : son utilisateur chez le fournisseur n'existe plus, ou est nouveau, ou le mot de passe lui est fermé. Ce que propose sa page :
+
+| Le compte | Sur la page |
+|---|---|
+| Peut utiliser un mot de passe ici | Choisir un mot de passe, ou associer son utilisateur du fournisseur |
+| Ne le peut pas ([Connexion par mot de passe](../configuration_accounts/password_login.md#password-login)) | Associer son utilisateur du fournisseur |
+
+- 🔁 La nouvelle association au fournisseur prend la place de la précédente, déconnecte le compte de tous les appareils et laisse le mot de passe tel quel.
+- 🏷️ Pour un compte sans mot de passe utilisable, le bouton s'appelle **Lien pour revenir**.
+
+---
+
 ## 📌 Bon à savoir {: #reset-link-rules }
 
 - ⏱️ Le lien fonctionne une fois, pendant 30 minutes ; seul le lien le plus récent d'un compte est valide.

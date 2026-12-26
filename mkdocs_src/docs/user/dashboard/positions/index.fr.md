@@ -49,6 +49,17 @@ ventes.
     Vous achetez 10 à 100 € chez un courtier et 10 à 200 € chez un autre, puis vendez 5 à 250 € chez le second. En
     **Période**, la vente réalise +250 €, et non les +750 € qu'une file unique donnerait.
 
+!!! note "Comptes imposables au Canada"
+
+    Pour l'impôt canadien, le coût d'un placement (*prix de base rajusté*) est une moyenne unique sur tous vos comptes
+    imposables, quel que soit le courtier. **Global** affiche cette moyenne seulement jusqu'à la première vente : ensuite,
+    chaque vente utilise le coût de son propre courtier. Après la vente ci-dessus, il reste 2 000 € pour 15 unités dans
+    **Global** ; la règle canadienne donne 2 250 €.
+
+    LibreFolio ne calcule pas vos impôts. Consultez le guide officiel sur les gains en capital ([anglais](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html),
+    [français](https://www.canada.ca/fr/agence-revenu/services/formulaires-publications/publications/t4037/gains-capital.html))
+    et un [exemple détaillé avec deux courtiers](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (en anglais).
+
 Un transfert entre deux courtiers, lorsque vous le voyez, ne fait rien sortir de l'actif.
 
 ---

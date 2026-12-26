@@ -31,6 +31,7 @@
     import {initialAvatarDataUrl} from '$lib/utils/files/initialAvatar';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import FileSetBadges from '$lib/features/files/FileSetBadges.svelte';
+    import FailedStatusReason from '$lib/features/files/FailedStatusReason.svelte';
     import {fileSetBadges, setRequest, setsOfFiles, type FileSetBadgeContext, type ReportSetGroup, type SetPluginInfo, type SetPreviewState} from '$lib/features/transactions/import/importReportSets';
     import type {BrimPlugin, BrimSetPreview} from '$lib/types';
 
@@ -496,11 +497,15 @@
                 id: 'status',
                 urlKey: 'status',
                 header: () => $t('common.status'),
-                cell: (row) => ({
-                    type: 'badge',
-                    text: translateStatus((row as BrimFile).status),
-                    variant: getBadgeVariant((row as BrimFile).status),
-                }),
+                cell: (row) => {
+                    const file = row as BrimFile;
+                    const label = translateStatus(file.status);
+                    // A file that failed says why (CF-1); one that failed without a reason on record keeps the plain badge.
+                    if (file.status === 'failed' && (file.error_code || file.error_message)) {
+                        return {type: 'custom' as const, component: FailedStatusReason, props: {label, code: file.error_code, message: file.error_message ?? '', context: file.error_context}};
+                    }
+                    return {type: 'badge', text: label, variant: getBadgeVariant(file.status)};
+                },
                 type: 'enum',
                 enumOptions: [
                     {value: 'uploaded', label: translateStatus('uploaded')},

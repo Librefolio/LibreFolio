@@ -39,8 +39,8 @@ def _normalizer_definition(code: PlannerIssueCode, kind: NormalizerIssueKind) ->
 CANONICAL_ISSUE_CODES: tuple[PlannerIssueCode, ...] = get_args(PlannerIssueCode)
 # Lot SE of project 67 added allocation.solver_numerical_error (77 → 78), by the coordinator's decision of 16/11; lot ZB added
 # allocation.cash_limit_exceeded_by_rounding (78 → 79), by the developer's decision of 17/11 (specification §16.16).
-if len(CANONICAL_ISSUE_CODES) != 80 or len(set(CANONICAL_ISSUE_CODES)) != 80:
-    raise RuntimeError("PlannerIssueCode must remain the frozen 80-value universe (A4 closed it at 77, step 4; lots SE and ZB added one each; PN-CASSA of release 1.5 removed one and added two)")
+if len(CANONICAL_ISSUE_CODES) != 79 or len(set(CANONICAL_ISSUE_CODES)) != 79:
+    raise RuntimeError("PlannerIssueCode must remain the frozen 79-value universe (A4 closed it at 77, step 4; lots SE and ZB added one each; in release 1.5 PN-CASSA removed one and added two, CF-9 removed one)")
 
 
 # Explicit W1 producer map.  Adding `self.issue(code, ...)` without first
@@ -129,16 +129,16 @@ def make_issue(
     params: tuple[PlannerIssueParam, ...] = (),
 ) -> PlannerIssue:
     ordered_params = sorted(params, key=lambda param: param.name)
-    return PlannerIssue(code=definition.code, severity=definition.severity, kind=definition.kind, path=path, message_key=definition.code, params=ordered_params)
+    return PlannerIssue(code=definition.code, severity=definition.severity, kind=definition.kind, path=path, params=ordered_params)
 
 
-def bounds_unsatisfiable_issue(entity_kind: Literal["asset", "cash"], entity_id: str) -> PlannerIssue:
+def bounds_unsatisfiable_issue(entity_kind: Literal["asset", "cash", "other_cash"], entity_id: str) -> PlannerIssue:
     """``allocation.bounds_unsatisfiable`` for one entry that carries a limit (M20, decisioni §10.2).
 
     A ready result cannot carry an ``error``, so the problem is a ``warning`` of kind ``constraint``, its path on the entry; the
     interface gathers the listed entries into one banner.
     """
-    return PlannerIssue(code="allocation.bounds_unsatisfiable", severity="warning", kind="constraint", path=entity_path("targets", entity_kind, entity_id), message_key="allocation.bounds_unsatisfiable", params=[])
+    return PlannerIssue(code="allocation.bounds_unsatisfiable", severity="warning", kind="constraint", path=entity_path("targets", entity_kind, entity_id), params=[])
 
 
 def solver_numerical_error_issue() -> PlannerIssue:
@@ -146,7 +146,7 @@ def solver_numerical_error_issue() -> PlannerIssue:
     project 67). The plan is published, not proven, and the run's stop reads ``time_limit``, the wire's only stop for an
     unfinished stage: this warning names the real cause, so the user does not read it as the clock and raise a budget
     that would not help. A ``warning`` of kind ``proof`` on the ``proof`` section; no parameter, nothing personal."""
-    return PlannerIssue(code="allocation.solver_numerical_error", severity="warning", kind="proof", path=section_path("proof"), message_key="allocation.solver_numerical_error", params=[])
+    return PlannerIssue(code="allocation.solver_numerical_error", severity="warning", kind="proof", path=section_path("proof"), params=[])
 
 
 def normalizer_issue_definition(code: PlannerIssueCode) -> IssueDefinition:
@@ -222,17 +222,17 @@ def normalization_availability(issues: list[PlannerIssue] | tuple[PlannerIssue, 
     return "ready"
 
 
-def cash_limit_exceeded_by_rounding_issue(broker_id: str, currency: str, exceeded_by: str) -> PlannerIssue:
+def cash_limit_exceeded_by_rounding_issue(broker_id: str | None, currency: str, exceeded_by: str) -> PlannerIssue:
     """``allocation.cash_limit_exceeded_by_rounding`` (lot ZB of project 67, specification §16.16): the prudent model held
     no plan, the wide one did, and its plan ends this cash cell beyond its limit by the rounding of its postings, at most
     the reserves of those that happened (one minor unit each). The plan is published, not proven, with this note:
     ``exceeded_by`` is the miss in the cell's own ``currency``, whole minor units (``PlannerFixedDecimal``). A ``warning``
-    of kind ``constraint`` on the cell, like the rounding top-up's note."""
+    of kind ``constraint`` on the cell, like the rounding top-up's note; on «all the cash», in the valuation currency, with
+    no ``broker_id``."""
     return PlannerIssue(
         code="allocation.cash_limit_exceeded_by_rounding",
         severity="warning",
         kind="constraint",
-        path=entity_path("targets", "cash", f"{broker_id}:{currency}"),
-        message_key="allocation.cash_limit_exceeded_by_rounding",
+        path=entity_path("targets", "other_cash", "other_cash") if broker_id is None else entity_path("targets", "cash", f"{broker_id}:{currency}"),
         params=[MoneyIssueParam(kind="money", name="exceeded_by", value=PlannerMoneyInput(amount=exceeded_by, currency=currency))],
     )

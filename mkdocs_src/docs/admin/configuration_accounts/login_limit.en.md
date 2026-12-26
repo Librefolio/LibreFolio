@@ -67,9 +67,13 @@ reveal which accounts exist.
 - **the username and the email address count apart**, even for one account: someone guessing its password
   gets, from each address, 10 tries with the username and 10 with the email address every 15 minutes, still
   within the 50 of that address. Capitals A to Z do not matter: `Alice` and `alice` share one count;
-- **kept in memory**, by each server process: a restart forgets every count, which also lets a user who
-  cannot wait back in at once. With several server processes (`./dev.py server --workers N`), each keeps its
-  own counts, so the limits are N times these; the Docker image runs one.
+- **the wait is real time**: it goes on while the server is off or the machine sleeps, and a restart does not end it;
+- **one count for the whole instance**, also with several server processes (`./dev.py server --workers N`).
+
+??? info "If the server's date changes"
+
+    The wait follows the server's date. When the date goes back, a wait in progress starts again from that moment:
+    15 minutes at most. When it goes forward, the wait ends sooner.
 
 **Behind a reverse proxy**, the address that counts is the visitor's, as LibreFolio reads it.
 

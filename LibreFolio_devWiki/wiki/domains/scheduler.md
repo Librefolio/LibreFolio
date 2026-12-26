@@ -92,4 +92,4 @@ Once the scheduler is running, [[F-091]] Multi-Worker Cache Server (planned idea
 | Run lock across workers (primary since 2026-10-17) | `backend/app/services/platform/scheduler/run_lock.py` |
 | Leader election (fallback without `fcntl`) | `backend/app/services/platform/scheduler/leader.py` |
 | Scheduler configuration modal | `frontend/src/lib/features/settings/SchedulerConfigModal.svelte` |
-| Settings page (admin) | `frontend/src/routes/(app)/settings/+page.svelte` |
+| Settings page (admin) | `frontend/src/routes/(app)/settings/[...path]/+page.svelte` |

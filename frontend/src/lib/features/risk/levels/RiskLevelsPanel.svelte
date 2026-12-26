@@ -6,7 +6,8 @@
     import {createRiskPanelController, discardedErrorCodes, LEVEL_ON_DEMAND_ANALYSES, type RiskSyncCompletion} from '$lib/features/risk/riskPanelController.svelte';
     import {setTweenHydration} from '$lib/components/ui/TweenedValue.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
+    import {assetStoreVersion, getAllAssets, getAssetInfo} from '$lib/stores/reference/assetStore';
+    import {assetSelectOrder} from '$lib/components/ui/select/assetPicker';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import type DataTable from '$lib/components/table/DataTable.svelte';
@@ -20,7 +21,9 @@
     import L3BenchmarkBars from './L3BenchmarkBars.svelte';
     import L3RiskAdjusted from './L3RiskAdjusted.svelte';
     import L3Trajectory from './L3Trajectory.svelte';
+    import L3WindowControls from './L3WindowControls.svelte';
     import {createL3TrajectoryState} from './l3TrajectoryState.svelte';
+    import {createYearlyBarsState} from './l3YearlyBarsState.svelte';
     import L4WhatIf from './L4WhatIf.svelte';
     import L4Replay from './l4/L4Replay.svelte';
     import {replaySectionView} from './l4/scenarioHelpers';
@@ -28,7 +31,7 @@
     import L4Simulation from './l4/L4Simulation.svelte';
     import RiskLevelSection from './RiskLevelSection.svelte';
     import RiskPanelHeader from './RiskPanelHeader.svelte';
-    import {leadDivergence, buildDivergenceRows, degradedResults, resultReasons, resultErrorCodes, levelMetadata, comparedAssetId} from './levelHelpers';
+    import {leadDivergence, buildDivergenceRows, degradedResults, resultReasons, resultErrorCodes, resultErrorValues, levelMetadata, comparedAssetId} from './levelHelpers';
     import {levelErrorHealth, partialNotice} from './partialNotice';
     import RiskPartialNotice from './RiskPartialNotice.svelte';
     import {resultByCode, resultByInstance, DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE} from '../riskAnalysisHelpers';
@@ -115,17 +118,41 @@
     /** The benchmark L3's picker confirmed: the trajectory asks its layers with it. Undefined while it confirms. */
     let confirmedBenchmark = $state<number | null | undefined>(undefined);
     // L3 over time (release 1.5, Trajectory): asked when the backend publishes its layers, else L3 stays the still view.
-    const trajectory = createL3TrajectoryState(() => ({
-        scope: withWholeBroker(scope, wholeBroker),
-        dateStart,
-        dateEnd,
-        targetCurrency,
-        riskFreePercent: appliedRiskFreePercent,
-        benchmarkId: confirmedBenchmark,
-        catalog: controller.catalog,
-        // A reload of the page's figures replaces them: what a write made old is asked again with them.
-        reloadMark: controller.historicalResults,
-    }));
+    const trajectory = createL3TrajectoryState(
+        () => ({
+            scope: withWholeBroker(scope, wholeBroker),
+            dateStart,
+            dateEnd,
+            targetCurrency,
+            riskFreePercent: appliedRiskFreePercent,
+            benchmarkId: confirmedBenchmark,
+            catalog: controller.catalog,
+            // A reload of the page's figures replaces them: what a write made old is asked again with them.
+            reloadMark: controller.historicalResults,
+        }),
+        {onrefreshfailed: () => toasts.error($t('risk.states.loadFailed'))},
+    );
+    /** The assets marked «benchmark», for L3's yearly bars; null until the asset list is in. */
+    let flaggedBenchmarks = $derived.by(() => {
+        void $assetStoreVersion;
+        const assets = getAllAssets();
+        if (assets.length === 0) return null;
+        return assetSelectOrder(assets.filter((asset) => asset.is_benchmark === true)).map((asset) => ({id: asset.id, name: asset.display_name}));
+    });
+    // L3's yearly bars (TJ-F7) cover the whole life of the portfolio: asked with the first wave, not on the period.
+    const yearlyBars = createYearlyBarsState(
+        () => ({
+            scope: withWholeBroker(scope, wholeBroker),
+            dateStart,
+            currency: targetCurrency,
+            catalog: controller.catalog,
+            chosenId: confirmedBenchmark,
+            chosenName: typeof confirmedBenchmark === 'number' ? (getAssetInfo(confirmedBenchmark)?.display_name ?? null) : null,
+            flagged: flaggedBenchmarks,
+            reloadMark: controller.historicalResults,
+        }),
+        {onrefreshfailed: () => toasts.error($t('risk.states.loadFailed'))},
+    );
     // Cards served from the risk cache appear at their value instead of counting up from 0.
     setTweenHydration(() => controller.hydratedFromCache);
 
@@ -320,6 +347,8 @@
         }
         return names;
     });
+    /** What the refusals' sentences are filled with: the assets sold short, by name. */
+    let errorValues = $derived(resultErrorValues([...l1Results, contributionResult, correlationResult, ...l3Results, ...l4Results], assetNames));
 
     /**
      * L3's table, for its column menu beside the level's manual icon — the lab's place for it
@@ -356,7 +385,7 @@
     });
 </script>
 
-<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && trajectory.loading) ? 'true' : 'false'}>
+<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && (trajectory.busy || yearlyBars.busy)) ? 'true' : 'false'}>
     <!-- One asset: the Asset Detail toolbar holds the page's one Refresh (Y11, decision 48), so the header draws no sync of its own;
          its docs icon opens the Asset Detail's own page, in the asset's words (RN-17 c). -->
     <RiskPanelHeader {controller} {title} {subtitle} {internalSubset} {assetIds} {dateStart} {dateEnd} {targetCurrency} showActions={!oneAsset} {oneAsset} riskFreeRate={oneAsset} />
@@ -367,7 +396,7 @@
         <!-- Every level links the risk-metrics index, without an anchor: an anchor would break on the
              translated sites until the index is translated (coordinator's mapping, 29/09/2026). The
              frame places the icon — beside the toggle on L4, which is collapsible. -->
-        <RiskLevelSection level={1} title={$t('risk.levels.l1.title')} testId="risk-level-1" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l1Health)} errorCodes={l1Errors} metadata={l1Metadata}>
+        <RiskLevelSection level={1} title={$t('risk.levels.l1.title')} testId="risk-level-1" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l1Health)} errorCodes={l1Errors} {errorValues} metadata={l1Metadata}>
             <L1HowMuchItHurts {historicalResults} {scopeValue} currency={targetCurrency} loading={initialLoading} />
         </RiskLevelSection>
 
@@ -379,7 +408,7 @@
 
         <!-- One asset (RN-17): nothing to diversify — correlation and risk contribution do not declare the asset scope. -->
         {#if !oneAsset}
-            <RiskLevelSection level={2} title={$t('risk.levels.l2.title')} lead={l2Lead} testId="risk-level-2" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l2Health)} errorCodes={l2Errors} metadata={l2Metadata}>
+            <RiskLevelSection level={2} title={$t('risk.levels.l2.title')} lead={l2Lead} testId="risk-level-2" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l2Health)} errorCodes={l2Errors} {errorValues} metadata={l2Metadata}>
                 <L2Diversification {contributionResult} {correlationResult} {assetNames} loading={initialLoading} />
             </RiskLevelSection>
         {/if}
@@ -392,18 +421,23 @@
             <!-- CF-6c: the yearly bars, between the table and the scatter; they ask the engine, so the panel owns them.
                  Declared outside the section: a snippet among a component's children becomes one of its props. -->
             {#snippet l3Bars()}
-                <L3BenchmarkBars {controller} />
+                <L3BenchmarkBars bars={yearlyBars} />
             {/snippet}
 
-            <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
+            <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} {errorValues} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
                 <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} bind:confirmed={confirmedBenchmark} />
                 {#if trajectory.drawn}
-                    <L3Trajectory {trajectory} benchmarkId={confirmedBenchmark ?? null} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
+                    <L3Trajectory {trajectory} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
                 {:else}
-                    {#if trajectory.available}
-                        <p class="text-xs text-lf-warning" data-testid="risk-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
-                    {/if}
-                    <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
+                    <!-- The rows of the still view stand as far apart as the moving view’s. -->
+                    <div class="space-y-4">
+                        {#if trajectory.available}
+                            <!-- Another window is another question: the way out of a window whose tracks did not come. -->
+                            <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
+                            <p class="text-xs text-lf-warning" data-testid="risk-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
+                        {/if}
+                        <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
+                    </div>
                 {/if}
             </RiskLevelSection>
         {/if}
@@ -421,6 +455,7 @@
             health={l4Health}
             reasons={l4Reasons}
             errorCodes={l4Errors}
+            {errorValues}
             metadata={l4Metadata}
             onfirstopen={() => controller.loadScenarioCatalog()}
         >

@@ -16,7 +16,7 @@ from decimal import Decimal
 
 from backend.app.services.financial_math.native_cash import CONVERSION_DUST
 from backend.app.services.financial_math.portfolio.models import DailyPortfolioState, DailyStates, MarketValueTransfer, RealizedSale
-from backend.app.services.financial_math.returns import change_ratio
+from backend.app.services.financial_math.returns import change_ratio, unrealized_gain
 
 
 def state_as_of(daily_states: Sequence[DailyPortfolioState], as_of: date_type) -> DailyPortfolioState | None:
@@ -37,7 +37,7 @@ def state_as_of(daily_states: Sequence[DailyPortfolioState], as_of: date_type) -
 
 
 def period_realized_sales(sales: Sequence[RealizedSale], date_from: date_type | None, date_to: date_type | None) -> list[RealizedSale]:
-    """The engine's realized SELLs in ``(date_from, date_to]`` whose proceeds and cost are both known.
+    """The engine's realized results (SELLs, and buy-backs of a short) in ``(date_from, date_to]`` whose proceeds and cost are both known.
 
     A sale whose proceeds could not be converted, or taken from a pool that already lacked part of its cost, is left out:
     its pair, or the cost it lacks, is reported in the data quality. The one reader of the period's sales: the Performance
@@ -123,12 +123,12 @@ def period_pnl(daily_states: Sequence[DailyPortfolioState], date_from: date_type
         return None
     zero = Decimal("0")
     start, end = boundaries.start, boundaries.end
-    ugl_end = end.market_value - end.open_cost_basis
+    ugl_end = unrealized_gain(end.market_value, end.open_cost_basis)
     if start is not None:
         nav_start = start.nav_value
         book_value_start = start.book_value
         market_value_start = start.market_value
-        ugl_start = start.market_value - start.open_cost_basis
+        ugl_start = unrealized_gain(start.market_value, start.open_cost_basis)
         net_flows = end.cumulative_external_cash_flow - start.cumulative_external_cash_flow
     else:
         nav_start = zero

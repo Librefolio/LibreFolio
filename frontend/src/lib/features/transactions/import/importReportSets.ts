@@ -18,11 +18,9 @@ import {formatNumericDay} from '$lib/utils/core/formatAxisDate';
 export interface SetRoleInfo {
     code: string;
     required: boolean;
-    multiple: boolean;
     extensions: string[];
     description: string;
     max_history?: string | null;
-    must_cover?: string | null;
 }
 
 /** The plugin fields the grouping reads. */

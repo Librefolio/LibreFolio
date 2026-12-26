@@ -1,4 +1,4 @@
-"""Planner results (failure and ready, with their deployments), the cross-row validators of a ready result, and the input and output adapters of both Tools."""
+"""Planner results (failure and ready), the cross-row validators of a ready result, and the input and output adapters of both Tools."""
 
 from __future__ import annotations
 
@@ -18,64 +18,47 @@ from backend.app.schemas.pac_allocator.evidence import (
 from backend.app.schemas.pac_allocator.exact import ExactMoney, available_fraction, exact_fraction, fixed_fraction, money_fraction, validate_weight_availability
 from backend.app.schemas.pac_allocator.issues import PlannerIssue
 from backend.app.schemas.pac_allocator.request import PacPlannerRequest, PlannerProvenance, RebalancerFidelityInput, RebalancerPlannerRequest
-from backend.app.schemas.pac_allocator.rows import PacExposurePlanRow, PlannerAccountingSummary, PlannerCatalogs, PlannerScenarioBasis, PlannerSellOrderRow, RebalancerAssetPlanRow, RebalancerCashItemRow, RebalancerExposurePlanRow, RebalancerUnavailableWeight
+from backend.app.schemas.pac_allocator.rows import OtherCashItemRow, PacExposurePlanRow, PlannerCatalogs, PlannerScenarioBasis, PlannerSellOrderRow, RebalancerAssetPlanRow, RebalancerCashItemRow, RebalancerExposurePlanRow, RebalancerUnavailableWeight
 from backend.app.schemas.pac_allocator.solutions import (
-    DeploymentCoincident,
-    DeploymentUnavailable,
-    PacDistinctDeployment,
     PacIncumbentSolution,
     PacNoOpSolution,
     PacPlanSolution,
     PlannerPlanSolution,
-    RebalancerDistinctDeployment,
     RebalancerIncumbentSolution,
     RebalancerNoOpSolution,
     RebalancerPlanSolution,
+    rounded_postings_cap,
 )
 
 
-def _validate_distinct_deployment(
-    primary: PacPlanSolution | PlannerPlanSolution,
-    deployment: PacDistinctDeployment | RebalancerDistinctDeployment,
-) -> None:
-    comparison = deployment.comparison
-    if primary.solution_id == deployment.solution.solution_id:
-        raise ValueError("A distinct deployment must use a distinct solution ID")
-    if comparison.primary_solution_id != primary.solution_id:
-        raise ValueError("Deployment comparison must reference the primary solution")
-    if comparison.deployment_solution_id != deployment.solution.solution_id:
-        raise ValueError("Deployment comparison must reference the deployment solution")
-    primary_orders = {row.order_id: row.model_dump(mode="json") for row in primary.order_rows}
-    deployment_orders = {row.order_id: row.model_dump(mode="json") for row in deployment.solution.order_rows}
-    changed_order_rows = sum(primary_orders.get(order_id) != deployment_orders.get(order_id) for order_id in primary_orders.keys() | deployment_orders.keys())
-    if changed_order_rows == 0 or comparison.changed_order_rows != changed_order_rows:
-        raise ValueError("A distinct deployment must report its exact nonzero changed-order-row count")
-    primary_stages = primary.objectives.stages
-    deployment_stages = deployment.solution.objectives.stages
-    deltas = comparison.objective_deltas
-    if len(primary_stages) != len(deployment_stages) or len(deltas) != len(primary_stages):
-        raise ValueError("Deployment comparison must cover every objective stage")
-    for primary_stage, deployment_stage, delta in zip(primary_stages, deployment_stages, deltas, strict=True):
-        primary_key = (primary_stage.objective_code, primary_stage.ordinal, primary_stage.sense, primary_stage.unit)
-        deployment_key = (deployment_stage.objective_code, deployment_stage.ordinal, deployment_stage.sense, deployment_stage.unit)
-        delta_key = (delta.objective_code, delta.ordinal, delta.sense, delta.unit)
-        if primary_key != deployment_key or delta_key != primary_key:
-            raise ValueError("Deployment objective stages must have identical ordered identities")
-        if delta.primary_value != primary_stage.value or delta.deployment_value != deployment_stage.value:
-            raise ValueError("Deployment comparison values must match the authoritative solutions")
-        if exact_fraction(delta.delta) != exact_fraction(delta.deployment_value) - exact_fraction(delta.primary_value):
-            raise ValueError("Deployment objective delta must equal deployment minus primary")
+def _known_top_up_value(solution: PlannerPlanSolution, valuation_currency: CurrencyCode) -> Fraction | None:
+    """What the rounding top-ups are worth: their amounts when they are all in the valuation currency (zero without any),
+    None when one is in another currency, since the result publishes no rate. The exact replay checks those plans on the
+    exact value (``evaluator.rounding_top_ups``)."""
+    if any(row.currency != valuation_currency for row in solution.rounding_top_ups):
+        return None
+    return sum((fixed_fraction(row.amount) for row in solution.rounding_top_ups), Fraction())
 
 
-def _validate_accounting_summary(accounting: PlannerAccountingSummary, *, top_up_value: Fraction = Fraction(0)) -> None:
-    """Check the accounting identities; ``top_up_value`` is the PAC rounding top-ups' total value.
+def _validate_accounting_summary(solution: PlannerPlanSolution, valuation_currency: CurrencyCode) -> None:
+    """Check the accounting identities on the published figures.
 
-    A top-up is cash the user adds before executing: reachable funding the
-    plan relies on, which the published accounting does not include. So it
-    relaxes the two rules that read the balance — free cash and the favorable
-    shortfall bound — by exactly its value, and nothing else. The Rebalancer
-    has no top-up and passes zero.
+    The parts the engine keeps to itself are read off the ones it publishes:
+    what is missing to the reference is ``fixed_reference`` less
+    ``final_invested``; the reserves and the losses are the cost totals. The
+    loss of the cash that reaches no buy (SLIP of project 67: that cash pays
+    its own losses, outside the base) is, in the PAC, the money lost less the
+    uninvested row's costs. The Rebalancer's row carries the whole money lost,
+    its base being all of ``F``, so there that loss is what closes the identity,
+    and is only bounded, by that cash: a limit can make that cash buy an Asset,
+    which is a plan like any other. In the PAC it buys nothing (plan §9.67 of
+    release 1.5), so it never loses more than the plan does.
+
+    A rounding top-up is cash the user adds before executing, which the
+    published accounting does not include: free cash may be below zero by its
+    value and no more.
     """
+    accounting = solution.accounting
     nonnegative = (
         accounting.current_invested,
         accounting.selected_funding,
@@ -83,33 +66,38 @@ def _validate_accounting_summary(accounting: PlannerAccountingSummary, *, top_up
         accounting.trapped_funding,
         accounting.fixed_reference,
         accounting.final_invested,
-        accounting.physical_reserves,
-        accounting.economic_losses,
-        accounting.rounding_bound,
     )
     if any(money_fraction(money) < 0 for money in nonnegative):
         raise ValueError("Nonnegative accounting totals cannot be negative")
-    if money_fraction(accounting.free_cash) + top_up_value < 0:
+    top_up_value = _known_top_up_value(solution, valuation_currency)
+    if top_up_value is not None and money_fraction(accounting.free_cash) + top_up_value < 0:
         raise ValueError("Free cash cannot be negative beyond the rounding top-ups")
     if money_fraction(accounting.selected_funding) != money_fraction(accounting.reachable_funding) + money_fraction(accounting.trapped_funding):
         raise ValueError("Selected funding must equal reachable plus trapped funding")
     if money_fraction(accounting.fixed_reference) != money_fraction(accounting.current_invested) + money_fraction(accounting.reachable_funding):
         raise ValueError("Fixed reference must equal current invested plus reachable funding")
-    if abs(money_fraction(accounting.rounding_delta)) > money_fraction(accounting.rounding_bound):
-        raise ValueError("Rounding delta must remain inside its exact bound")
-    if money_fraction(accounting.shortfall) + top_up_value < -money_fraction(accounting.rounding_bound):
-        raise ValueError("Shortfall cannot exceed the favorable rounding bound")
-    if not 0 <= money_fraction(accounting.trapped_loss) <= money_fraction(accounting.trapped_funding):
-        raise ValueError("The loss of the cash that reaches no buy must lie between zero and that cash")
-    # SLIP of project 67: the cash that reaches no buy pays its own losses, outside the base (``trapped_loss``).
-    decomposition = money_fraction(accounting.free_cash) + money_fraction(accounting.physical_reserves) + money_fraction(accounting.economic_losses) + money_fraction(accounting.rounding_delta) - money_fraction(accounting.trapped_loss)
-    if money_fraction(accounting.shortfall) != decomposition:
-        raise ValueError("Shortfall must equal free cash, physical reserves, economic losses, and rounding, less the loss of the cash that reaches no buy")
-    if money_fraction(accounting.identity_delta) != 0:
-        raise ValueError("Published accounting identity delta must be zero")
+    lost = money_fraction(solution.score.wealth_loss)
+    base_costs = money_fraction(solution.uninvested_row.costs.final_value)
+    missing = money_fraction(accounting.fixed_reference) - money_fraction(accounting.final_invested)
+    spent = money_fraction(accounting.free_cash) + _cost_total(solution) + money_fraction(accounting.rounding_delta)
+    if isinstance(solution, PacPlanSolution):
+        trapped_loss = lost - base_costs
+    else:
+        trapped_loss = spent - missing
+        if base_costs != lost:
+            raise ValueError("The uninvested row's costs must be the money lost")
+    trapped = money_fraction(accounting.trapped_funding)
+    if not 0 <= trapped_loss <= (min(trapped, lost) if isinstance(solution, PacPlanSolution) else trapped):
+        raise ValueError("The loss of the cash that reaches no buy must lie between zero and that cash, and in the PAC within the money lost")
+    if missing != spent - trapped_loss:
+        raise ValueError("The reference less the final invested value must equal free cash, costs and rounding, less the loss of the cash that reaches no buy")
 
 
-def _validate_rebalancer_item_row(row: RebalancerAssetPlanRow | RebalancerCashItemRow, wealth: Fraction) -> None:
+def _cost_total(solution: PlannerPlanSolution) -> Fraction:
+    return sum((money_fraction(getattr(solution.costs, name)) for name in type(solution.costs).model_fields), Fraction())
+
+
+def _validate_rebalancer_item_row(row: RebalancerAssetPlanRow | RebalancerCashItemRow | OtherCashItemRow, wealth: Fraction) -> None:
     """One item, on ``F``: its target is its weight of ``F``, its weights its values over ``F``, its residual final less target."""
     target_weight = exact_fraction(row.target_weight)
     if not 0 <= target_weight <= 1:
@@ -145,9 +133,11 @@ def _largest_deviation_item(rows: list, weight: str) -> tuple | None:
 
 
 def _item_key(item) -> tuple:
-    """An Asset or cash item, a row or a reference, as ``("asset", id)`` or ``("cash", Broker, currency)``."""
+    """An Asset or cash item, a row or a reference, as ``("asset", id)``, ``("cash", Broker, currency)`` or ``("other_cash",)``."""
     if getattr(item, "kind", None) == "asset" or hasattr(item, "asset_id"):
         return ("asset", item.asset_id)
+    if not hasattr(item, "broker_id"):
+        return ("other_cash",)
     return ("cash", item.broker_id, item.currency)
 
 
@@ -157,31 +147,35 @@ def _validate_rebalancer_items(solution: PlannerPlanSolution) -> None:
 
     The items of the distance are the Asset rows and the cash rows with a target weight; a cash row with only a limit sits
     inside the uninvested row, as in the exact replay. The items and the uninvested row add up to ``R`` before and after the
-    plan; the target weights of the items sum to one. ``D`` is the sum of the squared residuals of the items plus ``N²``; the
-    largest deviation is read off the same items (X14: the cash rows with a target). Final invested may be zero (contract §3).
+    plan; the target weights of the items sum to one. ``D`` is the sum of the squared residuals of the items plus ``N²``, the
+    money lost counted where it weighs most (``_cash_distance``); the largest deviation is read off the same items (X14: the cash rows with a target). Final invested may be zero (contract §3).
     """
     accounting = solution.accounting
     wealth = solution.weight_reference()
     if wealth < 0 or (wealth == 0 and not _nothing_on_a_zero_reference(solution)):
         raise ValueError(f"A ready {solution._LABEL} plan starts from a positive wealth")
     # A PAC cash with limits alone has a row of its own form (SLIP-0 §5.2.2): it is not an item.
-    for row in [*solution.asset_rows, *(row for row in solution.cash_rows if isinstance(row, RebalancerCashItemRow))]:
+    other = [row for row in (solution.other_cash_row,) if isinstance(row, OtherCashItemRow)]
+    for row in [*solution.asset_rows, *(row for row in solution.cash_rows if isinstance(row, RebalancerCashItemRow)), *other]:
         _validate_rebalancer_item_row(row, wealth)
-    items: list[RebalancerAssetPlanRow | RebalancerCashItemRow] = [*solution.asset_rows, *_distance_cash_rows(solution)]
+    own_items: list[RebalancerAssetPlanRow | RebalancerCashItemRow] = [*solution.asset_rows, *_distance_cash_rows(solution)]
+    # «All the cash» is the uninvested row's cash seen as an item: it counts in the weights, never twice in the values.
+    items = [*own_items, *other]
     if sum((exact_fraction(row.target_weight) for row in items), Fraction()) != 1:
         raise ValueError("The target weights of the Assets and the cash items must sum to one")
     if sum((money_fraction(row.before_value) for row in solution.asset_rows), Fraction()) != money_fraction(accounting.current_invested):
         raise ValueError("Rebalancer before values must sum to current invested value")
     if sum((money_fraction(row.final_value) for row in solution.asset_rows), Fraction()) != money_fraction(accounting.final_invested):
         raise ValueError("Asset final values must sum to final invested value")
-    _validate_rebalancer_uninvested(solution, items, wealth)
+    _validate_rebalancer_uninvested(solution, own_items, wealth)
+    _validate_other_cash(solution)
     _validate_rebalancer_score(solution, items, wealth)
 
 
 def _nothing_on_a_zero_reference(solution: PlannerPlanSolution) -> bool:
     """``R = 0`` (the PAC with nothing reachable: nothing selected, or every selected cash trapped; SLIP-0 §5.2.2). A weight is
     read by ``weight × R = value``: so every value of an item and of the uninvested row must be 0, and its weight is 0 too."""
-    rows = [*solution.asset_rows, *(row for row in solution.cash_rows if isinstance(row, RebalancerCashItemRow)), solution.uninvested_row]
+    rows = [*solution.asset_rows, *(row for row in (*solution.cash_rows, solution.other_cash_row) if isinstance(row, (RebalancerCashItemRow, OtherCashItemRow))), solution.uninvested_row]
     values = [getattr(row, field) for row in rows for field in ("before_value", "final_value", "target_value") if hasattr(row, field)]
     weights = [getattr(row, field) for row in rows for field in ("before_weight", "final_weight")]
     return all(money_fraction(value) == 0 for value in values) and all(exact_fraction(weight) == 0 for weight in weights)
@@ -193,8 +187,8 @@ def _distance_cash_rows(solution: PlannerPlanSolution) -> list[RebalancerCashIte
 
 
 def _validate_rebalancer_uninvested(solution: PlannerPlanSolution, items: list, wealth: Fraction) -> None:
-    """The uninvested row closes the items to ``F`` before and after, and is the plan accounts' ``N``."""
-    accounts = solution.plan_accounts
+    """The uninvested row closes the items to ``R`` before and after: it is the plan's ``N``. Its «costs» are checked with
+    the accounting (``_validate_accounting_summary``)."""
     uninvested = solution.uninvested_row
     for value, weight in ((uninvested.before_value, uninvested.before_weight), (uninvested.final_value, uninvested.final_weight)):
         if exact_fraction(weight) * wealth != money_fraction(value):
@@ -202,27 +196,52 @@ def _validate_rebalancer_uninvested(solution: PlannerPlanSolution, items: list, 
     for field in ("before_value", "final_value"):
         if sum((money_fraction(getattr(row, field)) for row in items), Fraction()) + money_fraction(getattr(uninvested, field)) != wealth:
             raise ValueError("The items and the uninvested row must add up to the initial wealth")
-    if money_fraction(uninvested.final_value) != money_fraction(accounts.uninvested):
-        raise ValueError("The uninvested row must match the plan accounts")
-    # The row's «costs» is what the base lost (TL-5; SLIP of project 67): ``F − W`` in the Rebalancer, whose base is all of
-    # ``F``; in the PAC less the loss of the cash that reaches no buy, which is outside the base. The PAC's «Not invested»
-    # reads it as its second part, beside the free cash.
-    lost = money_fraction(solution.score.wealth_loss)
-    if isinstance(solution, PacPlanSolution):
-        lost -= money_fraction(solution.accounting.trapped_loss)
-    if lost < 0 or money_fraction(uninvested.costs.final_value) != lost:
-        raise ValueError("The uninvested row's costs must be what the base lost, never below zero")
+    if money_fraction(uninvested.costs.final_value) < 0:
+        raise ValueError("The uninvested row's costs cannot be below zero")
+
+
+def _validate_other_cash(solution: PlannerPlanSolution) -> None:
+    """«All the cash» after the plan is the plan's cash less the cash with a target of its own. With a weight it is also the
+    uninvested row's cash, before and after: in the PAC a weight takes every selected money into the reference."""
+    row = solution.other_cash_row
+    if row is None:
+        return
+    own = sum((money_fraction(item.final_value) for item in _distance_cash_rows(solution)), Fraction())
+    if money_fraction(row.final_value) != money_fraction(solution.plan_accounts.final_cash) - own:
+        raise ValueError("All the cash must be the cash at the end less the cash with a target of its own")
+    if isinstance(row, OtherCashItemRow):
+        untargeted = solution.uninvested_row.untargeted_cash
+        if any(money_fraction(getattr(row, field)) != money_fraction(getattr(untargeted, field)) for field in ("before_value", "final_value")):
+            raise ValueError("All the cash with a weight must be the uninvested row's cash with no target")
+
+
+def _cash_distance(solution: PlannerPlanSolution) -> Fraction:
+    """The cash part of ``D``, read off the published rows (release 1.5, plan §9.60; the engine's own is
+    ``evaluation.facts._cash_distance``): the largest among the ways of giving the row's «costs» back, to the cash with no
+    target, to a cash with one, or to none, so that a plan never comes nearer by paying a cost. The cash with no target is
+    measured from «all the cash»'s target where it has one."""
+    residuals = [money_fraction(row.residual) for row in _distance_cash_rows(solution)]
+    uninvested = money_fraction(solution.uninvested_row.final_value)
+    other = isinstance(solution.other_cash_row, OtherCashItemRow)
+    if other:
+        uninvested -= money_fraction(solution.other_cash_row.target_value)
+    if not residuals and not other:
+        return uninvested**2
+    costs = money_fraction(solution.uninvested_row.costs.final_value)
+    left = uninvested - costs
+    ways = [[*residuals, left], [*residuals, uninvested]]
+    ways += [[*residuals[:at], residuals[at] + costs, *residuals[at + 1 :], left] for at in range(len(residuals))]
+    return max(sum((value**2 for value in way), Fraction()) for way in ways)
 
 
 def _validate_rebalancer_score(solution: PlannerPlanSolution, items: list, wealth: Fraction) -> None:
     """``D``, ``D/F``, the money lost, the largest deviations and the published stages, all read off the items."""
     accounts = solution.plan_accounts
-    uninvested = solution.uninvested_row
     score = solution.score
-    distance = sum((money_fraction(row.residual) ** 2 for row in items), Fraction()) + money_fraction(uninvested.final_value) ** 2
+    distance = sum((money_fraction(row.residual) ** 2 for row in solution.asset_rows), Fraction()) + _cash_distance(solution)
     # D/R; at R = 0 every item and N are 0 (``_nothing_on_a_zero_reference``), so D is 0 and so is D/R.
-    if exact_fraction(score.target_distance) != distance or money_fraction(score.distance_per_wealth) != (distance / wealth if wealth else Fraction()):
-        raise ValueError("The target distance must be the squared residuals of the items plus the uninvested squared")
+    if money_fraction(score.distance_per_wealth) != (distance / wealth if wealth else Fraction()):
+        raise ValueError("The distance per wealth must be the squared residuals of the items plus the uninvested squared, its costs counted where they weigh most, over the reference")
     # The money lost stays on F in both Tools (SLIP-0 §5.2.1): the cash that cannot leave is in F and in W, and cancels.
     if money_fraction(score.wealth_loss) != money_fraction(accounts.initial_wealth) - money_fraction(accounts.final_wealth):
         raise ValueError("The score's money lost must equal the initial less the final wealth")
@@ -239,10 +258,10 @@ def _validate_rebalancer_score(solution: PlannerPlanSolution, items: list, wealt
         raise ValueError("The published objective stages must match the score")
 
 
-def _validate_exposure_projection(solution: PacPlanSolution | PlannerPlanSolution) -> None:
+def _validate_exposure_projection(solution: PacPlanSolution | PlannerPlanSolution, valuation_currency: CurrencyCode) -> None:
     # A product rule, not the form: the Rebalancer's exposures are the whole portfolio with its cash row (SLIP-0 §5.2).
     if isinstance(solution, RebalancerPlanSolution):
-        _validate_rebalancer_exposure(solution)
+        _validate_rebalancer_exposure(solution, valuation_currency)
         return
     dimensions: dict[str, list[PacExposurePlanRow]] = {}
     for row in solution.exposure_rows:
@@ -275,7 +294,24 @@ def _validate_rebalancer_weights(values: list, base: Fraction, zero_reason: str,
 _REBALANCER_EXPOSURE_DIMENSIONS = ("asset_type", "sector", "geography")
 
 
-def _validate_rebalancer_exposure(solution: RebalancerPlanSolution) -> None:
+def _topped_up_wealth(solution: RebalancerPlanSolution, valuation_currency: CurrencyCode) -> Fraction:
+    """``W`` plus the value of the rounding top-ups: the base of the weights after the plan. With a top-up in another
+    currency its value is not published, so the base is read back from the cash row's own weight ``w``,
+    ``final invested / (1 − w)``, and has to be above ``W``."""
+    final = money_fraction(solution.plan_accounts.final_wealth)
+    top_up_value = _known_top_up_value(solution, valuation_currency)
+    if top_up_value is not None:
+        return final + top_up_value
+    invested = money_fraction(solution.accounting.final_invested)
+    if invested == 0:
+        return Fraction(1)  # all cash: its weight is one on any positive base
+    weight = next((available_fraction(row.final_weight) for row in solution.exposure_rows if row.kind == "cash"), None)
+    if weight is None or weight >= 1 or invested / (1 - weight) <= final:
+        raise ValueError("The exposure cash after the plan must count the rounding top-ups")
+    return invested / (1 - weight)
+
+
+def _validate_rebalancer_exposure(solution: RebalancerPlanSolution, valuation_currency: CurrencyCode) -> None:
     """The whole portfolio, in each of the three dimensions (developer's decision of 13/11, project 67): exactly one cash
     row, whose target is the cash items' weights and whose before and after are the cash of the accounts (``F`` less the
     invested value, ``W`` less the final invested value); the targets sum to one; before sums to one on ``F``, after on
@@ -286,8 +322,8 @@ def _validate_rebalancer_exposure(solution: RebalancerPlanSolution) -> None:
     for row in solution.exposure_rows:
         dimensions[row.dimension].append(row)
     initial = money_fraction(solution.plan_accounts.initial_wealth)
-    final = money_fraction(solution.plan_accounts.final_wealth) + sum((money_fraction(row.valuation_amount) for row in solution.rounding_top_ups), Fraction())
-    cash_target = sum((exact_fraction(row.target_weight) for row in solution.cash_rows), Fraction())
+    final = _topped_up_wealth(solution, valuation_currency)
+    cash_target = sum((exact_fraction(row.target_weight) for row in (*solution.cash_rows, solution.other_cash_row) if isinstance(row, (RebalancerCashItemRow, OtherCashItemRow))), Fraction())
     cash_before = None if initial == 0 else (initial - money_fraction(solution.accounting.current_invested)) / initial
     cash_after = None if final == 0 else (final - money_fraction(solution.accounting.final_invested)) / final
     for dimension, rows in dimensions.items():
@@ -309,25 +345,21 @@ def _limit_row_money(solution: PlannerPlanSolution) -> list:
     """The amounts of a solution's limit rows (Asset minimum and maximum, cash item values and limits): all in the valuation currency."""
     amounts = [money for row in solution.asset_rows for money in (row.minimum, row.maximum)]
     item_fields, limit_fields = ("before_value", "target_value", "final_value", "residual", "minimum", "maximum"), ("final_value", "minimum", "maximum")
-    amounts += [getattr(row, name) for row in solution.cash_rows for name in (item_fields if isinstance(row, RebalancerCashItemRow) else limit_fields)]
+    cash_rows = [row for row in (*solution.cash_rows, solution.other_cash_row) if row is not None]
+    amounts += [getattr(row, name) for row in cash_rows for name in (item_fields if isinstance(row, (RebalancerCashItemRow, OtherCashItemRow)) else limit_fields)]
     return [money for money in amounts if money is not None]
 
 
 def _validate_plan_accounts(solution: PlannerPlanSolution) -> None:
     """The plan accounts against the accounting (both Tools, contract §6.1): ``F`` is the current invested value plus the
-    selected funding; the money lost, by entry, is the reserves plus the economic losses plus the rounding; ``N`` is ``R``
-    less the final invested value and the cash items with a target (SLIP-0 §6.2: ``R = F`` in the Rebalancer; in the PAC
-    with no weight on a cash, ``N`` is the shortfall)."""
+    selected funding; the money lost, by entry, is the cost totals plus the rounding."""
     accounting = solution.accounting
     accounts = solution.plan_accounts
     wealth = money_fraction(accounts.initial_wealth)
     if wealth != money_fraction(accounting.current_invested) + money_fraction(accounting.selected_funding):
         raise ValueError("The initial wealth must equal current invested plus selected funding")
-    if accounts.money_lost.total() != money_fraction(accounting.physical_reserves) + money_fraction(accounting.economic_losses) + money_fraction(accounting.rounding_delta):
-        raise ValueError("The money lost must equal the reserves, the economic losses and the rounding of the accounting")
-    targeted_cash = sum((money_fraction(row.final_value) for row in solution.cash_rows if isinstance(row, RebalancerCashItemRow) and exact_fraction(row.target_weight) != 0), Fraction())
-    if money_fraction(accounts.uninvested) != solution.weight_reference() - money_fraction(accounting.final_invested) - targeted_cash:
-        raise ValueError("The uninvested value must be the initial wealth less the final invested value and the cash items with a target")
+    if accounts.money_lost.total() != _cost_total(solution) + money_fraction(accounting.rounding_delta):
+        raise ValueError("The money lost must equal the cost totals and the rounding of the accounting")
 
 
 def _rebalancer_valuation_money(solution: PlannerPlanSolution) -> list:
@@ -359,33 +391,31 @@ def _validate_solution_financials(
     valuation_money.extend(row.execution_margin_cost for row in solution.order_rows)
     valuation_money.extend(_rebalancer_valuation_money(solution))
     accounts = solution.plan_accounts
-    valuation_money.extend([accounts.initial_wealth, accounts.final_wealth, accounts.uninvested, *(getattr(accounts.money_lost, name) for name in type(accounts.money_lost).model_fields)])
-    top_ups = solution.rounding_top_ups
-    valuation_money.extend(row.valuation_amount for row in top_ups)
+    valuation_money.extend([accounts.initial_wealth, accounts.final_wealth, *(getattr(accounts.money_lost, name) for name in type(accounts.money_lost).model_fields)])
     if any(money.currency != valuation_currency for money in valuation_money):
         raise ValueError("Asset, accounting, and cost projections must use the valuation currency")
-    if any(row.currency == valuation_currency and money_fraction(row.valuation_amount) != fixed_fraction(row.amount) for row in top_ups):
-        raise ValueError("A rounding top-up in the valuation currency must be valued at its own amount")
     if any(exact_fraction(getattr(solution.costs, name).value) < 0 for name in type(solution.costs).model_fields):
         raise ValueError("Cost totals cannot be negative")
     # Final invested may be zero in the Rebalancer too (contract §3): a plan may end fully in cash.
-    _validate_accounting_summary(solution.accounting, top_up_value=sum((money_fraction(row.valuation_amount) for row in top_ups), Fraction()))
+    _validate_accounting_summary(solution, valuation_currency)
     _validate_plan_accounts(solution)
     _validate_rebalancer_items(solution)
-    _validate_exposure_projection(solution)
+    _validate_exposure_projection(solution, valuation_currency)
     if any(stage.unit.kind in {"valuation_money", "valuation_money_squared"} and stage.unit.currency_code != valuation_currency for stage in solution.objectives.stages):
         raise ValueError("Valuation objective units must use the scenario valuation currency")
-    if any(stage.objective_code == "shortfall" and exact_fraction(stage.value) != money_fraction(solution.accounting.shortfall) for stage in solution.objectives.stages):
-        raise ValueError("The shortfall objective must equal the authoritative accounting shortfall")
+    missing = money_fraction(solution.accounting.fixed_reference) - money_fraction(solution.accounting.final_invested)
+    if any(stage.objective_code == "shortfall" and exact_fraction(stage.value) != missing for stage in solution.objectives.stages):
+        raise ValueError("The shortfall objective must equal the reference less the final invested value")
 
 
 def _validate_top_up_minor_units(
     catalogs: PlannerCatalogs,
     solution: PacPlanSolution | PlannerPlanSolution,
 ) -> None:
-    """``amount <= rounded_postings x minor unit``: the one top-up bound that needs the catalogue."""
+    """``amount <= rounded postings x minor unit``: the one top-up bound that needs the catalogue. The postings are the most
+    the pool's own rows can carry; the exact replay bounds each top-up on the ones really posted."""
     minor_units = {row.currency: fixed_fraction(row.minor_unit) for row in catalogs.currencies}
-    if any(fixed_fraction(row.amount) > row.rounded_postings * minor_units[row.currency] for row in solution.rounding_top_ups):
+    if any(fixed_fraction(row.amount) > rounded_postings_cap(solution, row.broker_id, row.currency) * minor_units[row.currency] for row in solution.rounding_top_ups):
         raise ValueError("A rounding top-up cannot exceed its rounded postings times the currency minor unit")
 
 
@@ -637,16 +667,6 @@ def _validate_stop_evidence(
         raise ValueError("Completed stops require no unfinished stage; limit stops require an unfinished stage")
 
 
-type PacDeployment = Annotated[
-    Union[DeploymentUnavailable, DeploymentCoincident, PacDistinctDeployment],
-    Field(discriminator="kind"),
-]
-type RebalancerDeployment = Annotated[
-    Union[DeploymentUnavailable, DeploymentCoincident, RebalancerDistinctDeployment],
-    Field(discriminator="kind"),
-]
-
-
 class PlannerResultSnapshot(AllocationStrictModel):
     snapshot_id: PlannerId
     request_fingerprint: PlannerRef | Literal[""] = Field(
@@ -740,7 +760,6 @@ class _PlannerReadyResultBase(AllocationStrictModel):
             raise ValueError("Ready results cannot contain error-severity issues")
         _validate_result_catalogs(self._PRODUCT, self.catalogs, self.provenance, self.scenario_basis)
         proof = getattr(self, "proof", None)
-        deployment = getattr(self, "deployment", None)
         solution = getattr(self, "primary_solution", None)
         named = _named_tie_breaks(solution)
         _validate_stage_order(self.solver_evidence, named)
@@ -754,11 +773,6 @@ class _PlannerReadyResultBase(AllocationStrictModel):
             _validate_ready_solution(self.catalogs, self.provenance, self.scenario_basis.valuation_currency, solution)
             self._validate_product_solution(solution)
             _validate_tie_break_statuses(solution, self.solver_evidence)
-        if isinstance(deployment, (PacDistinctDeployment, RebalancerDistinctDeployment)) and solution is not None:
-            _validate_basis_solution(self.scenario_basis, deployment.solution)
-            _validate_ready_solution(self.catalogs, self.provenance, self.scenario_basis.valuation_currency, deployment.solution)
-            self._validate_product_solution(deployment.solution)
-            _validate_distinct_deployment(solution, deployment)
         return self
 
     def _validate_product_solution(self, solution: PlannerPlanSolution) -> None:
@@ -785,7 +799,6 @@ class PacPlannerReadyNoOpResult(_PacReadyResultBase):
     outcome: Literal["no_op"]
     proof: RebalancerReadyPlanProof
     primary_solution: PacNoOpSolution
-    deployment: PacDeployment
 
 
 class PacPlannerReadyIncumbentResult(_PacReadyResultBase):
@@ -793,7 +806,6 @@ class PacPlannerReadyIncumbentResult(_PacReadyResultBase):
     outcome: Literal["incumbent_found"]
     proof: RebalancerReadyPlanProof
     primary_solution: PacIncumbentSolution
-    deployment: PacDeployment
 
 
 class PacPlannerReadyInfeasibleResult(_PacReadyResultBase):
@@ -817,7 +829,6 @@ class RebalancerPlannerReadyNoOpResult(_RebalancerReadyResultBase):
     outcome: Literal["no_op"]
     proof: RebalancerReadyPlanProof
     primary_solution: RebalancerNoOpSolution
-    deployment: RebalancerDeployment
 
 
 class RebalancerPlannerReadyIncumbentResult(_RebalancerReadyResultBase):
@@ -825,7 +836,6 @@ class RebalancerPlannerReadyIncumbentResult(_RebalancerReadyResultBase):
     outcome: Literal["incumbent_found"]
     proof: RebalancerReadyPlanProof
     primary_solution: RebalancerIncumbentSolution
-    deployment: RebalancerDeployment
 
 
 class RebalancerPlannerReadyInfeasibleResult(_RebalancerReadyResultBase):

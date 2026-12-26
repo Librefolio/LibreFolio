@@ -36,10 +36,13 @@ _ORDER_FAMILIES = frozenset({"buy_quantum", "sell_quantum"})
 _SCORE_CODES = frozenset({"plan_score", "target_distance", "wealth_loss"})
 
 
-def refine_plan(scenario: ExactPlannerScenario, view: ExactPolicyView, found: CandidateActionVector, *, seed: int | None = None, time_budget_seconds: float = REFINEMENT_SECONDS, deadline: float | None = None, checkpoint: Checkpoint | None = None) -> CandidateActionVector | None:
+def refine_plan(
+    scenario: ExactPlannerScenario, view: ExactPolicyView, found: CandidateActionVector, *, seed: int | None = None, time_budget_seconds: float = REFINEMENT_SECONDS, deadline: float | None = None, checkpoint: Checkpoint | None = None, strict: bool = False
+) -> CandidateActionVector | None:
     """The plan with ``found``'s orders that the tie-breaks prefer, or ``None`` to keep ``found``.
 
-    The model is a new one, of the prudent kind: a paused search goes on with its own. ``None`` too when the time leaves no
+    The model is a new one, of the prudent kind: a paused search goes on with its own. For a plan that only the wide model
+    holds (``wide_question``) it is that one, ``strict``. ``None`` too when the time leaves no
     better plan or when the replay refuses it: ``found`` is already a plan to publish. A failure is the caller's to catch.
 
     ``time_budget_seconds`` caps the solver alone; ``deadline``, on ``time.monotonic``'s clock, ends the whole pass. On a very
@@ -53,20 +56,21 @@ def refine_plan(scenario: ExactPlannerScenario, view: ExactPolicyView, found: Ca
     started = time.monotonic()
     if solver_seconds(0.0) < REFINEMENT_MINIMUM_SECONDS:
         return None
-    before = _values(scenario, view, found)
+    before = _values(scenario, view, found, strict=strict)
     replays = 2 * (time.monotonic() - started)
     if before is None or solver_seconds(replays) < REFINEMENT_MINIMUM_SECONDS:
         return None
     quanta = {decision.decision_id: decision.quanta for decision in found.decisions}
-    program = compile_policy_program(scenario, view)
+    program = compile_policy_program(scenario, view, outer=strict, strict=strict)
     for access in view.decisions:
         if access.family in _ORDER_FAMILIES:
             program.model.fixVar(program.variables.quanta[access.decision_id], quanta[access.decision_id])
     seconds = solver_seconds(replays)
     if seconds < REFINEMENT_MINIMUM_SECONDS:
         return None
-    refined = solve_policy_program(program, time_budget_seconds=seconds, seed=seed, checkpoint=checkpoint).candidate
-    after = None if refined is None else _values(scenario, view, refined)
+    # No second proof: this pass proves nothing, and that one would search the whole request again.
+    refined = solve_policy_program(program, time_budget_seconds=seconds, seed=seed, checkpoint=checkpoint, second_proof=False).candidate
+    after = None if refined is None else _values(scenario, view, refined, strict=strict)
     if after is None:
         return None
     return refined if after.published <= before.published and after.stages < before.stages else None
@@ -82,10 +86,10 @@ class _PlanValues:
     published: tuple[Fraction, ...]
 
 
-def _values(scenario: ExactPlannerScenario, view: ExactPolicyView, candidate: CandidateActionVector) -> _PlanValues | None:
-    """``candidate``'s exact values, ``None`` for a plan that cannot be published."""
+def _values(scenario: ExactPlannerScenario, view: ExactPolicyView, candidate: CandidateActionVector, *, strict: bool) -> _PlanValues | None:
+    """``candidate``'s exact values, ``None`` for a plan that cannot be published, or not as it is when ``strict``."""
     evaluation = evaluate_exact_candidate(scenario, view, candidate)
-    if not evaluation.candidate_valid:
+    if not evaluation.candidate_valid or (strict and not evaluation.feasible):
         return None
     try:
         rounding_top_ups(scenario, evaluation)

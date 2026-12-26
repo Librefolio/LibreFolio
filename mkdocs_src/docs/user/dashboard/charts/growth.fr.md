@@ -57,7 +57,7 @@ L'écart entre le MWRR et le TWRR est l'[Effet timing](../../../financial-theory
 ??? info "📉 Jours sans ligne"
 
     - Le **MWRR** présente un trou les jours sans MWRR — une valeur nulle ou négative, ou des retraits nets qui ne laissent aucun capital investi — selon la même règle que les cartes MWRR ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). Quand le dernier jour de la période n'en a pas, la [bannière de qualité des données](../index.md#data-quality-banner) indique *Le MWRR ne peut pas être calculé pour cette période*.
-    - Le **TWRR** présente un trou les jours où votre portefeuille vaut zéro ou moins, par exemple après que vous avez tout vendu et retiré les liquidités, selon la même règle que la carte TWRR ; après de nouveaux dépôts, il reprend là où il s'était arrêté. Une période sans dépôt ni retrait ne comporte aucun jour avec TWRR ; la ligne est donc vide ([Quand aucun TWRR n'est affiché](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
+    - Le **TWRR** présente un trou les jours où vos dettes dépassent ce que vous détenez, selon la même règle que la carte TWRR. Après que vous avez tout vendu et retiré les liquidités, il reste plat, et les nouveaux dépôts repartent de là. Une période sans dépôt ni retrait ne comporte aucun jour avec TWRR ; la ligne est donc vide ([Quand aucun TWRR n'est affiché](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - Le **ROI** n'a pas de trou.
 
 ---

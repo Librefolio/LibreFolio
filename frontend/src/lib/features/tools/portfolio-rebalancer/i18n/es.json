@@ -31,7 +31,10 @@
           "costBasisMissing": "LibreFolio no tiene el precio medio de compra en {broker}: escríbelo o el plan no podrá estimar el impuesto de una venta.",
           "valueHelp": "Cantidad × precio, en la divisa del precio.",
           "gain": "Plusvalía latente",
-          "gainHelp": "Lo que ganarías vendiendo hoy, antes de comisiones e impuestos: valor menos precio de compra, en la divisa de valoración."
+          "gainHelp": "Lo que ganarías vendiendo hoy, antes de comisiones e impuestos: valor menos precio de compra, en la divisa de valoración.",
+          "quantityCopied": "Copiado de LibreFolio",
+          "quantityModified": "Modificado por ti. Haz clic para volver a {quantity}, la cantidad copiada.",
+          "quantityRestore": "Volver a la cantidad copiada"
         },
         "brokers": {
           "cashOnly": "solo liquidez",
@@ -61,7 +64,12 @@
             "percent": "Un porcentaje: «35%» significa el 35% del total que entra en el plan.",
             "percentTotal": "Un porcentaje: «35%» significa el 35% del total que entra en el plan, {total}."
           },
-          "nowOtherCash": "de ello, liquidez sin fila propia: {weight}"
+          "nowOtherCash": "de ello, liquidez sin fila propia: {weight}",
+          "otherCash": "Toda la liquidez",
+          "otherCashRest": "Liquidez · todo lo demás",
+          "otherCashAny": "cualquier bróker y divisa",
+          "otherCashChoice": "cualquier bróker, cualquier divisa",
+          "otherCashIncluded": "incluida en «Toda la liquidez»"
         },
         "removal": {
           "cashEntry": "Liquidez de los objetivos {broker} · {currency}"
@@ -78,7 +86,7 @@
         "summary": {
           "positionsOnly": "Solo posiciones",
           "entries": "Partidas",
-          "saleRoutes": "Rutas de venta"
+          "saleRoutes": "Rutas SELL"
         },
         "strategy": {
           "investOnly": "Solo invertir",
@@ -158,7 +166,8 @@
             "costs": "Costes y comisiones",
             "costsHelp": "Lo que el plan gasta: comisiones, diferenciales de cambio, márgenes de precio, impuestos y redondeos. Nada antes del plan. Junto con la liquidez sin objetivo forma lo que no se invierte.",
             "sold": "Valor vendido",
-            "soldHelp": "El valor de lo que el plan vende de este activo, al precio de mercado: antes de comisiones, margen de precio e impuestos."
+            "soldHelp": "El valor de lo que el plan vende de este activo, al precio de mercado: antes de comisiones, margen de precio e impuestos.",
+            "otherCashNote": "“{name}” repite “{untargeted}”, para compararla con tus límites: no se suma al 100 %."
           },
           "kpi": {
             "valueToday": "Vale hoy",
@@ -187,9 +196,9 @@
           },
           "header": {
             "score": "Puntuación {value}",
-            "scoreHelp": "La puntuación que el plan minimiza: λ × distancia en dinero + costes y comisiones. Aquí λ {lambda}, distancia en dinero {distance}, costes y comisiones {lost}.",
+            "scoreHelp": "Lo lejos que queda el plan de tus objetivos, más lo que cuesta. Cuanto más baja, mejor: entre todos los planes, el cálculo busca el de la puntuación más baja.\n\nEstá en dinero ({currency}) porque la distancia también se cuenta como un gasto: lo máximo que aceptarías pagar por corregirla, con la fidelidad al objetivo elegida en Estrategia. Así se puede sumar a los costes. Lo que pagas de verdad son solo los costes.\n\nAquí: {distance} de distancia en dinero × {lambda} (fidelidad al objetivo) + {lost} de costes y comisiones.",
             "distance": "Distancia en dinero {value}",
-            "distanceHelp": "Lo lejos que acaba la cartera de sus objetivos, en dinero: las diferencias al cuadrado de cada partida sobre toda la cartera. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones.",
+            "distanceHelp": "Lo lejos que acaba la cartera de sus objetivos, en dinero: las diferencias al cuadrado de cada partida sobre toda la cartera. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones. Los costes cuentan como liquidez de más, donde más pesan: así gastar nunca acerca.",
             "moneyLost": "Costes y comisiones {value}"
           },
           "ledger": {
@@ -217,7 +226,9 @@
             "help": {
               "status": "Si el solver cerró esta etapa. «Terminada»: demostró el mejor valor. «Sin terminar»: se detuvo en el límite de tiempo o, en un desempate, su plan se descartó porque no era mejor, en aritmética exacta, en los objetivos de arriba. Después de una etapa que se detuvo, las siguientes solo buscaron entre los planes tan buenos como el ya encontrado, así que allí incluso una brecha de 0 no demuestra nada."
             },
-            "fixedOrderNotApplied": "El orden fijo no se pudo aplicar a este plan: puede existir un plan igual de bueno, y los mismos datos pueden dar otro distinto."
+            "fixedOrderNotApplied": "El orden fijo no se pudo aplicar a este plan: puede existir un plan igual de bueno, y los mismos datos pueden dar otro distinto.",
+            "minorUnits": "{value} {count, plural, one {unidad mínima} other {unidades mínimas}}",
+            "reserveOutsideSalesHelp": "El impuesto reservado por encima de lo que pueden deber las ventas del mismo bróker y de la misma divisa, contado en la unidad más pequeña de cada divisa (los céntimos para el euro y el dólar)."
           },
           "badges": {
             "help": {
@@ -344,10 +355,15 @@
           "carriedTitle": "Minusvalías que ya tienes",
           "carriedHelp": "Minusvalías de años anteriores aún compensables.",
           "carriedDeclared": "Brókeres que declaras tú (juntos)",
-          "noSaleRoutes": "Ninguna ruta de venta: el plan no venderá."
+          "noSaleRoutes": "Ninguna ruta de venta: el plan no venderá.",
+          "assetsTitle": "Tipos por activo",
+          "applyAllUnchanged": "Sin cambios"
         },
         "liquidity": {
           "noMoney": "Sin dinero para invertir, el plan solo puede vender para comprar: necesita la estrategia «Invertir y vender» (paso Estrategia)."
+        },
+        "busy": {
+          "snapshotSelling": "Instantánea rev. {revision} · {assets, plural, one {# activo} other {# activos}} · {brokers, plural, one {# bróker operativo} other {# brókeres operativos}} · {routes, plural, one {# ruta BUY} other {# rutas BUY}} · {sellRoutes, plural, one {# ruta SELL} other {# rutas SELL}} · {pairs, plural, one {# par de cambio} other {# pares de cambio}}"
         }
       }
     }

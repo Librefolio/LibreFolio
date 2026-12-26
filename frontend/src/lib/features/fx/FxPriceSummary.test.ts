@@ -29,7 +29,8 @@
  */
 import {beforeAll, beforeEach, describe, expect, it} from 'vitest';
 import {get} from 'svelte/store';
-import {render, setupI18n, within} from '$test/component';
+import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {_} from '$lib/i18n';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
@@ -100,5 +101,38 @@ describe('FxPriceSummary — the trend icon says the direction, the percentage h
         const beside = (shown.parentElement?.textContent ?? '').replace(/\s+/g, ' ');
         if (word) expect(beside).toContain(`${text} ${get(_)(word)}`);
         else for (const key of ['trend.up', 'trend.down']) expect(container.textContent).not.toContain(get(_)(key));
+    });
+});
+
+describe('FxPriceSummary — the day the change is measured from (CF-4)', () => {
+    const DAY = '2026-01-05';
+
+    function mountSince(rangeReferenceDate: string | null): HTMLElement {
+        const {container} = render(FxPriceSummary, {lastRate: 1.0823, deltaPercent: 1.5, rangeReferenceDate, layoutMode: 'oneRow', filtersStacked: false});
+        return within(container).getByTestId('fx-price-summary-range-delta');
+    }
+
+    const sentence = () => get(_)('assets.rangeChangeSince', {values: {date: formatDay(DAY)}});
+
+    it.each([
+        {way: 'a mouse resting on it', open: (trigger: HTMLElement) => fireEvent.mouseEnter(trigger)},
+        {way: 'a tap', open: (trigger: HTMLElement) => fireEvent.click(trigger)},
+        {way: 'Enter', open: (trigger: HTMLElement) => fireEvent.keyDown(trigger, {key: 'Enter'})},
+    ])('publishes the day on the change and names it to $way', async ({open}) => {
+        const delta = mountSince(DAY);
+        expect(delta).toHaveAttribute('data-reference-date', DAY);
+        const trigger = delta.closest('.tooltip-wrapper') as HTMLElement;
+        expect(trigger, 'the keyboard can reach it').toHaveAttribute('tabindex', '0');
+
+        await open(trigger);
+
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(sentence());
+    });
+
+    it('draws no tooltip without a day', () => {
+        const delta = mountSince(null);
+
+        expect(delta).not.toHaveAttribute('data-reference-date');
+        expect(delta.closest('.tooltip-wrapper')).toBeNull();
     });
 });

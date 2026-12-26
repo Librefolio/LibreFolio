@@ -1,8 +1,9 @@
 """How often a user may download their data: one export at a time, and one every five minutes.
 
 An export reads the user's whole ledger and every file they uploaded. The five minutes run from the last export that
-**succeeded**: one that broke, or that the user stopped, can be asked again at once. The counts live in this process, as
-every limit of ``rate_window`` does: with N worker processes they are N times as many.
+**succeeded**: one that broke, or that the user stopped, can be asked again at once. They are real time: the minutes the
+machine slept count. The counts live in this process: with N worker processes they are N times as many, and a restart
+forgets them.
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ class ExportLease:
 class ExportGate:
     """Which users are exporting now, and who did in the last five minutes. Thread-safe."""
 
-    def __init__(self, *, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, *, clock: Callable[[], float] = time.time) -> None:
         self._recent = SlidingWindowLimiter(1, EXPORT_WINDOW_SECONDS, clock=clock)
         self._running: set[int] = set()
         self._lock = threading.Lock()

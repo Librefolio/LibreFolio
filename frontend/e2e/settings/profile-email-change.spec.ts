@@ -217,6 +217,8 @@ test.describe('Profile — a new address waits for its link (project 71)', () =>
         await openProfile(page);
         const box = page.getByTestId('profile-email-pending');
         await expect(box).toBeVisible({timeout: LOAD_MS});
+        await expect(page.getByTestId('change-password-button')).toBeVisible();
+        for (const id of ['sso-account', 'profile-email-sync', 'profile-no-password']) await expect(page.getByTestId(id), 'the lane has no sign-in provider').toHaveCount(0);
 
         const text = await box.getByTestId('profile-email-pending-expires').boundingBox();
         const resend = await box.getByTestId('profile-email-pending-resend').boundingBox();
@@ -265,16 +267,13 @@ test.describe('Users — the administrator sees a pending change and revokes its
                     purpose: 'email_change',
                     state: 'open',
                     revocable: true,
-                    user_id: member?.id ?? null,
                     username: TEST_USER.username,
                     email: address,
                     grants_admin: false,
-                    created_by_user_id: member?.id ?? null,
                     created_by_username: TEST_USER.username,
                     created_at: now,
                     expires_at: inADay(),
                     used_at: null,
-                    used_by_user_id: null,
                     used_by_username: null,
                     revoked_at: null,
                 };

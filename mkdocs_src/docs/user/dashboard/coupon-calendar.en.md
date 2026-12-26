@@ -1,0 +1,116 @@
+# 🗓️ Coupon Calendar
+
+When do your bonds pay, how much, and did the money arrive? The **Coupon calendar** card, at the bottom of the
+Dashboard's **Overview** tab, puts the coupons of all your bonds in one place.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="The Coupon calendar card in the By month view: Collected in the period, Expected in the next 12 months and Next coupon at the top, then a bar per month, full for the coupons collected, empty for those expected and dashed for one still to be fixed, and the table of the payment days" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+The card appears when you held at least one asset of type **Bond** between the start of the time range and today. A
+broker's page shows the same card for that broker alone, with [whole amounts](../brokers/index.md#broker-page-is-dashboard)
+instead of your share.
+
+---
+
+## ▶️ Read your coupons {: #read-your-coupons }
+
+1. On the **Overview** tab, scroll down to **Coupon calendar**.
+2. Choose **By month** or **By bond**. The card remembers your choice.
+3. Click a month, or a coupon on a bond's line: its rows are highlighted in the table below. A second click clears the
+   choice.
+4. Click a row of the table to open the bond's [profile](../assets/detail/profile/index.md#coupons).
+
+---
+
+## 🔢 The figures at the top {: #figures }
+
+| Figure | What it tells you |
+|--------|-------------------|
+| **Collected in the period** | The coupons you collected, before taxes, among those due in the time range. Under it, how many of the period are *not recorded*. |
+| **Expected in the next 12 months, gross** | What your bonds should pay in the 12 months after the end of the time range, before taxes. Coupons still to be fixed are counted beside it, not in the amount. |
+| **Next coupon** | The first payment day from the end of the time range on, the days to it, and its bond. |
+
+A coupon belongs to its **payment day**, not to the day the broker credits it: one due on 30 June and credited on
+2 July counts in June.
+
+??? info "A time range that ends in the past"
+
+    The next coupon, the days and the 12 months are counted from the end of the range, and a line on the card says so.
+    The states are always those of today. The 12 months may then hold coupons you already have: they stay in the
+    expected amount, and *already collected* shows how much of it arrived.
+
+---
+
+## 📊 By month {: #by-month }
+
+One bar per month, up to the last maturity: how much comes in, and when. A full bar is money collected, an empty one is
+money expected, a dashed one is a coupon whose amount is still to be fixed. An empty bar in a past month is a coupon
+that was due and has no income recorded.
+
+## 📏 By bond {: #by-bond }
+
+One line per bond, from its first interest day to its maturity: which bond pays, and since when it is yours.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="The Coupon calendar card in the By bond view: a line per bond, thick while you hold it, with a tick per coupon (collected, expected, not recorded, to be fixed), a tick at maturity and the today mark, then the table of the payment days" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+The line is thick while you hold the bond. A coupon paid outside that stretch was not yours: you can read it on the
+line, but it has no row in the table.
+
+---
+
+## 📋 The payment days {: #payment-days }
+
+The table lists every coupon of your bonds from the start of the time range to maturity, and opens on the next one.
+**Your nominal** is what you held at the start of the payment day; for a future coupon, what you hold today. The
+expected amount follows from it.
+
+!!! example "From 100 to your nominal"
+
+    You hold 5,000 of nominal of a bond that pays 2.00 per 100, twice a year. Each row reads **Expected, gross 100.00
+    EUR**. When the coupon arrives with 26.00 EUR of tax linked to it, **Collected** reads 100.00 EUR, and *net 74.00
+    EUR* under it.
+
+The amounts of a row are in the bond's currency. The figures at the top and the bars are in the Dashboard's currency.
+The **loyalty bonus** of a bond, paid at maturity, is in the row of the last coupon. The redemption of the capital is not
+a coupon: it is in no row and in no total.
+
+### 🚦 When a coupon is collected or expected {: #states }
+
+| State | When you see it |
+|-------|-----------------|
+| **collected** | An **Interest** transaction of that bond matches the payment day. |
+| **expected** | The payment day is today or later, you hold the bond, and the amount is known. |
+| **date only** | The same, but the amount is still to be fixed, as for the next coupons of a floating bond. |
+| **not recorded** | The payment day has passed, the bond was yours, and no interest matches it. |
+
+An interest matches the nearest payment day, from 3 days before it to 15 days after it. If it has a **Linked Event**,
+it matches the payment day nearest to the event, however late the money came.
+
+**A coupon stays *not recorded*?** Add the **Interest** transaction with the bond as its asset, or import the
+broker's report that holds it. If the interest is already there but far from the payment day, open it and set its
+[**Linked Event**](../transactions/form.md).
+
+---
+
+## 🧩 When something is missing {: #missing }
+
+The lines under the table name each bond the calendar cannot fully count:
+
+| The card says | What to do |
+|---------------|------------|
+| *no calendar; missing: …* | The bond's profile lacks its **Maturity** or its **Coupon frequency**. Click **Open the profile** and [add them](../assets/detail/profile/index.md#coupons-missing). |
+| *your amounts can't be counted; missing: …* | The dates are there, the amounts are not. Click **Open the profile** and [add the data it names](../assets/detail/profile/index.md#coupons-missing). |
+| *missing: the quantity as a nominal* | The bond is not priced per 100 (**Units per single price** in the [asset form](../assets/create-edit/index.md)), so its quantity cannot be read as a nominal. If its price is per 100, correct that field. |
+| *… found no coupon* | An interest of the period is too far from every payment day. Set its **Linked Event**, as above. |
+| *Exchange rates missing for …* | The coupons that need those rates are left out of the totals. [Sync the pair](../fx/sync.md). |
+
+---
+
+## 🔗 Related
+
+- 👤 **[Coupons in a bond's profile](../assets/detail/profile/index.md#coupons)**: the calendar per 100 of nominal, and the data it needs
+- 📊 **[Dashboard](index.md)**: the time range, the currency and the broker filter the card follows
+- 💸 **[Dividend & Interest](../../financial-theory/instruments/transaction-types/dividend-interest.md)**: the transaction that records a coupon

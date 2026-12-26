@@ -49,7 +49,8 @@ The merge rules, settled with the consultant (S3-Q1…Q4, 24/11/2026) and implem
   merged units.
 - **In custody only**: units in transit at D-1 take no share.
 - **Pro rata to the open quantity**, each share cut to 10 decimals (`_QUANTITY_QUANTUM = 1e-10`, the database
-  precision); the remainder goes to the lot with **the most open units** (the oldest on a tie), so the shares add up to
+  precision; *since 1.5* at the 15th significant digit of the largest quantity the shares make,
+  [[decisions/numbers-limited-by-significant-digits]]); the remainder goes to the lot with **the most open units** (the oldest on a tie), so the shares add up to
   the reward exactly. Inside a lot, the share is spread over its fragments at the broker the same way.
 - **No lot held at D-1** (even with a BUY that day): the reward keeps a lot of its own **at cost 0**, and the
   informational issue `REWARD_NOT_MERGED_NO_OPEN_LOT` says so. It is in `_INFORMATIONAL_CODES`: the analysis stays

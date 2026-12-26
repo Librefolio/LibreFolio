@@ -121,6 +121,12 @@ Under test: ``backend/app/services/platform/instance_backup/jobs.py``.
     ``backup_no_space``, when the volume's free space is one byte short of the archive's size plus
     ``disk_reserve_bytes`` (exactly that much passes); a volume that fills up during the copy (``ENOSPC``) is
     ``backup_no_space`` too, nothing partial left.
+(q) L6, a volume without room for a kept backup: what the clean-up would take with the new one counted goes first, when
+    that is enough (``retention.make_room``), and the volume's need goes with it; otherwise nothing goes. Never the latest
+    backup there is, nor the latest sound one, before the new one is there; never for a restore's safety backup, nor for a
+    backup that is not kept.
+(r) L8, a backup whose database failed its integrity check is not kept: done, downloadable for ``JOB_RETENTION``, never in
+    ``backups/``, so the clean-up never prefers it to a sound one. A restore's safety backup is kept all the same.
 
 Pure: every data directory is in ``tmp_path`` and every call is given its ``data_dir``; ``jobs.get_data_dir`` is
 replaced by a guard that fails the test, so the lane's data directory is never reached (the cases of the routes' views,
@@ -162,7 +168,7 @@ from fastapi import HTTPException
 from structlog.testing import capture_logs
 
 from backend.app.api.v1.backup import job_views
-from backend.app.services.platform.instance_backup import archive, jobs
+from backend.app.services.platform.instance_backup import archive, jobs, snapshot, space_needed
 from backend.app.services.platform.instance_backup.archive import PartialEntryError, check_archive
 from backend.app.services.platform.instance_backup.jobs import (
     JOB_RETENTION,
@@ -904,6 +910,80 @@ def test_a_database_copy_that_finds_the_disk_full_ends_the_job_with_backup_no_sp
     assert (job.status, job.error_code, job.file_name) == ("failed", "backup_no_space", None), f"SQLITE_FULL from the copy is backup_no_space: {job}"
     assert os.listdir(folder) == [STATE_FILE], f"nothing but the state in the job folder: {os.listdir(folder)}"
     print_success("SQLITE_FULL → backup_no_space")
+
+
+def spoiled_page(path: Path) -> None:
+    """The pages after the first are overwritten: the schema opens, the tables do not read."""
+    with path.open("r+b") as handle:
+        handle.seek(4096)
+        handle.write(b"\xff" * (path.stat().st_size - 4096))
+
+
+def cut_short(path: Path) -> None:
+    os.truncate(path, path.stat().st_size // 2)
+
+
+def no_database(path: Path) -> None:
+    path.write_bytes(b"not a database, whatever its name says. " * 400)
+
+
+@pytest.mark.parametrize("spoil", [spoiled_page, cut_short, no_database])
+def test_a_database_that_cannot_be_read_ends_the_job_with_a_code_of_its_own(data_dir, spoil):
+    """(d) The live database is damaged for certain: SQLite says so (``SQLITE_CORRUPT``, ``SQLITE_NOTADB``)."""
+    live = data_dir / DATABASE_ENTRY
+    for beside in live.parent.glob("app.db-*"):
+        beside.unlink()
+    spoil(live)
+    job, folder = run_backup(data_dir=data_dir)
+    assert (job.status, job.error_code, job.file_name) == ("failed", "backup_database_damaged", None), f"{job}"
+    assert os.listdir(folder) == [STATE_FILE] and BackupJob.from_json((folder / STATE_FILE).read_text(encoding="utf-8")).error_code == "backup_database_damaged"
+    print_success(f"{spoil.__name__} → backup_database_damaged")
+
+
+def sqlite_error(code: int) -> sqlite3.DatabaseError:
+    error = sqlite3.DatabaseError("made up")
+    error.sqlite_errorcode = code
+    return error
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        pytest.param(sqlite3.SQLITE_CORRUPT, "backup_database_damaged", id="corrupt"),
+        pytest.param(sqlite3.SQLITE_CORRUPT_INDEX, "backup_database_damaged", id="corrupt-extended"),
+        pytest.param(sqlite3.SQLITE_NOTADB, "backup_database_damaged", id="not-a-database"),
+        pytest.param(sqlite3.SQLITE_IOERR, "backup_failed", id="a-read-error-may-pass"),
+        pytest.param(sqlite3.SQLITE_IOERR_READ, "backup_failed", id="a-read-error-extended"),
+        pytest.param(sqlite3.SQLITE_BUSY, "backup_failed", id="busy"),
+        pytest.param(sqlite3.SQLITE_FULL, "backup_no_space", id="full"),
+    ],
+)
+def test_only_a_certain_damage_has_the_code(data_dir, monkeypatch, code, expected):
+    """(d) The copy of the live database fails: what may pass by itself stays ``backup_failed``."""
+
+    class Failing:
+        def execute(self, statement: str, *_args):
+            if statement.startswith("VACUUM"):
+                raise sqlite_error(code)
+
+        def close(self) -> None: ...
+
+    monkeypatch.setattr(snapshot, "sqlite3", SimpleNamespace(**{**vars(sqlite3), "connect": lambda *_args, **_kwargs: Failing()}))
+    job, _folder = run_backup(data_dir=data_dir)
+    assert (job.status, job.error_code) == ("failed", expected), f"{job}"
+    print_success(f"{code} → {expected}")
+
+
+def test_a_damaged_copy_says_nothing_of_the_live_database(data_dir, monkeypatch):
+    """(d) The live database was copied whole; the copy, on the disk of the work folder, does not read back."""
+
+    def unreadable(_path: Path):
+        raise sqlite_error(sqlite3.SQLITE_CORRUPT)
+
+    monkeypatch.setattr(snapshot, "describe_database", unreadable)
+    job, _folder = run_backup(data_dir=data_dir)
+    assert (job.status, job.error_code) == ("failed", "backup_failed"), f"{job}"
+    print_success("the copy unreadable → backup_failed")
 
 
 # =============================================================================
@@ -2907,3 +2987,199 @@ def test_deleting_a_finished_job_removes_its_work_folder(data_dir):
     delete_job(job.job_id, data_dir=data_dir)
     assert not folder.exists() and not job_dir(data_dir, job.job_id).exists(), "state and work folder removed"
     expect_not_found(job_archive, job.job_id, data_dir)
+
+
+# =============================================================================
+# (q) L6: room for a kept backup, by the rules of the clean-up
+# =============================================================================
+
+
+@dataclass
+class ShortVolume:
+    """The volume of the data directory, as ``shutil.disk_usage`` answers of a job folder there: ``short`` bytes less than
+    the archive waiting and the reserve, plus what the planted backups that are gone weighed."""
+
+    short: int
+    planted: list[retention_cases.Planted]
+    asked: list[int] = field(default_factory=list)
+
+
+def short_volume(monkeypatch, data_dir: Path, planted: list[retention_cases.Planted], *, short: int) -> ShortVolume:
+    world = ShortVolume(short=short, planted=planted)
+    real = shutil.disk_usage
+    jobs_folder = jobs_dir(data_dir).resolve()
+
+    def disk_usage(path):
+        folder = Path(os.fspath(path)).resolve()
+        if folder.parent != jobs_folder or not is_job_id(folder.name):
+            return real(path)
+        [waiting] = [entry for entry in backup_work_dir(data_dir, folder.name).iterdir() if entry.suffix == ".zip"]
+        gone = sum(item.job.file_size for item in world.planted if not item.folder.exists())
+        free = waiting.stat().st_size + disk_reserve_bytes() - world.short + gone
+        world.asked.append(free)
+        return SimpleNamespace(total=1 << 40, used=0, free=free)
+
+    monkeypatch.setattr(shutil, "disk_usage", disk_usage)
+    return world
+
+
+def rules(monkeypatch, *, max_mb: int = 0, max_days: int = 0) -> None:
+    module = retention_cases.retention_module()
+    monkeypatch.setattr(module, "read_policy", lambda: module.CleanupPolicy(max_mb=max_mb, max_days=max_days))
+
+
+def three_kept(data_dir: Path) -> list[retention_cases.Planted]:
+    """The latest, and two older than 30 days of 1000 bytes each."""
+    now = datetime.now(UTC)
+    return [retention_cases.plant_kept(data_dir, created=now - timedelta(days=days), size=1000) for days in (1, 40, 50)]
+
+
+def test_a_backup_without_room_takes_the_place_of_those_the_rules_would_remove(data_dir, monkeypatch, across_disks):
+    """(q) 1500 bytes short, two backups of 1000 older than 30 days: both go, as they would once the new one is there, and it
+    is kept. The room it lacked is no longer asked for."""
+    latest, *old = three_kept(data_dir)
+    rules(monkeypatch, max_days=30)
+    space_needed.record(data_dir, "backup", "volume", 1500)
+    world = short_volume(monkeypatch, data_dir, [latest, *old], short=1500)
+    job, folder = run_backup(data_dir=data_dir)
+    assert len(world.asked) == 2, f"barrier: the volume was asked again after the clean-up: {world.asked}"
+    assert (job.status, folder) == ("done", kept_folder(data_dir, job)), f"kept: {job}"
+    assert file_digest(folder / job.file_name) == (job.file_size, job.file_sha256), "whole"
+    assert [item.folder.exists() for item in (latest, *old)] == [True, False, False], "the two the rules take are gone, the latest of before stays"
+    assert space_needed.read(data_dir) is None, "no room is asked for any more"
+    print_success("two old ones gone, the new one kept")
+
+
+@pytest.mark.parametrize(("short", "fits"), [pytest.param(1500, True, id="the-others-are-enough"), pytest.param(2001, False, id="it-would-take-the-safety-backup")])
+def test_a_protected_safety_backup_never_makes_room(data_dir, monkeypatch, across_disks, short, fits):
+    """(q) A restore's safety backup that may be the only way back (no state of a restore says otherwise) is older than the
+    rule allows and stays, and its size is not counted on: when only it would make the room, nothing goes."""
+    planted = three_kept(data_dir)
+    safety = retention_cases.plant_kept(data_dir, created=datetime.now(UTC) - timedelta(days=60), size=1000, origin="pre-restore")
+    rules(monkeypatch, max_days=30)
+    short_volume(monkeypatch, data_dir, [*planted, safety], short=short)
+    job, _folder = run_backup(data_dir=data_dir)
+    assert job.status == ("done" if fits else "failed"), f"{job}"
+    assert safety.archive.is_file(), "the safety backup stays"
+    assert [item.folder.exists() for item in planted] == ([True, False, False] if fits else [True, True, True]), "the others go only when they are enough"
+    print_success(f"{short} bytes short: {'room made without it' if fits else 'nothing removed'}")
+
+
+def test_the_new_backup_counts_in_the_size_the_rules_allow(data_dir, monkeypatch, across_disks):
+    """(q) The kept ones alone are within 1 MiB, by 100 bytes: only with the new one counted does the rule take the oldest,
+    as it would right after."""
+    now = datetime.now(UTC)
+    half = 512 * 1024
+    planted = [retention_cases.plant_kept(data_dir, created=now - timedelta(days=days), size=size) for days, size in ((1, half), (2, half - 100))]
+    rules(monkeypatch, max_mb=1)
+    short_volume(monkeypatch, data_dir, planted, short=1500)
+    job, _folder = run_backup(data_dir=data_dir)
+    assert job.status == "done" and job.file_size > 100, f"kept, and it passes the limit: {job}"
+    assert [item.folder.exists() for item in planted] == [True, False], "the oldest left its place"
+    print_success("the new one counted: the oldest goes")
+
+
+@pytest.mark.parametrize(
+    ("max_days", "short"),
+    [pytest.param(30, 2001, id="not-enough-even-so"), pytest.param(0, 1500, id="no-rule"), pytest.param(45, 1500, id="the-rules-take-too-little")],
+)
+def test_when_the_rules_cannot_make_the_room_nothing_is_removed(data_dir, monkeypatch, across_disks, max_days, short):
+    """(q) The sizes are counted first: a backup that would not fit anyway costs none of the others."""
+    planted = three_kept(data_dir)
+    rules(monkeypatch, max_days=max_days)
+    world = short_volume(monkeypatch, data_dir, planted, short=short)
+    before = kept_folders(data_dir)
+    job, _folder = run_backup(data_dir=data_dir)
+    assert len(world.asked) == 1, f"barrier: the volume was asked, and only once: {world.asked}"
+    assert (job.status, job.error_code) == ("failed", "backup_no_space"), f"{job}"
+    assert kept_folders(data_dir) == before, f"nothing removed: {kept_folders(data_dir)}"
+    assert not work_folder(data_dir, job.job_id).exists(), "the work folder is removed"
+    print_success(f"{short} bytes short, {max_days} days: refused, nothing removed")
+
+
+@pytest.mark.parametrize("the_latest", ["sound", "damaged"])
+def test_the_latest_backup_and_the_latest_sound_one_stay_until_the_new_one_is_there(data_dir, monkeypatch, across_disks, the_latest):
+    """(q) A total of 1 MiB that only the new backup fits: once it is there the rules take every other one, but until then
+    those are the way back. Refused, they are all there."""
+    now = datetime.now(UTC)
+    sound = retention_cases.plant_kept(data_dir, created=now - timedelta(days=9), size=2 * 1024 * 1024)
+    planted = [sound]
+    if the_latest == "damaged":
+        newer = retention_cases.plant_kept(data_dir, created=now - timedelta(days=2), size=2 * 1024 * 1024)
+        (newer.folder / STATE_FILE).write_text(replace(newer.job, warnings=("database_integrity",)).to_json(), encoding="utf-8")
+        planted.append(newer)
+    rules(monkeypatch, max_mb=1)
+    world = short_volume(monkeypatch, data_dir, planted, short=1500)
+    job, _folder = run_backup(data_dir=data_dir)
+    assert world.asked and job.error_code == "backup_no_space", f"refused: {job}"
+    assert all(item.archive.is_file() for item in planted), "each of them is still there"
+    print_success(f"latest {the_latest}: nothing removed before the new one is there")
+
+
+@pytest.mark.parametrize("run", ["pre-restore", "not-kept"])
+def test_a_safety_backup_and_one_not_kept_never_make_room(data_dir, monkeypatch, across_disks, run):
+    """(q) A restore's safety backup without room leaves the restore waiting, as it was; a backup not kept needs no room."""
+    planted = three_kept(data_dir)
+    rules(monkeypatch, max_days=30)
+    world = short_volume(monkeypatch, data_dir, planted, short=1500)
+    before = kept_folders(data_dir)
+    job, _folder = run_backup(data_dir=data_dir, origin="pre-restore") if run == "pre-restore" else run_backup(data_dir=data_dir, keep=False)
+    assert (job.status, len(world.asked)) == (("failed", 1) if run == "pre-restore" else ("done", 0)), f"{job}, {world.asked}"
+    assert kept_folders(data_dir) == before, "nothing removed"
+    print_success(f"{run}: nothing removed")
+
+
+@pytest.mark.parametrize("origin", ["ui", "cli"])
+def test_a_build_without_room_removes_no_kept_backup(data_dir, monkeypatch, origin):
+    """(q) The work folder's disk lacks room while the archive is built, as it does first when that disk is also the data's:
+    its weight is not known yet, so no old backup goes for it, from the app as from the command line."""
+    planted = three_kept(data_dir)
+    rules(monkeypatch, max_days=30)
+    before = kept_folders(data_dir)
+
+    def short(*args, **kwargs):
+        raise jobs.BackupNoSpaceError(3000, 1500)
+
+    monkeypatch.setattr(jobs, "build_archive", short)
+    job, _folder = run_backup(data_dir=data_dir, origin=origin)
+    assert (job.status, job.error_code) == ("failed", "backup_no_space"), f"{job}"
+    assert kept_folders(data_dir) == before and len(before) == len(planted), "the two the rules would take are still there"
+    print_success(f"{origin}: refused while built, nothing removed")
+
+
+# =============================================================================
+# (r) L8: a backup of a damaged database is not kept
+# =============================================================================
+
+
+def damaged_from_now_on(monkeypatch) -> None:
+    """Every build from now on ends with the warning of a damaged database, its archive whole."""
+    real = jobs.build_archive
+    monkeypatch.setattr(jobs, "build_archive", lambda *args, **kwargs: replace(real(*args, **kwargs), warnings=("database_integrity",)))
+
+
+@pytest.mark.parametrize("origin", ["ui", "cli"])
+def test_a_backup_of_a_damaged_database_is_not_kept_but_can_be_downloaded_for_an_hour(data_dir, monkeypatch, origin):
+    """(r) It never enters ``backups/``: the clean-up after it has nothing to weigh against the sound ones. Its id serves the
+    archive until ``JOB_RETENTION`` after its end."""
+    retention = retention_cases.retention_module()
+    good, good_folder = run_backup(data_dir=data_dir)
+    rules(monkeypatch, max_mb=1)
+    damaged_from_now_on(monkeypatch)
+    job = wait_until_finished(start_backup(origin=origin, data_dir=data_dir).job_id, data_dir) if origin == "ui" else run_backup(origin=origin, data_dir=data_dir)[0]
+    assert (job.status, job.warnings) == ("done", ("database_integrity",)), f"done, with its warning: {job}"
+    assert [item.job.job_id for item in retention.list_kept(data_dir)] == [good.job_id] and good_folder.is_dir(), "only the sound one is kept"
+    path, name = job_archive(job.job_id, data_dir=data_dir)
+    assert (path.parent, name) == (work_folder(data_dir, job.job_id), job.file_name) and file_digest(path) == (job.file_size, job.file_sha256), f"downloadable from the work folder, whole: {path}"
+    assert remove_expired_jobs(data_dir, now=job.finished_at + JOB_RETENTION - timedelta(minutes=1)) == 0 and path.is_file(), "within its hour it stays"
+    assert remove_expired_jobs(data_dir, now=job.finished_at + JOB_RETENTION + timedelta(seconds=1)) == 1 and not path.exists(), "then it goes"
+    print_success(f"{origin}: not kept, an hour to download it")
+
+
+def test_the_safety_backup_of_a_damaged_database_is_kept(data_dir, monkeypatch):
+    """(r) No restore starts without one: a damaged instance must still be able to go back to a sound backup."""
+    damaged_from_now_on(monkeypatch)
+    job, folder = run_backup(origin="pre-restore", data_dir=data_dir)
+    assert (job.status, job.warnings, folder) == ("done", ("database_integrity",), kept_folder(data_dir, job)), f"kept, warned: {job}, {folder}"
+    assert (folder / job.file_name).is_file()
+    print_success("pre-restore: kept")

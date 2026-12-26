@@ -19,9 +19,10 @@
     import {draftAssetFromInfo, domainAssetKey, isIndexAssetClass, setPriceManual} from '../copies';
     import {compareDecimal} from '$lib/utils/core/exactDecimal';
     import {EXPOSURE_DIMENSIONS, type DraftAsset, type DraftExposure, type ExposureDimension, type PlannerDraft, type RemovalImpact} from '../draft.svelte';
+    import {previewReasonKey} from '../issues';
     import {formatPlannerDate, formatPlannerPercentUnits, formatPlannerPlainDecimal, formatPlannerPricePlain, plannerPlainDecimalCount} from '../format';
     import {DIMENSION_FALLBACKS} from '../labels';
-    import {BADGE, HINT, INPUT, NOTICE} from '../ui';
+    import {BADGE, HINT, HOLD, INPUT, NOTICE} from '../ui';
     import AutoManualToggle from '../shared/AutoManualToggle.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
@@ -59,22 +60,10 @@
     // A position in another currency needs a rate for its gain: the pending ones are read here with the FX step's reader
     // (PN §9.10), which remembers them for that step. The Rebalancer only: the PAC has no positions.
     const rates = profile.positions ? new FxRateReader() : null;
-    onDestroy(() => rates?.stop());
-    /** Pairs asked while the step is open: a failed read is repeated by «Retry», or along with a new pair, never on its own. */
-    const askedRates = new Set<string>();
-    $effect(() => {
-        if (!rates) return;
-        const pending = rates.pending(draft);
-        const required = draft.requiredPairs;
-        untrack(() => {
-            // A pair no longer needed may come back: it is asked again then.
-            for (const pair of askedRates) if (!required.includes(pair)) askedRates.delete(pair);
-            if (pending.every((pair) => askedRates.has(pair))) return;
-            // Every pending pair travels: a new read drops the error, so the failed ones must be in it.
-            for (const pair of pending) askedRates.add(pair);
-            void rates.read(draft, pending, accountGeneration);
-        });
-    });
+    rates?.follow(
+        () => draft,
+        () => accountGeneration,
+    );
     const busy = $derived(reader.busy || (rates?.busy ?? false));
     /** The read that could not be made, shown with its «Retry»: the Assets' first, then the rates'. */
     const failed = $derived(reader.error ? reader : rates?.error ? rates : null);
@@ -280,7 +269,15 @@
                             {#if asset.priceManual && asset.price}
                                 <span class="flex flex-wrap items-center gap-2" data-testid={testId('asset-price-manual', profile)}>
                                     <span class="w-36">
-                                        <ExactDecimalInput value={asset.price.amount} step="0.01" className={INPUT} ariaLabel={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})} testid={testId('asset-price-input', profile)} onchange={(value) => setPriceAmount(asset, value)} />
+                                        <ExactDecimalInput
+                                            {...HOLD}
+                                            value={asset.price.amount}
+                                            step="0.01"
+                                            className={INPUT}
+                                            ariaLabel={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})}
+                                            testid={testId('asset-price-input', profile)}
+                                            onchange={(value) => setPriceAmount(asset, value)}
+                                        />
                                     </span>
                                     <CurrencyCode code={asset.price.currency} />
                                     <span class={HINT}>{unitsText(asset.price)}</span>
@@ -376,7 +373,7 @@
                 ? $t('tools.pacAllocator.planner.targets.previewIncomplete')
                 : preview.reason === 'unavailable'
                   ? $t('tools.pacAllocator.planner.targets.previewUnavailable')
-                  : $t(`tools.pacAllocator.planner.issues.${preview.reason}`, {default: $t('tools.pacAllocator.planner.targets.previewUnavailable')})}
+                  : $t(previewReasonKey(preview.reason), {default: $t('tools.pacAllocator.planner.targets.previewUnavailable')})}
         </p>
     {/if}
 

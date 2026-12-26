@@ -31,14 +31,14 @@ Configuración › Administración › Copia de seguridad muestra el límite en 
     | `413` | `backup_too_large`, con el límite en `limit_mb` | Archivo por encima del límite: antes de escribir nada si la solicitud anuncia su tamaño; de lo contrario, en cuanto la subida supera el límite. No se conserva nada |
     | `413` sin `backup_too_large` | — | Procede del proxy, no de LibreFolio |
     | `503` | `backup_upload_unavailable` | Valor que no es un número entero (`500MB`, `-1`): el servidor no se detiene, pero el registro de inicio ya contiene `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: …` (`check` es `backup.upload_limit`), y cada subida escribe en el registro `The upload limit of a restore cannot be read` |
-    | `507` | `backup_no_space` | El disco del directorio de datos no tiene espacio para el archivo y, durante la comprobación, para su copia descomprimida (cuánto: [Comprobar una copia de seguridad](check.md#compare)); también cuando el disco solo se declara lleno al final del archivo, como puede ocurrir en un sistema de archivos en red o con una cuota. La comprobación tiene un código propio, `no_space`: `507` si ni siquiera puede empezar, rechazo del archivo una vez que se ejecuta |
+    | `507` | `backup_no_space` | El disco de la [carpeta de trabajo](../filesystem.md#work-folder) no tiene espacio para el archivo o, durante la comprobación, para su copia descomprimida (cuánto: [Comprobar una copia de seguridad](check.md#compare)); también cuando el disco solo se declara lleno al final del archivo, como puede ocurrir en un sistema de archivos en red o con una cuota. La comprobación tiene un código propio, `no_space`: `507` si ni siquiera puede empezar, rechazo del archivo una vez que se ejecuta |
     | `500` | `backup_upload_failed` | La subida no se puede escribir por otro motivo; el registro contiene la causa |
 
 ---
 
 ## 📦 Limitar el tamaño descomprimido {: #restore-size-limit }
 
-Un zip puede descomprimirse hasta mucho más que su tamaño, en el disco del directorio de datos. `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` fija lo máximo a lo que puede descomprimirse, comprobado a partir de los tamaños que declara el manifiesto antes de descomprimir nada:
+Un zip puede descomprimirse hasta mucho más que su tamaño, en el disco de la carpeta de trabajo. `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` fija lo máximo a lo que puede descomprimirse, comprobado a partir de los tamaños que declara el manifiesto antes de descomprimir nada:
 
 ```bash
 LIBREFOLIO_BACKUP_MAX_RESTORE_MB=16384

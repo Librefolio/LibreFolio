@@ -146,6 +146,14 @@ def schemas_admin_contract_fields(verbose: bool = False, test_names: list = None
     return run_command(cmd, "Admin contract fields tests", verbose=verbose)
 
 
+def schemas_account_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-7c: the user and broker answers leave out the fields no client reads."""
+    print_section("Schemas: Account Contract Fields (CF-7c)")
+    print_info("Testing: schemas/users.py, schemas/brokers.py (fields off the wire / removed / kept)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_account_contract_fields.py", test_names)
+    return run_command(cmd, "Account contract fields tests", verbose=verbose)
+
+
 def schemas_excluded_fields_gate(verbose: bool = False, test_names: list = None) -> bool:
     """CF-7a-bis: no field leaves the wire while staying required, so every answer reads back what it writes."""
     print_section("Schemas: Excluded Fields Gate (CF-7a-bis)")
@@ -300,6 +308,15 @@ Tests for Pydantic/SQLModel schema validation:
         schemas_admin_contract_fields,
         name="Admin Contract Fields",
         desc="CF-7b: 27 fields of the restore, onboarding, scheduler, email, price refresh, file preview and currency answers stay on the models and leave the answers; the panel's restore views keep the origin, revisions and confirmed_via; the failures in a row, the retry pauses, the sealed recipients and the link's expiry stay",
+        # PURE: builds schema models in memory and reads app.openapi(); no row, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "account-contract-fields",
+        schemas_account_contract_fields,
+        name="Account Contract Fields",
+        desc="CF-7c: the account ids of a link and of a deletion preview, the waiting accounts and the broker's deleted count leave the answers; the names, the invite's creator and the counts the tests read stay",
         # PURE: builds schema models in memory and reads app.openapi(); no row, no server, no network.
         isolation="pure",
     )

@@ -80,7 +80,7 @@
  * tables' own cells (`AssetSetLossComparisonSection.test.ts`, `AssetSetRiskReturnSection.test.ts`,
  * `assetSetLevels.test.ts`), and the page end to end (`e2e/portfolio/risk-lab.spec.ts`).
  */
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance} from 'vitest';
 import type {z} from 'zod';
 
 const fetchRiskCatalog = vi.hoisted(() => vi.fn());
@@ -139,6 +139,7 @@ import type {RiskQueryRequest} from '$lib/features/risk/riskRequest';
 import {ANSWER_DISCARDED_CODE, type RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import AssetSetComparisonLevels from './AssetSetComparisonLevels.svelte';
+import {toasts} from '$lib/stores/app/toastStore.svelte';
 import type {AssetSetQualitySource} from './assetSetLevels';
 import {ASSET_SET_DAILY_VAR_INSTANCE, ASSET_SET_MONTHLY_VAR_INSTANCE, ASSET_SET_MOVE_KPI_INSTANCE} from './riskAnalysisHelpers';
 
@@ -1647,5 +1648,40 @@ describe('AssetSetComparisonLevels — L3° over time (release 1.5, Trajectory)'
         await waitFor(() => expect(screen.getByTestId('risk-asset-set-l3-trajectory-unavailable')).toBeInTheDocument());
         await expectL3Figures();
         expect(screen.getByTestId('risk-asset-set-l3')).not.toHaveAttribute('data-trajectory', 'true');
+    });
+
+    it('takes the tracks of the question before off the screen when the new one fails, and keeps the window commands (B30)', async () => {
+        const {view} = mount();
+        await moving();
+        await waitFor(() => expect(screen.getByTestId('risk-asset-set-l3-time-slider')).toBeInTheDocument());
+
+        memory.query.mockReset().mockRejectedValue(new Error('invented: no tracks'));
+        await view.rerender({benchmarkId: BENCHMARK});
+
+        await waitFor(() => expect(screen.getByTestId('risk-asset-set-l3-trajectory-unavailable')).toBeInTheDocument());
+        expect(screen.queryByTestId('risk-asset-set-l3-time-slider')).toBeNull();
+        expect(screen.getByTestId('risk-asset-set-l3')).not.toHaveAttribute('data-trajectory', 'true');
+        expect(screen.getByTestId('risk-l3-window'), 'no way to choose another window').toBeInTheDocument();
+        await expectL3Figures();
+
+        // Another window is another question: its answer brings the moving view back
+        memory.query.mockReset().mockImplementation(async () => answered());
+        await fireEvent.click(screen.getByTestId('risk-l3-window-6m'));
+        await moving();
+    });
+
+    it('keeps the tracks and says so when the same question fails on a reload (B30)', async () => {
+        const toast = vi.spyOn(toasts, 'error');
+        onTestFinished(() => toast.mockRestore());
+        const {view} = mount();
+        await moving();
+        await waitFor(() => expect(screen.getByTestId('risk-asset-set-l3-time-slider')).toBeInTheDocument());
+
+        memory.query.mockReset().mockRejectedValue(new Error('invented: no tracks'));
+        await view.rerender({refreshVersion: 1});
+
+        await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+        expect(screen.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-trajectory', 'true');
+        expect(screen.queryByTestId('risk-asset-set-l3-trajectory-unavailable')).toBeNull();
     });
 });

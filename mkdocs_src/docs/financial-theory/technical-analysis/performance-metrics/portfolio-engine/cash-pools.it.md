@@ -34,6 +34,7 @@ Le spese prelevano prima i rendimenti e per ultimo il capitale; un prelievo fa l
     - Un giroconto o una conversione con entrambe le gambe nel perimetro sposta $R$ e $K$ dalla sorgente alla destinazione senza toccare $W$. Qualsiasi divario tra le due gambe — un'altra valuta, il tasso di un altro giorno, un'altra quota di proprietà — è un risultato.
     - Una gamba di cassa la cui altra gamba è fuori dal perimetro, o che ha perso la sua coppia, sposta i pool come un DEPOSITO o un PRELIEVO del suo importo ([esempio E](#e-cash-from-outside-the-view)).
     - Un risultato di cambio sulla liquidità estera va in $R_b$; una perdita maggiore di $R_b$ esce da $K_b$, come fa una COMMISSIONE. $\mathrm{CapitalBaseline}$ non si muove ([sotto](#exchange-result-on-foreign-cash)).
+    - L'incasso di una **vendita allo scoperto** va in $K_b$: è dovuto finché le unità non vengono ricomprate. Il riacquisto lo toglie da $K_b$, e solo il guadagno o la perdita va in $R_b$.
 
 ---
 

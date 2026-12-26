@@ -35,6 +35,29 @@ dove $t_0$ è l'ultimo giorno della cronologia pari o precedente all'inizio del 
 
 Quando il periodo inizia **prima del primo giorno del portafoglio**, non c'è un valore con cui aprire il periodo e i flussi di quel primo giorno — il primo deposito — resterebbero fuori dalla somma. Il periodo contiene quindi l'intera cronologia, per cui il suo capitale è costituito da tutti i flussi, incluso il primo deposito: il ROI è lo stesso che si otterrebbe senza alcuna data di inizio, sia sulla scheda sia in ogni punto della linea.
 
+### 🏁 Un portafoglio che hai svuotato {: #emptied }
+
+Quando vendi tutto e prelevi la liquidità, l'investimento è chiuso. Quello che resta dei depositi dopo i prelievi non misura
+più niente, quindi da quel giorno il guadagno o la perdita si divide per **tutto il denaro entrato**:
+
+$$
+\mathrm{ROI}(t)=
+\frac{\mathrm{NAV}(t)+\mathrm{MoneyOut}(t)-\mathrm{MoneyIn}(t)}{\mathrm{MoneyIn}(t)}
+$$
+
+Il denaro entrato è il valore con cui il periodo si apre più i suoi depositi, quello uscito i suoi prelievi. Un deposito e un
+prelievo nello stesso giorno contano per la loro differenza.
+
+!!! example "Svuotato in perdita, poi un nuovo deposito"
+
+    Depositi 5.000 €, vendi tutto e prelevi 4.487 €: hai perso 513 € e il ROI è −10,26 %. Più tardi depositi altri 1.000 €.
+    La perdita è sempre di 513 €, ora su 6.000 €: il ROI è −8,55 %.
+
+- La regola vale anche per un broker, e per il ROI dall'inizio, il cui periodo è l'intera cronologia.
+- Un periodo che inizia dopo che hai svuotato il portafoglio non contiene quel giorno: il suo ROI segue la formula sopra.
+- Vale anche quando hai perso tutto. Depositi 5.000 €, prelevi 900 € e perdi il resto: il ROI è −82 %, perché 900 € sono
+  tornati. Senza prelievi è −100 %.
+
 ## 🎯 Quando usarlo
 
 - Per leggere il guadagno o la perdita complessivi del portafoglio rispetto al capitale economico conferito.

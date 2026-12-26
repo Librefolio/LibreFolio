@@ -59,9 +59,10 @@ The flag is for four families: Asset, FX, Tool and Enricher. Their registries ar
 - A guard in the same suite reads every `services/*/registry.py` in test mode, a new family too, and fails on such a
   plugin, naming registry, code, class and methods. The fix: make those methods ask `_withheld()`, then add the
   registry to `TEST_ONLY_FAMILIES`.
-- The Tool registry serves only its snapshot. `ToolPluginRegistry` builds that snapshot without the withheld classes
-  (`_withheld()`, once, in the mode then set), so `get_snapshot()`, `get_definition()` and `get_plugin_instance()`
-  never serve a `test_only` Tool outside test mode.
+- The Tool registry serves only its snapshot, or in a worker the one definition it needs (`load_definition()`).
+  `ToolPluginRegistry` builds both without the withheld classes (`_withheld()`, in the mode then set), so
+  `get_snapshot()`, `get_definition()`, `load_definition()` and `get_plugin_instance()` never serve a `test_only` Tool
+  outside test mode.
 - The test plugin of the BRIM family therefore lives in a test module, never under `brim_providers/`
   ([BRIM settings](../../../backend/brim/architecture/settings.md#brim-settings)).
 

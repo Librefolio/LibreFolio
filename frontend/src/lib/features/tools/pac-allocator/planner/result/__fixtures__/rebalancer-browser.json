@@ -151,17 +151,15 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "STOCK",
-            "label": "STOCK",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["STOCK"],
+            "weights": ["1"]
           },
           {
             "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["USA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -183,17 +181,15 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "CRYPTO",
-            "label": "CRYPTO",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CRYPTO"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Other",
-            "label": "Other",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["Other"],
+            "weights": ["1"]
           }
         ]
       },
@@ -215,17 +211,15 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "CRYPTO",
-            "label": "CRYPTO",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CRYPTO"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Other",
-            "label": "Other",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["Other"],
+            "weights": ["1"]
           }
         ]
       },
@@ -247,17 +241,15 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "STOCK",
-            "label": "STOCK",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["STOCK"],
+            "weights": ["1"]
           },
           {
             "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["USA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -279,24 +271,21 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "CROWDFUND",
-            "label": "CROWDFUND",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CROWDFUND"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "enc:Real_20Estate",
-            "label": "Real Estate",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["enc:Real_20Estate"],
+            "weights": ["1"]
           },
           {
             "dimension": "geography",
-            "category_id": "ITA",
-            "label": "ITA",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["ITA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -318,24 +307,21 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "CROWDFUND",
-            "label": "CROWDFUND",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CROWDFUND"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "enc:Real_20Estate",
-            "label": "Real Estate",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["enc:Real_20Estate"],
+            "weights": ["1"]
           },
           {
             "dimension": "geography",
-            "category_id": "ITA",
-            "label": "ITA",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["ITA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -357,45 +343,21 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "STOCK",
-            "label": "STOCK",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["STOCK"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "enc:Consumer_20Discretionary",
-            "label": "Consumer Discretionary",
-            "weight": "0.7",
-            "provenance_id": "copy:24/source:market-data"
-          },
-          {
-            "dimension": "sector",
-            "category_id": "Energy",
-            "label": "Energy",
-            "weight": "0.3",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["enc:Consumer_20Discretionary", "Energy"],
+            "weights": ["0.7", "0.3"]
           },
           {
             "dimension": "geography",
-            "category_id": "CHN",
-            "label": "CHN",
-            "weight": "0.25",
-            "provenance_id": "copy:24/source:market-data"
-          },
-          {
-            "dimension": "geography",
-            "category_id": "DEU",
-            "label": "DEU",
-            "weight": "0.25",
-            "provenance_id": "copy:24/source:market-data"
-          },
-          {
-            "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "0.5",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CHN", "DEU", "USA"],
+            "weights": ["0.25", "0.25", "0.5"]
           }
         ]
       }
@@ -880,7 +842,64 @@
     "target_fidelity": {
       "kind": "level",
       "level": "balanced"
-    }
+    },
+    "exposure_labels": [
+      {
+        "dimension": "asset_type",
+        "category_id": "STOCK",
+        "label": "STOCK"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "USA",
+        "label": "USA"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "CRYPTO",
+        "label": "CRYPTO"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Other",
+        "label": "Other"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "CROWDFUND",
+        "label": "CROWDFUND"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "enc:Real_20Estate",
+        "label": "Real Estate"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "ITA",
+        "label": "ITA"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "enc:Consumer_20Discretionary",
+        "label": "Consumer Discretionary"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Energy",
+        "label": "Energy"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "CHN",
+        "label": "CHN"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "DEU",
+        "label": "DEU"
+      }
+    ]
   },
   "result": {
     "operation": "plan",
@@ -1196,7 +1215,6 @@
           "ordinal": 1,
           "status": "finished",
           "scope": "global",
-          "sense": "min",
           "unit": {
             "kind": "valuation_money",
             "currency_code": "EUR"
@@ -1205,12 +1223,6 @@
           "dual": "775.8364439286943",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -1231,7 +1243,6 @@
           "ordinal": 2,
           "status": "unfinished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "count"
           },
@@ -1239,12 +1250,6 @@
           "dual": "6",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -1265,7 +1270,6 @@
           "ordinal": 3,
           "status": "unfinished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "ordinal_penalty"
           },
@@ -1273,12 +1277,6 @@
           "dual": "0",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -1306,8 +1304,6 @@
       }
     },
     "primary_solution": {
-      "solution_id": "solution:primary",
-      "solution_kind": "primary",
       "validation": "decimal_verified",
       "asset_rows": [
         {
@@ -2026,6 +2022,7 @@
           "maximum": null
         }
       ],
+      "other_cash_row": null,
       "uninvested_row": {
         "before_value": {
           "value": {
@@ -2254,10 +2251,6 @@
             "amount": "0",
             "currency": "USD"
           },
-          "buffer": {
-            "amount": "0",
-            "currency": "USD"
-          },
           "explanation_keys": [],
           "provenance_ids": ["copy:23/source:market-data", "manual:route:11"]
         },
@@ -2332,10 +2325,6 @@
             "currency": "USD"
           },
           "fee": {
-            "amount": "0",
-            "currency": "USD"
-          },
-          "buffer": {
             "amount": "0",
             "currency": "USD"
           },
@@ -2416,10 +2405,6 @@
             "amount": "0",
             "currency": "USD"
           },
-          "buffer": {
-            "amount": "0",
-            "currency": "USD"
-          },
           "explanation_keys": [],
           "provenance_ids": ["copy:23/source:market-data", "manual:route:19"]
         },
@@ -2494,10 +2479,6 @@
             "currency": "USD"
           },
           "fee": {
-            "amount": "0",
-            "currency": "USD"
-          },
-          "buffer": {
             "amount": "0",
             "currency": "USD"
           },
@@ -3191,17 +3172,6 @@
           },
           "currency": "EUR"
         },
-        "shortfall": {
-          "value": {
-            "kind": "exact_ratio",
-            "numerator": "1798278636271871",
-            "denominator": "140015513500",
-            "display_decimal": "12843.424212931026389444",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
         "free_cash": {
           "value": {
             "kind": "exact_ratio",
@@ -3213,20 +3183,6 @@
           },
           "currency": "EUR"
         },
-        "physical_reserves": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "economic_losses": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
         "rounding_delta": {
           "value": {
             "kind": "exact_ratio",
@@ -3235,31 +3191,6 @@
             "display_decimal": "0.021891074348700653",
             "display_scale": 18,
             "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
-        "rounding_bound": {
-          "value": {
-            "kind": "exact_ratio",
-            "numerator": "12500000",
-            "denominator": "280031027",
-            "display_decimal": "0.044637910784078937",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
-        "identity_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "trapped_loss": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
           },
           "currency": "EUR"
         }
@@ -3400,17 +3331,6 @@
             "currency": "EUR"
           }
         },
-        "uninvested": {
-          "value": {
-            "kind": "exact_ratio",
-            "numerator": "45050256248371",
-            "denominator": "140015513500",
-            "display_decimal": "321.751891074348700653",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
         "final_cash": {
           "value": {
             "kind": "exact_ratio",
@@ -3478,20 +3398,12 @@
           "kind": "finite_decimal",
           "value": "1"
         },
-        "target_distance": {
-          "kind": "exact_ratio",
-          "numerator": "903278264390705797942175577989069706225943967943",
-          "denominator": "19604344020668682250000000000000000000000",
-          "display_decimal": "46075413.869415253534522181",
-          "display_scale": 18,
-          "display_authority": "non_authoritative"
-        },
         "distance_per_wealth": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "903278264390705797942175577989069706225943967943",
+            "numerator": "903278264496496532274779492143933097361943967943",
             "denominator": "1164330760132714530580354293086457500000000000",
-            "display_decimal": "775.79180703578333054",
+            "display_decimal": "775.79180712664302261",
             "display_scale": 17,
             "display_authority": "non_authoritative"
           },
@@ -3511,9 +3423,9 @@
         "plan_score": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "903303752841942342342254930414752750545943967943",
+            "numerator": "903303752947733076674858844569616141681943967943",
             "denominator": "1164330760132714530580354293086457500000000000",
-            "display_decimal": "775.813698110132031193",
+            "display_decimal": "775.813698200991723263",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -3568,16 +3480,15 @@
           {
             "objective_code": "plan_score",
             "ordinal": 1,
-            "sense": "min",
             "unit": {
               "kind": "valuation_money",
               "currency_code": "EUR"
             },
             "value": {
               "kind": "exact_ratio",
-              "numerator": "903303752841942342342254930414752750545943967943",
+              "numerator": "903303752947733076674858844569616141681943967943",
               "denominator": "1164330760132714530580354293086457500000000000",
-              "display_decimal": "775.813698110132031193",
+              "display_decimal": "775.813698200991723263",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
@@ -3585,7 +3496,6 @@
           {
             "objective_code": "operation_count",
             "ordinal": 2,
-            "sense": "min",
             "unit": {
               "kind": "count"
             },
@@ -3597,7 +3507,6 @@
           {
             "objective_code": "route_priority",
             "ordinal": 3,
-            "sense": "min",
             "unit": {
               "kind": "ordinal_penalty"
             },
@@ -3611,37 +3520,9 @@
           "code": "canonical_key",
           "unit": {
             "kind": "canonical_key"
-          },
-          "ordered_keys": [
-            "fx:8:broker:1:EUR:USD",
-            "transfer:8:broker:18:broker:2:EUR",
-            "fx:8:broker:1:USD:EUR",
-            "transfer:8:broker:18:broker:2:USD",
-            "fx:8:broker:2:EUR:USD",
-            "transfer:8:broker:28:broker:1:EUR",
-            "fx:8:broker:2:USD:EUR",
-            "transfer:8:broker:28:broker:1:USD",
-            "buy:route:7",
-            "buy:route:8",
-            "buy:route:13",
-            "buy:route:14",
-            "buy:route:19",
-            "buy:route:20",
-            "buy:route:15",
-            "buy:route:16",
-            "buy:route:17",
-            "buy:route:18",
-            "buy:route:9",
-            "buy:route:10",
-            "buy:route:11",
-            "buy:route:12"
-          ]
+          }
         }
       }
-    },
-    "deployment": {
-      "kind": "unavailable",
-      "reason_code": "allocation.deployment_omitted"
     }
   }
 }

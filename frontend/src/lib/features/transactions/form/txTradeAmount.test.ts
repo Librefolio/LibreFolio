@@ -16,7 +16,7 @@
  * significant digit, no longer at the 7th or 13th decimal.
  *
  * Parity corpus. The same calculation lives in the backend, `financial_math/trade_amount.py` (`amount_from_unit_price`,
- * `unit_price_from_amount`): Python `Decimal` at precision 80, then `db/precision.round_to_significant` (ROUND_HALF_EVEN
+ * `unit_price_from_amount`): Python `Decimal` at precision 80, then `significant_digits.round_to_significant` (ROUND_HALF_EVEN
  * at the 15th significant digit, a value of 15 digits or fewer unchanged). The two tables `AMOUNT_PARITY` and
  * `PRICE_PARITY` hold the answers that code gives (generated once by a throwaway script, cross-checked against exact
  * fractions, and pasted here as data: the test never calculates its own expectation), so the browser is proved to

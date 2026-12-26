@@ -32,6 +32,8 @@
     interface Props {
         /** Last (closing) price */
         lastPrice: number | null;
+        /** The currency `lastPrice` is in, written beside it: not always the one selected (its prices are still loading, or no rate converts them). */
+        priceCurrency: string;
         /** Period delta in percent */
         deltaPercent: number | null;
         /** Period delta in absolute value */
@@ -88,7 +90,23 @@
         onCreateForex?: () => void;
     }
 
-    let {lastPrice, deltaPercent, deltaAbs, rangeReferenceDate = null, displayCurrency = $bindable(), assetCurrency, layoutMode, filtersStacked, maxWidth, livePriceConversionFailed = false, livePriceDirection = 'neutral', livePriceFlashToken = 0, fxPairUrl, onCreateForex}: Props = $props();
+    let {
+        lastPrice,
+        priceCurrency,
+        deltaPercent,
+        deltaAbs,
+        rangeReferenceDate = null,
+        displayCurrency = $bindable(),
+        assetCurrency,
+        layoutMode,
+        filtersStacked,
+        maxWidth,
+        livePriceConversionFailed = false,
+        livePriceDirection = 'neutral',
+        livePriceFlashToken = 0,
+        fxPairUrl,
+        onCreateForex,
+    }: Props = $props();
 </script>
 
 <div class="flex flex-wrap {layoutMode === 'oneRow' ? 'flex-row items-center gap-4 px-3' : filtersStacked ? 'flex-col items-start gap-2 w-full' : 'flex-col items-center gap-2'}" style={filtersStacked && maxWidth ? `max-width: ${maxWidth}px` : ''}>
@@ -106,7 +124,7 @@
                             {formatPrice(lastPrice)}
                         </span>
                     {/key}
-                    <span class="text-xs text-lf-muted">{livePriceConversionFailed ? assetCurrency : displayCurrency}</span>
+                    <span class="text-xs text-lf-muted" data-testid="asset-price-summary-currency">{priceCurrency}</span>
                     {#if livePriceConversionFailed}
                         <Tooltip text={$t('assetDetail.livePriceConversionFailed', {values: {currency: assetCurrency}})} label={$t('common.warning')} position="bottom">
                             <span class="text-lf-warning">

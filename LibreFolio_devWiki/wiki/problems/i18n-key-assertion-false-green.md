@@ -86,7 +86,7 @@ time bomb.
 | Component publishing the key | `frontend/src/lib/features/brokers/BrokerSharingPanel.svelte` |
 | Converted assertions | `frontend/src/lib/features/brokers/BrokerSharingPanel.test.ts` |
 | Catalogue-comparison precedent | `frontend/src/lib/utils/files/imageCrop.test.ts` |
-| Rule it violates | `.github/agents/test-author.agent.md` — rule 5 |
+| Rule it violates | `.claude/agents/test-author.md` — rule 5 |
 
 ## See also
 

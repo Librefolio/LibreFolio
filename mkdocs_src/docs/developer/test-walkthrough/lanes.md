@@ -69,13 +69,17 @@ lane identity (`LIBREFOLIO_TEST_LANE_ID`).
 
 ## ⚙️ Lane Settings {: #lane-settings }
 
-A lane may set four settings of its own instance with `--lane-setting NAME=VALUE`: `LIBREFOLIO_PROFILE`,
-`LIBREFOLIO_FRAME_PROTECTION`, `LIBREFOLIO_FRAME_ANCESTORS` and `LIBREFOLIO_CSP_REPORT_ONLY` (`TEST_LANE_SETTABLE` in
-`scripts/cli_base.py`). They are what a hosting provider's instance runs with, or a self-hosted owner's dashboard
-needs, so the suite can meet the managed profile, frame protection and the report-only content security policy for
-real.
+A lane may set a few settings of its own instance with `--lane-setting NAME=VALUE` (`TEST_LANE_SETTABLE` in
+`scripts/cli_base.py`):
 
-Nothing else can be set this way: never a secret, a port, a data directory or one of the runner's own names.
+| Settings | What the suite meets for real |
+|---|---|
+| `LIBREFOLIO_PROFILE`, `LIBREFOLIO_FRAME_PROTECTION`, `LIBREFOLIO_FRAME_ANCESTORS`, `LIBREFOLIO_CSP_REPORT_ONLY` | The managed profile, frame protection, a dashboard that frames the app, the report-only content security policy |
+| `LIBREFOLIO_PUBLIC_URL`, `LIBREFOLIO_OIDC_ISSUER`, `LIBREFOLIO_OIDC_CLIENT_ID` | A [sign-in through a provider](front-utility.md#auth-oidc-round): the lane's own fake one |
+
+Nothing else can be set this way: never a secret, a port, a data directory or one of the runner's own names. The
+issuer and the client id are no secrets, both travel in the address of every sign-in; the client secret is one, and is
+refused.
 
 Run these from the checkout root:
 
@@ -95,9 +99,9 @@ Run these from the checkout root:
 
 - **Checked first.** One option per setting, before the category like every flag of `./dev.py test`.
   `parse_lane_settings()` checks them before the environment is touched: each item `NAME=VALUE`, a name of the
-  three, given once, with a value that is not empty and holds no `;` and no line break. Anything else stops the run
+  list, given once, with a value that is not empty and holds no `;` and no line break. Anything else stops the run
   with an error that names the item.
-- **The value.** `selfhosted` or `managed`, a boolean for the two switches: the instance checks it when it reads its
+- **The value.** `selfhosted` or `managed`, a boolean for the two switches, an address, a client id: the instance checks it when it reads its
   settings.
 - **Set after the cleanup, then handed down.** `configure_test_runtime()` sets them once it has removed the
   developer's settings, and exports `LIBREFOLIO_TEST_LANE_SETTINGS`: the `NAME=VALUE` pairs sorted by name and joined

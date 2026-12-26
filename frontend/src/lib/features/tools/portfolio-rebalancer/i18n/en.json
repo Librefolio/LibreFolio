@@ -31,7 +31,10 @@
           "costBasisMissing": "LibreFolio has no average cost at {broker}: write it, or the plan cannot estimate the tax on a sale.",
           "valueHelp": "Quantity × price, in the currency of the price.",
           "gain": "Unrealized gain",
-          "gainHelp": "What selling today would gain, before fees and taxes: value less average cost, in the valuation currency."
+          "gainHelp": "What selling today would gain, before fees and taxes: value less average cost, in the valuation currency.",
+          "quantityCopied": "Copied from LibreFolio",
+          "quantityModified": "Changed by you. Click to go back to {quantity}, the copied quantity.",
+          "quantityRestore": "Go back to the copied quantity"
         },
         "brokers": {
           "cashOnly": "cash only",
@@ -61,7 +64,12 @@
             "percent": "A percentage: «35%» means 35% of the total that enters the plan.",
             "percentTotal": "A percentage: «35%» means 35% of the total that enters the plan, {total}."
           },
-          "nowOtherCash": "of which cash without an entry: {weight}"
+          "nowOtherCash": "of which cash without an entry: {weight}",
+          "otherCash": "All the cash",
+          "otherCashRest": "Cash · everything else",
+          "otherCashAny": "any Broker and currency",
+          "otherCashChoice": "any Broker, any currency",
+          "otherCashIncluded": "included in «All the cash»"
         },
         "removal": {
           "cashEntry": "Cash entry of the targets {broker} · {currency}"
@@ -78,7 +86,7 @@
         "summary": {
           "positionsOnly": "Positions only",
           "entries": "Entries",
-          "saleRoutes": "Sale routes"
+          "saleRoutes": "SELL routes"
         },
         "strategy": {
           "investOnly": "Invest only",
@@ -158,7 +166,8 @@
             "costs": "Costs and fees",
             "costsHelp": "What the plan spends: fees, exchange spreads, price margins, taxes and rounding. Nothing before the plan. With the cash with no target it makes up what is not invested.",
             "sold": "Value sold",
-            "soldHelp": "The value of what the plan sells of this Asset, at the market price: before fees, price margin and taxes."
+            "soldHelp": "The value of what the plan sells of this Asset, at the market price: before fees, price margin and taxes.",
+            "otherCashNote": "“{name}” repeats “{untargeted}”, so you can compare it with your limits: it does not add to the 100 %."
           },
           "kpi": {
             "valueToday": "Worth today",
@@ -187,9 +196,9 @@
           },
           "header": {
             "score": "Score {value}",
-            "scoreHelp": "The score the plan minimizes: λ × distance in money + costs and fees. Here λ {lambda}, distance in money {distance}, costs and fees {lost}.",
+            "scoreHelp": "How far the plan stays from your targets, plus what it costs. Lower is better: among all the plans, the calculation looks for the one with the lowest score.\n\nIt is in money ({currency}) because the distance is counted as a cost too: the most you would accept to pay to correct it, at the target fidelity chosen in Strategy. That way it can be added to the costs. What you really pay is only the costs.\n\nHere: {distance} of distance in money × {lambda} (target fidelity) + {lost} of costs and fees.",
             "distance": "Distance in money {value}",
-            "distanceHelp": "How far the portfolio ends from its targets, in money: the squared gaps of every entry over the whole portfolio. «Target first» makes it as small as it can, then the costs and fees.",
+            "distanceHelp": "How far the portfolio ends from its targets, in money: the squared gaps of every entry over the whole portfolio. «Target first» makes it as small as it can, then the costs and fees. Costs count as extra cash, where they weigh most: so spending never brings it closer.",
             "moneyLost": "Costs and fees {value}"
           },
           "ledger": {
@@ -217,7 +226,9 @@
             "help": {
               "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
             },
-            "fixedOrderNotApplied": "The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one."
+            "fixedOrderNotApplied": "The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.",
+            "minorUnits": "{value} {count, plural, one {smallest unit} other {smallest units}}",
+            "reserveOutsideSalesHelp": "The tax set aside beyond what the sales of the same Broker and currency can owe, counted in the smallest unit of each currency (cents for the euro and the dollar)."
           },
           "badges": {
             "help": {
@@ -344,10 +355,15 @@
           "carriedTitle": "Losses you already have",
           "carriedHelp": "Losses from earlier years you can still offset.",
           "carriedDeclared": "Brokers you declare yourself (together)",
-          "noSaleRoutes": "No sale route: the plan will not sell."
+          "noSaleRoutes": "No sale route: the plan will not sell.",
+          "assetsTitle": "Rates per Asset",
+          "applyAllUnchanged": "Unchanged"
         },
         "liquidity": {
           "noMoney": "With no money to invest, the plan can only sell in order to buy: it needs the «Invest and sell» strategy (Strategy step)."
+        },
+        "busy": {
+          "snapshotSelling": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Assets}} · {brokers, plural, one {# operative Broker} other {# operative Brokers}} · {routes, plural, one {# BUY route} other {# BUY routes}} · {sellRoutes, plural, one {# SELL route} other {# SELL routes}} · {pairs, plural, one {# FX pair} other {# FX pairs}}"
         }
       }
     }

@@ -1,6 +1,9 @@
 /** demoBackend: the `fetch` of the static demo, over an invented recording and a spy in the place of the network. */
+import {gzipSync} from 'node:zlib';
 import {describe, expect, it, vi} from 'vitest';
+import {schemas} from '$lib/api/generated';
 import {createDemoBackend, type DemoManifest} from './demoBackend';
+import type {DemoNotice} from './demoNotice';
 import {readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
 
 const ORIGIN = 'https://demo.example';
@@ -12,14 +15,13 @@ const FILES = '/demo/answers/';
 const RECORDING: DemoFrame = {
     recordedOn: '2027-02-11',
     periods: [{name: '1M', start: '2027-01-11'}],
-    shiftDays: 0,
 };
 /** What the recorder calls a request made on the day of the recording. */
 const recordedKey = (method: string, url: string, body: unknown = null) => readQuestion({method, url, body} satisfies DemoRequest, RECORDING).pieces[0].key;
 
 const REPORT_AT_RECORDING = {broker_ids: [1, 2], date_range: {start: '2027-01-11', end: '2027-02-11'}};
-/** The same card on 2027-03-31, when «today» in the demo is 2027-03-25: the month starts on its recorded day, moved. */
-const REPORT_LATER = {broker_ids: [2, 1], date_range: {start: '2027-02-22', end: '2027-03-25'}, max_points: 300};
+/** The same card, as a phone asks it. */
+const REPORT_AGAIN = {broker_ids: [2, 1], date_range: {start: '2027-01-11', end: '2027-02-11'}, max_points: 300};
 
 const CONTENT: Record<string, unknown> = {
     'report.json': {metadata: {as_of: '2027-02-11'}, range: {start: '2027-01-11', end: '2027-02-11'}, summary: {net: '100.00'}, history: [{date: '2027-02-11'}], mwrr_line: [], allocation_history: {}, cost_history: {}},
@@ -48,36 +50,36 @@ const serve = async (input: RequestInfo | URL): Promise<Response> => {
     return name in CONTENT ? Response.json(CONTENT[name]) : new Response('', {status: 404});
 };
 
-function demo({visitorToday = '2027-03-31', manifest = MANIFEST} = {}) {
-    const nativeFetch = vi.fn<typeof fetch>(serve);
-    const backend = createDemoBackend({manifest, visitorToday, origin: ORIGIN, nativeFetch, filesPath: FILES});
-    return {...backend, nativeFetch};
+function demo({visitorToday = '2027-03-31', manifest = MANIFEST, language = 'en', respond = serve as typeof fetch} = {}) {
+    const nativeFetch = vi.fn<typeof fetch>(respond);
+    const told: Array<DemoNotice | null> = [];
+    const backend = createDemoBackend({manifest, visitorToday, origin: ORIGIN, nativeFetch, filesPath: FILES, language: () => language, onNotice: (notice) => told.push(notice)});
+    return {...backend, nativeFetch, told};
 }
 
 const sent = (method: string, body?: unknown): RequestInit => ({method, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
 const refusalCode = async (response: Response) => ((await response.json()) as {detail: {code: string}}).detail.code;
 
 describe('a recorded read', () => {
-    it('is cut to what was asked and moved to today', async () => {
-        const {fetch, log, nativeFetch, shift} = demo();
-        expect(shift).toEqual({shiftDays: 42, clockLagDays: 6, today: '2027-03-25'});
-        const response = await fetch(REPORT, sent('POST', {...REPORT_LATER, include_summary: false}));
+    it('is cut to what was asked, its days the recorded ones', async () => {
+        const {fetch, log, nativeFetch, told} = demo();
+        const response = await fetch(REPORT, sent('POST', {...REPORT_AGAIN, include_summary: false}));
         expect(response.status).toBe(200);
         expect(response.headers.get('content-type')).toContain('application/json');
         expect(await response.json()).toMatchObject({
-            metadata: {as_of: '2027-03-25'},
-            range: {start: '2027-02-22', end: '2027-03-25'},
-            history: [{date: '2027-03-25'}],
+            metadata: {as_of: '2027-02-11'},
+            range: {start: '2027-01-11', end: '2027-02-11'},
+            history: [{date: '2027-02-11'}],
             summary: null,
             cost_history: null,
         });
         expect(nativeFetch.mock.calls).toEqual([[`${FILES}report.json`]]);
         expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT}]);
+        expect(told).toEqual([]);
     });
 
-    it('is not moved on the day of the recording', async () => {
-        const {fetch} = demo({visitorToday: '2027-02-11'});
-        expect(await (await fetch('/api/v1/brokers')).json()).toEqual(CONTENT['brokers.json']);
+    it.each(['2027-02-10', '2027-02-11', '2027-03-31', '2028-03-17'])('is the same whatever day the visitor comes: %s', async (visitorToday) => {
+        expect(await (await demo({visitorToday}).fetch('/api/v1/brokers')).json()).toEqual(CONTENT['brokers.json']);
     });
 
     it.each([
@@ -87,12 +89,12 @@ describe('a recorded read', () => {
         {form: 'a Request', input: () => new Request(`${ORIGIN}/api/v1/brokers`)},
     ])('answers $form', async ({input}) => {
         const response = await demo().fetch(input());
-        expect(await response.json()).toEqual([{id: 1, opened_on: '2026-03-25'}]);
+        expect(await response.json()).toEqual([{id: 1, opened_on: '2026-02-11'}]);
     });
 
     it('reads the JSON body of a Request object', async () => {
         const {fetch, log} = demo();
-        const response = await fetch(new Request(ORIGIN + REPORT, sent('POST', {...REPORT_LATER, include_history: false})));
+        const response = await fetch(new Request(ORIGIN + REPORT, sent('POST', {...REPORT_AGAIN, include_history: false})));
         expect(response.status).toBe(200);
         expect(await response.json()).toMatchObject({summary: {net: '100.00'}, history: null});
         expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT}]);
@@ -100,53 +102,45 @@ describe('a recorded read', () => {
 
     it('does not depend on the width of the screen', async () => {
         const {fetch} = demo();
-        const [phone, desktop, unsized] = await Promise.all([120, 1400, undefined].map(async (max_points) => (await fetch(REPORT, sent('POST', {...REPORT_LATER, max_points}))).json()));
+        const [phone, desktop, unsized] = await Promise.all([120, 1400, undefined].map(async (max_points) => (await fetch(REPORT, sent('POST', {...REPORT_AGAIN, max_points}))).json()));
         expect(phone).toEqual(desktop);
         expect(phone).toEqual(unsized);
     });
 
-    it.each(['2027-02-21', '2027-02-23', '2027-02-25'])('of a month that starts on %s, not on its recorded day moved, is not available', async (start) => {
-        const {fetch} = demo();
-        const response = await fetch(REPORT, sent('POST', {...REPORT_LATER, date_range: {start, end: '2027-03-25'}}));
-        expect(await refusalCode(response)).toBe('demo_not_recorded');
-    });
-
-    it('takes a start counted from today only in the SD-0 proof, and says how far it was', async () => {
-        const {fetch, log} = demo({manifest: {...MANIFEST, startTolerance: 3}});
-        expect((await fetch(REPORT, sent('POST', {...REPORT_LATER, date_range: {start: '2027-02-25', end: '2027-03-25'}}))).status).toBe(200);
-        expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT, drifts: ['start: 1M +3']}]);
-    });
-
-    it('that the live app refused is refused in the same words, its days moved', async () => {
+    it('that the live app refused is refused in the same words', async () => {
         const url = '/api/v1/risk/eligibility';
         const body = {detail: {code: 'TOO_SHORT', first_day: '2027-02-04'}};
         const {fetch, log} = demo({manifest: {...MANIFEST, refusals: {[recordedKey('POST', url, {asset_ids: [1]})]: {status: 422, body}}}});
         const response = await fetch(url, sent('POST', {asset_ids: [1]}));
         expect(response.status).toBe(422);
-        expect(await response.json()).toEqual({detail: {code: 'TOO_SHORT', first_day: '2027-03-18'}});
+        expect(await response.json()).toEqual({detail: {code: 'TOO_SHORT', first_day: '2027-02-04'}});
         expect(log).toEqual([{outcome: 'recorded', method: 'POST', url}]);
     });
 
-    it("of a replayed crisis keeps the days of the crisis and moves the portfolio's", async () => {
-        const url = '/api/v1/risk/query';
-        const crisis = {start: '2020-02-19', end: '2020-03-23'};
-        const ask = (end: string) => ({date_range: {start: '2027-01-11', end}, analytics: [{parameters: {replay_range: crisis}}]});
-        const answer = {analyzed_range: crisis, params: {replay_range: crisis}, composition_as_of: '2027-02-11'};
-        const manifest = {...MANIFEST, answers: {[recordedKey('POST', url, ask('2027-02-11'))]: 'replay.json'}};
-        const {fetch} = createDemoBackend({manifest, visitorToday: '2027-03-31', origin: ORIGIN, nativeFetch: async () => Response.json(answer), filesPath: FILES});
-        const later = {...ask('2027-03-25'), date_range: {start: '2027-02-22', end: '2027-03-25'}};
-        expect(await (await fetch(url, sent('POST', later))).json()).toEqual({...answer, composition_as_of: '2027-03-25'});
+    it('that the live app refused is still refused where a closest answer exists, and takes the notice away', async () => {
+        const days = {start: '2027-01-15', end: '2027-02-11'};
+        const refusals = {[recordedKey('POST', REPORT, {...REPORT_AT_RECORDING, date_range: days})]: {status: 422, body: {detail: 'too short'}}};
+        const {fetch, told} = demo({manifest: {...MANIFEST, refusals}});
+        await fetch(REPORT, sent('POST', {...REPORT_AGAIN, date_range: {...days, start: '2027-01-14'}}));
+        expect(told).toHaveLength(1);
+        const response = await fetch(REPORT, sent('POST', {...REPORT_AGAIN, date_range: days}));
+        expect(response.status).toBe(422);
+        expect(told.at(-1)).toBeNull();
     });
 
-    it('keeps the days of the crises where they are', async () => {
-        expect(await (await demo().fetch(CATALOG)).json()).toEqual(CONTENT['catalog.json']);
+    it.each([
+        {form: 'compressed', bytes: (text: string) => gzipSync(text)},
+        {form: 'already opened by the host', bytes: (text: string) => Buffer.from(text)},
+    ])('is read from a file $form', async ({bytes}) => {
+        const {fetch} = demo({respond: async () => new Response(new Uint8Array(bytes('{"name":"Città €"}')))});
+        expect(await (await fetch('/api/v1/brokers')).json()).toEqual({name: 'Città €'});
     });
 });
 
 describe('a question nobody recorded', () => {
     it('is refused and logged with its key, never answered with another one', async () => {
         const {fetch, log, nativeFetch} = demo();
-        const response = await fetch(REPORT, sent('POST', {...REPORT_LATER, target_currency: 'USD'}));
+        const response = await fetch(REPORT, sent('POST', {...REPORT_AGAIN, target_currency: 'USD'}));
         expect(response.status).toBe(404);
         expect(await refusalCode(response)).toBe('demo_not_recorded');
         // The key the recorder would give it, so that the log says what to record.
@@ -175,6 +169,205 @@ describe('a question nobody recorded', () => {
     });
 });
 
+describe('the closest answer', () => {
+    const free = {...REPORT_AGAIN, date_range: {start: '2027-01-20', end: '2027-02-03'}};
+    const PERIOD = {kind: 'period', start: '2027-01-11', end: '2027-02-11'};
+
+    it('to a question on free days is handed out, told to the bar and written in the log', async () => {
+        const {board, fetch, log, told} = demo();
+        const response = await fetch(REPORT, sent('POST', free));
+        expect(await response.json()).toMatchObject({range: {start: '2027-01-11', end: '2027-02-11'}});
+        expect(board.notice).toEqual(PERIOD);
+        expect(told).toEqual([PERIOD]);
+        expect(log).toEqual([{outcome: 'nearest', method: 'POST', url: REPORT, notices: [PERIOD]}]);
+    });
+
+    it('stops being told with an exact one of the same family, not with another card’s', async () => {
+        const {board, fetch, told} = demo();
+        await fetch(REPORT, sent('POST', free));
+        await fetch('/api/v1/brokers');
+        expect(board.notice).toEqual(PERIOD);
+        await fetch(REPORT, sent('POST', REPORT_AGAIN));
+        expect(board.notice).toBeNull();
+        expect(told).toEqual([PERIOD, null]);
+    });
+
+    it('that comes late does not speak over the question after it', async () => {
+        const file = Promise.withResolvers<Response>();
+        const second = {...MANIFEST, answers: {...MANIFEST.answers, [recordedKey('POST', REPORT, {...REPORT_AT_RECORDING, date_range: {start: '2026-11-11', end: '2027-02-11'}})]: 'slow.json'}};
+        const {board, fetch} = demo({manifest: second, respond: async (input) => (String(input).endsWith('slow.json') ? file.promise : serve(input))});
+        const late = fetch(REPORT, sent('POST', {...REPORT_AGAIN, date_range: {start: '2026-11-12', end: '2027-02-03'}}));
+        await fetch(REPORT, sent('POST', REPORT_AGAIN));
+        file.resolve(Response.json(CONTENT['report.json']));
+        expect((await late).status).toBe(200);
+        expect(board.notice).toBeNull();
+    });
+});
+
+describe('free days on a page of rates', () => {
+    const CONVERT = '/api/v1/fx/currencies/convert';
+    const CHANGES = '/api/v1/fx/currencies/period-changes';
+    const DAYS = ['2026-02-11', '2026-08-11', '2026-11-03', '2026-12-25', '2027-02-11'];
+    const line = (start: string, end: string) => [{from_amount: {code: 'EUR', amount: '1'}, to: 'USD', date_range: {start, end}}];
+    const change = (range_start: string, as_of: string) => [{base: 'EUR', quote: 'USD', range_start, as_of}];
+    const files: Record<string, unknown> = {
+        'line.json': {results: DAYS.map((conversion_date) => ({conversion_date, request_index: 0})), errors: [], fx_issues: [], samples: []},
+        'changes.json': {items: [{base: 'EUR', quote: 'USD', as_of: '2027-02-11', periods: [], range_change: {change_ratio: '0.1'}, errors: []}]},
+    };
+    const manifest: DemoManifest = {
+        ...MANIFEST,
+        answers: {[recordedKey('POST', CONVERT, line('min', '2027-02-11'))]: 'line.json', [recordedKey('POST', CHANGES, change('2027-01-11', '2027-02-11'))]: 'changes.json'},
+    };
+    const respond = async (input: RequestInfo | URL) => Response.json(files[String(input).slice(FILES.length)]);
+    const daysOf = async (response: Response) => ((await response.json()) as {results: Array<{conversion_date: string}>}).results.map(({conversion_date}) => conversion_date);
+
+    it('the line has the days asked, and a longer period opened next has every day', async () => {
+        const {fetch} = demo({manifest, respond});
+        expect(await daysOf(await fetch(CONVERT, sent('POST', line('2026-08-11', '2026-11-03'))))).toEqual(['2026-08-11', '2026-11-03']);
+        expect(await daysOf(await fetch(CONVERT, sent('POST', line('2026-02-11', '2027-02-11'))))).toEqual(DAYS);
+    });
+
+    it('the change is empty, told as such and logged as the closest; an exact one takes the notice away', async () => {
+        const {board, fetch, log} = demo({manifest, respond});
+        const response = await fetch(CHANGES, sent('POST', change('2026-08-11', '2026-11-03')));
+        expect(await response.json()).toEqual({items: [{base: 'EUR', quote: 'USD', as_of: '2026-11-03', periods: [], range_change: null, errors: []}]});
+        expect(board.notice).toEqual({kind: 'series'});
+        expect(log.map(({outcome}) => outcome)).toEqual(['nearest']);
+        await fetch(CHANGES, sent('POST', change('2027-01-11', '2027-02-11')));
+        expect(board.notice).toBeNull();
+    });
+});
+
+describe('a currency the demo was not recorded in', () => {
+    const currencies = ['EUR', 'USD'];
+    const NOTICE = {kind: 'currency', currencies};
+    const report = (target_currency: string) => sent('POST', {...REPORT_AT_RECORDING, target_currency});
+    const manifest: DemoManifest = {
+        ...MANIFEST,
+        currencies,
+        answers: {...MANIFEST.answers, ...Object.fromEntries(currencies.map((code) => [recordedKey('POST', REPORT, {...REPORT_AT_RECORDING, target_currency: code}), 'report.json']))},
+    };
+
+    it('never gets the figures of another one: the bar says which there are, until one of them is asked', async () => {
+        const {board, fetch, log} = demo({manifest});
+        const response = await fetch(REPORT, report('KRW'));
+        expect([response.status, await refusalCode(response)]).toEqual([404, 'demo_not_recorded']);
+        expect(board.notice).toEqual(NOTICE);
+        expect(log.map(({outcome}) => outcome)).toEqual(['unknown']);
+        expect((await fetch(REPORT, report('USD'))).status).toBe(200);
+        expect(board.notice).toBeNull();
+    });
+
+    it.each([
+        ['/api/v1/fx/currencies/convert', [{from_amount: {code: 'EUR', amount: '1'}, to: 'KRW', date_range: {start: 'min', end: '2027-02-11'}}]],
+        ['/api/v1/fx/currencies/convert', [{from_amount: {code: 'KRW', amount: '1'}, to: 'EUR', date_range: {start: 'min', end: '2027-02-11'}}]],
+        ['/api/v1/fx/currencies/period-changes', [{base: 'EUR', quote: 'KRW', as_of: '2027-02-11'}]],
+    ])('is told wherever the question names it: %s', async (url, body) => {
+        const {board, fetch} = demo({manifest});
+        expect((await fetch(url, sent('POST', body))).status).toBe(404);
+        expect(board.notice).toEqual(NOTICE);
+    });
+
+    it('a hole in one of the recorded currencies is only a hole, and an older notice of the same card goes', async () => {
+        const {board, fetch, told} = demo({manifest});
+        const hole = sent('POST', {...REPORT_AT_RECORDING, broker_ids: [9], target_currency: 'USD'});
+        expect((await fetch(REPORT, hole)).status).toBe(404);
+        expect(told).toEqual([]);
+        await fetch(REPORT, report('KRW'));
+        await fetch(REPORT, hole);
+        expect(board.notice).toBeNull();
+    });
+
+    it('is refused as the base currency, and one of the recorded ones is kept', async () => {
+        const {board, fetch, log} = demo({manifest});
+        const save = (body: unknown) => fetch(PREFERENCES, sent('PUT', body));
+        const refused = await save({base_currency: 'KRW', language: 'it'});
+        expect([refused.status, await refusalCode(refused)]).toEqual([403, 'demo_read_only']);
+        expect(await (await fetch(PREFERENCES)).json(), 'nothing of it is kept').toMatchObject({language: 'en'});
+        expect(board.notice, 'reading the preferences again does not hide why').toEqual(NOTICE);
+        expect(await (await save({base_currency: 'USD'})).json()).toMatchObject({base_currency: 'USD'});
+        expect(board.notice).toBeNull();
+        expect((await save({language: 'fr'})).status).toBe(200);
+        expect(log.map(({outcome}) => outcome)).toEqual(['refused', 'recorded', 'accepted', 'accepted']);
+    });
+});
+
+describe('a refusal', () => {
+    it.each([
+        ['it', 'Nella demo non si salva', 'Non disponibile nella demo'],
+        ['it-IT', 'Nella demo non si salva', 'Non disponibile nella demo'],
+        ['en', 'Nothing is saved in the demo', 'Not available in the demo'],
+        ['fr', 'Rien n’est enregistré dans la démo', 'Indisponible dans la démo'],
+        ['es', 'En la demo no se guarda nada', 'No disponible en la demo'],
+        ['de', 'Nothing is saved in the demo', 'Not available in the demo'],
+        ['constructor', 'Nothing is saved in the demo', 'Not available in the demo'],
+    ])('speaks the language of the visitor: %s', async (language, save, missing) => {
+        const {fetch} = demo({language});
+        const message = async (response: Response) => ((await response.json()) as {detail: {message: string}}).detail.message;
+        expect(await message(await fetch('/api/v1/brokers', sent('POST', {})))).toBe(save);
+        expect(await message(await fetch('/api/v1/brokers/99'))).toBe(missing);
+    });
+
+    it('to sign out keeps the visitor inside and tells the bar', async () => {
+        const {board, fetch} = demo();
+        const response = await fetch('/api/v1/auth/logout', sent('POST'));
+        expect([response.status, await refusalCode(response)]).toEqual([403, 'demo_read_only']);
+        expect(board.notice).toEqual({kind: 'signed_in'});
+    });
+
+    it.each(['/api/v1/backup/asset/1/prices?format=csv', '/api/v1/backup/fx/EUR/USD/rates?format=json'])('to export a file tells the bar: %s', async (url) => {
+        const {board, fetch, log} = demo();
+        expect((await fetch(url)).status).toBe(403);
+        expect(board.notice).toEqual({kind: 'download'});
+        expect(log).toEqual([{outcome: 'refused', method: 'GET', url}]);
+    });
+
+    it('of an ordinary write tells the bar nothing: the form says it', async () => {
+        const {fetch, told} = demo();
+        await fetch('/api/v1/brokers', sent('POST', {}));
+        expect(told).toEqual([]);
+    });
+});
+
+describe('a calculation', () => {
+    const url = '/api/v1/tools/compute';
+    const batch = (id: string, parameters: unknown, more = {}) => ({request_id: `r-${id}`, items: [{correlation_id: `c-${id}`, tool_code: 'planner', contract_version: '2', implementation_version: '3', schema_fingerprint: 'f', parameters, ...more}]});
+    const PLAN = {request_id: 'r-recorded', results: [{correlation_id: 'c-recorded', tool_code: 'planner', status: 'success', execution_id: 'e', result: {orders: [1], note: 'c-recorded'}}], metrics: {}, success_count: 1};
+    const recording = {...MANIFEST, answers: {[recordedKey('POST', url, batch('recorded', {operation: 'plan', target: 1}))]: 'plan.json'}};
+    const tool = () => demo({manifest: recording, respond: async () => Response.json(PLAN)});
+    const mine = (id: string) => ({...PLAN, request_id: `r-${id}`, results: [{...PLAN.results[0], correlation_id: `c-${id}`}]});
+    const linesOf = async (response: Response) =>
+        (await response.text())
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as {kind: string});
+
+    it('gives the recorded plan under the numbers of the request, and rewrites nothing else', async () => {
+        const {board, fetch} = tool();
+        expect(await (await fetch(url, sent('POST', batch('a', {operation: 'plan', target: 1})))).json()).toEqual(mine('a'));
+        expect(board.notice).toBeNull();
+        expect(await (await fetch(url, sent('POST', batch('b', {operation: 'plan', target: 99})))).json()).toEqual(mine('b'));
+        expect(board.notice).toEqual({kind: 'example'});
+    });
+
+    it.each(['', '?pausable=true'])('line by line%s, says it is running and ends with the result, never with a pause', async (query) => {
+        const {fetch, log} = tool();
+        const response = await fetch(`${url}/stream${query}`, sent('POST', batch('s', {operation: 'plan', target: 99})));
+        expect(response.headers.get('content-type')).toContain('ndjson');
+        expect(await linesOf(response)).toEqual([
+            {kind: 'progress', correlation_id: 'c-s', phase: 'demo', step: null, total: null},
+            {kind: 'result', response: mine('s')},
+        ]);
+        expect(log).toEqual([expect.objectContaining({outcome: 'nearest', url: `${url}/stream${query}`})]);
+    });
+
+    it('of an operation or a version nobody recorded is refused, and so is an answer to a pause', async () => {
+        const {fetch} = tool();
+        for (const body of [batch('x', {operation: 'explain'}), batch('x', {operation: 'plan'}, {contract_version: '9'})]) for (const path of [url, `${url}/stream`]) expect(await refusalCode(await fetch(path, sent('POST', body)))).toBe('demo_not_recorded');
+        expect(await refusalCode(await fetch('/api/v1/tools/rounds/e', sent('POST', {answer: 'continue'})))).toBe('demo_read_only');
+    });
+});
+
 describe('a write', () => {
     it.each([
         ['POST', '/api/v1/brokers'],
@@ -184,7 +377,8 @@ describe('a write', () => {
         ['PATCH', PREFERENCES],
         ['DELETE', '/api/v1/brokers'],
         ['POST', '/api/v1/auth/logout'],
-        ['POST', '/api/v1/assets/prices/sync'],
+        ['POST', '/api/v1/transactions/commit'],
+        ['POST', '/api/v1/tools/rounds/1'],
         ['POST', '/api/v1/brokers/import/upload'],
         ['POST', '/api/v1/written/tomorrow'],
         ['POST', '/api/v1/users/1/onboarding/reset'],
@@ -207,9 +401,9 @@ describe('a write', () => {
         const {fetch, log} = demo();
         const written = await fetch(PREFERENCES, sent('PUT', {theme: 'dark'}));
         expect(written.status).toBe(200);
-        expect(await written.json()).toEqual({theme: 'dark', language: 'en', updated_at: '2027-03-25T10:00:00Z'});
+        expect(await written.json()).toEqual({theme: 'dark', language: 'en', updated_at: '2027-02-11T10:00:00Z'});
         await fetch(PREFERENCES, sent('PUT', {language: 'it'}));
-        expect(await (await fetch(PREFERENCES)).json()).toEqual({theme: 'dark', language: 'it', updated_at: '2027-03-25T10:00:00Z'});
+        expect(await (await fetch(PREFERENCES)).json()).toEqual({theme: 'dark', language: 'it', updated_at: '2027-02-11T10:00:00Z'});
         expect(log).toEqual([
             {outcome: 'accepted', method: 'PUT', url: PREFERENCES},
             {outcome: 'accepted', method: 'PUT', url: PREFERENCES},
@@ -228,16 +422,40 @@ describe('a write', () => {
     });
 });
 
+/** The shapes the generated client knows: a quiet answer it refuses would be an error on the page. */
+const SCHEMAS: Record<string, {parse(answer: unknown): unknown}> = {
+    '/api/v1/assets/prices/sync': schemas.FABulkRefreshResponse,
+    '/api/v1/fx/currencies/sync': schemas.FXSyncBulkResponse,
+    '/api/v1/assets/profile/refresh': schemas.FAProfileRefreshResponse,
+    '/api/v1/transactions/validate': schemas.TXBatchResponse,
+};
+
 it.each([
     {method: 'POST', url: '/api/v1/assets/prices/current', body: {asset_ids: [1, 2]}, answer: {results: [], success_count: 0, errors: []}},
     {method: 'POST', url: '/api/v1/assets/prices/current?range_start=2027-02-22', body: {asset_ids: [1]}, answer: {results: [], success_count: 0, errors: []}},
+    {
+        method: 'POST',
+        url: '/api/v1/assets/prices/sync',
+        body: [{asset_id: 4, date_range: {start: 'resume', end: '2027-02-11'}}],
+        answer: {results: [{asset_id: 4, status: 'ok', points_fetched: 0, points_changed: 0, errors: [], inserted_count: 0, updated_count: 0, events_fetched: 0, events_changed: 0}], success_count: 1, errors: [], date_range: null, total_points_changed: 0},
+    },
+    {
+        method: 'POST',
+        url: '/api/v1/fx/currencies/sync',
+        body: {pairs: ['EUR-USD'], start: 'min', end: '2027-02-11'},
+        answer: {results: [{pair: 'EUR-USD', status: 'ok', points_fetched: 0, points_changed: 0, errors: []}], success_count: 1, errors: [], date_range: {start: 'min', end: '2027-02-11'}, total_points_changed: 0},
+    },
+    {method: 'POST', url: '/api/v1/assets/profile/refresh', body: [4], answer: {results: [{asset_id: 4, written: [], outcomes: [], error: null, enrichers_read: 0}]}},
+    {method: 'POST', url: '/api/v1/transactions/validate', body: {creates: [{quantity: '3'}]}, answer: {results: [], success_count: 0, errors: [], committed: false, issues: [], warnings: [], wac_results: null}},
     {method: 'GET', url: '/api/v1/system/price-refresh', answer: {state: 'idle', last_refreshed: false}},
     {method: 'GET', url: '/api/v1/system/latest-release?manual=true', answer: {status: 'disabled', version: null, tag: null, url: null, name: null}},
-])('the poll $method $url hears that there is nothing new', async ({method, url, body, answer}) => {
+])('$method $url hears that there is nothing new, in the words of the backend', async ({method, url, body, answer}) => {
     const {fetch, log, nativeFetch} = demo();
     const response = await fetch(url, sent(method, body));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(answer);
+    const heard = await response.json();
+    expect(heard).toEqual(answer);
+    expect(() => SCHEMAS[url.split('?')[0]]?.parse(heard)).not.toThrow();
     expect(log).toEqual([{outcome: 'quiet', method, url}]);
     expect(nativeFetch).not.toHaveBeenCalled();
 });
@@ -292,16 +510,16 @@ describe('an aborted request', () => {
 });
 
 describe('a recorded file', () => {
-    const summary = sent('POST', {...REPORT_LATER, include_history: false, include_allocation_history: false});
-    const history = sent('POST', {...REPORT_LATER, max_points: 40, include_summary: false});
+    const summary = sent('POST', {...REPORT_AGAIN, include_history: false, include_allocation_history: false});
+    const history = sent('POST', {...REPORT_AGAIN, max_points: 40, include_summary: false});
 
     it('is read once for two questions asked together, and for a later one', async () => {
         const {fetch, nativeFetch} = demo();
         const [first, second] = await Promise.all([fetch(REPORT, summary), fetch(REPORT, history)]);
         expect(await first.json()).toMatchObject({summary: {net: '100.00'}, history: null, range: null});
-        expect(await second.json()).toMatchObject({summary: null, history: [{date: '2027-03-25'}]});
-        // Moved from the recording every time, never from the last answer.
-        expect(await (await fetch(REPORT, history)).json()).toMatchObject({history: [{date: '2027-03-25'}]});
+        expect(await second.json()).toMatchObject({summary: null, history: [{date: '2027-02-11'}]});
+        // Cut from the recording every time, never from the last answer.
+        expect(await (await fetch(REPORT, history)).json()).toMatchObject({history: [{date: '2027-02-11'}]});
         expect(nativeFetch).toHaveBeenCalledOnce();
     });
 

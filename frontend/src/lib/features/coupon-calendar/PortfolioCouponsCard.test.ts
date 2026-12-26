@@ -4,18 +4,19 @@
  *
  * Pinned (all through `data-*` and test ids, no translated text, no pixel):
  * - it opens on «Per mese» (the bars, no lanes) and the switch brings the lanes («Per obbligazione») and takes the bars away;
- * - one selection: a row of the table chooses its month on the bars (and its tick on the lanes), a month chosen on the bars
- *   chooses all its rows, a second click chooses nothing; the root publishes it (`data-selected`, `data-month`);
+ * - a click on a row (or Enter on it) opens the asset on its profile tab (`goto`) and chooses nothing;
+ * - the only choice is made on the charts: a month on the bars chooses all its rows, a tick on the lanes its row, a second
+ *   click chooses nothing; the chosen rows are highlighted (also when it is one), never «selected»; the root publishes the
+ *   choice (`data-selected`, `data-month`);
  * - the table opens on the page of «next», and what a row says (days, state, parts, net) comes from the route;
+ * - the state is a table badge (its variant per state), the bond is its icon and name (the icon from the asset catalogue);
+ * - every column declares the width it keeps on a phone (real widths: the e2e spec);
  * - the notices under the table, the reference note, the summary;
  * - privacy: the personal amounts and the nominal are masked, the per 100 is public.
  *
  * How it is tested: the real card, the real table, the real chart components; only `echarts` is replaced by a recorder. A click
  * is delivered the way ECharts does: on a bar `{componentType: 'series', dataIndex}` (the position in the bars), on a lanes tick
  * `{componentType: 'series', seriesId: 'ticks', data: {tick: {id}}}`.
- *
- * THE ONE INTENDED RED, until `DataTable` can highlight several rows at once: «a month with two coupons highlights both rows in
- * the table». The other cases are red only because the card is a stub.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -84,9 +85,14 @@ const {charts, echartsModule} = vi.hoisted(() => {
 
 vi.mock('echarts', () => echartsModule);
 
+const {gotoMock} = vi.hoisted(() => ({gotoMock: vi.fn(() => Promise.resolve())}));
+vi.mock('$app/navigation', async (original) => ({...(await original<Record<string, unknown>>()), goto: gotoMock}));
+
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {setRoleReader} from '$lib/theme/roleColors';
+import {mergeAssets, resetAssetStore} from '$lib/stores/reference/assetStore';
+import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {couponRowId} from './couponCalendar';
 import {ALPHA, BETA, day, invented} from './portfolioCoupons.fixture';
 import type {PortfolioCouponCalendar} from './portfolioCoupons';
@@ -137,6 +143,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
     charts.length = 0;
+    gotoMock.mockClear();
     setRoleReader(null);
     Element.prototype.scrollIntoView = vi.fn() as unknown as Element['scrollIntoView'];
 });
@@ -145,7 +152,18 @@ afterEach(() => {
     cleanup();
     setPrivacyEnabled(false);
     setRoleReader(null);
+    resetAssetStore();
 });
+
+/** Ids of the rows the table marks selected, or highlighted. */
+const marked = (state: 'selected' | 'highlighted') => Array.from(document.querySelectorAll(`[data-testid="portfolio-coupons-table"] tbody tr[data-${state}="true"]`)).map((tr) => tr.getAttribute('data-row-id'));
+
+/** The lanes drawn, ready to take a click on a tick. */
+async function lanesDrawn(): Promise<FakeChart> {
+    await fireEvent.click(screen.getByTestId('portfolio-coupons-form-bonds'));
+    await waitFor(() => expect(() => chartIn('portfolio-coupons-lanes')).not.toThrow(), WAIT);
+    return chartIn('portfolio-coupons-lanes');
+}
 
 describe('PortfolioCouponsCard — the two forms', () => {
     it('opens on «Per mese»: the bars are there, the lanes are not', async () => {
@@ -184,25 +202,50 @@ describe('PortfolioCouponsCard — one selection', () => {
         expect(screen.getByTestId('portfolio-coupons-bars')).toHaveAttribute('data-selected', '');
     });
 
-    it('a click on a row chooses it and its month on the bars; the second click chooses nothing', async () => {
-        mount();
-        await barsDrawn();
-        const target = id(ALPHA, '2026-12-28');
-        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+    for (const how of ['click', 'Enter'] as const) {
+        it(`a row activated by ${how} opens the asset on its profile and chooses nothing`, async () => {
+            mount();
+            await barsDrawn();
+            const target = id(ALPHA, '2026-12-28');
+            await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+            const entry = rowEl(target)!;
+            expect(entry.tabIndex, 'a row is reached with Tab').toBe(0);
 
-        await fireEvent.click(rowEl(target)!);
+            if (how === 'click') await fireEvent.click(entry);
+            else {
+                entry.focus();
+                await fireEvent.keyDown(entry, {key: 'Enter'});
+            }
 
-        await waitFor(() => expect(root()).toHaveAttribute('data-selected', target), WAIT);
-        expect(root()).toHaveAttribute('data-month', '2026-12');
-        expect(screen.getByTestId('portfolio-coupons-bars')).toHaveAttribute('data-selected', '2026-12');
-        expect(rowEl(target)).toHaveAttribute('data-selected', 'true');
+            await waitFor(() => expect(gotoMock).toHaveBeenCalledWith(`/assets/${ALPHA}?tab=profile`), WAIT);
+            expect(gotoMock).toHaveBeenCalledTimes(1);
+            expect(root()).toHaveAttribute('data-selected', '');
+            expect(root()).toHaveAttribute('data-month', '');
+            expect(screen.getByTestId('portfolio-coupons-bars')).toHaveAttribute('data-selected', '');
+            expect(marked('selected')).toEqual([]);
+            expect(marked('highlighted')).toEqual([]);
+        });
 
-        await fireEvent.click(rowEl(target)!);
+        it(`a month chosen, then one of its rows activated by ${how}: the choice stays as it was`, async () => {
+            const calendar = long();
+            mount(calendar);
+            const bars = await barsDrawn();
+            const one = id(ALPHA, '2026-11-28');
+            const other = id(BETA, '2026-11-28');
+            clickMonth(bars, calendar, '2026-11');
+            await waitFor(() => expect(marked('highlighted').sort()).toEqual([one, other].sort()), WAIT);
+            const chosen = root().getAttribute('data-selected')!;
 
-        await waitFor(() => expect(root()).toHaveAttribute('data-selected', ''), WAIT);
-        expect(root()).toHaveAttribute('data-month', '');
-        expect(screen.getByTestId('portfolio-coupons-bars')).toHaveAttribute('data-selected', '');
-    });
+            if (how === 'click') await fireEvent.click(rowEl(other)!);
+            else await fireEvent.keyDown(rowEl(other)!, {key: 'Enter'});
+
+            await waitFor(() => expect(gotoMock).toHaveBeenCalledWith(`/assets/${BETA}?tab=profile`), WAIT);
+            expect(root()).toHaveAttribute('data-selected', chosen);
+            expect(root()).toHaveAttribute('data-month', '2026-11');
+            expect(marked('highlighted').sort()).toEqual([one, other].sort());
+            expect(marked('selected')).toEqual([]);
+        });
+    }
 
     it('a month chosen on the bars chooses all its rows', async () => {
         const calendar = long();
@@ -229,126 +272,65 @@ describe('PortfolioCouponsCard — one selection', () => {
         expect(root()).toHaveAttribute('data-selected', '');
     });
 
-    it('a month chosen on the bars chooses all its rows, in table order', async () => {
+    it('a month with two coupons highlights both rows in the table, neither selected', async () => {
         const calendar = long();
         mount(calendar);
         const bars = await barsDrawn();
 
+        clickMonth(bars, calendar, '2026-11');
+
+        await waitFor(() => expect(root()).toHaveAttribute('data-month', '2026-11'), WAIT);
+        const both = [id(ALPHA, '2026-11-28'), id(BETA, '2026-11-28')].sort();
+        await waitFor(() => expect(marked('highlighted').sort()).toEqual(both), WAIT);
+        expect(marked('selected')).toEqual([]);
+    });
+
+    it('a month with one coupon highlights its row, it does not select it', async () => {
+        const calendar = long();
+        mount(calendar);
+        const bars = await barsDrawn();
+
+        clickMonth(bars, calendar, '2027-02');
+
+        const only = id(ALPHA, '2027-02-28');
+        await waitFor(() => expect(marked('highlighted')).toEqual([only]), WAIT);
+        expect(root()).toHaveAttribute('data-selected', only);
+        expect(marked('selected')).toEqual([]);
+    });
+
+    it('a month chosen on the bars is the chosen ticks on the lanes', async () => {
+        const calendar = long();
+        mount(calendar);
+        const bars = await barsDrawn();
         clickMonth(bars, calendar, '2026-12');
+        const both = `${id(BETA, '2026-12-20')},${id(ALPHA, '2026-12-28')}`;
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', both), WAIT);
 
-        // The several rows are the card's choice; the table draws them as highlighted rows (the test below).
-        await waitFor(() => expect(root()).toHaveAttribute('data-selected', `${id(BETA, '2026-12-20')},${id(ALPHA, '2026-12-28')}`), WAIT);
-        expect(root()).toHaveAttribute('data-month', '2026-12');
-    });
-
-    it('a month with two coupons highlights both rows in the table', async () => {
-        const calendar = long();
-        mount(calendar);
-        const bars = await barsDrawn();
-
-        clickMonth(bars, calendar, '2026-11');
-
-        await waitFor(() => expect(root()).toHaveAttribute('data-month', '2026-11'), WAIT);
-        const one = id(ALPHA, '2026-11-28');
-        const other = id(BETA, '2026-11-28');
-        await waitFor(() => expect(rowEl(one)).not.toBeNull(), WAIT);
-        expect(rowEl(one), 'the first coupon of the month').toHaveAttribute('data-highlighted', 'true');
-        expect(rowEl(other), 'the second coupon of the month').toHaveAttribute('data-highlighted', 'true');
-    });
-
-    it('a row chosen with Enter chooses its month, as a click does (PF-D24)', async () => {
-        mount();
-        const target = id(ALPHA, '2026-12-28');
-        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
-        const entry = rowEl(target)!;
-
-        expect(entry.tabIndex, 'a row is reached with Tab').toBe(0);
-        entry.focus();
-        await fireEvent.keyDown(entry, {key: 'Enter'});
-
-        await waitFor(() => expect(root()).toHaveAttribute('data-selected', target), WAIT);
-        expect(root()).toHaveAttribute('data-month', '2026-12');
-    });
-
-    /** Rows of the table marked selected, and rows marked highlighted: the table must agree with the card's choice. */
-    const marked = (state: 'selected' | 'highlighted') => Array.from(document.querySelectorAll(`[data-testid="portfolio-coupons-table"] tbody tr[data-${state}="true"]`)).map((tr) => tr.getAttribute('data-row-id'));
-
-    for (const how of ['click', 'Enter'] as const) {
-        it(`a month of two coupons chosen, then one of its rows by ${how}: only that row stays, selected and not highlighted`, async () => {
-            const calendar = long();
-            mount(calendar);
-            const bars = await barsDrawn();
-            const one = id(ALPHA, '2026-11-28');
-            const other = id(BETA, '2026-11-28');
-            clickMonth(bars, calendar, '2026-11');
-            await waitFor(() => expect(marked('highlighted').sort()).toEqual([one, other].sort()), WAIT);
-            expect(marked('selected'), 'no single selection while a month is chosen').toEqual([]);
-
-            if (how === 'click') await fireEvent.click(rowEl(one)!);
-            else await fireEvent.keyDown(rowEl(one)!, {key: 'Enter'});
-
-            await waitFor(() => expect(root()).toHaveAttribute('data-selected', one), WAIT);
-            expect(root()).toHaveAttribute('data-month', '2026-11');
-            await waitFor(() => expect(marked('selected')).toEqual([one]), WAIT);
-            expect(marked('highlighted')).toEqual([]);
-        });
-    }
-
-    it('a row chosen, then another month on the bars: its two rows highlighted, none left selected', async () => {
-        // The row's own month is already the chosen bar, and a second click on it chooses nothing (the bars' rule).
-        const calendar = long();
-        mount(calendar);
-        const bars = await barsDrawn();
-        const chosen = id(ALPHA, '2026-12-28');
-        const one = id(ALPHA, '2026-11-28');
-        const other = id(BETA, '2026-11-28');
-        await waitFor(() => expect(rowEl(chosen)).not.toBeNull(), WAIT);
-        await fireEvent.click(rowEl(chosen)!);
-        await waitFor(() => expect(marked('selected')).toEqual([chosen]), WAIT);
-
-        clickMonth(bars, calendar, '2026-11');
-
-        await waitFor(() => expect(root()).toHaveAttribute('data-month', '2026-11'), WAIT);
-        expect(root().getAttribute('data-selected')?.split(',').sort()).toEqual([one, other].sort());
-        await waitFor(() => expect(marked('selected')).toEqual([]), WAIT);
-        expect(marked('highlighted').sort()).toEqual([one, other].sort());
-    });
-
-    it('a single chosen row is selected, not highlighted', async () => {
-        mount();
-        const target = id(ALPHA, '2026-12-28');
-        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
-
-        await fireEvent.click(rowEl(target)!);
-
-        await waitFor(() => expect(rowEl(target)).toHaveAttribute('data-selected', 'true'), WAIT);
-        expect(rowEl(target)).toHaveAttribute('data-highlighted', 'false');
-    });
-
-    it('on the lanes a row chosen in the table is the chosen tick', async () => {
-        mount();
         await fireEvent.click(screen.getByTestId('portfolio-coupons-form-bonds'));
-        const target = id(ALPHA, '2026-12-28');
-        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
 
-        await fireEvent.click(rowEl(target)!);
-
-        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-lanes')).toHaveAttribute('data-selected', target), WAIT);
-        expect(root()).toHaveAttribute('data-selected', target);
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-lanes')).toHaveAttribute('data-selected', both), WAIT);
     });
 
-    it('on the lanes a tick chosen on the chart chooses its row and takes the table to its page', async () => {
+    it('a tick chosen on the lanes highlights its row, takes the table to its page, and a second click clears it', async () => {
         mount();
-        await fireEvent.click(screen.getByTestId('portfolio-coupons-form-bonds'));
-        await waitFor(() => expect(() => chartIn('portfolio-coupons-lanes')).not.toThrow(), WAIT);
+        const lanes = await lanesDrawn();
         const far = id(ALPHA, '2025-08-10');
         expect(pageIds(), 'precondition: the table opened on the second page').not.toContain(far);
 
+        clickTick(lanes, far);
+
+        await waitFor(() => expect(marked('highlighted')).toEqual([far]), WAIT);
+        expect(marked('selected')).toEqual([]);
+        expect(root()).toHaveAttribute('data-selected', far);
+        expect(root()).toHaveAttribute('data-month', '2025-08');
+        expect(screen.getByTestId('portfolio-coupons-lanes')).toHaveAttribute('data-selected', far);
+
         clickTick(chartIn('portfolio-coupons-lanes'), far);
 
-        await waitFor(() => expect(root()).toHaveAttribute('data-selected', far), WAIT);
-        await waitFor(() => expect(pageIds()).toContain(far), WAIT);
-        expect(root()).toHaveAttribute('data-month', '2025-08');
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', ''), WAIT);
+        expect(root()).toHaveAttribute('data-month', '');
+        expect(marked('highlighted')).toEqual([]);
+        expect(gotoMock, 'the charts never navigate').not.toHaveBeenCalled();
     });
 });
 
@@ -371,8 +353,7 @@ describe('PortfolioCouponsCard — a new answer of the report', () => {
     it('drops from the choice a row the new answer no longer has', async () => {
         const view = mount();
         const alpha = id(ALPHA, '2026-12-28');
-        await waitFor(() => expect(rowEl(alpha)).not.toBeNull(), WAIT);
-        await fireEvent.click(rowEl(alpha)!);
+        clickTick(await lanesDrawn(), alpha);
         await waitFor(() => expect(root()).toHaveAttribute('data-selected', alpha), WAIT);
 
         // A broker left out of the filter: its bond leaves the section
@@ -438,6 +419,55 @@ describe('PortfolioCouponsCard — the table', () => {
         await waitFor(() => expect(rowEl(withNet)).not.toBeNull(), WAIT);
         expect(cell('collected', withNet)).toHaveAttribute('data-net', 'true');
         expect(cell('collected', withoutNet)).not.toHaveAttribute('data-net', 'true');
+    });
+
+    it('draws the state as a table badge, its variant saying how good the news is', async () => {
+        mount();
+        const cases = [
+            [id(BETA, '2026-11-28'), 'collected', 'success'],
+            [id(ALPHA, '2026-11-28'), 'notRecorded', 'warning'],
+            [id(BETA, '2026-12-20'), 'expected', 'info'],
+            [id(BETA, '2027-03-31'), 'dateOnly', 'default'],
+        ] as const;
+        await waitFor(() => expect(rowEl(cases[3][0])).not.toBeNull(), WAIT);
+        for (const [rowId, state, variant] of cases) {
+            expect(cell('state', rowId)).toHaveAttribute('data-state', state);
+            expect(cell('state', rowId).querySelector('[data-badge-variant]'), state).toHaveAttribute('data-badge-variant', variant);
+        }
+    });
+
+    it('draws the bond with its icon and name: the catalogue’s icon, the bond type’s when the catalogue has none', async () => {
+        mount();
+        const alpha = id(ALPHA, '2026-12-28');
+        const beta = id(BETA, '2026-12-20');
+        await waitFor(() => expect(rowEl(alpha)).not.toBeNull(), WAIT);
+        const icon = (rowId: string) => cell('asset', rowId).querySelector('img')?.getAttribute('src');
+        expect(icon(alpha), 'not in the catalogue yet').toBe(getAssetTypeIconUrl('BOND'));
+        expect(cell('asset', alpha)).toHaveTextContent('Alpha Bond');
+
+        // The catalogue arrives after the table is drawn: the icon follows it
+        mergeAssets([{id: ALPHA, display_name: 'Alpha Bond', currency: 'EUR', asset_type: 'BOND', icon_url: '/invented/alpha.png'}]);
+
+        await waitFor(() => expect(icon(alpha)).toBe('/invented/alpha.png'), WAIT);
+        expect(icon(beta), 'another bond keeps the type’s icon').toBe(getAssetTypeIconUrl('BOND'));
+    });
+
+    it('takes the icon of the catalogue’s asset type when the asset has no icon of its own', async () => {
+        mergeAssets([{id: ALPHA, display_name: 'Alpha Bond', currency: 'EUR', asset_type: 'ETF', icon_url: null}]);
+        mount();
+        const alpha = id(ALPHA, '2026-12-28');
+        await waitFor(() => expect(rowEl(alpha)).not.toBeNull(), WAIT);
+        expect(getAssetTypeIconUrl('ETF'), 'precondition: the two types have different icons').not.toBe(getAssetTypeIconUrl('BOND'));
+        expect(cell('asset', alpha).querySelector('img')).toHaveAttribute('src', getAssetTypeIconUrl('ETF'));
+    });
+
+    it('every column declares the width it keeps on a phone', async () => {
+        mount();
+        await waitFor(() => expect(rowEl(id(ALPHA, '2026-12-28'))).not.toBeNull(), WAIT);
+        for (const column of ['date', 'days', 'bond', 'per100', 'nominal', 'expected', 'collected', 'state']) {
+            // 60 px is the table's default for a column that declares none
+            expect(parseInt(screen.getByTestId(`dt-header-${column}`).style.minWidth, 10), column).toBeGreaterThan(60);
+        }
     });
 
     it('has no row for a day the bond was not held', async () => {

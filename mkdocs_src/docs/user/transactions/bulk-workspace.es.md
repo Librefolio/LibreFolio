@@ -85,7 +85,7 @@ Después de una importación, los banners encima de la cuadrícula indican qué 
 |---|---|---|
 | **Rojo** | Filas que el importador no entendió del todo | Permanece desactivado hasta que las completes |
 | **Ámbar** | Campos derivados automáticamente, para verificar | Te pide **Revisar** o **Guardar de todos modos** |
-| **Ámbar, fechas** | Filas con fecha anterior al 1 de enero de 1900, normalmente una errata | Pregunta una vez para todas ellas (*Sí, las fechas son correctas*) |
+| **Ámbar, fechas** | Filas con fecha anterior al 1 de enero de 1900, normalmente una errata. Incluye también las filas escritas a mano | Pregunta una vez para todas ellas (*Sí, las fechas son correctas*) |
 | **Ámbar, desdoblamientos** | Filas que pueden ser desdoblamientos de acciones (Revolut y Trading212) | Vincula un evento de desdoblamiento a cada una, o créalo desde el banner ([Revolut](import/revolut.md#stock-splits)) |
 
 Haz clic en un banner para desplegar su lista y luego en una entrada: la cuadrícula pasa a la página de esa fila y la resalta. Si tus filtros de columna ocultan la fila, un mensaje te lo indica.

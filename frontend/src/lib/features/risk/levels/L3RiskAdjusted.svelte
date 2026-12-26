@@ -109,8 +109,11 @@
 <div class="space-y-4" data-testid="risk-l3" data-perimeter={perimeter ?? ''} data-risk-free-rate={chargedRate}>
     {#if loading && rows.length === 0}
         <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-l3-loading"></div>
+        <!-- What stands after the table does not wait for it: the yearly bars ask on their own (TJ-F7). -->
+        {@render afterTable?.()}
     {:else if rows.length === 0}
         <p class="text-sm text-lf-muted" data-testid="risk-l3-empty">{$t('risk.states.unavailable')}</p>
+        {@render afterTable?.()}
     {:else}
         <!-- The table, the chart and their notes are the shared level's (`RiskReturnLevel`, with
              the lab's L3°). This page declares the weight, the ratios and — with a benchmark —

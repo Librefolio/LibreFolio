@@ -6,24 +6,23 @@ logged here. ``app_lifespan.py`` runs both functions at startup; the test script
 """
 
 import contextlib
-import os
 import sqlite3
 import subprocess
 import sys
-from collections.abc import Iterator
 from pathlib import Path
-
-try:
-    import fcntl
-except ImportError:  # pragma: no cover - not POSIX
-    fcntl = None  # type: ignore[assignment]
 
 from backend.app.config import PROJECT_ROOT, get_data_dir, get_settings
 from backend.app.db.post_migration import configured_sqlite_path, run_post_migration_fixes
 from backend.app.logging_config import get_logger
+from backend.app.schemas.settings import GLOBAL_SETTINGS_DEFAULTS
 from backend.app.services.platform.readiness import alembic_head_revision
+from backend.app.utils.runtime.migration_lock import migration_lock
+from backend.app.utils.runtime.upgrade_report import NOT_STARTED, body_of, compose, failure_body, print_when_the_process_ends, split_report
 
 logger = get_logger(__name__)
+
+#: What to do by hand with a database without a revision that this module may not rebuild.
+_BY_HAND = "Stop the server. New install: move the database file elsewhere, with its -wal and -shm files if there are any, then start again. Otherwise restore a backup."
 
 
 def ensure_database_exists():
@@ -34,10 +33,13 @@ def ensure_database_exists():
     AND applies any pending migrations when an existing DB is behind the latest
     revision (e.g. a released install upgraded over an existing data volume, or a
     dev DB opened after a new migration was added). `alembic upgrade head` only
-    runs when there is actually something to do.
+    runs when there is actually something to do. A database whose first creation
+    was interrupted, and that holds nothing but the app's own default settings, is
+    emptied and created again (``_empty_if_half_made``).
 
     One process at a time: the check and the migration run under ``<db file name>.migrate.lock`` beside the database
-    (``_migration_lock``), so that several uvicorn workers starting together on a new database do not migrate it twice.
+    (``utils/runtime/migration_lock.py``), so that several uvicorn workers starting together on a new database do not migrate
+    it twice. The ``dev.py db`` commands that change the schema take the same lock.
 
     This function is used by:
     - Backend server on startup (via lifespan) — covers both `./dev.py server`
@@ -62,37 +64,92 @@ def ensure_database_exists():
         # Several workers start together (uvicorn --workers N), each running this at startup: one migrates, the others
         # wait for it, then read the revision again, find the head and migrate nothing.
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        with _migration_lock(db_path):
-            _bring_to_head(db_path)
+        with migration_lock(db_path, on_wait=_log_the_wait) as lock_fd:
+            _bring_to_head(db_path, lock_fd)
 
 
-@contextlib.contextmanager
-def _migration_lock(db_path: Path) -> Iterator[None]:
-    """Hold an exclusive lock on ``<db file name>.migrate.lock``, beside the database, until the block ends.
+def _log_the_wait(lock_path: Path) -> None:
+    logger.info("Waiting for another process to finish creating or migrating the database", lock=str(lock_path))
 
-    Taken before the database is read, so the second worker reads it only once the first has migrated it. The file stays
-    on disk: deleting it while another worker waits on it would let a third lock a new file at once. Opened with
-    ``O_NOFOLLOW`` and created ``0o600``, as the post-migration lock (Z-28): a symbolic link in its place raises
-    ``OSError`` before anything runs. Without ``fcntl`` (not POSIX) the workers are not serialised.
+
+def _quoted(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _why_not_empty(conn: sqlite3.Connection, tables: list[str]) -> tuple[str, str] | None:
+    """``None`` when ``tables`` hold only what the app writes by itself, else a reason code and the table it was found in.
+
+    What the app writes by itself: the default settings, which a start seeds even in a half-made database. A setting
+    with another value or type, one this version does not know or one an account saved is somebody's.
     """
-    if fcntl is None:  # pragma: no cover - not POSIX
-        yield
-        return
-    fd = os.open(db_path.with_name(f"{db_path.name}.migrate.lock"), os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    for table in tables:
+        if table != "global_settings" and conn.execute(f"SELECT EXISTS (SELECT 1 FROM {_quoted(table)})").fetchall() != [(0,)]:
+            return "rows", table
+    if "global_settings" in tables:
+        for key, value, value_type, saved_by in conn.execute("SELECT key, value, value_type, updated_by_user_id FROM global_settings").fetchall():
+            default = GLOBAL_SETTINGS_DEFAULTS.get(key)
+            if default is None or (value, value_type) != (default["value"], default["type"]) or saved_by is not None:
+                return "settings_changed", "global_settings"
+    return None
+
+
+def _empty_if_half_made(db_path: Path) -> bool:
+    """Drop everything from a database whose first creation was interrupted, if nothing can be lost; True when dropped.
+
+    ``001_initial`` creates its tables one by one, each saved at once, and the revision is written after them: a process
+    killed in between leaves some tables and an ``alembic_version`` without a row. Alembic cannot go on from there
+    (``001`` is released, so frozen, and its ``CREATE TABLE`` meets the tables already made).
+
+    Only when ``alembic_version`` exists and is empty, and ``_why_not_empty`` finds nothing. The check and the drops are
+    one write transaction: no row can come in between, and a process killed here leaves the database as it was. The file
+    stays, so a link or a mounted file keeps its place. Whatever cannot be read leaves the database untouched.
+    """
+    reason: tuple[str, str] | None
+    cause: Exception | None = None
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(fd, fcntl.LOCK_UN)
-    finally:
-        os.close(fd)
+        with contextlib.closing(sqlite3.connect(str(db_path), isolation_level=None)) as conn:
+            conn.execute("PRAGMA foreign_keys=OFF")  # a drop must not look at the rows of other tables
+            conn.execute("BEGIN IMMEDIATE")
+            objects = conn.execute("SELECT type, name FROM sqlite_master").fetchall()
+            tables = [name for kind, name in objects if kind == "table"]
+            if "alembic_version" not in tables:
+                conn.execute("ROLLBACK")
+                logger.warning("Database has tables but no alembic_version row; leaving schema as-is", db_path=str(db_path))
+                return False
+            reason = _why_not_empty(conn, tables)
+            if reason is None:
+                for kind in ("view", "table"):  # indexes and triggers go with their table or view
+                    for name in (name for of, name in objects if of == kind and not name.startswith("sqlite_")):
+                        conn.execute(f"DROP {kind.upper()} {_quoted(name)}")
+                conn.execute("COMMIT")
+                logger.warning(
+                    "Database creation was interrupted and nothing was saved in it; creating it again",
+                    db_path=str(db_path),
+                    dropped_tables=len(tables),
+                )
+                return True
+            conn.execute("ROLLBACK")
+    except (sqlite3.Error, UnicodeError) as error:  # the connection's close rolls the transaction back
+        reason, cause = ("unreadable", type(error).__name__), error
+    logger.warning(
+        "Database has tables but no revision and may hold data; leaving it as it is",
+        db_path=str(db_path),
+        reason=reason[0],
+        found=reason[1],
+        what_to_do=_BY_HAND,
+        exc_info=cause,
+    )
+    return False
 
 
-def _bring_to_head(db_path: Path) -> None:  # noqa: C901 — sequential DB bootstrap state checks, flag-based
-    """Create the schema of a missing, empty or corrupted database, or apply the migrations it lacks; nothing at head."""
+def _bring_to_head(db_path: Path, lock_fd: int | None) -> None:  # noqa: C901 — sequential DB bootstrap state checks, flag-based
+    """Create the schema of a missing, empty, half-made or corrupted database, or apply the migrations it lacks; nothing at head.
+
+    ``lock_fd``: the migration lock, which the Alembic process inherits (``migration_lock``).
+    """
     needs_migration = False  # DB must be created from scratch (missing/empty/no-tables/corrupt)
     pending_migration = False  # DB exists with a schema but is behind the latest revision
+    without_revision = False  # DB has tables but no revision: half made, or not ours
 
     if not db_path.exists():
         logger.warning("Database file not found, running migrations", db_path=str(db_path))
@@ -142,10 +199,7 @@ def _bring_to_head(db_path: Path) -> None:  # noqa: C901 — sequential DB boots
                         )
                         pending_migration = True
                     elif db_rev is None:
-                        logger.warning(
-                            "Database has tables but no alembic_version row; leaving schema as-is",
-                            db_path=str(db_path),
-                        )
+                        without_revision = True
                     else:
                         logger.info(
                             f"Database initialized with {table_count} tables (schema up to date)",
@@ -155,6 +209,9 @@ def _bring_to_head(db_path: Path) -> None:  # noqa: C901 — sequential DB boots
         except sqlite3.DatabaseError as e:
             logger.warning(f"Database appears corrupted, running migrations: {e}", db_path=str(db_path))
             needs_migration = True
+
+        if without_revision:
+            needs_migration = _empty_if_half_made(db_path)
 
     if needs_migration or pending_migration:
         # Run Alembic migrations (idempotent upgrade to head)
@@ -167,16 +224,22 @@ def _bring_to_head(db_path: Path) -> None:  # noqa: C901 — sequential DB boots
                 cwd=PROJECT_ROOT,
                 capture_output=True,
                 text=True,
+                pass_fds=() if lock_fd is None else (lock_fd,),
             )
 
             if result.returncode == 0:
                 logger.info("Database schema is up to date")
             else:
-                logger.error("Failed to apply database migrations", stderr=result.stderr)
+                output, body = split_report(result.stderr)
+                logger.error("Failed to apply database migrations", stderr=output)
+                # An upgrade that failed before its own report: the last line it wrote is all there is.
+                last_line = output.strip().rpartition("\n")[2]
+                print_when_the_process_ends(compose(NOT_STARTED, body or failure_body(last_line)))
                 sys.exit(1)
 
         except Exception as e:
             logger.exception("Error applying database migrations", error=str(e))
+            print_when_the_process_ends(compose(NOT_STARTED, body_of(e)))
             sys.exit(1)
 
 

@@ -1,9 +1,9 @@
 # 📊 4. Lecture du résultat {: #reading-the-result }
 
-Un plan calculé s'ouvre sur le même en-tête que dans le PAC : les badges de résultat,
-le **Score** avec son $\lambda$, la **Distance en argent** $D/F$ et les
-**Frais et commissions** $C$ (avec **La cible avant tout**, la distance et les coûts
-séparément), ainsi que les notes. Les résultats (**Plan disponible** avec
+Un plan calculé s'ouvre sur le même en-tête que dans le PAC : les
+[cadres **Qualité du plan** et **Score**](../pac-allocator/result.md), les badges de résultat, le **Score** avec son
+$\lambda$, la **Distance en argent** $D/F$ et les **Frais et commissions** $C$ (avec **La cible avant tout**, la
+distance et les coûts séparément), ainsi que les notes. Les résultats (**Plan disponible** avec
 **Optimum prouvé** ou **Optimum local**, **Aucune opération**,
 **Infaisable avec ces contraintes**, **Aucun plan dans les limites**,
 **Données supplémentaires nécessaires**, **Entrée non valide**, **Scénario non pris en charge**) ont
@@ -26,7 +26,8 @@ ne choisit pas quelle limite assouplir.
     - **Frais et commissions** : ce que le plan vous coûte, $C$, avec ses composantes ci-dessous.
     - **Écart maximal à l'objectif** : l'écart de la ligne la plus éloignée de sa cible
       après le plan, en points de pourcentage, avec la même valeur avant le
-      plan. Les entrées d'actifs et de liquidités comptent ; la partie sans cible ne compte pas.
+      plan. Les entrées d'actifs et de liquidités comptent, **Toutes les liquidités** avec une
+      cible comprise ; la partie sans cible ne compte pas.
     - **Resté en liquidités** : toutes les liquidités à la fin du plan, avec, devise par
       devise, combien il y en avait au départ et combien il en reste.
     - **Ordres** : combien d'ordres le plan vous demande de passer, avec combien de
@@ -38,6 +39,11 @@ ne choisit pas quelle limite assouplir.
    aujourd'hui, liquidités comprises. Les deux dernières lignes répartissent ce qui n'a
    pas de cible : **Liquidités sans objectif** et **Frais et commissions**. Lorsqu'une ligne a
    une limite, des colonnes **Minimum** et **Maximum** apparaissent.
+    - Avec une cible, la ligne
+      [**Toutes les liquidités**](routing-targets.md#targets) prend la place de
+      **Liquidités sans objectif**.
+    - Avec des limites seules, c'est une ligne en plus qui répète **Liquidités sans
+      objectif**, à comparer avec vos limites. Elle ne s'ajoute pas aux 100 %.
 3. **Plan opérationnel** : les étapes à suivre, numérotées. D'abord les dépôts,
    les transferts et les changes de devises, dans l'ordre indiqué, puis les achats,
    un tableau par courtier, avec l'en-tête **Achats sur** suivi du nom du courtier. Le

@@ -64,6 +64,7 @@ from backend.app.db.models.transactions import (
 from backend.app.db.models.users import (
     AccountToken,
     User,
+    UserIdentity,
     UserOnboardingProgress,
     UserOnboardingStepProgress,
     UserSettings,
@@ -81,6 +82,7 @@ __all__ = [  # noqa: RUF022 — grouped by module, in the order of the former db
     "OnboardingStatus",
     "AccountTokenPurpose",
     "User",
+    "UserIdentity",
     "UserSettings",
     "UserOnboardingProgress",
     "UserOnboardingStepProgress",

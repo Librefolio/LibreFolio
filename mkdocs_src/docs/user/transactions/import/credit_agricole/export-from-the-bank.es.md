@@ -1,6 +1,6 @@
 # 📤 Exportar desde el banco {: #export-from-the-bank }
 
-Crédit Agricole muestra tus operaciones en dos listas, y LibreFolio necesita ambas: los **movimientos de la cuenta** y los **movimientos de valores**, para el mismo periodo. Descárgalas como se indica a continuación y después [súbelas juntas](index.md#upload-the-set).
+Crédit Agricole muestra tus operaciones en dos listas, y LibreFolio necesita ambas: los **movimientos de la cuenta**, tan atrás como permita el banco, y los **movimientos de valores**, desde el día en que se abrió tu dossier. Descárgalas como se indica a continuación y después [súbelas juntas](index.md#upload-the-set).
 
 ## 💳 Exporta los movimientos de la cuenta
 
@@ -51,9 +51,9 @@ Abre **Portafoglio** en el menú superior y elige **Lista Movimenti**.
 
 ### 🗓️ Paso 2 — Elige el periodo
 
-Establece **Data Operazione (Dal)** y **Data Operazione (Al)** de modo que el periodo cubra el de tu exportación de la cuenta — un poco más amplio no pasa nada.
+Establece **Data Operazione (Dal)** en el **inicio de tu dossier** y **Data Operazione (Al)** en hoy: así tus posiciones y tus cupones están completos.
 
-Las operaciones anteriores al inicio de la exportación de la cuenta no se pueden importar con su efectivo, porque el efectivo de esa época no está en la lista de la cuenta: se muestran en un aviso para que puedas introducirlas a mano.
+Las operaciones anteriores al inicio de la exportación de la cuenta se importan con [su propio efectivo](before-your-account-export.md), porque el efectivo de esa época no está en la lista de la cuenta.
 
 ![Crédit Agricole — lista de actividad de valores con selector de periodo](../../../../static/broker-guides/CreditAgricole/MovimentiSoloTitoli/02_CA_ListaMobimentiPeriodo.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 
@@ -65,5 +65,5 @@ Haz clic en **CERCA**, luego en **SCARICA EXCEL** o en **SCARICA CSV**, e import
 
 <nav class="lf-step-nav" markdown>
 [← Crédit Agricole](index.md){ .lf-step-nav__prev }
-[Subir el conjunto →](index.md#upload-the-set){ .lf-step-nav__next }
+[Antes de la exportación de la cuenta →](before-your-account-export.md){ .lf-step-nav__next }
 </nav>

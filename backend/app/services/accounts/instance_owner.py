@@ -50,7 +50,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from backend.app.config import get_settings
 from backend.app.config.accounts import owner_admin_email
-from backend.app.db.models import AccountToken, AccountTokenPurpose, User
+from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserIdentity
 from backend.app.db.session import begin_writes, get_async_engine
 from backend.app.services.accounts import auth_service, token_service, user_service
 from backend.app.services.accounts.bootstrap_admin_service import pending_admin
@@ -571,9 +571,9 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     restored database. NOTHING in that database is trusted — a backup may come from anywhere, and whoever prepared it wrote
     its tokens too — so every call gives the full treatment, in one transaction under SQLite's write lock: the preconditions;
     the owner mark of every other account cleared, then the chosen account gets the owner's address, administrator, active,
-    the mark; its password made unusable and its sessions ended; its ``password_reset`` rows deleted and its live tokens of
-    every other purpose revoked (``_neutralise_tokens``); one new reset link, marked with the owner's address. Then the link
-    is emailed to that address; if the email cannot go the outcome is ``link_only``: the log says why, and
+    the mark; its password made unusable, its links to a sign-in provider deleted and its sessions ended; its
+    ``password_reset`` rows deleted and its live tokens of every other purpose revoked (``_neutralise_tokens``); one new
+    reset link, marked with the owner's address. Then the link is emailed to that address; if the email cannot go the outcome is ``link_only``: the log says why, and
     ``resend_owner_link`` sends a new link once the email works. The link is never in the log nor in the result. The protection follows (``note_recorded_owner``).
 
     A second call repeats the treatment: the previous link dies and a new one is sent (one more email, no harm). At-most-once
@@ -610,6 +610,8 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     await _assign_account(session, user, owner_email, moment)
     # The preparer of the backup knows the password it carries: unusable until the owner chooses its own with the link
     user.hashed_password = await asyncio.to_thread(auth_service.unusable_password_hash)
+    # A link to a provider opens the account as a password does, and the preparer may have linked it to themselves
+    await session.execute(delete(UserIdentity).where(UserIdentity.user_id == user_id).execution_options(synchronize_session=False))  # type: ignore[arg-type]
     await user_service.end_sessions(session, user)
     await _neutralise_tokens(session, user_id, moment)
     issued = await user_service.create_password_reset(session, user, now=moment, email=owner_email)
@@ -700,7 +702,7 @@ async def _cannot_send() -> Optional[OwnerLinkReason]:
         require_links()
     except EmailError as exc:
         return _failure_reason(exc)
-    return None if budget_status(state.max_per_hour).allowed else OwnerLinkReason.RATE_LIMITED
+    return None if (await asyncio.to_thread(budget_status, state.max_per_hour)).allowed else OwnerLinkReason.RATE_LIMITED
 
 
 async def resend_owner_link(session: AsyncSession, *, now: Optional[datetime] = None) -> OwnerLinkResend:

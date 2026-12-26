@@ -2,7 +2,7 @@
 title: "PortfolioService"
 category: entity
 type: service
-updated: 2026-10-12
+updated: 2026-12-24
 tags: [backend, portfolio, service, kpi, holdings, contribution, wac, l2-cache, fastapi, average-cost, data-quality, native-cash, broker-cards, fx-on-cash]
 related:
   - entities/portfolio-engine
@@ -33,6 +33,11 @@ The orchestration layer between the API and the Portfolio Engine. `PortfolioServ
 ## Location
 
 `backend/app/services/portfolio/portfolio_service.py` (~2558 lines after commit `39106380` 3-pool refactor, +612; 2 455 lines on 2026-10-07; 2 358 at `4bc7be91b`; 2 387 on 2026-11-07)
+
+*2026-12-24 (release 1.5):* the file is 41 lines. `PortfolioService` is composed of one mixin per theme, each in its own module of
+the package: `data_access.py`, `summary.py`, `history.py`, `positions.py`, `report.py`, `allocation.py`; the average-cost facade
+is in `wac.py`, the small shared pieces in `engine_facts.py`. The package re-exports nothing: import a name from the module that
+defines it. The report can also carry the bonds' payments ([[entities/coupon-calendar]]).
 
 ## Key Methods
 
@@ -174,5 +179,6 @@ Phase 09 M1/M2 archive (2026-07-07, [[sources/phase09-m1-m2-archive-2026-07]]):
 | Native cash (since 2026-10-11) | `backend/app/services/financial_math/native_cash.py` |
 | #32, diagnostics and breakdown tests | `backend/test_scripts/test_services/test_financial/test_portfolio_cost_currency.py` |
 | Frontend store | `frontend/src/lib/stores/portfolio/portfolioStore.svelte.ts` |
+| The themes (1.5) | `backend/app/services/portfolio/summary.py`, `backend/app/services/portfolio/history.py`, `backend/app/services/portfolio/positions.py`, `backend/app/services/portfolio/report.py`, `backend/app/services/portfolio/data_access.py`, `backend/app/services/portfolio/allocation.py`, `backend/app/services/portfolio/wac.py` |
 
 > Until 2026-10-07 the "WAC compute" row cited `backend/app/utils/financial/wac_utils.py`, deleted by workstream P.

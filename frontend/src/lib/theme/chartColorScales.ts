@@ -27,3 +27,17 @@ export function treemapPnlColor(pct: number | null, isDark: boolean): string {
     const base = themed(pct >= 0 ? CHART_GAIN_LOSS.portfolio.gain : CHART_GAIN_LOSS.portfolio.loss, isDark);
     return mixOklab(base, themed(SERIES_ROLE_VALUES['--lf-text-primary'], isDark), intensity * TILE_EMPHASIS);
 }
+
+/** The soft, line and text colours of a plan's margin level, 0 to 1 (PN-R2B, `planMarginScale`): `success` mixed
+ *  toward `warning` in oklab, on the roles of both themes. */
+export function marginShade(level: number): {background: string; border: string; text: string} {
+    const share = `${Math.round(level * 1000) / 10}%`;
+    const mix = (suffix: 'soft' | 'line' | 'on-soft') => `color-mix(in oklab, var(--lf-success-${suffix}), var(--lf-warning-${suffix}) ${share})`;
+    return {background: mix('soft'), border: mix('line'), text: mix('on-soft')};
+}
+
+/** `marginShade` as an inline style: the badge of the proof and the tile of the header share it. */
+export function marginShadeStyle(level: number): string {
+    const shade = marginShade(level);
+    return `background-color: ${shade.background}; border-color: ${shade.border}; color: ${shade.text};`;
+}

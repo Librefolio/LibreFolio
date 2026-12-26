@@ -3,11 +3,12 @@
  *
  * The tracks are made up: weekly instants, round numbers. Colours are read from the roles' stand-ins (no stylesheet).
  */
-import {describe, expect, it} from 'vitest';
+import * as echarts from 'echarts';
+import {describe, expect, it, onTestFinished} from 'vitest';
 import {chartNeutrals, RISK_RETURN_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
 import {buildScatterOption, MIN_SYMBOL_PX, symbolSizeForWeight} from './scatterChartHelpers';
-import type {Trajectory, TrajectorySample, TrajectorySubject} from './scatterTrajectory';
+import type {Coordinates, Trajectory, TrajectorySample, TrajectorySubject} from './scatterTrajectory';
 import {buildTrajectoryOption, trajectoryTooltip, type TrajectoryOptionInput} from './scatterTrajectoryOption';
 
 const DATES = Array.from({length: 20}, (_, index) => new Date(Date.UTC(2026, 0, 2 + 7 * index)).toISOString().slice(0, 10));
@@ -178,6 +179,14 @@ describe('the dots', () => {
         expect(dot(result, 'portfolio').symbolSize).toBeCloseTo(symbolSizeForWeight(1) * 0.8, 10);
     });
 
+    it('draw a short position filled, as large as a holding of the same weight', () => {
+        const short = subject('short', 'asset', () => ({volatility: 0.2, annualReturn: 0.1, weight: -0.25}));
+        const result = build({trajectory: {...trajectory, subjects: [...trajectory.subjects, short]}});
+
+        expect(dot(result, 'short').symbolSize).toBeCloseTo(symbolSizeForWeight(0.25), 10);
+        expect(dot(result, 'short').itemStyle).toEqual(dot(result, 'held').itemStyle);
+    });
+
     it('are empty and dashed for an asset not held that day', () => {
         const unheld = dot(build(), 'sold');
         expect(unheld.itemStyle).toMatchObject({color: chartNeutrals(false).trajectory.hollow, borderColor: themed(RISK_RETURN_COLORS.other, false), borderType: [3, 2]});
@@ -212,7 +221,71 @@ describe('the names beside the dots', () => {
     it('place close names apart, with the chart’s own pixels when it has them', () => {
         const sides = (toPixel: NonNullable<TrajectoryOptionInput['toPixel']>) => series(build({toPixel, selectedId: 'held'}), 'names').data.map((name: Series) => name.label.position);
         expect(sides(([x]) => [x * 100_000, 0])).toEqual(['right', 'right', 'right']);
-        expect(sides(([x]) => [x * 100, 0])).toEqual(['left', 'bottom', 'right']);
+        // The plot's left edge at 0, the dots well inside it
+        expect(sides(([x]) => [x === 0 ? 0 : 300 + x * 100, 0])).toEqual(['left', 'bottom', 'right']);
+    });
+});
+
+/** The option as ECharts writes it, drawn twice as the component does: the names placed with the chart's own pixels. */
+function written(over: Partial<TrajectoryOptionInput>) {
+    const size = over.size ?? {width: 900, height: 420};
+    const chart = echarts.init(null, null, {renderer: 'svg', ssr: true, ...size});
+    onTestFinished(() => chart.dispose());
+    const percent = (value: number): string => `${Math.round(value * 1000) / 10}%`;
+    const draw = (more: Partial<TrajectoryOptionInput>): void => {
+        const {option} = build({...over, ...more});
+        chart.setOption({...option, xAxis: {...option.xAxis, axisLabel: {...option.xAxis.axisLabel, formatter: percent}}, yAxis: {...option.yAxis, axisLabel: {...option.yAxis.axisLabel, formatter: percent}}}, true);
+    };
+    draw({});
+    draw({toPixel: (point) => chart.convertToPixel({gridIndex: 0}, point) as Coordinates});
+    const texts = [...chart.renderToSVGString().matchAll(/<text([^>]*)>([^<]*)<\/text>/g)].map(([, attributes, text]) => {
+        const [, x, y] = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(attributes) ?? [];
+        return {text, anchor: /text-anchor="(\w+)"/.exec(attributes)?.[1], x: Number(x), y: Number(y)};
+    });
+    return {texts, left: chart.convertToPixel({gridIndex: 0}, [0, 0])[0]};
+}
+
+describe('what is written stays readable', () => {
+    /** The portfolio and, on its right, the benchmark: close enough that the portfolio's name would be written on the left. */
+    const pair = (portfolioVolatility: number): Trajectory => ({
+        dates: DATES,
+        subjects: [
+            subject('portfolio', 'portfolio', () => ({volatility: portfolioVolatility, annualReturn: 0})),
+            subject('bench', 'benchmark', () => ({volatility: portfolioVolatility + 0.02, annualReturn: 0, weight: null})),
+            subject('far', 'asset', () => ({volatility: 0.9, annualReturn: 0.4, weight: 0.2})),
+        ],
+    });
+
+    it.each([
+        ['wide', {width: 900, height: 420}],
+        ['narrow', {width: 360, height: 330}],
+    ])('never writes a name across the return axis (%s)', (_name, size) => {
+        const {texts, left} = written({trajectory: pair(0.01), size});
+        const name = texts.find((one) => one.text === 'name of portfolio')!;
+        // Written from its start, at or after the plot's left edge
+        expect(name.anchor).toBe('start');
+        expect(name.x).toBeGreaterThanOrEqual(left);
+    });
+
+    it('still writes a name on the left of its dot where there is room', () => {
+        const {texts, left} = written({trajectory: pair(0.5)});
+        const name = texts.find((one) => one.text === 'name of portfolio')!;
+        expect(name.anchor).toBe('end');
+        expect(name.x).toBeGreaterThan(left);
+    });
+
+    it('leaves out a last return tick that would be written on its neighbour', () => {
+        // The lowest return falls a few points under the last round tick: the axis ends at -160 %, the ticks run by 50
+        const falling: Trajectory = {
+            dates: DATES,
+            subjects: [subject('portfolio', 'portfolio', () => ({volatility: 0.2, annualReturn: -1.45})), subject('far', 'asset', () => ({volatility: 0.9, annualReturn: 0.6, weight: 0.2}))],
+        };
+        const {texts, left} = written({trajectory: falling});
+        const ticks = texts.filter((one) => one.anchor === 'end' && one.x < left && one.text.endsWith('%')).sort((a, b) => a.y - b.y);
+
+        expect(ticks.map((tick) => tick.text)).toContain('-150%');
+        const gaps = ticks.slice(1).map((tick, index) => tick.y - ticks[index].y);
+        expect(Math.min(...gaps), `ticks ${ticks.map((tick) => tick.text).join(' ')}`).toBeGreaterThanOrEqual(16);
     });
 });
 

@@ -91,7 +91,8 @@
       "scheduler_enabled": "Scheduler Abilitato",
       "registration_mode": "Registrazione",
       "default_chart_line_shape": "Forma Predefinita delle Linee",
-      "update_check_enabled": "Controlla se c'è una nuova versione"
+      "update_check_enabled": "Controlla se c'è una nuova versione",
+      "password_login": "Accesso con password"
     },
     "globalSettingDescriptions": {
       "session_ttl_hours": "Per quanto tempo una sessione utente rimane valida prima di richiedere un nuovo login",
@@ -107,7 +108,8 @@
       "scheduler_history_sync_horizon_days": "Quanti giorni indietro cercare dati storici mancanti",
       "registration_mode": "Chi può creare un account: chiunque (aperta), solo chi ha un link d'invito (su invito) o nessuno (chiusa).",
       "default_chart_line_shape": "Forma delle linee dei grafici per ogni utente che non ne ha scelta una",
-      "update_check_enabled": "Una volta all'ora, quando un amministratore apre LibreFolio, il server chiede a GitHub l'ultima versione. Spento, si controlla solo a mano."
+      "update_check_enabled": "Una volta all'ora, quando un amministratore apre LibreFolio, il server chiede a GitHub l'ultima versione. Spento, si controlla solo a mano.",
+      "password_login": "Chi può entrare con la password di LibreFolio: tutti, solo gli amministratori o nessuno."
     },
     "globalSettingUnits": {
       "session_ttl_hours": "ore",
@@ -267,7 +269,8 @@
         "protected": "Protetto",
         "pendingSetup": "In attesa del setup",
         "pendingVerification": "In attesa di verifica",
-        "pendingEmailChange": "Cambio email in attesa"
+        "pendingEmailChange": "Cambio email in attesa",
+        "noWayIn": "Senza accesso"
       },
       "actions": {
         "deactivate": "Disattiva",
@@ -277,7 +280,8 @@
         "resetLink": "Link per reimpostare la password",
         "signOut": "Disconnetti ovunque",
         "restartGuides": "Riavvia le guide",
-        "cancelSetup": "Annulla il link di setup"
+        "cancelSetup": "Annulla il link di setup",
+        "backLink": "Link per rientrare"
       },
       "reasons": {
         "protected": "Questo account è protetto: nessuno può disattivarlo, declassarlo o eliminarlo.",
@@ -361,7 +365,8 @@
         "signedOut": "{username} è stato disconnesso ovunque.",
         "guidesRestarted": "Le guide di {username} ripartono da capo.",
         "resetLinkCreated": "Link di reimpostazione creato per {username}.",
-        "setupCancelled": "Il link di setup di {username} non funziona più."
+        "setupCancelled": "Il link di setup di {username} non funziona più.",
+        "backLinkCreated": "Link creato per {username}."
       },
       "pendingSetupHint": "Questo account amministratore si attiva con il suo link di setup. Se il link è perso, esegui «dev.py user setup-link» sul server, o chiedi al tuo fornitore.",
       "pendingVerificationHint": "Il titolare non ha ancora aperto il link di verifica: accedendo può farsene mandare uno nuovo. Riattiva lo fa entrare subito, senza l'email.",
@@ -404,6 +409,45 @@
         "usedBy": "da {username}",
         "anyone": "Chiunque abbia il link",
         "revoke": "Revoca"
+      },
+      "lastSso": "Ultimo accesso SSO: {date}",
+      "door": {
+        "ssoOnly": {
+          "reason": "Entra solo con {provider}, che non avvisa LibreFolio se sospende o toglie un utente: il segno è un ultimo accesso lontano nel tempo.",
+          "remedy": "Deve rientrare? Crea un link per rientrare. Non deve più entrare? Disattiva l’account: i suoi dati restano."
+        },
+        "both": {
+          "reason": "Può entrare con la password e con {provider}.",
+          "remedy": "Per escludere questa persona disattiva l’account: toglierla solo da {provider} non basta."
+        },
+        "closedAdmins": {
+          "reason": "{username} non può entrare: qui la password vale solo per gli amministratori, e l’account non è collegato a {provider}."
+        },
+        "closedOff": {
+          "reason": "{username} non può entrare: qui la password è spenta, e l’account non è collegato a {provider}."
+        },
+        "closedRemedy": "Crea un link per rientrare e condividilo con {username}: da lì collega il suo utente.",
+        "stranded": {
+          "reason": "{username} non può entrare: non ha una password, e nessun altro modo di entrare.",
+          "remedy": "Crea un link per rientrare e condividilo con {username}: da lì sceglie come entrare."
+        },
+        "protectedRemedy": "Può farlo rientrare solo chi ospita questa istanza."
+      },
+      "back": {
+        "title": "Link per far rientrare {username}",
+        "once": "Vale una volta sola, per 30 minuti. I link creati prima per questo account smettono di funzionare.",
+        "choose": {
+          "reason": "{username} non ha una password: entra con {provider}.",
+          "remedy": "Con questo link può scegliere una password, oppure collegare un altro utente di {provider}."
+        },
+        "closed": {
+          "reason": "In questo LibreFolio {username} può entrare solo con {provider}.",
+          "remedy": "Con questo link può collegare un utente di {provider}. Prima controlla che lì sia attivo."
+        },
+        "stranded": {
+          "reason": "{username} non ha una password, e nessun altro modo di entrare.",
+          "remedy": "Con questo link sceglie come entrare."
+        }
       }
     },
     "linkShare": {
@@ -506,6 +550,146 @@
       "running": "Uno scaricamento dei tuoi dati è già in corso.",
       "recent": "Hai appena scaricato i tuoi dati. Puoi rifarlo tra {minutes} min.",
       "failed": "Non è stato possibile avviare lo scaricamento. Riprova."
+    },
+    "attention": {
+      "count": "{count, plural, one {# cosa da guardare} other {# cose da guardare}}",
+      "dot": "Qualcosa da guardare"
+    },
+    "sso": {
+      "title": "Account SSO",
+      "unlink": "Scollega",
+      "sync": "Sincronizza",
+      "unlinkTitle": "Scollegare {provider}?",
+      "unlinkBody": "Da ora entri solo con la password di LibreFolio. Potrai ricollegarlo quando vuoi.",
+      "ask": {
+        "reason": "Scrivi la password di LibreFolio: serve a controllare che sia tu.",
+        "remedy": "Poi passi da {provider} e torni qui."
+      },
+      "unlinked": {
+        "reason": "Il tuo account non è collegato a {provider}.",
+        "remedy": "Collegalo per entrare anche con quello, senza scrivere la password."
+      },
+      "lastCall": {
+        "reason": "Qui ora si entra solo con {provider}, e il tuo account non è collegato: quando questa sessione finisce resti fuori.",
+        "remedy": "Collegalo adesso: basta la tua password di LibreFolio."
+      },
+      "stranded": {
+        "reason": "Non hai una password, e nessun altro modo di entrare: quando questa sessione finisce resti fuori.",
+        "remedy": "Chiedi subito a un amministratore un link per rientrare."
+      },
+      "linked": {
+        "reason": "Collegato a {provider} dal {date}. Ultimo accesso: {last}.",
+        "reasonNever": "Collegato a {provider} dal {date}.",
+        "remedy": "Puoi entrare con quello o con la password."
+      },
+      "onlyWay": {
+        "reason": "Non puoi scollegarlo: è il tuo unico modo di entrare.",
+        "remedy": "Prima ti serve una password, come spiegato qui sopra."
+      },
+      "closedWay": {
+        "reason": "Non puoi scollegarlo: qui entri solo con {provider}, e resteresti fuori.",
+        "remedy": "Per passare a un altro utente di {provider}, chiedi a un amministratore un link per rientrare."
+      },
+      "noPassword": {
+        "reason": "Non ne hai una: entri con {provider}.",
+        "remedy": "Se la vuoi, chiedi a un amministratore un link per rientrare: da lì la scegli."
+      },
+      "noPasswordAdmin": {
+        "reason": "Non ne hai una: entri con {provider}, e se si ferma resti fuori.",
+        "remedy": "Per averla, chiedi un link per rientrare a un altro amministratore, o esegui «dev.py user reset-link» sul server."
+      },
+      "noPasswordNeeded": {
+        "reason": "Non ne hai una, e non ti serve: qui entri con {provider}."
+      },
+      "followed": {
+        "reason": "Arriva da {provider}: si cambia lì, non qui.",
+        "remedy": "LibreFolio la aggiorna a ogni accesso. Con «Sincronizza» lo fa subito."
+      },
+      "done": {
+        "linked": {
+          "reason": "Il tuo account è collegato a {provider}.",
+          "remedy": "Da ora puoi entrare anche con quello."
+        },
+        "email_updated": {
+          "reason": "Email aggiornata.",
+          "remedy": "Ora è {email}."
+        },
+        "email_unchanged": {
+          "reason": "L’email è già quella di {provider}.",
+          "remedy": "L’hai appena cambiata lì? Controlla di averla salvata, poi riprova."
+        }
+      },
+      "error": {
+        "sessionChanged": {
+          "reason": "Mentre eri su {provider} è cambiato l’account aperto in LibreFolio: non è stato collegato niente.",
+          "remedy": "Controlla con quale account sei qui, poi riprova."
+        },
+        "otherIdentity": {
+          "reason": "Su {provider} hai usato un altro utente: qui non è cambiato niente.",
+          "remedy": "Esci da {provider}, entra con il tuo utente, poi premi di nuovo «Sincronizza»."
+        },
+        "emailTaken": {
+          "reason": "La nuova email di {provider} è già di un altro account: resta quella di prima.",
+          "remedy": "Cambiala su {provider}, oppure chiedi a un amministratore di controllare i due account."
+        },
+        "emailUnverified": {
+          "reason": "{provider} dice che la nuova email non è ancora verificata: resta quella di prima.",
+          "remedy": "Verificala su {provider}, poi premi di nuovo «Sincronizza»."
+        },
+        "emailMissing": {
+          "reason": "{provider} non ci ha dato il tuo indirizzo email: resta quello di prima.",
+          "remedy": "Chiedi a chi gestisce {provider} di aggiungere un’email al tuo utente, poi premi di nuovo «Sincronizza»."
+        },
+        "expired": {
+          "reason": "Sono passati più di 10 minuti sulla pagina di {provider}: qui non è cambiato niente.",
+          "remedy": "Riprova da questa pagina."
+        },
+        "unavailable": {
+          "reason": "{provider} non risponde: qui non è cambiato niente.",
+          "remedy": "Riprova tra qualche minuto."
+        }
+      },
+      "emailLocked": {
+        "reason": "Per cambiarla serve una password, e non ne hai una.",
+        "remedy": "Prima ti serve un link per rientrare, come spiegato qui sotto."
+      }
+    },
+    "passwordLogin": {
+      "modes": {
+        "on": "Tutti",
+        "admins": "Solo amministratori",
+        "off": "Nessuno"
+      },
+      "everyLinked": "Con {provider} entra ogni account collegato.",
+      "noAdmin": {
+        "reason": "«Solo amministratori» è spento: nessun amministratore attivo ha una password, quindi non resterebbe una porta di riserva.",
+        "remedy": "Danne una a un amministratore: un altro amministratore crea il link dalla scheda Utenti, oppure esegui «dev.py user reset-link» sul server."
+      },
+      "notProven": {
+        "reason": "«Nessuno» è spento: non hai ancora provato a entrare con {provider}, e potresti restare fuori.",
+        "remedy": "Collega il tuo account dal Profilo, esci e rientra con {provider}. Poi torna qui."
+      },
+      "confirm": {
+        "admins": {
+          "title": "Riservare la password agli amministratori?",
+          "confirm": "Riserva agli amministratori",
+          "inside": "Gli utenti già dentro con la password ci restano finché la loro sessione non scade. Poi entrano solo con {provider}. Gli amministratori continuano a entrare anche con la password."
+        },
+        "off": {
+          "title": "Spegnere l’accesso con password?",
+          "confirm": "Spegni",
+          "inside": "Chi è già dentro con la password ci resta finché la sua sessione non scade. Poi si entra solo con {provider}. Vale anche per gli amministratori."
+        },
+        "sooner": "Vuoi far uscire qualcuno prima? Usa «Disconnetti ovunque» nella scheda Utenti.",
+        "risk": {
+          "reason": "Se {provider} si ferma non entra più nessuno, nemmeno tu.",
+          "remedy": "Si riapre solo dal server: LIBREFOLIO_PASSWORD_LOGIN=on e un riavvio."
+        },
+        "leftOut": {
+          "reason": "{count, plural, one {# account attivo non è collegato a {provider}, e resterebbe fuori.} other {# account attivi non sono collegati a {provider}, e resterebbero fuori.}}",
+          "remedy": "Prima di confermare chiedi a chi è nell’elenco di premere «Collega account SSO» nel Profilo, oppure dopo crea per ognuno un link per rientrare dalla scheda Utenti."
+        }
+      }
     }
   }
 }

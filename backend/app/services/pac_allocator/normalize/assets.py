@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from decimal import Decimal
+from typing import NamedTuple
 
 from backend.app.schemas.pac_allocator.issues import IdIssueParam, TextIssueParam
 from backend.app.schemas.pac_allocator.request import DomainAssetIdentity, DomainCopyProvenance, ManualProvenance
@@ -11,6 +12,19 @@ from backend.app.services.pac_allocator.issues import field_path, section_path
 from backend.app.services.pac_allocator.models import ExactAsset, ExactAssetQuote, ExactExposure, ExactMoney, ExactProvenance
 from backend.app.services.pac_allocator.normalize.base import _NormalizerBase
 from backend.app.services.pac_allocator.numeric import ExactRatio
+
+
+class _ExposureRow(NamedTuple):
+    """One category of one Asset, read back from its group: the form every exposure rule and the exact scenario use."""
+
+    dimension: str
+    category_id: str
+    weight: str
+    provenance_id: str
+
+
+def _exposure_rows(item) -> list[_ExposureRow]:
+    return [_ExposureRow(group.dimension, category_id, weight, group.provenance_id) for group in item.exposures for category_id, weight in zip(group.category_ids, group.weights, strict=True)]
 
 
 class _AssetRules(_NormalizerBase):
@@ -66,8 +80,9 @@ class _AssetRules(_NormalizerBase):
             self.issue("allocation.invalid_quote_basis", basis_path)
 
     def validate_asset_exposures(self, item) -> None:
+        rows = _exposure_rows(item)
         self.duplicate_groups(
-            item.exposures,
+            rows,
             lambda exposure: (exposure.dimension, exposure.category_id),
             lambda exposure: (exposure.dimension, exposure.category_id, exposure.provenance_id),
             lambda _exposure: field_path("assets", "asset", item.asset_id, "exposures.dimension_category"),
@@ -79,7 +94,7 @@ class _AssetRules(_NormalizerBase):
         exposure_path = field_path("assets", "asset", item.asset_id, "exposures.weight")
         totals: dict[str, ExactRatio] = defaultdict(lambda: ExactRatio(0))
         out_of_range_dimensions: set[str] = set()
-        for exposure in item.exposures:
+        for exposure in rows:
             self.provenance(exposure.provenance_id, field_path("assets", "asset", item.asset_id, "exposures.provenance_id"))
             weight = self.ratio(exposure.weight, exposure_path)
             totals[exposure.dimension] += weight
@@ -124,6 +139,7 @@ class _AssetRules(_NormalizerBase):
         return tuple(result)
 
     def build_assets(self) -> tuple[ExactAsset, ...]:
+        labels = {(item.dimension, item.category_id): item.label for item in self.request.exposure_labels}
         result = []
         for item in sorted(self.request.assets, key=lambda value: value.asset_id):
             if item.quote is None:
@@ -134,11 +150,11 @@ class _AssetRules(_NormalizerBase):
                 ExactExposure(
                     dimension=exposure.dimension,
                     category=exposure.category_id,
-                    label=exposure.label,
+                    label=labels[(exposure.dimension, exposure.category_id)],
                     weight=ExactRatio.from_decimal(Decimal(exposure.weight)),
                     provenance_id=exposure.provenance_id,
                 )
-                for exposure in sorted(item.exposures, key=lambda value: (value.dimension, value.category_id))
+                for exposure in sorted(_exposure_rows(item), key=lambda value: (value.dimension, value.category_id))
             )
             result.append(
                 ExactAsset(

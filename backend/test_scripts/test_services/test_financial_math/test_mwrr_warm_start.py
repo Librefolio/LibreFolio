@@ -114,6 +114,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal, localcontext
+from itertools import pairwise
 
 import pytest
 from scipy.optimize import brentq, newton
@@ -368,7 +369,9 @@ def _cold_line(navs: Sequence[NAVSnapshot], flows: Sequence[CashFlowInput]) -> l
     ordered = _by_date(navs)
     if len(ordered) < 2 or not flows:
         return []
-    return [returns.period_mwrr(ordered[:1], flows, snapshot.date, snapshot.nav) for snapshot in ordered[1:]]
+    # The first snapshot alone says it all, until a value falls to 0: what it held before that day counts too (TJ-B12)
+    fell = next((index for index, (before, snapshot) in enumerate(pairwise(ordered), start=1) if before.nav > 0 and snapshot.nav == 0), len(ordered))
+    return [returns.period_mwrr(ordered[: index + 1] if index >= fell else ordered[:1], flows, ordered[index].date, ordered[index].nav) for index in range(1, len(ordered))]
 
 
 def _cold_series(navs: Sequence[NAVSnapshot], flows: Sequence[CashFlowInput]) -> list[MWRRPoint]:

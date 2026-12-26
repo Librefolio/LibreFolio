@@ -69,7 +69,7 @@ Each setting type has a component that handles its own UI and events:
 | **`SettingSelect`** | Generic dropdown (uses `SimpleSelect`) |
 | **`SettingCurrency`** | Searchable currency selector (uses `CurrencySearchSelect`, which loads its own options) |
 | **`SettingTheme`** | Radio buttons for Light/Dark/Auto theme with visual preview |
-| **`SettingNumber`** | Number input, `int` or `float`, with `min`, `max`, `step` and `unit` |
+| **`SettingNumber`** | Number input, `int` or `float`, with `min`, `max`, `step` and `unit`; `attention` draws a dot beside the label, named by that text |
 | **`SettingToggle`** | Boolean toggle switch (`Switch`) |
 
 **Common props of the field components:**
@@ -87,6 +87,9 @@ drops its own padding and bottom border so it can sit inside a parent card witho
 - The Preferences tab renders rows in a list and keeps the default.
 - The Global Settings tab embeds these wrappers in its own per-setting cards and passes `embedded`
   ([GlobalSettingsTab](global-settings.md#globalsettingstab-admin-only)).
+
+**`wide`.** `SettingSelect` also accepts **`wide`**, for long options: the field is wider and the row's buttons go below
+it. Its list opens upwards when there is no room below, as in the last row of a page.
 
 ---
 

@@ -37,6 +37,7 @@ from backend.app.services.pac_allocator.models import (
     ExactLedgerPosting,
     ExactOrderEvaluation,
     ExactOrderRoute,
+    ExactOtherCashEvaluation,
     ExactPlannerScenario,
     ExactTaxScopeEvaluation,
     LedgerPostingFamily,
@@ -64,6 +65,7 @@ class EconomicState:
     accounting: ExactAccountingEvaluation
     costs: ExactCostEvaluation
     cash_targets: tuple[ExactCashTargetEvaluation, ...] = ()
+    other_cash: ExactOtherCashEvaluation | None = None
     tax_scopes: tuple[ExactTaxScopeEvaluation, ...] = ()
 
 
@@ -101,6 +103,17 @@ def _evaluate_cash_targets(scenario: ExactPlannerScenario, final_cash: dict[tupl
             )
         )
     return tuple(rows)
+
+
+def _evaluate_other_cash(scenario: ExactPlannerScenario, final_cash: dict[tuple[str, str], ExactRatio], undeposited: ExactRatio, reference: ExactRatio) -> ExactOtherCashEvaluation | None:
+    """«All the cash» (release 1.5): the cells with no target of their own, stuck ones included, and the contributions not
+    deposited. None when the request has no such entry."""
+    if scenario.other_cash is None:
+        return None
+    own = scenario.own_cash_cells
+    final_value = sum((value for cell, value in final_cash.items() if cell not in own), undeposited)
+    target_value = scenario.other_cash.weight * reference
+    return ExactOtherCashEvaluation(target_weight=scenario.other_cash.weight, target_value=target_value, final_value=final_value, residual=final_value - target_value)
 
 
 def _append_exact_flow(
@@ -746,7 +759,8 @@ def evaluate_economic_state(
     # (``can_reach_target``) stays outside the base and is counted at its final value, so what it lost on the way (its own
     # conversions' spread and rounding) is a cost of the plan, never the free cash's. In a cell partly reachable (a route with
     # a cap) the base pays first.
-    trapped_loss = max(_EXACT_ZERO, trapped_funding - _no_road_final_value(scenario, index, final_cash, funding_sources, checkpoint))
+    no_road_value = _no_road_final_value(scenario, index, final_cash, funding_sources, checkpoint)
+    trapped_loss = max(_EXACT_ZERO, trapped_funding - no_road_value)
     free_cash = broker_spendable_cash + external_contribution_cash - trapped_funding + trapped_loss
     physical_reserves = costs.self_reserved_tax
     economic_losses = costs.buy_fees + costs.sell_fees + costs.fx_spread_loss + costs.execution_margin_loss + costs.foreign_withholding_tax + costs.broker_withheld_tax
@@ -795,6 +809,7 @@ def evaluate_economic_state(
         rounding_bound=rounding_bound,
         identity_delta=identity_delta,
         trapped_loss=trapped_loss,
+        no_road_value=no_road_value,
         initial_wealth=initial_wealth,
         final_wealth=final_wealth,
         wealth_loss=initial_wealth - final_wealth,
@@ -814,5 +829,6 @@ def evaluate_economic_state(
         accounting=accounting,
         costs=costs,
         cash_targets=cash_targets,
+        other_cash=_evaluate_other_cash(scenario, final_cash, external_contribution_cash, target_reference),
         tax_scopes=tax_scopes,
     )

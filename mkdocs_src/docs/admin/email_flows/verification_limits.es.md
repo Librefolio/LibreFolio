@@ -38,4 +38,4 @@ Además:
 
 - un enlace cuyo correo no salió no cuenta ni para la cuenta ni para la bandeja de entrada;
 - si la cuenta deja de esperar mientras tanto (dirección confirmada, o un administrador la activó o desactivó), no se envía ningún enlace nuevo;
-- los límites por dirección y por bandeja de entrada se guardan en la memoria de cada proceso del servidor (cada uno tiene su propio recuento; un reinicio los olvida), y detrás de un proxy inverso la dirección que cuenta sigue las reglas de [Contraseñas olvidadas](forgot_password.md#forgot-password).
+- los límites por dirección y por bandeja de entrada valen para toda la instancia y también tras un reinicio, y detrás de un proxy inverso la dirección que cuenta sigue las reglas de [Contraseñas olvidadas](forgot_password.md#forgot-password).

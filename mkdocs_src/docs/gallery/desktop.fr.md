@@ -43,6 +43,14 @@ Une connexion avec une adresse pas encore vérifiée : l'avis pour ouvrir le lie
     <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Connexion — Vérifiez votre e-mail">
 </div>
 
+### 🪪 Connexion — Avec votre propre fournisseur
+
+La fenêtre de connexion lorsqu'un fournisseur de connexion est configuré : son bouton sous le mot de passe.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="auth" data-name="login-sso" alt="Connexion — Avec votre propre fournisseur">
+</div>
+
 ### ⬆️ Mise à jour disponible
 
 La modale affichée après la connexion annonçant une version plus récente, avec la version actuelle et la dernière version, ainsi que des liens vers le guide de mise à jour.
@@ -136,6 +144,15 @@ Répartition par type, secteur et zone géographique — instantané actuel ou �
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-sector-history" data-title="📊 Par secteur (historique)" alt="Allocation par secteur — Historique">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-now" data-title="📊 Par zone géographique (actuel)" alt="Allocation par zone géographique — Actuelle">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Par zone géographique (historique)" alt="Allocation par zone géographique — Historique">
+</div>
+
+### 🗓️ Calendrier des coupons
+
+Quand vos obligations paient et combien : une barre pour chaque mois, ou une ligne pour chaque obligation, au-dessus du tableau des jours de paiement.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="coupons-months" data-title="📊 Par mois" alt="Calendrier des coupons par mois">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="coupons-bonds" data-title="📏 Par obligation" alt="Calendrier des coupons par obligation">
 </div>
 
 ### 🥧 Onglet Allocation
@@ -428,6 +445,14 @@ Les administrateurs peuvent configurer les paramètres à l'échelle du système
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Paramètres globaux">
 </div>
 
+### 🔑 Connexion par mot de passe (Admin)
+
+Qui peut encore se connecter avec un mot de passe, une fois un fournisseur de connexion configuré.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="password-login" alt="Connexion par mot de passe (Admin)">
+</div>
+
 ### 👥 Utilisateurs (Admin)
 
 L'onglet Utilisateurs de l'administrateur : les places, les comptes et les liens de compte.
@@ -524,6 +549,22 @@ Ce que ferait la restauration, vérifié sur une copie : l'archive, la base de d
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Rapport de restauration (Admin)">
 </div>
 
+### 🧹 Rapport de restauration : sauvegardes à supprimer (Admin)
+
+Quand la sauvegarde de sécurité risque de manquer de place : les sauvegardes que la restauration peut supprimer, chacune avec son téléchargement, et la case à cocher avant la restauration.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapport de restauration : sauvegardes à supprimer (Admin)">
+</div>
+
+### ⏳ Restauration en attente d'espace (Admin)
+
+Une restauration confirmée que le dernier démarrage a laissée en attente : les sauvegardes qu'elle peut supprimer pour faire de la place, et la case à cocher avant le redémarrage.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Restauration en attente d'espace (Admin)">
+</div>
+
 ### ↩️ Restauration annulée (administrateur)
 
 Si une restauration échoue, LibreFolio remet les données comme elles étaient et en explique la raison.
@@ -586,6 +627,14 @@ Une nouvelle adresse en attente de son lien de confirmation, avec l'heure d'expi
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Changement d'e-mail en attente">
+</div>
+
+### 🪪 Compte SSO
+
+Le bloc Sécurité d'un compte associé au fournisseur de connexion.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso" alt="Compte SSO">
 </div>
 
 ### 🗑️ Supprimer le compte
@@ -965,8 +1014,18 @@ Outil de mesure clic à clic pour les différences de prix, les variations en po
 
 Diagramme circulaire de répartition sectorielle et carte mondiale d'allocation géographique pour les actifs disposant de métadonnées riches.
 
-<div class="screenshot-container">
-    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Classification détaillée de l'actif">
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-classification" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-classification" data-title="🗂️ Classification" alt="Classification détaillée de l'actif">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-classification-timeline" data-title="🕘 Versions dans le temps" alt="Classification de l'actif : versions dans le temps">
+</div>
+
+### 🎟️ Coupons d'une obligation
+
+Quand une obligation paie et combien pour 100 de nominal, dans son onglet Profil.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="🎟️ Coupon fixe" alt="Coupons d'une obligation à taux fixe">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="🌊 Coupon variable" alt="Coupons d'une obligation à taux variable">
 </div>
 
 ### 🧪 Enrichisseurs d'actif
@@ -1173,6 +1232,12 @@ Le même bloc, sur le graphique et la barre de temps qui le déplace.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Suis-je rémunéré pour ce risque ? — dans le temps">
+</div>
+
+Les années du portefeuille à côté de ses références, sous le tableau : un groupe de barres pour chaque année civile depuis que le portefeuille existe.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Suis-je rémunéré pour ce risque ? — rendement par année">
 </div>
 
 ### 🔮 Et si… ?

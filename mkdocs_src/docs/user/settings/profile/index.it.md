@@ -62,7 +62,8 @@ Spazi, lettere accentate e simboli come `.`, `_`, `-` o `+` sono consentiti.
 - **[📧 Modifica della tua email](email-change.md){: #email-change }** — la password richiesta e
   [✅ Conferma del nuovo indirizzo](email-change.md#email-change-verified){: #email-change-verified } tramite il link
   che LibreFolio invia via email
-- **[🔑 Cambia password](password.md){: #change-password }** — sempre disponibile, non serve sbloccare
+- **[🔑 Cambia password](password.md){: #change-password }** — non serve sbloccare
+- **[🪪 Account SSO](sso.md){: #sso-account }** — entrare dal provider del tuo amministratore, dove c'è
 - **[🗑️ Elimina account](delete-account.md){: #delete-account }** — cosa viene eliminato insieme al tuo account e cosa resta
 
 ---

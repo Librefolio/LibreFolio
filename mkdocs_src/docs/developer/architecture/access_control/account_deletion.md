@@ -52,7 +52,6 @@ Another `OWNER` row counts whether or not its account is active: an inactive co-
 
 ```json
 {
-  "user_id": 7,
   "username": "alice",
   "brokers_deleted": [{"id": 3, "name": "Degiro", "transactions": 42}],
   "brokers_left": [{"id": 5, "name": "IBKR", "role": "OWNER"}],

@@ -159,7 +159,7 @@ const CHF_USD_ROW = quoteRow(CHF_USD, null, SKIPPED_DATE, quoteId(CHF_USD, SKIPP
 const EUR_USD_ROW = quoteRow(EUR_USD, USED.rate, USED.date, quoteId(EUR_USD, USED.date));
 const GBP_USD_ROW = quoteRow(GBP_USD, null, null, quoteId(GBP_USD, AS_OF, MISSING_TOKEN));
 
-/** An answer to a read of the FX quotes, as the backend serialises it: the parser drops `message_key`. By default, the step's read of the three pairs. */
+/** An answer to a read of the FX quotes, as the backend serialises it. By default, the step's read of the three pairs. */
 function response(quotes: readonly ReturnType<typeof quoteRow>[] = [CHF_USD_ROW, EUR_USD_ROW, GBP_USD_ROW], issues: readonly SourceIssue[] = [SKIPPED, INVALID, MISSING, PRICE]) {
     const generatedAt = `${AS_OF}T09:30:00Z`;
     return {
@@ -176,7 +176,7 @@ function response(quotes: readonly ReturnType<typeof quoteRow>[] = [CHF_USD_ROW,
         classifications: [],
         fx_quotes: [...quotes],
         current_distribution: null,
-        issues: issues.map((issue) => ({...issue, message_key: issue.code})),
+        issues: [...issues],
     };
 }
 

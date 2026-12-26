@@ -1,7 +1,10 @@
 /**
  * Gallery, Settings › Backup, the restore card before anything happens (`settings/restore-card`) and the window of a checked
  * archive, «What this restore would do» (`settings/restore-report`): the archive, the database, the ledger totals, the
- * administrators of the backup, the word to type.
+ * administrators of the backup, the word to type. `settings/restore-allow` is the same window when the safety backup lacks
+ * room: the yellow box above the word lists two backups of galleryFilesBackups.ts, which the restore may delete.
+ * `settings/restore-waiting` is the card of a confirmed restore the last start left waiting for that room: the same box, with
+ * the restart off until it is ticked.
  *
  * Nothing is uploaded, checked or restored for real: the lane holds no archive, and a check of its own would take minutes
  * and stay on the server. The card's reads are answered here — `GET /backup/restore/status` (no restore waiting) and the list
@@ -15,6 +18,7 @@
  * drops them once the page has left.
  */
 import {schemas} from '../../src/lib/api/generated';
+import {GALLERY_BACKUP_LIST} from './galleryFilesBackups';
 import type {Page} from './playwright';
 
 const RESTORE_API = '/api/v1/backup/restore';
@@ -27,8 +31,12 @@ export const GALLERY_RESTORE_CHECK_ID = '7a1c3e5f9b2d4c6e8f0a1b3c5d7e9f2a';
 /** The backup's administrators, as the report lists them. */
 export const GALLERY_RESTORE_ADMINS = ['anna.rossi', 'marco'] as const;
 
-/** What the card is shown: no check waiting (`card`), or one finished and restorable (`report`). */
-export type GalleryRestoreScene = 'card' | 'report';
+/** The kept backups the restore may delete (`allow`), the newest first, as the report lists them. */
+export const GALLERY_RESTORE_TO_ALLOW = GALLERY_BACKUP_LIST.items.slice(1, 3).map((item) => item.job_id);
+
+/** What the card is shown: no check waiting (`card`), one finished and restorable (`report`; `allow`: with backups to let go), or
+ * a confirmed restore that waits for room (`waiting`). */
+export type GalleryRestoreScene = 'card' | 'report' | 'allow' | 'waiting';
 
 /** What reached the routes that answer nothing: the test asserts it empty. */
 export interface GalleryRestoreServer {
@@ -36,11 +44,25 @@ export interface GalleryRestoreServer {
 }
 
 /** The fixed bodies, checked against the generated schemas. */
-export function galleryRestoreBodies() {
+export function galleryRestoreBodies(scene: GalleryRestoreScene = 'report') {
     const createdAt = '2026-10-15T09:41:20Z';
     const finishedAt = '2026-10-15T09:41:31Z';
     return {
-        status: schemas.RestoreStatus.parse({state: 'none'}),
+        status: schemas.RestoreStatus.parse(
+            scene === 'waiting'
+                ? {
+                      state: 'pending',
+                      stage_id: GALLERY_RESTORE_CHECK_ID,
+                      confirmed_at: '2026-10-15T09:45:03Z',
+                      confirmed_by: 'gallery_admin',
+                      backup_created_at: '2026-10-15T09:38:02Z',
+                      backup_app_version: '1.3.0',
+                      action: 'same',
+                      waiting: 'no_space',
+                      space: {remedy: 'allow_removing_backups', missing_bytes: 31_457_280, allowed: false, backup_ids: GALLERY_RESTORE_TO_ALLOW},
+                  }
+                : {state: 'none'},
+        ),
         waitingNone: schemas.RestoreWaitingList.parse({items: []}),
         waitingOne: schemas.RestoreWaitingList.parse({
             items: [{stage_id: GALLERY_RESTORE_CHECK_ID, status: 'done', created_at: createdAt, finished_at: finishedAt, expires_at: '2026-10-16T09:41:31Z', restorable: true}],
@@ -79,6 +101,7 @@ export function galleryRestoreBodies() {
                 control_totals_differences_count: 0,
                 restorable: true,
                 expires_at: '2026-10-16T09:41:31Z',
+                ...(scene === 'allow' ? {safety_backup_bytes: 48_234_496, backups_to_allow: GALLERY_RESTORE_TO_ALLOW, room_missing: 'certain'} : {}),
             },
         }),
     };
@@ -86,7 +109,7 @@ export function galleryRestoreBodies() {
 
 /** Play the server's part for the restore card on `page` (see the file header). Call it before the first navigation. */
 export async function serveGalleryRestoreScene(page: Page, scene: GalleryRestoreScene): Promise<GalleryRestoreServer> {
-    const bodies = galleryRestoreBodies();
+    const bodies = galleryRestoreBodies(scene);
     const server: GalleryRestoreServer = {problems: []};
     await page.route(
         (url) => url.pathname === RESTORE_STATUS,
@@ -94,7 +117,7 @@ export async function serveGalleryRestoreScene(page: Page, scene: GalleryRestore
     );
     await page.route(
         (url) => url.pathname === RESTORE_WAITING,
-        (route) => (route.request().method() === 'GET' ? route.fulfill({json: scene === 'report' ? bodies.waitingOne : bodies.waitingNone}) : route.fallback()),
+        (route) => (route.request().method() === 'GET' ? route.fulfill({json: scene === 'card' || scene === 'waiting' ? bodies.waitingNone : bodies.waitingOne}) : route.fallback()),
     );
     await page.route(
         (url) => url.pathname === RESTORE_STAGE || url.pathname.startsWith(`${RESTORE_STAGE}/`),
@@ -102,7 +125,7 @@ export async function serveGalleryRestoreScene(page: Page, scene: GalleryRestore
             const request = route.request();
             const pathname = new URL(request.url()).pathname;
             const call = `${request.method()} ${pathname}`;
-            if (scene === 'report' && call === `GET ${RESTORE_STAGE}/${GALLERY_RESTORE_CHECK_ID}`) return route.fulfill({json: bodies.check});
+            if ((scene === 'report' || scene === 'allow') && call === `GET ${RESTORE_STAGE}/${GALLERY_RESTORE_CHECK_ID}`) return route.fulfill({json: bodies.check});
             // The backup's avatars: none in the archive, so the window draws the initials.
             if (request.method() === 'GET' && pathname.startsWith(`${RESTORE_STAGE}/${GALLERY_RESTORE_CHECK_ID}/avatar/`)) return route.fulfill({status: 404, json: {detail: {code: 'avatar_not_found'}}});
             server.problems.push(`${call}: the gallery never uploads, confirms or drops a restore; refused`);

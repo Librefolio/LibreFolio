@@ -337,6 +337,24 @@ def scenario_of(payload: dict) -> tuple[ExactPlannerScenario, ExactPolicyView]:
 # ---------------------------------------------------------------------------
 
 
+def set_exposures(payload: dict, asset_id: str, rows: list[dict]) -> None:
+    """Write ``rows`` (one per category: dimension, category_id, label, weight, provenance_id) on one Asset in the wire form:
+    one group per dimension and source, and the request's ``exposure_labels`` naming exactly the categories in use."""
+    labels = {(item["dimension"], item["category_id"]): item["label"] for item in payload.get("exposure_labels", [])}
+    groups: dict[tuple[str, str], dict] = {}
+    for row in rows:
+        group = groups.setdefault((row["dimension"], row["provenance_id"]), {"dimension": row["dimension"], "provenance_id": row["provenance_id"], "category_ids": [], "weights": []})
+        group["category_ids"].append(row["category_id"])
+        group["weights"].append(row["weight"])
+        labels[(row["dimension"], row["category_id"])] = row["label"]
+    (asset,) = [item for item in payload["assets"] if item["asset_id"] == asset_id]
+    asset["exposures"] = list(groups.values())
+    used = {(group["dimension"], category_id) for item in payload["assets"] for group in item.get("exposures", []) for category_id in group["category_ids"]}
+    payload["exposure_labels"] = [{"dimension": dimension, "category_id": category_id, "label": label} for (dimension, category_id), label in labels.items() if (dimension, category_id) in used]
+    if not payload["exposure_labels"]:
+        del payload["exposure_labels"]
+
+
 def amount_limit(value: str, currency: str = "EUR") -> dict:
     """A limit as an amount in the valuation currency."""
     return {"kind": "amount", "amount": {"amount": value, "currency": currency}}

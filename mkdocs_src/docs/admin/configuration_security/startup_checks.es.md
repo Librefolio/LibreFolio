@@ -76,4 +76,6 @@ vuelve a arrancar.
 | Un `JWT_SECRET_FILE` o un `LIBREFOLIO_INSTANCE_KEY_FILE` que no puede dar su secreto | El archivo al que apunta la variable ([Secretos en archivos](../configuration_secrets/secrets.md#secret-files)) |
 | Una clave de instancia propia de menos de 32 caracteres | `.env`, `LIBREFOLIO_INSTANCE_KEY` |
 | Un `LIBREFOLIO_LOGIN_LIMIT` distinto de `on` o `off` | `.env` ([Inicios de sesión fallidos](../configuration_accounts/login_limit.md#login-limit)) |
+| Una variable `LIBREFOLIO_OIDC_…` que no se puede usar, o `LIBREFOLIO_OIDC_ISSUER` sin `LIBREFOLIO_OIDC_CLIENT_ID` o sin un `LIBREFOLIO_PUBLIC_URL` utilizable | `.env` ([SSO: las variables](../configuration_accounts/sso.md#variables)) |
+| Un `LIBREFOLIO_PASSWORD_LOGIN` distinto de `on`, `admins` u `off`; `admins` u `off` sin un proveedor de acceso; `off` en una instancia gestionada | `.env` ([`LIBREFOLIO_PASSWORD_LOGIN`](../configuration_accounts/password_login.md#librefolio-password-login)) |
 | Una carpeta de trabajo o de caché que es un enlace, pertenece a otro usuario, es legible por otros, está dentro del directorio de datos o no es una ruta absoluta | `.env`, `LIBREFOLIO_WORK_DIR` o `LIBREFOLIO_CACHE_DIR` ([Servidor, datos y registros](../configuration/server.md#librefolio-work-dir)) |

@@ -68,6 +68,7 @@ from backend.app.db.models import (
     Transaction,
     TransactionType,
     User,
+    UserIdentity,
     UserRole,
     UserSettings,
 )
@@ -284,10 +285,27 @@ class TestTheTree:
         profile = json.loads(entries["account/account.json"])
         assert (profile["username"], profile["email"], profile["administrator"]) == ("anna", "anna@example.test", False)
         assert [(row["broker"], row["role"]) for row in profile["brokers"]] == [("Home", "OWNER"), ("Shared", "VIEWER")]
+        assert profile["sign_in_providers"] == []
         settings = json.loads(entries["account/settings.json"])
         assert (settings["language"], settings["base_currency"], settings["guides"]) == ("it", "EUR", [])
         corrections = json.loads(entries["account/asset_corrections.json"])
         assert [(row["asset"], row["field"], row["value"], row["valid_from"]) for row in corrections] == [("World ETF", "ter", "0.2", "2025-03-04")]
+
+    @pytest.mark.asyncio
+    async def test_the_links_to_a_sign_in_provider_are_there(self, engine, people):
+        """What the instance keeps of the person at the provider, an earlier provider included, and nobody else's."""
+        await save(
+            engine,
+            UserIdentity(user_id=people.anna.id, issuer="https://old.example.test", subject="anna-before", created_at=datetime(2026, 3, 3, tzinfo=UTC)),
+            UserIdentity(user_id=people.anna.id, issuer="https://id.example.test", subject="anna-there", created_at=datetime(2026, 4, 1, tzinfo=UTC), last_login_at=datetime(2026, 5, 2, tzinfo=UTC)),
+            UserIdentity(user_id=people.bruno.id, issuer="https://id.example.test", subject="bruno-there"),
+        )
+        entries = await files_of(people.anna)
+        assert json.loads(entries["account/account.json"])["sign_in_providers"] == [
+            {"provider": "https://old.example.test", "identifier": "anna-before", "linked_at": "2026-03-03T00:00:00+00:00", "last_login_at": None},
+            {"provider": "https://id.example.test", "identifier": "anna-there", "linked_at": "2026-04-01T00:00:00+00:00", "last_login_at": "2026-05-02T00:00:00+00:00"},
+        ]
+        assert found_in(entries, "bruno-there") == []
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("avatar", ["https://site.example/me.png?size=64", "/api/v1/uploads/file/3", None])

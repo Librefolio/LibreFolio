@@ -10,8 +10,8 @@ La carte **Restaurer une archive**, sous **Sauvegarder l'instance**, remet une s
 2. **Saisissez le mot de passe**, pour une sauvegarde sécurisée : la fenêtre le demande avant d'envoyer quoi que ce soit. Renseignez **Mot de passe de la sauvegarde** et cliquez sur **Vérifier la sauvegarde**. Un mot de passe erroné répond *Mot de passe erroné, ou le fichier a été modifié : saisissez à nouveau le mot de passe.* ; l'archive reste sur le serveur, et l'essai suivant ne la renvoie pas. **Annuler** oublie le fichier.
 3. **Laissez la vérification se faire.** Le serveur vérifie l'archive sur une copie, comme le fait `backup restore --dry-run` ([Vérifier une sauvegarde](check.md#check)), phase par phase. **Arrêter la vérification** l'abandonne ; une vérification encore en cours est abandonnée dès qu'elle se termine.
 4. **Lisez le rapport**, dans la fenêtre **Ce que ferait cette restauration** ([ci-dessous](#what-the-report-says)). Fermer la fenêtre, pendant ou après la vérification, conserve la vérification pour plus tard.
-5. **Saisissez le mot.** La fenêtre affiche un vrai mot, tiré au hasard, de 6 à 10 lettres dans la langue de l'interface : saisissez-le à la main, car le champ refuse le texte collé ou déposé. Pour une archive qui ne peut pas être restaurée, ni le mot ni **Restaurer et redémarrer** n'apparaissent : seul le bouton permettant de l'abandonner.
-6. **Restaurer et redémarrer.** LibreFolio s'arrête immédiatement, pour tout le monde, et une fenêtre recouvre la page : **LibreFolio redémarre**. Ce qui supervise LibreFolio le redémarre, et ce démarrage applique la restauration ([Le démarrage après une restauration](next_start.md#next-start)).
+5. **Saisissez le mot.** La fenêtre affiche un vrai mot, tiré au hasard, de 6 à 10 lettres dans la langue de l'interface : saisissez-le à la main, car le champ refuse le texte collé ou déposé. Au-dessus, lorsqu'il y a des données à protéger, la fenêtre indique la place maximale que prend la sauvegarde de sécurité du démarrage. Pour une archive qui ne peut pas être restaurée, ni le mot ni **Restaurer et redémarrer** n'apparaissent : seul le bouton permettant de l'abandonner. Si la fenêtre liste des sauvegardes à supprimer, [cochez la case](#allow-removing) aussi.
+6. **Restaurer et redémarrer.** LibreFolio redémarre immédiatement, pour tout le monde, et une fenêtre recouvre la page : **LibreFolio redémarre**. Ce démarrage fait la sauvegarde de sécurité, puis applique la restauration ([Le démarrage après une restauration](next_start.md#next-start)).
 
 !!! tip "🗃️ Restaurer une sauvegarde que le serveur conserve"
 
@@ -39,10 +39,27 @@ La vérification s'exécute sur une copie et ne change rien : la fenêtre montre
 - 🧮 **Les totaux du grand livre** : les mêmes qu'au moment de la sauvegarde, différents sur les lignes listées ([comment les lire](../backup_moving.md#check-refused)), non enregistrés, enregistrés par une autre version de la méthode ou illisibles.
 - 👑 **Les administrateurs de la sauvegarde** : après la restauration, vous vous connectez avec l'un d'eux, avec le mot de passe de l'époque ; toutes les sessions actuellement ouvertes prennent fin, et les invitations et les liens envoyés auparavant expirent.
 - 🔑 **Vérifiez un mot de passe avant de restaurer** : choisissez un administrateur dans **Administrateur de la sauvegarde**, saisissez **Son mot de passe** et cliquez sur **Vérifier**. Le mot de passe est comparé uniquement à la sauvegarde : jamais stocké, écrit dans le journal ni renvoyé.
+    - 🪪 Un administrateur qui se connecte uniquement avec le [fournisseur](../configuration_accounts/sso.md#sso) n'a pas de mot de passe à essayer. Après la restauration, il se connecte de la même façon, si ce LibreFolio utilise le même fournisseur : sinon, [créez un lien sur le serveur](../users/command_line/reset_link.md#reset-link).
 - 🚫 **Avertissements et blocages** : les avertissements laissent la restauration se poursuivre ; une sauvegarde sans administrateur actif, ou une restauration qui dépasserait la [limite d'espace](space.md#past-the-limit), l'interdit. Une telle vérification libère immédiatement l'espace qu'elle occupe, et le rapport reste à l'écran jusqu'à ce que vous le fermiez.
 - ⏰ **Jusqu'à quand** l'archive envoyée est conservée : 24 heures après la vérification.
 
 Sous le rapport : **Abandonner cette archive** supprime la vérification et sa copie, rien n'est restauré. **Je déciderai plus tard** ferme la fenêtre et conserve la vérification : la carte affiche *Une restauration attend votre décision jusqu'à…*, avec **Reprendre**, qui rouvre le même rapport, et **Écarter**, depuis n'importe quel onglet ou appareil d'un administrateur.
+
+### 🧹 Quand des sauvegardes peuvent être supprimées {: #allow-removing }
+
+Si le serveur risque de manquer de place pour la sauvegarde de sécurité, un encadré jaune au-dessus du mot liste les sauvegardes conservées sur le serveur que la restauration peut supprimer.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="La fin de la fenêtre de restauration : un encadré jaune avec deux sauvegardes qui peuvent être supprimées, chacune avec sa taille et un bouton Télécharger, la case à cocher et le mot à saisir"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+1. Cliquez sur **Télécharger**, sur la ligne de chaque sauvegarde dont vous avez besoin.
+2. Cochez **J'ai compris : les sauvegardes listées peuvent être supprimées**. **Restaurer et redémarrer** exige à la fois la case cochée et le mot.
+
+Quand la fenêtre dit que la place devrait suffire, la case est facultative. Sans elle, aucune sauvegarde n'est supprimée, et la restauration reste en attente si la place ne suffit pas.
+
+La restauration ne supprime que le nombre de sauvegardes nécessaire, d'abord celles dont la base de données est endommagée, puis les plus anciennes ([Quand la sauvegarde de sécurité n'a pas la place](next_start.md#safety-room)).
 
 ---
 
@@ -58,7 +75,8 @@ Quand LibreFolio répond de nouveau, la page affiche le résultat.
 | Résultat | Ce que vous voyez | Que faire |
 | --- | --- | --- |
 | ✅ **Cela a fonctionné** | La page de connexion, sans message : toutes les sessions ont pris fin | Connectez-vous avec un administrateur de la sauvegarde, avec le mot de passe qu'il avait au moment de la sauvegarde |
-| ↩️ **Cela n'a pas abouti** | **La restauration n'a pas abouti**, avec la raison. *Les données sont telles qu'avant : …* signifie que la restauration a été annulée ; *LibreFolio a redémarré, mais la restauration n'a pas été appliquée.* signifie qu'un démarrage l'a laissée en attente | **Retour à la sauvegarde**, puis [Ce que dit Paramètres › Administration › Sauvegarde](../backup_moving.md#restore-settings-problems) |
+| ↩️ **Cela n'a pas abouti** | **La restauration n'a pas abouti**, avec la raison. *Les données sont comme avant : …* signifie que la restauration a été annulée, *… remises depuis la sauvegarde de sécurité faite avant la restauration* lorsque les données en sont revenues | **Retour à la sauvegarde**, puis [Ce que dit Paramètres › Administration › Sauvegarde](../backup_moving.md#restore-settings-problems) |
+| ⏳ **Elle attend encore** | **La restauration attend encore**, avec *LibreFolio a redémarré, mais la restauration n'a pas été appliquée.* et la raison : ce démarrage l'a laissée en attente | **Retour à la sauvegarde** : la carte dit ce qu'il lui faut ([Une restauration en attente](#a-restore-waiting)) |
 | ⏳ **Cela prend du temps** | Au bout d'une minute : *LibreFolio n'est pas encore revenu…* ou, s'il ne s'est jamais arrêté, *LibreFolio ne s'est pas arrêté…*, avec **Retour à la sauvegarde** | Démarrez ou redémarrez LibreFolio vous-même : la restauration est appliquée lors de ce démarrage ([Ce que dit Paramètres › Administration › Sauvegarde](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ Comment la page connaît le résultat"
@@ -71,16 +89,34 @@ Quand LibreFolio répond de nouveau, la page affiche le résultat.
 
 ---
 
-## ⏳ Une restauration en attente
+## ⏳ Une restauration en attente {: #a-restore-waiting }
 
 Une restauration confirmée et pas encore appliquée prend la place de **Choisir une archive…** : une restauration confirmée depuis la ligne de commande, ou ici quand LibreFolio ne s'est pas arrêté ou qu'un démarrage l'a laissée en attente. La carte indique **Une restauration attend le prochain démarrage de LibreFolio**, avec la sauvegarde, qui l'a confirmée (`cli` depuis la ligne de commande), quand, et la raison si un démarrage l'a laissée en attente.
 
+Elle attend au plus 24 heures à partir de sa confirmation, et seulement dans le même conteneur : passé ce délai, ou dans un conteneur recréé entre-temps, aucun démarrage ne l'applique et les données restent telles quelles ([Le démarrage après une restauration](next_start.md#next-start)).
+
 | Bouton | Ce qu'il fait |
 | --- | --- |
-| **Redémarrer et restaurer** | Arrête LibreFolio, comme le fait **Restaurer et redémarrer** ; la page l'attend de la même manière |
+| **Redémarrer et restaurer** | Redémarre LibreFolio, comme le fait **Restaurer et redémarrer** ; la page l'attend de la même manière |
 | **Annuler la restauration** | L'abandonne avec sa copie vérifiée, comme le fait `backup pending --cancel` : les données restent telles quelles |
 
 Pendant qu'un démarrage applique la restauration, la carte indique *Un démarrage de LibreFolio applique la restauration.*
+
+### 🧹 Quand la place a manqué {: #restore-waiting-room }
+
+Un démarrage sans place pour la [sauvegarde de sécurité](next_start.md#safety-room) laisse la restauration en attente. La carte dit alors ce qu'il lui faut maintenant :
+
+| La carte | Que faire |
+| --- | --- |
+| Liste les sauvegardes conservées qui devraient partir, avec une case à cocher | Téléchargez celles dont vous avez besoin, cochez la case, puis **Redémarrer et restaurer** : le bouton reste désactivé jusque-là. Ou libérez autrement l'espace indiqué |
+| Liste les mêmes sauvegardes, avec l'autorisation déjà donnée | **Redémarrer et restaurer** |
+| Indique l'espace à libérer | Libérez-le sur le disque des données, puis redémarrez |
+| Dit qu'il y a de la place maintenant | **Redémarrer et restaurer** |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="La carte Restaurer une archive avec une restauration qui attend de la place : un encadré jaune avec deux sauvegardes qui devraient être supprimées, chacune avec sa taille et un bouton Télécharger, la case à cocher et le bouton de redémarrage encore désactivé"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
@@ -88,11 +124,12 @@ Pendant qu'un démarrage applique la restauration, la carte indique *Un démarra
 
 - 👑 **Une vérification à la fois**, où qu'elle ait commencé : ici, dans un autre onglet ou sur la ligne de commande (*Une autre archive est en cours de vérification : réessayez quand elle sera terminée.*).
 - 🔄 **Un rechargement continue de suivre** la vérification et le rapport, et tout autre onglet ou appareil d'un administrateur la reprend depuis l'onglet Sauvegarde. Après 24 heures, la confirmation répond *La vérification est trop ancienne : vérifiez de nouveau l'archive.*
+- ⏻ **Un redémarrage de LibreFolio abandonne une vérification pas encore confirmée**, avec sa copie : vérifiez de nouveau l'archive. Une restauration confirmée garde sa copie jusqu'à son démarrage.
 - 📏 **Limites de taille.** Si l'installation limite la taille des archives, la carte le dit (*Archives jusqu'à 500 Mo.*) et refuse un fichier plus gros avant d'envoyer quoi que ce soit : [Limites de taille d'une restauration](restore_limits.md#restore-upload-limit).
-- 💽 **De la place sur le disque** pour l'archive, sa copie pendant la vérification et, pour une sauvegarde sécurisée, l'archive déchiffrée : combien, dans [Vérifier une sauvegarde](check.md#compare). L'archive et sa copie décompressée comptent toutes deux dans la [limite d'espace](space.md#space-used) jusqu'à ce que la restauration se termine ou soit abandonnée.
+- 💽 **De la place sur le disque** du [dossier de travail](../filesystem.md#work-folder) pour l'archive, sa copie pendant la vérification et, pour une sauvegarde sécurisée, l'archive déchiffrée : combien, dans [Vérifier une sauvegarde](check.md#compare). Une vérification qui s'arrête faute de place indique combien en libérer à cet endroit. La vérification bloque aussi une restauration dont le démarrage ne trouverait pas de place pour sa sauvegarde de sécurité ([Le démarrage après une restauration](next_start.md#what-changes)).
 - 🔑 **Le mot de passe** d'une sauvegarde sécurisée ne parvient au serveur qu'avec la requête qui lance la vérification, laquelle l'essaie aussitôt : jamais stocké, écrit dans le journal ni renvoyé. Le champ se vide dès que vous l'envoyez.
 - ❌ **Un refus** de l'envoi, de la vérification ou de la confirmation, ou un serveur qui ne répond pas, s'affiche sur la carte avec la raison. **Réessayer** relit l'état de la restauration ; pour envoyer à nouveau une archive, **Choisir une archive…** ([La vérification refuse l'archive](../backup_moving.md#check-refused)).
-- 🖥️ **Rien ne redémarre LibreFolio**, comme une installation hôte démarrée à la main : [démarrez le serveur](../cli_tools/server.md#start-the-server) vous-même une fois qu'il s'est arrêté ; la page l'attend ([Qui redémarre LibreFolio](next_start.md#supervisors)).
+- 🖥️ **Un serveur lancé directement avec uvicorn** ne fait que s'arrêter : [démarrez le serveur](../cli_tools/server.md#start-the-server) vous-même une fois qu'il s'est arrêté ; la page l'attend ([Qui redémarre LibreFolio](next_start.md#supervisors)).
 
 ---
 

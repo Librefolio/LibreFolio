@@ -38,4 +38,4 @@ Besides:
 
 - a link whose email did not go out counts neither for the account nor for the mailbox;
 - if the account stops waiting in the meantime (address confirmed, or an administrator activated or deactivated it), no new link is sent;
-- the limits per address and per mailbox are kept in the memory of each server process (each has its own count; a restart forgets them), and behind a reverse proxy the address that counts follows the rules of [Forgotten Passwords](forgot_password.md#forgot-password).
+- the limits per address and per mailbox hold for the whole instance and across a restart, and behind a reverse proxy the address that counts follows the rules of [Forgotten Passwords](forgot_password.md#forgot-password).

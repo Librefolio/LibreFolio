@@ -16,7 +16,8 @@ there, which the platform answers ``invalid_parameters``.
 **Both services also answer ``operation="preview"``** (B4 of project 67): the
 numbers the screen shows before the calculation, read with the normalizer and
 one exact replay (``pac_allocator/preview.py``). No optimizer, no engine window,
-no phases; the platform's short default deadlines.
+no phases; 4 s of calculation, counted from its start: a worker that takes up
+to 10 s to start leaves them whole (``_PREVIEW_POLICY``).
 
 **``plan`` reports its phases** (V2 of project 67): ``validate``, ``model``,
 ``search`` («n of m» over the named stages; on fewer usable CPUs than searches, over every turn's stages, so each
@@ -34,9 +35,9 @@ the solver's own budget for one search, set to 30 s by the developer. Every othe
     request  = ingress + queue + job + cleanup + response
     client   = request + 6 000                today's transport time
 
-    T = 1:  30 000 / 44 000 / 45 000 / 59 000 /  65 000   3+ usable CPUs
-    T = 2:  65 000 / 79 000 / 80 000 / 94 000 / 100 000   2 usable CPUs
-    T = 3: 100 000 /114 000 /115 000 /129 000 / 135 000   1 usable CPU (the platform's ceilings)
+    T = 1:  30 000 / 44 000 / 45 000 / 60 000 /  66 000   3+ usable CPUs
+    T = 2:  65 000 / 79 000 / 80 000 / 95 000 / 101 000   2 usable CPUs
+    T = 3: 100 000 /114 000 /115 000 /130 000 / 136 000   1 usable CPU (the platform's ceilings)
 
 Both Tools run three searches (the PAC since SLIP of project 67, which retired T7, «the PAC stays one search») and declare
 their row by the machine's usable CPUs (``operations_by_usable_cpus``); the platform picks it once, when it builds its
@@ -84,7 +85,9 @@ from backend.app.utils.runtime.errors import code_site
 
 logger = get_logger(__name__)
 
-_PLAN_RESULT_BYTES = 512 * 1024
+#: The platform's own caps, declared as they are: a larger number here would be lowered without a word.
+_PARAMETER_BYTES = 192 * 1024
+_PLAN_RESULT_BYTES = 768 * 1024
 
 #: The engine failures whose message the log carries, as ``reason`` (R1-B of project 67, the developer's rule of 20/11/2026).
 #: A closed list, matched by exact type: a class enters only once every place that raises it has been read, and its
@@ -105,7 +108,7 @@ _POST_ENGINE_RESERVE_MS = 2_000
 RUN_LIMIT_MS = 30_000
 #: Past the runs' window: the last run's grace, the model built before the runs, the replay. Today's 44 s − 30 s.
 _PAST_WINDOW_MS = 14_000
-#: Past the server's deadline: the transport back to the page. Today's 65 s − 59 s.
+#: Past the server's deadline: the transport back to the page. Today's 66 s − 60 s.
 _TRANSPORT_MS = 6_000
 _QUEUE_MS = 5_000
 _CLEANUP_MS = 5_000
@@ -130,7 +133,7 @@ def plan_policy(turns: int, *, run_limit_ms: int = RUN_LIMIT_MS, grace_ms: int =
         deduplication="none",
         # Lot PN-P2 of release 1.5, both Tools: a plan not proven the best may go on for another round, with this row's limits.
         resumable=True,
-        max_parameter_bytes=262_144,
+        max_parameter_bytes=_PARAMETER_BYTES,
         max_result_bytes=_PLAN_RESULT_BYTES,
         queue_timeout_ms=_QUEUE_MS,
         engine_timeout_ms=window,
@@ -150,16 +153,32 @@ def turns_for(usable_cpus: int) -> int:
 
 
 # The scenario preview (B4 of project 67): the normalizer and one exact replay, no optimizer, so no engine window is
-# claimed and the platform's short defaults hold. Its answer has one row per target entry and one per position (the
-# Rebalancer's), and stays smaller than the request, measured up to 120 positions: the plan's result cap holds it for any
-# request the parameter cap admits.
+# claimed. Its 4 s count from the start of the calculation (``tools/worker.py``, ``_calculation_deadline``): the worker's own
+# start takes 2 to 4 s on a busy server, at every size, and counted in them it cost the page its figures (PN-ANTEPRIMA of
+# release 1.5). A start of up to ``_PREVIEW_START_MS`` leaves the 4 s whole; one that hangs ends with the job. Its answer has
+# one row per target entry and one per position (the Rebalancer's), and stays smaller than the request, measured up to 120
+# positions: the plan's result cap holds it for any request the parameter cap admits.
+#: About 2.5 times the slowest start measured, some 4 s on one busy CPU: a small self-hosted machine imports more slowly. It
+#: costs time only where the preview would otherwise have failed.
+_PREVIEW_START_MS = 10_000
+_PREVIEW_SOFT_MS = 4_000
+_PREVIEW_CLEANUP_MS = 2_000
+_PREVIEW_JOB_MS = _PREVIEW_START_MS + _PREVIEW_SOFT_MS + _PLATFORM.output_reserve_ms
+_PREVIEW_REQUEST_MS = _PLATFORM.ingress_timeout_ms + _QUEUE_MS + _PREVIEW_JOB_MS + _PREVIEW_CLEANUP_MS + _PLATFORM.response_reserve_ms
 _PREVIEW_POLICY = ToolOperationPolicy(
     operation="preview",
     pure=True,
     deterministic=True,
     deduplication="none",
-    max_parameter_bytes=262_144,
+    max_parameter_bytes=_PARAMETER_BYTES,
     max_result_bytes=_PLAN_RESULT_BYTES,
+    queue_timeout_ms=_QUEUE_MS,
+    engine_timeout_ms=_PREVIEW_SOFT_MS,
+    job_timeout_ms=_PREVIEW_JOB_MS,
+    soft_timeout_ms=_PREVIEW_SOFT_MS,
+    cleanup_timeout_ms=_PREVIEW_CLEANUP_MS,
+    request_timeout_ms=_PREVIEW_REQUEST_MS,
+    client_timeout_ms=_PREVIEW_REQUEST_MS + _TRANSPORT_MS,
 )
 #: A machine with enough CPUs for the three searches at once: the one-turn row.
 _OPERATION_POLICIES = (plan_policy(1), _PREVIEW_POLICY)
@@ -200,7 +219,7 @@ def _log_engine_failure(exc: Exception, execution_id: str) -> None:
 @register_plugin(ToolPluginRegistry)
 class PacAllocatorTool(ToolPlugin):
     contract_version = "2.1.0"
-    implementation_version = "2.1.1"
+    implementation_version = "2.1.5"
 
     services = (
         ToolService(

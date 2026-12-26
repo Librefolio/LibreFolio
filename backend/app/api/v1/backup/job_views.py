@@ -101,14 +101,16 @@ def start_job(origin: BackupOrigin, password: str | None = None, recipients: tup
 def _make_room_for_a_manual_backup() -> None:
     """The space limit (C8): a backup started by hand that would take the data past it first tries the automatic clean-up of
     the kept backups, and is refused (507, ``storage_limit_exceeded``) if it would still pass it. What it adds is estimated
-    as what the archive carries (``backup_estimate_bytes``), an upper bound: a backup refused on it loses nothing. The
-    backups of a hosting panel and of the command line are never refused: they are made, and the clean-up follows them."""
-    estimate = storage_limit.backup_estimate_bytes()
-    if storage_limit.problem_for_added(estimate) is None:
+    as what the archive carries (``backup_estimate_bytes``), not compressed. A disk that lacks room by that estimate is no
+    reason to refuse, nor to clean up: the job weighs the real archive, makes room for it by the clean-up's rules or ends
+    ``backup_no_space`` (``jobs._place_kept``). The backups of a hosting panel and of the command line are never refused:
+    they are made, and the clean-up follows them."""
+    problem = storage_limit.problem_for_added(storage_limit.backup_estimate_bytes())
+    if problem is None or problem.reason == "disk":
         return
     removed = retention.apply_cleanup(get_data_dir())
     problem = storage_limit.problem_for_added(storage_limit.backup_estimate_bytes())
-    if problem is None:
+    if problem is None or problem.reason == "disk":
         logger.info("A backup started by hand fits the space limit after the clean-up", removed=len(removed))
         return
     logger.warning("Backup refused: no room for it", reason=problem.reason, limit_mb=problem.limit_mb, required_bytes=problem.required_bytes, disk_missing_bytes=problem.disk_missing_bytes, cleaned=len(removed))

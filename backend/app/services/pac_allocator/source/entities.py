@@ -118,8 +118,6 @@ def build_planner_brokers(
                 ownership_share=access.share_percentage,
                 observed_currencies=observed_currencies.get(broker.id, []),
                 active=broker.is_active,
-                allow_cash_overdraft=broker.allow_cash_overdraft,
-                allow_asset_shorting=broker.allow_asset_shorting,
                 operating_profile_status="available" if profile is not None else "not_available",
                 operating_profile=profile,
                 provenance_id=BROKER_PROVENANCE_ID,

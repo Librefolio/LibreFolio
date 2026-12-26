@@ -24,7 +24,7 @@
  *     typed while the numbers are stale is converted on the fresh total even if the user leaves the step meanwhile.
  */
 import {runTool} from '../../client';
-import {assertToolAccount} from '../../contracts';
+import {ToolClientError, assertToolAccount} from '../../contracts';
 import {lambdaFromReferenceAmount, type FidelityLevelWeights} from './acceptableCost';
 import type {PlannerDraft} from './draft.svelte';
 import type {PlannerProfile} from './profile';
@@ -183,8 +183,10 @@ export class PlannerPreview {
             (answer) => {
                 if (sequence === this.#sequence) this.#apply(answer);
             },
-            () => {
-                if (sequence === this.#sequence && !controller.signal.aborted) this.#fail('unavailable');
+            (error: unknown) => {
+                if (sequence !== this.#sequence || controller.signal.aborted) return;
+                // The plan's request is as big as this one: a slow connection stops it too, so it has its own words.
+                this.#fail(error instanceof ToolClientError && error.code === 'upload_timeout' ? error.code : 'unavailable');
             },
         );
         const settled = flight.finally(() => {

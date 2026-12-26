@@ -6,6 +6,8 @@
  * The test database itself (`populate_mock_data.py`) is not touched: the tests and the guide's pictures count on it.
  */
 
+import {siteIcon} from './icons.mjs';
+
 /** What a supplier of prices or rates reads as. One recording serves four languages, so it is not translated. */
 export const SIMULATED_SOURCE = 'Simulated';
 
@@ -104,9 +106,9 @@ const SOURCE_FIELD = /provider|source/i;
 
 /** The test accounts that have no name of their own; the others keep theirs (`e2e_user_alice` → Alice). */
 /** @type {Record<string, string>} */
-const USERS = {admin: 'Demo', user: 'Alex', user2: 'Robin', empty: 'Sam'};
+const USERS = {admin: 'Charlie', user: 'Alex', user2: 'Robin', empty: 'Sam'};
 /** @type {Record<string, string>} */
-const ADDRESSES = {e2eadmin: 'demo', e2e: 'alex', e2e2: 'robin', empty: 'sam'};
+const ADDRESSES = {e2eadmin: 'charlie', e2e: 'alex', e2e2: 'robin', empty: 'sam'};
 
 const supplierOf = (/** @type {string} */ code) => (SUPPLIERS.has(code) ? SIMULATED_SOURCE : code);
 
@@ -210,9 +212,10 @@ function record(node, field) {
  * @returns {any}
  */
 function clean(node, field) {
+    if (siteIcon(node) !== null) return siteIcon(node);
     if (typeof node === 'string' && (EMPTIED.has(field) || node.startsWith(INSTANCE_ICON) || (LINKS.has(field) && OUTSIDE.test(node)))) return null;
     if (Array.isArray(node)) {
-        const list = node.filter((entry) => !MOCKS.has(entry?.code ?? entry)).map((entry) => clean(entry, field));
+        const list = node.filter((entry) => !MOCKS.has(entry?.code ?? entry?.plugin_code ?? entry)).map((entry) => clean(entry, field));
         if (pricesAssets(list) && !list.some((entry) => entry.code === SIMULATED_SOURCE)) list.push({...SIMULATED_SUPPLIER});
         // Two suppliers read the same: a list of codes keeps one of each, or the app draws the same entry twice.
         return SOURCE_FIELD.test(field) && list.every((entry) => typeof entry === 'string') ? [...new Set(list)] : list;
@@ -251,12 +254,19 @@ const TEST_WORDS = [
     /asset-attached|feeds lot|hidden from/i,
 ];
 
-/** Supplier names, which only the catalogue of the installed plugins may say. */
+/** A fingerprint or an identifier: by chance its digits may read `e2e`, and it says nothing. */
+const DIGITS = /(?<![a-z0-9])(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{12,})(?![a-z0-9])/gi;
+const saysTest = (/** @type {string} */ text) => {
+    const said = text.replace(DIGITS, '');
+    return TEST_WORDS.some((pattern) => pattern.test(said));
+};
+
+/** Supplier names, which only the catalogues of what is installed may say: the plugins, their settings, the libraries. */
 const SUPPLIER_WORDS = /just ?etf|yfinance|yahoo|coingecko|kitco|borsa[ _]?italiana|css_scraper|web scraping|\bscraped\b/i;
 
 /**
  * What a cleaned answer still holds that the demo must not show, as `path: text`. An entry of a plugin catalogue (its
- * `code` is a supplier's) names its own supplier; elsewhere a supplier's code counts only in a field that names a
+ * `code`, or `plugin_code`, is a supplier's) names its own supplier; elsewhere a supplier's code counts only in a field that names a
  * source: `BDI` is also Burundi's country code.
  * @param {any} value
  * @param {string} [path]
@@ -266,15 +276,16 @@ const SUPPLIER_WORDS = /just ?etf|yfinance|yahoo|coingecko|kitco|borsa[ _]?itali
  */
 export function leftovers(value, path = '', field = '', catalogue = false) {
     if (value !== null && typeof value === 'object') {
-        // The catalogue's `default_order` lists the enrichers' codes per asset type.
-        const own = catalogue || field === 'default_order' || SUPPLIERS.has(value.code);
+        // The catalogue's `default_order` lists the enrichers' codes per asset type; the app's own page lists its libraries.
+        const own = catalogue || field === 'default_order' || field === 'backend_dependencies' || SUPPLIERS.has(value.code ?? value.plugin_code);
         return Object.entries(value).flatMap(([name, entry]) => {
             const at = path ? `${path}.${name}` : name;
-            const inName = TEST_WORDS.some((pattern) => pattern.test(name)) || (!own && SUPPLIER_WORDS.test(name)) ? [`${at}: a key`] : [];
+            const inName = saysTest(name) || (!own && SUPPLIER_WORDS.test(name)) ? [`${at}: a key`] : [];
             return [...inName, ...leftovers(entry, at, Array.isArray(value) ? field : name, own)];
         });
     }
-    if (typeof value !== 'string') return [];
+    // The name of the language a schema is written in, not a page the app opens.
+    if (typeof value !== 'string' || (field === '$schema' && value.startsWith('https://json-schema.org/'))) return [];
     const supplier = !catalogue && (SUPPLIER_WORDS.test(value) || (SOURCE_FIELD.test(field) && value.split(/^provider:|^CHAIN:|\+/).some((code) => SUPPLIERS.has(code))));
-    return supplier || value.startsWith(INSTANCE_ICON) || /https?:\/\/(?!example\.com\/)/i.test(value) || TEST_WORDS.some((pattern) => pattern.test(value)) ? [`${path}: ${value.slice(0, 120)}`] : [];
+    return supplier || value.startsWith(INSTANCE_ICON) || (/^\/demo\/icons\/|^\/api\/v1\/uploads\/file\//.test(value) && siteIcon(value) !== value) || /https?:\/\/(?!example\.com\/)/i.test(value) || saysTest(value) ? [`${path}: ${value.slice(0, 120)}`] : [];
 }

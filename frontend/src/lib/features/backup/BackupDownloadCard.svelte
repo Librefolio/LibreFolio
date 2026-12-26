@@ -20,6 +20,7 @@
     import PasswordStrength from '$lib/components/ui/input/PasswordStrength.svelte';
     import type {PasswordRule} from '$lib/features/auth/passwordRules';
     import {_} from '$lib/i18n';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
@@ -50,6 +51,7 @@
         backup_busy: 'backup.download.errors.backup_busy',
         backup_no_space: 'backup.download.errors.backup_no_space',
         backup_folder_unusable: 'backup.download.errors.backup_folder_unusable',
+        backup_database_damaged: 'backup.download.errors.backup_database_damaged',
         backup_failed: 'backup.download.errors.backup_failed',
         backup_interrupted: 'backup.download.errors.backup_interrupted',
         password_too_weak: 'backup.download.errors.password_too_weak',
@@ -224,7 +226,10 @@
                     <Button label={$_('backup.download.delete')} icon={Trash2} variant="danger" onclick={removeArchive} data-testid="backup-delete" />
                 </div>
             {/if}
-            <p class="text-xs text-lf-muted" data-testid="backup-retention">{$_('backup.download.retention')}</p>
+            {#if !job.warnings.includes('database_integrity')}
+                <!-- The server does not keep a backup of a damaged database: its warning says until when it can be downloaded. -->
+                <p class="text-xs text-lf-muted" data-testid="backup-retention">{$_('backup.download.retention')}</p>
+            {/if}
         </div>
     {/if}
 
@@ -232,6 +237,9 @@
         <div class="flex flex-wrap items-start gap-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="backup-error" data-error-code={controller.errorCode ?? ''}>
             <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
             <span class="min-w-0 flex-1" data-testid="backup-error-message">{errorText(controller.errorCode, controller.errorStorage)}</span>
+            {#if controller.errorCode === 'backup_database_damaged'}
+                <DocsLink path="admin/backup_restore/damaged_database/" icon="book" size={14} labelDisplay="visible" testId="backup-error-docs" />
+            {/if}
             {#if controller.errorCode === STORAGE_LIMIT_CODE && controller.errorStorage !== null && !controller.errorStorage.limitLocked}
                 <!-- C9-2: the card is the administrators': the limit is raised in Global Settings, its row in view (B10). -->
                 <a

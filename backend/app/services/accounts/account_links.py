@@ -48,7 +48,6 @@ class AccountLinkView:
     state: LinkState
     username: Optional[str]
     created_by_username: Optional[str]
-    used_by_user_id: Optional[int]
     used_by_username: Optional[str]
 
     @property
@@ -110,7 +109,6 @@ async def list_links(session: AsyncSession, *, now: Optional[datetime] = None) -
                 state=state,
                 username=names.get(record.user_id) if record.user_id is not None else None,
                 created_by_username=names.get(record.created_by_user_id) if record.created_by_user_id is not None else None,
-                used_by_user_id=used_by,
                 used_by_username=names.get(used_by) if used_by is not None else None,
             )
         )

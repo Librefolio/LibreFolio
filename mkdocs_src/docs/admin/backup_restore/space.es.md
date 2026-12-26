@@ -57,7 +57,7 @@ LibreFolio rechaza lo que añadiría datos: un archivo subido, un informe del br
 
 ## 💽 La reserva del disco {: #disk-reserve }
 
-LibreFolio mantiene siempre 64 MB libres en el disco de sus datos, con límite o sin él. Rechaza las mismas incorporaciones de arriba cuando dejarían menos, incluso por debajo del límite.
+LibreFolio mantiene siempre 64 MB libres en el disco de sus datos, con límite o sin él. Rechaza las mismas incorporaciones de arriba, salvo una copia de seguridad, cuando dejarían menos, incluso por debajo del límite. Una copia de seguridad se juzga por su tamaño real, una vez creada: [El espacio que necesita una copia de seguridad](#backup-space).
 
 - 💬 El mensaje indica cuánto hay que liberar en el disco. No tiene **Abrir la configuración**: un límite más alto no ayudaría.
 - 🧹 Libera espacio eliminando copias de seguridad o archivos en LibreFolio, u otros archivos del mismo disco.
@@ -73,13 +73,19 @@ LibreFolio mantiene siempre 64 MB libres en el disco de sus datos, con límite o
 
 Una copia de seguridad se construye en la [carpeta de trabajo](../filesystem.md#work-folder), fuera del directorio de datos. Solo una copia conservada en el servidor ocupa entonces espacio en el disco de tus datos.
 
-1. **En el disco de la carpeta de trabajo**, antes de escribir nada: aproximadamente el doble de la base de datos, más los archivos subidos y los informes de brókeres, más 64 MB. Una copia segura necesita de nuevo el tamaño del zip para su `.lfbk`; una sellada, de nuevo el tamaño del `.lfbk` para su `.tar`.
-2. **En el disco de los datos**, para una copia conservada en otro disco: el tamaño del archivo, y que sigan libres los 64 MB de reserva después. Si no, la copia falla con *no hay espacio libre suficiente* y no se escribe nada allí.
+1. **En el disco de la carpeta de trabajo**: una copia de la base de datos y luego el zip a su lado; la copia desaparece una vez que está en el zip. La copia de seguridad empieza cuando la copia cabe con 64 MB de sobra, y se detiene si quedan menos de 64 MB libres mientras escribe el zip. Una copia segura necesita de nuevo el tamaño del zip para su `.lfbk`; una sellada, de nuevo el tamaño del `.lfbk` para su `.tar`.
+2. **En el disco de los datos**, para una copia conservada en otro disco: el tamaño del archivo, y que sigan libres los 64 MB de reserva después. Si no cabe, LibreFolio mira la [limpieza automática](kept.md#backup-cleanup): cuando eliminar lo que sus límites eliminarían de todos modos deja suficiente espacio, lo hace y conserva la copia nueva.
+
+En caso contrario, la copia de seguridad falla con *no hay suficiente espacio libre*, y el paso 2 no elimina nada.
+
+Con un [límite](#past-the-limit) al espacio total, una copia de seguridad iniciada desde la aplicación también debe quedar dentro: se comprueba antes de empezar, sobre el tamaño de tus datos tal como están, sin comprimir.
 
 Una copia que no se conserva, como `backup create -o` o la de un panel de alojamiento, no ocupa espacio en el disco de los datos; solo un `-o` que no puede recibir el archivo lo deja en `backups/` ([Crear un archivo](../cli_backup/create.md#create-output)).
 
 !!! example "Una base de datos de 300 MB"
 
-    Con 300 MB de base de datos y 100 MB de archivos, la carpeta de trabajo necesita unos 764 MB libres: 600 + 100 + 64. El zip terminado, digamos 250 MB, pasa entonces a `backups/`: el disco de los datos necesita 314 MB libres, el zip más la reserva.
+    Con 300 MB de base de datos y 100 MB de archivos, la copia de seguridad empieza con 364 MB libres en la carpeta de trabajo: 300 + 64. Continúa mientras queden 64 MB libres. El zip terminado, digamos 250 MB, pasa entonces a `backups/`: el disco de los datos necesita 314 MB libres, el zip más la reserva.
 
-Cuando la carpeta de trabajo está en el mismo disco que los datos, el archivo se mueve sin copia: el paso 2 no necesita espacio adicional.
+    Con 200 MB libres en el disco de los datos, el límite **Conservar las copias (días)** eliminaría dos copias de seguridad antiguas de 80 MB cada una. Sin ellas hay 360 MB libres: se eliminan y se conserva la nueva.
+
+Cuando la carpeta de trabajo está en el mismo disco que los datos, el archivo se mueve sin copia: el paso 2 no necesita espacio adicional y no elimina nada. Si el paso 1 no encuentra espacio allí, elimina tú mismo una copia de seguridad.

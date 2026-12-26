@@ -51,10 +51,18 @@ backend/app/services/financial_math/
 │                            and daily compounding over a span in closed form, at a cost independent of
 │                            the span (compound_growth, memoized): the primitives the Scheduled
 │                            Investment provider builds its accrual on; a bond's annual coupon from its
-│                            period coupon (annual_coupon_rate, which the Borsa Italiana enricher reads)
+│                            period coupon (annual_coupon_rate, which the Borsa Italiana enricher reads);
+│                            ACT/ACT ICMA on a bond's coupon periods (act_act_icma_fraction) and a date
+│                            whole months from a coupon date, with the end-of-month rule
+│                            (anchored_coupon_date): the coupon calendar reads both
 ├── bond_duration.py         a bond's first-order price change for a parallel move of its yield,
 │                            −modified duration × Δy (duration_price_change), up and down alike: the
 │                            rates scenario of an asset
+├── coupon_calendar.py       a bond's coupon calendar from the rule of its profile (coupon_calendar): dates
+│                            counted back from the maturity, amounts per 100 of nominal, redemption and
+│                            loyalty bonus, how much of each payment is known; and the holder's figures:
+│                            income ↔ payment match, state, totals by month and of the summary
+│                            (holder_calendar, payment_lines), the taxes linked to an income; no database
 ├── price_marks.py           daily mark of an asset: MARKET, TRADE_AVG, CARRIED or MISSING; the days with
 │                            an observation (observation_dates); an incoming TRANSFER's cost as an
 │                            estimated trade observation while the asset has nothing else
@@ -66,15 +74,20 @@ backend/app/services/financial_math/
 ├── weights.py               a sum of parts that may be unknown (none if one is), the sum of the parts
 │                            there (sum_absent_as_zero: a group's realized result, income and fees, a
 │                            group of holdings as the NAV counts it), a share of a total (none on a
-│                            total ≤ 0, any number type), allocation slices (none on a sum ≤ 0) and
-│                            their sums by group (amounts_by_group), gross weights, concentration
+│                            total ≤ 0, any number type), allocation slices (none on a sum ≤ 0, or on
+│                            the base given) and their sums by group (amounts_by_group), a base of parts
+│                            of either sign (sum_of_sizes), gross weights, concentration
 │                            (largest weight, HHI), N_eff, the largest deviation from targets
+├── significant_digits.py    the 15 significant digits a stored decimal keeps (REAL_SIGNIFICANT_DIGITS), the
+│                            half-even rounding to them (round_to_significant), the count of a value's
+│                            digits (digit_counts); standard library only, read by db/ too
 ├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
 │                            event (one query), the ids an average-cost replay rescales, the usable-ratio
 │                            rule, the incoming adjustments without a cost that a SPLIT retype must not
 │                            orphan, the split a share change implies (exact_split_ratio)
 ├── holding_window.py        how long a position has been held at its broker: oldest open lot, a closed
-│                            position's window, its exits, the move that closed it (closing_move)
+│                            position's window, its exits, the move that closed it (closing_move);
+│                            owned or sold short
 ├── fifo/                    the lots, matched in FIFO or LIFO (the package keeps the name fifo/)
 │   ├── __init__.py          docstring only
 │   ├── models.py            input transactions, events, lots, fragments, closures, result;
@@ -92,13 +105,16 @@ backend/app/services/financial_math/
 │   ├── models.py            classified transactions, daily states, contributions, results
 │   │                        (PortfolioCalculationResult.marks: the result's AssetMarks)
 │   ├── classifier.py        ScopeAwareTransactionClassifier: internal, external, in transit
-│   ├── daily_state.py       DailyStateBuilder: the daily state vector, without I/O; a position held
-│   │                        only above the dust threshold (_is_held)
+│   ├── daily_state.py       DailyStateBuilder: the daily state vector, without I/O
 │   ├── daily_state_valuation.py  its valuation half (a mixin): rates and their change days, the days
 │   │                        to recompute, positions and foreign cash valued, the quantity in transit
 │   ├── daily_state_transfers.py  its internal transfers (a mixin): pairs, flows, value, leg capital
 │   ├── marks.py             an asset's mark on a day (marked_price, MarkedPrice) and the result's
 │   │                        price reader (AssetMarks)
+│   ├── short_positions.py   owned or sold short: when a position is open past the dust (is_open) and
+│   │                        its direction, the owned part of each asset (owned_by_asset), the shorts
+│   │                        with their total, the base of the shares with shorts, the reserved name
+│   │                        «Short» of the histories
 │   ├── allocation_parts.py  an asset's classification by country and sector as steps
 │   │                        (AssetClassification), the share of a day's value each voice gets
 │   ├── cash_pools.py        the pools a deposit, withdrawal or cash transfer draws on
@@ -131,8 +147,8 @@ backend/app/services/financial_math/
 │   │                        dates, from the engine's states and frames: an asset's share of the value,
 │   │                        none when not held or held without a value (told apart), and the exact
 │   │                        share of cash with the value in transit
-│   ├── purchase_gain.py     what a day's purchases gained by the close, minus the day's free costs,
-│   │                        read by the TWRR of a day with new money
+│   ├── purchase_gain.py     what a day's purchases and short sales gained by the close, minus the
+│   │                        day's free costs, read by the TWRR of a day with new money
 │   ├── held_spans.py        the days each asset of a perimeter was held, sold ones and transit included
 │   ├── position_money.py    the money each position's movements put in or took out, day by day
 │   ├── perimeter_returns.py the daily returns, unrounded, of a perimeter: the whole scope, a broker or a

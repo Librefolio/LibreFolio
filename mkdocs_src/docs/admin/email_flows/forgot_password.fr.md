@@ -54,6 +54,7 @@ La recherche du compte et l'envoi viennent après la réponse : personne ne peut
 
 - **Le compte** est trouvé comme le fait la connexion : nom d'utilisateur ou adresse e-mail. L'e-mail est envoyé à son adresse.
 - **Le lien** remplace les liens de réinitialisation que des demandes antérieures ont envoyés au compte. Un lien créé par un administrateur, en revanche, n'est jamais annulé par une demande.
+- **Un compte qui ne peut pas utiliser de mot de passe ici** ne reçoit pas de lien : associé au [fournisseur de connexion](../configuration_accounts/sso.md#sso), son e-mail dit de se connecter depuis celui-ci ; sans mot de passe et sans association, de demander à un administrateur. Un compte dont le mot de passe est [fermé](../configuration_accounts/password_login.md#password-login) et qui n'est pas associé ne reçoit rien.
 
 C'est sûr car modifier l'adresse e-mail d'un compte demande le mot de passe actuel ([Profil](../../user/settings/profile/email-change.md)) : voir [Notes de sécurité](../email_troubleshooting/security.md#security).
 
@@ -61,6 +62,7 @@ C'est sûr car modifier l'adresse e-mail d'un compte demande le mot de passe act
 
 | État de l'instance | Ce que la page affiche |
 | --- | --- |
+| Le mot de passe [réservé ou désactivé](../configuration_accounts/password_login.md#password-login) | **Vous n’arrivez pas à vous connecter ?** à la place de **Mot de passe oublié ?** : à qui demander, sans formulaire. |
 | E-mail **Prêt** et un `LIBREFOLIO_PUBLIC_URL` utilisable | **Mot de passe oublié ?** ouvre le formulaire correspondant, sans les commandes serveur (elles restent dans [Outils en ligne de commande](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). Ce que dit le formulaire : sous le tableau. |
 | Sinon, sur votre propre installation | Cette commande, ouverte, sous l'avertissement : *La récupération par e-mail n'est pas disponible sur cette instance. Réinitialisez votre mot de passe depuis le terminal du serveur, ou demandez à votre administrateur un lien de réinitialisation de mot de passe.* |
 | Sinon, sur une instance gérée, ou lorsque la page ne peut pas lire la configuration de l'instance depuis le serveur | Seul le conseil : *Demandez à votre administrateur un lien de réinitialisation de mot de passe : il peut en créer un pour votre compte.* |
@@ -87,7 +89,7 @@ Un administrateur crée ce lien dans **Paramètres › Administration › Utilis
 Où vivent les compteurs :
 
 - la limite par compte compte les liens de réinitialisation du compte dans la base de données ;
-- les autres sont conservés dans la mémoire de chaque processus serveur : avec plusieurs processus, chacun a son propre compteur, et un redémarrage les oublie ;
+- les autres sont dans [un petit fichier à part](../filesystem.md#attempt-limits) : un seul compteur pour toute l'instance, qu'un redémarrage ne remet pas à zéro ;
 - un e-mail de réinitialisation qui n'est pas parti compte quand même, pour le compte et pour la boîte aux lettres.
 
 **Une boîte aux lettres, quelle que soit l'écriture de son adresse.** La limite par boîte aux lettres compte les alias d'une adresse comme une seule boîte aux lettres :

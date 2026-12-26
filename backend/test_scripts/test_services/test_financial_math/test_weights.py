@@ -237,6 +237,17 @@ class TestSlicePercents:
         percents = _weights().slice_percents({"Stock": _d("500.01"), "Cash": _d("-500")})
         assert percents == {"Stock": _d("500.01") / _d("0.01") * 100, "Cash": _d("-500") / _d("0.01") * 100}
 
+    def test_a_base_of_its_own_replaces_the_sum(self):
+        """4 500 in slices and 500 sold short, in none of them: the shares are of 4 000 and add up to more than 100, never
+        44.4 / 33.3 / 22.2 of the slices alone."""
+        percents = _weights().slice_percents({"ETF": _d("2000"), "Cash": _d("1500"), "Stock": _d("1000")}, _d("4000"))
+        assert percents == {"ETF": _d("50"), "Cash": _d("37.5"), "Stock": _d("25")}
+
+    @pytest.mark.parametrize("base", ["0", "-250"])
+    def test_a_base_at_or_below_zero_gives_no_share(self, base):
+        """More sold short than the slices hold: no share, whatever the slices add up to."""
+        assert _weights().slice_percents({"Stock": _d("500")}, _d(base)) == {"Stock": None}
+
     def test_unrounded(self):
         percents = _weights().slice_percents({"A": _d("1"), "B": _d("2")})
         assert str(percents["A"]) == str(Decimal(1) / Decimal(3) * Decimal(100)), percents
@@ -584,3 +595,20 @@ class TestSumOfKnown:
 
     def test_it_reads_a_generator_once(self):
         assert _weights().sum_absent_as_zero(value for value in (_d("1"), None, _d("2"))) == _d("3")
+
+
+class TestSumOfSizes:
+    """The base of a ratio over parts of either sign: an asset owned at one broker and sold short at another."""
+
+    def test_the_sizes_add_up_whatever_the_signs(self):
+        """800 paid and 480 received are 1 280 put to work, never the 320 between them."""
+        assert _weights().sum_of_sizes([_d("800"), _d("-480")]) == _d("1280")
+
+    def test_parts_above_zero_are_the_plain_sum(self):
+        assert _weights().sum_of_sizes([_d("800"), _d("0"), _d("480")]) == _d("1280")
+
+    def test_one_unknown_part_makes_it_unknown(self):
+        assert _weights().sum_of_sizes([_d("800"), None]) is None
+
+    def test_no_parts(self):
+        assert _weights().sum_of_sizes([]) == 0

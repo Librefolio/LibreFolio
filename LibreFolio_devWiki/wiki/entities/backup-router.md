@@ -12,6 +12,8 @@ related:
   - features/F-073
   - decisions/storage-limit-enforced
   - decisions/restore-waits-and-restores-from-kept-backup
+  - decisions/restore-in-place-with-safety-backup
+  - entities/hosting-panel-routes
 ---
 
 # Backup Router
@@ -45,7 +47,9 @@ under `/api/v1/backup` by the main v1 router (see [[entities/api-router]]), from
 
 `instance.py` and `panel.py` share the job views of `job_views.py`, which also refuses a manual backup past the space
 limit ([[decisions/storage-limit-enforced]]). The restore flow is described in
-[[decisions/restore-waits-and-restores-from-kept-backup]]; the rest of this page covers the per-series exports, the
+[[decisions/restore-waits-and-restores-from-kept-backup]] (until the confirmation) and
+[[decisions/restore-in-place-with-safety-backup]] (the start that applies it), the two hosting-panel modules in
+[[entities/hosting-panel-routes]]; the rest of this page covers the per-series exports, the
 router's first role.
 
 ## Key Endpoints

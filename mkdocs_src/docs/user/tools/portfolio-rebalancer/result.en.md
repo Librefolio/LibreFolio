@@ -1,8 +1,8 @@
 # 📊 4. Reading the result {: #reading-the-result }
 
-A calculated plan opens with the same header as in the PAC: the outcome badges,
-the **Score** with its $\lambda$, **Distance in money** $D/F$, and
-**Costs and fees** $C$ (with **Target first**, the distance and the costs
+A calculated plan opens with the same header as in the PAC: the
+[**How good it is** and **Score** boxes](../pac-allocator/result.md), the outcome badges, the **Score** with its
+$\lambda$, **Distance in money** $D/F$, and **Costs and fees** $C$ (with **Target first**, the distance and the costs
 apart), and the notes. The outcomes (**Plan available** with
 **Proven optimal** or **Local optimum**, **No operation**,
 **Infeasible with these constraints**, **No plan within the limits**,
@@ -26,7 +26,8 @@ does not choose which limit to relax.
     - **Costs and fees**: what the plan costs you, $C$, with its parts below.
     - **Largest gap from target**: how far the row furthest from its target is
       after the plan, in percentage points, with the same figure before the
-      plan. Assets and cash entries count; the part with no target does not.
+      plan. Assets and cash entries count, **All the cash** with a target
+      included; the part with no target does not.
     - **Left in cash**: all the cash at the end of the plan, with, currency by
       currency, how much there was at the start and how much is left.
     - **Orders**: how many orders the plan asks you to place, with how many
@@ -38,6 +39,11 @@ does not choose which limit to relax.
    whole portfolio today, cash included. Two last rows split what has no
    target: **Cash with no target** and **Costs and fees**. When a row has a
    limit, **Minimum** and **Maximum** columns appear.
+    - With a target, the
+      [**All the cash**](routing-targets.md#targets) row takes the place of
+      **Cash with no target**.
+    - With limits only, it is an extra row that repeats **Cash with no
+      target**, to compare with your limits. It does not add to the 100 %.
 3. **Operational plan**: the steps to follow, numbered. First the deposits,
    transfers, and currency exchanges, in the order shown, then the purchases,
    one table per Broker (**Purchases on** followed by the Broker's name). An

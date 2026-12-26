@@ -28,7 +28,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {toolContractMap} from '$lib/api/tool-contract-map.generated';
-import {applyAwaitingFxRates, applyOwnedPositions, newCopyRecord, ownedAssets, refreshCopiedFacts, refreshPlan} from './copies';
+import {applyAddedAssetClassifications, applyAddedAssetPrices, applyAwaitingFxRates, applyBrokerCopy, applyOwnedAssets, applyOwnedPositions, newCopyRecord, ownedAssets, refreshCopiedFacts, refreshPlan} from './copies';
 import {PlannerDraft, cashEntryKey, routeKey, type DraftAsset} from './draft.svelte';
 import {defaultPolicy} from './policies';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from './profile';
@@ -572,4 +572,112 @@ describe('the Rebalancer request, «Invest and sell»', () => {
         expect(draft.visibleSteps).toContain('tax');
         expect(draft.visibleSteps.indexOf('tax')).toBe(draft.visibleSteps.indexOf('strategy') + 1);
     });
+});
+
+// -- exposures on the wire (PN §9.42) ----------------------------------------------------------
+
+/** The Tool platform refuses a larger request (`ToolPlatformPolicy.max_parameter_bytes`). */
+const REQUEST_BYTE_LIMIT = 196_608;
+const SECTORS = ['Technology', 'Financials', 'Health Care', 'Industrials', 'Consumer Discretionary', 'Communication Services', 'Consumer Staples', 'Energy', 'Utilities', 'Real Estate', 'Materials'];
+const COUNTRIES = ['USA', 'JPN', 'GBR', 'CHN', 'CAN', 'FRA', 'CHE', 'DEU', 'IND', 'AUS', 'TWN', 'NLD', 'KOR', 'SWE', 'DNK', 'ITA', 'ESP', 'HKG', 'BRA', 'ZAF'];
+
+type Classified = [dimension: 'asset_type' | 'sector' | 'geography', category: string, weight: string, provenance?: string];
+
+/** Invented ETFs held at invented Brokers, priced, each classified with `rows`: what the copies of a real page read. */
+function etfSource(assets: number, brokers: number, rows: Classified[]): PlannerSource {
+    const capturedAt = `${AS_OF}T09:30:00.123456Z`;
+    const ids = Array.from({length: assets}, (_, index) => 101 + index);
+    const holdingId = (id: number, index: number) => `holding:asset:${id}:broker:${(index % brokers) + 1}`;
+    const records = [
+        ['source:portfolio', 'portfolio', 'transactions'],
+        ['source:market-data', 'market_data', 'assets+price_history'],
+        ['source:other-data', 'market_data', 'assets'],
+        ['source:broker', 'broker', 'brokers'],
+        ['source:wac', 'wac', 'wac'],
+    ].map(([provenance_id, domain, source_ref]) => ({provenance_id, domain, source_ref, source_label: null, captured_at: capturedAt}));
+    return {
+        asOf: AS_OF,
+        targetCurrency: 'EUR',
+        generatedAt: capturedAt,
+        provenance: records,
+        assets: ids.map((id) => ({asset_id: `asset:${id}`, source_asset_id: id, name: `Invented Global Equity UCITS ETF (Acc) ${id}`, ticker: `INV${id}`, asset_class: 'ETF', icon_url: null, active: true, provenance_id: 'source:market-data'})),
+        brokers: Array.from({length: brokers}, (_, index) => ({
+            broker_id: `broker:${index + 1}`,
+            source_broker_id: index + 1,
+            name: `Invented Broker ${index + 1}`,
+            icon_url: null,
+            access_role: 'OWNER',
+            ownership_share: '1',
+            observed_currencies: ['EUR'],
+            active: true,
+            operating_profile_status: 'not_available',
+            operating_profile: null,
+            provenance_id: 'source:broker',
+        })),
+        holdings: ids.map((id, index) => ({holding_id: holdingId(id, index), asset_id: `asset:${id}`, broker_id: `broker:${(index % brokers) + 1}`, provenance_id: 'source:portfolio', quantity: {custody: '123.456', ownershipShare: '1', economic: '123.456'}})),
+        wacContexts: ids.map((id, index) => ({holding_id: holdingId(id, index), unit_cost: '87.654321', currency: 'EUR', provenance_id: 'source:wac'})),
+        cash: [],
+        prices: ids.map((id) => ({price_id: `price:asset:${id}`, asset_id: `asset:${id}`, amount: '101.234567', currency: 'EUR', quote_base_quantity: '1', reference_date: AS_OF, source: 'justetf', provenance_id: 'source:market-data'})),
+        classifications: ids.flatMap((id) =>
+            rows.map(([dimension, category, weight, provenance]) => ({classification_id: `classification:asset:${id}:${dimension}:${category}`, asset_id: `asset:${id}`, dimension, category_id: category, label: category, weight, provenance_id: provenance ?? 'source:market-data'})),
+        ),
+        fxQuotes: [],
+        currentDistribution: null,
+        issues: [],
+    } as unknown as PlannerSource;
+}
+
+/** The copies of `data` into a new «Invest and sell» draft, every position sellable, the whole target on the first Asset. */
+function sellingDraft(data: PlannerSource): PlannerDraft {
+    const draft = new PlannerDraft('EUR', defaultPolicy(REBALANCER_PLANNER_PROFILE), REBALANCER_PLANNER_PROFILE);
+    draft.data.asOf = AS_OF;
+    applyBrokerCopy(
+        draft,
+        data,
+        newCopyRecord(draft, 'brokers', data),
+        data.brokers.map((row) => row.source_broker_id),
+    );
+    applyOwnedPositions(draft, data, newCopyRecord(draft, 'positions', data), ownedAssets(data).rows);
+    const ids = data.assets.map((row) => row.source_asset_id);
+    applyAddedAssetPrices(draft, data, newCopyRecord(draft, 'prices', data), ids);
+    applyAddedAssetClassifications(draft, data, newCopyRecord(draft, 'classifications', data), ids);
+    const contribution = draft.addContribution('EUR', 'Invented salary');
+    draft.contribution(contribution.key)!.amount = '1500';
+    draft.data.assets.forEach((item, index) => (draft.data.targets[item.key] = index === 0 ? String(101 - draft.data.assets.length) : '1'));
+    draft.data.policy = 'invest_and_sell';
+    for (const position of draft.data.positions) draft.setSale(position.assetKey, position.brokerKey, {enabled: true});
+    return draft;
+}
+
+describe('the exposures of a copied Asset on the wire', () => {
+    it('keeps each source apart: two sources in one dimension are two groups', () => {
+        const draft = sellingDraft(
+            etfSource(1, 1, [
+                ['sector', 'Technology', '0.5'],
+                ['sector', 'Energy', '0.3', 'source:other-data'],
+                ['sector', 'Utilities', '0.2'],
+            ]),
+        );
+        const [sent] = build(draft).assets as {exposures: {dimension: string; provenance_id: string; category_ids: string[]; weights: string[]}[]}[];
+
+        expect(sent.exposures.map((group) => [group.dimension, group.provenance_id.replace(/^copy:\d+\//, ''), group.category_ids, group.weights])).toEqual([
+            ['sector', 'source:market-data', ['Technology', 'Utilities'], ['0.5', '0.2']],
+            ['sector', 'source:other-data', ['Energy'], ['0.3']],
+        ]);
+    });
+
+    it('fits thirty fully classified ETFs at three Brokers, selling with tax, in one request', () => {
+        const rows: Classified[] = [['asset_type', 'ETF', '1'], ...SECTORS.map((name): Classified => ['sector', name, '0.0909']), ...COUNTRIES.map((code): Classified => ['geography', code, '0.05'])];
+        const wire = build(sellingDraft(etfSource(30, 3, rows)));
+        const bytes = new TextEncoder().encode(JSON.stringify(wire)).length;
+        process.stdout.write(`\n30 ETFs, 32 categories each, 3 Brokers: ${bytes} bytes\n`);
+
+        // The shape is the whole one: thirty Assets with every category, sale routes and a tax row for each.
+        const assets = wire.assets as {exposures: {category_ids: string[]}[]}[];
+        expect(assets.map((item) => item.exposures.flatMap((group) => group.category_ids).length)).toEqual(Array(30).fill(32));
+        expect((wire.exposure_labels as unknown[]).length).toBe(32);
+        const tax = wire.tax as {assets: unknown[]; cost_bases: unknown[]};
+        expect([tax.assets.length, tax.cost_bases.length]).toEqual([30, 30]);
+        expect(bytes).toBeLessThan(REQUEST_BYTE_LIMIT);
+    }, 60_000);
 });

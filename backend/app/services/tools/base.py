@@ -52,8 +52,9 @@ class ToolRoundChannel(Protocol):
 
 @dataclass(slots=True)
 class ToolExecutionContext:
-    """What a job knows of its limits. The deadlines are the current round's: only ``deliver_round`` moves them, and
-    ``checkpoint`` reads them live, so a caller may keep the bound method across rounds."""
+    """What a job knows of its limits. The deadlines are the current round's: the platform counts the soft one from
+    the start of ``compute``, then only ``deliver_round`` moves them. ``checkpoint`` reads them live, so a caller may keep the
+    bound method across rounds."""
 
     execution_id: str
     soft_deadline: float

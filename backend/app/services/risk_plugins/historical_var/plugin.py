@@ -62,7 +62,11 @@ class HistoricalVarAnalytic(RiskAnalytic):
     # CVaR by a measured 0.27 %.
     # 3.3.0 (RN-14) — the best window it lived through (`best_horizon`), the twin of the worst, and the green tail: its
     # threshold, the mirror of the VaR, pinned with it on the histogram (both tails whole bars). VaR and CVaR do not move.
-    algorithm_version = "3.3.0"
+    # 3.4.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
+    # period: the day it last moved is one too. Nothing changes where nothing moved.
+    # 3.7.0 (release 1.5, Trajectory) — a day of a portfolio's real history on which nothing of a known value is above zero has an
+    # unknown return, where it read as a loss of everything: there is no VaR for a period that holds one.
+    algorithm_version = "3.7.0"
     name_i18n_key = "risk.analytics.historicalVar.name"
     description_i18n_key = "risk.analytics.historicalVar.description"
     output_kind = RiskOutputKind.VAR_CVAR

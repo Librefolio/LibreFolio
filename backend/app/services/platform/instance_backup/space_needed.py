@@ -18,8 +18,8 @@ it wrote) is recorded as at least the disk's reserve.
 A job of the same kind that succeeds removes the needs of the disks it used. A need of a check holds while that check
 exists (24 hours at most); a need of a restore while the restore waits for room. The space limit of the plan is not a
 need of a disk: its hosting provider sets it, and the 507 of the limit already says what it should be. A request refused
-at once with a 507 (an upload, the start of a job, a backup started by hand) is not counted either: its answer is the
-refusal. The one exception is a check's: a confirmation the room of the volume refuses records the need of that check,
+at once with a 507 (an upload, the start of a job, a backup started by hand past the limit) is not counted either: its
+answer is the refusal. The one exception is a check's: a confirmation the room of the volume refuses records the need of that check,
 which ends with it.
 
 The work folder and the data directory may share a disk (``LIBREFOLIO_WORK_DIR`` unset, on one file system): its needs

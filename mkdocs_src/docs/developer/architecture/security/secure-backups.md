@@ -138,12 +138,29 @@ says it runs.
 or origin. The tab writes them to the browser console with the state, `running`: one `console.warn` per refused start,
 whatever the log level. None of the three is personal data.
 
+### 💽 The Copy of the Database {: #backup-database-copy }
+
+`build_archive()` archives a copy, never the live file. `_copy_of_database()` (`archive.py`) makes it with
+`snapshot_database()` (`VACUUM INTO`) and describes it.
+
+- **Up to three copies** (`_COPY_ATTEMPTS`). One that fails `PRAGMA integrity_check` is deleted and made again: a memory
+  or disk error may spoil one copy of a sound database. Each failure logs a warning with its `attempt`. After the third,
+  the archive holds that copy, with the warning `database_integrity`, and the instance
+  [does not keep it](../database/data_directory.md#work-folder).
+- **Not tried again**: broken references, which are the database's own, and a copy SQLite cannot make, which ends the
+  backup as `backup_failed`.
+- **The room.** The build starts when the copy fits with 64 MiB to spare, and `BackupNoSpaceError` stops it as soon as
+  less than that is left while it writes the zip: the real size decides. `required_space()`, twice the database plus the
+  files, is only what `space_needed` tells a hosting panel to ask for.
+- **The cost.** On a 463 MB database a copy with its checks takes about 10 s, and three about 31 s. It runs in the
+  backup's own thread, and another thread never waited more than 9 ms.
+
 ## 🔒 Creating a Secure Backup {: #secure-backup-creation }
 
 The work of `jobs._run()`, when a password is given:
 
-1. `build_archive()` writes the zip as for a clear backup, in the job's work folder `<work>/jobs/backup-<id>/` (`0700`,
-   the zip `0600`), with the [instance key entry](#backup-instance-key-entry) when there is one to carry.
+1. `build_archive()` writes the zip as for a clear backup, from [its copy of the database](#backup-database-copy), in
+   the job's work folder `<work>/jobs/backup-<id>/` (`0700`, the zip `0600`), with the [instance key entry](#backup-instance-key-entry) when there is one to carry.
 2. `_encrypt()` checks the free space for the envelope: the zip's size plus 64 MiB, or `backup_no_space`.
 3. It reports the phase `encrypting` (`done_bytes` of `total_bytes`, the zip's bytes) and writes
    `librefolio-backup-<UTC>.lfbk` beside the zip.

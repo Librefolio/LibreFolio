@@ -4,26 +4,26 @@ Crédit Agricole es a la vez tu **banco y tu bróker**, y muestra las mismas ope
 
 Para importarlos sin contar nada dos veces, descarga **ambas listas y súbelas juntas**: LibreFolio reconoce que dos filas son la misma operación y la importa una sola vez, con el efectivo que realmente se movió en tu cuenta.
 
-!!! warning "Sube ambos archivos juntos"
+!!! warning "El archivo de la cuenta no puede ir solo"
 
-    Un solo archivo de Crédit Agricole subido por sí solo no se importa. El asistente te indica qué exportación falta: añádela en la misma subida y continúa.
+    El archivo de valores es el necesario: con él solo, cada fila con dinero se importa con su propio efectivo ([cómo](before-your-account-export.md)). Un archivo de la cuenta subido por sí solo no se importa: el asistente pide la exportación de valores.
 
 ## 📤 Exportar desde el banco
 
-Descargas dos listas de la banca en línea, los movimientos de la cuenta y los movimientos de valores, del mismo periodo.
+Descargas dos listas de la banca en línea: los movimientos de la cuenta, tan atrás como permita el banco, y los movimientos de valores, desde el día en que se abrió tu dossier.
 
 ![Crédit Agricole — exportación de los movimientos de la cuenta con aviso del periodo](../../../../static/broker-guides/CreditAgricole/MovimentiContiTotali/03C_CA_ExportMovimentiContiConWarning.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 
-Paso a paso: **[Exportar desde el banco](export-from-the-bank.md)**.
+Paso a paso: **[Exportar desde el banco](export-from-the-bank.md)**. Tu lista de valores puede empezar antes que tu lista de la cuenta: consulta **[Antes de la exportación de la cuenta](before-your-account-export.md)**.
 
 ## 🧺 Sube el conjunto {: #upload-the-set }
 
 Sube el archivo o los archivos de la cuenta y el archivo o los archivos de valores en la misma subida. El asistente de importación los muestra como un **conjunto** con las dos exportaciones, cuántas filas tiene cada una y el periodo que cubre. Si falta una, lo indica (**Falta un archivo**) y ofrece **Subir el archivo que falta**.
 
-Después de **Procesar**, el detalle del conjunto muestra el panel **Emparejamiento de valores ↔ efectivo**: lo que hizo LibreFolio con cada fila.
+Después de **Analizar**, el detalle del conjunto muestra el panel **Emparejamiento valores ↔ efectivo**: lo que hizo LibreFolio con cada fila.
 
-- **parejas** — una operación encontrada en ambas listas, importada una sola vez;
-- **filas sueltas** — filas importadas por sí solas: todo lo de la cuenta que no tiene contrapartida en la lista de valores (salario, facturas, comisiones…), los valores traspasados desde otro dossier y las filas de valores que caen por completo en un [mes sin archivo de la cuenta](#month-without-account-file), con su propio efectivo;
+- **pares** — una operación encontrada en ambas listas, importada una sola vez;
+- **filas independientes** — filas importadas por sí solas: todo lo de la cuenta que no tiene contrapartida en la lista de valores (salario, facturas, comisiones…), los valores traspasados desde otro dossier y las filas de valores con dinero en días que [ningún archivo de la cuenta cubre](before-your-account-export.md), con su propio efectivo;
 - **excluidas** — filas que *no* se importan, cada una con su motivo (más abajo).
 
 ### 🔄 Cómo se importa una pareja
@@ -41,15 +41,15 @@ LibreFolio nunca adivina: cuando dos filas podrían ser la misma operación y no
 
 ## 🚫 Filas que se quedan fuera
 
-Las filas excluidas se muestran en los avisos del importador con el detalle de las filas, para que puedas añadirlas a mano si son movimientos reales. *Aún no liquidada* y *Reemplazada por un archivo más reciente* son solo informativas; las demás son advertencias.
+Las filas excluidas se muestran en los avisos del importador con el detalle de las filas, para que puedas añadirlas a mano si son movimientos reales. *Aún no liquidadas* y *Sustituidas por otro archivo que cubre los mismos días* son solo informativas; las demás son advertencias.
 
 | Motivo | Qué significa | Qué hacer |
 |:-------|:--------------|:-----------|
 | Sin contrapartida | La exportación de la cuenta cubre ese día, pero no tiene ninguna fila con el mismo tipo, el mismo importe al céntimo y la misma fecha valor | Compara las dos filas o introduce la operación a mano |
-| Ambigua | Varias filas podrían ser la misma operación (solo se deja fuera la fila de valores; la fila de la cuenta se importa como efectivo) | Introduce los movimientos reales a mano |
-| Aún no liquidada | El efectivo llega después del último día de la exportación de la cuenta | Nada: la fila llegará con tu próxima importación |
-| Liquidada antes de que empiece el extracto de la cuenta de efectivo | Ningún archivo de la cuenta cubre el día en que se movió el efectivo | Descarga la lista de la cuenta de ese periodo o introdúcela a mano |
-| Reemplazada por un archivo más reciente | Otro archivo para los mismos días tiene más filas | Nada |
+| Ambiguas | Varias filas podrían ser la misma operación (solo se deja fuera la fila de valores; la fila de la cuenta se importa como efectivo) | Introduce los movimientos reales a mano |
+| Aún no liquidadas | El efectivo llega después del último día de la exportación de la cuenta | Nada: la fila llegará con tu próxima importación |
+| Liquidadas antes del inicio del extracto | Un día de la operación está cubierto por un archivo de la cuenta y el otro no (en el borde de un archivo, o junto a un hueco) | Descarga la lista de la cuenta de ese periodo o introdúcela a mano |
+| Sustituidas por otro archivo que cubre los mismos días | Otro archivo para los mismos días tiene más filas | Nada |
 | Tipo desconocido | Una operación de valores que LibreFolio no conoce | Abre una incidencia con el enlace que hay bajo el aviso |
 
 Una fila de la cuenta nunca se queda fuera por falta de pareja: es efectivo real que se movió, así que siempre se importa. Solo se omite una fila cuyo importe no se puede leer, con un aviso, y una fila de importe cero se deja fuera.
@@ -75,7 +75,7 @@ Una comprobación que **no coincide** nunca se corrige automáticamente: si toda
 
 !!! info "Archivo de la cuenta sin saldos"
 
-    Con solo el **CSV** de la cuenta (o un Excel sin saldos) LibreFolio no puede iniciar ni comprobar tu efectivo. En ese caso, añade tú el saldo inicial: lee **Saldo Iniziale** y **Data dal** en la exportación Excel del banco y añade un **Depósito** de ese importe en esa fecha con el [formulario de transacción](../../form.md).
+    Con solo el **CSV** de la cuenta (o un Excel sin saldos) LibreFolio no puede comprobar tu efectivo frente al banco, y un CSV que empieza antes del primer saldo de un Excel parte de un [saldo que calcula LibreFolio](before-your-account-export.md#a-starting-balance-worked-out-for-you). Sin ningún saldo, añade tú el saldo inicial: lee **Saldo Iniziale** y **Data dal** en la exportación Excel del banco y añade un **Depósito** de ese importe en esa fecha con el [formulario de transacción](../../form.md).
 
 ## 🔄 Qué se importa
 
@@ -97,8 +97,8 @@ Una comprobación que **no coincide** nunca se corrige automáticamente: si toda
 **Gastos enlazados a su operación.** Tres gastos nombran la fila por la que se pagaron y quedan [enlazados](../../form.md#linked-charges) a ella:
 
 - la retención (`RITENUTA`) de un cupón, a ese cupón;
-- los gastos de desprendimiento de cupón (`SPESE STACCO CEDOLA DEL <fecha>`), al único cupón de ese valor en esa fecha;
-- el impuesto sobre las plusvalías (`ADDEBITO CAPITAL GAIN … DATA:<fecha>`), a la única venta de esa fecha: enlazado, toma el valor de la venta y ya no te pide que asignes uno.
+- los gastos de desprendimiento de cupón (`SPESE STACCO CEDOLA DEL <date>`), al único cupón de ese valor en esa fecha;
+- el impuesto sobre las plusvalías (`ADDEBITO CAPITAL GAIN … DATA:<date>`), a la única venta de esa fecha: enlazado, toma el valor de la venta y ya no te pide que asignes uno.
 
 Cuando ninguna fila coincide, o podría coincidir más de una (un cobro de ese día aún sin resolver cuenta como una), el gasto sigue siendo una **Comisión** o un **Impuesto** por sí solo, igual que las demás comisiones y cargos. Gastos ya guardados sin enlace: [Gastos de una importación](../../linked-charges/index.md#import).
 
@@ -108,7 +108,7 @@ Cuando ninguna fila coincide, o podría coincidir más de una (un cobro de ese d
     - operaciones sin cantidad y reembolsos de fondos: elige el tipo, el valor y la cantidad;
     - operaciones cuyo importe puede incluir intereses devengados y comisiones: añádelos en **¿Separar el precio de los gastos?**, a partir de tu nota de contrato (*nota informativa*). Cada uno se convierte en una **Comisión** o un **Impuesto** (los intereses devengados son una **Comisión**) [enlazado a la operación](../../form.md#linked-charges), que queda esperando debajo de ella en el editor, tras la ficha **N gastos**;
     - gastos que no nombran ningún valor: asígnalos o déjalos en la cuenta.
-- **Los valores se emparejan por nombre.** La exportación de valores no da ISIN. Una pareja toma el ISIN de su fila de cupón en la lista de la cuenta, cuando la hay; empareja los demás valores en el panel **Resolver activos** de [Revisión](../how-to/review.md).
+- **Los valores se emparejan por nombre.** La exportación de valores no da ISIN. Una pareja toma el ISIN de su fila de cupón en la lista de la cuenta, cuando la hay; empareja los demás valores en el panel **Resolver Activos** de [Revisión](../how-to/review.md).
 - **Importes tal como están escritos**, en la moneda de cada fila, sin conversión. Las fechas son las fechas de operación.
 - **Mensajes en italiano.** La mayoría de los avisos del importador sobre estos archivos están en italiano, igual que el informe.
 

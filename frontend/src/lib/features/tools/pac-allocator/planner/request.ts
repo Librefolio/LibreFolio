@@ -16,7 +16,8 @@ import {canonicalInput, compareDecimal, decimalSign, isWholeDecimal, percentToFr
 import {PLANNER_OPERATION} from './defaults';
 import {limitsConflict, parseLimit, shareAboveHundred, wireLimit} from './limits';
 import {cashTargetEntries, positionOnlyBrokers, positionQuantityValid, rebalancerHoldings, rebalancerTax, taxProblems, wireFidelity} from './request.rebalancer';
-import {priceIsCopied, routeKey, sameExposures, selectionExceedsAvailable, type CopyRef, type DraftAsset, type DraftBroker, type DraftFee, type DraftMode, type DraftRoute, type PlannerDraft} from './draft.svelte';
+import {OTHER_CASH_KEY, priceIsCopied, routeKey, sameExposures, selectionExceedsAvailable, type CopyRef, type DraftAsset, type DraftBroker, type DraftFee, type DraftMode, type DraftRoute, type PlannerDraft, type TargetRow} from './draft.svelte';
+import {hasOwnCashTarget, isInsideOtherCash, otherCashName} from './otherCash';
 import {toPlannerId, toPlannerTimestamp} from './source';
 import type {
     PlannerRequest,
@@ -25,6 +26,7 @@ import type {
     PlannerRequestCapability,
     PlannerRequestCash,
     PlannerRequestExposure,
+    PlannerRequestExposureLabel,
     PlannerRequestFeeSchedule,
     PlannerRequestFundingRoute,
     PlannerRequestOrderRoute,
@@ -172,6 +174,12 @@ function cashLabel(draft: PlannerDraft, brokerKey: string, currency: string): st
     return `${draft.broker(brokerKey)?.name ?? brokerKey} · ${currency}`;
 }
 
+/** A target row by its name: an Asset's, a cash entry's Broker and currency, or «All the cash». */
+function targetRowName(draft: PlannerDraft, row: TargetRow): string {
+    if (row.kind === 'asset') return row.asset.name;
+    return row.kind === 'cash' ? cashLabel(draft, row.entry.brokerKey, row.entry.currency) : otherCashName(hasOwnCashTarget(draft));
+}
+
 /** A limit problem, with the Asset it is about (null for the sum of the share minimums): the line under the table reads its limits. */
 export type LimitProblem = Omit<LocalProblem, 'id' | 'step'> & {assetKey: string | null};
 
@@ -183,23 +191,28 @@ export type LimitProblem = Omit<LocalProblem, 'id' | 'step'> & {assetKey: string
  */
 export function limitProblems(draft: PlannerDraft): LimitProblem[] {
     const found: LimitProblem[] = [];
-    const shareMinimums: {name: string; percent: string}[] = [];
+    const shareMinimums: {key: string; inside: boolean; name: string; percent: string}[] = [];
     for (const row of draft.targetRows) {
         const limits = draft.data.limits[row.key];
         if (!limits) continue;
-        // A cash entry is named by its Broker and currency; the checks below are the same for both kinds of row.
-        const asset = row.kind === 'asset' ? row.asset : {key: row.key, name: `${draft.broker(row.entry.brokerKey)?.name ?? row.entry.brokerKey} · ${row.entry.currency}`};
+        // A cash entry is named by its Broker and currency; the checks below are the same for every kind of row.
+        const asset = row.kind === 'asset' ? row.asset : {key: row.key, name: targetRowName(draft, row)};
         const minimum = parseLimit(limits.minimum);
         const maximum = parseLimit(limits.maximum);
         if (minimum === 'invalid' || maximum === 'invalid') found.push({key: 'limitInvalid', fallback: 'A limit is not an amount or a percentage from 0.', entity: asset.name, assetKey: asset.key, values: {}});
         else if (shareAboveHundred(minimum) || shareAboveHundred(maximum)) found.push({key: 'limitShareAboveHundred', fallback: 'A limit in percent cannot be above 100%.', entity: asset.name, assetKey: asset.key, values: {}});
         else if (limitsConflict(limits)) found.push({key: 'limitMinAboveMax', fallback: 'The minimum is above the maximum.', entity: asset.name, assetKey: asset.key, values: {}});
         // A share above 100% is its own problem: it stays out of the sum, so it is not reported twice.
-        if (minimum !== null && minimum !== 'invalid' && minimum.kind === 'share' && !shareAboveHundred(minimum)) shareMinimums.push({name: asset.name, percent: minimum.percent});
+        if (minimum !== null && minimum !== 'invalid' && minimum.kind === 'share' && !shareAboveHundred(minimum)) shareMinimums.push({key: asset.key, inside: isInsideOtherCash(draft, row), name: asset.name, percent: minimum.percent});
     }
-    const shareTotal = sumControlPercentages(shareMinimums.map((item) => item.percent));
+    // «All the cash» holds the cash entries at 0 %: of their minimums together and its own, only the larger counts.
+    const all = shareMinimums.find((item) => item.key === OTHER_CASH_KEY);
+    const insideTotal = sumControlPercentages(shareMinimums.filter((item) => item.inside).map((item) => item.percent)) ?? '0';
+    const insideLarger = all !== undefined && compareDecimal(insideTotal, all.percent) === 1;
+    const counted = all === undefined ? shareMinimums : shareMinimums.filter((item) => (insideLarger ? item !== all : !item.inside));
+    const shareTotal = sumControlPercentages(counted.map((item) => item.percent));
     if (shareTotal !== null && compareDecimal(shareTotal, '100') === 1) {
-        found.push({key: 'limitShareMinimumsAboveHundred', fallback: 'The minimums in percent add up to more than 100%: {assets}.', entity: null, assetKey: null, values: {assets: shareMinimums.map((item) => item.name).join(', ')}});
+        found.push({key: 'limitShareMinimumsAboveHundred', fallback: 'The minimums in percent add up to more than 100%: {assets}.', entity: null, assetKey: null, values: {assets: counted.map((item) => item.name).join(', ')}});
     }
     return found;
 }
@@ -238,7 +251,7 @@ export function previewLimitProblems(draft: PlannerDraft, problems: readonly Pre
         const entity = 'entity_kind' in problem.path ? {kind: problem.path.entity_kind, id: problem.path.entity_id} : null;
         const name = entityLabel(draft, entity);
         // A target entry is the row of its Asset, or of its cash entry («<broker>:CURRENCY» on the wire).
-        const rowKey = entity === null ? null : entity.kind === 'asset' ? entity.id : (draft.targetRows.find((row) => row.kind === 'cash' && `${row.entry.brokerKey}:${row.entry.currency}` === entity.id)?.key ?? entity.id);
+        const rowKey = entity === null ? null : entity.kind === 'asset' ? entity.id : entity.kind === 'other_cash' ? OTHER_CASH_KEY : (draft.targetRows.find((row) => row.kind === 'cash' && `${row.entry.brokerKey}:${row.entry.currency}` === entity.id)?.key ?? entity.id);
         if (key === 'bounds_min_sum_exceeds_reference') {
             if (!shareSum && name !== null && !sumNames.includes(name)) sumNames.push(name);
             // Every entry of the sum carries the same two figures: the line says them once.
@@ -402,7 +415,7 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
     // Targets (control percentages, Q-C0-2)
     for (const row of draft.targetRows) {
         const value = data.targets[row.key] ?? '';
-        const name = row.kind === 'asset' ? row.asset.name : `${draft.broker(row.entry.brokerKey)?.name ?? row.entry.brokerKey} · ${row.entry.currency}`;
+        const name = targetRowName(draft, row);
         if (value.trim() !== '' && (canonicalInput(value) === null || decimalSign(canonicalInput(value) as string) === -1)) problems.add('targets', 'targetInvalid', 'The target is not a number from 0.', name);
     }
     for (const problem of limitProblems(draft)) problems.add('targets', problem.key, problem.fallback, problem.entity, problem.values);
@@ -440,6 +453,23 @@ const PREVIEW_TOLERATED = new Set(['targetTotalNotHundred', 'limitInvalid', 'lim
 export interface BuildOptions {
     /** `preview`: the request of the scenario preview, built from a draft still being typed (the tolerated problems pass). */
     operation?: 'plan' | 'preview';
+}
+
+/**
+ * The name of every category the Assets use, once each. Two Assets may name one category differently (one typed by hand):
+ * the first in asset id order wins, the order the backend reads the Assets in, so a result shows the same name whichever
+ * way the draft lists them. Code unit order, never `localeCompare`: the ids are ASCII and the backend sorts them so.
+ */
+function exposureLabels(assets: readonly DraftAsset[]): PlannerRequestExposureLabel[] {
+    const labels = new Map<string, PlannerRequestExposureLabel>();
+    for (const asset of [...assets].sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0))) {
+        for (const exposure of asset.exposures) {
+            const categoryId = toPlannerId(exposure.categoryId.trim()) as string;
+            const key = `${exposure.dimension} ${categoryId}`;
+            if (!labels.has(key)) labels.set(key, {dimension: exposure.dimension, category_id: categoryId, label: exposure.label.trim().slice(0, 128)});
+        }
+    }
+    return [...labels.values()];
 }
 
 /**
@@ -503,21 +533,22 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         const exposureProvenance = (provenanceId: string | null): string =>
             exposuresUnchanged(asset) && provenanceId && asset.exposureStamp ? copied({copyId: asset.exposureStamp.copyId, provenanceId}, 'assets', asset.key) : manual(asset.key, '/exposures', 'manual exposures', asset.enteredAt, 'assets');
         const ticker = asset.ticker.trim() === '' ? null : asset.ticker.trim().slice(0, 128);
-        const exposures = asset.exposures.map(
-            (exposure): PlannerRequestExposure => ({
-                dimension: exposure.dimension,
-                category_id: toPlannerId(exposure.categoryId.trim()) as string,
-                label: exposure.label.trim().slice(0, 128),
-                weight: wireFraction(exposure.weightPercent) as string,
-                provenance_id: exposureProvenance(exposure.provenanceId),
-            }),
-        );
+        // One group per dimension and source; the names of the categories travel once, in `exposure_labels`.
+        const groups = new Map<string, PlannerRequestExposure>();
+        for (const exposure of asset.exposures) {
+            const provenanceId = exposureProvenance(exposure.provenanceId);
+            const key = `${exposure.dimension} ${provenanceId}`;
+            const group = groups.get(key) ?? {dimension: exposure.dimension, provenance_id: provenanceId, category_ids: [], weights: []};
+            group.category_ids.push(toPlannerId(exposure.categoryId.trim()) as string);
+            group.weights.push(wireFraction(exposure.weightPercent) as string);
+            groups.set(key, group);
+        }
         return {
             asset_id: asset.key,
             identity:
                 asset.sourceAssetId !== null ? {kind: 'domain_asset', source_asset_id: String(asset.sourceAssetId), name: asset.name.trim().slice(0, 128), ticker, asset_class: asset.assetClass} : {kind: 'manual_asset', name: asset.name.trim().slice(0, 128), ticker, asset_class: asset.assetClass},
             quote,
-            ...field('exposures', nonEmpty(exposures)),
+            ...field('exposures', nonEmpty([...groups.values()])),
         };
     });
 
@@ -658,6 +689,7 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         ...field('fx_rates', Object.keys(fxRates).length > 0 ? fxRates : null),
         ...field('fx_spread_rate', nonZero(fxSpread)),
         assets,
+        ...field('exposure_labels', nonEmpty(exposureLabels(data.assets))),
         brokers: [...brokers, ...heldOnly],
         ...field('existing_cash', nonEmpty(existingCash)),
         ...field('contributions', nonEmpty(contributions)),
@@ -713,6 +745,7 @@ function pacCashEntries(draft: PlannerDraft) {
 export function stepOfWirePath(path: readonly (string | number)[]): PlannerStep {
     switch (path[0]) {
         case 'assets':
+        case 'exposure_labels':
             return 'assets';
         case 'brokers':
         case 'funding_routes':

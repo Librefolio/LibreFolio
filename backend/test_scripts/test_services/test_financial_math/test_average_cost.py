@@ -22,6 +22,7 @@ below with ModuleNotFoundError — that is the expected red state.
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -154,8 +155,17 @@ def acquisition(day: date, quantity: str, cost: str | None, currency: str | None
     )
 
 
-def reduction(day: date, quantity: str, *, movement_id: int | None = None, transaction_type: str = "SELL") -> CostMovement:
-    return CostMovement(movement_id=movement_id, transaction_type=transaction_type, date=day, kind=RED, quantity=Decimal(quantity))
+def reduction(day: date, quantity: str, proceeds: str | None = None, currency: str | None = None, *, movement_id: int | None = None, transaction_type: str = "SELL") -> CostMovement:
+    """Units out; ``proceeds`` is what they brought in, None when it is not known."""
+    return CostMovement(
+        movement_id=movement_id,
+        transaction_type=transaction_type,
+        date=day,
+        kind=RED,
+        quantity=Decimal(quantity),
+        cost_amount=None if proceeds is None else Decimal(proceeds),
+        cost_currency=currency,
+    )
 
 
 def split(day: date, quantity: str, *, movement_id: int | None = None) -> CostMovement:
@@ -220,7 +230,7 @@ class TestSingleCurrency:
         assert (result.unit_cost_report, result.unit_cost_asset) == (Decimal("56.25"), Decimal("56.25"))
         assert (result.key, result.report_currency, result.asset_currency, result.asset_leg) == (("asset", 1), "EUR", "EUR", True)
         assert (result.report_complete, result.asset_complete, result.has_missing_report_fx) == (True, True, False)
-        assert (result.missing, result.unknown_cost_movement_ids, result.oversold_movement_ids) == ((), (), ())
+        assert (result.missing, result.unknown_cost_movement_ids) == ((), ())
         print_success("U1: 2250 for 40 units, 56.25 each, no convert_bulk call")
 
 
@@ -403,7 +413,6 @@ class TestConversionsThroughFxService:
         assert result.missing == (MissingConversion(pair="GBP/EUR", dates=(D1, D1B), leg="report"),)
         assert result.has_missing_report_fx is True, "the history keeps the missing conversion after the pool empties"
         assert (result.quantity, result.cost_report, result.report_complete) == (Decimal("0"), Decimal("0"), True)
-        assert result.oversold_movement_ids == ()
         print_success("U5: quantity counted, cost withheld, GBP/EUR reported with both dates")
 
     @pytest.mark.asyncio
@@ -463,9 +472,9 @@ class TestConversionsThroughFxService:
 
 class TestPoolArithmetic:
     @pytest.mark.asyncio
-    async def test_u7_reductions_conserve_cost_exactly_and_flag_oversold(self, forbidden_fx):
-        """100 for 3 units leaves in two sales whose removed costs add up to 100 exactly; a sale beyond the pool is clamped and flagged."""
-        print_section("U7 — exact conservation, full exit, oversold")
+    async def test_u7_reductions_conserve_cost_exactly(self, forbidden_fx):
+        """100 for 3 units leaves in two sales whose removed costs add up to 100 exactly; the pool then starts again."""
+        print_section("U7 — exact conservation, full exit, refill")
         position = CostPosition(
             key="conservation",
             asset_currency="EUR",
@@ -474,7 +483,6 @@ class TestPoolArithmetic:
                 reduction(D2, "-1", movement_id=72),
                 reduction(D3, "-2", movement_id=73),
                 acquisition(D4, "2", "10", "EUR", movement_id=74),
-                reduction(D5, "-5", movement_id=75),
             ),
         )
 
@@ -482,16 +490,38 @@ class TestPoolArithmetic:
 
         assert forbidden_fx.calls == []
         steps = {step.movement.movement_id: step for step in result.steps}
-        one_third_out, rest_out, refill, oversold = steps[72], steps[73], steps[74], steps[75]
+        one_third_out, rest_out, refill = steps[72], steps[73], steps[74]
         # Σ acquisitions = C left + Σ removed, at every step and to the last digit.
         assert one_third_out.cost_report - one_third_out.cost_report_change == Decimal("100")
         assert -(one_third_out.cost_report_change + rest_out.cost_report_change) == Decimal("100")
         assert -(one_third_out.cost_asset_change + rest_out.cost_asset_change) == Decimal("100")
         assert (rest_out.quantity, rest_out.cost_report, rest_out.cost_asset) == (Decimal("0"), Decimal("0"), Decimal("0"))
         assert (refill.quantity, refill.cost_report) == (Decimal("2"), Decimal("10"))
-        assert (oversold.effect, oversold.quantity, oversold.cost_report, oversold.cost_report_change) == (CostEffect.REDUCE, Decimal("0"), Decimal("0"), Decimal("-10"))
-        assert result.oversold_movement_ids == (75,)
-        print_success("U7: 100 out exactly, oversold sale clamped and flagged")
+        print_success("U7: 100 out exactly, then a fresh pool")
+
+    @pytest.mark.asyncio
+    async def test_u7b_a_sale_beyond_the_pool_is_not_clamped(self, forbidden_fx):
+        """5 sold for 60 with 2 held at 10: the 2 leave with their cost, the 3 beyond are owed at 36 (test_average_cost_short.py)."""
+        print_section("U7b — a sale beyond the pool")
+        position = CostPosition(
+            key="beyond-the-pool",
+            asset_currency="EUR",
+            movements=(
+                acquisition(D4, "2", "10", "EUR", movement_id=74),
+                reduction(D5, "-5", "60", "EUR", movement_id=75),
+            ),
+        )
+
+        result = await compute_one(position, report_currency="EUR")
+
+        assert forbidden_fx.calls == []
+        beyond = result.step_for(75)
+        assert (beyond.effect, beyond.quantity, beyond.cost_report, beyond.cost_report_change) == (CostEffect.REDUCE, Decimal("-3"), Decimal("-36"), Decimal("-10"))
+        print_success("U7b: −3 units, −36")
+
+    def test_u7c_no_list_of_clamped_sales(self):
+        """Nothing is clamped any more, so nothing lists it."""
+        assert "oversold_movement_ids" not in {item.name for item in dataclasses.fields(AverageCost)}
 
     @pytest.mark.asyncio
     async def test_u8_split_forward_and_back_rescales_without_moving_cost(self, forbidden_fx):
@@ -520,12 +550,11 @@ class TestPoolArithmetic:
         emptied = result.steps[3]
         assert emptied.effect == CostEffect.SPLIT_RESCALE
         assert (emptied.quantity, emptied.cost_report, emptied.cost_asset) == (Decimal("0"), Decimal("0"), Decimal("0"))
-        assert result.oversold_movement_ids == ()
         print_success("U8: 1500 kept through ×2 and ÷2, then emptied")
 
     @pytest.mark.asyncio
     async def test_u9_same_day_additions_come_before_reductions(self, forbidden_fx):
-        """A sale and a purchase on one date: the purchase first, so the sale is never oversold."""
+        """A sale and a purchase on one date: the purchase first, so the sale never leaves a short."""
         print_section("U9 — same-day additions before reductions")
         position = CostPosition(
             key="same-day",
@@ -540,7 +569,7 @@ class TestPoolArithmetic:
 
         assert forbidden_fx.calls == []
         assert movement_ids(result) == [2, 1]
-        assert result.oversold_movement_ids == ()
+        assert [step.quantity for step in result.steps] == [Decimal("10"), Decimal("5")]
         assert (result.quantity, result.cost_report) == (Decimal("5"), Decimal("50"))
         print_success("U9: purchase processed before the same-day sale")
 
@@ -725,9 +754,11 @@ def transaction(*, tx_id=7, tx_type="BUY", day=D1, quantity="10", amount="-100",
     )
 
 
-def adapt(tx: SimpleNamespace, *, split_linked: bool = False, share: Decimal | None = None) -> CostMovement | None:
-    """The adapter on an ISK asset; ``share`` omitted means the default (the whole row)."""
+def adapt(tx: SimpleNamespace, *, split_linked: bool = False, share: Decimal | None = None, paired_tx: SimpleNamespace | None = None) -> CostMovement | None:
+    """The adapter on an ISK asset; ``share`` omitted means the default (the whole row), ``paired_tx`` no other leg."""
     extra = {} if share is None else {"share": share}
+    if paired_tx is not None:
+        extra["paired_tx"] = paired_tx
     return cost_movement_from_transaction(tx, asset_currency="ISK", split_linked=split_linked, **extra)
 
 
@@ -764,12 +795,50 @@ class TestTransactionAdapter:
         assert adapt(transaction(tx_type=TransactionType.ADJUSTMENT, amount="0", currency=None)) == movement(7, "ADJUSTMENT", ACQ, "10"), "without a cost basis the cost is unknown, not zero"
         print_success("U13: CBO × quantity × share, or unknown")
 
-    def test_u13_negative_quantity_is_a_reduction_whatever_the_type(self):
-        print_section("U13 — reductions")
-        assert adapt(transaction(tx_type=TransactionType.SELL, quantity="-5", amount="600")) == movement(7, "SELL", RED, "-5")
-        assert adapt(transaction(tx_type="TRANSFER", quantity="-3", amount="0", currency=None, cbo="12", cbo_currency="EUR")) == movement(7, "TRANSFER", RED, "-3")
-        assert adapt(transaction(tx_type="SELL", quantity="-5", amount="600"), share=Decimal("0.5")) == movement(7, "SELL", RED, "-2.5")
-        print_success("U13: quantity < 0 → reduction, no cost")
+    def test_u13_a_sale_is_a_reduction_that_carries_what_it_brought_in(self):
+        print_section("U13 — SELL rows")
+        whole = adapt(transaction(tx_type=TransactionType.SELL, quantity="-5", amount="600"))
+        assert (whole.kind, whole.transaction_type, whole.quantity, whole.cost_amount, whole.cost_currency) == (RED, "SELL", Decimal("-5"), Decimal("600"), "USD")
+        half = adapt(transaction(tx_type="SELL", quantity="-5", amount="600"), share=Decimal("0.5"))
+        assert (half.quantity, half.cost_amount, half.cost_currency) == (Decimal("-2.5"), Decimal("300"), "USD"), "the owner's share scales quantity and proceeds together"
+        assert adapt(transaction(tx_type="SELL", quantity="-5", amount="-600")).cost_amount == Decimal("600"), "a mis-signed amount is still what came in"
+        no_currency = adapt(transaction(tx_type="SELL", quantity="-5", amount="600", currency=None))
+        assert (no_currency.cost_amount, no_currency.cost_currency) == (Decimal("600"), "ISK"), "no currency on the row: the asset currency"
+        for amount in ("0", None):
+            assert adapt(transaction(tx_type="SELL", quantity="-5", amount=amount)).cost_amount == Decimal("0"), "no amount: zero proceeds, never unknown ones"
+        print_success("U13: SELL → reduction with |amount| × share")
+
+    def test_u13_an_adjustment_out_hands_over_nothing_and_that_is_known(self):
+        print_section("U13 — ADJUSTMENT out")
+        assert adapt(transaction(tx_type=TransactionType.ADJUSTMENT, quantity="-3", amount="0", currency=None)) == movement(7, "ADJUSTMENT", RED, "-3", "0", "ISK")
+        assert adapt(transaction(tx_type="ADJUSTMENT", quantity="-3", amount="0", currency=None, cbo="12", cbo_currency="EUR"), share=Decimal("0.5")) == movement(7, "ADJUSTMENT", RED, "-1.5", "0", "ISK"), "it has no value, whatever cost basis the row holds"
+        print_success("U13: a reduction worth 0 in the asset currency")
+
+    def test_u13_a_transfer_out_hands_over_the_cost_its_other_leg_receives(self):
+        print_section("U13 — TRANSFER out")
+        out = transaction(tx_type=TransactionType.TRANSFER, quantity="-3", amount="0", currency=None, cbo="99", cbo_currency="GBP")
+        receiver = transaction(tx_id=8, tx_type="TRANSFER", quantity="3", amount="0", currency=None, cbo="12", cbo_currency="EUR")
+        assert adapt(out, paired_tx=receiver) == movement(7, "TRANSFER", RED, "-3", "36", "EUR"), "the other leg's cost basis, not its own row's"
+        assert adapt(out, paired_tx=receiver, share=Decimal("0.5")) == movement(7, "TRANSFER", RED, "-1.5", "18", "EUR"), "at the sender's share"
+        in_asset_currency = transaction(tx_id=8, tx_type="TRANSFER", quantity="3", amount="0", currency=None, cbo="12")
+        assert adapt(out, paired_tx=in_asset_currency) == movement(7, "TRANSFER", RED, "-3", "36", "ISK"), "no cost-basis currency: the asset currency"
+        free = transaction(tx_id=8, tx_type="TRANSFER", quantity="3", amount="0", currency=None, cbo="0", cbo_currency="EUR")
+        assert adapt(out, paired_tx=free) == movement(7, "TRANSFER", RED, "-3", "0", "EUR"), "a cost of zero is a known one"
+        print_success("U13: cost basis of the receiving leg × units out × share")
+
+    def test_u13_a_transfer_out_without_the_other_legs_cost_hands_over_something_unknown(self):
+        print_section("U13 — TRANSFER out, cost not known")
+        out = transaction(tx_type="TRANSFER", quantity="-3", amount="0", currency=None, cbo="99", cbo_currency="GBP")
+        assert adapt(out) == movement(7, "TRANSFER", RED, "-3"), "no other leg"
+        assert adapt(out, paired_tx=transaction(tx_id=8, tx_type="TRANSFER", quantity="3", amount="0", currency=None)) == movement(7, "TRANSFER", RED, "-3"), "the other leg has no cost basis"
+        print_success("U13: a reduction without an amount")
+
+    def test_u13_the_other_leg_never_changes_the_cost_of_units_in(self):
+        print_section("U13 — TRANSFER in with its other leg")
+        sender = transaction(tx_id=8, tx_type="TRANSFER", quantity="-10", amount="0", currency=None, cbo="99", cbo_currency="GBP")
+        assert adapt(transaction(tx_type="TRANSFER", amount="0", currency=None, cbo="12", cbo_currency="EUR"), paired_tx=sender) == movement(7, "TRANSFER", ACQ, "10", "120", "EUR")
+        assert adapt(transaction(tx_type="TRANSFER", amount="0", currency=None), paired_tx=sender) == movement(7, "TRANSFER", ACQ, "10"), "without its own cost basis the cost stays unknown"
+        print_success("U13: units in read their own row only")
 
     def test_u13_split_linked_rows_are_splits_whatever_their_sign_or_type(self):
         print_section("U13 — split-linked rows")
@@ -842,7 +911,7 @@ class TestMovementValidation:
             pytest.param(_movement_kwargs(kind=SPLIT, quantity=Decimal("0"), cost_amount=None, cost_currency=None), id="split-zero-quantity"),
             pytest.param(_movement_kwargs(quantity=Decimal("-1")), id="acquisition-negative-quantity"),
             pytest.param(_movement_kwargs(kind=RED, quantity=Decimal("1"), cost_amount=None, cost_currency=None), id="reduction-positive-quantity"),
-            pytest.param(_movement_kwargs(kind=RED, quantity=Decimal("-1")), id="reduction-with-cost"),
+            pytest.param(_movement_kwargs(kind=RED, quantity=Decimal("-1"), cost_currency=None), id="reduction-proceeds-without-currency"),
             pytest.param(_movement_kwargs(kind=SPLIT, quantity=Decimal("1")), id="split-with-cost"),
             pytest.param(_movement_kwargs(cost_currency=None), id="cost-without-currency"),
         ],
@@ -857,6 +926,10 @@ class TestMovementValidation:
         assert CostMovement(**_movement_kwargs(kind=SPLIT, quantity=Decimal("-5"), cost_amount=None, cost_currency=None)).quantity == Decimal("-5"), "a split may shrink the quantity"
         assert CostMovement(**_movement_kwargs(cost_amount=None, cost_currency=None)).cost_amount is None, "an unknown cost is a valid acquisition"
         print_success("U15: negative cost, negative split, unknown cost accepted")
+
+    def test_u15_a_reduction_may_carry_what_it_brought_in(self):
+        assert CostMovement(**_movement_kwargs(kind=RED, transaction_type="SELL", quantity=Decimal("-1"))).cost_amount == Decimal("10")
+        assert CostMovement(**_movement_kwargs(kind=RED, transaction_type="TRANSFER", quantity=Decimal("-1"), cost_amount=None, cost_currency=None)).cost_amount is None
 
 
 # =============================================================================

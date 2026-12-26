@@ -35,6 +35,9 @@
 
     let {children}: {children?: Snippet} = $props();
 
+    // The static demo's bar (SD-3). `__LF_DEMO__` is false in every other build, which then holds none of its code.
+    const demoBar = __LF_DEMO__ ? import('$lib/features/demo/DemoBar.svelte') : null;
+
     // Sidebar state for mobile
     let sidebarOpen = $state(false);
 
@@ -301,6 +304,8 @@
     <ToastContainer />
 {:else if $isAuthenticated}
     <div class="min-h-screen bg-lf-app" inert={onboardingGuide.active?.flow === 'intro_tour'} data-guide-inert={onboardingGuide.active?.flow === 'intro_tour' ? 'true' : 'false'} data-testid="app-shell">
+        {#if demoBar}{#await demoBar then { default: DemoBar }}<DemoBar />{/await}{/if}
+
         <!-- Sidebar -->
         <Sidebar bind:isOpen={sidebarOpen} bind:collapsed={sidebarCollapsed} />
 

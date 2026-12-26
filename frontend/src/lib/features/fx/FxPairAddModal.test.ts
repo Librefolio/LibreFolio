@@ -166,7 +166,6 @@ function creationResponse(items: Parameters<typeof zodiosApi.create_routes_bulk_
             providers_used: [...new Set(item.chain_steps.map((step) => step.provider))].sort(),
         })),
         success_count: items.length,
-        error_count: 0,
     };
 }
 

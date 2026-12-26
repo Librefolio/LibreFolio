@@ -74,7 +74,8 @@ separately. The result says so (`AutomaticConversionNote`, `9c5476ca9`): a few c
 - Fees and modes are entered once per Broker; a plan can still differ from the account without changing it.
 - Changing the default of `conversion_mode` needed no new version only because every saved text writes the key: a
   profile never saved reads the new default.
-- Sale fees and the tax regime are stored and shown in «Edit Broker» but enter no plan until «Invest and sell».
+- Sale fees and the tax regime are stored and shown in «Edit Broker». In 1.4 they entered no plan; since 1.5 the
+  Rebalancer's «Invest and sell» uses both ([[decisions/rebalancer-invest-and-sell-taxes-in-the-plan]]).
 - No profile at Broker creation (D7); no clean-up of stored profiles.
 
 ## Source files

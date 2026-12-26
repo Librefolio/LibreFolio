@@ -9,13 +9,15 @@ import {schemas} from '$lib/api/generated';
 import {KEPT_SOURCES, KEPT_TAGS, leftovers, showcase, SUPPLIERS} from '../../../../scripts/demo/showcase.mjs';
 
 const repository = (path: string) => new URL(`../../../../../${path}`, import.meta.url);
-const seed = readFileSync(repository('backend/test_scripts/test_db/populate_mock_data.py'), 'utf8');
+/** The seed is two files: the rows made for the tests, and the year of operations of the user «Demo». */
+const [seed, year] = ['populate_mock_data.py', 'demo_year.py'].map((file) => readFileSync(repository(`backend/test_scripts/test_db/${file}`), 'utf8'));
+const written = `${seed}\n${year}`;
 
 /** Every literal the seed gives a name, a description or a note. */
-const seeded = (key: string) => [...seed.matchAll(new RegExp(`(?<![\\w])${key}"?\\s*[=:]\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'g'))].map((found) => found[1]);
+const seeded = (key: string) => [...written.matchAll(new RegExp(`(?<![\\w])${key}"?\\s*[=:]\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'g'))].map((found) => found[1]);
 const NAMES = [...seeded('display_name'), ...seeded('name')];
 const TEXTS = [...seeded('description'), ...seeded('short_description'), ...seeded('notes')];
-const SEEDED_TAGS = [...seed.matchAll(/(?<![\w])tags="([^"]*)"/g), ...seed.matchAll(/auto_tags\.append\("([^"]*)"\)/g)].flatMap((found) => found[1].split(','));
+const SEEDED_TAGS = [...written.matchAll(/(?<![\w])tags="([^"]*)"/g), ...seed.matchAll(/auto_tags\.append\("([^"]*)"\)/g)].flatMap((found) => found[1].split(','));
 
 const clean = <T>(value: T): T => showcase(value) as T;
 
@@ -25,6 +27,19 @@ describe('the seed, as the demo shows it', () => {
         expect(NAMES).toContain('Test KRW Stock');
         expect(TEXTS).toContain('2:1 forward split (test marker)');
         expect(SEEDED_TAGS).toContain('wac-test');
+    });
+
+    it('is read in both its files: the year writes a name, texts and tags where they are looked for', () => {
+        expect(NAMES).toContain('Harbourlane Savings');
+        expect(TEXTS).toEqual(expect.arrayContaining(['Monthly savings', 'Order commission', 'Tax withheld on the interest', 'Trimmed: it weighed too much']));
+        expect([...year.matchAll(/(?<![\w])tags="([^"]*)"/g)].length).toBeGreaterThan(10);
+    });
+
+    it('needs no change where a person could have written it: the year reads the same in the demo', () => {
+        const words = [...year.matchAll(/(?<![\w])(?:description|name)"?\s*[=:]\s*"([^"]*)"/g)].map((found) => found[1]);
+        expect(words.length).toBeGreaterThan(25);
+        expect(words.map((description) => clean({broker_id: 1, quantity: '1', description}).description)).toEqual(words);
+        expect(words.map((display_name) => clean({display_name}).display_name)).toEqual(words);
     });
 
     it('has no test name left in any name', () => {
@@ -192,6 +207,20 @@ describe('the suppliers', () => {
         expect(leftovers({justetf: {status: 'ok'}})).toHaveLength(1);
     });
 
+    it('stay in the list of their settings and in the one of the libraries, where the test plugins have no place', () => {
+        const label_key = 'pluginSettings.asset.borsa_italiana.label.preferred_language';
+        const settings = clean({
+            plugins: [
+                {plugin_code: 'borsa_italiana', plugin_name: 'Borsa Italiana', fields: [{label_key}]},
+                {plugin_code: 'mockprov', plugin_name: 'Mock'},
+            ],
+        });
+        expect(settings.plugins).toEqual([{plugin_code: 'borsa_italiana', plugin_name: 'Borsa Italiana', fields: [{label_key}]}]);
+        expect(leftovers(settings)).toEqual([]);
+        expect(leftovers({backend_dependencies: [{name: 'Yfinance'}]})).toEqual([]);
+        expect(leftovers({dependencies: [{name: 'Yfinance'}]})).toHaveLength(1);
+    });
+
     it("have «Simulated» listed among the asset providers, or an asset's form would show none", () => {
         const listed = [
             {code: 'yfinance', name: 'Yahoo Finance', description: 'Market prices', supports_search: true, tier: 'community'},
@@ -234,6 +263,8 @@ describe('addresses and logos', () => {
         const links = {help_url: 'https://registers.esma.europa.eu/x', provider_help_url: '/mkdocs/user/assets/providers/justetf/', support_url: 'mailto:help@example.org', terms_url: 'https://example.org/tos', page_urls: {justetf: 'https://www.justetf.com/x'}};
         expect(clean(links)).toEqual({help_url: null, provider_help_url: '/mkdocs/user/assets/providers/justetf/', support_url: 'mailto:help@example.org', terms_url: null, page_urls: {}});
         expect(leftovers({docs_url: 'https://example.org/page'})).toHaveLength(1);
+        expect(leftovers({$schema: 'https://json-schema.org/draft/2020-12/schema'}), 'the catalogue of the Tools carries it').toEqual([]);
+        expect(leftovers({$schema: 'https://example.org/schema'})).toHaveLength(1);
         expect(leftovers({text: 'See https://example.org/page'})).toHaveLength(1);
     });
 
@@ -282,17 +313,28 @@ describe('the test users', () => {
             {user_name: 'e2e_test_user2', email: 'e2e2@test.example.com'},
         ];
         expect(clean(users)).toEqual([
-            {username: 'Demo', email: 'demo@example.com'},
+            {username: 'Charlie', email: 'charlie@example.com'},
             {username: 'Alex', email: 'alex@example.com'},
             {username: 'Alice', email: 'alice@example.com'},
             {user_name: 'Robin', email: 'robin@example.com'},
         ]);
     });
 
+    /** Every account of the test database: those of the tests, and the user «Demo» of the year of operations. */
+    const seeded = () => [...`${seed}\n${year}`.matchAll(/(?:\("(e2e_[a-z0-9_]+)", |DEMO_USER = \{"username": )"([^"]+)"(?:, "email": "([^"]+)")?/g)].map((found) => (found[1] ? {username: found[1], email: found[2]} : {username: found[2], email: found[3]}));
+
     it('covers every user of the seed', () => {
-        const users = [...seed.matchAll(/\("(e2e_[a-z0-9_]+)", "([^"]+@[^"]+)"/g)].map((found) => ({username: found[1], email: found[2]}));
+        const users = seeded();
         expect(users.length).toBeGreaterThan(5);
+        expect(users).toContainEqual({username: 'Demo', email: 'demo@test.example.com'});
         expect(leftovers(clean(users))).toEqual([]);
+    });
+
+    it('gives each one a name and an address of its own, and keeps «Demo» for the user of that name', () => {
+        const users = clean(seeded());
+        expect(users).toContainEqual({username: 'Demo', email: 'demo@example.com'});
+        expect(users.filter(({username}) => username === 'Demo')).toHaveLength(1);
+        for (const field of ['username', 'email'] as const) expect(new Set(users.map((user) => user[field])).size, field).toBe(users.length);
     });
 });
 
@@ -327,6 +369,12 @@ describe('only the words change', () => {
         const once = clean(answer);
         expect(answer).toEqual(copy);
         expect(clean(once)).toEqual(once);
+    });
+
+    it('takes no fingerprint for a word of the tests: its digits may read e2e by chance', () => {
+        const chance = ['532f773fa3eb630ac556928c61e2ee58dbb8a80fe8620d7f4880fa4c2f7ae2e9', '917bc946-1b80-4e2e-8aa8-d5a6c055587a', 'fx:EUR/USD:2027-02-11:aae2e0f1b2c3'];
+        expect(leftovers({chance})).toEqual([]);
+        expect(leftovers({value: ['e2e', 'e2e_user_abcdefabcdef', 'e2eadmin']})).toHaveLength(3);
     });
 
     it('says what is left, with where it is', () => {

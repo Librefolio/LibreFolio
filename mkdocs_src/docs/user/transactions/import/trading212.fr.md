@@ -42,7 +42,7 @@ Deux boutons vous permettent de régler la situation :
 - **Créer l'événement DIVISION et le lier** ouvre le petit formulaire d'événement avec le type déjà défini sur **Division** et le ratio prérempli avec la valeur suggérée. Vous pouvez le modifier : saisissez `3` pour une division 3 pour 1, `0.25` pour une division inversée 1 pour 4.
 - **Lier à un événement existant** vous permet de choisir l'un des événements de l'actif, si vous avez déjà créé la division.
 
-Une fois la ligne liée, l'entrée de la bannière disparaît. Si l'actif de la ligne n'a pas encore été choisi, la bannière vous demande de le choisir d'abord. Pour en savoir plus sur les événements, consultez [Événements d'actifs](../../assets/detail/events.md).
+Une fois la ligne liée, l'entrée de la bannière disparaît. Elle réapparaît si la ligne perd cet événement, par exemple quand vous changez son actif. Si l'actif de la ligne n'a pas encore été choisi, la bannière vous demande de le choisir d'abord. Pour en savoir plus sur les événements, consultez [Événements d'actifs](../../assets/detail/events.md).
 
 !!! note "🔢 Quand le courtier arrondit la quantité"
 

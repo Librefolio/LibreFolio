@@ -8,8 +8,22 @@
 import type {Readable} from 'svelte/store';
 import type {t} from '$lib/i18n';
 import {compareDecimal, decimalScale, fractionToPercent} from '$lib/utils/core/exactDecimal';
-import {exactQuantityCount, formatExactPricePlain, formatExactQuantity, formatPlannerMoneyPlain, formatPlannerPercentUnits, formatPlannerPlainDecimal, formatPlannerPricePlain, formatPlannerQuantity, plannerPlainDecimalCount, plannerQuantityCount, type CurrencyDigits} from '../format';
-import type {PlannerAnyOrderRow, PlannerExactPrice, PlannerOrderRow, PlannerResolvedOrderRoute} from '../types';
+import {
+    exactQuantityCount,
+    formatExactPricePlain,
+    formatExactQuantity,
+    formatPlannerMoneyPlain,
+    formatPlannerPercentUnits,
+    formatPlannerPlainDecimal,
+    formatPlannerPricePlain,
+    formatPlannerQuantity,
+    formatSolverNumber,
+    plannerPlainDecimalCount,
+    plannerQuantityCount,
+    solverMinorUnitsCount,
+    type CurrencyDigits,
+} from '../format';
+import type {PlannerAnyOrderRow, PlannerExactPrice, PlannerObjectiveUnit, PlannerOrderRow, PlannerResolvedOrderRoute} from '../types';
 
 export type Translator = typeof t extends Readable<infer Formatter> ? Formatter : never;
 
@@ -27,6 +41,16 @@ export function instructionText(order: PlannerAnyOrderRow, translate: Translator
     }
     const values = {amount: formatPlannerMoneyPlain(instruction.amount.amount, instruction.amount.currency, {digits})};
     return sells ? translate(`${SELL_KEY}.sellAmount`, {values}) : translate(`${KEY}.buyAmount`, {default: 'buy for {amount}', values});
+}
+
+/**
+ * A number of the stages table. One counted in minor units says so (PN §9.37): wealth, so its plural count is masked
+ * with it, or a hidden 1 would show as the singular.
+ */
+export function solverText(value: string | null | undefined, unit: PlannerObjectiveUnit, translate: Translator, digits?: CurrencyDigits): string {
+    const shown = formatSolverNumber(value, unit, digits);
+    if (unit.kind !== 'minor_units' || value === null || value === undefined) return shown;
+    return translate('tools.portfolioRebalancer.planner.result.proof.minorUnits', {values: {value: shown, count: solverMinorUnitsCount(value)}});
 }
 
 /** The order step is a Broker parameter, not wealth. */

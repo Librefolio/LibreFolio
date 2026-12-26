@@ -69,6 +69,13 @@ describe it yet.
 9. **A gate is tested on two versions of the same text.** «Do not judge the verdict on fake prices» holds for its
    sign, not for a flip between two versions on the same data.
 
+## In release 1.5
+
+Three analyses new to the answer-first shape were tried on invented data, each against a grid written before the launch
+([[sources/release-1-5-ai-export]]). Two things to remember: an answer that searches the web runs long whatever the
+prompt asks (812–1,015 words against 700), and with invented prices a news analysis cannot be judged, because the
+real news does not fit them: mark that row «not exercised», not «passed».
+
 ## Privacy
 
 Real figures stay out: the developer's real export is used only with the developer's explicit OK and the skill `real-data-copy`,

@@ -134,7 +134,7 @@ describe('the sum of the minimums with its two figures (TL-4)', () => {
 
     it('a refused plan carries the same figures, under each Tool’s key', () => {
         const {draft} = scenario();
-        const issue = {...sumProblem('asset:a', '5500', '2043.98'), severity: 'error', kind: 'invalid', message_key: SUM_CODE} as unknown as PlannerIssue;
+        const issue = {...sumProblem('asset:a', '5500', '2043.98'), severity: 'error', kind: 'invalid'} as unknown as PlannerIssue;
         const [rebalancer] = presentIssues([issue], draft, undefined, 'rebalancer');
         expect(rebalancer.messageKey).toBe(`tools.portfolioRebalancer.planner.issues.${SUM_CODE}`);
         expect(rebalancer.values).toMatchObject({minimums: formatPlannerMoneyPlain('5500', 'EUR'), reference: formatPlannerMoneyPlain('2043.98', 'EUR')});

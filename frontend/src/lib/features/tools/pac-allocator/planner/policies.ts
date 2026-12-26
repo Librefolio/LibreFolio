@@ -26,9 +26,7 @@ export function defaultPolicy(profile: PlannerProfile = PAC_PLANNER_PROFILE): st
 
 export const OBJECTIVE_FALLBACKS: Readonly<Record<string, string>> = {
     turnover: 'Turnover',
-    incremental_cost: 'Incremental costs',
     split_asset_count: 'Assets split across Brokers',
-    incremental_order_rows: 'Additional orders',
     route_priority: 'Broker and source priority',
     plan_score: 'Score',
     target_distance: 'Distance from the targets',

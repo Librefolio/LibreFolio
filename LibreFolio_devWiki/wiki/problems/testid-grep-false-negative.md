@@ -93,6 +93,11 @@ say 'absent': it says 'my pattern found nothing'."* For the presence of a litera
 The `AssetSelect` gap described above is closed at `9d87ad80e`: the wrapper forwards `testId={testid}`
 to `SearchSelect` and no longer carries its own id — the fix this page prescribed (`2ff8207e1`, 18/09).
 
+*Release 1.5*: `AssetSelect` itself is gone (`0bc1b2c05`, 17/12). `AssetPickerPanel` in `mode="single"` took its place, and it
+composes its own ids the same way: `{testId}-trigger`, `{testId}-search`, `{testId}-create-new` (another name with
+`createTestId`). The rows keep the fixed `search-select-option-{id}`, as in `SearchSelect`. The search rule above still
+applies.
+
 ## A second prop — `TreeSelect` (2026-09-24, workstream K)
 
 `TreeSelect` composes its ids from **two** props: the trigger is `${testId}-button`, but rows and groups come from
@@ -106,7 +111,7 @@ trigger and misses every row; search for `-option-` / `-group-` or for the prop 
 |------|------|
 | Suffix composition | `frontend/src/lib/components/ui/select/SimpleSelect.svelte` |
 | Suffix composition | `frontend/src/lib/components/ui/select/SearchSelect.svelte` |
-| Wrapper — did not forward `testId` when this page was written (`20d056e7e`); forwards it since `2ff8207e1` | `frontend/src/lib/components/ui/select/AssetSelect.svelte` |
+| Successor of the wrapper `AssetSelect.svelte` (removed in 1.5) | `frontend/src/lib/components/ui/select/AssetPickerPanel.svelte` |
 | Consumer passing the stem | `frontend/src/lib/features/risk/AssetSetRiskPanel.svelte` |
 | Specs bound to the wrapper id | `frontend/e2e/transactions/tx-import-resolution.spec.ts` |
 | Composes `{testId}-health`, `-reasons`, `-errors`, `-metadata`, `-toggle`, `-body`, … | `frontend/src/lib/features/risk/levels/RiskLevelSection.svelte` |

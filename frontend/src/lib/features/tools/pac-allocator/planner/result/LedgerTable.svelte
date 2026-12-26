@@ -9,7 +9,7 @@
     import type {ColumnDef} from '$lib/components/table/types';
     import type {PlannerDraft} from '../draft.svelte';
     import {formatExactMoneyPlain, type CurrencyDigits} from '../format';
-    import type {PlannerAccounting, PlannerLedgerRow} from '../types';
+    import type {PlannerLedgerRow, PlannerSolution} from '../types';
     import {HINT} from '../ui';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
     import {ledgerColumns, ledgerFieldList, ledgerFields, ledgerHelpKey, ledgerLabelKey, type LedgerField, type ResultNames} from './model';
@@ -21,13 +21,14 @@
 
     interface Props {
         rows: readonly PlannerLedgerRow[];
-        accounting: PlannerAccounting;
+        /** All the cash at the end of the plan, the figure of the «Left in cash» card: the cash it cannot use counts too. */
+        finalCash: PlannerSolution['plan_accounts']['final_cash'];
         names: ResultNames;
         digits: CurrencyDigits;
         draft: PlannerDraft;
     }
 
-    let {rows, accounting, names, digits, draft}: Props = $props();
+    let {rows, finalCash, names, digits, draft}: Props = $props();
 
     const KEY = 'tools.pacAllocator.planner.result.ledger';
     const FALLBACKS: Record<LedgerField, string> = {
@@ -153,6 +154,6 @@
         </p>
     {/if}
     <p class="text-sm" data-testid={testId('ledger-free-cash', profile)}>
-        {$t(`${KEY}.freeCash`, {default: 'Cash left free at the end of the plan, in total: {amount}', values: {amount: formatExactMoneyPlain(accounting.free_cash, {digits})}})}
+        {$t(`${KEY}.freeCash`, {default: 'Cash left free at the end of the plan, in total: {amount}', values: {amount: formatExactMoneyPlain(finalCash, {digits})}})}
     </p>
 </div>

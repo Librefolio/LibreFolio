@@ -39,8 +39,12 @@ Ainsi, le tableau n’est pas un budget que le plan dépense : c’est le prix a
     $$
 
     - $R$ est la **Base des cibles** : les liquidités que vous avez choisies et qui peuvent atteindre un Courtier où elles peuvent être utilisées pour acheter, ou des
-      [liquidités avec une cible](routing-targets.md#cash-as-a-target).
-    - $D$ est la distance aux cibles, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif (ou des liquidités avec une cible) $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun d’eux. Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
+      [liquidités avec une cible](cash-targets.md#cash-as-a-target). Avec une cible sur
+      [**Toutes les liquidités**](cash-targets.md#all-the-cash), c’est tout l’argent que vous avez choisi.
+    - $D$ est la distance aux cibles. Sans cible sur des liquidités, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun Actif.
+    - Avec une cible sur des liquidités, ces liquidités comptent comme un Actif, et l’argent dépensé en frais compte comme s’il était encore en liquidités, là où il pèse le plus. Payer des frais ne rapproche donc jamais le plan.
+    - Avec une cible $w$ sur **Toutes les liquidités**, les liquidités sans cible propre sont mesurées à partir de $w\,R$, et non de zéro.
+    - Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
     - $C$ représente les **Frais et commissions** : frais, spreads de change, marges sur le prix et arrondis.
     - $\lambda$ vaut $1/4$ pour **Attentif aux coûts**, $1$ pour **Équilibré**, $4$ pour **Fidèle à la cible** ; pour **Personnalisée**, la valeur calculée à partir de votre montant.
 
@@ -63,10 +67,16 @@ Une dernière vérification avant le calcul :
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="L’étape Récapitulatif : le résumé de chaque étape, avec l’étape Cibles signalée ; le champ qu’il reste à compléter avant le calcul, avec un lien vers son étape ; Données de calcul repliées ; et Calculer le plan, désactivé jusqu’à ce que ce champ soit rempli">
 </div>
 
+??? info "Un scénario très grand est refusé"
+
+    Un scénario qui dépasse la taille acceptée par l’outil n’est pas calculé, et les étapes qui affichent des chiffres
+    le disent avant que vous cliquiez sur **Calculer le plan**. Retirez quelques actifs ou courtiers, ou désactivez les
+    routes inutiles. Un actif avec beaucoup de pays et de secteurs est celui qui pèse le plus.
+
 ## ⏳ Pendant le calcul {: #while-it-calculates }
 Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter le calcul** y met fin ; la configuration reste telle quelle.
 
-Le calcul lance trois recherches. Sur un serveur doté de moins de trois processeurs utilisables, elles se relaient, et le panneau indique où elles en sont.
+Le calcul lance trois recherches. Sur un serveur doté de moins de trois processeurs utilisables, elles se relaient, et le panneau indique où elles en sont. Pendant qu'elles cherchent, sa barre compte les secondes par rapport à leur limite de temps ; avant et après, elle ne fait qu'avancer.
 
 Si vous modifiez le brouillon après un résultat, une bannière **Résultat non à jour** apparaît : les anciens chiffres restent lisibles, mais ne décrivent plus le brouillon.
 
@@ -97,6 +107,8 @@ La page ne le demande que pour un plan qu’une recherche plus longue peut amél
     - un autre calcul avait besoin de sa place sur le serveur ;
     - vous avez demandé un nouveau plan dans un autre onglet ;
     - le serveur n’avait pas assez de mémoire pour un autre tour ;
+    - le serveur est en train de s’arrêter ;
+    - la connexion avec le serveur a été interrompue ;
     - la recherche suivante s’est arrêtée sur une erreur ;
     - vous êtes revenu à la configuration, ou vous l’avez modifiée.
 

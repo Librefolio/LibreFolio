@@ -61,7 +61,7 @@ import {_} from '$lib/i18n';
 
 /** Mount the summary of a USD asset shown in USD, with `lastPrice` and the absolute Δ `deltaAbs`, and no Δ%; answer its container. */
 function mountSummary(lastPrice: number, deltaAbs: number | null = null): HTMLElement {
-    return render(AssetPriceSummary, {lastPrice, deltaPercent: null, deltaAbs, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false}).container;
+    return render(AssetPriceSummary, {lastPrice, deltaPercent: null, deltaAbs, priceCurrency: 'USD', displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false}).container;
 }
 
 /** The text of the element `testId` in `summary` — one mounted summary of the case, never another's — whitespace runs collapsed. */
@@ -123,7 +123,7 @@ describe('AssetPriceSummary — no attribution line under the price (76 TL42)', 
         ['beside the picker', 'denseRow', false],
         ['stacked', 'denseRow', true],
     ])('with CoinGecko attributed in the provider list, %s: the price and no attribution link', (_label, layoutMode, filtersStacked) => {
-        const summary = render(AssetPriceSummary, {lastPrice: 1, deltaPercent: null, deltaAbs: null, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode, filtersStacked}).container;
+        const summary = render(AssetPriceSummary, {lastPrice: 1, deltaPercent: null, deltaAbs: null, priceCurrency: 'USD', displayCurrency: 'USD', assetCurrency: 'USD', layoutMode, filtersStacked}).container;
         expect(within(summary).getByTestId('asset-detail-live-price')).toBeInTheDocument();
         expect(within(summary).queryByTestId('provider-attribution-link')).toBeNull();
     });
@@ -132,20 +132,20 @@ describe('AssetPriceSummary — no attribution line under the price (76 TL42)', 
 /** 85 BTN-9, group 2: the triangle of a failed live-price conversion is named «Warning», its sentence is the description. */
 describe('AssetPriceSummary — the failed conversion sign (85 BTN-9)', () => {
     it('is a trigger named by common.warning, described by livePriceConversionFailed', () => {
-        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: null, deltaAbs: null, displayCurrency: 'EUR', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false, livePriceConversionFailed: true});
+        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: null, deltaAbs: null, priceCurrency: 'USD', displayCurrency: 'EUR', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false, livePriceConversionFailed: true});
         const trigger = within(container).getByRole('button', {name: get(_)('common.warning')});
         expect(trigger).toHaveAccessibleDescription(get(_)('assetDetail.livePriceConversionFailed', {values: {currency: 'USD'}}));
     });
 
     it('without a failure there is no such trigger', () => {
-        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: null, deltaAbs: null, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false});
+        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: null, deltaAbs: null, priceCurrency: 'USD', displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false});
         expect(within(container).queryByRole('button', {name: get(_)('common.warning')})).toBeNull();
     });
 });
 
 describe('AssetPriceSummary — the day the change is measured from (CF-2)', () => {
     function mountSince(rangeReferenceDate: string | null): HTMLElement {
-        return render(AssetPriceSummary, {lastPrice: 100, deltaPercent: 5, deltaAbs: 4.76, rangeReferenceDate, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false}).container;
+        return render(AssetPriceSummary, {lastPrice: 100, deltaPercent: 5, deltaAbs: 4.76, rangeReferenceDate, priceCurrency: 'USD', displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false}).container;
     }
 
     it('publishes the day on the change and names it in its tooltip', async () => {
@@ -170,7 +170,7 @@ describe('AssetPriceSummary — the trend icon says the direction, the percentag
         {what: 'no change', delta: 0, text: '0.00%', direction: 'flat', word: null},
         {what: 'a change under the two decimals', delta: -0.001, text: '0.00%', direction: 'flat', word: null},
     ])('$what: $text, with its icon and the direction in words when it moved', ({delta, text, direction, word}) => {
-        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: delta, deltaAbs: null, rangeReferenceDate: '2024-06-28', displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false});
+        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: delta, deltaAbs: null, rangeReferenceDate: '2024-06-28', priceCurrency: 'USD', displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false});
         const shown = within(container).getByTestId('asset-price-summary-range-delta');
 
         expect((shown.textContent ?? '').trim()).toBe(text);
@@ -186,5 +186,22 @@ describe('AssetPriceSummary — the trend icon says the direction, the percentag
 
     it('the amount in brackets has no icon, so it keeps its sign', () => {
         expect({rise: deltaFor(1.5), fall: deltaFor(-1.5)}).toEqual({rise: '(+1.50)', fall: '(-1.50)'});
+    });
+});
+
+describe('AssetPriceSummary — the currency beside the price is the price’s own', () => {
+    it.each([
+        {what: 'prices still in dollars after the switch to euro', priceCurrency: 'USD', displayCurrency: 'EUR', failed: false},
+        {what: 'prices still in euro after the switch back to dollars', priceCurrency: 'EUR', displayCurrency: 'USD', failed: false},
+        {what: 'a price left in the asset’s currency by a failed conversion', priceCurrency: 'USD', displayCurrency: 'EUR', failed: true},
+        {what: 'a converted price', priceCurrency: 'EUR', displayCurrency: 'EUR', failed: false},
+    ])('$what: $priceCurrency', ({priceCurrency, displayCurrency, failed}) => {
+        const summary = render(AssetPriceSummary, {lastPrice: 100, priceCurrency, deltaPercent: null, deltaAbs: null, displayCurrency, assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false, livePriceConversionFailed: failed}).container;
+        expect(textOf(summary, 'asset-price-summary-currency')).toBe(priceCurrency);
+    });
+
+    it('is not written without a price', () => {
+        const summary = render(AssetPriceSummary, {lastPrice: null, priceCurrency: 'USD', deltaPercent: null, deltaAbs: null, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false}).container;
+        expect(within(summary).queryByTestId('asset-price-summary-currency')).toBeNull();
     });
 });

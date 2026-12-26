@@ -52,6 +52,7 @@ FEE/TAX event, in this order:
 | Parent is a BUY/SELL or a DIVIDEND/INTEREST of the charge's broker dated **after** `replay_until` | Orphan, empty group (`LINKED_TRADE` or `LINKED_INCOME` by the parent's kind), issue `ASSET_COST_LINKED_PARENT_AFTER_RANGE` (WARNING) |
 | Parent is a trade the engine replayed | The trade's lots (`_split_trade_cost`), `LINKED_TRADE` |
 | Parent is an income (the engine's event, or only its facts when the amount is 0, M2b) | The lots held on the income's D-1, `LINKED_INCOME`; none → orphan with `ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS` |
+| Parent is a REWARD the engine replayed (*since 1.5*) | Where the reward's income goes, by the same weights (`LINKED_INCOME`): the lots held the day before; its own lot if there is none or the reward is kept apart; in the merged view the lots that took its units |
 | Unlinked, or a parent the engine neither replays nor knows the facts of | The ladder, unchanged |
 
 Linked groups are sorted by charge date, then id. A linked charge leaves the pool **before** the pool is formed,

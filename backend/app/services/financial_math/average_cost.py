@@ -24,15 +24,22 @@ Pool rules:
 * same-day movements: additions first, then reductions; within each group the caller's
   order is kept;
 * a reduction removes ``C × q / Q`` on both legs (the whole cost when it empties the pool),
-  so the cost is conserved exactly; quantity beyond the pool is clamped and reported;
+  so the cost is conserved exactly;
+* the units a reduction takes beyond those held open a short, or extend it: the pool's quantity and cost go negative,
+  and the size of the cost is the short's basis, what the sale of those units brought in, converted at its date;
+* an acquisition first buys back an open short, releasing ``basis × q / Q``, and only the units left are held;
 * a split changes the quantity and keeps the cost;
 * an emptied pool starts again from zero and complete.
+
+A step keeps the two apart: its cost changes are those of the units held, what it did to a short has its own fields
+(:class:`ShortOpened`, :class:`ShortCovered`). So a buy-back is never read as a purchase, nor a short sale as a sale of
+units held.
 """
 
 from __future__ import annotations
 
 import bisect
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Hashable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date as date_type
 from decimal import Decimal
@@ -41,7 +48,9 @@ from typing import Any, Literal
 
 from backend.app.schemas.common import Currency
 from backend.app.services.financial_math.fx_rates import fx_days_back
+from backend.app.services.financial_math.holding_window import arrivals_first
 from backend.app.services.fx.conversion import convert_bulk
+from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
 _ZERO = Decimal("0")
 _ONE = Decimal("1")
@@ -72,8 +81,8 @@ class CostEffect(StrEnum):
 class CostMovement:
     """One movement of a position's quantity.
 
-    ``cost_amount`` is the total actually paid for an acquisition, in ``cost_currency``;
-    ``None`` means the cost is not known, ``0`` a free acquisition.
+    ``cost_amount`` is, in ``cost_currency``, the total actually paid for an acquisition, or what a reduction brought in
+    (read only for the units it sells short); ``None`` means it is not known, ``0`` a free acquisition.
     """
 
     movement_id: int | None
@@ -91,8 +100,8 @@ class CostMovement:
             raise ValueError("an acquisition adds quantity")
         if self.kind == CostMovementKind.REDUCTION and self.quantity > 0:
             raise ValueError("a reduction removes quantity")
-        if self.kind != CostMovementKind.ACQUISITION and self.cost_amount is not None:
-            raise ValueError("only an acquisition carries a cost")
+        if self.kind == CostMovementKind.SPLIT and self.cost_amount is not None:
+            raise ValueError("a split carries no cost")
         if self.cost_amount is not None and not self.cost_currency:
             raise ValueError("a cost needs its currency")
 
@@ -108,7 +117,7 @@ class CostPosition:
 
 @dataclass(frozen=True, slots=True)
 class CostConversion:
-    """Provenance of an acquisition converted into the report currency."""
+    """Provenance of a movement's cost converted into the report currency; a step carries its acquisition's only."""
 
     original_amount: Decimal
     original_currency: str
@@ -129,7 +138,7 @@ class MissingConversion:
 
 def _share_of(cost: Decimal, part: Decimal, whole: Decimal) -> Decimal:
     """``cost`` of ``whole`` units scaled to ``part`` units; exactly ``cost`` for the whole pool."""
-    if whole <= 0:
+    if whole == 0:
         return _ZERO
     if part == whole:
         return cost
@@ -137,8 +146,32 @@ def _share_of(cost: Decimal, part: Decimal, whole: Decimal) -> Decimal:
 
 
 @dataclass(frozen=True, slots=True)
+class ShortOpened:
+    """The units a reduction sold beyond those held, and what they brought in: the basis they add to the short. None: not known."""
+
+    quantity: Decimal
+    proceeds_report: Decimal | None
+    proceeds_asset: Decimal | None
+
+
+@dataclass(frozen=True, slots=True)
+class ShortCovered:
+    """The units of a short an acquisition bought back: the basis they released (its known part) and what they cost, None
+    when it is not known. ``complete`` is False when either lacks a part, and their gain cannot be told."""
+
+    quantity: Decimal
+    proceeds_report: Decimal
+    cost_report: Decimal | None
+    complete: bool
+
+
+@dataclass(frozen=True, slots=True)
 class CostStep:
-    """The pool after one movement."""
+    """The pool after one movement. With a short open its quantity and cost are negative.
+
+    ``cost_report_change`` and ``cost_asset_change`` are of the units held only: what the movement did to a short is in
+    ``short_opened`` and ``short_covered``.
+    """
 
     movement: CostMovement
     effect: CostEffect
@@ -150,9 +183,23 @@ class CostStep:
     report_complete: bool
     asset_complete: bool
     conversion: CostConversion | None = None
+    short_opened: ShortOpened | None = None
+    short_covered: ShortCovered | None = None
+
+    @property
+    def moved_cost_report(self) -> Decimal:
+        """The whole known cost the movement brought in (positive) or took out (negative): the units that bought back a short
+        or opened one included."""
+        moved = self.cost_report_change
+        if self.short_covered is not None and self.short_covered.cost_report is not None:
+            moved += self.short_covered.cost_report
+        if self.short_opened is not None and self.short_opened.proceeds_report is not None:
+            moved -= self.short_opened.proceeds_report
+        return moved
 
     @property
     def unit_cost_report(self) -> Decimal:
+        """Average cost of the units held; 0 with none."""
         return self.cost_report / self.quantity if self.quantity > 0 else _ZERO
 
     @property
@@ -160,6 +207,18 @@ class CostStep:
         if self.cost_asset is None:
             return None
         return self.cost_asset / self.quantity if self.quantity > 0 else _ZERO
+
+    @property
+    def average_price_report(self) -> Decimal:
+        """What the open units were bought at on average, or sold at when they are short; 0 with none open."""
+        return abs(self.cost_report / self.quantity) if self.quantity else _ZERO
+
+    @property
+    def average_price_asset(self) -> Decimal | None:
+        """:attr:`average_price_report` in the asset's currency; None when the leg is off."""
+        if self.cost_asset is None:
+            return None
+        return abs(self.cost_asset / self.quantity) if self.quantity else _ZERO
 
     def cost_report_for(self, quantity: Decimal) -> Decimal:
         """Report-currency cost of ``quantity`` units of this pool."""
@@ -194,7 +253,7 @@ def movement_unit_costs(steps: Sequence[CostStep]) -> tuple[MovementUnitCost, ..
         movement = step.movement
         average = step.unit_cost_report
         if step.effect == CostEffect.ADD:
-            report = step.cost_report_change / movement.quantity
+            report = step.moved_cost_report / movement.quantity
         elif step.effect == CostEffect.REDUCE:
             report = previous_average
         elif step.effect == CostEffect.SPLIT_RESCALE:
@@ -218,7 +277,6 @@ class AverageCost:
     steps: tuple[CostStep, ...] = ()
     missing: tuple[MissingConversion, ...] = ()
     unknown_cost_movement_ids: tuple[int | None, ...] = ()
-    oversold_movement_ids: tuple[int | None, ...] = ()
     _step_dates: tuple[date_type, ...] = field(init=False, repr=False, compare=False)
     _steps_by_id: dict[int, CostStep] = field(init=False, repr=False, compare=False)
 
@@ -285,11 +343,14 @@ class _ResolvedConversion:
     rate_date: date_type
 
 
-def cost_movement_from_transaction(tx: Any, *, asset_currency: str, split_linked: bool, share: Decimal = _ONE) -> CostMovement | None:
+def cost_movement_from_transaction(tx: Any, *, asset_currency: str, split_linked: bool, share: Decimal = _ONE, paired_tx: Any | None = None) -> CostMovement | None:
     """The movement a transaction makes on its position, or None when it moves no quantity.
 
     ``share`` scales quantity and cost (the owner's share of a broker). A BUY costs the cash
     paid; another acquisition costs its ``cost_basis_override`` per unit, or nothing known.
+    What units going out hand over, the basis of those not held: a SELL the cash received; an
+    ADJUSTMENT 0, since it has no value (N78-1); a TRANSFER the cost its other leg (``paired_tx``)
+    receives, not known without it.
     """
     raw_quantity = tx.quantity
     if raw_quantity is None or raw_quantity == 0:
@@ -300,30 +361,24 @@ def cost_movement_from_transaction(tx: Any, *, asset_currency: str, split_linked
     transaction_type = str(getattr(tx.type, "value", tx.type))
     if split_linked:
         return CostMovement(movement_id=tx.id, transaction_type=transaction_type, date=tx.date, kind=CostMovementKind.SPLIT, quantity=quantity)
-    if raw_quantity < 0:
-        return CostMovement(movement_id=tx.id, transaction_type=transaction_type, date=tx.date, kind=CostMovementKind.REDUCTION, quantity=quantity)
-    if transaction_type == "BUY":
-        paid = abs(tx.amount) * share if tx.amount else _ZERO
-        return CostMovement(
-            movement_id=tx.id,
-            transaction_type=transaction_type,
-            date=tx.date,
-            kind=CostMovementKind.ACQUISITION,
-            quantity=quantity,
-            cost_amount=paid,
-            cost_currency=tx.currency or asset_currency,
-        )
-    if tx.cost_basis_override is not None:
-        return CostMovement(
-            movement_id=tx.id,
-            transaction_type=transaction_type,
-            date=tx.date,
-            kind=CostMovementKind.ACQUISITION,
-            quantity=quantity,
-            cost_amount=tx.cost_basis_override * quantity,
-            cost_currency=tx.cost_basis_currency or asset_currency,
-        )
-    return CostMovement(movement_id=tx.id, transaction_type=transaction_type, date=tx.date, kind=CostMovementKind.ACQUISITION, quantity=quantity)
+    costed = tx if raw_quantity > 0 else paired_tx  # whose cost basis the units carry
+    amount: Decimal | None = None
+    currency: str | None = None
+    if transaction_type in ("BUY", "SELL"):
+        amount, currency = abs(tx.amount) * share if tx.amount else _ZERO, tx.currency
+    elif raw_quantity < 0 and transaction_type == "ADJUSTMENT":
+        amount = _ZERO
+    elif costed is not None and costed.cost_basis_override is not None:
+        amount, currency = costed.cost_basis_override * abs(quantity), costed.cost_basis_currency
+    return CostMovement(
+        movement_id=tx.id,
+        transaction_type=transaction_type,
+        date=tx.date,
+        kind=CostMovementKind.REDUCTION if raw_quantity < 0 else CostMovementKind.ACQUISITION,
+        quantity=quantity,
+        cost_amount=amount,
+        cost_currency=None if amount is None else currency or asset_currency,
+    )
 
 
 def acquisition_cost_unknown(tx: Any, *, asset_currency: str, split_linked: bool) -> bool:
@@ -386,16 +441,58 @@ def _check_unique_keys(positions: Sequence[CostPosition]) -> None:
 
 
 def _ordered(movements: Sequence[CostMovement]) -> list[CostMovement]:
-    return sorted(movements, key=lambda movement: (movement.date, 0 if movement.quantity > 0 else 1))
+    return sorted(movements, key=lambda movement: (movement.date, arrivals_first(movement.quantity)))
+
+
+@dataclass(frozen=True, slots=True)
+class _UnitsMoved:
+    """What one movement does to the units of a pool, whatever they cost: the quantity ``before`` and ``after`` it, how many
+    units held it added or removed (``held``), how many of a short it bought back (``covered``) and how many it sold beyond
+    those held (``shorted``). The last three are sizes."""
+
+    movement: CostMovement
+    before: Decimal
+    after: Decimal
+    held: Decimal = _ZERO
+    covered: Decimal = _ZERO
+    shorted: Decimal = _ZERO
+
+
+def _units_moved(movements: Sequence[CostMovement]) -> Iterator[_UnitsMoved]:
+    """The movements in pool order, each with the units it moves: the one place that says which units are held and which
+    are short. A sale that goes past the units held by dust alone (``QUANTITY_DUST_THRESHOLD``) closes them, it opens nothing."""
+    quantity = _ZERO
+    for movement in _ordered(movements):
+        before = quantity
+        size = abs(movement.quantity)
+        if movement.kind == CostMovementKind.SPLIT:
+            rescaled = before + movement.quantity
+            # A split keeps the side it finds; past zero, or with no unit to shrink, nothing is left
+            quantity = rescaled if (rescaled < 0 if before < 0 else rescaled > 0) else _ZERO
+            moved = _UnitsMoved(movement, before, quantity)
+        elif movement.kind == CostMovementKind.REDUCTION:
+            held = min(size, max(before, _ZERO))
+            shorted = size - held
+            if before >= 0 and shorted <= QUANTITY_DUST_THRESHOLD:
+                shorted = _ZERO
+            quantity = before - held - shorted if shorted else before - held
+            moved = _UnitsMoved(movement, before, quantity, held=held, shorted=shorted)
+        else:
+            covered = min(size, max(-before, _ZERO))
+            quantity = before + movement.quantity
+            moved = _UnitsMoved(movement, before, quantity, held=size - covered if covered else size, covered=covered)
+        yield moved
 
 
 def _conversion_requests(positions: Sequence[CostPosition], report_currency: str, asset_leg: bool) -> list[_ConversionRequest]:
-    """Every conversion the fold needs, once each, in first-use order."""
+    """Every conversion the fold needs, once each, in first-use order: the acquisitions', and those of the sales that open a
+    short (a sale of units held needs none here)."""
     requests: dict[_ConversionRequest, None] = {}
     for position in positions:
         asset_currency = position.asset_currency
+        short_sales = {id(moved.movement) for moved in _units_moved(position.movements) if moved.shorted}
         for movement in position.movements:
-            if movement.kind != CostMovementKind.ACQUISITION or not movement.cost_amount:
+            if not movement.cost_amount or (movement.kind != CostMovementKind.ACQUISITION and id(movement) not in short_sales):
                 continue
             paid_currency = movement.cost_currency or asset_currency
             if paid_currency != report_currency:
@@ -417,133 +514,189 @@ def _fold_average_costs(
     return {position.key: _fold_position(position, report_currency, asset_leg, resolved) for position in positions}
 
 
-def _fold_position(  # noqa: C901 — one flat branch per movement kind and per currency case
+@dataclass(frozen=True, slots=True)
+class _Converted:
+    """A movement's amount on both legs, None where a rate is missing (or the asset leg is off)."""
+
+    report: Decimal | None
+    asset: Decimal | None
+    conversion: CostConversion | None = None
+
+
+def _converted(
+    movement: CostMovement,
+    amount: Decimal,
+    asset_currency: str,
+    report_currency: str,
+    asset_leg: bool,
+    resolved: Mapping[_ConversionRequest, _ResolvedConversion | None],
+    missing_dates: dict[tuple[str, CostLeg], set[date_type]],
+) -> _Converted:
+    """``amount``, the movement's, in the report and the asset currency at its date; a rate that is missing goes to ``missing_dates``."""
+    paid_currency = movement.cost_currency or asset_currency
+    conversion: CostConversion | None = None
+    report: Decimal | None
+    if paid_currency == report_currency:
+        report = amount
+    else:
+        found = resolved.get(_ConversionRequest(paid_currency, report_currency, movement.date, amount))
+        if found is None:
+            report = None
+            missing_dates.setdefault((f"{paid_currency}/{report_currency}", "report"), set()).add(movement.date)
+        else:
+            report = found.amount
+            conversion = CostConversion(
+                original_amount=amount,
+                original_currency=paid_currency,
+                converted_amount=found.amount,
+                rate=found.amount / amount,
+                rate_date=found.rate_date,
+                days_back=fx_days_back(movement.date, found.rate_date),
+            )
+
+    asset: Decimal | None = None
+    if asset_leg:
+        if paid_currency == asset_currency:
+            asset = amount
+        elif asset_currency == report_currency:
+            asset = report
+        elif report is not None:
+            unit_rate = resolved.get(_ConversionRequest(report_currency, asset_currency, movement.date, _ONE))
+            if unit_rate is None:
+                missing_dates.setdefault((f"{asset_currency}/{report_currency}", "asset"), set()).add(movement.date)
+            else:
+                asset = report * unit_rate.amount
+    return _Converted(report, asset, conversion)
+
+
+@dataclass(slots=True)
+class _Pool:
+    """The running cost of a position on both legs: positive for units held, negative (the basis) for a short."""
+
+    cost_report: Decimal = _ZERO
+    cost_asset: Decimal = _ZERO
+    report_complete: bool = True
+    asset_complete: bool = True
+
+    def add(self, report: Decimal | None, asset: Decimal | None) -> None:
+        """Add a signed cost; a leg that is not known leaves the pool incomplete there."""
+        if report is None:
+            self.report_complete = False
+        elif report != 0:
+            self.cost_report += report
+        if asset is None:
+            self.asset_complete = False
+        elif asset != 0:
+            self.cost_asset += asset
+
+    def take(self, units: Decimal, quantity: Decimal) -> tuple[Decimal, Decimal]:
+        """Remove the cost ``units`` of the pool's ``quantity`` carry, both signed alike, and return it."""
+        report, asset = _share_of(self.cost_report, units, quantity), _share_of(self.cost_asset, units, quantity)
+        self.cost_report -= report
+        self.cost_asset -= asset
+        return report, asset
+
+    def empty(self) -> None:
+        self.cost_report = self.cost_asset = _ZERO
+        self.report_complete = self.asset_complete = True
+
+
+def _part_of(amount: Decimal | None, units: Decimal, size: Decimal) -> Decimal | None:
+    return None if amount is None else _share_of(amount, units, size)
+
+
+def _rest_of(amount: Decimal | None, part: Decimal | None) -> Decimal | None:
+    """What a part taken out of ``amount`` leaves: by difference, so the two add up to it exactly."""
+    return amount if amount is None or part is None else amount - part
+
+
+def _acquisition_effect(movement: CostMovement, cost: _Converted) -> CostEffect:
+    if movement.cost_amount is None:
+        return CostEffect.ADD_UNKNOWN_COST
+    if movement.cost_amount == 0:
+        return CostEffect.ADD_ZERO_COST
+    return CostEffect.ADD if cost.report is not None else CostEffect.ADD_MISSING_FX
+
+
+def _fold_position(  # noqa: C901 — one flat branch per movement kind
     position: CostPosition,
     report_currency: str,
     asset_leg: bool,
     resolved: Mapping[_ConversionRequest, _ResolvedConversion | None],
 ) -> AverageCost:
-    asset_currency = position.asset_currency
-    quantity = _ZERO
-    cost_report = _ZERO
-    cost_asset = _ZERO
-    report_complete = True
-    asset_complete = True
+    pool = _Pool()
     steps: list[CostStep] = []
     missing_dates: dict[tuple[str, CostLeg], set[date_type]] = {}
     unknown: list[int | None] = []
-    oversold: list[int | None] = []
 
-    for movement in _ordered(position.movements):
-        conversion: CostConversion | None = None
-        report_change = _ZERO
-        asset_change = _ZERO
+    for moved in _units_moved(position.movements):
+        movement = moved.movement
+        size = abs(movement.quantity)
+        report_change = asset_change = _ZERO
+        opened: ShortOpened | None = None
+        covered: ShortCovered | None = None
+        amount = _Converted(None, None)
+        if movement.cost_amount == 0:
+            amount = _Converted(_ZERO, _ZERO)
+        elif movement.cost_amount is not None and (moved.shorted or movement.kind == CostMovementKind.ACQUISITION):
+            amount = _converted(movement, movement.cost_amount, position.asset_currency, report_currency, asset_leg, resolved, missing_dates)
 
         if movement.kind == CostMovementKind.SPLIT:
             effect = CostEffect.SPLIT_RESCALE
-            new_quantity = quantity + movement.quantity
-            if new_quantity > 0:
-                quantity = new_quantity
-            else:
-                quantity = cost_report = cost_asset = _ZERO
-                report_complete = asset_complete = True
+            if moved.after == 0:
+                pool.empty()
 
         elif movement.kind == CostMovementKind.REDUCTION:
             effect = CostEffect.REDUCE
-            wanted = -movement.quantity
-            if wanted > quantity:
-                oversold.append(movement.movement_id)
-            taken = min(wanted, quantity)
-            if taken > 0:
-                removed_report = _share_of(cost_report, taken, quantity)
-                removed_asset = _share_of(cost_asset, taken, quantity)
-                cost_report -= removed_report
-                cost_asset -= removed_asset
-                quantity -= taken
-                report_change = -removed_report
-                asset_change = -removed_asset
-            if quantity == 0:
-                cost_report = cost_asset = _ZERO
-                report_complete = asset_complete = True
+            if moved.held > 0:
+                removed_report, removed_asset = pool.take(moved.held, moved.before)
+                report_change, asset_change = -removed_report, -removed_asset
+            if moved.held == moved.before:
+                pool.empty()
+            if moved.shorted:
+                opened = ShortOpened(moved.shorted, _part_of(amount.report, moved.shorted, size), _part_of(amount.asset, moved.shorted, size))
+                pool.add(*(None if part is None else -part for part in (opened.proceeds_report, opened.proceeds_asset)))
 
         else:
-            quantity += movement.quantity
+            effect = _acquisition_effect(movement, amount)
             if movement.cost_amount is None:
-                effect = CostEffect.ADD_UNKNOWN_COST
                 unknown.append(movement.movement_id)
-                report_complete = asset_complete = False
-            elif movement.cost_amount == 0:
-                effect = CostEffect.ADD_ZERO_COST
-            else:
-                paid_currency = movement.cost_currency or asset_currency
-                added_report: Decimal | None
-                if paid_currency == report_currency:
-                    added_report = movement.cost_amount
-                else:
-                    found = resolved.get(_ConversionRequest(paid_currency, report_currency, movement.date, movement.cost_amount))
-                    if found is None:
-                        added_report = None
-                        missing_dates.setdefault((f"{paid_currency}/{report_currency}", "report"), set()).add(movement.date)
-                    else:
-                        added_report = found.amount
-                        conversion = CostConversion(
-                            original_amount=movement.cost_amount,
-                            original_currency=paid_currency,
-                            converted_amount=found.amount,
-                            rate=found.amount / movement.cost_amount,
-                            rate_date=found.rate_date,
-                            days_back=fx_days_back(movement.date, found.rate_date),
-                        )
-
-                added_asset: Decimal | None = None
-                if asset_leg:
-                    if paid_currency == asset_currency:
-                        added_asset = movement.cost_amount
-                    elif asset_currency == report_currency:
-                        added_asset = added_report
-                    elif added_report is not None:
-                        unit_rate = resolved.get(_ConversionRequest(report_currency, asset_currency, movement.date, _ONE))
-                        if unit_rate is None:
-                            missing_dates.setdefault((f"{asset_currency}/{report_currency}", "asset"), set()).add(movement.date)
-                        else:
-                            added_asset = added_report * unit_rate.amount
-
-                if added_report is None:
-                    effect = CostEffect.ADD_MISSING_FX
-                    report_complete = False
-                else:
-                    effect = CostEffect.ADD
-                    cost_report += added_report
-                    report_change = added_report
-                if asset_leg:
-                    if added_asset is None:
-                        asset_complete = False
-                    else:
-                        cost_asset += added_asset
-                        asset_change = added_asset
+            paid = paid_asset = None
+            if moved.covered:
+                paid, paid_asset = _part_of(amount.report, moved.covered, size), _part_of(amount.asset, moved.covered, size)
+                complete = pool.report_complete and paid is not None
+                released, _ = pool.take(-moved.covered, moved.before)
+                covered = ShortCovered(moved.covered, -released, paid, complete)
+                if moved.covered == -moved.before:
+                    pool.empty()
+            if moved.held:
+                added_report, added_asset = _rest_of(amount.report, paid), _rest_of(amount.asset, paid_asset)
+                pool.add(added_report, added_asset)
+                report_change, asset_change = added_report or _ZERO, added_asset or _ZERO
 
         steps.append(
             CostStep(
                 movement=movement,
                 effect=effect,
-                quantity=quantity,
-                cost_report=cost_report,
-                cost_asset=cost_asset if asset_leg else None,
+                quantity=moved.after,
+                cost_report=pool.cost_report,
+                cost_asset=pool.cost_asset if asset_leg else None,
                 cost_report_change=report_change,
                 cost_asset_change=asset_change if asset_leg else None,
-                report_complete=report_complete,
-                asset_complete=asset_complete and asset_leg,
-                conversion=conversion,
+                report_complete=pool.report_complete,
+                asset_complete=pool.asset_complete and asset_leg,
+                conversion=amount.conversion if movement.kind == CostMovementKind.ACQUISITION else None,
+                short_opened=opened,
+                short_covered=covered,
             )
         )
 
     return AverageCost(
         key=position.key,
         report_currency=report_currency,
-        asset_currency=asset_currency,
+        asset_currency=position.asset_currency,
         asset_leg=asset_leg,
         steps=tuple(steps),
         missing=tuple(MissingConversion(pair=pair, dates=tuple(sorted(dates)), leg=leg) for (pair, leg), dates in missing_dates.items()),
         unknown_cost_movement_ids=tuple(unknown),
-        oversold_movement_ids=tuple(oversold),
     )

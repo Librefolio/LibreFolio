@@ -28,12 +28,19 @@ class OrdinalPenaltyUnit(AllocationStrictModel):
     kind: Literal["ordinal_penalty"]
 
 
+class MinorUnitsUnit(AllocationStrictModel):
+    """Money counted in the smallest unit of each cell's own currency and added up without conversion: the reserve kept
+    outside the sales (PN §9.37). A figure in it is wealth, not a number of things."""
+
+    kind: Literal["minor_units"]
+
+
 class CanonicalKeyUnit(AllocationStrictModel):
     kind: Literal["canonical_key"]
 
 
 type NumericObjectiveUnit = Annotated[
-    Union[CountUnit, ValuationMoneyUnit, ValuationMoneySquaredUnit, OrdinalPenaltyUnit],
+    Union[CountUnit, ValuationMoneyUnit, ValuationMoneySquaredUnit, OrdinalPenaltyUnit, MinorUnitsUnit],
     Field(discriminator="kind"),
 ]
 
@@ -41,10 +48,8 @@ ObjectiveCode = Literal[
     "fixed_l2",
     "shortfall",
     "explicit_cost",
-    "incremental_cost",
     "split_asset_count",
     "active_order_rows",
-    "incremental_order_rows",
     "route_priority",
     # Rebalancer: one score (J = lambda * D / F + (F - W)) with its three parts, and the number of operations (decisioni §2).
     "plan_score",
@@ -54,7 +59,6 @@ ObjectiveCode = Literal[
     # «Invest and sell», a declared tax with a choice of cells: the minor units set aside beyond what each cell's own sales owe.
     "reserve_outside_sales",
 ]
-ObjectiveSense = Literal["min", "max"]
 
 _ObjectiveSignDomain = Literal["signed", "nonnegative", "nonnegative_integer"]
 # Keep this exhaustive: every future ObjectiveCode must choose its sign domain.
@@ -62,10 +66,8 @@ OBJECTIVE_SIGN_DOMAINS: dict[ObjectiveCode, _ObjectiveSignDomain] = {
     "fixed_l2": "nonnegative",
     "shortfall": "signed",
     "explicit_cost": "nonnegative",
-    "incremental_cost": "nonnegative",
     "split_asset_count": "nonnegative_integer",
     "active_order_rows": "nonnegative_integer",
-    "incremental_order_rows": "nonnegative_integer",
     "route_priority": "nonnegative_integer",
     "plan_score": "nonnegative",
     "target_distance": "nonnegative",
@@ -78,23 +80,18 @@ OBJECTIVE_SIGN_DOMAINS: dict[ObjectiveCode, _ObjectiveSignDomain] = {
 def objective_unit_kind(code: ObjectiveCode) -> str:
     if code in {"fixed_l2", "target_distance"}:
         return "valuation_money_squared"
-    if code in {"shortfall", "explicit_cost", "incremental_cost", "plan_score", "wealth_loss"}:
+    if code in {"shortfall", "explicit_cost", "plan_score", "wealth_loss"}:
         return "valuation_money"
-    if code in {"split_asset_count", "active_order_rows", "incremental_order_rows", "operation_count", "reserve_outside_sales"}:
+    if code in {"split_asset_count", "active_order_rows", "operation_count"}:
         return "count"
+    if code == "reserve_outside_sales":
+        return "minor_units"
     return "ordinal_penalty"
 
 
 class SolverSettingEvidence(AllocationStrictModel):
     name: PlannerId
     value: PlannerLongLabel
-
-
-class SolverToleranceEvidence(AllocationStrictModel):
-    feasibility: PlannerNonNegativeDecimal
-    integrality: PlannerNonNegativeDecimal
-    absolute_gap: PlannerNonNegativeDecimal
-    relative_gap: PlannerNonNegativeDecimal
 
 
 class SolverStageEvidence(AllocationStrictModel):
@@ -113,13 +110,11 @@ class SolverStageEvidence(AllocationStrictModel):
     ordinal: PlannerPositiveInteger
     status: Literal["finished", "unfinished", "infeasible"]
     scope: Literal["global", "incumbent_face"]
-    sense: ObjectiveSense
     unit: NumericObjectiveUnit
     primal: PlannerFixedDecimal | None
     dual: PlannerFixedDecimal | None
     absolute_gap: PlannerNonNegativeDecimal | None
     relative_gap: PlannerNonNegativeDecimal | None
-    tolerances: SolverToleranceEvidence
     engine: PlannerLabel
     version: PlannerLabel
     settings: list[SolverSettingEvidence]
@@ -139,8 +134,9 @@ class SolverStageEvidence(AllocationStrictModel):
         if self.primal is not None and self.dual is not None:
             primal = fixed_fraction(self.primal)
             dual = fixed_fraction(self.dual)
-            if (self.sense == "min" and dual > primal) or (self.sense == "max" and primal > dual):
-                raise ValueError("Reported bound ordering must match the objective sense")
+            # Every stage minimises: the dual bound never lies above the primal.
+            if dual > primal:
+                raise ValueError("The reported dual bound cannot exceed the primal bound")
             if self.absolute_gap is not None and fixed_fraction(self.absolute_gap) < abs(primal - dual):
                 raise ValueError("Reported absolute gap must bound the primal-dual difference")
         return self
@@ -172,7 +168,7 @@ class SolverStatusWitness(AllocationStrictModel):
 
     Names the objective stages the solver closed — at the optimum for
     ``optimal_proven``, as infeasible for ``infeasibility_proven``. Engine,
-    version, tolerances and gaps already live on the solver evidence, which
+    version and gaps already live on the solver evidence, which
     the ready result binds to this witness stage by stage.
     """
 
@@ -191,6 +187,7 @@ class ProofMargin(AllocationStrictModel):
     valuation currency, rounded up to its minor unit (never zero)."""
 
     amount: PlannerPositiveDecimal
+    scale_end: PlannerPositiveDecimal = Field(description="Where a scale for the amount ends, in the same currency: 0.00025 of the plan's base (F in the Rebalancer, fixed_reference in the PAC), to the minor unit, at least one.")
     currency: CurrencyCode
 
 

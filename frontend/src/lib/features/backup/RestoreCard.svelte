@@ -19,12 +19,13 @@
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import {RestoreFlowController} from './restoreFlow.svelte';
     import RestoreReportModal from './RestoreReportModal.svelte';
+    import BackupsToRemoveBox from './BackupsToRemoveBox.svelte';
     import RestartOverlay from './RestartOverlay.svelte';
     import {verifyRestorePassword} from './backupApi';
     import {restoreSignal} from './restoreSignal.svelte';
     import RestoreStepsModal from './RestoreStepsModal.svelte';
     import {formatBytes} from '$lib/utils/files/upload';
-    import {restoreErrorKey, restoreFailureKey, restoreReasonKey, restoreWaitingKey} from './restoreText';
+    import {restoreErrorKey, restoreFailureKey, restoreReasonKey, restoreSpaceKey, restoreWaitingKey} from './restoreText';
 
     const controller = new RestoreFlowController({
         onEvent: (name, detail) =>
@@ -67,6 +68,14 @@
 
     // Developer decision P8: a restore kept says nothing (the data shows it); one rolled back says why.
     const lastResult = $derived(controller.state === 'idle' && controller.status?.state === 'rolled_back' ? controller.status : null);
+
+    /** L10, a restore that waits for room: the backups its card lists, and the yes to delete them while it is asked. */
+    const room = $derived(controller.state === 'pending' && controller.status?.waiting === 'no_space' ? (controller.status.space ?? null) : null);
+    const asksYes = $derived(room?.remedy === 'allow_removing_backups');
+    const listedBackups = $derived(room !== null && (asksYes || (room.remedy === 'restart' && room.allowed)) ? (room.backup_ids ?? []) : []);
+    let yes = $state<string[] | null>(null);
+    // A yes with no backup left to list has nothing to say: today's sentence takes the place of the box.
+    const nothingListed = $derived(asksYes && yes !== null && yes.length === 0);
 
     function chooseFile() {
         fileInput?.click();
@@ -128,13 +137,22 @@
     {#if lastResult}
         <div class="flex items-start gap-2 rounded-lg border border-lf-warning-line bg-lf-warning-soft p-3 text-sm text-lf-warning-on-soft" data-testid="restore-last-result" data-result={lastResult.state} data-reason={lastResult.reason ?? ''}>
             <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-            <span>{$_(lastResult.safety_backup_restored ? 'backup.restore.last.rolledBackFromSafety' : 'backup.restore.last.rolledBack', {values: {date: formatDateTime(lastResult.finished_at ?? ''), reason: $_(restoreReasonKey(lastResult.reason))}})}</span>
+            <span
+                >{$_(lastResult.safety_backup_restored ? 'backup.restore.last.rolledBackFromSafety' : 'backup.restore.last.rolledBack', {
+                    values: {
+                        date: formatDateTime(lastResult.finished_at ?? ''),
+                        reason: $_(restoreReasonKey(lastResult.reason, lastResult.missing_bytes, lastResult.removed_backups, lastResult.stuck_backups), {
+                            values: {missing: formatBytes(lastResult.missing_bytes ?? 0, $_), removed: lastResult.removed_backups ?? 0, stuck: lastResult.stuck_backups ?? 0},
+                        }),
+                    },
+                })}</span
+            >
         </div>
     {/if}
 
     {#if controller.state === 'pending' && controller.status}
         {@const pending = controller.status}
-        <div class="space-y-3 rounded-lg border border-lf-info-line bg-lf-info-soft p-3 text-sm text-lf-info-on-soft" data-testid="restore-pending" data-waiting={pending.waiting ?? ''}>
+        <div class="space-y-3 rounded-lg border border-lf-info-line bg-lf-info-soft p-3 text-sm text-lf-info-on-soft" data-testid="restore-pending" data-waiting={pending.waiting ?? ''} data-remedy={room?.remedy ?? ''}>
             <p class="font-medium">{$_('backup.restore.pending.title')}</p>
             <p>
                 {$_('backup.restore.pending.details', {
@@ -146,15 +164,20 @@
                     },
                 })}
             </p>
-            {#if pending.waiting}
+            {#if listedBackups.length > 0}
+                {#key pending}
+                    <BackupsToRemoveBox ids={listedBackups} notice={$_(restoreSpaceKey(room, 'card'), {values: {missing: formatBytes(room?.missing_bytes ?? 0, $_)}})} asks={asksYes} bind:allowed={yes} class="" />
+                {/key}
+            {/if}
+            {#if pending.waiting && (listedBackups.length === 0 || nothingListed)}
                 <p class="flex items-start gap-2" data-testid="restore-waiting">
                     <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-                    <span>{$_(restoreWaitingKey(pending.waiting))}</span>
+                    <span>{pending.waiting === 'no_space' ? $_(restoreSpaceKey(nothingListed ? null : room, 'card'), {values: {missing: formatBytes(room?.missing_bytes ?? 0, $_)}}) : $_(restoreWaitingKey(pending.waiting))}</span>
                 </p>
             {/if}
             <p>{$_('backup.restore.pending.restartHint')}</p>
             <div class="flex flex-wrap items-center gap-2">
-                <Button label={$_('backup.restore.pending.restart')} icon={RotateCcw} variant="danger-solid" onclick={() => controller.restartNow()} data-testid="restore-restart" />
+                <Button label={$_('backup.restore.pending.restart')} icon={RotateCcw} variant="danger-solid" disabled={asksYes && yes === null} onclick={() => controller.restartNow(asksYes ? (yes ?? []) : [])} data-testid="restore-restart" />
                 <Button label={$_('backup.restore.pending.cancel')} icon={X} onclick={() => controller.cancelPending()} data-testid="restore-cancel-pending" />
             </div>
         </div>
@@ -171,7 +194,7 @@
     {#if (controller.state === 'failed' || controller.state === 'pending') && controller.errorCode !== null}
         <div class="flex items-start gap-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="restore-error" data-error-code={controller.errorCode}>
             <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-            <span>{$_(restoreFailureKey(controller.errorCode, controller.errorMissingBytes), {values: {limit: controller.errorLimitMb ?? '', missing: controller.errorMissingBytes !== null ? formatBytes(controller.errorMissingBytes) : ''}})}</span>
+            <span>{$_(restoreFailureKey(controller.errorCode, controller.errorMissingBytes, controller.failure), {values: {limit: controller.errorLimitMb ?? '', missing: controller.errorMissingBytes !== null ? formatBytes(controller.errorMissingBytes) : ''}})}</span>
         </div>
     {/if}
 
@@ -199,7 +222,7 @@
         open
         report={controller.report}
         busy={false}
-        onConfirm={(ownerUserId) => controller.confirm(ownerUserId)}
+        onConfirm={(ownerUserId, removableBackups) => controller.confirm(ownerUserId, removableBackups)}
         onDrop={() => controller.dropCheck()}
         onLater={() => void controller.later()}
         stageId={controller.stage?.stage_id ?? null}

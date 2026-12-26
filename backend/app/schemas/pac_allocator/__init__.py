@@ -10,6 +10,6 @@ Modules:
 * ``issues`` — planner issues: paths, parameters and the issue model.
 * ``evidence`` — objective units and codes, solver evidence and proofs.
 * ``rows`` — catalogues, plan, order, ledger and exposure rows, accounting and objective results.
-* ``solutions`` — plan, no-op, incumbent and deployment solutions.
+* ``solutions`` — plan, no-op and incumbent solutions.
 * ``results`` — result variants, the ready-result validators and the four plan adapters.
 """

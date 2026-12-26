@@ -30,7 +30,11 @@ flowchart TD
     NI["no plan:<br/>infeasible or no incumbent"]
     OK["proof + report"]
 
-    P -- "plan" --> RP --> OK
+    Q["wide model:<br/>is any plan better?"]
+
+    P -- "plan" --> RP
+    RP -- "closed" --> Q --> OK
+    RP -- "cut by the limit" --> OK
     P -- "reported infeasible" --> W
     P -- "no plan in time" --> NI
     W -- "plan" --> RW --> OK
@@ -61,7 +65,7 @@ snapshot and provenance, assets, brokers, holdings (Rebalancer only), cash, cont
 routes, FX rates, targets, current portfolio (Rebalancer only), FX pair closure, FX coherence. In the Rebalancer the
 funding routes it validates are the generated deposits (`_rebalancer_deposits`).
 
-Every finding is a `PlannerIssue` with a code from a closed taxonomy: 80 codes, `PlannerIssueCode` in
+Every finding is a `PlannerIssue` with a code from a closed taxonomy: 79 codes, `PlannerIssueCode` in
 `schemas/pac_allocator/base.py`; a module-level check in `issues.py` fails the import if the count changes. Issues are
 de-duplicated and sorted canonically (`canonicalize_issues`). The **availability** is the strongest error kind present:
 
@@ -87,8 +91,8 @@ its maximum, minimums summing beyond the reference, or a maximum below today's v
 
 Checks worth knowing before touching the contracts:
 
-- **Targets**: every Asset needs a weight, each in `[0, 1]`; the weights of every entry (Assets, and in the Rebalancer
-  the cash entries) sum to exactly one (`allocation.target_weight_missing`, `target_weight_out_of_range`,
+- **Targets**: every Asset needs a weight, each in `[0, 1]`; the weights of every entry (Assets, cash
+  entries, all the cash) sum to exactly one (`allocation.target_weight_missing`, `target_weight_out_of_range`,
   `target_total_not_one`).
 - **Money to invest**: with no selected cash and no contribution at all, `allocation.no_selected_funding` (`missing`,
   hence `needs_input`).
@@ -102,9 +106,9 @@ Checks worth knowing before touching the contracts:
   cash-pool currency of a Broker and the quote currency of each Asset it can buy (`allocation.fx_rate_missing`).
   Conversions are always direct: no chains.
 - **FX coherence** (`validate_fx_coherence`): a buy conversion whose path through the valuation currency would beat the
-  direct rate is refused (`allocation.fx_rate_inconsistent`). Rates carry ten decimals, so the check tolerates the
-  first-order storage error of the three rates; inside that band the evaluator plans the conversion at the triangle
-  (`numeric.calculate_planning_fx_rate`).
+  direct rate is refused (`allocation.fx_rate_inconsistent`). A stored rate keeps 15 significant
+  digits (ten decimals in an old row), so the check tolerates the first-order storage error of the three rates; inside
+  that band the evaluator plans the conversion at the triangle (`numeric.calculate_planning_fx_rate`).
 - **Current portfolio** (Rebalancer): holdings worth nothing in total are
   `portfolio_rebalancer.nonpositive_current_portfolio` (`missing`).
 - **Implicit zeros**: an absent fixed fee or fee floor is zero; an absent `transfer_cap` transfers the whole selected
@@ -169,7 +173,8 @@ The rows the model writes (`constraints.compile_hard_constraints`):
 | `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` or `sell_active` binary) |
 | fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
 | `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
-| `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset or of a cash cell between its resolved limits |
+| `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset, of a cash cell or of [all the cash](#all-the-cash) between its resolved limits |
+| `IDLE_CASH_KEPT` (PAC) | `idle_cash.py` | [cash that reaches no target](#idle-cash) pays for no purchase |
 | the cash rule (Rebalancer) | `pool.py` | see below |
 
 Caps, quantization and disabled decisions are variable bounds. Every Big-M is derived from a route's own bounds, never
@@ -184,6 +189,36 @@ cell short after rounding.
 
 The modelled families are in `_MODELLED_ROUNDED_FAMILIES` (`constraints/cells.py`): all of them today. A scenario that
 would post one missing from it fails closed with `LedgerPostingScopeError`.
+
+### 🧊 Idle cash buys nothing {: #idle-cash }
+
+In the PAC, idle cash is selected cash that reaches no target from where it is: no purchase there of an Asset with a weight,
+and no route to one. It is outside `R` («trapped»). The rule: **but for the cost of its own conversions, idle cash ends the
+plan as it started.** What is bought beside it, fees included, is paid by the plan's money that is there or gets there.
+
+`evaluation/idle_cash.idle_groups` says where the rule applies. The replay (`IDLE_CASH_KEPT`) and both SCIP models read it.
+
+- **One account per group.** Idle cells that idle money can pass between answer together, usually one Broker. Money the plan
+  leaves on another Broker makes up for nothing.
+- **A cell with a road for a part** holds both kinds: what the road could take is the plan's, the rest is idle.
+- **A deposit** beyond what its roads can take to a target is idle too, wherever it is put.
+- **Where only idle cash can be**, the model holds the purchases at zero. Elsewhere it writes one row, `idle_cash_kept:<group>`.
+- **Nothing changes elsewhere**: no row in the Rebalancer, whose base is all the wealth, nor where nothing can be bought.
+
+!!! example "A minimum on an ETF at 0 %"
+
+    500 EUR go to Broker 1 for ETF A, the whole target. Broker 2 holds 1 000 EUR and sells only ETF B, at 0 % with a minimum of
+    300 EUR.
+
+    | Road from Broker 2 to Broker 1 | Idle | Plan |
+    |---|---|---|
+    | none | 1 000 | no solution: the minimum of B is named |
+    | up to 200 EUR | 800 | no solution |
+    | up to 700 EUR | 300 | 300 of B, 400 moved, 900 of A |
+    | up to 1 000 EUR | 0 | 300 of B, 700 moved, 1 200 of A |
+
+The rule is needed without limits too. What idle cash loses stays out of `K`, the plan's [costs](#lost-money): with a fee on
+Broker 1, a little of B bought with idle cash would pass for a smaller cost, and so for a nearer plan.
 
 ### 🧾 Taxes of a plan {: #taxes }
 
@@ -208,13 +243,38 @@ Every tax has **one** value in the model, from below and from above. A tax above
 cash, and the replay would refuse it. This is why the offset of a basket needs a binary, only where a loss can reach it, and
 a sale whose sign the data do not say needs another, so that it never gains and loses at once.
 
-### 🧭 The prudent model and the wide one
+### 🧭 The prudent model and the wide one {: #prudent-and-wide }
 
-- **Prudent** (the default): every plan it holds the replay accepts (the reserves above, the limit rows written on
-  integers or tightened inward).
-- **Wide** (`outer=True`): it holds every plan the replay could accept (the reserves on the side that admits, no margin
-  on the limit rows). Only its «infeasible» is a proof.
-- The planner solves the wide model only when the prudent one reports infeasible (`_single_run`).
+- **Prudent** (the default): every plan it holds the replay accepts, thanks to the reserves above.
+- **Wide** (`outer=True`): it holds every plan the replay could accept (the reserves on the side that admits). Only its
+  «infeasible» is a proof.
+- The planner solves the wide model when the prudent one reports infeasible (`_single_run`), and asks it for a better plan
+  before it calls one [proven](solving.md#wide-question).
+
+### 🎯 A plan exactly on a limit {: #exact-rows }
+
+People type round numbers, so the best plan often ends on its limit to the cent. The rows of the limits, of the idle cash and of
+an Asset several routes sell keep **no margin**: they count whole steps with an exact bound (`constraints/exact_rows.py`).
+
+SCIP lets a row be broken by a millionth of its side. Up to 1 000 000 steps that is less than one step. Above, 10 000 EUR in
+cents, the row is written on **two digits**, so that its side is small again:
+
+`value ≤ M · K + r` becomes `r − M ≤ value − M · k ≤ r`, with `k` whole and `k ≤ K`.
+
+!!! example "20 000 EUR, of which 5 000 stay"
+
+    At most 1 550 000 cents can be spent, the 500 EUR of the deposit included: a tolerance of a cent and a half. With packets of
+    `M = 16` cents, `K = 96 875` and `r = 0`: the side is below 16 and the tolerance far below a cent. A margin of two cents
+    instead would leave out the purchase that spends everything, and one share less would pass for the best plan.
+
+A side is not the only large number. SCIP also takes a decision for whole when it is a millionth away from it, and one share can
+be worth millions of steps: 534.87 EUR a share with an execution margin of 0.25 % is 21 448 287 steps beside the 400 of a cent.
+So the sums of decisions, an Asset on several routes and the shares sold from one holding, are written **digit by digit** in base
+1 000, as a sum in column is, with a carry from each column to the next. No number in those columns is above 1 000. The plain
+sum stays beside them: it adds nothing to what they say, but without it SCIP can search for minutes and find no plan.
+
+The taxes split among several cells are the exception. Where a tax can fall between two cents, its row asks a hair more than it:
+the plan may set aside one minor unit too many, never too few.
 
 ### 🏦 The Rebalancer's cash rule
 
@@ -259,7 +319,7 @@ The terms, in exact arithmetic (`evaluation/facts.rebalancer_score_of`, `evaluat
 | residual of an Asset | its final value `−` `w · R` |
 | residual of a cash entry | its final cash `−` `w · R`, for every cash entry with a weight |
 | `N` (`uninvested`) | `R −` the final value of the Assets `−` the final cash of the weighted cash entries |
-| `D` (`target_distance`) | the sum of the squared residuals, plus `N²` |
+| `D` (`target_distance`) | the sum of the squared residuals, plus `N²`; with a weighted cash entry, the [money lost counts where it weighs most](#lost-money) |
 | `J` (`plan_score`) | `λ · D / R + C` |
 
 A weighted fidelity is **one score**, `plan_score = λ·D/R + C`: the money a plan spends competes with the distance it
@@ -278,17 +338,79 @@ removes, at the rate `λ`. «Target first» minimizes `target_distance` first, t
     `J` = 40 000 / 10 000 + 2 = 6. Plan B reaches `D` = 10 000 but spends `C` = 5 EUR, so `J` = 1 + 5 = 6 as well: the
     tie-breaks decide. With `faithful` (`λ` = 4), A scores 18 and B scores 9: B wins.
 
+### 💸 Money lost never comes nearer {: #lost-money }
+
+`N` holds the money the plan loses, beside the cash it leaves. Without a weighted cash entry that is enough: paying a fee
+never shortens `D`. With one it is not. A cash above its target weighs more than `N` does, so a fee paid from it would
+*shorten* the distance, and the plan would split an order in two only to pay a second fee.
+
+So the costs count as if they were still in a cash: **the one where they weigh most** (`facts._cash_distance`). `e` is the
+residual of each weighted cash entry, `K` what the plan's own money lost (`limits.plan_costs`) and `H = N − K` the cash left
+elsewhere. The cash part of `D` is the largest of:
+
+| Where the costs go back | Cash part of `D` |
+|---|---|
+| nowhere | `Σ e² + H²` |
+| to the cash left | `Σ e² + N²` |
+| to one weighted cash entry `j`, each in turn | `Σ e² − e_j² + (e_j + K)² + H²` |
+
+Losing more money only adds ways of giving it back, so `D` never goes down. `K` is `F − W` in the Rebalancer. In the PAC the
+cash that reaches nothing pays its own losses, and they stay out: `K` is the «costs» of the uninvested row in both Tools.
+
+!!! example "One purchase, or two"
+
+    1 000 EUR on one Broker, 10 % to keep in cash, and an ETF with a maximum of 500 EUR that two routes can buy, at 5 EUR an
+    order. The ETF ends 400 EUR below its 900 either way.
+
+    | Purchases | Cash left | Costs | `D` without the rule | `D` |
+    |---|---|---|---|---|
+    | one | 495, 395 over its 100 | 5 | 400² + 395² + 5² = 316 050 | 400² + 400² = 320 000 |
+    | two | 490, 390 over | 10 | 400² + 390² + 10² = 312 200 | 400² + 400² = 320 000 |
+
+    Without the rule two orders look nearer. With it the two are equal, and the money lost decides: one order.
+
+### 🏦 All the cash {: #all-the-cash }
+
+An [`other_cash`](contract.md#other-cash) entry gives a target `G = w · R` to the cash with no target of its own
+(`ExactPlannerScenario.other_cash`). In the formulas above `N − G` takes the place of `N`, and `H − G` that of `H`
+(`facts._cash_distance`).
+
+- **Alone**, with no weighted cash entry beside it, the cash part of `D` is `max(N − G, G − H)²`: money lost counts as cash
+  that is missing. SCIP reads it as one variable above two linear rows, and one square.
+- **In the PAC a weight here makes every selected euro the plan's** (`reachability.can_reach_target`,
+  `source_reachability`): `R` is `F`, with the cash that reaches no purchase and the contributions no route takes, and
+  nothing is «trapped». With limits alone `R` stays as it was.
+- **A limit** (`constraints/limits._other_cash_rows`) is one row over the cells with no target and the contributions not
+  deposited. In one currency it counts whole minor units, like a cell's. In several it is a sum at the official rates,
+  [exact to its smallest step](#exact-rows); a maximum of zero is one row per currency.
+- **Before the calculation** (`limits.py`): of the minimums inside it and its own only the larger counts in the sum, and the
+  minimums inside cannot pass its maximum.
+
+Without the entry nothing of this is in the model.
+
 ### 🔢 The distance in SCIP
 
 In SCIP (`objectives._rebalancer_parts`), each residual goes into a variable of its own, `r = residual / √R`. One
 epigraph variable per residual squares it (`squared ≥ r²`), so the distance SCIP sums is already `D/R`.
 
-- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `D/R`, at scale `1/R`; in the
-  Rebalancer, `1000·D/R` at scale `1000/R`.
+- With a weighted cash entry the cash part is one more variable, `distance_cash`, at least as large as each way of giving the
+  [costs back](#lost-money): one linear row per way, over whole squares of `e`, `e + K`, `H` and `N`. Whole squares only:
+  written out, `K² + 2·K·e` is not convex, and SCIP would draw false bounds on it. «Nowhere» needs no row, since `H ≤ N`.
+  Without a weighted cash entry nothing of this is in the model.
+- In a PAC with a weighted cash entry and cash that reaches nothing, `K` needs what that cash lost (`stuck_cash.py`):
+  `max(0, T − V)`, which is not convex. Only where the plan's roads can put `V` on either side of `T`, one binary picks the
+  side, with the tightest bounds the decisions give.
+
+- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `1000·D/R`, at scale `1000/R`,
+  or `D/R` at `1/R` in a PAC whose largest order counts fewer than 10 000 steps (`objectives.FINE_DISTANCE_STEPS`).
     - `D/R` alone is too small a number for SCIP's tolerance on orders of 100 000 steps: a relaxation came back too high and
       became a false lower bound (`objectives._DISTANCE_UNITS`). Nothing published carries the factor.
-- The first stage declares a `band`: one SCIP feasibility tolerance (`1e-6`) per quadratic row, times `λ` in
-  `plan_score`, because SCIP may accept each square that much below the truth. The seeded runs compare their values
+    - The factor makes the error rare, not impossible. A PAC that has the factor, where orders of a few thousand euros still
+      met it, has a [second proof](solving.md#second-proof) too: one rule for both (`objectives.proves_distance_twice`).
+    - Below that number, as with orders in whole shares, no search was seen closing on a worse plan.
+- The first stage declares a `band`: one SCIP feasibility tolerance (`1e-6`) per square that adds up in the distance, times
+  `λ` in `plan_score`, because SCIP may accept each square that much below the truth. The row of the costs and that binary add
+  theirs (`_RebalancerParts.distance_slack`). The seeded runs compare their values
   within it.
 - Both Tools set `expr/pow/expandmaxexponent = 1` (`solver._apply_engine_settings`), so SCIP never expands the square
   back into products.
@@ -297,11 +419,11 @@ epigraph variable per residual squares it (`squared ≥ r²`), so the distance S
     - The Rebalancer always runs without it.
     - The PAC runs without it only when its largest order can count 100 000 steps or more (`solver.LARGE_ORDER_STEPS`). A
       step is a whole unit, or a cent when the order is placed by amount. Deposits and conversions do not count.
-    - The smallest PAC seen to close wrongly has an order of 472 000 steps, while small orders lose time without the
-      separator: five ETFs on two Brokers without fees went from 0.66 to 9.2 s.
+    - The smallest PAC this cut misled has an order of 472 000 steps, while small orders lose time without the separator:
+      five ETFs on two Brokers without fees went from 0.66 to 9.2 s.
 - For the square of a whole-number variable, SCIP's convex handler draws a line through two whole numbers. By rounding it can
-  take the same one twice: the line then loses its variable and becomes a false bound. The PAC has no guard
-  against it, because no PAC was seen closing wrongly for this reason. The Rebalancer avoids it in two ways:
+  take the same one twice: the line then loses its variable and becomes a false bound. The PAC keeps the
+  handler, but for its second proof. The Rebalancer avoids the line in two ways:
     - With a fidelity level, each residual is marked `markDoNotAggrVar`, so SCIP never replaces it with the order it depends
       on.
     - With «Target first», `nlhdlr/convex/enabled = false`. The mark would give each residual a tolerance of its own, and the
@@ -319,6 +441,5 @@ The tie-breaks:
 ??? info "Other objective codes in the exact domain"
 
     `ExactObjectiveCode` also holds `fixed_l2`, `shortfall`, `explicit_cost`, `active_order_rows` and others, used by
-    the `min_fragmentation` and `deployment` branches of `references._objective_codes`. Neither branch is reachable
-    from the wire: the PAC request accepts only `policy: "proportional"`, the planner always builds the `primary` view,
-    and the compiler refuses anything else.
+    the `min_fragmentation` branch of `references._objective_codes`. The branch is not reachable from the wire: the PAC
+    request accepts only `policy: "proportional"`, and the compiler refuses anything else.

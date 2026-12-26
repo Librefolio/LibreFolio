@@ -2,6 +2,7 @@
  * The restore's codes, as whole i18n keys (lot B5b): every key written out, so that the completeness test of the four
  * catalogues reads them all, and an unknown code falls back to a generic sentence instead of showing a key.
  */
+import type {RestoreSpace} from './backupApi';
 
 /** The rollback reasons of a restore (`RestoreStatus.reason`). */
 export const REASON_KEYS: Record<string, string> = {
@@ -9,6 +10,8 @@ export const REASON_KEYS: Record<string, string> = {
     swap_interrupted: 'backup.restore.reason.swap_interrupted',
     swap_failed: 'backup.restore.reason.swap_failed',
     stage_missing: 'backup.restore.reason.stage_missing',
+    stage_expired: 'backup.restore.reason.stage_expired',
+    allowed_backups_not_enough: 'backup.restore.reason.allowed_backups_not_enough',
 };
 
 /** Why a start left a pending restore waiting (`RestoreStatus.waiting`). */
@@ -103,6 +106,8 @@ export const ERROR_KEYS: Record<string, string> = {
     restore_stage_expired: 'backup.restore.errors.restore_stage_expired',
     restore_stage_outdated: 'backup.restore.errors.restore_stage_outdated',
     restore_not_restorable: 'backup.restore.errors.restore_not_restorable',
+    // L10: a backup the administrator let go is no longer one the restore may delete: nothing confirmed
+    backups_not_removable: 'backup.restore.errors.backups_not_removable',
     restore_already_pending: 'backup.restore.errors.restore_already_pending',
     restore_not_pending: 'backup.restore.errors.restore_not_pending',
     restore_pending: 'backup.restore.errors.restore_pending',
@@ -128,17 +133,36 @@ export function restoreErrorKey(code: string | null | undefined): string {
     return keyFor(ERROR_KEYS, code, ERROR_KEYS.unexpected);
 }
 
-/** The text of a failure, with the room the work folder lacked when a check ended `no_space` and measured it (`{missing}`). */
-export function restoreFailureKey(code: string | null | undefined, missingBytes: number | null | undefined): string {
+/** The text of a failure, with the room the work folder lacked when a check ended `no_space` and measured it (`{missing}`).
+ * `what` failed: a yes refused at a restart left the restore confirmed (L10), one refused at the confirmation did not. */
+export function restoreFailureKey(code: string | null | undefined, missingBytes: number | null | undefined, what?: string | null): string {
+    if (code === 'backups_not_removable' && what === 'restart') return 'backup.restore.errors.backups_not_removable_restart';
     return code === 'no_space' && typeof missingBytes === 'number' ? 'backup.restore.errors.no_space_missing' : restoreErrorKey(code);
 }
 
-export function restoreReasonKey(reason: string | null | undefined): string {
+/** Why a restore was rolled back. L10: with `stuckBackups`, how many could not be deleted (`{stuck}`); with `removedBackups`, how many backups went for nothing (`{removed}`); with
+ * `missingBytes`, how much room it still lacked, and that none went (`{missing}`). */
+export function restoreReasonKey(reason: string | null | undefined, missingBytes?: number | null, removedBackups?: number | null, stuckBackups?: number | null): string {
+    if (reason === 'allowed_backups_not_enough' && stuckBackups) return 'backup.restore.reason.allowed_backups_not_enough_stuck';
+    if (reason === 'allowed_backups_not_enough' && removedBackups) return 'backup.restore.reason.allowed_backups_not_enough_removed';
+    if (reason === 'allowed_backups_not_enough' && typeof missingBytes === 'number') return 'backup.restore.reason.allowed_backups_not_enough_missing';
     return keyFor(REASON_KEYS, reason, 'backup.restore.reason.unknown');
 }
 
 export function restoreWaitingKey(waiting: string | null | undefined): string {
     return keyFor(WAITING_KEYS, waiting, 'backup.restore.waiting.unknown');
+}
+
+/**
+ * What a restore that waits for the room of its safety backup needs (L10), `{missing}` being the room to free; today's
+ * sentence when it could not be measured. On the card the kept backups are listed under the sentence; after a restart they
+ * are not, nor does the screen know of a yes: it sends back to the card.
+ */
+export function restoreSpaceKey(space: RestoreSpace | null | undefined, where: 'card' | 'overlay'): string {
+    if (!space) return restoreWaitingKey('no_space');
+    if (space.remedy === 'allow_removing_backups') return where === 'card' ? 'backup.restore.space.askYes' : 'backup.restore.space.goBack';
+    if (space.remedy === 'free_space') return space.allowed ? 'backup.restore.space.allowedShort' : 'backup.restore.space.free';
+    return where === 'card' && space.allowed && space.backup_ids?.length ? 'backup.restore.space.allowed' : 'backup.restore.space.now';
 }
 
 export function restoreWarningKey(warning: string): string {

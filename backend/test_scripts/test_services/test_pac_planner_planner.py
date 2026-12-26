@@ -77,7 +77,7 @@ locked properties, each mapped to a test:
   (test_fx_incoherent_cross_rate_*), never a crash; the implied rate itself,
   and a spread that covers the gap, still plan (test_fx_coherent_cross_rate_*),
   and so does a cross rate above the triangle by less than its three stored
-  rates' own rounding, which converts at the triangle
+  rates can miss, which converts at the triangle
   (test_rounding_direction_cross_rate_*).
 
 These are pure in-process tests (``isolation="pure"``) except the one deliberate
@@ -116,6 +116,7 @@ from pydantic import ValidationError
 
 from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, ReportedFloatingSolverEvidence
 from backend.app.schemas.pac_allocator.exact import exact_fraction
+from backend.app.schemas.pac_allocator.preview import PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER
 from backend.app.schemas.pac_allocator.results import (
     PAC_PLAN_INPUT_ADAPTER,
     PAC_PLAN_OUTPUT_ADAPTER,
@@ -130,6 +131,7 @@ from backend.app.schemas.pac_allocator.results import (
     PacPlannerUnsupportedResult,
     PlannerResultSnapshot,
 )
+from backend.app.schemas.tools import ToolPlatformPolicy
 from backend.app.services.pac_allocator import planner, rebalancer_report, seed_runs, solver
 from backend.app.services.pac_allocator.evaluation.errors import ExactEvaluatorError, ExactReplayRejectedError
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_do_nothing, evaluate_exact_candidate
@@ -138,7 +140,10 @@ from backend.app.services.pac_allocator.models import ExactCashEntry, ExactLimit
 from backend.app.services.pac_allocator.normalize import normalize_pac_plan
 from backend.app.services.pac_allocator.numeric import ExactRatio as R
 from backend.app.services.pac_allocator.planner import plan_pac_allocation, plan_rebalancing
+from backend.app.services.tools.catalog import effective_operation
 from backend.app.services.tools.executor import TOOL_PROGRESS_MESSAGE_CAP
+from backend.app.services.tools.registry import ToolPluginRegistry
+from backend.app.services.tools.wire import encode_json
 from backend.test_scripts.test_schemas.test_pac_planner_schemas import _compact_pac_request, _fixture, _pac_request
 from backend.test_scripts.test_services import _pac_reference_values as ref
 from backend.test_scripts.test_services import _reb_small_requests as reb
@@ -194,6 +199,7 @@ def _forced_min_payload() -> dict:
 def _empty_assets_payload() -> dict:
     payload = _pac_request()
     payload["assets"] = []
+    del payload["exposure_labels"]
     return payload
 
 
@@ -492,18 +498,20 @@ def test_rounding_tie_buys_only_what_the_cash_covers(currency):
 
 @pytest.mark.parametrize("currency", sorted(_ROUNDING_TIES))
 def test_rounding_tie_with_one_more_minor_unit_needs_no_top_up(currency):
-    """The counterfactual, on the prudent model (SLIP of project 67, SLIP-0 §6.3): one more minor unit of cash is exactly
-    what the third unit lacks, but its debit rounds, and the model keeps one minor unit back for it. So the plan buys two
-    units, with no top-up; today's PAC (before SLIP) bought the third (3 units, the pool at zero).
+    """The counterfactual: one more minor unit of cash is exactly what the third unit lacks. The prudent model keeps one back
+    for its debit, which rounds, and stops at two; the wide one is asked before the plan is called proven (plan §9.72 of
+    release 1.5). So the plan buys three units, the pool at zero, with no top-up.
     """
     price, cash, one_more = _ROUNDING_TIES[currency]
     wire = _plan_wire(_tie_payload(currency, price, one_more))
 
     assert (wire["result_state"], wire["outcome"], wire["stop_reason"]) == ("ready_incumbent", "incumbent_found", "completed")
     assert wire["proof"]["kind"] == "optimal_proven"
-    _assert_units_bought(wire, 2)
-    assert Decimal(one_more) - Decimal(cash) == _published_minor_unit(wire, currency)
-    assert _broker_one_final_cash(wire, currency) == (Decimal(one_more) - 2 * Decimal(price), Decimal(one_more) - 2 * Decimal(price))
+    _assert_units_bought(wire, 3)
+    minor = _published_minor_unit(wire, currency)
+    assert Decimal(one_more) - Decimal(cash) == minor
+    assert (3 * Decimal(price)).quantize(minor, rounding=ROUND_CEILING) == Decimal(one_more), "three units' ceiled debit must be all the cash"
+    assert _broker_one_final_cash(wire, currency) == (Decimal(0), Decimal(0))
 
     assert "rounding_top_ups" in wire["primary_solution"], sorted(wire["primary_solution"])
     assert wire["primary_solution"]["rounding_top_ups"] == []
@@ -566,10 +574,6 @@ def test_rounding_top_up_covers_a_candidate_one_minor_unit_short(monkeypatch):
     assert [(row["broker_id"], row["currency"]) for row in top_ups] == [(_BROKER_ONE_ID, "EUR")]
     (top_up,) = top_ups
     assert Decimal(top_up["amount"]) == minor
-    assert top_up["rounded_postings"] == 1
-    valuation = top_up["valuation_amount"]
-    assert (valuation["currency"], valuation["value"]["kind"]) == ("EUR", "finite_decimal")
-    assert Decimal(valuation["value"]["value"]) == minor
 
 
 def test_a_pac_plan_of_the_wide_model_with_a_top_up_is_published_and_roundtrips(monkeypatch):
@@ -1015,7 +1019,7 @@ def _referenced_provenance(solution) -> set[str]:
 
 def test_ready_result_sequence_and_containment_properties(ready_result):
     """Global sequence uniqueness, per-section ascent, provenance containment,
-    honest deployment, and evidence that matches the search that ran — read off
+    and evidence that matches the search that ran — read off
     the live result.
 
     SCIP runs on every ready result, so the evidence is always
@@ -1028,7 +1032,6 @@ def test_ready_result_sequence_and_containment_properties(ready_result):
     assert all(not stage.objective_code.startswith("tie") for stage in evidence.stages)
     assert ready_result.stop_reason in {"completed", "time_limit", "node_limit"}
     assert ready_result.proof.kind in {"optimal_proven", "not_proven", "infeasibility_proven"}
-    assert ready_result.deployment.reason_code == "allocation.deployment_omitted"
 
     solution = ready_result.primary_solution
     sequences = _action_sequences(solution)
@@ -1268,7 +1271,7 @@ def test_manual_conversion_reaching_an_exact_credit_tie_still_plans():
 #    coherent) and V2-ready (1.16 with a 1% spread, which covers the gap) are the
 #    controls that still plan, each credit floored at the planning rate (the
 #    lower of the net rate and the triangle). A cross rate above the triangle
-#    by less than its stored rates' own rounding is coherent too
+#    by less than its stored rates can miss is coherent too
 #    (test_rounding_direction_cross_rate_*).
 # The normalizer-level cases of the new check live in
 # test_pac_planner_normalize.py.
@@ -1284,7 +1287,6 @@ _FX_RATE_INCONSISTENT_CHF_USD = {
     "severity": "error",
     "kind": "invalid",
     "path": {"kind": "field", "section": "fx", "entity_kind": "fx_rate", "entity_id": "CHF/USD", "field": "rate"},
-    "message_key": "allocation.fx_rate_inconsistent",
     "params": [
         {"kind": "currency", "name": "destination_currency", "value": "USD"},
         {"kind": "id", "name": "pair", "value": "CHF/USD"},
@@ -1482,6 +1484,8 @@ def test_fx_coherent_cross_rate_still_plans_to_a_proven_optimum(cross_rate, spre
 _RD_EUR_USD = "1.1193593463"
 # A stored RON/USD a hair above the triangle EUR/USD ÷ EUR/RON = 1.085 / 4.97 = 31/142.
 _RD_RON_RATES = {"EUR/RON": "4.97", "EUR/USD": "1.085", "RON/USD": "0.2183098592"}
+# JPY/USD = 1.07 / 162.37 cut at ten decimals, as 1.4 stored it: read as USD → JPY it is 1.4e-8 above the triangle.
+_RD_JPY_RATES = {"EUR/JPY": "162.37", "EUR/USD": "1.07", "JPY/USD": "0.0065898872"}
 
 # case -> the request: (quote currency, price) per Asset, (amount, currency) per balance held at
 # broker-one, one optional (amount, currency) external contribution, target weights, spread.
@@ -1534,6 +1538,8 @@ def _rounding_direction_payload(case: str) -> dict:
     """The case's request, built fresh; RON is ``fx_conversion_request`` itself (100.05 RON, routes capped at 100)."""
     if case == "RON":
         return fx_conversion_request("rounding-direction-ron", funding_currency="RON", assets=[("USD", "21.83")], fx_rates=_RD_RON_RATES, amount="100.05")
+    if case == "JPY":
+        return fx_conversion_request("rounding-direction-jpy", funding_currency="USD", assets=[("JPY", "758882")], fx_rates=_RD_JPY_RATES, amount="5000.96")
     return _rounding_direction_request(case, **_ROUNDING_DIRECTION_CASES[case])
 
 
@@ -1656,28 +1662,33 @@ def test_rounding_direction_converts_only_what_a_floored_credit_affords(rounding
     assert _fx_orders(wire) == orders
 
 
-@pytest.mark.parametrize("case", [pytest.param(case, id=f"rounding-direction-{case}") for case in ("P1-11.20", "CTRL")])
-def test_rounding_direction_the_prudent_model_leaves_a_plan_to_the_last_cent(rounding_direction_plans, case):
-    """The prudent model (SLIP of project 67, SLIP-0 §6.3): a conversion whose floored credit pays the order to the last cent
-    is one the model cannot hold, because it keeps one minor unit of the credit back. A proven no-op, with no conversion.
+@pytest.mark.parametrize(
+    ("case", "fx_actions", "orders"),
+    (
+        pytest.param("P1-11.20", [("USD", "11.2", "EUR", "10")], [("asset-1", "10", "EUR")], id="rounding-direction-P1-11.20"),
+        pytest.param("CTRL", [("EUR", "10", "USD", "11.19")], [("asset-1", "11.19", "USD")], id="rounding-direction-CTRL"),
+    ),
+)
+def test_rounding_direction_uses_a_credit_to_the_last_cent(rounding_direction_plans, case, fx_actions, orders):
+    """A conversion whose floored credit pays the order to the last cent. The prudent model keeps one minor unit of the credit
+    back and does nothing; the wide one, asked before that is called proven (plan §9.72 of release 1.5), has the plan.
 
-    * P1-11.20: 11.20 USD credit exactly 10.00572… EUR, floored to 10.00, the unit's price. Today's PAC converted the whole
-      contribution and bought the unit.
-    * CTRL: 10.00 EUR credit exactly 11.19359… USD, floored to 11.19, the USD Asset's price. Today's PAC bought it.
+    * P1-11.20: 11.20 USD credit exactly 10.00572… EUR, floored to 10.00, the unit's price.
+    * CTRL: 10.00 EUR credit exactly 11.19359… USD, floored to 11.19, the USD Asset's price.
     """
     _, wire = rounding_direction_plans[case]
 
-    assert (wire["result_state"], wire["proof"]["kind"], wire["stop_reason"]) == ("ready_no_op", "optimal_proven", "completed")
-    assert _fx_actions(wire) == []
-    assert wire["primary_solution"]["order_rows"] == []
+    assert (wire["result_state"], wire["proof"]["kind"], wire["stop_reason"]) == ("ready_incumbent", "optimal_proven", "completed")
+    assert _fx_actions(wire) == fx_actions
+    assert _fx_orders(wire) == orders
 
 
 @pytest.mark.parametrize(
     ("case", "order_rows"),
     (
         pytest.param("P2", range(1, 2), id="rounding-direction-P2"),
-        pytest.param("P2-ctrl", range(1, 2), id="rounding-direction-P2-ctrl"),
-        pytest.param("P4-ctrl", range(0, 1), id="rounding-direction-P4-ctrl"),
+        pytest.param("P2-ctrl", range(2, 3), id="rounding-direction-P2-ctrl"),
+        pytest.param("P4-ctrl", range(1, 2), id="rounding-direction-P4-ctrl"),
         pytest.param("R2s", range(0, 2), id="rounding-direction-R2s"),
     ),
 )
@@ -1690,10 +1701,8 @@ def test_rounding_direction_buys_no_more_than_one_conversion_affords(rounding_di
       conversion credits exactly 1233.41087… USD, floored to 1233.41: one Asset, not both.
       Posted HALF_UP, a split conversion (0.13 EUR → 0.15 USD, 1101.76 EUR → 1233.27 USD)
       created the missing cent, and the plan bought both.
-    * P2-ctrl: 1101.90 EUR credit exactly 1233.42206… USD, floored to 1233.42, both Assets to the last cent; the prudent
-      model (SLIP-0 §6.3) keeps a cent of the credit back, so one Asset (today's PAC bought both).
-    * P4-ctrl: 10.01 EUR against the EUR Asset at 10.004, whose debit is ceiled to 10.01: to the last cent, so the prudent
-      model keeps the cent back and buys nothing (today's PAC bought it).
+    * P2-ctrl: 1101.90 EUR credit exactly 1233.42206… USD, floored to 1233.42, both Assets to the last cent.
+    * P4-ctrl: 10.01 EUR against the EUR Asset at 10.004, whose debit is ceiled to 10.01: bought to the last cent.
     * R2s: P2 with a 0.1% spread and the second Asset at 616.56, 1232.19 USD for both. One
       conversion credits exactly 1232.17745… USD, floored to 1232.17: one Asset at most.
     """
@@ -1704,7 +1713,7 @@ def test_rounding_direction_buys_no_more_than_one_conversion_affords(rounding_di
     assert [_order_summary(row) for row in rows] == [("buy", "whole_quantity", Fraction(1), "asset_unit")] * len(rows)
 
 
-@pytest.mark.parametrize("case", [pytest.param(case, id=f"rounding-direction-{case}") for case in (*_ROUNDING_DIRECTION_CASES, "RON")])
+@pytest.mark.parametrize("case", [pytest.param(case, id=f"rounding-direction-{case}") for case in (*_ROUNDING_DIRECTION_CASES, "RON", "JPY")])
 def test_rounding_direction_rounds_every_posting_against_the_plan(rounding_direction_plans, case):
     """Every case, checked against the rule itself, recomputed from the request and the wire alone.
 
@@ -1725,9 +1734,9 @@ def test_rounding_direction_cross_rate_inside_the_coherence_band_converts_at_the
 
     100.05 RON fund a USD Asset at 21.83 (EUR/RON 4.97, EUR/USD 1.085, RON/USD 0.2183098592). The
     triangle through EUR is 1.085 / 4.97 = 31/142 = 0.21830985915…; the stored cross is that
-    rate rounded to its 10th decimal, above it by less than half a unit of that decimal, a
-    relative gap inside β = 5e-11 × (1/4.97 + 1/1.085 + 1/0.2183098592), the three stored
-    rates' own rounding. So the request plans, where it was refused as
+    rate rounded to its 10th decimal, above it by less than one unit of that decimal, a
+    relative gap inside β = 1e-10 × (1/4.97 + 1/1.085 + 1/0.2183098592), what the three stored
+    rates can miss. So the request plans, where it was refused as
     ``allocation.fx_rate_inconsistent``: the conversion uses the planning rate
     min(0.2183098592, 31/142) = 31/142, 100.05 RON credit exactly 21.8419014… USD, floored to
     21.84, and the unit is bought. (100 RON would credit 21.83, the price to the last cent, which
@@ -1739,7 +1748,7 @@ def test_rounding_direction_cross_rate_inside_the_coherence_band_converts_at_the
     rates = {pair: Fraction(Decimal(rate)) for pair, rate in payload["fx_rates"].items()}
     triangle = rates["EUR/USD"] / rates["EUR/RON"]
     assert triangle == Fraction(31, 142)
-    beta = Fraction(5, 10**11) * sum(1 / rate for rate in rates.values())
+    beta = Fraction(1, 10**10) * sum(1 / rate for rate in rates.values())
     assert 0 < rates["RON/USD"] / triangle - 1 <= beta, "the stored cross must sit above the triangle, inside the coherence band"
 
     assert wire["result_state"] == "ready_incumbent", [issue["code"] for issue in wire.get("issues", [])]
@@ -1750,6 +1759,28 @@ def test_rounding_direction_cross_rate_inside_the_coherence_band_converts_at_the
     spot, effective = action["spot_rate"], action["effective_rate"]
     assert (spot["source_currency"], spot["destination_currency"], _wire_exact(spot["value"])) == ("RON", "USD", rates["RON/USD"])
     assert (effective["source_currency"], effective["destination_currency"], _wire_exact(effective["value"])) == ("RON", "USD", Fraction(31, 142))
+    assert _wire_exact(action["spread_loss"]["value"]) == 0
+
+
+def test_rounding_direction_a_cut_cross_rate_read_inverted_creates_no_yen(rounding_direction_plans):
+    """JPY: JPY/USD was stored cut at ten decimals, so read as USD → JPY it is too high, by more than half a unit of the
+    tenth decimal on each rate would explain; the request plans all the same, at the triangle.
+
+    5 000.96 USD fund a JPY Asset at 758 882. At the triangle, 162.37 / 1.07 = 151.7476635…, they credit 758 883.99…,
+    floored to 758 883. At the stored rate they would credit one yen more, worth more EUR than the dollars.
+    """
+    payload, wire = rounding_direction_plans["JPY"]
+    rates = {pair: Fraction(Decimal(rate)) for pair, rate in payload["fx_rates"].items()}
+    triangle, as_stored = rates["EUR/JPY"] / rates["EUR/USD"], 1 / rates["JPY/USD"]
+    unit = Fraction(1, 10**10) * sum(1 / rate for rate in rates.values())
+    assert unit / 2 < as_stored / triangle - 1 <= unit, "PREMISE: the cross rate needs a whole unit"
+    debit = Fraction(Decimal("5000.96"))
+    assert [math.floor(debit * rate) for rate in (triangle, as_stored)] == [758_883, 758_884] and 758_884 / rates["EUR/JPY"] > debit / rates["EUR/USD"], "PREMISE: the stored rate would create a yen"
+
+    assert wire["result_state"] == "ready_incumbent", [issue["code"] for issue in wire.get("issues", [])]
+    assert _fx_actions(wire) == [("USD", "5000.96", "JPY", "758883")]
+    (action,) = wire["primary_solution"]["conversions"]
+    assert (_wire_exact(action["spot_rate"]["value"]), _wire_exact(action["effective_rate"]["value"])) == (as_stored, triangle)
     assert _wire_exact(action["spread_loss"]["value"]) == 0
 
 
@@ -1798,9 +1829,10 @@ def _exposure_total_above_one_payload() -> dict:
     """The fixture Asset with its sector exposure split 0.7 + 0.5 = 1.2."""
     payload = _pac_request()
     asset = next(row for row in payload["assets"] if row["asset_id"] == "asset-one")
-    sector = next(row for row in asset["exposures"] if row["dimension"] == "sector")
-    sector["weight"] = "0.7"
-    asset["exposures"].append({**copy.deepcopy(sector), "category_id": "tech", "label": "Tech", "weight": "0.5"})
+    sector = next(group for group in asset["exposures"] if group["dimension"] == "sector")
+    sector["category_ids"].append("tech")
+    sector["weights"] = ["0.7", "0.5"]
+    payload["exposure_labels"].append({"dimension": "sector", "category_id": "tech", "label": "Tech"})
     return payload
 
 
@@ -1815,7 +1847,6 @@ def test_exposure_total_above_one_is_an_invalid_result_not_a_failure():
             "severity": "error",
             "kind": "invalid",
             "path": {"kind": "field", "section": "assets", "entity_kind": "asset", "entity_id": "asset-one", "field": "exposures.weight"},
-            "message_key": "allocation.exposure_total_exceeds_one",
             "params": [{"kind": "text", "name": "dimension", "value": "sector"}],
         }
     ]
@@ -2100,8 +2131,7 @@ def _without_request_fingerprint_and_scip_floats(wire: dict) -> dict:
     Measured on this scenario (S1): ``snapshot.request_fingerprint`` is the only
     field that depends on how the request was written — the implicit and the
     explicit zero schedule carry different IDs, so they hash differently (plan
-    §3); ``solution_id`` is the constant ``solution:primary``. SCIP's floats are
-    compared on their own, with a tolerance.
+    §3). SCIP's floats are compared on their own, with a tolerance.
     """
     figures = copy.deepcopy(wire)
     figures["snapshot"].pop("request_fingerprint")
@@ -2363,7 +2393,7 @@ def test_planner_solves_once_and_checks_a_prudent_infeasible_once_on_the_wide_mo
 def test_a_pac_plan_of_the_wide_model_is_published_not_proven_and_roundtrips(monkeypatch):
     """Lot ZB of project 67 on the PAC: when the prudent model closes infeasible, the PAC's plan of the wide model is
     published, not proven, and the result survives the PAC's output union strictly. The prudent model is made infeasible
-    here by one row, so the wide one (the same scenario, with no margin) holds the plan the PAC would have published."""
+    here by one row, so the wide one (the same scenario, without that row) holds the plan the PAC would have published."""
     real_compile = planner.compile_policy_program
     compiled = []
 
@@ -2607,6 +2637,22 @@ def test_progress_messages_carry_only_a_phase_and_two_counts(plan) -> None:
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("build", "adapter", "run"),
+    [(_pac_request, PAC_PLAN_INPUT_ADAPTER, plan_pac_allocation), (reb.t4, REBALANCER_PLAN_INPUT_ADAPTER, plan_rebalancing)],
+    ids=["pac", "rebalancer"],
+)
+def test_exposure_rows_take_their_names_from_exposure_labels(build, adapter, run) -> None:
+    """The request names a category once: the plan's exposure rows carry that name."""
+    payload = build()
+    (equity,) = [item for item in payload["exposure_labels"] if (item["dimension"], item["category_id"]) == ("asset_type", "equity")]
+    equity["label"] = "Named once for every Asset"
+
+    rows = run(adapter.validate_python(payload)).primary_solution.exposure_rows
+
+    assert {row.label for row in rows if row.dimension == "asset_type" and getattr(row, "category_id", None) == "equity"} == {"Named once for every Asset"}
+
+
 def test_rebalancer_exposure_is_on_the_whole_portfolio_with_a_cash_row() -> None:
     """T4 (A 5 000, B 4 800, cash 200, F = 10 000; buy 195 of B with a 5 EUR fee, W = 9 995): every dimension has its
     categories and exactly one ``cash`` row. Before is on F, the target on the items' weights (not renormalised), after on
@@ -2680,3 +2726,63 @@ def test_a_stage_error_before_any_plan_is_not_an_execution_failure() -> None:
     request = _validated(_fixture("pac_plan_request.stage-error-fixed-l2.2-0-0.json"))
     result = plan_pac_allocation(request, solver_time_budget_seconds=_TOOL_ENGINE_WINDOW_SECONDS)
     assert result.result_state in ("ready_incumbent", "ready_no_op", "ready_no_incumbent"), result.result_state
+
+
+# --------------------------------------------------------------------------
+# PN-LIMITI (release 1.5) — the answer's byte cap: a request the parameter cap admits gets an answer the result cap admits.
+#
+# The limits of each request leave one plan alone, an order for every Asset, so any plan the search publishes is that plan
+# and its size depends neither on the clock nor on the seeds (only the solver's own gaps change, a few bytes).
+# --------------------------------------------------------------------------
+def _pac_that_buys_every_asset() -> dict:
+    """The PAC on one Broker with 299 Assets and no composition: every Asset's minimum is its route's cap, 7 units, and the
+    cash pays them all. The routes leave out their defaults, which makes room for the minimums under the parameter cap."""
+    payload = make(299, 1, fixed=("1.00",), cash=("2500000.00",))
+    del payload["exposure_labels"]
+    for asset, entry, route in zip(payload["assets"], payload["target_weights"], payload["order_routes"], strict=True):
+        del asset["exposures"], route["minimum_if_active"], route["execution_margin_rate"]
+        route["cap"]["quantity"] = "7"
+        entry["minimum"] = amount_limit(str(7 * Decimal(asset["quote"]["amount"])))
+    return payload
+
+
+def _rebalancer_that_trades_every_asset() -> dict:
+    """The selling Rebalancer on one Broker with 136 Assets: the limits hold each Asset 10 above its value today (the first
+    four) or 10 below it (the others), in its own currency. Every second Asset is in USD, where an order moves 1 USD (0.92
+    EUR): a band of 0.30 EUR either side holds one amount."""
+    payload = reb.grid(136, 1, sells=True)
+    for index, (entry, holding) in enumerate(zip(payload["target_weights"], payload["holdings"], strict=True)):
+        final = Decimal(holding["planning_quantity"]) + (10 if index < 4 else -10)
+        band = Decimal(0)
+        if index % 2:
+            final, band = round(final / Decimal(payload["fx_rates"]["EUR/USD"]), 2), Decimal("0.30")
+        entry["minimum"], entry["maximum"] = amount_limit(str(final - band)), amount_limit(str(final + band))
+    return payload
+
+
+@pytest.mark.parametrize(
+    ("tool_code", "build", "plan", "input_adapter", "output_adapter", "ordered"),
+    [
+        pytest.param("pac_allocator", _pac_that_buys_every_asset, plan_pac_allocation, PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "7", id="pac-299-assets"),
+        pytest.param("portfolio_rebalancer", _rebalancer_that_trades_every_asset, plan_rebalancing, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "10", id="rebalancer-sells-136-assets"),
+    ],
+)
+def test_a_plan_with_an_order_for_every_asset_fits_the_result_cap(tool_code: str, build, plan, input_adapter, output_adapter, ordered: str) -> None:
+    """A large request the platform admits gets its answer: before PN-LIMITI the user waited for the whole search and read
+    ``output_limit_exceeded``. Both caps are the shipped «plan» operation's own under the platform's, and both sizes are the
+    bytes the worker counts."""
+    declared = next(policy for policy in ToolPluginRegistry.get_definition(tool_code).descriptor.operations if policy.operation == "plan")
+    caps = effective_operation(declared, ToolPlatformPolicy())
+    payload = build()
+    request = encode_json(payload)
+    assert len(request) <= caps.max_parameter_bytes, "PREMISE: the platform admits the request"
+
+    result = plan(input_adapter.validate_json(request, strict=True), solver_time_budget_seconds=3.0)
+
+    assert result.result_state == "ready_incumbent"
+    wire = output_adapter.dump_python(result, mode="json", by_alias=True)
+    orders = {row["asset_id"]: row["instruction"] for row in wire["primary_solution"]["order_rows"]}
+    assert orders.keys() == {asset["asset_id"] for asset in payload["assets"]}, "PREMISE: an order for every Asset"
+    assert {row["quantity"] if row["kind"] == "whole_quantity" else row["amount"]["amount"] for row in orders.values()} == {ordered}, "PREMISE: the one plan the limits leave"
+    size = len(encode_json(wire))
+    assert size <= caps.max_result_bytes, f"{size} bytes of answer against a cap of {caps.max_result_bytes}"

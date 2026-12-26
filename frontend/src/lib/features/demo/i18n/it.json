@@ -1,0 +1,37 @@
+{
+  "demoBar": {
+    "region": "Demo",
+    "headline": "L’app è vera, i soldi no.",
+    "data": "{article, select, elided {Prezzi simulati, dati dell’{day}.} other {Prezzi simulati, dati del {day}.}}",
+    "install": "Come installarlo",
+    "cloud": "Cloud",
+    "notice": {
+      "period": {
+        "title": "Questo periodo non è nella demo.",
+        "range": "Vedi il più vicino: {startArticle, select, elided {dall’{start}} other {dal {start}}} {endArticle, select, elided {all’{end}} other {al {end}}}.",
+        "day": "Vedi il più vicino: {article, select, elided {l’{day}} other {il {day}}}.",
+        "series": "Prezzi e cambi seguono i giorni scelti; variazioni e indicatori no."
+      },
+      "filter": {
+        "title": "Questo filtro non è nella demo.",
+        "body": "Le voci escluse sono ancora contate."
+      },
+      "example": {
+        "title": "Numeri di esempio.",
+        "body": "La demo non ricalcola: il risultato è registrato e non segue i valori scritti."
+      },
+      "download": {
+        "title": "Nella demo non si scarica.",
+        "body": "Nell’app installata il file arriva sul tuo computer."
+      },
+      "signedIn": {
+        "title": "Nella demo non c’è un accesso.",
+        "body": "Il portafoglio di esempio è aperto a tutti."
+      },
+      "currency": {
+        "title": "Questa valuta non è nella demo.",
+        "body": "Puoi usare: {currencies}."
+      }
+    }
+  }
+}

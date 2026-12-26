@@ -183,14 +183,14 @@ const PLUGIN_CODE = 'broker_probe_set';
 const BATCH = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e';
 const SET_KEY = `set:${BROKER}:${PLUGIN_CODE}:${BATCH}`;
 
-const CUSTODY_ROLE = {code: 'custody', required: true, multiple: true, extensions: ['.xlsx'], description: 'Probe custody export', max_history: 'P1Y'};
-const CASH_ROLE = {code: 'cash', required: true, multiple: true, extensions: ['.csv'], description: 'Probe cash statement', max_history: 'P5Y', must_cover: 'custody'};
+const CUSTODY_ROLE = {code: 'custody', required: true, extensions: ['.xlsx'], description: 'Probe custody export', max_history: 'P1Y'};
+const CASH_ROLE = {code: 'cash', required: true, extensions: ['.csv'], description: 'Probe cash statement', max_history: 'P5Y'};
 const PLUGIN = {code: PLUGIN_CODE, name: 'Probe Set Bank', docs_url: null, report_roles: [CUSTODY_ROLE, CASH_ROLE]};
 // G: a single-file plugin that reads the cash statements, and a second report-set plugin that reads one custody export.
 const SINGLE_CODE = 'broker_probe_single_csv';
 const SECOND_SET_CODE = 'broker_probe_second_bank';
 const SINGLE_PLUGIN = {code: SINGLE_CODE, name: 'Probe Single CSV', docs_url: null, report_roles: []};
-const SECOND_SET_PLUGIN = {code: SECOND_SET_CODE, name: 'Probe Second Bank', docs_url: null, report_roles: [{code: 'statement', required: true, multiple: false, extensions: ['.xlsx'], description: 'Probe second-bank statement'}]};
+const SECOND_SET_PLUGIN = {code: SECOND_SET_CODE, name: 'Probe Second Bank', docs_url: null, report_roles: [{code: 'statement', required: true, extensions: ['.xlsx'], description: 'Probe second-bank statement'}]};
 const CATALOGUE = [PLUGIN, SINGLE_PLUGIN, SECOND_SET_PLUGIN];
 
 type Coverage = {axis: 'trade' | 'value'; start: string; end: string};
@@ -253,8 +253,8 @@ const PREVIEW = {
     batch_id: BATCH,
     members: MEMBERS,
     roles: [
-        {code: 'custody', required: true, multiple: true, status: 'present', file_ids: ['cu-late', 'cu-empty', 'cu-early', 'cu-tie']},
-        {code: 'cash', required: true, multiple: true, status: 'present', file_ids: ['ca-old', 'ca-two']},
+        {code: 'custody', required: true, status: 'present', file_ids: ['cu-late', 'cu-empty', 'cu-early', 'cu-tie']},
+        {code: 'cash', required: true, status: 'present', file_ids: ['ca-old', 'ca-two']},
     ],
     missing: [],
     segments: [
@@ -277,8 +277,8 @@ const PREVIEW_INCOMPLETE = {
     batch_id: BATCH,
     members: [member(CU_EARLY, 'custody', ROWS.early, [{axis: 'trade', start: '2020-01-02', end: '2020-03-31'}])],
     roles: [
-        {code: 'custody', required: true, multiple: true, status: 'present', file_ids: ['cu-early']},
-        {code: 'cash', required: true, multiple: true, status: 'missing', file_ids: []},
+        {code: 'custody', required: true, status: 'present', file_ids: ['cu-early']},
+        {code: 'cash', required: true, status: 'missing', file_ids: []},
     ],
     missing: [{role: 'cash', start: '2020-01-01', end: '2020-03-31'}],
     segments: [],
@@ -293,7 +293,7 @@ const PREVIEW_INCOMPLETE = {
 // H · R3: the same set, read by an invented plugin whose roles no dictionary names — the card then names each role by
 // its description, a value this test passes in. Long names, the kind a fixed-width label used to cut.
 const LONG_CUSTODY_ROLE = {...CUSTODY_ROLE, code: 'probe_long_custody', description: 'Probe securities transactions of every custody account'};
-const LONG_CASH_ROLE = {...CASH_ROLE, code: 'probe_long_cash', description: 'Probe cash statement of the settlement account', must_cover: 'probe_long_custody'};
+const LONG_CASH_ROLE = {...CASH_ROLE, code: 'probe_long_cash', description: 'Probe cash statement of the settlement account'};
 const LONG_PLUGIN = {...PLUGIN, report_roles: [LONG_CUSTODY_ROLE, LONG_CASH_ROLE]};
 const LONG_CATALOGUE = [LONG_PLUGIN, SINGLE_PLUGIN, SECOND_SET_PLUGIN];
 const LONG_ROLE_OF: Record<string, string> = {custody: LONG_CUSTODY_ROLE.code, cash: LONG_CASH_ROLE.code};
@@ -336,8 +336,8 @@ function firstImportPreview(cashStart: string, warnings: unknown[] = []) {
         batch_id: BATCH,
         members: [member(CU_FIRST, 'custody', FIRST_IMPORT.custodyRows, [{axis: 'trade', start: FIRST_IMPORT.segmentStart, end: FIRST_IMPORT.segmentEnd}]), member(CA_FIRST, 'cash', FIRST_IMPORT.cashRows, [{axis: 'value', start: cashStart, end: FIRST_IMPORT.cashEnd}])],
         roles: [
-            {code: 'custody', required: true, multiple: true, status: 'present', file_ids: [CU_FIRST.file_id]},
-            {code: 'cash', required: true, multiple: true, status: 'present', file_ids: [CA_FIRST.file_id]},
+            {code: 'custody', required: true, status: 'present', file_ids: [CU_FIRST.file_id]},
+            {code: 'cash', required: true, status: 'present', file_ids: [CA_FIRST.file_id]},
         ],
         missing: [],
         segments: [{start: FIRST_IMPORT.segmentStart, end: FIRST_IMPORT.segmentEnd}],
@@ -722,8 +722,8 @@ describe('ReportSetCard — the rest of the card is unchanged (guards)', () => {
         const OPTIONAL_PREVIEW = {
             ...PREVIEW_INCOMPLETE,
             roles: [
-                {code: 'custody', required: true, multiple: true, status: 'present', file_ids: ['cu-early']},
-                {code: 'cash', required: false, multiple: true, status: 'missing', file_ids: []},
+                {code: 'custody', required: true, status: 'present', file_ids: ['cu-early']},
+                {code: 'cash', required: false, status: 'missing', file_ids: []},
             ],
             missing: [],
             complete: true,

@@ -84,7 +84,9 @@ import {
     type LimitedEntry,
     type PlanBlock,
     type ResultBadge,
+    planMarginScale,
 } from './model';
+import {marginShade} from '$lib/theme/chartColorScales';
 import type {RebalancerSellRow, RebalancerSolution} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
 import sales from './__fixtures__/rebalancer-sales.json';
@@ -623,5 +625,46 @@ describe('a plan that sells (lot PN-F4b)', () => {
         expect(lookup.basket('basket:none')).toBeNull();
         const invest = contract.input.parse(browser.request) as unknown as PlannerResolvedRequest;
         expect(planLookup(result, invest, resultNames(result)).basket(basket.basket_id)).toBeNull();
+    });
+});
+
+/**
+ * PN-R2B of release 1.5: the colour of a margin. Green at zero, full yellow at the end of the scale the backend publishes
+ * with it (`scale_end`, §9.61), mixed between: `t = min(1, margin / scale_end)`. It colours, it is never a figure; the
+ * only figure is the end of the scale, masked by its formatter like every money of the plan.
+ */
+function marginResult(margin: {amount: string; scale_end: string; currency: string} | null): PlannerReadyResult {
+    return {outcome: 'incumbent_found', proof: {kind: 'not_proven', margin}} as unknown as PlannerReadyResult;
+}
+
+const euros = (amount: string, scaleEnd = '10') => ({amount, scale_end: scaleEnd, currency: 'EUR'});
+
+describe('the margin scale (PN-R2B)', () => {
+    it.each([
+        ['0', '10', 0],
+        ['5', '10', 0.5],
+        ['10', '10', 1],
+        ['25', '10', 1],
+        ['0.1', '0.25', 0.4],
+    ])('a margin of %s on a scale ending at %s is at %s', (margin, scaleEnd, level) => {
+        expect(planMarginScale(marginResult(euros(margin, scaleEnd)))?.level).toBeCloseTo(level, 9);
+    });
+
+    it('is nothing without a published margin, or without a plan', () => {
+        expect(planMarginScale(marginResult(null))).toBeNull();
+        expect(planMarginScale({outcome: 'no_incumbent'} as unknown as PlannerReadyResult)).toBeNull();
+    });
+
+    it('ends where the backend says, in the currency of the margin', () => {
+        expect(planMarginScale(marginResult(euros('1', '2.75')))?.end).toEqual({amount: '2.75', currency: 'EUR'});
+    });
+
+    it('the shade mixes the success and warning roles in oklab, by the level', () => {
+        const half = marginShade(0.5);
+        expect(half.background).toBe('color-mix(in oklab, var(--lf-success-soft), var(--lf-warning-soft) 50%)');
+        expect(half.border).toBe('color-mix(in oklab, var(--lf-success-line), var(--lf-warning-line) 50%)');
+        expect(half.text).toBe('color-mix(in oklab, var(--lf-success-on-soft), var(--lf-warning-on-soft) 50%)');
+        expect(marginShade(0).background).toContain(' 0%)');
+        expect(marginShade(1).text).toContain(' 100%)');
     });
 });

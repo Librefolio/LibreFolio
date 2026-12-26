@@ -116,26 +116,27 @@
 <div class="flex flex-col gap-3 text-lf-primary" data-testid={testId} data-selected={selected.join(',')} data-mode={mode}>
     {#if next}
         {@const days = daysWords(next.daysFromReference, referenceIsToday)}
-        <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-            <div class="flex flex-col">
+        <!-- On a phone each figure is a row, its label on the left and its value on the right; from `sm` they are side by side. -->
+        <div class="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-start sm:gap-x-6">
+            <div class="flex items-baseline justify-between gap-3 sm:flex-col sm:items-start sm:gap-0">
                 <span class="text-xs text-lf-muted">{$t('couponCalendar.next')}</span>
-                <span class="text-base font-semibold" data-testid="coupon-calendar-next" data-day={next.payDate}>
+                <span class="text-right text-base font-semibold sm:text-left" data-testid="coupon-calendar-next" data-day={next.payDate}>
                     {formatDay(next.payDate)}
                     <span class="ml-1 text-sm font-normal text-lf-secondary" data-testid="coupon-calendar-next-days" data-days={next.daysFromReference}>{$t(days.key, {values: {count: days.count}})}</span>
                 </span>
             </div>
-            <div class="flex flex-col">
+            <div class="flex items-baseline justify-between gap-3 sm:flex-col sm:items-start sm:gap-0">
                 <span class="text-xs text-lf-muted">{$t('couponCalendar.per100')}</span>
-                <span class="text-base font-semibold tabular-nums">{amountText(next)}</span>
+                <span class="text-right text-base font-semibold tabular-nums sm:text-left">{amountText(next)}</span>
             </div>
         </div>
     {/if}
     {#if meta.length > 0}
-        <dl class="flex flex-wrap gap-x-5 gap-y-1 text-xs" data-testid="coupon-calendar-rule">
+        <dl class="flex flex-col gap-1 border-t border-lf-subtle pt-2 text-xs sm:flex-row sm:flex-wrap sm:gap-x-5 sm:border-t-0 sm:pt-0" data-testid="coupon-calendar-rule">
             {#each meta as [key, value] (key)}
-                <div class="flex gap-1">
+                <div class="flex justify-between gap-3 sm:justify-start sm:gap-1">
                     <dt class="text-lf-muted">{$t(`couponCalendar.meta.${key}`)}</dt>
-                    <dd class="text-lf-secondary">{value}</dd>
+                    <dd class="text-right text-lf-secondary sm:text-left">{value}</dd>
                 </div>
             {/each}
         </dl>

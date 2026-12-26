@@ -41,7 +41,7 @@
       "recheck": "Vérifier à nouveau",
       "warningsTitle": "Sauvegarde terminée, avec des avertissements",
       "warnings": {
-        "database_integrity": "La base de données a échoué au contrôle d'intégrité : elle a été archivée telle quelle.",
+        "database_integrity": "La base de données a échoué au contrôle d'intégrité, trois copies sur trois : cette sauvegarde n'est donc pas conservée sur le serveur. Vous pouvez la télécharger pendant une heure, ou jusqu'au redémarrage de LibreFolio : elle peut contenir vos données les plus récentes.",
         "foreign_key_violations": "La base de données contient des références invalides entre tables : elle a été archivée telle quelle.",
         "files_skipped": "Certains fichiers ont été exclus : liens, fichiers spéciaux, fichiers ou dossiers illisibles, ou fichiers supprimés pendant la sauvegarde.",
         "instance_key_unusable": "La clé de l'instance est inutilisable : la sauvegarde a été faite sans elle, il faudra donc saisir à nouveau les clés des fournisseurs de données après une restauration."
@@ -55,7 +55,8 @@
         "backup_job_not_found": "Cette sauvegarde n'est plus sur le serveur : créez-en une nouvelle.",
         "network": "Le serveur ne répond pas.",
         "unexpected": "Le serveur a répondu par une erreur : rechargez la page et réessayez.",
-        "password_too_weak": "Le mot de passe ne respecte pas les règles du mot de passe d'une sauvegarde."
+        "password_too_weak": "Le mot de passe ne respecte pas les règles du mot de passe d'une sauvegarde.",
+        "backup_database_damaged": "La sauvegarde a échoué : la base de données est endommagée. Avant toute chose, lisez « Une base de données endommagée » dans le guide."
       },
       "toast": {
         "warnings": "Sauvegarde prête, avec des avertissements : vérifiez-les avant de vous y fier."
@@ -99,7 +100,12 @@
         "swap_interrupted": "le démarrage qui l'appliquait a été interrompu",
         "swap_failed": "sa sauvegarde de sécurité n'a pas pu être faite, ou ses dossiers n'ont pas pu être mis en place",
         "stage_missing": "son archive téléversée n'était plus là",
-        "unknown": "la raison est dans le journal du serveur"
+        "stage_expired": "elle a expiré 24 heures après sa confirmation, avant qu'un démarrage ne l'applique, et les données n'ont pas été touchées",
+        "allowed_backups_not_enough": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité, et les données n'ont pas été touchées",
+        "allowed_backups_not_enough_missing": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité, il manquait encore {missing} ; aucune n'a été supprimée",
+        "allowed_backups_not_enough_removed": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité ; {removed, plural, one {# a été supprimée} other {# ont été supprimées}}, et les données n'ont pas été touchées",
+        "unknown": "la raison est dans le journal du serveur",
+        "allowed_backups_not_enough_stuck": "{stuck, plural, one {une des sauvegardes que vous avez acceptées n'a pas pu être supprimée} other {# des sauvegardes que vous avez acceptées n'ont pas pu être supprimées}}, il n'y avait donc pas de place pour la sauvegarde de sécurité ; les données n'ont pas été touchées"
       },
       "waiting": {
         "backup_running": "Au dernier démarrage, une sauvegarde était en cours : le prochain démarrage l'applique.",
@@ -162,6 +168,12 @@
         "word": "restaurer",
         "instruction": "Pour restaurer cette archive, tapez ce mot. LibreFolio redémarre ensuite, et son démarrage applique la restauration :",
         "safetyBackup": "Avant de remplacer les données, le démarrage fait une sauvegarde de sécurité des données actuelles (au plus {size}) : si la restauration n'aboutit pas, les données sont remises depuis celle-ci. Elle est supprimée une fois la restauration terminée ; pour garder les données actuelles, faites d'abord une sauvegarde.",
+        "allow": {
+          "notice": "Pour faire de la place à la sauvegarde de sécurité, toutes les sauvegardes listées ci-dessous pourraient être supprimées : téléchargez-les maintenant si vous en avez besoin.",
+          "total": "{count, plural, one {# sauvegarde} other {# sauvegardes}}, {size} au total",
+          "check": "J'ai compris : les sauvegardes listées peuvent être supprimées",
+          "optional": "La place devrait suffire : vous pouvez continuer sans cocher la case. Si elle ne suffit pas, la restauration reste en attente et les données restent telles quelles."
+        },
         "label": "Mot de confirmation",
         "button": "Restaurer et redémarrer",
         "words": "jardin orange bougie maison cuisine miroir nombre poivre pochette printemps automne billet tomate voyage village panier bouton guitare lettre marbre perroquet tonnerre tunnel violon montagne papillon parapluie cahier coussin bateau chemin sourire citron cerise fromage chocolat soleil oiseau cheval chanson crayon bouteille horloge journal mouton pinceau"
@@ -176,7 +188,8 @@
         "stillPending": "LibreFolio a redémarré, mais la restauration n'a pas été appliquée. {waiting}",
         "back": "Retour à la sauvegarde",
         "failedTitle": "La restauration n'a pas abouti",
-        "stateUnreadable": "L'état de la restauration ne peut pas être lu ({reason}) : LibreFolio ne sert aucune donnée tant que l'administrateur n'exécute pas ./dev.py backup pending sur le serveur."
+        "stateUnreadable": "L'état de la restauration ne peut pas être lu ({reason}) : LibreFolio ne sert aucune donnée tant que l'administrateur n'exécute pas ./dev.py backup pending sur le serveur.",
+        "stillWaitingTitle": "La restauration attend encore"
       },
       "errors": {
         "backup_upload_empty": "Le fichier est vide.",
@@ -222,6 +235,7 @@
         "restore_stage_expired": "La vérification est trop ancienne : vérifiez de nouveau l'archive.",
         "restore_stage_outdated": "LibreFolio a été mis à jour, ou l'adresse du propriétaire a changé, depuis la vérification : vérifiez de nouveau l'archive.",
         "restore_not_restorable": "Cette archive ne peut pas être restaurée.",
+        "backups_not_removable": "La liste des sauvegardes a changé pendant votre lecture : rien n'a été confirmé. Réessayez et relisez la liste.",
         "restore_already_pending": "Une autre restauration attend déjà le prochain démarrage.",
         "restore_not_pending": "Aucune restauration n'attend le prochain démarrage.",
         "restore_pending": "Une restauration attend d'appliquer cette copie : annulez-la d'abord.",
@@ -240,7 +254,8 @@
         "owner_choice_required": "Choisissez le compte qui devient celui du propriétaire avant de confirmer.",
         "owner_choice_invalid": "Le compte choisi ne peut pas devenir celui du propriétaire : choisissez-en un parmi ceux proposés.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL n'est pas définie : le compte du propriétaire ne peut pas être choisi. Demandez à l'hébergeur.",
-        "owner_conflict": "La sauvegarde contient deux comptes avec la même adresse ou le même nom, l'adresse du titulaire comme nom d'un autre compte, ou un administrateur qui attend encore son lien de configuration : elle ne peut pas être restaurée ici."
+        "owner_conflict": "La sauvegarde contient deux comptes avec la même adresse ou le même nom, l'adresse du titulaire comme nom d'un autre compte, ou un administrateur qui attend encore son lien de configuration : elle ne peut pas être restaurée ici.",
+        "backups_not_removable_restart": "La liste des sauvegardes a changé pendant que vous la lisiez : LibreFolio n'a donc pas redémarré. Relisez la liste, puis réessayez."
       },
       "password": {
         "intro": "Une sauvegarde sécurisée : saisissez le mot de passe avec lequel elle a été faite.",
@@ -261,6 +276,10 @@
         "button": "Vérifier",
         "match": "Avec ce mot de passe, vous vous connecterez après la restauration.",
         "mismatch": "Ce n'est pas son mot de passe.",
+        "noPassword": "{username} n'a pas de mot de passe à essayer : la connexion se fait avec {provider}.",
+        "noPasswordRemedy": "Après la restauration, la connexion se fait par là, si le fournisseur est le même. Sinon, il faut un lien pour revenir : un autre administrateur le crée, ou « dev.py user reset-link » sur le serveur.",
+        "passwordLoginOff": "C'est bien son mot de passe, mais après la restauration personne ne se connecte ici avec un mot de passe.",
+        "passwordLoginOffRemedy": "La connexion se fait avec {provider}. Si cela ne fonctionne pas, seul le serveur peut la rouvrir : LIBREFOLIO_PASSWORD_LOGIN=on et un redémarrage.",
         "failed": "Le mot de passe n'a pas pu être vérifié : réessayez."
       },
       "kept": {
@@ -268,6 +287,14 @@
         "backupOf": "Sauvegarde du {date}, conservée sur ce serveur.",
         "preparing": "Préparation de la sauvegarde pour sa vérification…",
         "alreadyWaiting": "Une restauration attend déjà le prochain démarrage de LibreFolio. Redémarrez ou annulez-la d'abord dans « Restaurer une archive »."
+      },
+      "space": {
+        "askYes": "Au dernier démarrage, il n'y avait pas de place pour la sauvegarde de sécurité : elle ne tient que si toutes les sauvegardes listées ci-dessous sont supprimées. Téléchargez-les si vous en avez besoin, puis donnez votre accord et redémarrez, ou libérez {missing} autrement.",
+        "free": "Il n'y a pas assez d'espace libre sur le serveur pour la sauvegarde de sécurité des données actuelles, faite avant de les remplacer : libérez au moins {missing}, puis redémarrez LibreFolio pour l'appliquer.",
+        "now": "Au dernier démarrage, il n'y avait pas de place pour la sauvegarde de sécurité des données actuelles. Il y en a maintenant : redémarrez LibreFolio pour l'appliquer.",
+        "allowed": "Accord déjà donné : pour faire de la place à la sauvegarde de sécurité, le prochain démarrage peut supprimer les sauvegardes listées ci-dessous. Redémarrez LibreFolio pour appliquer la restauration.",
+        "allowedShort": "Accord déjà donné, mais les sauvegardes acceptées ne suffisent plus à faire de la place à la sauvegarde de sécurité : libérez au moins {missing} avant de redémarrer, sinon la restauration s'annule toute seule.",
+        "goBack": "La sauvegarde de sécurité ne tient que si les sauvegardes listées dans l'onglet Sauvegarde sont supprimées : revenez à la sauvegarde pour décider."
       }
     },
     "checks": {
@@ -361,7 +388,7 @@
       "hintSelfhosted": "Saisissez 0 pour désactiver cette règle.",
       "hintManaged": "Saisissez au moins 1 : cette règle ne peut pas être désactivée ici.",
       "saved": "Enregistré.",
-      "latestKept": "La dernière sauvegarde est toujours conservée.",
+      "latestKept": "La dernière sauvegarde est toujours conservée, tout comme la dernière dont la base de données est intègre.",
       "errors": {
         "invalid": "Saisissez des nombres entiers d'au moins 0 ; sur une instance hébergée, la limite d'espace doit être d'au moins 1.",
         "forbidden": "Seuls les administrateurs peuvent modifier ceci.",
@@ -371,6 +398,14 @@
       "hintDays": "Saisissez 0 pour conserver les sauvegardes jusqu'à ce que vous les supprimiez.",
       "timing": "Les règles s'appliquent dans l'heure : après chaque sauvegarde et à chaque démarrage, au plus une fois par heure."
     },
-    "docsHelp": "Des copies de toute l'instance — base de données, fichiers et réglages — à télécharger, restaurer ou déplacer vers un autre serveur."
+    "docsHelp": "Des copies de toute l'instance — base de données, fichiers et réglages — à télécharger, restaurer ou déplacer vers un autre serveur.",
+    "reminder": {
+      "last": "La dernière sauvegarde remonte à {days, plural, =0 {moins d'un jour} one {# jour} other {# jours}} ({date}).",
+      "makeNew": "Faites-en une nouvelle.",
+      "never": "Aucune sauvegarde pour l'instant.",
+      "make": "Faites-en une.",
+      "removedAll": "Aucune sauvegarde sur ce serveur : la dernière restauration les a supprimées pour faire de la place. Faites-en une nouvelle.",
+      "removedSound": "Aucune sauvegarde intègre sur ce serveur : la dernière restauration a supprimé les autres pour faire de la place. Faites-en une nouvelle."
+    }
   }
 }

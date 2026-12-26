@@ -6,7 +6,7 @@ from typing import Annotated, Literal, Union
 
 from pydantic import Field, model_validator
 
-from backend.app.schemas.pac_allocator.base import AllocationStrictModel, CurrencyCode, PlannerCode, PlannerFixedDecimal, PlannerId, PlannerIssueCode, PlannerLongLabel, PlannerMessageKey, PlannerMoneyInput, PlannerSafeInteger, require_unique
+from backend.app.schemas.pac_allocator.base import AllocationStrictModel, CurrencyCode, PlannerCode, PlannerFixedDecimal, PlannerId, PlannerIssueCode, PlannerLongLabel, PlannerMoneyInput, PlannerSafeInteger, require_unique
 
 PlannerIssueSection = Literal[
     "input",
@@ -31,6 +31,7 @@ PlannerIssueEntityKind = Literal[
     "holding",
     "currency",
     "cash",
+    "other_cash",
     "contribution",
     "funding_route",
     "fx_rate",
@@ -113,7 +114,6 @@ class PlannerIssue(AllocationStrictModel):
     severity: Literal["info", "warning", "error"]
     kind: Literal["missing", "invalid", "unsupported", "constraint", "proof", "info"]
     path: PlannerIssuePath
-    message_key: PlannerMessageKey
     params: list[PlannerIssueParam]
 
     @model_validator(mode="after")

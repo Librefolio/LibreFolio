@@ -34,24 +34,21 @@
         "exposures": [
           {
             "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["USA"],
+            "weights": ["1"]
           },
           {
             "dimension": "asset_type",
-            "category_id": "ETF",
-            "label": "ETF",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["ETF"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Technology",
-            "label": "Technology",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["Technology"],
+            "weights": ["1"]
           }
         ]
       },
@@ -72,24 +69,21 @@
         "exposures": [
           {
             "dimension": "geography",
-            "category_id": "DEU",
-            "label": "DEU",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["DEU"],
+            "weights": ["1"]
           },
           {
             "dimension": "asset_type",
-            "category_id": "ETF",
-            "label": "ETF",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["ETF"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Other",
-            "label": "Other",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["Other"],
+            "weights": ["1"]
           }
         ]
       }
@@ -222,7 +216,34 @@
       }
     ],
     "fx_rates": {},
-    "fx_spread_rate": "0"
+    "fx_spread_rate": "0",
+    "exposure_labels": [
+      {
+        "dimension": "geography",
+        "category_id": "USA",
+        "label": "USA"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "ETF",
+        "label": "ETF"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Technology",
+        "label": "Technology"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "DEU",
+        "label": "DEU"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Other",
+        "label": "Other"
+      }
+    ]
   },
   "result": {
     "operation": "plan",
@@ -345,7 +366,6 @@
           "ordinal": 1,
           "status": "finished",
           "scope": "global",
-          "sense": "min",
           "unit": {
             "kind": "valuation_money_squared",
             "currency_code": "EUR"
@@ -354,12 +374,6 @@
           "dual": "0",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -384,7 +398,6 @@
           "ordinal": 2,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "valuation_money",
             "currency_code": "EUR"
@@ -393,12 +406,6 @@
           "dual": "0",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -423,7 +430,6 @@
           "ordinal": 3,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "count"
           },
@@ -431,12 +437,6 @@
           "dual": "3",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -461,7 +461,6 @@
           "ordinal": 4,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "ordinal_penalty"
           },
@@ -469,12 +468,6 @@
           "dual": "3",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -506,8 +499,6 @@
       }
     },
     "primary_solution": {
-      "solution_id": "solution:primary",
-      "solution_kind": "primary",
       "validation": "decimal_verified",
       "asset_rows": [
         {
@@ -677,6 +668,7 @@
           "maximum": null
         }
       ],
+      "other_cash_row": null,
       "uninvested_row": {
         "before_value": {
           "value": {
@@ -840,10 +832,6 @@
             "amount": "0",
             "currency": "EUR"
           },
-          "buffer": {
-            "amount": "0",
-            "currency": "EUR"
-          },
           "explanation_keys": [],
           "provenance_ids": ["prov-manual"]
         },
@@ -914,10 +902,6 @@
             "currency": "EUR"
           },
           "fee": {
-            "amount": "0",
-            "currency": "EUR"
-          },
-          "buffer": {
             "amount": "0",
             "currency": "EUR"
           },
@@ -1114,13 +1098,6 @@
           },
           "currency": "EUR"
         },
-        "shortfall": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "100"
-          },
-          "currency": "EUR"
-        },
         "free_cash": {
           "value": {
             "kind": "finite_decimal",
@@ -1128,42 +1105,7 @@
           },
           "currency": "EUR"
         },
-        "physical_reserves": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "economic_losses": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
         "rounding_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "rounding_bound": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0.02"
-          },
-          "currency": "EUR"
-        },
-        "identity_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "trapped_loss": {
           "value": {
             "kind": "finite_decimal",
             "value": "0"
@@ -1295,13 +1237,6 @@
             "currency": "EUR"
           }
         },
-        "uninvested": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
         "final_cash": {
           "value": {
             "kind": "finite_decimal",
@@ -1338,10 +1273,6 @@
       },
       "score": {
         "distance_weight": null,
-        "target_distance": {
-          "kind": "finite_decimal",
-          "value": "0"
-        },
         "distance_per_wealth": {
           "value": {
             "kind": "finite_decimal",
@@ -1394,7 +1325,6 @@
           {
             "objective_code": "target_distance",
             "ordinal": 1,
-            "sense": "min",
             "unit": {
               "kind": "valuation_money_squared",
               "currency_code": "EUR"
@@ -1407,7 +1337,6 @@
           {
             "objective_code": "wealth_loss",
             "ordinal": 2,
-            "sense": "min",
             "unit": {
               "kind": "valuation_money",
               "currency_code": "EUR"
@@ -1420,7 +1349,6 @@
           {
             "objective_code": "operation_count",
             "ordinal": 3,
-            "sense": "min",
             "unit": {
               "kind": "count"
             },
@@ -1432,7 +1360,6 @@
           {
             "objective_code": "route_priority",
             "ordinal": 4,
-            "sense": "min",
             "unit": {
               "kind": "ordinal_penalty"
             },
@@ -1446,14 +1373,9 @@
           "code": "canonical_key",
           "unit": {
             "kind": "canonical_key"
-          },
-          "ordered_keys": ["funding:salary-to-directa", "buy:route-asset-1-buy", "buy:route-asset-2-buy"]
+          }
         }
       }
-    },
-    "deployment": {
-      "kind": "unavailable",
-      "reason_code": "allocation.deployment_omitted"
     }
   }
 }

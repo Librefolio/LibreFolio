@@ -55,8 +55,7 @@ Rules every plugin family shares (folder, imports, registry, labels, settings, f
    (docstring only, no re-export) and `plugin.py` with the parameters model and the decorated
    `RiskAnalytic` subclass. Import and patch from `….<analytic_code>.plugin`.
 2. Implement `compute()` (light work) or override `execute()` (worker pools).
-3. Reuse an output model, or add a new output kind end to end (schema union, OpenAPI
-   discriminator, `./dev.py api sync`).
+3. Reuse an output model, or add a new output kind end to end (schema union, `./dev.py api sync`).
 4. Add the i18n keys — the analytic's own `risk.analytics.<id>.*` in its `i18n/`
    (`./dev.py i18n add … --into risk_plugins/<analytic_code>`); a new `risk.warnings.*` sentence in
    the shared `risk` subsystem — the pure plugin tests and the pinned catalogue lists; review the

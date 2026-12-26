@@ -66,6 +66,7 @@ En una instancia que alguien aloja para ti, la línea de comandos está en su se
 
 - 📏 Archivos más grandes de lo que acepta la instalación: [Límites de tamaño de una restauración](restore_limits.md#restore-upload-limit).
 - 🔄 Qué hace el inicio tras la confirmación y quién vuelve a iniciar LibreFolio: [El inicio tras una restauración](next_start.md#next-start).
+- 🩺 La base de datos de esta instalación está dañada: [Una base de datos dañada](damaged_database.md#damaged-database).
 - 🏠 Trasladarse a otra instalación y qué significa cada rechazo: [Traslado y solución de problemas](../backup_moving.md).
 
 ---

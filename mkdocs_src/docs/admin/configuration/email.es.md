@@ -69,30 +69,27 @@ La dirección a la que van las respuestas.
 
 ## `LIBREFOLIO_SMTP_MAX_PER_HOUR` {: #librefolio-smtp-max-per-hour }
 
-Cuántos correos puede enviar LibreFolio en una hora, por proceso del servidor.
+Cuántos correos puede enviar LibreFolio en una hora.
 
 **Valor predeterminado**: `50`.
 
 Un número entero, como mínimo 1.
 
-**Los límites por hora se cuentan por proceso del servidor**, durante los últimos 60 minutos, en memoria:
-tanto `LIBREFOLIO_SMTP_MAX_PER_HOUR` como `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS`. Un reinicio
-vuelve a empezar desde cero.
-
-`./dev.py server --workers 4` ejecuta cuatro procesos, cada uno con su propio recuento:
-la instancia puede enviar hasta cuatro veces el límite ([Iniciar el servidor](../cli_tools/server.md#start-the-server)).
-La imagen de Docker ejecuta un único proceso.
+**Los límites por hora cuentan los últimos 60 minutos de toda la instancia**: tanto `LIBREFOLIO_SMTP_MAX_PER_HOUR` como
+`LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS`. Varios procesos del servidor
+([Iniciar el servidor](../cli_tools/server.md#start-the-server)) y los comandos `./dev.py` que envían correos comparten un
+solo recuento, y un reinicio no lo borra.
 
 ## `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` {: #librefolio-signup-emails-per-address }
 
-Cuántos correos de registro puede activar una dirección de cliente en una hora, por proceso del servidor. Superado el límite, las cuentas
+Cuántos correos de registro puede activar una dirección de cliente en una hora. Superado el límite, las cuentas
 nuevas se crean y esperan, pero sus correos quedan retenidos. Consulta
 [Límites de los correos de verificación](../email_flows/verification_limits.md#verification-limits).
 
 **Valor predeterminado**: `20`.
 
 Un número entero, como mínimo 1. No es una variable SMTP, pero se comprueba junto con ellas y solo se lee cuando hay un servidor establecido. Cuenta
-como [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](#librefolio-smtp-max-per-hour), por proceso del servidor.
+como [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](#librefolio-smtp-max-per-hour).
 
 ## 🔑 Modos de cifrado {: #encryption-modes }
 

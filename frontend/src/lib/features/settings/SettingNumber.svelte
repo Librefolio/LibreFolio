@@ -25,6 +25,8 @@
         /** Warning threshold — show warning if numeric value exceeds this */
         warnAbove?: number;
         warnMessage?: string;
+        /** A dot beside the label, named by this text; none when empty (CF-7d). */
+        attention?: string;
         isModified?: boolean;
         isNonDefault?: boolean;
         isLocked?: boolean;
@@ -35,7 +37,7 @@
         onchange?: (value: string) => void;
     }
 
-    let {value = $bindable('0'), label, hint = '', icon = null, type = 'int', min = 0, max, step, unit = '', warnAbove, warnMessage = '', isModified = false, isNonDefault = false, isLocked = false, isSaving = false, onsave, onundo, onreset, onchange}: Props = $props();
+    let {value = $bindable('0'), label, hint = '', icon = null, type = 'int', min = 0, max, step, unit = '', warnAbove, warnMessage = '', attention = '', isModified = false, isNonDefault = false, isLocked = false, isSaving = false, onsave, onundo, onreset, onchange}: Props = $props();
 
     let effectiveStep = $derived(step ?? (type === 'float' ? 0.01 : 1));
     let numericValue = $derived(parseFloat(value) || 0);
@@ -57,6 +59,9 @@
                 <Icon size={16} class="mr-2 text-lf-muted" />
             {/if}
             {label}
+            {#if attention}
+                <span class="ml-2 size-2 shrink-0 rounded-full bg-lf-warning" data-testid="setting-attention-dot"><span class="sr-only">{attention}</span></span>
+            {/if}
         </div>
         {#if hint}
             <p class="text-xs text-lf-muted mt-1">{hint}</p>

@@ -72,6 +72,8 @@ class RiskOutputKind(StrEnum):
     TRAJECTORY_RATIOS = "trajectory_ratios"
     TRAJECTORY_BENCHMARK = "trajectory_benchmark"
     TRAJECTORY_PORTFOLIO = "trajectory_portfolio"
+    # The returns by calendar year over the portfolio's whole life, with the benchmarks beside it (1.5).
+    YEARLY_RETURNS = "yearly_returns"
 
 
 class RiskTrajectoryRole(StrEnum):
@@ -132,6 +134,8 @@ class RiskErrorCode(StrEnum):
     INSUFFICIENT_HISTORY = "insufficient_history"
     UNDEFINED_METRIC = "undefined_metric"
     DATA_UNAVAILABLE = "data_unavailable"
+    # An asset sold short is still open, and the analytic reads today's weights: `details.asset_ids` names each one
+    SHORT_POSITION_OPEN = "short_position_open"
     INVALID_COVARIANCE = "invalid_covariance"
     RESOURCE_LIMIT = "resource_limit"
     WORKER_BUSY = "worker_busy"

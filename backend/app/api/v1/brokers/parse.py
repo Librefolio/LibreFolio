@@ -240,17 +240,19 @@ async def parse_file(
 
     except ValueError as e:
         # Parse failed - move to failed folder
-        await asyncio.to_thread(storage.move_to_failed, file_id, str(e))
         if isinstance(e, BRIMCannotParseError):
             refusal = e.refusal or {}
             reason = {"code": refusal.get("code"), "message": refusal.get("message"), "context": refusal.get("context") or {}}
+            # The files table says the same reason, in the user's language (CF-1): the file keeps its code and context.
+            await asyncio.to_thread(storage.move_to_failed, file_id, str(e), error_code=reason["code"], error_context=reason["context"])
             raise HTTPException(status_code=400, detail=_parse_failed_detail(str(e), e.plugin_code or plugin_code, e.plugin_name, reason)) from e
+        await asyncio.to_thread(storage.move_to_failed, file_id, str(e))
         raise HTTPException(status_code=400, detail=str(e)) from e
 
     except BRIMParseError as e:
         # Parse failed - move to failed folder
-        await asyncio.to_thread(storage.move_to_failed, file_id, e.message)
         reason = {"code": e.details.get("code"), "message": e.message, "context": e.details.get("context") or {}}
+        await asyncio.to_thread(storage.move_to_failed, file_id, e.message, error_code=reason["code"], error_context=reason["context"])
         raise HTTPException(status_code=400, detail=_parse_failed_detail(f"Parse error: {e.message}", plugin_code, _plugin_name(plugin_code), reason)) from e
 
 

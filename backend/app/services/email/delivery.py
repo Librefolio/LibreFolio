@@ -5,8 +5,8 @@ as before release 1.3; a value that cannot be used also turns it off, and is log
 at fault (never its value when it is a secret). The server starts either way.
 
 ``send_email()`` sends one ``EmailContent`` to one address. Every attempt takes one unit of the hourly budget of the
-instance (``LIBREFOLIO_SMTP_MAX_PER_HOUR``, 50 by default), a sliding window kept in this process: with N worker
-processes the budget is N times as large. ``smtplib`` blocks, so the SMTP exchange runs in a worker thread, never on
+instance (``LIBREFOLIO_SMTP_MAX_PER_HOUR``, 50 by default), a sliding window shared by every server process and kept
+across a restart (``services/platform/attempt_store.py``). ``smtplib`` blocks, so the SMTP exchange runs in a worker thread, never on
 the event loop. Every outcome is logged with the kind of email, the account and the domain of the recipient; never the
 body, the link it carries, the recipient's full address nor the password of the SMTP server — not even inside the
 server's own words, which often quote the address they refuse, or the link a content filter dislikes.
@@ -42,24 +42,27 @@ from backend.app.config.email import (
 from backend.app.config.platform import instance_blocked
 from backend.app.services.email import smtp
 from backend.app.services.email.messages import EmailContent, compose_message
+from backend.app.services.platform.attempt_store import StoredWindowLimiter
 from backend.app.services.platform.client_address import client_rate_key
-from backend.app.utils.runtime.rate_window import RateDecision, SlidingWindowLimiter
+from backend.app.utils.runtime.rate_window import RateDecision
 
 logger = structlog.get_logger(__name__)
 
 #: The window of the hourly budget, in seconds.
 BUDGET_WINDOW_SECONDS = 3600.0
 
-#: The emails this process sent in the last hour; read at call time, so a test can replace it.
-INSTANCE_BUDGET = SlidingWindowLimiter(DEFAULT_SMTP_MAX_PER_HOUR, BUDGET_WINDOW_SECONDS, max_keys=1)
+#: The emails the instance sent in the last hour, every server process together, a restart included
+#: (``services/platform/attempt_store.py``, as every limiter of this module and of the email flows). Its calls block: async
+#: code asks and counts in a worker thread. Read at call time, so a test can replace it.
+INSTANCE_BUDGET = StoredWindowLimiter("email.instance", DEFAULT_SMTP_MAX_PER_HOUR, BUDGET_WINDOW_SECONDS, max_keys=1)
 
 #: The activation and password-reset emails one client address may ask for in the last hour, one count shared by the
 #: three ways to ask: a registration, «send the link again» from the sign-in page, and «forgot password». Keyed by
-#: ``client_rate_key()`` (an IPv6 client by its /64). One limiter for the process, built with the default; its limit
+#: ``client_rate_key()`` (an IPv6 client by its /64). One limiter, built with the default; its limit
 #: is ``LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS``, read from the environment at every call and passed to ``hit``/``peek``
 #: (as ``send_email`` does with ``INSTANCE_BUDGET``): nothing is read at import, a change is seen at once, a test sets
 #: the variable. The limiter is thread-safe. Read at call time, so a test can replace it.
-ADDRESS_BUDGET = SlidingWindowLimiter(DEFAULT_SIGNUP_EMAILS_PER_ADDRESS, BUDGET_WINDOW_SECONDS)
+ADDRESS_BUDGET = StoredWindowLimiter("email.address", DEFAULT_SIGNUP_EMAILS_PER_ADDRESS, BUDGET_WINDOW_SECONDS)
 
 
 @dataclass(frozen=True)
@@ -259,7 +262,7 @@ async def send_email(content: EmailContent, *, to: str, user_id: int | None = No
         raise EmailUnavailableError(state.problem or "EMAIL_NOT_CONFIGURED")
     message = compose_message(content, to=to, sender=state.sender, reply_to=state.reply_to)
     domain = to.strip().rpartition("@")[2].lower()
-    decision = INSTANCE_BUDGET.hit(limit=state.max_per_hour)
+    decision = await asyncio.to_thread(INSTANCE_BUDGET.hit, limit=state.max_per_hour)
     if not decision.allowed:
         logger.warning("Email not sent: the hourly limit of the instance is reached", kind=content.kind.value, user_id=user_id, recipient_domain=domain, retry_after=round(decision.retry_after))
         raise EmailRateLimitedError(decision.retry_after)

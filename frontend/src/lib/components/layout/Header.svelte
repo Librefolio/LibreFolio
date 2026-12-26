@@ -27,12 +27,15 @@
 
     let {onToggleSidebar = () => {}, sidebarOpen = false, routeKey = '', keepVisible = false, guideActive = false}: Props = $props();
 
-    // On a phone the burger stands for the sidebar's connection line: an insecure connection (plan 36) or an
-    // administrator's security warnings (N69-1) mark it, the worse first. The sidebar's line loads the checks.
+    // On a phone the burger stands for the sidebar: an insecure connection (plan 36) or an administrator's things to
+    // look at — security warnings (N69-1) and notices (CF-7d) — mark it, the worse first. The sidebar's line loads them.
     const insecure = $derived($connectionSecurity.level === 'insecure');
-    const menuAttention = $derived($auth.user?.is_superuser === true ? securityChecks.attentionCount : 0);
-    const menuDot = $derived(insecure || (menuAttention > 0 && securityChecks.attentionSeverity === 'error') ? 'error' : menuAttention > 0 ? 'warning' : null);
-    const menuLabel = $derived([$_('nav.toggleMenu'), insecure ? $_('connectionSecurity.level.insecure') : null, menuAttention > 0 ? $_('connectionSecurity.attention', {values: {count: menuAttention}}) : null].filter(Boolean).join(' — '));
+    const isAdmin = $derived($auth.user?.is_superuser === true);
+    const menuAttention = $derived(isAdmin ? securityChecks.totalCount : 0);
+    const menuDot = $derived(insecure || (menuAttention > 0 && securityChecks.totalSeverity === 'error') ? 'error' : menuAttention > 0 ? 'warning' : null);
+    // With notices among them the count is of things to look at, not of security warnings only.
+    const menuAttentionKey = $derived(isAdmin && securityChecks.noticeCount() > 0 ? 'settings.attention.count' : 'connectionSecurity.attention');
+    const menuLabel = $derived([$_('nav.toggleMenu'), insecure ? $_('connectionSecurity.level.insecure') : null, menuAttention > 0 ? $_(menuAttentionKey, {values: {count: menuAttention}}) : null].filter(Boolean).join(' — '));
 
     // The burger is the onboarding guide's anchor on a phone (85 BTN: `bind:element`, no action on a component).
     let burgerEl: HTMLElement | undefined = $state();

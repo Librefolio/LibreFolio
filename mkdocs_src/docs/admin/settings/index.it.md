@@ -91,6 +91,20 @@ Fai clic su **Amministrazione**: apre **Impostazioni globali** e una seconda rig
 - 🔢 Un numero su **Sicurezza**, ripetuto su **Amministrazione**, conta gli errori e gli avvisi dei [controlli di sicurezza](security_tab.md#security-tab).
 - 📱 Su un telefono, le schede mostrano solo le icone; il titolo della pagina indica la scheda aperta.
 
+### 🟠 Pallini e numeri: che cosa guardare {: #attention }
+
+Senza messaggi, LibreFolio segnala alcune cose che un amministratore dovrebbe guardare: un pallino o un numero su **Impostazioni** nella barra laterale, poi sulla scheda e sulla sezione da aprire.
+
+| Che cosa è successo | Dove guardare |
+|---|---|
+| Un job dei dati di mercato è fallito tre giri di fila o più | **Impostazioni globali** › **Job di aggiornamento** |
+| Lo spazio usato supera il 90 % del limite | **Impostazioni globali** › **Memoria** |
+| Un ripristino è stato annullato | **Backup** |
+
+- 👁️ Aperto quel punto, i suoi pallini si spengono, per te, su ogni dispositivo. Gli altri amministratori tengono i loro.
+- 🔁 Tornano per qualcosa di nuovo: un altro ripristino annullato, fallimenti che ricominciano dopo un giro finito bene, o lo spazio di nuovo sopra la soglia dopo essere sceso sotto.
+- 🛡️ Il numero dei controlli di sicurezza è diverso: resta finché non sono risolti.
+
 ---
 
 ## 🔗 Correlati {: #related }

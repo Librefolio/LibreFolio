@@ -2,10 +2,13 @@
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {computeStartDate} from '$lib/components/ui/date/datePresets';
+import {todayIso} from '$lib/utils/dateOnly';
 import type {DemoManifest} from './demoBackend';
+import {DEMO_NOTICE_EVENT, type DemoNotices} from './demoNotice';
 
 interface Page {
-    __lfDemo: {shift: {shiftDays: number; today: string}; log: Array<{outcome: string}>};
+    __lfDemo: DemoNotices & {recordedOn: string; clockLagDays: number; log: Array<{outcome: string}>};
 }
 const MANIFEST: DemoManifest = {recordedOn: '2027-02-11', periods: [], answers: {'GET /api/v1/brokers [[],null]': 'brokers.json'}};
 const VISIT = new Date(2027, 2, 31, 9, 30);
@@ -13,6 +16,7 @@ const VISIT = new Date(2027, 2, 31, 9, 30);
 const register = vi.fn(async () => {});
 const network = vi.fn(async (_input: RequestInfo | URL) => Response.json([{opened_on: '2026-02-11'}]));
 let offers: Array<(event: Event) => void>;
+let notices: unknown[];
 
 async function open(manifest: DemoManifest | null = MANIFEST) {
     if (manifest) vi.stubGlobal('__LF_DEMO_MANIFEST__', manifest);
@@ -24,13 +28,16 @@ async function open(manifest: DemoManifest | null = MANIFEST) {
 beforeEach(() => {
     vi.useFakeTimers({now: VISIT, toFake: ['Date']});
     offers = [];
+    notices = [];
     register.mockClear();
-    network.mockClear();
+    network.mockReset().mockImplementation(async () => Response.json([{opened_on: '2026-02-11'}]));
     vi.stubGlobal('location', {origin: 'https://demo.example'});
     vi.stubGlobal('navigator', {serviceWorker: {register}});
     vi.stubGlobal('fetch', network);
     vi.stubGlobal('XMLHttpRequest', class {});
     vi.stubGlobal('addEventListener', (name: string, listener: (event: Event) => void) => name === 'beforeinstallprompt' && offers.push(listener));
+    vi.stubGlobal('dispatchEvent', (event: CustomEvent) => event.type === DEMO_NOTICE_EVENT && notices.push(event.detail));
+    vi.stubGlobal('localStorage', {getItem: (name: string) => (name === 'librefolio-locale' ? 'it' : null)});
     vi.stubGlobal('Date', Date);
 });
 afterEach(() => {
@@ -39,19 +46,81 @@ afterEach(() => {
     delete (globalThis as Partial<Page>).__lfDemo;
 });
 
-it("every way of reading the time says the last recorded day, moved, at the visitor's hour", async () => {
-    const {shift} = await open();
-    expect(shift).toMatchObject({shiftDays: 42, today: '2027-03-25'});
-    const expected = new Date(2027, 2, 25, 9, 30).getTime();
+it("every way of reading the time says the recording day, at the visitor's hour", async () => {
+    expect(await open()).toMatchObject({recordedOn: '2027-02-11', clockLagDays: 48});
+    const expected = new Date(2027, 1, 11, 9, 30).getTime();
     expect([new Date().getTime(), Date.now(), new Date(Date()).getTime()]).toEqual([expected, expected, expected]);
     // A date that is written stays the one written.
     expect(new Date(2020, 1, 29).getDate()).toBe(29);
 });
 
+it('400 days later the 14 ready periods ask the recorded days', async () => {
+    const PRESETS = ['1W', '1M', '3M', '6M', '1Y', '2Y', 'YTD', 'MAX', '3Y', '5Y', '10Y', 'MTD', 'QTD', 'WTD'] as const;
+    const asked = () => [todayIso(), ...PRESETS.map((preset) => computeStartDate(preset))];
+    vi.setSystemTime(new Date(2027, 1, 11, 9, 30));
+    const onTheDay = asked();
+    vi.setSystemTime(new Date(2027, 1, 11 + 400, 9, 30));
+    expect(asked(), 'premise: without the demo they would be other days').not.toEqual(onTheDay);
+    await open();
+    expect(asked()).toEqual(onTheDay);
+});
+
+it('what the bar must say is at hand, fired when it changes, and taken away on request', async () => {
+    const page = await open();
+    expect(page.notice).toBeNull();
+    await fetch('/api/v1/auth/logout', {method: 'POST'});
+    expect(page.notice).toEqual({kind: 'signed_in'});
+    page.clearNotices();
+    expect(page.notice).toBeNull();
+    expect(notices).toEqual([{kind: 'signed_in'}, null]);
+});
+
+describe('the language the app is read in', () => {
+    const PREFERENCES = '/api/v1/settings/user';
+    const RECORDED = {...MANIFEST, answers: {[`GET ${PREFERENCES} [[],null]`]: 'preferences.json'}};
+    /** The app as the browser finds it: what it kept from before, and the browser's own language. */
+    async function read(kept: string | null, language: string | undefined) {
+        const storage = {kept};
+        vi.stubGlobal('localStorage', {getItem: (name: string) => (name === 'librefolio-locale' ? storage.kept : null)});
+        vi.stubGlobal('navigator', {serviceWorker: {register}, language});
+        network.mockImplementation(async () => Response.json({language: 'en', theme: 'light'}));
+        await open(RECORDED);
+        const refused = async () => ((await (await fetch('/api/v1/brokers', {method: 'POST', body: '{}'})).json()) as {detail: {message: string}}).detail.message;
+        const preferred = async () => ((await (await fetch(PREFERENCES)).json()) as {language: string}).language;
+        return {storage, refused, preferred};
+    }
+    const WORDS: Record<string, string> = {en: 'Nothing is saved in the demo', it: 'Nella demo non si salva', fr: 'Rien n’est enregistré dans la démo', es: 'En la demo no se guarda nada'};
+
+    it.each([
+        ['nothing kept, a browser in Italian', null, 'it-IT', 'it'],
+        ['nothing kept, a browser in a language the app has not', null, 'de-DE', 'en'],
+        ['nothing kept, a browser that does not say', null, undefined, 'en'],
+        ['the one kept wins over the browser', 'fr', 'it-IT', 'fr'],
+        ['one kept that the app has not leaves it to the browser', 'de', 'es-MX', 'es'],
+    ])('%s: the refusals speak it and the preferences say it', async (_case, kept, browser, language) => {
+        const {refused, preferred} = await read(kept, browser);
+        expect(await refused()).toBe(WORDS[language]);
+        expect(await preferred()).toBe(language);
+    });
+
+    it('a language saved in the preferences is read there again', async () => {
+        const {preferred} = await read(null, 'it-IT');
+        await fetch(PREFERENCES, {method: 'PUT', body: JSON.stringify({language: 'fr'})});
+        expect(await preferred()).toBe('fr');
+    });
+
+    it('the flag of the header changes the refusals at once, and leaves the preferences as they were', async () => {
+        const {storage, refused, preferred} = await read(null, 'it-IT');
+        storage.kept = 'es';
+        expect(await refused()).toBe(WORDS.es);
+        expect(await preferred()).toBe('it');
+    });
+});
+
 it('the app asks through the stand-in, and has no other way out', async () => {
     const {log} = await open();
     expect(globalThis.XMLHttpRequest).toBeUndefined();
-    expect(await (await fetch('/api/v1/brokers')).json()).toEqual([{opened_on: '2026-03-25'}]);
+    expect(await (await fetch('/api/v1/brokers')).json()).toEqual([{opened_on: '2026-02-11'}]);
     expect(network.mock.calls).toEqual([['/demo/answers/brokers.json']]);
     expect(log).toEqual([expect.objectContaining({outcome: 'recorded'})]);
 });
@@ -62,7 +131,7 @@ it("axios, with no XMLHttpRequest, asks through the page's fetch", async () => {
     const browserFile = pathToFileURL(path.resolve('node_modules/axios/dist/esm/axios.js')).href;
     const {default: axios} = (await import(/* @vite-ignore */ browserFile)) as typeof import('axios');
     const {data} = await axios.create({baseURL: 'https://demo.example'}).get('/api/v1/brokers');
-    expect(data).toEqual([{opened_on: '2026-03-25'}]);
+    expect(data).toEqual([{opened_on: '2026-02-11'}]);
 });
 
 it('/sw.js is not registered', async () => {
@@ -82,8 +151,7 @@ it('the offer to install the app stops before the app hears it', async () => {
 
 describe('without a recording', () => {
     it('nothing is available, nothing is asked of the network, and today is today', async () => {
-        const {shift} = await open(null);
-        expect(shift).toMatchObject({shiftDays: 0, today: '2027-03-31'});
+        expect(await open(null)).toMatchObject({recordedOn: '2027-03-31', clockLagDays: 0});
         expect((await fetch('/api/v1/brokers')).status).toBe(404);
         expect(network).not.toHaveBeenCalled();
     });

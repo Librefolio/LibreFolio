@@ -41,7 +41,7 @@
       "recheck": "Check again",
       "warningsTitle": "The backup is complete, with warnings",
       "warnings": {
-        "database_integrity": "The database failed its integrity check: it was archived as it is.",
+        "database_integrity": "The database failed its integrity check, three copies out of three, so this backup is not kept on the server. You can download it for an hour, or until LibreFolio restarts: it may hold your latest data.",
         "foreign_key_violations": "The database has broken references between tables: it was archived as it is.",
         "files_skipped": "Some files were left out: links, special files, files or folders that could not be read, or files removed during the backup.",
         "instance_key_unusable": "The instance key cannot be used: the backup was made without it, so the keys of the data providers must be entered again after a restore."
@@ -55,7 +55,8 @@
         "backup_job_not_found": "This backup is no longer on the server: create a new one.",
         "network": "The server could not be reached.",
         "unexpected": "The server answered with an error: reload the page and try again.",
-        "password_too_weak": "The password does not meet the rules of a backup's password."
+        "password_too_weak": "The password does not meet the rules of a backup's password.",
+        "backup_database_damaged": "The backup failed: the database is damaged. Before anything else, read «A Damaged Database» in the guide."
       },
       "toast": {
         "warnings": "Backup ready, with warnings: check them before you rely on it."
@@ -99,7 +100,12 @@
         "swap_interrupted": "the start that applied it was interrupted",
         "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
         "stage_missing": "its uploaded archive was gone",
-        "unknown": "the reason is in the server's log"
+        "stage_expired": "it expired 24 hours after its confirmation, before any start applied it, and the data was not touched",
+        "allowed_backups_not_enough": "the backups you allowed were not enough to make room for the safety backup, and the data was not touched",
+        "allowed_backups_not_enough_missing": "the backups you allowed were not enough to make room for the safety backup, {missing} more were needed; none of them was deleted",
+        "allowed_backups_not_enough_removed": "the backups you allowed were not enough to make room for the safety backup; {removed, plural, one {# of them was deleted} other {# of them were deleted}}, and the data was not touched",
+        "unknown": "the reason is in the server's log",
+        "allowed_backups_not_enough_stuck": "{stuck, plural, one {# of the backups you allowed could not be deleted} other {# of the backups you allowed could not be deleted}}, so there was no room for the safety backup; the data was not touched"
       },
       "waiting": {
         "backup_running": "At the last start a backup was running: the next start applies it.",
@@ -162,6 +168,12 @@
         "word": "restore",
         "instruction": "To restore this archive, type this word. LibreFolio then restarts, and its start applies the restore:",
         "safetyBackup": "Before it replaces the data, the start makes a safety backup of the data of now (at most {size}): if the restore does not go through, the data is put back from it. It is deleted once the restore is settled; to keep the data of now, make a backup first.",
+        "allow": {
+          "notice": "To make room for the safety backup, all the backups listed below may be deleted: download them now if you need them.",
+          "total": "{count, plural, one {# backup} other {# backups}}, {size} in all",
+          "check": "I understand: the backups listed may be deleted",
+          "optional": "There is probably enough room: you can go on without ticking the box. If there is not, the restore waits and the data stays as it is."
+        },
         "label": "Confirmation word",
         "button": "Restore and restart",
         "words": "garden window orange planet silver pencil bridge candle forest harbor island kitchen ladder market meadow mirror morning pepper pocket rabbit school shadow spring summer ticket tomato travel valley village winter yellow basket button castle dinner flower guitar jacket letter marble monkey parrot puzzle rocket sunset thunder tunnel violin wallet notebook umbrella mountain chocolate butterfly strawberry blanket pillow lantern compass"
@@ -176,7 +188,8 @@
         "stillPending": "LibreFolio restarted, but the restore was not applied. {waiting}",
         "back": "Back to Backup",
         "failedTitle": "The restore did not go through",
-        "stateUnreadable": "The state of the restore cannot be read ({reason}): LibreFolio serves no data until the administrator runs ./dev.py backup pending on the server."
+        "stateUnreadable": "The state of the restore cannot be read ({reason}): LibreFolio serves no data until the administrator runs ./dev.py backup pending on the server.",
+        "stillWaitingTitle": "The restore is still waiting"
       },
       "errors": {
         "backup_upload_empty": "The file is empty.",
@@ -222,6 +235,7 @@
         "restore_stage_expired": "The check is too old: check the archive again.",
         "restore_stage_outdated": "LibreFolio was updated, or the owner's address changed, since the check: check the archive again.",
         "restore_not_restorable": "This archive cannot be restored.",
+        "backups_not_removable": "The list of backups changed while you were reading it, so nothing was confirmed. Try again and read the list once more.",
         "restore_already_pending": "Another restore already waits for the next start.",
         "restore_not_pending": "No restore waits for the next start.",
         "restore_pending": "A restore waits to apply this copy: cancel it first.",
@@ -240,7 +254,8 @@
         "owner_choice_required": "Choose the account that becomes the owner's before confirming.",
         "owner_choice_invalid": "The chosen account cannot become the owner's: choose one of those offered.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL is not set: the owner's account cannot be chosen. Ask the hosting provider.",
-        "owner_conflict": "The backup holds two accounts with one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link: it cannot be restored here."
+        "owner_conflict": "The backup holds two accounts with one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link: it cannot be restored here.",
+        "backups_not_removable_restart": "The list of backups changed while you were reading it, so LibreFolio did not restart. Read the list once more, then try again."
       },
       "password": {
         "intro": "A secure backup: type the password it was made with.",
@@ -261,6 +276,10 @@
         "button": "Verify",
         "match": "With this password you will sign in after the restore.",
         "mismatch": "This is not their password.",
+        "noPassword": "{username} has no password to try: they sign in with {provider}.",
+        "noPasswordRemedy": "After the restore they sign in from there, if the provider is the same. Otherwise they need a link to get back in: another administrator creates it, or «dev.py user reset-link» on the server.",
+        "passwordLoginOff": "This is their password, but after the restore nobody signs in here with a password.",
+        "passwordLoginOffRemedy": "Sign in with {provider}. If that does not work, only the server can open it again: LIBREFOLIO_PASSWORD_LOGIN=on and a restart.",
         "failed": "The password could not be checked: try again."
       },
       "kept": {
@@ -268,6 +287,14 @@
         "backupOf": "Backup of {date}, kept on this server.",
         "preparing": "Getting the backup ready for its check…",
         "alreadyWaiting": "A restore already waits for the next start of LibreFolio. Restart or cancel it in «Restore an archive» first."
+      },
+      "space": {
+        "askYes": "At the last start there was no room for the safety backup: it fits only if all the backups listed below are deleted. Download them if you need them, then allow it and restart, or free {missing} some other way.",
+        "free": "There is not enough free space on the server for the safety backup of the data of now, made before the data is replaced: free at least {missing}, then restart LibreFolio to apply it.",
+        "now": "At the last start there was no room for the safety backup of the data of now. There is room now: restart LibreFolio to apply it.",
+        "allowed": "Already allowed: to make room for the safety backup, the next start may delete the backups listed below. Restart LibreFolio to apply the restore.",
+        "allowedShort": "Already allowed, but the backups you allowed are no longer enough to make room for the safety backup: free at least {missing} before you restart, or the restore cancels itself.",
+        "goBack": "The safety backup fits only if the backups listed on the Backup tab are deleted: go back to the backup to decide."
       }
     },
     "checks": {
@@ -361,7 +388,7 @@
       "hintSelfhosted": "Enter 0 to switch this rule off.",
       "hintManaged": "Enter at least 1: this rule cannot be switched off here.",
       "saved": "Saved.",
-      "latestKept": "The latest backup is always kept.",
+      "latestKept": "The latest backup is always kept, and so is the latest one whose database is sound.",
       "errors": {
         "invalid": "Enter whole numbers of 0 or more; on a hosted instance the size limit must be at least 1.",
         "forbidden": "Only administrators can change this.",
@@ -371,6 +398,14 @@
       "hintDays": "Enter 0 to keep backups until you delete them.",
       "timing": "The rules apply within an hour: after every backup and at every start, at most once an hour."
     },
-    "docsHelp": "Copies of the whole instance — database, files and settings — to download, restore or move to another server."
+    "docsHelp": "Copies of the whole instance — database, files and settings — to download, restore or move to another server.",
+    "reminder": {
+      "last": "The last backup is {days, plural, =0 {less than a day} one {# day} other {# days}} old ({date}).",
+      "makeNew": "Make a new one.",
+      "never": "No backup yet.",
+      "make": "Make one.",
+      "removedAll": "No backup on this server: the last restore deleted them to make room. Make a new one.",
+      "removedSound": "No sound backup on this server: the last restore deleted the others to make room. Make a new one."
+    }
   }
 }

@@ -84,7 +84,6 @@ def field_issue(
             entity_id=entity_id,
             field=field,
         ),
-        message_key=code,
         params=params or [],
     )
 

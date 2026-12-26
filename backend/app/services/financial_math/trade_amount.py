@@ -8,14 +8,14 @@ use the one convention of the whole app, the market quote's: ``value = quantity 
 The result is exact when it fits the 15 significant digits a column keeps, and otherwise rounded half-even at its 15th
 significant digit (DF-8, 15/12/2026: the decimal places are not limited, so ``3 × 0.333333333333`` is ``0.999999999999``,
 no longer ``1.000000``): a calculated value is never a surprise at save time, the form shows exactly what will be stored.
-The rounding is ``db/precision.round_to_significant``'s, its one home; this module does no I/O.
+The rounding is ``significant_digits.round_to_significant``'s, its one home; this module does no I/O.
 """
 
 from __future__ import annotations
 
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 
-from backend.app.db.precision import round_to_significant
+from backend.app.services.financial_math.significant_digits import round_to_significant
 from backend.app.services.financial_math.valuation import compute_holding_value, normalize_quote_base_quantity
 
 #: Working precision of the multiplication and the division: the product of two values of 15 significant digits has at

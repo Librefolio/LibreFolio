@@ -386,7 +386,7 @@ async function openWizardForExistingAsset(page: Page, owned: Owned, asset: Owned
     await select.getByRole('textbox').fill(asset.ticker);
     const option = page.getByTestId(`search-select-option-${asset.id}`);
     await expect(option).toBeVisible({timeout: UI_TIMEOUT});
-    if (!asset.active) await expect(option.getByTestId('asset-select-inactive-badge')).toBeVisible();
+    if (!asset.active) await expect(option.getByTestId('asset-select-inactive-badge')).toBeVisible({timeout: UI_TIMEOUT});
     await option.click();
     await optionsClosed(page);
     // A name-only extraction offers no ISIN/ticker, so there is no identifier prompt.
@@ -395,7 +395,7 @@ async function openWizardForExistingAsset(page: Page, owned: Owned, asset: Owned
     await expect(inspector).toHaveCount(1);
     await expect(inspector).toBeVisible({timeout: UI_TIMEOUT});
     await expect(review.getByTestId('import-wizard-manual-asset-help')).toBeHidden({timeout: UI_TIMEOUT});
-    if (!asset.active) await expect(select.getByTestId('asset-select-selected-inactive-badge')).toBeVisible();
+    if (!asset.active) await expect(select.getByTestId('asset-select-selected-inactive-badge')).toBeVisible({timeout: UI_TIMEOUT});
     return inspector;
 }
 

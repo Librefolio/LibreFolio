@@ -13,7 +13,7 @@ from typing import Annotated, NoReturn
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.api.v1.auth import _issue_session_cookie, _session_ttl_hours, get_current_user
+from backend.app.api.v1.auth import get_current_user, renew_session_cookie
 from backend.app.api.v1.settings import require_admin
 from backend.app.db.models import User
 from backend.app.db.session import get_session_generator
@@ -248,7 +248,7 @@ async def confirm_owner_email_change(body: EmailChangeConfirmRequest, request: R
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail={"error_code": "TOKEN_INVALID", "status": exc.code, "message": "This confirmation link is not valid"}) from None
         # The change ended every session of the account (its session version went up): the one that confirmed is renewed,
         # so only the others are signed out.
-        _issue_session_cookie(response, request, confirmed.user, await _session_ttl_hours(session))
+        await renew_session_cookie(response, request, confirmed.user, session)
         background.add_task(flows.email_changed_work, confirmed.user.id, confirmed.old_email, confirmed.user.email, engine=session.bind, by_host=False)
         return EmailChangeConfirmResponse(username=confirmed.user.username, session_kept=True)
     try:

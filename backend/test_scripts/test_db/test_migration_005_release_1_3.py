@@ -94,7 +94,7 @@ from typing import Any, NamedTuple, NoReturn, Optional
 
 import pytest
 from alembic import command
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, select
 from sqlalchemy.dialects import sqlite as sqlite_dialect
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
@@ -102,6 +102,7 @@ from structlog.testing import capture_logs
 
 from backend.app.db import post_migration
 from backend.app.db import session as db_session
+from backend.app.db.models import User
 from backend.app.schemas.settings import GLOBAL_SETTINGS_DEFAULTS
 from backend.app.services.email import flows as email_flows
 from backend.app.services.email import verification as email_verification
@@ -1912,6 +1913,19 @@ async def test_the_remedy_the_refusal_names_works_on_the_database_it_refused(at_
     differences = _schema_differences(frozen["objects"], _snapshot(db)["objects"])
     assert not differences, f"the run after the remedy must end with the frozen schema, {EMAIL_INDEX} included: {differences}"
     print_success("set-email on the refused database, then the upgrade through, to the frozen schema")
+
+
+def test_a_plain_read_of_an_account_asks_only_for_columns_of_1_3(at_004: Path, tmp_path: Path) -> None:
+    """``select(User)`` names no ``users`` column that 1.3 does not have. ``./dev.py user set-email``, the remedy this revision's refusal names, reads the account that way on the database the refusal left, which holds none of a later release's columns: one more mapped column and the command fails, so the instance cannot be upgraded. A column added after 1.3 stays in the table and out of the mapper (``db/models/users.py``)."""
+    print_section("The accounts of 1.3 hold every column a plain read of User asks for")
+    _require_005()
+    db = _copy(at_004, tmp_path / "app.db")
+    _migrate(db, "upgrade", REV_005)
+
+    later = sorted({column.name for column in select(User).selected_columns} - set(_table_info(db, "users")))
+
+    assert not later, f"select(User) asks for {later}, which a 1.3 database does not have: `./dev.py user set-email` would fail on the database the 005 upgrade refused. Keep the column out of the mapper, as seen_admin_notices in db/models/users.py."
+    print_success("select(User) asks for the columns of 1.3 only")
 
 
 # =============================================================================

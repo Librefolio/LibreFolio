@@ -147,7 +147,7 @@ vi.mock('$lib/api/generated-tools', async () => {
     const progressStep = z.union([z.number().int().gte(1), z.null()]);
     const computeProgressSchema = z.object({kind: z.literal('progress'), correlation_id: z.string(), phase: z.string(), step: progressStep, total: progressStep}).strict();
     const computeRoundSchema = z.object({kind: z.literal('round'), answer_within_ms: z.number().positive(), result: wireResultSuccessSchema.extend({execution_id: z.string()})}).strict();
-    const computeClosedSchema = z.object({kind: z.literal('closed'), correlation_id: z.string(), reason: z.enum(['accepted', 'unanswered', 'yielded', 'replaced', 'memory', 'failed'])}).strict();
+    const computeClosedSchema = z.object({kind: z.literal('closed'), correlation_id: z.string(), reason: z.enum(['accepted', 'unanswered', 'yielded', 'replaced', 'memory', 'failed', 'server_stopping'])}).strict();
 
     return {
         toolTransportSchemas: {
@@ -553,6 +553,40 @@ describe('tools client — compute request wire contract', () => {
         return runToolForTest(STRICT.toolCode, STRICT.contractVersion, {descriptor: strictDescriptor, correlationId, parameters});
     }
 
+    /** `/compute` answers `status` with `data`; the error the caller of `runTool` receives. */
+    async function errorOfRefusal(status: number, data: unknown): Promise<unknown> {
+        const config = {headers: new AxiosHeaders()} as InternalAxiosRequestConfig;
+        axiosPost.mockRejectedValueOnce(new AxiosError('refused', AxiosError.ERR_BAD_RESPONSE, config, undefined, {status, statusText: '', headers: {}, config, data}));
+        return runDemo({label: 'ok'}, 'corr-refused').catch((caught: unknown) => caught);
+    }
+
+    it('a 503 for a request that did not arrive in time is a slow upload, with nothing of the answer in it', async () => {
+        const error = await errorOfRefusal(503, {detail: {code: 'request_not_received', retryable: true, note: 'BODY_SENTINEL'}});
+
+        expect(axiosPost, 'barrier: the request went out').toHaveBeenCalledOnce();
+        expect(error).toBeInstanceOf(ToolClientError);
+        expect(error).toMatchObject({kind: 'timeout', code: 'upload_timeout', httpStatus: 503});
+        const kept = JSON.stringify(Object.fromEntries(Object.getOwnPropertyNames(error).map((name) => [name, (error as Record<string, unknown>)[name]])));
+        expect(kept).toContain('upload_timeout');
+        expect(kept).not.toContain('BODY_SENTINEL');
+        expect(kept).not.toContain('request_not_received');
+    });
+
+    it.each([
+        ['today’s sentence', 503, {detail: 'Tool request deadline exceeded'}],
+        ['the code as a sentence', 503, {detail: 'request_not_received'}],
+        ['another code', 503, {detail: {code: 'service_unavailable', retryable: true}}],
+        ['a code that is not a text', 503, {detail: {code: ['request_not_received']}}],
+        ['a detail that is a list', 503, {detail: [{code: 'request_not_received'}]}],
+        ['no detail', 503, {code: 'request_not_received'}],
+        ['a null detail', 503, {detail: null}],
+        ['a page of a proxy', 503, '<html>request_not_received</html>'],
+        ['no body', 503, undefined],
+        ['the code on another status', 500, {detail: {code: 'request_not_received', retryable: true}}],
+    ])('any other refusal stays a rejected request: %s', async (_case, status, data) => {
+        expect(await errorOfRefusal(status, data)).toMatchObject({kind: 'http', code: 'request_rejected', httpStatus: status});
+    });
+
     async function expectRejectedBeforeAxios(parameters: unknown, correlationId: string): Promise<void> {
         let error: unknown;
         try {
@@ -874,7 +908,7 @@ describe('tools client — compute request wire contract', () => {
     });
 
     it('the client waits for each operation its own limit, never the platform ceiling (TURNI 5a)', async () => {
-        // The platform's ceiling (5 s here, 135 s in a real catalog) holds the longest operation of any Tool; a call waits
+        // The platform's ceiling (5 s here, 136 s in a real catalog) holds the longest operation of any Tool; a call waits
         // for its own operation's limit, as the catalog declares it.
         const timeouts: unknown[] = [];
         for (const operation of ['plan', 'preview']) {
@@ -978,6 +1012,8 @@ describe('tools client — compute request wire contract', () => {
             },
             closed: (reason: string, of = correlationId) => send(`${JSON.stringify({kind: 'closed', correlation_id: of, reason})}\n`),
             result: (plan: unknown) => send(resultLine(request, plan)),
+            /** The body ends with no result line: the connection was cut. */
+            end: () => controller.close(),
         };
     }
 
@@ -1075,6 +1111,14 @@ describe('tools client — compute request wire contract', () => {
             await calculation.round({plan: 1}, identity);
             await expect(calculation.done).rejects.toMatchObject({kind: 'protocol', code: 'response_identity_mismatch'});
             expect(calculation.rounds).toEqual([]);
+        });
+
+        it('a connection cut after a round is still marked when `runTool` hands the error over', async () => {
+            const calculation = pausedCalculation('corr-cut');
+            await calculation.round({plan: 1});
+            await vi.waitFor(() => expect(calculation.rounds).toHaveLength(1));
+            calculation.end();
+            await expect(calculation.done).rejects.toMatchObject({kind: 'protocol', code: 'invalid_response', connectionLost: true});
         });
 
         it('forwards why this item’s calculation closed, not another’s', async () => {

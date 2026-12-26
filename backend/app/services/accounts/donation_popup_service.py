@@ -69,6 +69,13 @@ def should_show_donation_popup(
     return logins_since_shown >= MIN_LOGINS_BETWEEN_PROMPTS and days_since_baseline >= MIN_DAYS_BETWEEN_PROMPTS
 
 
+def count_login(user: User) -> None:
+    """Count a login of ``user``, in place, without deciding anything about the popup: a sign-in through a provider has no
+    answer to carry it, and it must not be marked as shown when nobody saw it."""
+    user.login_count += 1
+    user.donation_popup_logins_since_shown += 1
+
+
 def record_login_and_maybe_show_popup(user: User, now: Optional[datetime] = None) -> bool:
     """
     Updates the user's login/popup counters for this login and decides whether the
@@ -85,8 +92,7 @@ def record_login_and_maybe_show_popup(user: User, now: Optional[datetime] = None
     now = now or utcnow()
 
     # Unconditional counters — kept accurate regardless of the hidden suppression switch.
-    user.login_count += 1
-    user.donation_popup_logins_since_shown += 1
+    count_login(user)
 
     if is_donation_popup_disabled():
         return False

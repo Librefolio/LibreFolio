@@ -1,0 +1,144 @@
+source	schema	field	reason
+http	AdminUserRead	has_password	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	AdminUserRead	has_way_in	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	AdminUserRead	password_allowed	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	AdminUserRead	provider_last_login_at	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	AdminUserRead	provider_linked	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	AiExportAnalysisCatalogEntry	optional_dataset_ids	read from the catalogue answer by the AI Export prompt probes: ai_export_real_prompt_probe.py
+http	AiExportAnalysisCatalogEntry	required_dataset_ids	read from the catalogue answer by the AI Export prompt probes: ai_export_real_prompt_probe.py
+http	AiExportBrokerAccessDeniedProblem	denied_broker_ids	typed error body, for whoever diagnoses a refusal
+http	AiExportBrokerAccessDeniedProblem	selection_id	typed error body, for whoever diagnoses a refusal
+http	AiExportBrokerAccessDeniedProblem	selection_kind	typed error body, for whoever diagnoses a refusal
+http	AiExportDatasetCatalogEntry	optional_component_ids	read from the catalogue answer by the AI Export prompt probes: ai_export_real_prompt_probe.py
+http	AiExportDatasetCatalogEntry	period_semantics	read from the catalogue answer by the AI Export prompt probes: ai_export_real_prompt_probe.py
+http	AiExportDatasetCatalogEntry	required_component_ids	read from the catalogue answer by the AI Export prompt probes: ai_export_real_prompt_probe.py
+http	AiExportDatasetManifestEntry	dataset_version	identity of the dataset in the snapshot
+http	AiExportEntityNotFoundProblem	entity_reference	typed error body, for whoever diagnoses a refusal
+http	AiExportEntityNotFoundProblem	selection_id	typed error body, for whoever diagnoses a refusal
+http	AiExportEntityNotFoundProblem	selection_kind	typed error body, for whoever diagnoses a refusal
+http	AiExportEventSelectionManifest	complete_recent_window_days	the whole event_selection object goes into the prompt
+http	AiExportEventSelectionManifest	grouped_by	the whole event_selection object goes into the prompt
+http	AiExportEventSelectionManifest	minimum_latest_events_per_annotation	the whole event_selection object goes into the prompt
+http	AiExportHistoryCoverage	available_period	the prompt renderer spreads the whole history_coverage object
+http	AiExportHistoryCoverage	backward_filled_count	the prompt renderer spreads the whole history_coverage object
+http	AiExportHistoryCoverage	covered_calendar_days	the prompt renderer spreads the whole history_coverage object
+http	AiExportHistoryCoverage	earliest_source_date	the prompt renderer spreads the whole history_coverage object
+http	AiExportHistoryCoverage	observed_count	the prompt renderer spreads the whole history_coverage object
+http	AiExportHistoryCoverage	requested_calendar_days	the prompt renderer spreads the whole history_coverage object
+http	AiExportHistoryCoverage	requested_period	the prompt renderer spreads the whole history_coverage object
+http	AiExportSectionEnvelope	schema_id	identity of the payload schema
+http	AiExportSelectionNotApplicableProblem	applicability_code	typed error body, for whoever diagnoses a refusal
+http	AiExportSelectionNotApplicableProblem	selection_id	typed error body, for whoever diagnoses a refusal
+http	AiExportSelectionNotApplicableProblem	selection_kind	typed error body, for whoever diagnoses a refusal
+http	AiExportSnapshotSourceFailureProblem	selection_id	typed error body, for whoever diagnoses a refusal
+http	AiExportSnapshotSourceFailureProblem	selection_kind	typed error body, for whoever diagnoses a refusal
+http	AiExportUnsupportedSelectionProblem	selection_id	typed error body, for whoever diagnoses a refusal
+http	AiExportUnsupportedSelectionProblem	selection_kind	typed error body, for whoever diagnoses a refusal
+http	AiExportVersionMismatchProblem	actual	typed error body, for whoever diagnoses a refusal
+http	AiExportVersionMismatchProblem	selection_id	typed error body, for whoever diagnoses a refusal
+http	AiExportVersionMismatchProblem	selection_kind	typed error body, for whoever diagnoses a refusal
+http	AuthMeResponse	session_origin	needed later: the sign-in pages, lot OD-4 of 06_oidcAccess
+http	BRCreateResult	deposits_created	read by an API test: test_brokers_api.py
+http	BRIMCheckpoint	absorbed	read by an API test: test_brim_api.py
+http	BRIMDuplicateMatch	match_level	read by an API test: test_brim_api.py
+http	BRIMDuplicateMatch	tx_description	read by an API test: test_brim_api.py
+http	BRIMDuplicateMatch	tx_type	read by an API test: test_brim_api.py
+http	BRIMFileInfo	last_parse_result	read by an API test: test_brim_api.py
+http	BRIMFileListItem	last_parse_result	read by an API test: test_brim_api.py
+http	BRIMPluginCheck	can_parse	read by an API test: test_brim_api.py
+http	BRIMReportRole	may_start_late	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	BRIMSetRoleStatus	file_ids	read by an API test: test_brim_api.py
+http	BRIMVerification	corrects_if_opening_dropped	sent back whole in POST /brokers/import/gap-fix
+http	BRUpdateResult	validation_triggered	read by an API test: test_broker_overdraft_off_refused.py
+http	BrokerOperatingProfile	profile_version	the broker profile goes and comes back whole
+http	BrokerProfileAmountMode	capability_id	the broker profile goes and comes back whole
+http	BrokerProfileFeeSchedule	capability_id	the broker profile goes and comes back whole
+http	BrokerProfileWholeQuantityMode	capability_id	the broker profile goes and comes back whole
+http	BrokerProfileWholeQuantityMode	quantity_unit	the broker profile goes and comes back whole
+http	FAAssetPatchResult	updated_fields	read by an API test: test_assets_patch_fields.py
+http	FACouponCalendar	past_known	needed later: the profile notice about past coupons
+http	FAPricePoint	source_plugin_key	read by the AI Export backend (services/ai_export)
+http	InviteRead	created_by_user_id	read by an API test: test_users_admin_api.py
+http	LotSummarySchema	realized_quantity	read by the AI Export backend (services/ai_export)
+http	LotSummarySchema	reference_price_source	read by the AI Export backend (services/ai_export)
+http	LotSummarySchema	reference_unit_price	read by the AI Export backend (services/ai_export)
+http	OidcLinkRead	can_sync	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	OidcLinkRead	can_unlink	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	OidcLinkRead	has_password	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	OidcLinkRead	last_login_at	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	OidcLinkRead	linked_at	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	OidcLinkRead	password_allowed	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	OidcRoundResponse	authorization_url	needed later: the sign-in pages, lot OD-4 of 06_oidcAccess
+http	OldNew_Union_str__NoneType__	old	read by a test: test_common_schemas.py (OldNew serves only updated_fields, which stays)
+http	OverLimitResolveResponse	deactivated	read by a test: test_user_limit.py
+http	OverLimitResolveResponse	revoked_invites	read by a test: test_user_limit.py
+http	PasswordLoginChoiceRead	left_out	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
+http	PortfolioCouponBond	past_known	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	PortfolioCouponBond	rate_periods	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	PortfolioCouponPart	expected_report	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	PortfolioCouponPaymentDay	collected_net_report	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	PortfolioCouponPaymentDay	collected_report	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	PortfolioCouponPaymentDay	expected_report	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	PortfolioCouponRedemption	expected_report	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	PortfolioHistoryPoint	in_transit_cash_value	read by the AI Export backend (services/ai_export)
+http	PortfolioHolding	valuation_effective_currency	read by the AI Export backend (services/ai_export)
+http	PortfolioHolding	valuation_effective_unit_price	read by the AI Export backend (services/ai_export)
+http	PortfolioHolding	valuation_reference_currency	read by the AI Export backend (services/ai_export)
+http	PortfolioPlannerSourceHolding	quantity_unit	goes into the planner's input
+http	PortfolioSummary	period_nav_start	read by the AI Export backend (services/ai_export)
+http	PortfolioSummary	period_net_flows	read by the AI Export backend (services/ai_export)
+http	PortfolioSummary	total_invested	read by the AI Export backend (services/ai_export)
+http	PortfolioSummary	unrealized_gain_loss	read by the AI Export backend (services/ai_export)
+http	PositionSeriesPoint	pnl_percent	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	PositionsContribution	gross_gains	read by the AI Export backend (services/ai_export)
+http	PositionsContribution	gross_losses	read by the AI Export backend (services/ai_export)
+http	PositionsContribution	unallocated	read by the AI Export backend (services/ai_export)
+http	RiskDrawdownOutput	calculation_basis	read by the AI Export backend (services/ai_export)
+http	RiskHistoricalReplayAudit	composition_policy	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	RiskHistoricalReplayDefaults	composition_policy	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	RiskOptimizationConstraintSummary	leverage_allowed	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationConstraintSummary	long_only	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationConstraintSummary	max_weight	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationConstraintSummary	min_weight	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationFrontierPoint	annual_volatility	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationFrontierPoint	sharpe_ratio	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationSensitivityPoint	annual_volatility	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationSensitivityPoint	max_absolute_weight_delta	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationWeight	component_risk_contribution	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationWeight	marginal_risk_contribution	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskOptimizationWeight	percentage_risk_contribution	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskPortfolioOptimizationOutput	algorithm_version	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskPortfolioOptimizationOutput	annual_volatility	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskPortfolioOptimizationOutput	constraints	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskPortfolioOptimizationOutput	expected_period_return	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskPortfolioOptimizationOutput	frontier	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskPortfolioOptimizationOutput	sharpe_ratio	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskPortfolioOptimizationOutput	solver_status	the optimisation stays as it is (developer decision, 14/12/2026)
+http	RiskResultMetadata	algorithm_version	provenance of the calculation: when, which algorithm, which assets
+http	RiskResultMetadata	composition_as_of	provenance of the calculation: when, which algorithm, which assets
+http	RiskResultMetadata	composition_policy	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	RiskResultMetadata	computed_at	provenance of the calculation: when, which algorithm, which assets
+http	RiskResultMetadata	sliced_asset_ids	provenance of the calculation: when, which algorithm, which assets
+http	RiskSimulationOutput	drift_uncertainty_factor	to clean up: TODO_FUTURI.md, Campi da ripulire
+http	RiskStressBucketAudit	applied_bucket_id	read by an API test: test_risk_api.py
+http	RiskVarCvarOutput	horizon_observations	read by the AI Export backend (services/ai_export)
+http	SignalOutputSpec	default_reference_levels	read by the AI Export backend (services/ai_export)
+http	SignalOutputSpec	supports_reference_levels	read by the AI Export backend (services/ai_export)
+http	SignalResult	annotations	read by the AI Export backend (services/ai_export)
+http	TokenInspectResponse	password_allowed	needed later: the sign-in pages, lot OD-4 of 06_oidcAccess
+http	TokenInspectResponse	provider_link	needed later: the sign-in pages, lot OD-4 of 06_oidcAccess
+http	ToolDescriptor	input_schema	the contract, for whoever writes a client
+http	ToolDescriptor	output_schema	the contract, for whoever writes a client
+http	UnallocatedContribution	unallocated_fees_taxes	read by the AI Export backend (services/ai_export)
+http	UnallocatedContribution	unallocated_income	read by the AI Export backend (services/ai_export)
+http	UserSearchItem	is_admin	read by an API test: test_users_search.py
+tool	ExactPrice	quantity_unit	part of the exact-number format of the planner
+tool	ExactRatio	display_authority	part of the exact-number format of the planner
+tool	ExactRatio	display_scale	part of the exact-number format of the planner
+tool	PacIncumbentSolution	tax_scope_rows	needed later: sales and their taxes in the planner
+tool	PacNoOpSolution	tax_scope_rows	needed later: sales and their taxes in the planner
+tool	PlannerResultSnapshot	request_fingerprint	tells whether two results are the same plan
+tool	PlannerResultSnapshot	snapshot_id	tells whether two results are the same plan
+tool	RebalancerIncumbentSolution	tax_scope_rows	needed later: sales and their taxes in the planner
+tool	RebalancerNoOpSolution	tax_scope_rows	needed later: sales and their taxes in the planner
+tool	RebalancerTaxScopeRow	nets_across_currencies	needed later: sales and their taxes in the planner

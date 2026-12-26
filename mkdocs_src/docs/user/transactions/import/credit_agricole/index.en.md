@@ -10,7 +10,7 @@ To import them without counting anything twice, download **both lists and upload
 
 ## 📤 Export from the bank
 
-You download two lists from online banking, the account movements and the securities movements, for the same period.
+You download two lists from online banking: the account movements, as far back as the bank allows, and the securities movements, from the day your dossier opened.
 
 ![Crédit Agricole — account activity export with period warning](../../../../static/broker-guides/CreditAgricole/MovimentiContiTotali/03C_CA_ExportMovimentiContiConWarning.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 
@@ -41,15 +41,15 @@ LibreFolio never guesses: when two rows could be the same operation and there is
 
 ## 🚫 Rows that are left out
 
-Left-out rows are listed in the importer's notices with the rows in detail, so you can add them by hand if they are real movements. *Not settled yet* and *Replaced by a newer file* are only informative; the others are warnings.
+Left-out rows are listed in the importer's notices with the rows in detail, so you can add them by hand if they are real movements. *Not settled yet* and *Replaced by another file that covers the same days* are only informative; the others are warnings.
 
 | Reason | What it means | What to do |
 |:-------|:--------------|:-----------|
 | No counterpart | The account export covers that day, but has no row with the same kind, amount to the cent and value date | Compare the two rows, or enter the operation by hand |
 | Ambiguous | Several rows could be the same operation (only the securities row is left out; the account row is imported as cash) | Enter the real movements by hand |
 | Not settled yet | The cash arrives after the last day of the account export | Nothing: the row comes with your next import |
-| Cash outside the account file | One day of the operation is covered by an account file and the other is not (at the edge of a file, or beside a hole) | Download the account list for that period, or enter it by hand |
-| Replaced by a newer file | Another file for the same days has more rows | Nothing |
+| Settled before the cash statement starts | One day of the operation is covered by an account file and the other is not (at the edge of a file, or beside a hole) | Download the account list for that period, or enter it by hand |
+| Replaced by another file that covers the same days | Another file for the same days has more rows | Nothing |
 | Unknown type | A securities operation that LibreFolio does not know | Open an issue with the link under the warning |
 
 An account row is never left out for lack of a partner: it is real cash that moved, so it is always imported. Only a row whose amount cannot be read is skipped, with a warning, and a row of zero is left out.

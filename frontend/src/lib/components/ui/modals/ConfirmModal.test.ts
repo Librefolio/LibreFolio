@@ -40,7 +40,7 @@ describe('ConfirmModal — default list label', () => {
         await waitLocale('it');
         render(ConfirmModal, {open: true, title: 't', message: 'm', items: ['a', 'b', 'c'], onConfirm: vi.fn(), onCancel: vi.fn()});
 
-        const word = get(_)('table.items');
+        const word = get(_)('table.items', {values: {count: 3}});
         expect(word).not.toBe('items');
         expect(screen.getByText(`3 ${word}`)).toBeInTheDocument();
         locale.set('en');

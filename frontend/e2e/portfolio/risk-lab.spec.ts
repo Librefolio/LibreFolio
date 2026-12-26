@@ -4265,6 +4265,29 @@ test.describe('Asset Global risk laboratory', () => {
         await expect(option).toHaveAttribute('aria-selected', 'false');
     });
 
+    test('the "+" list stays whole on a phone, wherever its button sits', async ({page}) => {
+        await installRiskMocks(page);
+        await openAssetGlobalRisk(page);
+
+        for (const width of [320, 390, 430]) {
+            await page.setViewportSize({width, height: 812});
+            await openPicker(page);
+            const list = addPanel(page);
+            // The list hangs from the "+", which the chips move about: on a phone it fits neither side of it
+            // (RISK-LAB-PHONE: hung on its right edge, it left the screen on the left).
+            const outside = () =>
+                list.evaluate((node) => {
+                    const own = node.getBoundingClientRect();
+                    return Math.max(-own.left, own.right - document.documentElement.clientWidth, node.scrollWidth - node.clientWidth);
+                });
+            await expect.poll(outside, {message: `at ${width} px the "+" list leaves the screen`}).toBeLessThanOrEqual(0.5);
+            // And what it lists: each row whole on the screen, so a name is cut only by its own marquee.
+            const cutRows = () => pickerRows(page).evaluateAll((rows) => rows.filter((row) => row.getBoundingClientRect().left < -0.5 || row.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5 || row.scrollWidth - row.clientWidth > 1).length);
+            await expect.poll(cutRows, {message: `at ${width} px rows of the "+" list are cut`}).toBe(0);
+            await closePicker(page);
+        }
+    });
+
     test('one press on the currency menu opens it, even with the type menu hanging below the fold and the page scrolled into it', async ({page}) => {
         // The lost click, as it was measured: the Type menu open and reaching below
         // the viewport, the page scrolled to one of its options, one press on the

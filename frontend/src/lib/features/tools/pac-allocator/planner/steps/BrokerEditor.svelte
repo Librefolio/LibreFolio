@@ -26,7 +26,7 @@
     import {brokerModesModified, defaultMode, type DraftBroker, type DraftFunding, type FundingSourceRef, type PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep, formatPlannerMoneyPlain} from '../format';
     import {fundingSourceHelp} from '../modeText';
-    import {BADGE, HINT, ICON_BUBBLE, INPUT, INPUT_SUFFIX, LABEL_ROW, SECTION_TITLE, TITLE_INPUT, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
+    import {BADGE, HINT, HOLD, ICON_BUBBLE, INPUT, INPUT_SUFFIX, LABEL_ROW, SECTION_TITLE, TITLE_INPUT, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
@@ -349,7 +349,7 @@
                                                 })}
                                             />
                                         </div>
-                                        <ExactDecimalInput id="{ids}-{funding.key}-priority" bind:value={funding.priority} step="1" maxFractionDigits={0} className={INPUT} testid={testId('funding-priority', profile)} />
+                                        <ExactDecimalInput {...HOLD} id="{ids}-{funding.key}-priority" bind:value={funding.priority} step="1" maxFractionDigits={0} className={INPUT} testid={testId('funding-priority', profile)} />
                                     </div>
                                     <div>
                                         <div class={LABEL_ROW}>
@@ -362,6 +362,7 @@
                                         <div class="flex items-center gap-2">
                                             <div class="min-w-0 flex-1">
                                                 <ExactDecimalInput
+                                                    {...HOLD}
                                                     id="{ids}-{funding.key}-cap"
                                                     bind:value={funding.cap}
                                                     step={info.currency ? cldrCurrencyStep(info.currency) : '0.01'}

@@ -28,8 +28,18 @@ from backend.app.db.models import AssetType, TransactionType, UserRole
 from backend.app.schemas.broker_profile import BrokerOperatingProfile, operating_profile_text
 from backend.app.schemas.common import Currency, FxBackwardFillInfo
 from backend.app.schemas.pac_allocator.request import PlannerBrokerInput
-from backend.app.schemas.portfolio.planner_source import PlannerSourceSection, PortfolioPlannerCurrentDistribution, PortfolioPlannerCurrentWeight, PortfolioPlannerSourceBroker, PortfolioPlannerSourceRequest, PortfolioPlannerSourceResponse
-from backend.app.schemas.wac import WACPreviewResultItem, WACQualifyingTX
+from backend.app.schemas.portfolio.planner_source import (
+    PlannerSourceSection,
+    PortfolioPlannerCurrentDistribution,
+    PortfolioPlannerCurrentWeight,
+    PortfolioPlannerSourceBroker,
+    PortfolioPlannerSourceIssue,
+    PortfolioPlannerSourceRequest,
+    PortfolioPlannerSourceResponse,
+    PortfolioPlannerSourceSnapshot,
+    PortfolioPlannerWacContext,
+)
+from backend.app.schemas.wac import WACMissingPairInfo, WACPreviewResultItem, WACQualifyingTX
 from backend.app.services.assets.profile.catalogue import normalize_value
 from backend.app.services.financial_math import average_cost
 from backend.app.services.financial_math.average_cost import CostEffect, CostMovement, CostMovementKind, CostPosition, _fold_average_costs
@@ -984,8 +994,6 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
             "ownership_share": "0.125000",
             "observed_currencies": ["EUR"],
             "active": False,
-            "allow_cash_overdraft": True,
-            "allow_asset_shorting": False,
             "operating_profile_status": "not_available",
             "operating_profile": None,
             "provenance_id": "source:broker-domain",
@@ -995,15 +1003,7 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
     inactive_broker_ids = {broker_id for broker_id, broker_payload in brokers_by_id.items() if broker_payload["active"] is False}
     assert inactive_broker_ids == {scenario_broker_id}
     assert {key for key in copied_broker if key == "opened_at" or any(fragment in key for fragment in ("filter", "route", "capabilit"))} == set()
-    assert {
-        "allow_cash_overdraft": copied_broker["allow_cash_overdraft"],
-        "allow_asset_shorting": copied_broker["allow_asset_shorting"],
-        "operating_profile_status": copied_broker["operating_profile_status"],
-    } == {
-        "allow_cash_overdraft": True,
-        "allow_asset_shorting": False,
-        "operating_profile_status": "not_available",
-    }
+    assert copied_broker["operating_profile_status"] == "not_available"
     assert {row["holding_id"]: row for row in dumped["holdings"]} == {
         "holding:asset:11:broker:7": {
             "holding_id": "holding:asset:11:broker:7",
@@ -1046,7 +1046,6 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
                 "entity_id": scenario_broker_id,
                 "field": "active",
             },
-            "message_key": "allocation.broker_inactive",
             "params": [],
         }
     }
@@ -1063,7 +1062,6 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
                 "entity_id": scenario_broker_id,
                 "field": "operating_profile_status",
             },
-            "message_key": "allocation.broker_execution_profile_unsupported",
             "params": [],
         }
     ]
@@ -1160,7 +1158,6 @@ def test_holdings_preserve_exact_custody_economic_share_and_provenance():
                 "entity_id": "holding:asset:20:broker:8",
                 "field": "custody_quantity",
             },
-            "message_key": "allocation.negative_inventory_unsupported",
             "params": [],
         }
     ]
@@ -1216,7 +1213,6 @@ def test_cash_preserves_each_native_broker_currency_and_negative_issue():
                 "entity_id": "cash:broker:8:JPY",
                 "field": "custody_amount",
             },
-            "message_key": "allocation.negative_cash_unsupported",
             "params": [],
         }
     ]
@@ -1853,8 +1849,6 @@ async def test_wac_context_of_an_asset_with_an_invalid_currency_is_a_typed_copy_
     )
 
     (row,) = rows
-    wac_id = "wac:asset:11:broker:7:2026-09-15:EUR"
-    assert row.wac_id == wac_id
     assert row.unit_cost is None
     currency_issue = next(issue for issue in issues if issue.code == "allocation.currency_spec_missing")
     assert currency_issue.model_dump(mode="json") == {
@@ -1865,10 +1859,9 @@ async def test_wac_context_of_an_asset_with_an_invalid_currency_is_a_typed_copy_
             "kind": "field",
             "section": "wac_contexts",
             "entity_kind": "wac_context",
-            "entity_id": wac_id,
+            "entity_id": "wac:asset:11:broker:7:2026-09-15:EUR",
             "field": "unit_cost",
         },
-        "message_key": "allocation.currency_spec_missing",
         "params": [],
     }
     assert [issue.code for issue in issues].count("allocation.currency_spec_missing") == 1
@@ -2207,7 +2200,7 @@ async def test_wac_context_does_not_read_or_mutate_process_cache(
         ),
     )
     dumped = response.model_dump(mode="json")
-    wac = next(row for row in dumped["wac_contexts"] if row["wac_id"] == "wac:asset:11:broker:7:2026-09-15:EUR")
+    wac = next(row for row in dumped["wac_contexts"] if (row["asset_id"], row["broker_id"]) == ("asset:11", "broker:7"))
 
     assert wac["unit_cost"] == "10"
     assert session.pending_results == 0
@@ -2266,7 +2259,6 @@ async def test_wac_contexts_call_canonical_runtime_sequentially_without_a_fiscal
     assert all(
         set(row)
         == {
-            "wac_id",
             "holding_id",
             "asset_id",
             "broker_id",
@@ -2274,7 +2266,6 @@ async def test_wac_contexts_call_canonical_runtime_sequentially_without_a_fiscal
             "unit_cost",
             "target_currency",
             "as_of",
-            "fx_evidence",
             "provenance_id",
         }
         for row in by_asset.values()
@@ -2330,14 +2321,31 @@ def _converted_wac_result(
     )
 
 
+def _wac_fx_missing_issue(target_currency: str = "EUR") -> dict[str, object]:
+    """The one issue of a cost whose saved rate changed or is gone: on the cost it leaves empty."""
+    return {
+        "code": "allocation.wac_fx_missing",
+        "kind": "missing",
+        "severity": "error",
+        "path": {
+            "kind": "field",
+            "section": "wac_contexts",
+            "entity_kind": "wac_context",
+            "entity_id": f"wac:asset:11:broker:7:2026-09-15:{target_currency}",
+            "field": "unit_cost",
+        },
+        "params": [],
+    }
+
+
 @pytest.mark.asyncio
-async def test_wac_fx_evidence_is_exact_deterministic_and_deduplicated(
+async def test_the_saved_rate_of_a_cost_is_checked_once_at_the_date_the_cost_used(
     monkeypatch,
 ):
-    """MF-M: the evidence is keyed by (pair, rate date), the date ``convert_bulk`` chose for the cost.
+    """MF-M: the saved row is asked for by (pair, rate date), the date ``convert_bulk`` chose for the cost.
 
     Both transactions (2026-01-03 and 2026-01-04) used the 2026-01-01 rate, so the saved row is asked for once, at
-    that date, and yields one evidence line. Red before: ``_load_wac_fx_rows`` does not exist.
+    that date; it carries the cost's rate, so the cost is copied with nothing to report.
     """
     result = _converted_wac_result()
     monkeypatch.setattr(
@@ -2369,17 +2377,6 @@ async def test_wac_fx_evidence_is_exact_deterministic_and_deduplicated(
     load_saved_rows.assert_awaited_once()
     assert load_saved_rows.await_args.kwargs["keys"] == {("EUR", "USD", date(2026, 1, 1))}
     assert dumped["unit_cost"] == "80.0000"
-    assert dumped["fx_evidence"] == [
-        {
-            "source_currency": "USD",
-            "destination_currency": "EUR",
-            "rate": "0.8",
-            "reference_date": "2026-01-01",
-            "source": "MANUAL_WAC_FX",
-            "inverted": True,
-            "status": "available",
-        }
-    ]
     assert issues == []
 
 
@@ -2473,37 +2470,26 @@ async def test_warm_wac_result_with_changed_saved_fx_fails_closed(
     row = next(row for row in rows if row.asset_id == "asset:11")
 
     assert row.unit_cost is None
-    assert [evidence.model_dump(mode="json") for evidence in row.fx_evidence] == [
-        {
-            "source_currency": "USD",
-            "destination_currency": "EUR",
-            "rate": None,
-            "reference_date": None,
-            "source": None,
-            "inverted": True,
-            "status": "missing",
-        }
-    ]
-    assert {issue.code for issue in issues} == {"allocation.wac_fx_missing"}
+    assert [issue.model_dump(mode="json") for issue in issues] == [_wac_fx_missing_issue()]
     compute.assert_awaited_once()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("rate_used", "expected_status"),
+    ("rate_used", "copied"),
     [
         # 1e-25 off the saved 1/1.25 = 0.8: Decimal round-off, inside _rates_match's 1e-24.
-        pytest.param("0.8000000000000000000000001", "available", id="within-tolerance"),
+        pytest.param("0.8000000000000000000000001", True, id="within-tolerance"),
         # 1e-20 off: the cost did not use this saved rate.
-        pytest.param("0.80000000000000000001", "missing", id="beyond-tolerance"),
+        pytest.param("0.80000000000000000001", False, id="beyond-tolerance"),
     ],
 )
 async def test_wac_fx_row_at_the_rate_date_must_carry_the_rate_the_cost_used(
     monkeypatch,
     rate_used,
-    expected_status,
+    copied,
 ):
-    """MF-M: a saved row at the rate date is evidence only if its directed rate is the cost's ``fx_rate_used``.
+    """MF-M: a saved row at the rate date confirms the cost only if its directed rate is the cost's ``fx_rate_used``.
 
     Driven through the real FX read on a fake session, so it runs the old loader before the change and the new one
     after. Green before and after: a regression guard that the change keeps the fail-closed comparison, with the
@@ -2531,20 +2517,12 @@ async def test_wac_fx_row_at_the_rate_date_must_carry_the_rate_the_cost_used(
 
     assert session.pending_results == 0
     assert len(session.statements) == 1
-    (evidence,) = row.fx_evidence
-    assert (evidence.source_currency, evidence.destination_currency, evidence.inverted) == ("USD", "EUR", True)
-    assert evidence.status == expected_status
-    if expected_status == "available":
-        assert evidence.reference_date == date(2026, 1, 1)
-        assert evidence.source == "SAVED_AT_RATE_DATE"
-        assert evidence.rate is not None
-        assert abs(evidence.rate - Decimal("0.8")) <= Decimal("1e-24")
+    if copied:
         assert row.unit_cost == Decimal("80.0000")
         assert issues == []
     else:
-        assert (evidence.rate, evidence.reference_date, evidence.source) == (None, None, None)
         assert row.unit_cost is None
-        assert {issue.code for issue in issues} == {"allocation.wac_fx_missing"}
+        assert [issue.model_dump(mode="json") for issue in issues] == [_wac_fx_missing_issue()]
 
 
 @pytest.mark.asyncio
@@ -2583,47 +2561,35 @@ async def test_wac_fx_without_a_saved_row_at_the_rate_date_fails_closed_even_if_
     assert session.pending_results == 0
     assert len(session.statements) == 1
     assert row.unit_cost is None
-    assert [evidence.model_dump(mode="json") for evidence in row.fx_evidence] == [
-        {
-            "source_currency": "USD",
-            "destination_currency": "EUR",
-            "rate": None,
-            "reference_date": None,
-            "source": None,
-            "inverted": True,
-            "status": "missing",
-        }
-    ]
-    assert {issue.code for issue in issues} == {"allocation.wac_fx_missing"}
+    assert [issue.model_dump(mode="json") for issue in issues] == [_wac_fx_missing_issue()]
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("direct", "saved_rate", "expected_status"),
+    ("direct", "saved_rate", "copied"),
     [
-        # GUARD, green before and after: the positive barrier — on the same direct shape, a usable row is the evidence.
-        pytest.param(True, "1.25", "available", id="direct-usable"),
-        # RED before the cure: on a direct pair oriented_rate keeps the infinity, _rates_match takes it for the cost's
-        # 1.25 (its scale is infinite), and the ``available`` evidence refuses a rate that is not finite.
-        pytest.param(True, "Infinity", "missing", id="direct-inf"),
+        # GUARD, green before and after: the positive barrier — on the same direct shape, a usable row confirms the cost.
+        pytest.param(True, "1.25", True, id="direct-usable"),
+        # On a direct pair oriented_rate keeps the infinity, and _rates_match would take it for the cost's 1.25 (its scale
+        # is infinite): only the check on the rate itself refuses it.
+        pytest.param(True, "Infinity", False, id="direct-inf"),
         # GUARD: ``rate > 0`` already refuses a 0.
-        pytest.param(True, "0", "missing", id="direct-zero"),
-        # GUARD: 1/Infinity is 0E-1000026, which never matches the cost's 0.8 — missing already, by accident.
-        pytest.param(False, "Infinity", "missing", id="inverted-inf"),
+        pytest.param(True, "0", False, id="direct-zero"),
+        # GUARD: 1/Infinity is 0E-1000026, which never matches the cost's 0.8 — refused already, by accident.
+        pytest.param(False, "Infinity", False, id="inverted-inf"),
     ],
 )
 async def test_wac_fx_row_at_the_rate_date_with_an_unusable_rate_fails_closed(
     monkeypatch,
     direct,
     saved_rate,
-    expected_status,
+    copied,
 ):
     """X-R45b, MF's review of the X-R45 revert: one rule for every saved rate the planner reads — finite and above 0.
 
-    The saved row at the cost's rate date is WAC evidence only if its rate is usable: an unusable one fails closed like a
-    changed or deleted row (``missing`` evidence, ``allocation.wac_fx_missing``, no unit cost). ``convert_bulk`` skips
-    such a rate, so only a table changed between the two reads gets here. RED before the cure on ``direct-inf`` only, as
-    an exception while the evidence is built (a 500 at the endpoint); the other three are guards, green before and after.
+    The saved row at the cost's rate date confirms the cost only if its rate is usable: an unusable one fails closed like a
+    changed or deleted row (``allocation.wac_fx_missing``, no unit cost). ``convert_bulk`` skips such a rate, so only a
+    table changed between the two reads gets here.
     """
     if direct:
         # Bought in EUR, costed in USD: EUR sorts before USD, so the cost's directed rate is the saved EUR/USD rate itself.
@@ -2667,20 +2633,37 @@ async def test_wac_fx_row_at_the_rate_date_with_an_unusable_rate_fails_closed(
     )
     row = next(row for row in rows if row.asset_id == "asset:11")
 
-    # The planner asked for the very row the fake holds: a missing evidence below is about its rate, not its key.
+    # The planner asked for the very row the fake holds: a cost refused below is about its rate, not its key.
     load_saved_rows.assert_awaited_once()
     assert load_saved_rows.await_args.kwargs["keys"] == {saved_key}
-    (evidence,) = row.fx_evidence
-    assert (evidence.source_currency, evidence.destination_currency, evidence.inverted) == (source_currency, target_currency, not direct)
-    assert evidence.status == expected_status
-    if expected_status == "available":
-        assert (evidence.rate, evidence.reference_date, evidence.source) == (Decimal("1.25"), date(2026, 1, 1), "SAVED_AT_RATE_DATE")
+    if copied:
         assert row.unit_cost == Decimal("125.0000")
         assert issues == []
     else:
-        assert (evidence.rate, evidence.reference_date, evidence.source) == (None, None, None)
         assert row.unit_cost is None
-        assert {issue.code for issue in issues} == {"allocation.wac_fx_missing"}
+        assert [issue.model_dump(mode="json") for issue in issues] == [_wac_fx_missing_issue(target_currency)]
+
+
+@pytest.mark.asyncio
+async def test_a_cost_that_found_no_rate_reports_the_missing_rate_and_not_a_missing_cost(monkeypatch):
+    """A purchase in dollars with no saved rate on its day: no cost, and the issue says why. ``allocation.wac_missing`` is for
+    a position with no cost at all."""
+    result = WACPreviewResultItem(wac=None, wac_qualifying_txs=[], wac_missing_pairs=[WACMissingPairInfo(pair="USD/EUR", dates=[date(2026, 1, 3)])])
+    monkeypatch.setattr(wac_module, "compute_wac_iterative", AsyncMock(return_value=result))
+    issues = []
+
+    (row,) = await source_wac.build_planner_wac_contexts(
+        _QueuedReadSession(),
+        holding_rows=[(7, 11, Decimal("4"))],
+        selected_asset_ids={11},
+        assets_by_id={11: _asset(11, currency="USD")},
+        as_of=AS_OF,
+        target_currency="EUR",
+        issues=issues,
+    )
+
+    assert row.unit_cost is None
+    assert [issue.model_dump(mode="json") for issue in issues] == [_wac_fx_missing_issue()]
 
 
 @pytest.mark.asyncio
@@ -2772,16 +2755,6 @@ async def test_complete_saved_domain_copy_is_select_only_private_and_stable(
         "as_of": "2026-09-15",
         "target_currency": "EUR",
         "generated_at": "2026-09-15T12:30:00Z",
-        "requested_sections": [
-            "assets",
-            "brokers",
-            "holdings",
-            "cash_balances",
-            "prices",
-            "classifications",
-            "fx_quotes",
-        ],
-        "source_revision": "1.1.0",
     }
     assert [row["provenance_id"] for row in dumped["provenance"]] == [
         "source:portfolio-ledger",
@@ -2939,7 +2912,6 @@ def _current_weight_issue(asset_id: int, code: str, kind: str, params: list | No
             "entity_id": f"current:asset:{asset_id}",
             "field": "weight",
         },
-        "message_key": code,
         "params": params or [],
     }
 
@@ -3121,6 +3093,29 @@ async def test_current_distribution_excludes_dust_unselected_assets_and_weights_
         assert rows[unheld]["valuation_days_before_requested"] is None
         assert rows[unheld]["valuation_stale"] is False
     assert rows["asset:11"]["held"] is True
+
+
+@pytest.mark.asyncio
+async def test_current_distribution_ignores_what_is_sold_short(monkeypatch):
+    """A position sold short is no holding to plan from: an asset only sold short reads as not held, at weight 0, and one owned
+    at another broker weighs by its owned units alone. Never an invalid price, though its value is below zero."""
+    response, _calls, _session = await _current_distribution_copy(
+        monkeypatch,
+        broker_ids=(7, 9),
+        assets=[_asset(11), _asset(12), _asset(13)],
+        positions=(
+            _position(11, broker_id=7, quantity="10", market_value="300"),
+            _position(11, broker_id=9, quantity="-5", market_value="-150"),
+            _position(12, broker_id=7, quantity="-10", market_value="-500", cost_basis="-480"),
+            _position(13, broker_id=7, quantity="1", market_value="100"),
+        ),
+    )
+    dumped = response.model_dump(mode="json")
+
+    assert response.current_distribution.status == "complete"
+    assert _weights(response) == {"asset:11": Decimal("0.75"), "asset:12": Decimal("0"), "asset:13": Decimal("0.25")}
+    assert {row["asset_id"]: row["held"] for row in dumped["current_distribution"]["rows"]} == {"asset:11": True, "asset:12": False, "asset:13": True}
+    assert dumped["issues"] == []
 
 
 @pytest.mark.asyncio
@@ -3476,8 +3471,6 @@ def test_available_status_needs_a_profile_and_the_reverse():
         "ownership_share": "1",
         "observed_currencies": [],
         "active": True,
-        "allow_cash_overdraft": False,
-        "allow_asset_shorting": False,
         "provenance_id": "source:broker-domain",
     }
     profile = BrokerOperatingProfile.model_validate(_PROFILE_DOCUMENT)
@@ -3487,3 +3480,60 @@ def test_available_status_needs_a_profile_and_the_reverse():
         PortfolioPlannerSourceBroker.model_validate({**base, "operating_profile_status": "available", "operating_profile": None})
     with pytest.raises(ValidationError):
         PortfolioPlannerSourceBroker.model_validate({**base, "operating_profile_status": "not_available", "operating_profile": profile})
+
+
+_COPY_ROWS = {
+    "snapshot": (PortfolioPlannerSourceSnapshot, {"as_of": "2026-09-15", "target_currency": "EUR", "generated_at": "2026-09-15T12:30:00Z"}),
+    "broker": (
+        PortfolioPlannerSourceBroker,
+        {
+            "broker_id": "broker:7",
+            "source_broker_id": 7,
+            "name": "Probe",
+            "icon_url": None,
+            "portal_url": None,
+            "default_import_plugin": None,
+            "access_role": "OWNER",
+            "ownership_share": "1",
+            "observed_currencies": [],
+            "active": True,
+            "operating_profile_status": "not_available",
+            "provenance_id": "source:broker-domain",
+        },
+    ),
+    "wac": (
+        PortfolioPlannerWacContext,
+        {
+            "holding_id": "holding:asset:11:broker:7",
+            "asset_id": "asset:11",
+            "broker_id": "broker:7",
+            "method": "runtime_wac",
+            "unit_cost": "80",
+            "target_currency": "EUR",
+            "as_of": "2026-09-15",
+            "provenance_id": "source:portfolio-ledger",
+        },
+    ),
+    "issue": (PortfolioPlannerSourceIssue, _wac_fx_missing_issue()),
+}
+
+
+@pytest.mark.parametrize(
+    ("row", "field", "value"),
+    [
+        pytest.param("snapshot", "requested_sections", ["assets"], id="snapshot-sections"),
+        pytest.param("snapshot", "source_revision", "1.1.0", id="snapshot-revision"),
+        pytest.param("broker", "allow_cash_overdraft", False, id="broker-overdraft"),
+        pytest.param("broker", "allow_asset_shorting", False, id="broker-shorting"),
+        pytest.param("wac", "wac_id", "wac:asset:11:broker:7:2026-09-15:EUR", id="cost-id"),
+        pytest.param("wac", "fx_evidence", [], id="cost-rates"),
+        pytest.param("issue", "message_key", "allocation.wac_fx_missing", id="issue-message-key"),
+    ],
+)
+def test_the_copy_refuses_a_field_no_reader_has(row: str, field: str, value: object) -> None:
+    """The copy publishes what the planner reads: a field nobody reads is refused as any unknown one."""
+    model, payload = _COPY_ROWS[row]
+    model.model_validate(payload)
+    with pytest.raises(ValidationError) as error:
+        model.model_validate({**payload, field: value})
+    assert [(item["type"], item["loc"]) for item in error.value.errors()] == [("extra_forbidden", (field,))]
