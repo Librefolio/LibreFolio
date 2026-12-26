@@ -594,6 +594,16 @@ def external_brim_shared_helpers(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "BRIM shared helpers tests", verbose=verbose)
 
 
+def external_brim_rare_rows(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the rare rows of five beta plugins: the ``*-rare-rows.csv`` samples of Bitvavo, CoinTracking, Delta, Rabobank and Saxo."""
+    print_section("External: BRIM Rare Rows Tests")
+    print_info("Testing: broker_bitvavo, broker_cointracking, broker_delta, broker_rabobank, broker_saxo on their *-rare-rows.csv sample")
+    print_info("Tests: each transaction, the linked and the free charges, the rows left out with their reason, the blank rows passed over in silence")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_rare_rows.py", test_names or None)
+    return run_command(cmd, "BRIM rare rows tests", verbose=verbose)
+
+
 def external_all(verbose: bool = False, providers: list = None, exclude_providers: list = None) -> bool:
     """Run all external tests (network-dependent)."""
     return _run_test_suite(
@@ -1011,6 +1021,17 @@ These tests verify external API integrations:
         prereq="None",
         tests="first_line_has, header_has, per-plugin header labels, cash sign and asset rules per transaction type, coin fake IDs, combined file order and reading",
         # PURE: literals and files of tmp_path; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-rare-rows",
+        external_brim_rare_rows,
+        name="BRIM Rare Rows",
+        desc="Test the *-rare-rows.csv samples of five beta plugins",
+        prereq="Sample files in test fixtures",
+        tests="Each transaction, linked and free charges, rows left out with their reason, blank rows passed over in silence",
+        # PURE: parses of repository samples; no server, no database, no network.
         isolation="pure",
     )
     add_test(cat, "all", external_all, test_names=False, name="All External Tests", desc="Run all external tests")
