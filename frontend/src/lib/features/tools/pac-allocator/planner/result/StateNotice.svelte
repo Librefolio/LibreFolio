@@ -135,7 +135,7 @@
         {#if trappedCash}
             <p data-testid={testId('state-trapped', profile)}>
                 {$t(`${KEY}.infeasible.trappedCash`, {
-                    default: '{amount} of the selected cash cannot be reached by the plan: no route takes it to an Asset or to a cash with a target above 0 %. To use it, choose in the Brokers step who may use that cash, or in the Routing step let the Broker that holds it buy an Asset.',
+                    default: '{amount} of the selected cash cannot be reached by the plan: no route takes it to an Asset or to a cash with a target above 0 %. To use it, choose in the Brokers step who may use that cash, or in the Routing step let the Broker that holds it buy one of those Assets.',
                     values: {amount: formatExactMoneyPlain(trappedCash, {digits})},
                 })}
             </p>
