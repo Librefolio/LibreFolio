@@ -205,6 +205,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Charts library updated (ECharts 6.1): the date axis of some charts, the lot charts among them, now labels slightly different days.
 - The texts a chart writes by itself — month names on date axes, the zoom bar — follow the app language instead of the browser's.
 - **New colours for the asset types, the sectors and the countries**, in charts and badges: deeper, and easier to tell apart in both themes. Liquidity is now teal, bonds and the «Utilities» sector are olive green. In the light theme the types of ETF are all lighter shades of the ETF blue. The part with no data is a quiet grey, and so is a correlation near zero.
+- **New colours for chart signals**: twenty, in a light and a dark set, used in order: a new signal takes the first free one. The signals you already saved take the new colours too and follow the theme; none of the twenty is green, so the old lime turns ochre. A colour you picked yourself stays as it is.
 
 #### 🗂️ Files and storage
 

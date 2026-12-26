@@ -13,6 +13,7 @@ import {_} from '$lib/i18n';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import type {MarkerType, RenderedSignal, SignalAggregationProfile, SignalConfig, SignalStyle} from '$lib/components/charts/chartSignalContract';
 import {SIGNAL_DEFAULT_PALETTE} from '$lib/theme/chartPalettes';
+import {drawnSignalColour} from './signalColour';
 import {rebasePoint} from '$lib/utils/core/changePct';
 
 const trackCatalogue = () => fromStore(_);
@@ -136,8 +137,8 @@ export interface SignalDefinition {
 /** The chart contract, re-exported: the signals and their users read it from here. */
 export type {MarkerType, RenderedSignal, SignalAggregationProfile, SignalConfig, SignalStyle};
 
-/** Default color palette — cycled when adding new signals */
-export const DEFAULT_SIGNAL_COLORS = SIGNAL_DEFAULT_PALETTE;
+/** The colours a new signal is saved with, in order: the light values of the signals' list (`signalColour.ts` draws them by theme). */
+export const DEFAULT_SIGNAL_COLORS = SIGNAL_DEFAULT_PALETTE.light;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ABSTRACT BASE CLASS
@@ -281,7 +282,7 @@ export abstract class ChartSignal {
             id: this.id,
             label: this.getLabel(),
             data,
-            color: this.style.color,
+            color: drawnSignalColour(this.style.color),
             lineWidth: this.style.lineWidth,
             lineType: this.style.lineType,
             markerStart: this.style.markerStart,

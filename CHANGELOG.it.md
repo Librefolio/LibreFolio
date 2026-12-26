@@ -205,6 +205,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Aggiornata la libreria dei grafici (ECharts 6.1): l'asse delle date di alcuni grafici, tra cui quelli dei lotti, ora mostra date leggermente diverse.
 - I testi che un grafico scrive da sé — i nomi dei mesi sugli assi delle date, la barra dello zoom — seguono la lingua dell'app invece di quella del browser.
 - **Nuovi colori per i tipi di asset, per i settori e per i paesi**, nei grafici e nei badge: più intensi, e più facili da distinguere nei due temi. La liquidità ora è verde acqua; le obbligazioni e il settore «Servizi pubblici» sono verde oliva. Nel tema chiaro i tipi di ETF sono tutti sfumature più chiare del blu degli ETF. La parte senza dati è un grigio discreto, e così una correlazione vicina a zero.
+- **Nuovi colori per i segnali dei grafici**: venti, con una serie per il tema chiaro e una per quello scuro, usati in ordine: un segnale nuovo prende il primo libero. Anche i segnali già salvati passano ai nuovi colori e seguono il tema; nessuno dei venti è verde, quindi il vecchio lime diventa ocra. Un colore scelto da te resta com'è.
 
 #### 🗂️ File e spazio di archiviazione
 

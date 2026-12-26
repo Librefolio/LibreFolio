@@ -14,6 +14,7 @@ import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {rebasePoint} from '$lib/utils/core/changePct';
 import {parseFxRate} from '$lib/features/fx/fxStoreRegistry';
+import {drawnSignalColour} from './signalColour';
 
 export class FxPairSignal extends ChartSignal {
     static override signalType = 'fx-pair';
@@ -82,7 +83,7 @@ export class FxPairSignal extends ChartSignal {
             id: this.id,
             label: this.getLabel(),
             data,
-            color: this.style.color,
+            color: drawnSignalColour(this.style.color),
             lineWidth: this.style.lineWidth,
             lineType: this.style.lineType,
             markerStart: this.style.markerStart,
