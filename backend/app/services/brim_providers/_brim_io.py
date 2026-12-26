@@ -253,10 +253,26 @@ def lacks_a_cell(row: Mapping[str, Any], columns: Sequence[str]) -> bool:
     return any(column in row and row[column] is None for column in columns)
 
 
-def fee_is_unreadable(amount_cell: Optional[str], amount: Optional[Decimal], currency_cell: Optional[str]) -> bool:
-    """Whether the row writes a fee the plugin cannot read: an amount that is no number, or a «NaN» for its currency. Such a row is
-    left out: importing it without its fee would lose money in silence. A dash alone says «no fee», as an empty cell does."""
-    return (amount is None and bool(cell_str(amount_cell).strip("-–—"))) or (bool(amount) and bool(cell_str(currency_cell)) and not read_code(currency_cell))
+def unknown_currency(code: Optional[str]) -> bool:
+    """Whether a cell names a currency that does not exist: ``Currency`` would refuse the code, and with it the whole file.
+
+    Ask it about the code a figure is about to take, after the plugin's own default and aliases, and only when the row has that
+    figure. An empty cell is not an unknown currency: what it means is each plugin's own rule.
+    """
+    return bool(cell_str(code)) and not is_fiat_currency(cell_str(code))
+
+
+def fee_is_unreadable(amount_cell: Optional[str], amount: Optional[Decimal], currency_cell: Optional[str], *, coins: bool = False) -> bool:
+    """Whether the row writes a fee the plugin cannot read: an amount that is no number, or a currency that is none. Such a row is
+    left out: importing it without its fee would lose money in silence. A dash alone says «no fee», as an empty cell does.
+
+    ``coins``: the broker may take the fee in a coin, so any code but «NaN» can be read.
+    """
+    if amount is None:
+        return bool(cell_str(amount_cell).strip("-–—"))
+    if not amount or not cell_str(currency_cell):
+        return False
+    return not read_code(currency_cell) if coins else unknown_currency(currency_cell)
 
 
 def first_line_has(file_path: Path, labels: Sequence[str]) -> bool:
@@ -819,6 +835,13 @@ class RowSkips:
     def unreadable(self, row_number: int, row: Union[Sequence[Any], Mapping[str, Any]], reason: str) -> None:
         """A row whose date, amount or required field cannot be read; ``reason`` names the field."""
         self._rows[ROWS_UNREADABLE].append((row_number, self._cells(row), reason))
+
+    def invalid_currency(self, row_number: int, row: Union[Sequence[Any], Mapping[str, Any]], code: Optional[str], reason: str = "invalid currency") -> bool:
+        """List the row as unreadable when ``code`` is no currency (``unknown_currency``), and say whether it did: the caller skips it."""
+        if not unknown_currency(code):
+            return False
+        self.unreadable(row_number, row, f"{reason}: '{cell_str(code).upper()}'")
+        return True
 
     def __bool__(self) -> bool:
         return any(self._rows.values())

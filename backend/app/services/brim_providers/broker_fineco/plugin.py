@@ -206,6 +206,7 @@ class FinecoBrokerProvider(BRIMProvider):
         # 1.6.0 — the commission of a row is linked to the operation of that row (project 66, P2a).
         # 1.6.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
         # 1.6.1, also — a fee that cannot be read stays inside the amount, with a ``charge_unreadable`` notice; a row whose amount does not hold it is left out whole.
+        # 1.6.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.6.1"
 
     @property
@@ -354,14 +355,16 @@ class FinecoBrokerProvider(BRIMProvider):
                     skips.unreadable(row_num, row, "invalid fee")
                     continue
 
+                # Verbatim currency from the Divisa column (no FX involvement)
+                currency = row[COL_CURRENCY].strip() or "EUR"
+                if tx_type != TransactionType.ADJUSTMENT and skips.invalid_currency(row_num, row, currency):
+                    continue
+
                 # W-B83: a column the transaction is built from that gives no number. The row is imported as before (an
                 # empty Controvalore reads 0, an empty Quantita stays the validation refusal it was); a note names it.
                 missing = [header[col] if col < len(header) and header[col] else str(col) for col in REQUIRED_NUMBER_COLUMNS.get(tx_type, ()) if _parse_fineco_number(row[col]) is None]
                 if missing:
                     incomplete.append((row_num, row, missing))
-
-                # Verbatim currency from the Divisa column (no FX involvement)
-                currency = row[COL_CURRENCY].strip() or "EUR"
 
                 quantity = _parse_fineco_number(row[COL_QUANTITY]) or Decimal("0")
                 controvalore = _parse_fineco_number(row[COL_CONTROVALORE]) or Decimal("0")

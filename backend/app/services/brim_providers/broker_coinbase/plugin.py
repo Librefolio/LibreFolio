@@ -131,6 +131,7 @@ class CoinbaseBrokerProvider(BRIMProvider):
         # 1.1.0 — staking, rewards and learning income are REWARD rows at the Subtotal's value (project 79, STK-4a).
         # 1.2.0 — a trade's cash is the total without its fee, and the fee is linked to the trade.
         # 1.3.0, also — a fee that cannot be read stays inside the amount, with a ``charge_unreadable`` notice; a row whose amount does not hold it is left out whole.
+        # 1.3.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.3.0"
 
     @property
@@ -207,6 +208,22 @@ class CoinbaseBrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "invalid fee")
                         continue
 
+                    # Parse amount
+                    amount = _parse_coinbase_amount(row.get(COL_TOTAL, ""))
+                    currency = row.get(COL_CURRENCY, "").strip().upper()
+
+                    # Parse quantity
+                    quantity = _parse_coinbase_amount(row.get(COL_QUANTITY, ""))
+                    if quantity is None:
+                        quantity = Decimal("0")
+
+                    # The figures the row's currency is for. A reward's Total is none (it moves no cash); its Subtotal, a fee and a cash
+                    # amount are. Without any, the currency cell is not read.
+                    figure = reward_unit_value(_parse_coinbase_amount(row.get(COL_SUBTOTAL, "")), quantity) is not None if tx_type == TransactionType.REWARD else bool(amount)
+                    has_money = figure or bool(fees and fees > 0)
+                    if has_money and skips.invalid_currency(row_num, row, currency):
+                        continue
+
                     # Get or create fake asset ID
                     asset_id = None
                     if asset:
@@ -224,22 +241,10 @@ class CoinbaseBrokerProvider(BRIMProvider):
 
                             next_fake_id -= 1
 
-                    # Parse amount
-                    amount = _parse_coinbase_amount(row.get(COL_TOTAL, ""))
-                    currency = row.get(COL_CURRENCY, "").strip().upper()
-
-                    # Parse quantity
-                    quantity = _parse_coinbase_amount(row.get(COL_QUANTITY, ""))
-                    if quantity is None:
-                        quantity = Decimal("0")
-
-                    # A money figure without its currency is never guessed: the row is left out. A reward's Total is no figure (it moves
-                    # no cash); its Subtotal, a fee and a cash amount are.
-                    if not currency:
-                        reward_figure = tx_type == TransactionType.REWARD and reward_unit_value(_parse_coinbase_amount(row.get(COL_SUBTOTAL, "")), quantity) is not None
-                        if (tx_type != TransactionType.REWARD and amount) or (fees and fees > 0) or reward_figure:
-                            skips.unreadable(row_num, row, "missing currency")
-                            continue
+                    # A money figure without its currency is never guessed: the row is left out.
+                    if not currency and has_money:
+                        skips.unreadable(row_num, row, "missing currency")
+                        continue
 
                     # Adjust signs per project rules
                     if tx_type == TransactionType.SELL and quantity > 0:

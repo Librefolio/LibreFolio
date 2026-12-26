@@ -135,6 +135,15 @@ def _parse_trading212_number(value: str) -> Optional[Decimal]:
 # =============================================================================
 
 
+def _split_currency(row: Dict[str, str]) -> str:
+    """The currency of a split's zero cost: the total's, else the price's, else EUR (a cell that is not three letters says nothing)."""
+    for column in (COL_CURRENCY, "Currency (Price / share)"):
+        code = (row.get(column, "") or "").strip().upper()
+        if code.isalpha() and len(code) == 3:
+            return code
+    return "EUR"
+
+
 @register_provider(BRIMProviderRegistry)
 class Trading212BrokerProvider(BRIMProvider):
     """
@@ -231,9 +240,18 @@ class Trading212BrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "invalid date")
                         continue
 
+                    # Parse amount
+                    amount = _parse_trading212_number(row.get(COL_TOTAL, ""))
+                    currency = row.get(COL_CURRENCY, "EUR").strip().upper()
+                    if not currency:
+                        currency = "EUR"
+
                     # The withholding tax is booked beside the total: a row whose tax cannot be read is left out whole.
                     tax_amount = _parse_trading212_number(row.get(COL_TAX, ""))
-                    if io.fee_is_unreadable(row.get(COL_TAX), tax_amount, row.get(COL_TAX_CURRENCY)):
+                    tax_currency = row.get(COL_TAX_CURRENCY, "").strip().upper() or currency
+                    if amount and skips.invalid_currency(row_num, row, currency):
+                        continue
+                    if io.fee_is_unreadable(row.get(COL_TAX), tax_amount, tax_currency):
                         skips.unreadable(row_num, row, "invalid tax")
                         continue
 
@@ -270,12 +288,6 @@ class Trading212BrokerProvider(BRIMProvider):
                             }
 
                             next_fake_id -= 1
-
-                    # Parse amount
-                    amount = _parse_trading212_number(row.get(COL_TOTAL, ""))
-                    currency = row.get(COL_CURRENCY, "EUR").strip().upper()
-                    if not currency:
-                        currency = "EUR"
 
                     # Parse quantity
                     quantity = _parse_trading212_number(row.get(COL_SHARES, ""))
@@ -321,10 +333,6 @@ class Trading212BrokerProvider(BRIMProvider):
 
                     # Handle withholding tax as separate transaction
                     if tax_amount and tax_amount != 0:
-                        tax_currency = row.get(COL_TAX_CURRENCY, currency).strip().upper()
-                        if not tax_currency:
-                            tax_currency = currency
-
                         # Tax is usually positive in the file, make it negative
                         if tax_amount > 0:
                             tax_amount = -tax_amount
@@ -420,7 +428,12 @@ class Trading212BrokerProvider(BRIMProvider):
                 if added <= 0:
                     listed.extend([(close[0], close[1], SPLIT_CLOSE), (partner[1][0], partner[1][1], SPLIT_OPEN)])
                     continue
-                self._emit_split(partner[1][0], partner[1][1], added, close[3], headers, broker_id, transactions, validation_issues, field_todos, extracted_assets, asset_to_fake_id, key)
+                currency = _split_currency(partner[1][1])
+                if io.unknown_currency(currency):
+                    for leg in sorted((close, partner[1]), key=lambda item: item[0]):
+                        skips.invalid_currency(leg[0], leg[1], currency)
+                    continue
+                self._emit_split(partner[1][0], partner[1][1], added, close[3], currency, headers, broker_id, transactions, validation_issues, field_todos, extracted_assets, asset_to_fake_id, key)
             listed.extend((o[0], o[1], SPLIT_OPEN) for o in free_opens)
 
         for row_num, row, action in sorted(listed, key=lambda item: item[0]):
@@ -432,6 +445,7 @@ class Trading212BrokerProvider(BRIMProvider):
         row: Dict[str, str],
         added: Decimal,
         held_before: Decimal,
+        currency: str,
         headers: List[str],
         broker_id: int,
         transactions: List[TXCreateItem],
@@ -450,11 +464,6 @@ class Trading212BrokerProvider(BRIMProvider):
             asset_id = min([FAKE_ASSET_ID_BASE + 1, *extracted_assets.keys(), *asset_to_fake_id.values()]) - 1
             asset_to_fake_id[key] = asset_id
             extracted_assets[asset_id] = {"extracted_symbol": ticker or None, "extracted_isin": isin or None, "extracted_name": row.get(COL_NAME, "").strip() or None}
-        currency = (row.get(COL_CURRENCY, "") or "").strip().upper()
-        if not currency.isalpha() or len(currency) != 3:
-            currency = (row.get("Currency (Price / share)", "") or "").strip().upper()
-        if not currency.isalpha() or len(currency) != 3:
-            currency = "EUR"
         name = row.get(COL_NAME, "").strip()
         description = f"stock split: {name}" if name else "stock split"
         created = self._create_transaction(
@@ -482,6 +491,7 @@ class Trading212BrokerProvider(BRIMProvider):
         # 1.3.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
         # 1.3.1 — every row it leaves out (unknown action, unreadable date, missing asset) is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
         # 1.3.1, also — a row whose fee or tax cannot be read is left out whole, no longer imported without it.
+        # 1.3.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.3.1"
 
     @property
