@@ -477,7 +477,7 @@
                     {#if syncing && sResults.length === 0}
                         <div class="flex items-center gap-2 text-xs text-lf-muted" data-testid="sync-section-pending">
                             <RefreshCw size={12} class="animate-spin" />
-                            {$t('common.syncing') ?? 'Syncing'}…
+                            {$t('common.syncing')}
                         </div>
                     {/if}
                 </div>
