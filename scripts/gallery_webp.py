@@ -4,9 +4,9 @@
 ``scripts/visual_review/*`` read the PNGs. At the end of the run the PNGs are
 converted to WebP at quality 75, which by eye is the same picture at about a quarter
 of the weight (26.2 % of the PNG, against 33.8 % at quality 85, measured on 24 shots).
-The documentation pages ask for the ``.webp`` (``javascripts/gallery-img-loader.js``);
-the site keeps both files, because the images already released, and the README, read
-the ``.png`` from GitHub Pages.
+The documentation pages ask for the ``.webp`` (``javascripts/gallery-img-loader.js``)
+and the site publishes it alone: ``exclude_docs`` in ``mkdocs_src/mkdocs.yml`` leaves the
+PNGs out, except the ones ``README.md`` shows from GitHub Pages.
 
 Only what needs work is converted: a PNG with no WebP, or newer than its WebP. A
 partial gallery run (``-f``) therefore converts just its own shots, and running the

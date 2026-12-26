@@ -27,9 +27,8 @@ ARG DOCS_VARIANT=full
 # the files would still exist in the earlier layer.
 FROM python:3.13-slim AS docs-full
 COPY mkdocs_src/site/ /site/
-# The gallery keeps two files per screenshot: the PNG Playwright writes and its WebP copy, which the pages ask for
-# (mkdocs_src/docs/javascripts/gallery-img-loader.js). The site keeps both because the images already released and the
-# README read the PNGs from GitHub Pages; this image needs only the WebP, about a quarter of the weight.
+# The built site holds the gallery as WebP, which the pages ask for, plus the PNGs the README shows from GitHub Pages
+# (`exclude_docs` in mkdocs_src/mkdocs.yml). This image serves no README: it drops them.
 RUN find /site/gallery -iname '*.png' -delete
 
 FROM python:3.13-slim AS docs-light
