@@ -123,9 +123,15 @@ SERVER_PARTS = Path(".coverage_data") / "parts" / "server"
 _PART_PID = re.compile(r"\.pid(\d+)\.")
 
 
+def _part_pid(part: Path) -> int | None:
+    """The pid of the process that wrote a part, from its name (coverage's parallel names: ``….pid<N>.X<rand>x…``)."""
+    match = _PART_PID.search(part.name)
+    return int(match.group(1)) if match else None
+
+
 def _part_pids(parts: list) -> frozenset:
-    """The pids in the names of the parts that hold data (coverage's parallel names: ``….pid<N>.X<rand>x…``)."""
-    return frozenset(int(match.group(1)) for part in parts if not _holds_no_data(part) and (match := _PART_PID.search(part.name)))
+    """The pids of the parts that hold data."""
+    return frozenset(pid for part in parts if not _holds_no_data(part) and (pid := _part_pid(part)) is not None)
 
 
 def _coverage_parts(directory: Path) -> list:
@@ -203,13 +209,31 @@ def _measured_files(database: Path) -> int | None:
 
 
 def _drop_empty_parts(parts: list) -> list:
-    """Remove the parts that hold no data (``_holds_no_data``), name them, and return the others."""
+    """Remove the parts that hold no data (``_holds_no_data``), name them, and return the others.
+
+    Why a part is empty is read off the part: 0 bytes, its writer was killed before it saved anything (a SIGKILL, which
+    coverage cannot catch); a schema without a row, it was stopped while saving. The tests that stop a worker on purpose
+    (a tool's process tree, a risk worker past its time) leave both, a few per run, so those are a note. A shared backend
+    whose part the run needs (``LEDGER.server_pids``) and that left no other with data is another matter: its measure is
+    lost, and that is a warning. The table of the pieces then makes the run red (``check_coverage_pieces``, «server data,
+    each start»). A server with several uvicorn workers is not in that list, as in the table: an empty part of one of its
+    workers is counted in the note. So is one of a pytest process, whose own exit code already makes the run red.
+    """
     empty = [p for p in parts if _holds_no_data(p)]
     if not empty:
         return parts
+    needed = set(LEDGER.server_pids) - _part_pids(parts)
+    lost = [p for p in empty if _part_pid(p) in needed]
+    others = [p for p in empty if p not in lost]
+    # `_holds_no_data` takes a finished name with a schema alone, or a transient one of 0 bytes: the name tells them apart.
+    stopped = sum(1 for p in others if _FINISHED_PART.search(p.name))
+    kinds = [text for count, text in ((len(others) - stopped, f"{len(others) - stopped} killed before saving"), (stopped, f"{stopped} stopped while saving")) if count]
     for part in empty:
         part.unlink(missing_ok=True)
-    print_warning(f"   {len(empty)} empty coverage part(s) removed — their writer was stopped while saving, its data never reached the file: {', '.join(p.name for p in empty)}")
+    for part in lost:
+        print_warning(f"   The coverage of a server this run started is lost: the part of pid {_part_pid(part)} holds no data ({part.name})")
+    if others:
+        print_info(f"   {len(others)} empty coverage part(s) removed, their writers {' and '.join(kinds)}: normal after the tests that stop a worker on purpose ({', '.join(p.name for p in others)})")
     return [p for p in parts if p not in empty]
 
 
