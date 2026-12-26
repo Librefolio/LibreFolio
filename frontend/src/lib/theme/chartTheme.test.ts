@@ -183,7 +183,7 @@ describe('the chart colour tables — every export of chartTheme.ts and chartPal
         // A pair exported as it is (a pair of lists), a pair inside a table, a pair two tables down. No list of pairs is left.
         const pairs = ['chartPalettes.GEO_CHOROPLETH_SCALE', 'chartTheme.PRICE_SERIES.line', 'chartTheme.LOT_WAC_COLORS.markers.buy'];
         // The last entry of a theme's list, an entry of a plain list, a theme of a pair inside a table, a theme of a pair two tables down (an rgba()), a plain string inside a table.
-        const colours = ['chartPalettes.GEO_CHOROPLETH_SCALE.dark[5]', 'chartPalettes.SIGNAL_DEFAULT_PALETTE[0]', 'chartTheme.PRICE_SERIES.line.light', 'chartTheme.LOT_GANTT_COLORS.highlightBand.fill.dark', 'chartTheme.SIGNAL_COLORS.measure'];
+        const colours = ['chartPalettes.GEO_CHOROPLETH_SCALE.dark[5]', 'chartPalettes.SIGNAL_DEFAULT_PALETTE.light[0]', 'chartTheme.PRICE_SERIES.line.light', 'chartTheme.LOT_GANTT_COLORS.highlightBand.fill.dark', 'chartTheme.SIGNAL_COLORS.measure'];
 
         expect(SCAN.pairs.map(({path}) => path)).toEqual(expect.arrayContaining(pairs));
         expect(SCAN.colours).toEqual(expect.arrayContaining(colours));
