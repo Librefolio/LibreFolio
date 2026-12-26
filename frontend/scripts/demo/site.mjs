@@ -8,7 +8,7 @@ import {shownCurrencies} from './currencies.mjs';
 import {copyIcons} from './icons.mjs';
 import {markedIndexes} from './indexes.mjs';
 import {shownPairs} from './pairs.mjs';
-import {CURRENCIES} from './parts.mjs';
+import {CURRENCIES, PORTFOLIO_PERIODS} from './parts.mjs';
 import {writeAnswers} from './pieces.mjs';
 import {checkPlans} from './plans.mjs';
 import {readRecording} from './recording.mjs';
@@ -44,7 +44,7 @@ export async function writeSite({folder, app, sections, api, tools, missing = []
         writeFileSync(path.join(folder, 'demo/answers', name), gzipSync(JSON.stringify(answer), {level: 9}));
         named.push([key, name]);
     }
-    const manifest = {recordedOn, periods, currencies: CURRENCIES, indexes: markedIndexes(answers), refusals, answers: Object.fromEntries(named)};
+    const manifest = {recordedOn, periods, portfolioPeriods: PORTFOLIO_PERIODS, currencies: CURRENCIES, indexes: markedIndexes(answers), refusals, answers: Object.fromEntries(named)};
     writeFileSync(path.join(folder, 'demo/manifest.js'), manifestScript(manifest));
     // A static host gives `404.html` for an address it has no file for, and must not filter the folders that begin with «_».
     copyFileSync(path.join(folder, '200.html'), path.join(folder, '404.html'));

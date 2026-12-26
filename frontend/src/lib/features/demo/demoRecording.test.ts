@@ -12,7 +12,7 @@ import {build} from 'esbuild';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {apiFingerprint, isRecorded, openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import {prepareDemoSite} from '../../../../scripts/demo/build.mjs';
-import {CATEGORIES, CURRENCIES, LEFT_OUT, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, pickParts} from '../../../../scripts/demo/parts.mjs';
+import {CATEGORIES, CURRENCIES, groupsIn, LEFT_OUT, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, PERIODS, pickParts, PORTFOLIO_PERIODS} from '../../../../scripts/demo/parts.mjs';
 import {writeSite} from '../../../../scripts/demo/site.mjs';
 import type {DemoManifest} from './demoBackend';
 import type {DemoRequest} from './demoKey';
@@ -21,8 +21,8 @@ import {POSITIONS, readQuestion, wholeBody} from './demoQuestion';
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const DAY = '2027-02-11';
-const PERIODS = [{name: '1M', start: '2027-01-11'}];
-const HEAD = {recordedOn: DAY, periods: PERIODS, api: 'abc', version: 'v1.5.0', database: `${DAY}T10:00:00`};
+const RECORDED = [{name: '1M', start: '2027-01-11'}];
+const HEAD = {recordedOn: DAY, periods: RECORDED, api: 'abc', version: 'v1.5.0', database: `${DAY}T10:00:00`};
 const BROKERS = [7, 8, 9];
 const PAIRS = ['EUR/USD', 'EUR/GBP'];
 const HELD = [
@@ -34,7 +34,7 @@ const whole = (ask: DemoRequest) => wholeBody(ask, {brokers: BROKERS, pairs: PAI
 
 const get = (url: string): DemoRequest => ({method: 'GET', url, body: null});
 const post = (url: string, body: unknown): DemoRequest => ({method: 'POST', url, body});
-const pieceOf = (request: DemoRequest) => readQuestion(request, {recordedOn: DAY, periods: PERIODS}).pieces[0];
+const pieceOf = (request: DemoRequest) => readQuestion(request, {recordedOn: DAY, periods: RECORDED}).pieces[0];
 
 let folder: string;
 beforeEach(() => (folder = mkdtempSync(path.join(tmpdir(), 'lf-recording-'))));
@@ -282,6 +282,23 @@ describe('the parts of the demo', () => {
         expect(() => pickParts({category: 'rates', currency: 'USD'})).toThrow(/USD/);
     });
 
+    it('of a portfolio ask some periods for some groups of brokers, and every other part asks them all', () => {
+        const groups = [[1, 2, 3], [1, 2], [2]];
+        const kinds = [...new Set(PARTS.map(({kind}) => kind))];
+        const asked = (kind: string) => PERIODS.map((period) => groupsIn(kind, period, groups).length).reduce((sum, one) => sum + one, 0);
+        expect(kinds.filter((kind) => asked(kind) < PERIODS.length * groups.length)).toEqual(['dashboard all-brokers', 'dashboard one-broker', 'dashboard broker-pairs', 'dashboard indexes']);
+        expect(groupsIn('dashboard indexes', '3M', groups)).toEqual(groups);
+        expect(groupsIn('dashboard indexes', 'MAX', groups)).toEqual([[1, 2, 3], [2]]);
+        expect(groupsIn('dashboard indexes', '6M', groups)).toEqual([]);
+        for (const [brokers, names] of Object.entries(PORTFOLIO_PERIODS)) {
+            expect(
+                names.filter((name) => !(PERIODS as readonly string[]).includes(name)),
+                `${brokers}: a period of the app`,
+            ).toEqual([]);
+            expect(names, `${brokers}: the one the pages open on`).toContain('3M');
+        }
+    });
+
     it('come in the order the closest answer is looked for: tools, euro, other currencies, first day', () => {
         const rank = ({name, currency}: (typeof PARTS)[number]) => (name.startsWith('tools') ? 0 : name.endsWith('first-day') ? 3 : currency === null || currency === 'EUR' ? 1 : 2);
         const ranks = PARTS.map(rank);
@@ -373,8 +390,8 @@ describe('the site', () => {
         expect(readFileSync(path.join(site(), '404.html'), 'utf8')).toBe(readFileSync(path.join(site(), '200.html'), 'utf8'));
         expect(existsSync(path.join(site(), '.nojekyll'))).toBe(true);
         expect(JSON.parse(readFileSync(path.join(site(), 'demo/recording.json'), 'utf8'))).toEqual({recordedOn: DAY, api: 'abc', versions: ['v1.5.0'], missing: []});
-        const {recordedOn, periods, answers, refusals} = manifest();
-        expect({recordedOn, periods}).toEqual({recordedOn: DAY, periods: PERIODS});
+        const {recordedOn, periods, portfolioPeriods, answers, refusals} = manifest();
+        expect({recordedOn, periods, portfolioPeriods}).toEqual({recordedOn: DAY, periods: RECORDED, portfolioPeriods: PORTFOLIO_PERIODS});
         for (const file of Object.values(answers)) expect(existsSync(path.join(site(), 'demo/answers', file))).toBe(true);
         expect(JSON.stringify(refusals)).not.toContain('yfinance');
     });

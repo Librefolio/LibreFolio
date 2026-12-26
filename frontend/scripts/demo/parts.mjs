@@ -20,6 +20,15 @@ export const CURRENCIES = [HOME, 'USD'];
  */
 export const PERIODS = /** @type {const} */ (['3M', '1W', '1M', '6M', '1Y', '2Y', 'YTD', 'MAX', '3Y', '5Y', '10Y', 'MTD', 'QTD', 'WTD']);
 
+const ENDS_AND_MIDDLE = ['1W', '1M', '3M', '1Y', 'MAX'];
+/**
+ * The periods of a portfolio, by how many of the three brokers are chosen: each one is a portfolio to calculate again, and
+ * the heaviest of the demo. Another ready period is answered by the closest of these, and the bar says so. To add one, write
+ * it here and record the parts that have `groups` again: the recording, the demo and the visit of the site read this list.
+ * @type {Readonly<Record<number, string[]>>}
+ */
+export const PORTFOLIO_PERIODS = {1: ENDS_AND_MIDDLE, 2: ['3M'], 3: ENDS_AND_MIDDLE};
+
 const DASHBOARD = ['/dashboard'];
 const BROKER = ['/brokers/[id]'];
 const LISTS = ['/brokers', '/transactions', '/assets', '/fx'];
@@ -105,6 +114,17 @@ export function pickParts({category, part = 'all', currency, filter = ''}) {
     const picked = PARTS.filter((one) => kinds(one) && (!currency || (one.currency ?? HOME) === currency) && one.name.includes(filter));
     if (picked.length === 0) throw new Error(`No part of ${category} ${part} is recorded ${currency ? `in ${currency} alone (${CURRENCIES.join(', ')}, where a part has one per currency)` : `with «${filter}» in its name`}`);
     return picked;
+}
+
+/**
+ * The groups of brokers a part asks for in a period: only the parts that declare `groups` leave some out.
+ * @param {string} kind
+ * @param {string} period
+ * @param {number[][]} groups
+ */
+export function groupsIn(kind, period, groups) {
+    const [category, part] = kind.split(' ');
+    return CATEGORIES[category][part].groups ? groups.filter(({length}) => PORTFOLIO_PERIODS[length].includes(period)) : groups;
 }
 
 export const partFolder = (/** @type {string} */ root, /** @type {string} */ name) => path.join(root, name.replaceAll(' ', '-'));
