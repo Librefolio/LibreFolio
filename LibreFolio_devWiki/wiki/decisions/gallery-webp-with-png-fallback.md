@@ -22,7 +22,7 @@ told from the PNG.
 ## Decision
 
 1. **The gallery keeps writing PNG.** Playwright cannot write WebP, and `scripts/visual_review/*` read the PNGs.
-2. **Conversion at the end of `dev.py mkdocs gallery`**, with Pillow, in parallel over the CPUs, at **quality 85**.
+2. **Conversion at the end of `dev.py mkdocs gallery`**, with Pillow, in parallel over the CPUs, at **quality 75** (85 until 26/12/2026, see below).
    Only a PNG without a WebP, or newer than its WebP, is converted, so a partial run (`-f`) is quick and the command can
    be run again for nothing. It runs even when the gallery fails, so the nightly goes on with the shots that succeeded.
    A WebP is written under a temporary name and renamed when complete; an unreadable PNG is reported and stops nothing.
@@ -35,9 +35,19 @@ told from the PNG.
    image already drops every image; a release-image contract test pins it.
 6. `.gitignore` ignores the WebP copies; the `playwright-screenshots` artefact stays PNG.
 
+## Update of 26/12/2026: quality 75
+
+The developer asked for stronger WebP compression rather than fewer colours in the screenshots. Measured on 24 shots:
+26.2 % of the PNG at quality 75, against 33.8 % at 85, so the gallery goes from about 247 MB to about 190 MB. By eye at
+2× it looks like the PNG. Not 65: it smears the small flags.
+
+The default avatars stay at 85, now in their own constant (`AVATAR_WEBP_QUALITY` in `scripts/docker/png_to_webp.py`).
+A local WebP made at 85 is still newer than its PNG, so it is not redone: delete the `.webp` files for a full
+reconversion. CI converts from none.
+
 ## Consequences
 
-- The full image is lighter by about two thirds of the gallery's weight.
+- The full image is lighter by about three quarters of the gallery's weight.
 - The mkdocs instructions now give the gallery image path as `.webp`.
 - 1.4 extended the format to the default avatars, converted only inside the Docker image:
   [[decisions/default-avatars-webp-in-image]]. The site's HTML, a larger weight than the gallery, was cut separately:
