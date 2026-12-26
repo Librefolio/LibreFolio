@@ -392,6 +392,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Pagina File e file importati di un broker: un'anteprima che non riesce ora lo dice nella tua lingua.
 - Nell'anteprima dei file, un'immagine ingrandita si può ora spostare anche con le frecce della tastiera, non solo trascinandola.
 - Se l'anteprima di un foglio di calcolo non riesce a disegnare la griglia, ora mostra la tabella semplice invece di ritentare senza fine e bloccare la pagina.
+- **Aree di caricamento** (pagina File e finestra «File di Importazione»): dopo aver rinominato o ritagliato un file, togliendone un altro dalla lista «Ripristina originale» poteva finire sulla riga sbagliata, e premendolo quel file veniva sovrascritto con uno diverso. Ora ogni file tiene il proprio «Ripristina originale», e non ne resta nessuno dopo aver pulito o inviato la lista.
 
 #### ⚙️ Impostazioni, plugin e account
 

@@ -392,6 +392,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Files page and a broker's imported files: a preview that fails now says so in your language.
 - In the file preview, a zoomed image can now be moved with the arrow keys, not only by dragging it.
 - When the spreadsheet preview cannot draw its grid, it now shows the plain table instead of retrying without end and freezing the page.
+- **Upload areas** (Files page and «Import Files» window): after renaming or cropping a file, taking another one off the list could put «Restore original» on the wrong row, and pressing it overwrote that file with a different one. Each file now keeps its own «Restore original», and none is left once the list is cleared or sent.
 
 #### ⚙️ Settings, plugins and accounts
 
