@@ -396,3 +396,53 @@ it('the same question has the same answer whatever was asked before', () => {
     expect(starts.toReversed().map((start) => nearest(ask(start)))).toEqual(once.toReversed());
     expect(once.map((near) => recorded.indexOf(near!.key))).toEqual([2, 0, 1, 0]);
 });
+
+describe('a curve with another rate: the page asks again only the layers that are charged one', () => {
+    const RATED = ['ratios', 'portfolio'];
+    const layers = (names: string[], {rate = 0, window_days, index = 5}: {rate?: number; window_days?: number; index?: number} = {}) =>
+        names.map((name) => ({
+            instance_id: name,
+            analytic_code: `trajectory_${name}`,
+            parameters: {...(window_days ? {window_days} : {}), comparison_asset_id: index, ...(RATED.includes(name) ? {risk_free_annual_rate: rate, target_annual_return: rate} : {})},
+        }));
+    const curve = (analytics: Json[], {scope = {kind: 'portfolio', broker_ids: [1]}, range = MONTH}: {scope?: Json; range?: unknown} = {}) => post(RISK, {scope, date_range: range, target_currency: 'EUR', mode: 'historical', analytics});
+    const ALL = ['positions', 'ratios', 'benchmark', 'portfolio'];
+    /** The answer of a recorded question: a row for each layer, with the place of the question. */
+    const rows = (ask: DemoRequest, index: number) => ({calendar: index, items: ((ask.body as Json).analytics as Json[]).map(({instance_id, analytic_code}) => ({instance_id, analytic_code, output: null, metadata: {scope_reference: 'asset_set:1,2'}}))});
+    async function given(recorded: DemoRequest[], ask: DemoRequest) {
+        const kept = new Map(recorded.map((one, index) => [readQuestion(one, FRAME).pieces[0].key, rows(one, index)]));
+        const found = await answerQuestion(readQuestion(ask, FRAME), async (key) => kept.get(key), createNearest(kept.keys(), FRAME));
+        if ('missing' in found) return null;
+        const {calendar, items} = found.body as ReturnType<typeof rows>;
+        return {from: calendar, layers: items.map(({instance_id}) => instance_id), told: Object.fromEntries(found.notices)};
+    }
+    const TOLD = {[`${RISK} trajectory_ratios`]: EXAMPLE, [`${RISK} trajectory_portfolio`]: EXAMPLE};
+
+    it('gets them from the whole recorded curve of the same window and index, and the bar says the numbers are an example', async () => {
+        const recorded = [curve(layers(ALL, {index: 6})), curve(layers(ALL, {window_days: 91})), curve(layers(ALL)), curve(layers(ALL), {scope: {kind: 'portfolio', broker_ids: [2]}})];
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03})))).toEqual({from: 2, layers: RATED, told: TOLD});
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03, window_days: 91})))).toEqual({from: 1, layers: RATED, told: TOLD});
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03, window_days: 182}))), 'a window nobody recorded').toBeNull();
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03, index: 7}))), 'an index nobody recorded').toBeNull();
+    });
+
+    it('at the recorded rate it is exact, and on other days the closest period', async () => {
+        const recorded = [curve(layers(ALL))];
+        expect(await given(recorded, curve(layers(RATED)))).toEqual({from: 0, layers: RATED, told: {[`${RISK} trajectory_ratios`]: null, [`${RISK} trajectory_portfolio`]: null}});
+        expect(await given(recorded, curve(layers(['positions']), {range: since('2027-01-20')}))).toEqual({from: 0, layers: ['positions'], told: {[`${RISK} trajectory_positions`]: period('2027-01-11')}});
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03}), {range: since('2026-11-11')})), 'a ready period is still a hole').toBeNull();
+    });
+
+    it('in the laboratory too, where only the ratios are charged', async () => {
+        const scope = {kind: 'asset_set', asset_ids: [1, 2]};
+        const recorded = [curve(layers(['positions', 'ratios', 'benchmark']), {scope})];
+        expect(await given(recorded, curve(layers(['ratios'], {rate: 0.03}), {scope}))).toEqual({from: 0, layers: ['ratios'], told: {[`${RISK} trajectory_ratios`]: EXAMPLE}});
+    });
+
+    it('a layer the recording does not have is a hole, and so is any other analysis asked in part', async () => {
+        expect(await given([curve(layers(['positions', 'ratios']))], curve(layers(RATED, {rate: 0.03})))).toBeNull();
+        const kpi = {instance_id: 'k', analytic_code: 'kpi', parameters: {}};
+        const risk = {instance_id: 'v', analytic_code: 'var', parameters: {}};
+        expect(await given([curve([kpi, risk])], curve([kpi]))).toBeNull();
+    });
+});

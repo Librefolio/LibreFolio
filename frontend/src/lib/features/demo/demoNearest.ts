@@ -264,6 +264,25 @@ interface RecordedQuestion {
     loose: Json[];
 }
 
+const CURVE = /^trajectory_/;
+/** The layers of a curve, when nothing else is asked: a new rate asks again only those charged one (`trajectoryLayers.ts`). */
+function layersOf(route: string, body: unknown): Json[] | null {
+    const analytics = route === post(RISK) ? ((body as {analytics?: Json[]} | null)?.analytics ?? []) : [];
+    return analytics.length > 0 && analytics.every(({analytic_code}) => CURVE.test(String(analytic_code))) ? analytics : null;
+}
+
+/** A recorded curve as if only `layers` had been asked of it; null when it lacks one. The backend answers each on its own. */
+function onlyLayers(body: unknown, recorded: readonly Json[], layers: readonly Json[]): Json | null {
+    const analytics = layers.map(({analytic_code}) => recorded.find((one) => one.analytic_code === analytic_code));
+    return analytics.includes(undefined) ? null : {...(body as Json), analytics};
+}
+
+/** The rows of the layers asked, in their order. */
+const cutLayers = (recorded: unknown, layers: readonly Json[]): unknown => {
+    const answer = recorded as Json & {items: Json[]};
+    return {...answer, items: layers.map(({analytic_code}) => answer.items.find((item) => item.analytic_code === analytic_code))};
+};
+
 /** The recorded questions, found by what may not differ. Each route is read once, when it is first needed. */
 export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (ask: DemoRequest) => Near | null {
     const byRoute = new Map<string, string[]>();
@@ -289,6 +308,20 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
         }
         return questions;
     };
+    let curves: Array<{key: string; query: string[]; body: unknown; layers: Json[]}> | undefined;
+    /** The recorded curves with more layers than those asked, and equal in the rest. */
+    const curvesWith = (route: string, layers: Json[], fixed: string): RecordedQuestion[] => {
+        curves ??= (byRoute.get(route) ?? []).flatMap((key) => {
+            const {query, body} = readKey(key);
+            const recorded = layersOf(route, body);
+            return recorded ? [{key, query, body, layers: recorded}] : [];
+        });
+        return curves.flatMap(({key, query, body, layers: recorded}) => {
+            const cut = onlyLayers(body, recorded, layers);
+            const parts = cut ? looseParts(route, cut) : [];
+            return cut && strict(parts, [query, cut]) === fixed ? [{key, loose: parts.map((part) => pick(part, cut))}] : [];
+        });
+    };
 
     return (ask) => {
         const key = questionKey(ask);
@@ -302,7 +335,10 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
         const kept = keptPeriods(route, body, frame);
         const ready = askedDays !== undefined && isReady(askedDays, frame.recordedOn, kept ?? frame.periods);
 
-        const near = (questionsOf(route).get(strict(parts, [query, body])) ?? []).flatMap(({key, loose}) => {
+        const fixed = strict(parts, [query, body]);
+        const same = questionsOf(route).get(fixed);
+        const layers = same ? null : layersOf(route, body);
+        const near = (same ?? (layers ? curvesWith(route, layers, fixed) : [])).flatMap(({key, loose}) => {
             const differs = loose.map((fields, index) => textOf(fields) !== textOf(asked[index]));
             const period = askedDays && differs[0] ? (ready ? null : periodDistance(askedDays, days.read(loose[0]), frame)) : undefined;
             const distances = parts.map(({distance}, index) => (distance ? distance(asked[index], loose[index]) : 0));
@@ -324,6 +360,7 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
             const days = best.period && BESIDE_A_LINE.has(route) ? ({kind: 'series'} as const) : best.period?.notice;
             return [family, kind ? {kind} : (days ?? null)] as const;
         });
+        if (layers) return {key: best.key, notices, trim: (recorded) => cutLayers(recorded, layers)};
         const trimmed = best.period && askedDays?.end && CHANGES.map(post).includes(route) ? {trim: (recorded: unknown) => emptyChanges(recorded, askedDays.end!, frame.recordedOn)} : {};
         return {key: best.key, notices, ...trimmed};
     };
