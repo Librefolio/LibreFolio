@@ -36,6 +36,8 @@ export const SERIES_ROLE_VALUES = {
     '--lf-info': {light: '#155eef', dark: '#3f86fa'},
     '--lf-info-on-soft': {light: '#1e40af', dark: '#93c5fd'},
     '--lf-warning': {light: '#ae4e00', dark: '#f59e0b'},
+    '--lf-warning-soft': {light: '#fef3c7', dark: '#291e0c'},
+    '--lf-warning-on-soft': {light: '#92400e', dark: '#fcd34d'},
     '--lf-cat-crypto': {light: '#756313', dark: '#e4cc62'},
     '--lf-cat-commodity': {light: '#97271d', dark: '#f07f73'},
     '--lf-cat-stock': {light: '#79269c', dark: '#c579e7'},
