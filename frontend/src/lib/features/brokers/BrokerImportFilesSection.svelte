@@ -84,6 +84,13 @@
         }
     });
 
+    // The files chosen live in the uploader: once it is gone (the area closed, from this section or from the window's
+    // head) the list the window asks about goes with it. Not while sending: the uploader is away then too, but the files are
+    // still on their way, so the window must keep asking.
+    $effect(() => {
+        if (!uploader && !uploading) pendingFiles = [];
+    });
+
     export function getTableRef() {
         return filesTableRef?.getTableRef();
     }

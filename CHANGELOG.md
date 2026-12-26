@@ -251,6 +251,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import wizard: the notice about a security that has matured, in the asset form, is now in your language.
 - Import wizard: the review shows a row's tags exactly as written in the file.
 - **Import files window** (broker page and Dashboard): renaming a report before uploading it now works. Before, the file was uploaded under its old name.
+- **Import files window** (broker page and Dashboard): closing the window after closing its upload area no longer asks whether to discard files you can no longer see. The files picked there are dropped with the area.
 
 #### 🧾 Transactions and linked charges
 

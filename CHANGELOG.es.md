@@ -251,6 +251,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Asistente de importación: el aviso sobre un valor vencido, en el formulario del activo, está ahora en tu idioma.
 - Asistente de importación: la revisión muestra las etiquetas de una fila exactamente como están escritas en el archivo.
 - **Ventana «Archivos de Importación»** (página del bróker y Panel): renombrar un informe antes de subirlo ahora funciona. Antes, el archivo se subía con su nombre anterior.
+- **Ventana «Archivos de Importación»** (página del bróker y Panel): al cerrar la ventana después de cerrar el área de subida, ya no se pregunta si descartar archivos que ya no se ven. Los archivos elegidos allí se descartan junto con el área.
 
 #### 🧾 Transacciones y gastos vinculados
 

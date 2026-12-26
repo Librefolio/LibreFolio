@@ -251,6 +251,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Procedura guidata di importazione: l'avviso su un titolo scaduto, nel modulo dell'asset, è ora nella tua lingua.
 - Procedura guidata di importazione: la revisione mostra i tag di una riga esattamente come sono scritti nel file.
 - **Finestra «File di Importazione»** (pagina del broker e Dashboard): rinominare un report prima di caricarlo ora funziona. Prima il file veniva caricato con il vecchio nome.
+- **Finestra «File di Importazione»** (pagina del broker e Dashboard): chiudendo la finestra dopo aver richiuso l'area di caricamento non viene più chiesto se scartare file che non si vedono più. I file scelti lì vengono scartati insieme all'area.
 
 #### 🧾 Transazioni e spese collegate
 
