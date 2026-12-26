@@ -261,3 +261,149 @@ describe('FileUploader — the row buttons act alone (85 BTN-2b, B-FU1)', () => 
         expect(dialog, 'Enter on a row button reached the zone').not.toHaveBeenCalled();
     });
 });
+
+/**
+ * A renamed (or cropped) file is listed with «Restore», which puts its original back. The mark is the file's own: it
+ * moves with it, and leaves with it. Kept by the row's number, it stayed where the row had been — on another file,
+ * which «Restore» then overwrote with someone else's original.
+ */
+describe('FileUploader — «Restore» belongs to the renamed file', () => {
+    type Uploader = {replaceFile: (index: number, file: File) => void};
+
+    const csv = (name: string) => new File([name], name, {type: 'text/csv'});
+
+    async function mountList(names: string[], props: Record<string, unknown> = {}) {
+        let listed: File[] = [];
+        const view = render(FileUploader, {props: {multiple: true, onchange: ({files}: {files: File[]}) => (listed = files), ...props}});
+        const uploader = view.component as unknown as Uploader;
+        const pick = async (picked: string[]) => {
+            await fireEvent.change(screen.getByTestId('file-input'), {target: {files: picked.map(csv)}});
+            await settle();
+        };
+        const rename = async (index: number, to: string) => {
+            uploader.replaceFile(index, csv(to));
+            await settle();
+        };
+        const click = async (element: HTMLElement) => {
+            await fireEvent.click(element);
+            await settle();
+        };
+        await pick(names);
+        return {
+            pick,
+            rename,
+            remove: (row: number) => click(screen.getAllByTestId('file-remove-btn')[row]),
+            restore: () => click(screen.getByTestId('file-restore-btn')),
+            click,
+            names: () => listed.map((file) => file.name),
+        };
+    }
+
+    /** For each row named `name`, whether it offers «Restore». */
+    const marks = (name: string) => screen.getAllByText(name).map((label) => label.parentElement!.querySelector('[data-testid="file-restore-btn"]') !== null);
+
+    const restoreButtons = () => screen.queryAllByTestId('file-restore-btn').length;
+
+    it('a file removed before the renamed one leaves the mark on the renamed one', async () => {
+        const list = await mountList(['a.csv', 'b.csv', 'c.csv']);
+        await list.rename(1, 'b-renamed.csv');
+
+        await list.remove(0);
+
+        expect(marks('b-renamed.csv')).toEqual([true]);
+        expect(restoreButtons()).toBe(1);
+        await list.restore();
+        expect(list.names()).toEqual(['b.csv', 'c.csv']);
+    });
+
+    it('a file removed after the renamed one changes nothing for it', async () => {
+        const list = await mountList(['a.csv', 'b.csv', 'c.csv']);
+        await list.rename(0, 'a-renamed.csv');
+
+        await list.remove(2);
+
+        expect(marks('a-renamed.csv')).toEqual([true]);
+        expect(restoreButtons()).toBe(1);
+        await list.restore();
+        expect(list.names()).toEqual(['a.csv', 'b.csv']);
+    });
+
+    it('the renamed file removed takes its mark with it', async () => {
+        const list = await mountList(['a.csv', 'b.csv', 'c.csv']);
+        await list.rename(1, 'b-renamed.csv');
+
+        await list.remove(1);
+
+        expect(restoreButtons()).toBe(0);
+        expect(list.names()).toEqual(['a.csv', 'c.csv']);
+    });
+
+    it('«Clear» forgets the marks: what is picked next is new', async () => {
+        const list = await mountList(['a.csv']);
+        await list.rename(0, 'a-renamed.csv');
+
+        await list.click(screen.getByTestId('file-clear'));
+        await list.pick(['d.csv']);
+
+        expect(restoreButtons()).toBe(0);
+    });
+
+    it('«Upload» forgets the marks: what is picked next is new', async () => {
+        const list = await mountList(['a.csv'], {onupload: () => {}});
+        await list.rename(0, 'a-renamed.csv');
+
+        await list.click(screen.getByTestId('file-upload-submit'));
+        await list.pick(['d.csv']);
+
+        expect(restoreButtons()).toBe(0);
+    });
+
+    it('one file at a time: the file picked in place of a renamed one is new', async () => {
+        const list = await mountList(['a.csv'], {multiple: false});
+        await list.rename(0, 'a-renamed.csv');
+
+        await list.pick(['d.csv']);
+
+        expect(screen.getByText('d.csv')).toBeInTheDocument();
+        expect(restoreButtons()).toBe(0);
+    });
+
+    it('renamed twice, «Restore» brings back the file as it was picked', async () => {
+        const list = await mountList(['a.csv']);
+        await list.rename(0, 'a-once.csv');
+        await list.rename(0, 'a-twice.csv');
+
+        await list.restore();
+
+        expect(list.names()).toEqual(['a.csv']);
+        expect(restoreButtons()).toBe(0);
+    });
+
+    it('the same file picked twice: each row has its own mark', async () => {
+        const list = await mountList(['a.csv']);
+        await list.pick(['a.csv']);
+        await list.rename(1, 'a-renamed.csv');
+        expect(marks('a.csv')).toEqual([false]);
+
+        await list.remove(0);
+
+        expect(marks('a-renamed.csv')).toEqual([true]);
+        await list.restore();
+        expect(list.names()).toEqual(['a.csv']);
+    });
+
+    it('one File listed twice: renaming one row marks that row alone', async () => {
+        const list = await mountList([]);
+        const twice = csv('a.csv');
+        await fireEvent.change(screen.getByTestId('file-input'), {target: {files: [twice, twice]}});
+        await settle();
+
+        await list.rename(1, 'a-renamed.csv');
+
+        expect(marks('a.csv')).toEqual([false]);
+        expect(marks('a-renamed.csv')).toEqual([true]);
+        await list.restore();
+        expect(list.names()).toEqual(['a.csv', 'a.csv']);
+        expect(restoreButtons()).toBe(0);
+    });
+});
