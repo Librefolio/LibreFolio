@@ -1,5 +1,5 @@
 ---
-title: "Documentation screenshots served as WebP, with the PNG kept as fallback on the public site"
+title: "Documentation screenshots served and published as WebP, the PNG kept out of the site"
 category: decision
 status: resolved
 date: 2026-11-06
@@ -26,13 +26,14 @@ told from the PNG.
    Only a PNG without a WebP, or newer than its WebP, is converted, so a partial run (`-f`) is quick and the command can
    be run again for nothing. It runs even when the gallery fails, so the nightly goes on with the shots that succeeded.
    A WebP is written under a temporary name and renamed when complete; an unreadable PNG is reported and stops nothing.
-3. **`gallery-img-loader.js` asks for `.webp`**, with the same fallback chain: this site (requested language, then
-   English) as WebP, then as PNG, then the public site the same way. On one site every language is tried as WebP before
-   any PNG.
-4. **The public site keeps both files.** Released light images (1.2.1 for example) and the `README.md` read the `.png`
-   from GitHub Pages: they must not break.
-5. **The full image drops the PNGs** (`find /site/gallery -iname '*.png' -delete` in the `Dockerfile`), as the light
-   image already drops every image; a release-image contract test pins it.
+3. **`gallery-img-loader.js` asks for `.webp` only** (since 26/12/2026): this site (requested language, then English),
+   then the public site the same way. Until then each place also tried the `.png`.
+4. **The public site publishes the WebP alone** (since 26/12/2026): `exclude_docs` in `mkdocs.yml` leaves the gallery's
+   PNGs out, except the four the `README.md` shows; a test fails when a README image is missing from the exceptions.
+   Until then the site kept both files. Accepted price: a light image of 1.2.1 or older reads `.png` from GitHub Pages,
+   so its guide shows no screenshots until it is updated.
+5. **The full image drops the PNGs** (`find /site/gallery -iname '*.png' -delete` in the `Dockerfile`, now only those
+   four), as the light image already drops every image; a release-image contract test pins it.
 6. `.gitignore` ignores the WebP copies; the `playwright-screenshots` artefact stays PNG.
 
 ## Update of 26/12/2026: quality 75
@@ -66,6 +67,8 @@ reconversion. CI converts from none.
 | Conversion | `scripts/gallery_webp.py` |
 | Gallery command | `dev.py` |
 | Loader with fallback chain | `mkdocs_src/docs/javascripts/gallery-img-loader.js` |
+| Site without the gallery's PNGs | `mkdocs_src/mkdocs.yml` |
+| PNGs the public site still serves | `README.md` |
 | Full image drops the PNGs | `Dockerfile` |
 | Tests | `backend/test_scripts/test_utilities/test_gallery_webp.py`, `backend/test_scripts/test_utilities/test_release_image_contract.py` |
 | Developer docs | `mkdocs_src/docs/developer/docs/release-pipeline/docs-and-gallery.md` |

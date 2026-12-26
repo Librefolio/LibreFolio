@@ -933,8 +933,8 @@ Tests for utility modules and helper functions:
         "gallery-webp",
         utils_gallery_webp,
         name="Gallery WebP",
-        desc="scripts/gallery_webp.py: the gallery's PNGs get a WebP beside them (quality 75, alpha kept); only a PNG with no WebP or newer than it is converted, a second run does nothing, a broken PNG is reported and stops nothing and leaves no WebP; dev.py counts it as a failure of the gallery",
-        # Throwaway PNG trees in tmp_path, Pillow only: no DB, no server, no network, no repo writes.
+        desc="scripts/gallery_webp.py: the gallery's PNGs get a WebP beside them (quality 75, alpha kept); only a PNG with no WebP or newer than it is converted, a second run does nothing, a broken PNG is reported and stops nothing and leaves no WebP; dev.py counts it as a failure of the gallery; the built site publishes the gallery as WebP alone, except the PNGs README.md shows",
+        # Throwaway PNG trees in tmp_path (Pillow), plus read-only mkdocs.yml, README.md and git ls-files: no DB, no server, no network, no repo writes.
         isolation="pure",
     )
     add_test(
