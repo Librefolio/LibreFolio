@@ -63,6 +63,9 @@ L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di te
 - **Infattibile con questi vincoli** con limiti sugli obiettivi recita **Nessuna soluzione con questi limiti**. Elenca
   ogni voce con un limite, ciascuna con un link al passaggio **Obiettivi**. Altrimenti elenca la liquidità che può raggiungere i
   Broker, con un link al passaggio **Cassa**. Il pianificatore non sceglie cosa allentare.
+- Nel PAC, quando il piano non può raggiungere una parte della cassa scelta, **Infattibile con questi vincoli**, con o
+  senza limiti, dice quanta. Per usarla, falla usare a un Broker che può comprare (passo **Broker**, **Cassa
+  utilizzabile**), oppure fai comprare un Asset al Broker che la tiene (passo **Route**).
 - **Nessun piano entro i limiti**: prova una ricerca più leggera, con meno Asset o route, un **Acquisto massimo** più basso o un
   **Incremento** più grande.
 - Un timeout, una coda piena o un worker in crash sono errori di piattaforma, non una conclusione sul tuo scenario. La tua bozza

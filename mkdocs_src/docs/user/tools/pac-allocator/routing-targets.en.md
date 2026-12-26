@@ -62,6 +62,18 @@ The **Limits** column holds a **min** and a **max** of each Asset's value at the
 
 Unlike a target, a limit is a hard constraint: the plan never ends below a minimum or above a maximum.
 
+### 🚫 Never buy an Asset {: #never-buy }
+
+A target of 0 %, or an empty box, does not keep an Asset out of the plan: money left over counts as off target, so
+the plan may spend part of it there. **To never buy it, give it a max of `0`.**
+
+!!! example "Money left over"
+
+    You pay in 500.00 EUR. ETF A has a target of 100 % and costs 300.00 a share; ETF B has a target of 0 % and costs
+    1.00. With whole shares and no costs, the plan buys 300.00 of A and also 100.00 of B, and leaves 100.00 in cash.
+
+    With a max of `0` on B, it buys A alone and leaves 200.00.
+
 ### 💶 Cash in the targets {: #cash-as-a-target }
 
 A row of the targets can also be cash, on one Broker or wherever it is:
