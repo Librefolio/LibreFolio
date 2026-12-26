@@ -113,6 +113,132 @@
       }
     },
     "askAdminToResetPassword": "Pide a tu administrador un enlace para restablecer la contraseña: puede crear uno para tu cuenta.",
-    "logoutFailed": "No se ha podido cerrar la sesión: sigues conectado. Inténtalo de nuevo."
+    "logoutFailed": "No se ha podido cerrar la sesión: sigues conectado. Inténtalo de nuevo.",
+    "oidc": {
+      "signIn": "Entrar con {provider}",
+      "continueWith": "Continuar con {provider}",
+      "or": "o",
+      "adminDoor": "¿Eres administrador? Entra con tu contraseña",
+      "adminDoorTitle": "Acceso de los administradores",
+      "cantEnter": "¿No consigues entrar?",
+      "resend": "Reenviar el enlace",
+      "link": "Vincular cuenta SSO",
+      "ended": {
+        "reason": "Tu sesión ha terminado.",
+        "remedy": "Con {provider} dura 24 horas como máximo: pulsa «Entrar con {provider}» para volver a entrar."
+      },
+      "wrongPassword": {
+        "reason": "Nombre de usuario o contraseña no válidos.",
+        "remedy": "Aquí la contraseña solo vale para los administradores: si no lo eres, entra con {provider}."
+      },
+      "passwordClosed": {
+        "reason": "Mientras tanto la regla ha cambiado: aquí tu cuenta ya no puede usar una contraseña.",
+        "remedy": "Recarga la página: te muestra cómo continuar con {provider}."
+      },
+      "linked": "Tu cuenta está vinculada a {provider}.",
+      "forgot": {
+        "reason": "Si solo entras con {provider}, aquí no tienes una contraseña que restablecer.",
+        "remedy": "Usa «Entrar con {provider}». Si ya no te deja entrar, pide a un administrador un enlace para volver a entrar."
+      },
+      "help": {
+        "reason": "En este LibreFolio se entra con {provider}.",
+        "remedy": "Si no te deja entrar, pregunta primero a quien lo gestiona. Si ya no tienes un usuario allí, o tienes uno nuevo, pide a un administrador de LibreFolio un enlace para volver a entrar: tus datos siguen aquí."
+      },
+      "invite": {
+        "email": "La cuenta se crea con el correo de {provider}, aunque sea distinto del de la invitación.",
+        "reason": "Has recibido una invitación para este LibreFolio: aquí se entra con {provider}.",
+        "remedy": "Pulsa el botón: tu cuenta se crea en el primer acceso."
+      },
+      "back": {
+        "title": "Volver a entrar en LibreFolio",
+        "reason": "Un administrador te ha dado este enlace para volver a entrar. Tus datos siguen aquí.",
+        "remedyBoth": "Elige una contraseña, o vincula tu usuario de {provider}.",
+        "remedy": "En este LibreFolio se entra con {provider}: vincula tu usuario.",
+        "replaces": "Sustituye a la vinculación anterior, si la había.",
+        "replacesHint": "¿{provider} no te deja entrar? Pide primero a quien lo gestiona que te reactive: si mientras tanto el enlace caduca, un administrador puede crearte otro."
+      },
+      "error": {
+        "noAccount": {
+          "reason": "Tu usuario de {provider} no está vinculado a ninguna cuenta de este LibreFolio.",
+          "remedyPassword": "¿Es la primera vez? Aquí se entra con invitación: pide un enlace a un administrador. ¿Ya tienes una cuenta? Entra con tu contraseña y pulsa «Vincular cuenta SSO» en tu Perfil, o pide a un administrador un enlace para volver a entrar.",
+          "remedy": "¿Es la primera vez? Aquí se entra con invitación: pide un enlace a un administrador. ¿Ya tienes una cuenta? Pide a un administrador un enlace para volver a entrar: desde ahí la vinculas."
+        },
+        "closed": {
+          "reason": "Tu usuario de {provider} no está vinculado a ninguna cuenta de este LibreFolio, y el registro está cerrado.",
+          "remedyPassword": "¿Ya tienes una cuenta? Entra con tu contraseña y pulsa «Vincular cuenta SSO» en tu Perfil, o pide a un administrador un enlace para volver a entrar. Si es la primera vez, solo un administrador puede reabrir el registro.",
+          "remedy": "¿Ya tienes una cuenta? Pide a un administrador un enlace para volver a entrar: desde ahí la vinculas. Si es la primera vez, solo un administrador puede reabrir el registro."
+        },
+        "emailTaken": {
+          "reason": "Ya existe una cuenta con tu correo, pero no está vinculada a {provider}.",
+          "remedyPassword": "Si tienes una contraseña, entra con ella y pulsa «Vincular cuenta SSO» en tu Perfil. Si no, pide a un administrador un enlace para volver a entrar.",
+          "remedy": "Pide a un administrador un enlace para volver a entrar: desde ahí la vinculas."
+        },
+        "group": {
+          "reason": "{provider} te conoce, pero tu usuario no tiene permiso para usar LibreFolio.",
+          "remedy": "Pide a quien gestiona {provider} que te añada al grupo de LibreFolio y vuelve a intentarlo."
+        },
+        "emailMissing": {
+          "reason": "{provider} no nos ha dado tu correo, y sin él no se puede crear la cuenta.",
+          "remedy": "Pide a quien gestiona {provider} que añada un correo a tu usuario y vuelve a intentarlo."
+        },
+        "emailNotVerified": {
+          "reason": "Solo falta confirmar tu correo.",
+          "remedy": "Te hemos enviado un enlace: ábrelo en 24 horas y vuelve aquí. ¿No llega? Mira en el correo no deseado y pulsa «Reenviar el enlace»: vuelves a pasar por {provider} y sale uno nuevo."
+        },
+        "emailHeld": {
+          "reason": "Solo falta confirmar tu correo, pero en este momento no podemos enviarte el enlace.",
+          "remedy": "Si ya has recibido uno, ábrelo: mira también en el correo no deseado. Si no, vuelve a intentarlo en unos minutos con «Entrar con {provider}»; si no basta, en una hora."
+        },
+        "emailOff": {
+          "reason": "Para entrar tienes que confirmar tu correo, pero ahora este LibreFolio no puede enviarte el enlace.",
+          "remedy": "Avisa a un administrador: hay que arreglar el envío de correos. Después vuelve a intentarlo."
+        },
+        "inviteGone": {
+          "reason": "Mientras estabas en {provider} la invitación caducó, o alguien ya la usó: la cuenta no se ha creado.",
+          "remedy": "Pide un enlace nuevo a un administrador."
+        },
+        "linkGone": {
+          "reason": "Mientras estabas en {provider} el enlace para volver a entrar caducó, o ya se había usado: no se ha vinculado nada.",
+          "remedy": "Pide un enlace nuevo a un administrador."
+        },
+        "blocked": {
+          "reason": "Esta instancia está bloqueada por su proveedor: mientras lo esté, no se crean ni se vinculan cuentas.",
+          "remedy": "Vuelve a intentarlo cuando se desbloquee: un administrador tiene que hablar con el proveedor."
+        },
+        "denied": {
+          "reason": "El acceso se ha detenido en {provider}.",
+          "remedy": "Si lo has cancelado tú, vuelve a intentarlo cuando quieras. Si no, pregunta a quien gestiona {provider} por qué te ha rechazado."
+        },
+        "expired": {
+          "reason": "Este acceso ya no es válido: ocurre cuando pasan más de 10 minutos en la página de {provider}.",
+          "remedy": "Pulsa otra vez «Entrar con {provider}», o abre de nuevo el enlace que recibiste. Si ocurre siempre, comprueba que el navegador acepte las cookies de este sitio."
+        },
+        "down": {
+          "reason": "{provider} no responde, así que ahora no puede dejarte entrar.",
+          "remedyPassword": "Vuelve a intentarlo en unos minutos. Si tienes una contraseña de LibreFolio, puedes entrar con ella.",
+          "remedyAdmins": "Vuelve a intentarlo en unos minutos. Si continúa, avisa a un administrador: los administradores pueden entrar con contraseña.",
+          "reasonOff": "{provider} no responde, y sin él no entra nadie.",
+          "remedyOff": "Vuelve a intentarlo en unos minutos. Si continúa, quien gestiona el servidor puede reabrir el acceso con contraseña: define LIBREFOLIO_PASSWORD_LOGIN=on y reinicia."
+        },
+        "failed": {
+          "reason": "El acceso con {provider} no ha funcionado.",
+          "remedy": "Vuelve a intentarlo. Si ocurre de nuevo, avisa a un administrador: el motivo está en el registro del servidor."
+        },
+        "identityInUse": {
+          "reason": "Este usuario de {provider} ya está vinculado a otra cuenta de LibreFolio.",
+          "remedy": "Sal de {provider}, entra con tu usuario y vuelve a intentarlo. Si la otra cuenta también es tuya, desvincúlala primero desde allí."
+        },
+        "wrongAddress": {
+          "reason": "Has abierto LibreFolio desde una dirección distinta de la que {provider} conoce: desde aquí no se puede iniciar la vinculación.",
+          "remedy": "Abre {address} y vuelve a intentarlo desde ahí."
+        }
+      },
+      "linkedRemedy": "Pulsa «Entrar con {provider}» para entrar.",
+      "fromLink": "Para volver a intentarlo, abre de nuevo el enlace que recibiste.",
+      "stale": {
+        "reason": "Mientras tanto algo ha cambiado, y esta página no está actualizada.",
+        "remedy": "Recárgala: te muestra qué puedes hacer ahora."
+      }
+    }
   }
 }

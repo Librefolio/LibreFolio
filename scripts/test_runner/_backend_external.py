@@ -15,6 +15,7 @@ from ._common import (
     make_category,
     print_info,
     print_section,
+    print_warning,
     run_command,
 )
 
@@ -141,8 +142,8 @@ def external_fx_providers(verbose: bool = False, test_names: list = None, provid
     print_info("Testing: All registered FX providers (ECB, FED, BOE, etc.)")
     print_info("Tests: Metadata, currencies, rate fetching, normalization, multi-unit handling")
     print_info("Note: Multi-unit tests auto-skip for providers without multi-unit support")
-    print_info("⚠️  WARNING: Requires internet connection")
-    print_info("⚠️  WARNING: May be slow due to API rate limiting")
+    print_warning("Requires internet connection")
+    print_warning("May be slow due to API rate limiting")
 
     if providers:
         print_info(f"🔍 Filter: ONLY providers → {', '.join(providers)}")
@@ -163,8 +164,8 @@ def external_asset_providers(verbose: bool = False, test_names: list = None, pro
     print_section("External: Asset Providers Tests")
     print_info("Testing: All registered asset pricing providers")
     print_info("Tests: Metadata, current value, historical data, search, error handling")
-    print_info("⚠️  WARNING: Requires internet connection")
-    print_info("⚠️  WARNING: May be slow due to API rate limiting")
+    print_warning("Requires internet connection")
+    print_warning("May be slow due to API rate limiting")
 
     if providers:
         print_info(f"🔍 Filter: ONLY providers → {', '.join(providers)}")
@@ -185,7 +186,7 @@ def external_justetf_multicurrency(verbose: bool = False, test_names: list = Non
     print_section("External: JustETF Multi-Currency Tests")
     print_info("Testing: JustETF provider with all 4 supported currencies")
     print_info("Tests: Current price (EUR-only), history (all 4), search (4× results), params validation")
-    print_info("⚠️  WARNING: Requires internet connection")
+    print_warning("Requires internet connection")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_justetf_multicurrency.py", test_names or None)
     return run_command(cmd, "JustETF multi-currency tests", verbose=verbose)
@@ -196,7 +197,7 @@ def external_enrichers(verbose: bool = False, test_names: list = None) -> bool:
     print_section("External: Enrichers Tests")
     print_info("Testing: every non-test-only enricher of EnricherRegistry (backend/app/services/enricher_providers/)")
     print_info("Tests: recognize and read of each test case (values declared, stored forms), not found, search")
-    print_info("⚠️  WARNING: Requires internet connection")
+    print_warning("Requires internet connection")
     # -s: the values each read gives are printed, so the log shows what the source answered today
     cmd = [*_build_pytest_cmd("backend/test_scripts/test_external/test_enrichers.py", test_names or None), "-s"]
     return run_command(cmd, "Enrichers external tests", verbose=verbose)

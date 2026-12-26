@@ -9,7 +9,8 @@
       "period": {
         "title": "Cette période n’est pas dans la démo.",
         "range": "Vous voyez la plus proche : du {start} au {end}.",
-        "day": "Vous voyez la plus proche : le {day}."
+        "day": "Vous voyez la plus proche : le {day}.",
+        "series": "Les prix et les taux suivent les jours choisis ; les variations et les indicateurs, non."
       },
       "filter": {
         "title": "Ce filtre n’est pas dans la démo.",
@@ -26,6 +27,10 @@
       "signedIn": {
         "title": "Pas de connexion dans la démo.",
         "body": "Le portefeuille d’exemple est ouvert à tous."
+      },
+      "currency": {
+        "title": "Cette devise n’est pas dans la démo.",
+        "body": "Vous pouvez utiliser : {currencies}."
       }
     }
   }

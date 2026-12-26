@@ -28,6 +28,16 @@ page, one line holds the [legal notice](../settings/about/index.md#legal-notice)
 
 ---
 
+## 🪪 If There Is a "Sign in with …" Button {: #provider }
+
+Your administrator connected LibreFolio to a sign-in provider: with that button you come in with the account you have there, without a LibreFolio password. If it is the only thing on the page, it is the only way in.
+
+- ⏳ You stay in for 24 hours at most, then press the button again.
+- 🔗 **You already have an account here?** Sign in with your password once, then link it from your Profile: [SSO Account](../settings/profile/sso.md#link).
+- 🆘 **It does not let you in?** The page says why and whom to ask. If you have no user there any more, or have a new one, an administrator of LibreFolio gives you a [link to get back in](#password-reset-link): your data is still here.
+
+---
+
 ## 📧 If You Forgot Your Password {: #forgot-password }
 
 On the login page, click **Forgot Password?**. When your instance can send emails, the page starts with a form:
@@ -63,6 +73,8 @@ email.
   has been withdrawn, ask for a new one: each new link withdraws the ones sent before it.
 - 🚪 Setting the new password signs your account out on every device: log in again with the new
   password on each of them.
+- 🪪 If the page is called **Get back into LibreFolio**, you can also link your user of the provider with its button,
+  or only that: no password is needed then.
 
 ---
 

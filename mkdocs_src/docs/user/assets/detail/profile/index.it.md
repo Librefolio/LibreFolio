@@ -102,7 +102,7 @@ mano](changes.md#edit-data). Per un'obbligazione quotata, un [arricchitore](enri
 |------|---------------|
 | **Scadenza** e **Frequenza della cedola** | I giorni di pagamento. Senza, non c'è calendario. A un'obbligazione **Zero coupon** basta la scadenza. |
 | **Data di godimento** | Le cedole già pagate. Senza, il calendario parte da oggi, o dalla fine del periodo se viene prima. |
-| **Tipo di cedola** | Come si leggono gli importi. Senza, i giorni ci sono e gli importi no. |
+| **Tipo di cedola** | Come si leggono gli importi. Senza, i giorni ci sono, e un importo solo per un periodo che ha la sua **Cedola del periodo**. |
 | **Cedola annua** o **Cedola del periodo** | L'importo di una cedola **Fissa**. |
 | **Piano delle cedole** | Gli importi di una cedola **Crescente**, un tasso per ogni tratto. |
 | **Cedola del periodo**, aggiornata a ogni periodo | L'importo di una cedola **Variabile**, **Indicizzata all'inflazione** o **Strutturata**. Un periodo senza valore resta *da fissare*. |

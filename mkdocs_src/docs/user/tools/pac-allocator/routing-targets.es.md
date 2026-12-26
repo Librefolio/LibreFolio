@@ -29,11 +29,11 @@ y comisiones**.
     <img class="gallery-img" data-category="tools" data-name="pac-step-routing" alt="El paso Rutas: para cada bróker, su configuración de órdenes, Permitir todo, Excluir todo y cuántos activos puede comprar; en el primer bróker, activos excluidos y uno permitido con su Compra mínima, Compra máxima, Margen sobre el precio y Prioridad">
 </div>
 
-## ⚖️ Objetivos
+## ⚖️ Objetivos {: #targets }
 
-Reparte el dinero que el plan puede invertir, la **Base de los objetivos**, entre los activos y las posibles
-[filas de liquidez con un objetivo](#cash-as-a-target): un objetivo $w_i$ por fila en la columna **Objetivo %**, se permiten decimales. Para
-calcular, los objetivos deben sumar exactamente el 100 %.
+Reparte el dinero que el plan puede invertir, la **Base de los objetivos**, entre los activos, las posibles
+[filas de liquidez con un objetivo](cash-targets.md#cash-as-a-target) y [**Toda la liquidez**](cash-targets.md#all-the-cash): un objetivo $w_i$ por fila en la
+columna **Objetivo %**, se permiten decimales. Para calcular, los objetivos deben sumar exactamente el 100 %.
 
 Tres acciones te ayudan a conseguirlo:
 
@@ -62,27 +62,10 @@ La columna **Límites** contiene un **min** y un **max** del valor de cada activ
 
 A diferencia de un objetivo, un límite es una restricción estricta: el plan nunca termina por debajo de un mínimo ni por encima de un máximo.
 
-### 💶 La liquidez como objetivo {: #cash-as-a-target }
+### 💶 La liquidez en los objetivos {: #cash-as-a-target }
 
-**Añadir liquidez** convierte la liquidez de un bróker en una moneda en una fila, como un activo. Dale un objetivo para mantener ahí una
-parte del dinero, un min o un max, o ambos. Sin objetivo, la fila solo tiene sus límites y no cuenta para el 100 %.
-
-El objetivo es una parte del dinero del plan, no de tu patrimonio. Para mantener en liquidez el 10 % de tu **patrimonio**, usa el
-[Reequilibrador de cartera](../portfolio-rebalancer/index.md).
-
-!!! example "Mantener una parte en liquidez"
-
-    Inviertes 1.000,00 EUR con objetivos del 60 % en el ETF A, del 30 % en el ETF B y del 10 % en la liquidez en EUR de un bróker. Con
-    precios que dividen exactamente y sin costes, el plan compra 600,00 de A y 300,00 de B, y deja 100,00 en esa liquidez.
-
-Una **Cuenta externa** solo sirve para pagar a los brókers: no recibe aportaciones. Para mantener parte de una aportación en la liquidez de
-esa cuenta, añádela como **Bróker manual**.
-
-Un objetivo sobre una liquidez detiene el cálculo en dos casos, y el mensaje nombra la liquidez:
-
-- el dinero que ya está en esa liquidez no tiene ninguna ruta hacia una compra: desmárcalo en el paso Liquidez, añade una ruta o quita el
-  objetivo;
-- ningún dinero elegido puede entrar en esa liquidez: elige el dinero que ya hay allí, añade una ruta que llegue a ella o quita el objetivo.
+Una fila de los objetivos también puede ser liquidez, de un bróker o dondequiera que esté:
+consulta [La liquidez en los objetivos](cash-targets.md).
 
 ### 🔍 Comprobar los límites
 
@@ -96,10 +79,6 @@ los problemas a medida que escribes.
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="El paso Objetivos del asignador PAC: la nota sobre qué escribir en la columna Límites; para cada activo, su barra de distribución, su porcentaje objetivo y sus campos min y max; la fila Total al 100 %; Equilibrar todo, desactivado porque los objetivos ya están equilibrados, Copiar la distribución actual y Añadir liquidez">
 </div>
-
-??? info "Redondeo y una banda de efectivo estrecha"
-
-    El redondeo al céntimo puede llevar una entrada de efectivo con una banda muy estrecha ligeramente por encima de su límite. Una nota en el resultado indica entonces cuánto se ha superado.
 
 ??? info "Cuando no se ofrece Equilibrar"
 

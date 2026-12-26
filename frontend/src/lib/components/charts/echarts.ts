@@ -22,7 +22,7 @@
  */
 import {BarChart, CandlestickChart, CustomChart, HeatmapChart, LineChart, MapChart, PieChart, ScatterChart, TreemapChart} from 'echarts/charts';
 import {AriaComponent, AxisPointerComponent, DataZoomComponent, DatasetComponent, GeoComponent, GraphicComponent, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, MarkPointComponent, TooltipComponent, VisualMapComponent} from 'echarts/components';
-import * as echarts from 'echarts/core';
+import {use} from 'echarts/core';
 import {LegacyGridContainLabel} from 'echarts/features';
 import {CanvasRenderer} from 'echarts/renderers';
 import langEN from 'echarts/lib/i18n/langEN.js';
@@ -31,7 +31,7 @@ import langFR from 'echarts/lib/i18n/langFR.js';
 import langIT from 'echarts/lib/i18n/langIT.js';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 
-echarts.use([
+use([
     // The series types the charts draw.
     LineChart,
     BarChart,
@@ -64,7 +64,9 @@ echarts.use([
     CanvasRenderer,
 ]);
 
-export {echarts};
+// Written as one re-export, not `import * as echarts` and `export {echarts}`: under Vitest's coverage that form leaves `echarts`
+// undefined in every test that reads it.
+export * as echarts from 'echarts/core';
 export type {ECharts, EChartsOption} from 'echarts';
 
 /** ECharts' locale object for each interface language. */

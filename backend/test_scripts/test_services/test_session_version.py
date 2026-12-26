@@ -306,7 +306,7 @@ def test_session_claims_is_a_frozen_pair_compared_by_value() -> None:
     claims_type = _claims_type()
 
     assert dataclasses.is_dataclass(claims_type), f"SessionClaims must be a dataclass: {claims_type!r}"
-    assert [field.name for field in dataclasses.fields(claims_type)] == ["user_id", "session_version", "signed_in_at", "origin"]
+    assert [field.name for field in dataclasses.fields(claims_type)] == ["user_id", "session_version", "expires_at", "origin"]
     claims = claims_type(user_id=7, session_version=3)
     assert claims == claims_type(user_id=7, session_version=3), "two claims with the same values must be equal"
     assert claims != claims_type(user_id=7, session_version=4), "claims at two versions must differ"

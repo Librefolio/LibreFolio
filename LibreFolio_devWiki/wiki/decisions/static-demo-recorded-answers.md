@@ -64,5 +64,5 @@ the guide.
 | Build switch | `dev.py`, `frontend/scripts/demo/build.mjs`, `frontend/scripts/demo/vite-plugin.mjs` |
 | Stand-in backend, nearest answer, kept choices, clock | `frontend/src/lib/features/demo/demoBackend.ts`, `frontend/src/lib/features/demo/demoNearest.ts`, `frontend/src/lib/features/demo/demoChoices.ts`, `frontend/src/lib/features/demo/demoClock.ts` |
 | The bar and its notices | `frontend/src/lib/features/demo/DemoBar.svelte`, `frontend/src/lib/features/demo/demoNotice.ts` |
-| Recording, cleaning | `frontend/scripts/demo/record.mjs`, `frontend/scripts/demo/scrub.mjs` |
+| Recording, cleaning | `frontend/scripts/demo/make.mjs`, `frontend/e2e/demo-recording.spec.ts`, `frontend/scripts/demo/scrub.mjs` |
 | The year of operations | `backend/test_scripts/test_db/demo_year.py`, `backend/test_scripts/test_db/test_demo_year.py` |

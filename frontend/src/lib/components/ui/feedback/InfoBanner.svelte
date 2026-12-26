@@ -20,6 +20,8 @@
     interface Props {
         /** Banner variant — determines colors and default icon */
         variant?: Variant;
+        /** `sm` (12 px), or `md` (14 px) for a notice the user reads before anything else on the page */
+        size?: 'sm' | 'md';
         /** Whether to show the default icon (true by default) */
         showIcon?: boolean;
         /** Text message (alternative to slot content) — banner hides when null/empty */
@@ -34,7 +36,7 @@
         children?: Snippet;
     }
 
-    let {variant = 'info', showIcon = true, message = undefined, dismissible = false, ondismiss, class: extraClass = '', children}: Props = $props();
+    let {variant = 'info', size = 'sm', showIcon = true, message = undefined, dismissible = false, ondismiss, class: extraClass = '', children}: Props = $props();
 
     const variantStyles: Record<
         Variant,
@@ -81,7 +83,7 @@
 </script>
 
 {#if hasContent}
-    <div class="flex items-start gap-2 p-3 rounded-lg border text-xs {styles.container} {extraClass}" data-testid="info-banner-{variant}" role={variant === 'error' ? 'alert' : 'status'}>
+    <div class="flex items-start gap-2 rounded-lg border {size === 'md' ? 'px-4 py-3 text-sm' : 'p-3 text-xs'} {styles.container} {extraClass}" data-size={size} data-testid="info-banner-{variant}" role={variant === 'error' ? 'alert' : 'status'}>
         {#if showIcon}
             <IconComponent size={16} class="{styles.icon} mt-0.5 shrink-0" />
         {/if}

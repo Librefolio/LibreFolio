@@ -23,6 +23,7 @@ module whose ``AsyncClient`` answers through an ``httpx.MockTransport``: the plu
 
 from __future__ import annotations
 
+import asyncio
 import os
 from collections.abc import Callable
 from datetime import date
@@ -92,6 +93,28 @@ def _route(monkeypatch: pytest.MonkeyPatch, module, answers: Callable[[httpx.Req
     return asked
 
 
+class _AsyncioWithPauses:
+    """The ``asyncio`` a plugin module sees: the real module, except that ``sleep`` notes the seconds and returns at once."""
+
+    def __init__(self, slept: list[float]) -> None:
+        self._slept = slept
+
+    async def sleep(self, seconds: float) -> None:
+        self._slept.append(seconds)
+
+    def __getattr__(self, name: str):
+        return getattr(asyncio, name)
+
+
+def _pauses(monkeypatch: pytest.MonkeyPatch, module) -> list[float]:
+    """The pauses ``module`` asks for, noted instead of waited. Only that module's ``asyncio`` is replaced: the real
+    ``asyncio.sleep`` belongs to the whole process, and the cache library's timer waits on it every second in a thread of
+    its own (it wrote 137 834 pauses into a test's list, 25/12/2026)."""
+    slept: list[float] = []
+    monkeypatch.setattr(module, "asyncio", _AsyncioWithPauses(slept))
+    return slept
+
+
 def _refused(retry_after: str | None = None) -> httpx.Response:
     return httpx.Response(429, headers={"Retry-After": retry_after} if retry_after is not None else {})
 
@@ -107,6 +130,20 @@ def _fed_currency(request: httpx.Request) -> str:
 
 def _boe_currency(request: httpx.Request) -> str:
     return BOE_SERIES[request.url.params["SeriesCodes"]]
+
+
+@pytest.mark.asyncio
+async def test_noting_a_plugins_pauses_leaves_the_rest_of_the_process_alone(monkeypatch: pytest.MonkeyPatch):
+    """What another thread waits for never reaches the list, and the module keeps the rest of ``asyncio``."""
+    real = asyncio.sleep
+    slept = _pauses(monkeypatch, boe_module)
+
+    await boe_module.asyncio.sleep(0.3)
+    await asyncio.sleep(0)
+
+    assert slept == [0.3]
+    assert asyncio.sleep is real
+    assert boe_module.asyncio.gather is asyncio.gather
 
 
 @pytest.fixture(autouse=True)

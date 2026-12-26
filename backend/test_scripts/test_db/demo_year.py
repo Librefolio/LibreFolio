@@ -22,7 +22,7 @@ import math
 import random
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_DOWN, Decimal
 
 from sqlmodel import Session, select
@@ -32,6 +32,7 @@ from backend.app.schemas.broker_profile import BrokerOperatingProfile, operating
 from backend.app.services.accounts.auth_service import hash_password
 from backend.app.services.financial_math.fees import calculate_fee
 from backend.app.services.transactions.charges import charge_link_issue
+from backend.test_scripts.test_db.sample_icons import SAMPLE_ICONS
 
 #: As ``TEST_DEMO`` of ``frontend/e2e/fixtures/test-users.ts``.
 DEMO_USER = {"username": "Demo", "email": "demo@test.example.com", "password": "E2eDemoPass123!"}
@@ -324,7 +325,7 @@ def _price_the_funds(session: Session, assets: dict[str, Asset]) -> None:
     session.flush()
 
 
-def _create_user_and_brokers(session: Session) -> dict[str, Broker]:
+def _create_user_and_brokers(session: Session, today: date) -> dict[str, Broker]:
     from backend.test_scripts.test_db.populate_mock_data import _default_avatar_ids, _grandfather_onboarding_for_test_users, _set_avatar  # noqa: PLC0415 — it imports this module
 
     user = User(username=DEMO_USER["username"], email=DEMO_USER["email"], hashed_password=hash_password(DEMO_USER["password"]), is_active=True, is_superuser=False)
@@ -335,6 +336,10 @@ def _create_user_and_brokers(session: Session) -> dict[str, Broker]:
         session.flush()  # the ids in the order of the list
         session.add(BrokerUserAccess(user_id=user.id, broker_id=broker.id, role=UserRole.OWNER, share_percentage=Decimal("1")))
         print(f"  ✅ {user.username} → {broker.name} (OWNER, 100%)")
+    opened = datetime.combine(today - timedelta(days=430), time(9), UTC)  # when it wrote its brokers down, before the first operation
+    for icon in SAMPLE_ICONS:
+        if icon.broker in brokers:
+            brokers[icon.broker].icon_url = icon.upload(user.id, opened)
     _set_avatar(session, user, DEMO_AVATAR, _default_avatar_ids())  # the populate's own avatar step ran before this user was there
     session.commit()
 
@@ -352,7 +357,7 @@ def populate_demo_year(session: Session, today: date) -> None:
     print("\n🧭 A year of operations for the user «Demo»...")
     print("-" * 60)
     assets = {asset.display_name: asset for asset in session.exec(select(Asset)).all()}
-    brokers = _create_user_and_brokers(session)
+    brokers = _create_user_and_brokers(session, today)
     _price_the_funds(session, assets)
 
     closes = {(asset_id, day): close for asset_id, day, close in session.exec(select(PriceHistory.asset_id, PriceHistory.date, PriceHistory.close)).all()}

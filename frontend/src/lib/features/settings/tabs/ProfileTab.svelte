@@ -12,18 +12,30 @@
     import {isAxiosError} from 'axios';
     import {goto} from '$app/navigation';
     import {debug} from '$lib/debug';
-    import {Calendar, Camera, Key, Mail, Pencil, PencilOff, Save, Undo, User} from 'lucide-svelte';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
+    import {Calendar, Camera, Key, Mail, Pencil, PencilOff, RefreshCw, Save, Undo, Unlink, User} from 'lucide-svelte';
     import PasswordChangeModal from '$lib/features/settings/PasswordChangeModal.svelte';
     import AccountDeletionDialog from '$lib/features/settings/AccountDeletionDialog.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {ImagePickerWrapper} from '$lib/components/ui/media';
-    import {onMount} from 'svelte';
+    import {onMount, tick} from 'svelte';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
     import {sameEmail} from '$lib/features/auth/emailCase';
     import ProtectedEmailModal from '$lib/features/settings/ProtectedEmailModal.svelte';
     import PersonalDataExport from '$lib/features/settings/PersonalDataExport.svelte';
     import PendingEmailChangeBox from '$lib/features/settings/PendingEmailChangeBox.svelte';
+    import LinkSsoModal from '$lib/features/settings/LinkSsoModal.svelte';
+    import SsoAccountRow from '$lib/features/settings/SsoAccountRow.svelte';
+    import {settingsTabHref} from '$lib/features/settings/settingsPaths';
+    import {describeProfileError, describeProfileRefusal, doneWords, profileAccess, readSsoLink, type SsoLink} from '$lib/features/settings/ssoAccount';
+    import {replaceAddress} from '$lib/features/auth/addressBar';
+    import {takeAuthOutcome, type OidcNotice} from '$lib/features/auth/oidcErrors';
+    import ProviderNotice from '$lib/features/auth/ProviderNotice.svelte';
+    import ProviderRoundButton from '$lib/features/auth/ProviderRoundButton.svelte';
+    import ReasonRemedy from '$lib/features/auth/ReasonRemedy.svelte';
+    import {signInDoor} from '$lib/features/auth/signInDoor';
+    import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
@@ -80,6 +92,79 @@
             debug.error('ProfileTab', 'Failed to load avatar', e);
         }
     });
+
+    // The ways into this account: its password, its link to the sign-in provider
+    let ssoLink = $state<SsoLink | null>(null);
+    let accessBusy = $state(true);
+    /** What a round through the provider, or an unlinking, left to say. */
+    let ssoNotice = $state<{notice: OidcNotice; address?: string; code: string} | null>(null);
+    let ssoNoticeElement = $state<HTMLElement>();
+    let showLinkModal = $state(false);
+    let showUnlinkConfirm = $state(false);
+
+    const door = $derived(signInDoor(instanceConfig.config));
+    const access = $derived(profileAccess(ssoLink, {provider: door.provider, admin: $currentUser?.is_superuser === true}));
+
+    async function loadSsoLink(): Promise<void> {
+        const generation = getClientSessionGeneration();
+        accessBusy = true;
+        try {
+            const answer = readSsoLink(await zodiosApi.read_link_api_v1_auth_oidc_link_get());
+            if (isClientSessionCurrent(generation)) ssoLink = answer;
+        } catch (e) {
+            logLocalError('ProfileTab: the link to the sign-in provider could not be read', e);
+        } finally {
+            accessBusy = false;
+        }
+    }
+
+    onMount(async () => {
+        // Off the address before anything else: the next round comes back to this page too
+        const round = takeAuthOutcome(new URL(window.location.href), replaceAddress);
+        void loadSsoLink();
+        if (round.error === null && round.done === null) return;
+        // The words name the provider and follow the rule on passwords
+        await instanceConfig.load();
+        if (round.error !== null) ssoNotice = {notice: describeProfileError(round.error, door.mode), code: round.error};
+        const words = doneWords(round.done);
+        if (words) {
+            // The toast is HTML
+            const values = {provider: escapeHtml(door.label), email: escapeHtml($currentUser?.email ?? '')};
+            notify({name: 'settings.profile.sso.done', detail: {done: round.done}, toast: {variant: 'success', message: `${$_(words.reason, {values})} ${$_(words.remedy, {values})}`}});
+        }
+    });
+
+    function openLinkModal() {
+        ssoNotice = null;
+        showLinkModal = true;
+    }
+
+    /** The server refused: the notice is at the top of the page, the button may be far below. */
+    async function showSsoRefusal(error: unknown): Promise<void> {
+        ssoNotice = describeProfileRefusal(error, door.mode);
+        await tick();
+        ssoNoticeElement?.scrollIntoView?.({block: 'nearest'});
+    }
+
+    function startSync(): Promise<{authorization_url: string}> {
+        ssoNotice = null;
+        return zodiosApi.start_sync_api_v1_auth_oidc_sync_post({redirect: settingsTabHref('profile')});
+    }
+
+    async function unlink(): Promise<void> {
+        showUnlinkConfirm = false;
+        ssoNotice = null;
+        accessBusy = true;
+        try {
+            await zodiosApi.remove_link_api_v1_auth_oidc_link_delete(undefined);
+            notify({name: 'settings.profile.sso.unlinked', detail: {}});
+        } catch (e) {
+            logLocalError('ProfileTab: the account could not be unlinked', e);
+            await showSsoRefusal(e);
+        }
+        // Refused or not, the row shows what the account has now
+        await loadSsoLink();
+    }
 
     // Profile editing state
     let saving = $state(false);
@@ -501,7 +586,7 @@
     }
 </script>
 
-<div class="space-y-6 text-lf-primary" data-testid="profile-tab" data-busy={saving || pendingBusy ? 'true' : 'false'} aria-busy={saving || pendingBusy}>
+<div class="space-y-6 text-lf-primary" data-testid="profile-tab" data-busy={saving || pendingBusy || accessBusy ? 'true' : 'false'} aria-busy={saving || pendingBusy || accessBusy}>
     <!-- Header with Lock/Unlock + Save/Undo All -->
     <div class="flex items-center justify-between pb-4 border-b border-lf-subtle">
         <div>
@@ -528,6 +613,12 @@
             <InfoBanner variant="error">
                 <span class="text-sm">{error}</span>
             </InfoBanner>
+        </div>
+    {/if}
+
+    {#if ssoNotice}
+        <div bind:this={ssoNoticeElement}>
+            <ProviderNotice address={ssoNotice.address} code={ssoNotice.code} notice={ssoNotice.notice} provider={door.label} testId="profile-sso-notice" />
         </div>
     {/if}
 
@@ -635,7 +726,20 @@
                         </div>
                     {/if}
                 </div>
-                <p class="text-xs text-lf-muted mt-1">{$_('settings.emailHint')}</p>
+                {#if access.email === 'provider'}
+                    <!-- No password to confirm a change with: the address follows the provider -->
+                    <div class="mt-1" data-testid="profile-email-followed">
+                        <ReasonRemedy plain reason={$_('settings.sso.followed.reason', {values: {provider: door.label}})} remedy={$_('settings.sso.followed.remedy')} />
+                    </div>
+                {:else if access.email === 'locked'}
+                    <div class="mt-1" data-testid="profile-email-locked">
+                        <ReasonRemedy plain reason={$_('settings.sso.emailLocked.reason')} remedy={$_('settings.sso.emailLocked.remedy')} />
+                    </div>
+                {:else if access.email === 'host'}
+                    <p class="text-xs text-lf-muted mt-1" data-testid="profile-email-host">{$_('settings.protectedEmail.message')}</p>
+                {:else}
+                    <p class="text-xs text-lf-muted mt-1">{$_('settings.emailHint')}</p>
+                {/if}
             </div>
 
             <!-- Right: Actions (desktop only) + Input, and under the input the password a change of address asks for (UA2). The field is
@@ -672,10 +776,13 @@
                                focus:ring-2 focus:ring-lf-focus focus:border-lf-focus transition-all
                                disabled:opacity-50 disabled:cursor-not-allowed"
                         data-testid="profile-email"
-                        disabled={saving || isLocked}
+                        disabled={saving || isLocked || access.email !== 'own'}
                         type="email"
                     />
                 </div>
+                {#if access.email === 'provider' && door.provider}
+                    <ProviderRoundButton class="w-full sm:w-auto" icon={RefreshCw} label={$_('settings.sso.sync')} onrefused={showSsoRefusal} primary={false} size="md" start={startSync} testId="profile-email-sync" />
+                {/if}
                 {#if !isLocked && emailAsksPassword}
                     <!-- A6e: the current password, for a change of address only (P18: not for other capitals); the change signs the other devices out. -->
                     <div class="space-y-1 w-full sm:w-72">
@@ -730,14 +837,32 @@
         </h3>
 
         <div class="space-y-0">
-            <!-- Change Password -->
-            <div class="setting-row flex flex-col sm:flex-row sm:items-start sm:justify-between py-4 border-b border-lf-subtle gap-3">
-                <div class="flex-1 min-w-0">
-                    <div class="text-sm font-medium text-lf-secondary">{$_('settings.changePassword')}</div>
-                    <p class="text-xs text-lf-muted mt-1">{$_('settings.changePasswordDescription')}</p>
+            {#if access.password === 'change'}
+                <!-- Change Password -->
+                <div class="setting-row flex flex-col sm:flex-row sm:items-start sm:justify-between py-4 border-b border-lf-subtle gap-3">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-lf-secondary">{$_('settings.changePassword')}</div>
+                        <p class="text-xs text-lf-muted mt-1">{$_('settings.changePasswordDescription')}</p>
+                    </div>
+                    <Button label={$_('settings.changePassword')} variant="primary" class="w-full sm:w-auto" onclick={() => (showPasswordModal = true)} data-testid="change-password-button" />
                 </div>
-                <Button label={$_('settings.changePassword')} variant="primary" class="w-full sm:w-auto" onclick={() => (showPasswordModal = true)} data-testid="change-password-button" />
-            </div>
+            {:else if access.password !== 'none'}
+                <!-- No password: why, and how to have one -->
+                <div class="setting-row py-4 border-b border-lf-subtle space-y-1" data-testid="profile-no-password" data-tone={access.password.tone}>
+                    <div class="text-sm font-medium text-lf-secondary">{$_('auth.password')}</div>
+                    {#if access.password.tone === 'warning'}
+                        <div class="pt-1">
+                            <InfoBanner variant="warning"><ReasonRemedy reason={$_(access.password.reason, {values: {provider: door.label}})} remedy={access.password.remedy ? $_(access.password.remedy) : undefined} /></InfoBanner>
+                        </div>
+                    {:else}
+                        <ReasonRemedy plain reason={$_(access.password.reason, {values: {provider: door.label}})} remedy={access.password.remedy ? $_(access.password.remedy) : undefined} />
+                    {/if}
+                </div>
+            {/if}
+
+            {#if ssoLink && access.sso}
+                <SsoAccountRow link={ssoLink} onLink={openLinkModal} onUnlink={() => (showUnlinkConfirm = true)} provider={door.label} row={access.sso} />
+            {/if}
 
             <PersonalDataExport />
 
@@ -755,6 +880,20 @@
 
 <!-- Password Change Modal -->
 <PasswordChangeModal isOpen={showPasswordModal} onclose={() => (showPasswordModal = false)} />
+
+<LinkSsoModal mode={door.mode} onClose={() => (showLinkModal = false)} open={showLinkModal} provider={door.label} />
+
+<ConfirmModal
+    confirmIcon={Unlink}
+    confirmText={$_('settings.sso.unlink')}
+    message={$_('settings.sso.unlinkBody')}
+    onCancel={() => (showUnlinkConfirm = false)}
+    onConfirm={unlink}
+    open={showUnlinkConfirm}
+    testId="sso-unlink-dialog"
+    title={$_('settings.sso.unlinkTitle', {values: {provider: door.label}})}
+    warning
+/>
 
 <!-- Discard Changes Confirmation -->
 <ConfirmModal

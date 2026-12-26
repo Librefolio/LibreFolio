@@ -21,6 +21,8 @@ aplicación: **Registro**, en la Configuración global. Consulta [Quién puede r
   ([El administrador inicial](initial_admin.md#initial-admin)).
 - `open` también muestra a los administradores que abren la aplicación desde una dirección fuera de la red local una advertencia
   que nombra esta variable ([La advertencia de registro abierto](../settings/registration.md#open-registration-warning)).
+- Con un [proveedor de acceso](sso.md#sso), el mismo modo decide quién obtiene una cuenta desde allí
+  ([El primer acceso de una persona](sso_people.md#first-sign-in)).
 
 ## `LIBREFOLIO_MAX_USERS` {: #librefolio-max-users }
 
@@ -80,6 +82,7 @@ Quién la usa:
   El administrador puede cambiarla, y el navegador entonces comprueba que este LibreFolio responde allí;
 - la [línea de comandos](../users/command_line/index.md): la antepone a los enlaces de invitación y de restablecimiento de contraseña que
   imprime; sin ella, imprime solo la ruta (`/invite#token=…`) y tú añades la dirección;
+- el [proveedor de acceso](sso.md#sso): la dirección a la que devuelve a las personas;
 - los correos con un enlace, sin fallback a la dirección del navegador: sin ella, ningún correo de invitación,
   ningún correo con el enlace de restablecimiento de contraseña y ningún correo de contraseña olvidada
   ([Correo](../email/index.md)).
@@ -102,6 +105,8 @@ Dos comportamientos:
 - **`LIBREFOLIO_REGISTRATION` y `LIBREFOLIO_PUBLIC_URL` no detienen el servidor**, a diferencia de las
   [opciones principales](../configuration/index.md). LibreFolio se mantiene del lado seguro y escribe en el registro el error
   `Invalid account configuration` la primera vez que cada proceso del servidor necesita el valor.
+
+    **Con un [proveedor de acceso](sso.md#variables) definido**, una `LIBREFOLIO_PUBLIC_URL` ausente o incorrecta sí detiene el servidor.
 
     En `problem`, la variable y su valor; una dirección que contiene una `@` no se muestra, porque podría llevar un nombre de usuario
     o una contraseña. En `consequence`, lo que cuesta hasta que lo corrijas:

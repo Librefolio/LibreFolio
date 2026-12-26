@@ -32,7 +32,7 @@ import pytest
 from backend.app.services.fx.base import FXRateLimitedError, FXServiceError
 from backend.app.services.fx_providers.cbk import plugin as cbk_mod
 from backend.app.services.fx_providers.cbk.plugin import CBKProvider
-from backend.test_scripts.test_services.test_rate_limit_http_providers import _route
+from backend.test_scripts.test_services.test_rate_limit_http_providers import _pauses, _route
 
 AJAX_URL = "https://www.centralbank.go.ke/wp-admin/admin-ajax.php"
 CURRENT_RANGE = (date(2026, 11, 5), date(2026, 11, 19))
@@ -311,12 +311,7 @@ async def test_cbk_an_old_range_asks_only_table_32_with_five_columns(monkeypatch
 async def test_cbk_a_range_across_the_cut_asks_old_first_then_current_with_a_pause(monkeypatch: pytest.MonkeyPatch):
     """Two requests, old before current, ``PAUSE_SECONDS`` (0.3) once between them; the current lower bound is 2024-01-05."""
     monkeypatch.setattr(CBKProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(cbk_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, cbk_mod)
     old = [_old("04/01/2024", "US DOLLAR", "157.3912"), _old("29/12/2023", "US DOLLAR", "156.0000")]
     current = [_cur("08/01/2024", "US DOLLAR", "157.5000"), _cur("05/01/2024", "US DOLLAR", "157.4000")]
     asked = _route(monkeypatch, cbk_mod, _by_table(current=current, old=old))
@@ -339,12 +334,7 @@ async def test_cbk_a_range_across_the_cut_asks_old_first_then_current_with_a_pau
 async def test_cbk_one_table_needs_no_pause(monkeypatch: pytest.MonkeyPatch):
     """A single request is not preceded or followed by a pause."""
     monkeypatch.setattr(CBKProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(cbk_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, cbk_mod)
     _route(monkeypatch, cbk_mod, _by_table(current=USD_NOW))
 
     await CBKProvider().fetch_rates(CURRENT_RANGE, ["USD"])

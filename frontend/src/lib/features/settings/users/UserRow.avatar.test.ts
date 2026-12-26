@@ -58,7 +58,7 @@ const UPLOADED_FILE = '/api/v1/uploads/file/abc';
 
 /** An account as `GET /users` lists it. `avatar_url` only when given: without it, the answer of an older server. */
 function makeAccount(flags: Partial<AdminAccount> = {}): AdminAccount {
-    return {id: 41, username: USERNAME, email: `${USERNAME}@example.com`, is_active: true, is_superuser: false, created_at: '2026-10-19T00:00:00Z', protected: false, ...flags};
+    return {id: 41, username: USERNAME, email: `${USERNAME}@example.com`, is_active: true, is_superuser: false, created_at: '2026-10-19T00:00:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true, ...flags};
 }
 
 /** Images uploaded to the app, and the query their preview is asked for with: the one they had, kept, and img_preview added once. */

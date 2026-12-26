@@ -8,6 +8,7 @@ For a `managed` instance whose owner address was confirmed by mistake, or that w
 
 - 👑 The account takes the address of `LIBREFOLIO_ADMIN_EMAIL`, becomes an active administrator and the only owner: any other account's owner mark is cleared.
 - 🔑 Its password stops working and its sessions end; every link of the account is cancelled, [reset links](reset_link.md#reset-link) included.
+- 🪪 Its links to the [sign-in provider](../../configuration_accounts/sso.md#sso) are deleted: whoever came in that way stays out. The owner can link their own user again from the Profile.
 - 📧 One password-reset link is emailed to that address: the owner opens it and chooses a password. The command never prints the link.
 
   If the email cannot go, the warning on the terminal says why, without the link: repair the email, then send a new link with [`user owner-link`](owner_link.md#owner-link).

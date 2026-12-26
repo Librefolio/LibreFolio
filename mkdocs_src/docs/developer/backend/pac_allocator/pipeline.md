@@ -30,7 +30,11 @@ flowchart TD
     NI["no plan:<br/>infeasible or no incumbent"]
     OK["proof + report"]
 
-    P -- "plan" --> RP --> OK
+    Q["wide model:<br/>is any plan better?"]
+
+    P -- "plan" --> RP
+    RP -- "closed" --> Q --> OK
+    RP -- "cut by the limit" --> OK
     P -- "reported infeasible" --> W
     P -- "no plan in time" --> NI
     W -- "plan" --> RW --> OK
@@ -102,9 +106,9 @@ Checks worth knowing before touching the contracts:
   cash-pool currency of a Broker and the quote currency of each Asset it can buy (`allocation.fx_rate_missing`).
   Conversions are always direct: no chains.
 - **FX coherence** (`validate_fx_coherence`): a buy conversion whose path through the valuation currency would beat the
-  direct rate is refused (`allocation.fx_rate_inconsistent`). Rates carry ten decimals, so the check tolerates the
-  first-order storage error of the three rates; inside that band the evaluator plans the conversion at the triangle
-  (`numeric.calculate_planning_fx_rate`).
+  direct rate is refused (`allocation.fx_rate_inconsistent`). A stored rate keeps 15 significant
+  digits (ten decimals in an old row), so the check tolerates the first-order storage error of the three rates; inside
+  that band the evaluator plans the conversion at the triangle (`numeric.calculate_planning_fx_rate`).
 - **Current portfolio** (Rebalancer): holdings worth nothing in total are
   `portfolio_rebalancer.nonpositive_current_portfolio` (`missing`).
 - **Implicit zeros**: an absent fixed fee or fee floor is zero; an absent `transfer_cap` transfers the whole selected
@@ -170,6 +174,7 @@ The rows the model writes (`constraints.compile_hard_constraints`):
 | fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
 | `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
 | `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset, of a cash cell or of [all the cash](#all-the-cash) between its resolved limits |
+| `IDLE_CASH_KEPT` (PAC) | `idle_cash.py` | [cash that reaches no target](#idle-cash) pays for no purchase |
 | the cash rule (Rebalancer) | `pool.py` | see below |
 
 Caps, quantization and disabled decisions are variable bounds. Every Big-M is derived from a route's own bounds, never
@@ -184,6 +189,36 @@ cell short after rounding.
 
 The modelled families are in `_MODELLED_ROUNDED_FAMILIES` (`constraints/cells.py`): all of them today. A scenario that
 would post one missing from it fails closed with `LedgerPostingScopeError`.
+
+### 🧊 Idle cash buys nothing {: #idle-cash }
+
+In the PAC, idle cash is selected cash that reaches no target from where it is: no purchase there of an Asset with a weight,
+and no route to one. It is outside `R` («trapped»). The rule: **but for the cost of its own conversions, idle cash ends the
+plan as it started.** What is bought beside it, fees included, is paid by the plan's money that is there or gets there.
+
+`evaluation/idle_cash.idle_groups` says where the rule applies. The replay (`IDLE_CASH_KEPT`) and both SCIP models read it.
+
+- **One account per group.** Idle cells that idle money can pass between answer together, usually one Broker. Money the plan
+  leaves on another Broker makes up for nothing.
+- **A cell with a road for a part** holds both kinds: what the road could take is the plan's, the rest is idle.
+- **A deposit** beyond what its roads can take to a target is idle too, wherever it is put.
+- **Where only idle cash can be**, the model holds the purchases at zero. Elsewhere it writes one row, `idle_cash_kept:<group>`.
+- **Nothing changes elsewhere**: no row in the Rebalancer, whose base is all the wealth, nor where nothing can be bought.
+
+!!! example "A minimum on an ETF at 0 %"
+
+    500 EUR go to Broker 1 for ETF A, the whole target. Broker 2 holds 1 000 EUR and sells only ETF B, at 0 % with a minimum of
+    300 EUR.
+
+    | Road from Broker 2 to Broker 1 | Idle | Plan |
+    |---|---|---|
+    | none | 1 000 | no solution: the minimum of B is named |
+    | up to 200 EUR | 800 | no solution |
+    | up to 700 EUR | 300 | 300 of B, 400 moved, 900 of A |
+    | up to 1 000 EUR | 0 | 300 of B, 700 moved, 1 200 of A |
+
+The rule is needed without limits too. What idle cash loses stays out of `K`, the plan's [costs](#lost-money): with a fee on
+Broker 1, a little of B bought with idle cash would pass for a smaller cost, and so for a nearer plan.
 
 ### 🧾 Taxes of a plan {: #taxes }
 
@@ -208,13 +243,38 @@ Every tax has **one** value in the model, from below and from above. A tax above
 cash, and the replay would refuse it. This is why the offset of a basket needs a binary, only where a loss can reach it, and
 a sale whose sign the data do not say needs another, so that it never gains and loses at once.
 
-### 🧭 The prudent model and the wide one
+### 🧭 The prudent model and the wide one {: #prudent-and-wide }
 
-- **Prudent** (the default): every plan it holds the replay accepts (the reserves above, the limit rows written on
-  integers or tightened inward).
-- **Wide** (`outer=True`): it holds every plan the replay could accept (the reserves on the side that admits, no margin
-  on the limit rows). Only its «infeasible» is a proof.
-- The planner solves the wide model only when the prudent one reports infeasible (`_single_run`).
+- **Prudent** (the default): every plan it holds the replay accepts, thanks to the reserves above.
+- **Wide** (`outer=True`): it holds every plan the replay could accept (the reserves on the side that admits). Only its
+  «infeasible» is a proof.
+- The planner solves the wide model when the prudent one reports infeasible (`_single_run`), and asks it for a better plan
+  before it calls one [proven](solving.md#wide-question).
+
+### 🎯 A plan exactly on a limit {: #exact-rows }
+
+People type round numbers, so the best plan often ends on its limit to the cent. The rows of the limits, of the idle cash and of
+an Asset several routes sell keep **no margin**: they count whole steps with an exact bound (`constraints/exact_rows.py`).
+
+SCIP lets a row be broken by a millionth of its side. Up to 1 000 000 steps that is less than one step. Above, 10 000 EUR in
+cents, the row is written on **two digits**, so that its side is small again:
+
+`value ≤ M · K + r` becomes `r − M ≤ value − M · k ≤ r`, with `k` whole and `k ≤ K`.
+
+!!! example "20 000 EUR, of which 5 000 stay"
+
+    At most 1 550 000 cents can be spent, the 500 EUR of the deposit included: a tolerance of a cent and a half. With packets of
+    `M = 16` cents, `K = 96 875` and `r = 0`: the side is below 16 and the tolerance far below a cent. A margin of two cents
+    instead would leave out the purchase that spends everything, and one share less would pass for the best plan.
+
+A side is not the only large number. SCIP also takes a decision for whole when it is a millionth away from it, and one share can
+be worth millions of steps: 534.87 EUR a share with an execution margin of 0.25 % is 21 448 287 steps beside the 400 of a cent.
+So the sums of decisions, an Asset on several routes and the shares sold from one holding, are written **digit by digit** in base
+1 000, as a sum in column is, with a carry from each column to the next. No number in those columns is above 1 000. The plain
+sum stays beside them: it adds nothing to what they say, but without it SCIP can search for minutes and find no plan.
+
+The taxes split among several cells are the exception. Where a tax can fall between two cents, its row asks a hair more than it:
+the plan may set aside one minor unit too many, never too few.
 
 ### 🏦 The Rebalancer's cash rule
 
@@ -321,8 +381,8 @@ An [`other_cash`](contract.md#other-cash) entry gives a target `G = w · R` to t
   `source_reachability`): `R` is `F`, with the cash that reaches no purchase and the contributions no route takes, and
   nothing is «trapped». With limits alone `R` stays as it was.
 - **A limit** (`constraints/limits._other_cash_rows`) is one row over the cells with no target and the contributions not
-  deposited. In one currency it counts whole minor units, like a cell's. In several it is a sum at the official rates, held
-  inward by twice SCIP's tolerance; only a maximum of zero is exact there too, as one row per currency.
+  deposited. In one currency it counts whole minor units, like a cell's. In several it is a sum at the official rates,
+  [exact to its smallest step](#exact-rows); a maximum of zero is one row per currency.
 - **Before the calculation** (`limits.py`): of the minimums inside it and its own only the larger counts in the sum, and the
   minimums inside cannot pass its maximum.
 

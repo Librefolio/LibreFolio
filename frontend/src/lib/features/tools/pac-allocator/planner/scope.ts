@@ -2,8 +2,10 @@
  * The Broker scope of an explicit copy (N18): the Portfolio API reads only
  * Brokers the user owns and refuses any other with a 403. Brokers with a
  * lower role are listed as not selectable, never dropped in silence.
+ *
+ * A list that could not be read is not an empty scope (BRK-1): `loadCopyScope` throws, and each caller says so.
  */
-import {ensureBrokersLoaded, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
+import {areBrokersLoaded, ensureBrokersLoaded, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
 
 export interface ScopeBroker {
     id: number;
@@ -21,6 +23,8 @@ export interface ScopeBroker {
 
 export async function loadCopyScope(): Promise<ScopeBroker[]> {
     await ensureBrokersLoaded();
+    // It resolves also when its request fails: without this, an unread list would read as «you own no Broker».
+    if (!areBrokersLoaded()) throw new Error('The Broker list could not be read');
     return getAccessibleBrokers()
         .map((broker) => ({
             id: broker.id,
