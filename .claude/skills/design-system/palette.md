@@ -73,11 +73,11 @@ Four families: `success`, `warning`, `danger`, `info`. **Each one comes as a set
 
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
-| `--lf-success` | `text-lf-success`, `bg-lf-success` | `#18794e` | `#5ed69a` | A success as text or icon (✓, «Strong»), or its solid fill; the edge of a chip inside a banner (rule 12) |
-| `--lf-success-soft` | `bg-lf-success-soft` | `#e6f4ed` | `#13261e` | The tint of a success alert, toast, badge or row |
-| `--lf-success-line` | `border-lf-success-line` | `#b8dfca` | `#1f4435` | Its border; the hover of a dismiss button on the tint |
-| `--lf-success-on-soft` | `text-lf-success-on-soft` | `#145937` | `#86efac` | Text on the success tint |
-| `--lf-success-hover` | `hover:bg-lf-success-hover` | `color-mix(in oklab, #18794e 80%, #1c2420)` | `color-mix(in oklab, #5ed69a 80%, #edf2f0)` | A solid success button under the pointer, with `text-lf-on-status`. **Provisional**: 20 % toward the primary text (≈ `#1f6744` in light, `#81dcab` in dark), so it moves away from its text in both themes; 6.58:1 in light, 10.63:1 in dark |
+| `--lf-success` | `text-lf-success`, `bg-lf-success` | `#135c4f` | `#3ed1b6` | A success as text or icon (✓, «Strong»), or its solid fill, a pine in light and a mint in dark since round 5 (D9), never the green of a gain; the edge of a chip inside a banner (rule 12) |
+| `--lf-success-soft` | `bg-lf-success-soft` | `#e2edeb` | `#0f2623` | The tint of a success alert, toast, badge or row |
+| `--lf-success-line` | `border-lf-success-line` | `#a9c8c2` | `#1d4a43` | Its border; the hover of a dismiss button on the tint |
+| `--lf-success-on-soft` | `text-lf-success-on-soft` | `#135c4f` | `#6be2cc` | Text on the success tint |
+| `--lf-success-hover` | `hover:bg-lf-success-hover` | `color-mix(in oklab, #135c4f 80%, #1c2420)` | `color-mix(in oklab, #3ed1b6 80%, #edf2f0)` | A solid success button under the pointer, with `text-lf-on-status`. **Provisional**: 20 % toward the primary text (≈ `#195045` in light, `#70d8c1` in dark), so it moves away from its text in both themes; 8.86:1 in light, 10.22:1 in dark |
 | `--lf-warning` | `text-lf-warning`, `bg-lf-warning` | `#ae4e00` | `#f59e0b` | A warning as text or icon, or its solid fill; the «modified» state of a setting (Q4); the edge of a chip inside a banner (rule 12) |
 | `--lf-warning-soft` | `bg-lf-warning-soft` | `#fef3c7` | `#291e0c` | The tint of a warning alert, toast, badge or row |
 | `--lf-warning-line` | `border-lf-warning-line` | `#fde68a` | `#54380e` | Its border; the hover of a dismiss button on the tint |
@@ -105,8 +105,8 @@ A sign, never a state (rule 7): as text `text-lf-gain`, `text-lf-loss`; on a tin
 |---|---|---|---|---|
 | `--lf-gain` | `text-lf-gain` | `#18794e` | `#5fb876` | A positive signed figure: P&L, return, a price that went up (rule 7). A green of its own since round 5 (D9), no longer the success's role |
 | `--lf-loss` | `text-lf-loss` | `#c82838` | `#ff7a86` | A negative signed figure. Today the value of `danger` |
-| `--lf-gain-soft` | `bg-lf-gain-soft` | `#e6f4ed` | `#13261e` | A gain on a tint: a badge or a chip that says gain or loss, not a state (`SIGN_BADGE` of `toneClasses.ts`). Today the success tint, kept a role of its own |
-| `--lf-gain-on-soft` | `text-lf-gain-on-soft` | `#145937` | `#86efac` | Text on the gain tint |
+| `--lf-gain-soft` | `bg-lf-gain-soft` | `#e2edeb` | `#0f2623` | A gain on a tint: a badge or a chip that says gain or loss, not a state (`SIGN_BADGE` of `toneClasses.ts`). Today the success tint, kept a role of its own |
+| `--lf-gain-on-soft` | `text-lf-gain-on-soft` | `#135c4f` | `#6be2cc` | Text on the gain tint |
 | `--lf-loss-soft` | `bg-lf-loss-soft` | `#ffe5e5` | `#2a1417` | A loss on a tint. Today the danger tint, kept a role of its own |
 | `--lf-loss-on-soft` | `text-lf-loss-on-soft` | `#991b1b` | `#fca5a5` | Text on the loss tint |
 | `--lf-gain-line` | `border-lf-gain-line` | `color-mix(in srgb, #18794e 36%, #fafbfa)` | `color-mix(in srgb, #5fb876 40%, #151b19)` | The edge of a badge with a sign, on the card (D9): the gain at 36 % in light and 40 % in dark, mixed in sRGB. A quiet edge (1.67 and 2.21:1): the figure and its sign say the gain |
@@ -210,7 +210,7 @@ says what it contains with a dot, `assetTypeBadgeDotClass()`, in the content's `
 - **`-on-soft`** is her badge text: the colour itself, but for the cash in light, a darker teal, whose own colour gives
   3.92:1 on its tint.
 - **The full green is not among them** (SKILL.md, rule 11): the cash is a teal and the bond an olive, each ΔE00 10 or
-  more from the gain and from the success.
+  more from the gain and from the success, but for the cash in dark, 9.5 from the success (GR-D18).
 
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
