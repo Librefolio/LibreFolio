@@ -25,6 +25,15 @@ validation:
 draft_docs: |
   /user/try-the-demo.*.md
 
+# The gallery is published as WebP alone: the pages ask for nothing else. Its PNGs stay on disk, where Playwright writes
+# them and scripts/visual_review reads them. Only the four the README.md shows from the public site are published.
+exclude_docs: |
+  /gallery/**/*.png
+  !/gallery/desktop/en/light/dashboard/main.png
+  !/gallery/desktop/en/light/assets/list.png
+  !/gallery/desktop/en/light/transactions/list.png
+  !/gallery/desktop/en/light/fx/list.png
+
 theme:
   name: material
   custom_dir: overrides
