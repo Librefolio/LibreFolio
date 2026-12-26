@@ -4,7 +4,7 @@
  */
 import {expect, test, type Locator, type Page} from '@playwright/test';
 import {refusalText} from '$lib/features/demo/demoWords';
-import {CURRENCIES, PERIODS} from '../scripts/demo/parts.mjs';
+import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
 
 /** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
 const DAYS_LATER = [0, 40, 200];
@@ -29,8 +29,9 @@ interface LogLine {
     outcome: string;
     method: string;
     url: string;
+    notices?: Array<{kind: string; start?: string}>;
 }
-type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}};
+type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}; __LF_DEMO_MANIFEST__: {periods: Array<{name: string; start: string; firstDay?: string}>}};
 
 test.skip(!process.env.LF_DEMO_ORIGIN, 'needs the demo made: playwright.demo.config.ts');
 
@@ -125,17 +126,80 @@ test('each asset, broker and pair opens, and asks nothing that is not recorded',
     expect(wrong).toEqual([]);
 });
 
-test('each ready period is the one recorded, never the closest', async ({page}, info) => {
+/** The closest answers given after line `from` of the log: the days the bar was told, or the kind of what else it was. */
+const closestSince = async (page: Page, from: number) => {
+    const lines = await page.evaluate((start) => (globalThis as unknown as DemoPage).__lfDemo.log.slice(start).filter(({outcome}) => outcome === 'nearest'), from);
+    return [...new Set(lines.flatMap(({url, notices = []}) => notices.map((notice) => (notice.kind === 'period' ? notice.start! : `${url}: ${notice.kind}`))))];
+};
+/** Each ready period in turn, on the page that is open: exact when it was recorded, the closest one and the bar otherwise. */
+async function choosePeriods(page: Page, where: string, chosen: readonly string[], recorded: readonly string[]): Promise<string[]> {
+    const wrong: string[] = [];
+    const starts = await page.evaluate(() => Object.fromEntries((globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__.periods.map(({name, start, firstDay}) => [name, firstDay ?? start])));
+    for (const preset of chosen) {
+        const before = (await logOf(page)).length;
+        await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset.toLowerCase()}`).click();
+        await still(page);
+        const closest = await closestSince(page, before);
+        // On some days of the year two ready periods begin together: recorded as one, they are both.
+        if (recorded.some((name) => starts[name] === starts[preset])) {
+            await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: recorded`).toHaveAttribute('data-state', 'normal');
+            wrong.push(...closest.map((one) => `${where}, ${preset}: the closest answered, ${one}`));
+        } else {
+            await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: left out`).toHaveAttribute('data-state', 'period');
+            // One period for the whole page, and one of those recorded.
+            if (closest.length !== 1 || !recorded.some((name) => starts[name] === closest[0])) wrong.push(`${where}, ${preset}: answered by ${closest.join(' and ') || 'nothing'}`);
+        }
+    }
+    return [...wrong, ...(await missing(page)).map((line) => `${where}: ${line}`)];
+}
+
+test('a ready period is the one recorded; one left out for the portfolio is the closest, and the bar says so', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(300_000);
+    const wrong = await visit(page, 40);
+    // Every page opens on the first one: it is asked again last.
+    const [opening, ...others] = PERIODS as readonly string[];
+    for (const [path, recorded] of [
+        ['/dashboard', PORTFOLIO_PERIODS[3]],
+        ['/assets', PERIODS],
+        ['/fx', PERIODS],
+    ] as Array<[string, readonly string[]]>) {
+        await page.goto(path);
+        await still(page);
+        const buttons = page.getByTestId('date-range-picker-root').first().locator('[data-testid^="date-preset-"]');
+        const offered = new Set(await buttons.evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.testid!.replace('date-preset-', '').toUpperCase())));
+        // The Dashboard has room for all of them; the picker of a list shows the longest and the «since the start of» ones only if they fit.
+        const always = path === '/dashboard' ? PERIODS : ['3M', '1W', '1M', '1Y', 'MAX'];
+        expect(
+            always.filter((name: string) => !offered.has(name)),
+            `${path}: the periods it always offers`,
+        ).toEqual([]);
+        wrong.push(...(await choosePeriods(page, path, [...others.filter((name) => offered.has(name)), opening], recorded)));
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('with two brokers of three every period but one is the closest: of those two brokers, and the bar says so', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     const wrong = await visit(page, 40);
     await page.goto('/dashboard');
     await still(page);
-    for (const preset of PERIODS.map((name: string) => name.toLowerCase())) {
-        await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset}`).click();
-        await still(page);
-        for (const {outcome, method, url} of await logOf(page)) if (outcome === 'nearest' || outcome === 'unknown') wrong.push(`${preset}: ${outcome}: ${method} ${url}`);
+    await page.getByTestId('broker-filter-trigger').click();
+    const brokers = page.locator('[data-testid^="broker-filter-item-"]');
+    await expect(brokers).toHaveCount(3);
+    const ids = await brokers.evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.testid as string));
+    for (const [index, id] of ids.entries()) {
+        const broker = page.getByTestId(id);
+        const wanted = String(index > 0);
+        if ((await broker.getAttribute('aria-selected')) !== wanted) await broker.click();
+        await expect(broker).toHaveAttribute('aria-selected', wanted);
     }
-    expect([...new Set(wrong)]).toEqual([]);
+    await page.getByTestId('broker-filter-trigger').click();
+    await still(page);
+    await expect(page.getByTestId('demo-bar'), 'three months of the two').toHaveAttribute('data-state', 'normal');
+    const [quarter] = PORTFOLIO_PERIODS[2];
+    wrong.push(...(await choosePeriods(page, 'two brokers', ['1Y', '1W', quarter], PORTFOLIO_PERIODS[2])));
+    expect(wrong).toEqual([]);
 });
 
 test('the brokers wear their own drawings, and each file listed shows its picture', async ({page}) => {
@@ -173,10 +237,12 @@ test('a currency nobody recorded is offered only where an asset has it, and the 
         const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
         const listed = (await read<{items: Array<{code: string}>}>('/api/v1/utilities/currencies?language=en')).items.map(({code}) => code);
         const ofAssets = (await read<Array<{currency: string}>>('/api/v1/assets/query')).map(({currency}) => currency);
-        return {listed, foreign: ofAssets.filter((code) => !CURRENCIES.includes(code))};
+        return {listed, ofAssets};
     });
-    expect([...outside.listed].sort()).toEqual([...new Set([...CURRENCIES, ...outside.foreign])].sort());
-    await choose(outside.foreign[0]);
+    const foreign = outside.ofAssets.filter((code) => !CURRENCIES.includes(code));
+    expect(foreign.length, 'premise: an asset in another currency').toBeGreaterThan(0);
+    expect([...outside.listed].sort()).toEqual([...new Set([...CURRENCIES, ...foreign])].sort());
+    await choose(foreign[0]);
     await expect(bar).toHaveAttribute('data-state', 'currency');
     // The app already has the report in euro: the bar makes it ask again, or its notice would stay.
     await choose('EUR');
@@ -321,16 +387,17 @@ test.describe('a first visit with a browser in Italian', () => {
         await page.goto('/settings/preferences');
         await expect(page.getByTestId('settings-page')).toBeVisible();
         await still(page);
-        const {kept, preferred, unknown} = await page.evaluate(async () => {
+        const {kept, preferred, ofAssets} = await page.evaluate(async () => {
             const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
             const assets = await read<Array<{currency: string}>>('/api/v1/assets/query');
             return {
                 kept: localStorage.getItem('librefolio-locale'),
                 preferred: (await read<{language: string}>('/api/v1/settings/user')).language,
-                unknown: assets.map(({currency}) => currency).find((code) => !CURRENCIES.includes(code)),
+                ofAssets: assets.map(({currency}) => currency),
             };
         });
         expect([kept, preferred], 'premise: nothing kept from before').toEqual([null, 'it']);
+        const unknown = ofAssets.find((code) => !CURRENCIES.includes(code));
         const row = page.getByTestId('preference-currency');
         await row.getByRole('combobox').click();
         await page.getByTestId(`search-select-option-${unknown}`).click();
