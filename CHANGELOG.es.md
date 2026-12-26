@@ -229,6 +229,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
 - Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
 - La imagen Docker completa pesa unos 60 MB menos: las capturas de la guía se comprimen más y a simple vista se ven igual.
+- La guía en línea pesa mucho menos: publica sus capturas solo en WebP. Con una imagen ligera 1.2.1 o anterior, la guía no muestra capturas hasta que actualices.
 
 #### 🛠️ Servidor, API y línea de comandos
 
