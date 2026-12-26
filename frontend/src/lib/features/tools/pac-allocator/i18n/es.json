@@ -777,7 +777,7 @@
               "limitsBody": "Sin los límites existe un plan: son ellos los que lo excluyen. Revísalos:",
               "limitMinimum": "mínimo {value}",
               "limitMaximum": "máximo {value}",
-              "trappedCash": "{amount} de la liquidez elegida no es alcanzable por el plan: ninguna ruta la lleva a un activo o a una liquidez con un objetivo superior al 0 %. Para usarla, añade una ruta en el paso Liquidez."
+              "trappedCash": "{amount} de la liquidez elegida no es alcanzable por el plan: ninguna ruta la lleva a un activo o a una liquidez con un objetivo superior al 0 %. Para usarla, elige en el paso Brókeres quién puede usar esa liquidez o, en el paso Rutas, haz que el bróker que la tiene compre un activo."
             },
             "limit": {
               "complete": "El resultado de abajo sigue completo y consultable.",
