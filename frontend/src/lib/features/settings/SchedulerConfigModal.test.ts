@@ -28,7 +28,7 @@ import {readable} from 'svelte/store';
 import {tick} from 'svelte';
 import {cleanup, fireEvent, render, screen, waitFor, within} from '$test/component';
 
-vi.mock('$lib/i18n', () => ({_: readable((key: string, opts?: {values?: Record<string, unknown>}) => (opts?.values ? `${key} ${Object.values(opts.values).join(' ')}` : key))}));
+vi.mock('$lib/i18n', () => ({DEFAULT_LOCALE: 'en', SUPPORTED_LOCALES: ['en'], _: readable((key: string, opts?: {values?: Record<string, unknown>}) => (opts?.values ? `${key} ${Object.values(opts.values).join(' ')}` : key))}));
 
 const REMOVE = 'settings.global.scheduler.historyTimesRemove';
 vi.mock('$lib/api', () => ({zodiosApi: {axios: {patch: vi.fn()}}}));
@@ -432,6 +432,16 @@ describe('saving', () => {
         await waitFor(() => expect(screen.getByTestId('info-banner-error')).toBeInTheDocument());
         expect(screen.getByTestId('info-banner-error')).toHaveTextContent('scheduler_timezone is not a known zone');
         expect(screen.getByTestId('scheduler-config-modal')).toBeInTheDocument();
+    });
+
+    it('says the sentence of a validation list, never «[object Object]»', async () => {
+        patch.mockRejectedValue({response: {data: {detail: [{loc: ['body', 'items'], msg: 'fake reason of the schedule', type: 'value_error'}]}}});
+        mount();
+
+        await fireEvent.click(saveButton());
+
+        await waitFor(() => expect(screen.getByTestId('info-banner-error')).toHaveTextContent('fake reason of the schedule'));
+        expect(screen.getByTestId('info-banner-error')).not.toHaveTextContent('[object Object]');
     });
 
     it('falls back to the transport error when the backend said nothing', async () => {
