@@ -524,4 +524,7 @@ export const PROFILE_TIMELINE_COLORS = {
 export const COUPON_CALENDAR_COLORS = {
     coupon: INCOME_EVENT_COLORS.lotInterest,
     notRecorded: rolePair('--lf-warning'),
+    /** The tint of an amount not recorded, and the sign on it. */
+    notRecordedSoft: rolePair('--lf-warning-soft'),
+    notRecordedText: rolePair('--lf-warning-on-soft'),
 } as const;

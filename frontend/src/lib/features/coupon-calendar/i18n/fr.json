@@ -63,6 +63,13 @@
       "next12": "Attendus dans les 12 prochains mois, brut",
       "alreadyCollected": "déjà encaissés :",
       "toBeFixedCount": "{count, plural, one {# coupon encore à fixer} other {# coupons encore à fixer}}",
+      "bar": {
+        "period": "sur la période",
+        "next12": "dans les 12 prochains mois"
+      },
+      "gross": "brut",
+      "amountNotKnown": "montant inconnu",
+      "moreBonds": "{count, plural, one {et une autre obligation} other {et # autres obligations}}",
       "tableTitle": "Coupons du {date} à l’échéance",
       "columns": {
         "bond": "Obligation",
@@ -78,6 +85,7 @@
       },
       "legend": {
         "collected": "encaissé",
+        "notRecorded": "non enregistré",
         "expected": "attendu",
         "unknown": "un coupon encore à fixer",
         "held": "tant que vous la détenez",
@@ -86,9 +94,14 @@
       },
       "tip": {
         "collected": "Encaissé",
+        "notRecorded": "Non enregistré",
+        "notRecordedUnknown": "Non enregistrés, montant inconnu",
         "expected": "Attendu",
         "toBeFixed": "À fixer",
+        "total": "Total",
+        "row": "{label} : {value}",
         "otherCurrencies": "D’autres devises : {collected} encaissé, {expected} attendu",
+        "otherCurrenciesNotRecorded": "D’autres devises : {collected} encaissé, {notRecorded} non enregistré, {expected} attendu",
         "heldFrom": "À vous depuis le {from}",
         "heldSpan": "À vous du {from} au {to}",
         "nominal": "Nominal",
