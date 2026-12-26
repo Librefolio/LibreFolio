@@ -228,7 +228,7 @@ SERIES_TABLES = [
         "validate_alignment",
         PreparedAssetSeriesSet.model_validate,
         _EMPTY_SET,
-        [Refusal("days", {"calendar_days": 1}), Refusal("a-factor", {"annualization_factor": 365.0}), Refusal("a-range", {"effective_range": {"start": _D1, "end": _D2}})],
+        [Refusal("days", {"calendar_days": 1}), Refusal("a-factor", {"annualization_factor": 365.0}), Refusal("a-range", {"effective_range": {"start": _D1, "end": _D2}}), Refusal("a-start-without-a-common-day", {"baseline_date": _D1})],
         "empty-set",
     ),
     RefusalTable(
