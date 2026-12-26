@@ -256,6 +256,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The import wizard no longer keeps the space-limit notice of a refused upload after you close it and open it again.
 - Import wizard: the notice about a security that has matured, in the asset form, is now in your language.
 - Import wizard: the review shows a row's tags exactly as written in the file.
+- **Import files window** (broker page and Dashboard): renaming a report before uploading it now works. Before, the file was uploaded under its old name.
 
 #### 🧾 Transactions and linked charges
 
@@ -382,6 +383,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, a wide table with no rows now shows its message: the message, and the loading indicator, stay inside the card instead of being centred out of sight.
 - On a phone, an asset's profile now reads in full: figure names wrap inside their card, the names under «Asset enrichers» are no longer cut, and «Latest changes» shows its page selector only when there is more than one page, so it no longer covers the rows.
 - **A broker list that cannot be loaded is now said on screen**, with **Retry**. The Dashboard and the Brokers page no longer look like an empty account, and the pages that still show data say it may be incomplete.
+- **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
 
 #### 📈 Charts
 

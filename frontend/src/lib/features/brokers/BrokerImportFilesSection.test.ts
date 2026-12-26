@@ -135,12 +135,12 @@ async function openWindow(files: ListedFile[] = []) {
 
 const csv = (name: string) => new File(['date,amount\n'], name, {type: 'text/csv'});
 
-/** Opens the uploader and picks `names`, as a user does. */
-async function pick(modal: HTMLElement, ...names: string[]): Promise<void> {
-    await fireEvent.click(within(modal).getByTestId('import-files-upload-toggle'));
-    const input = await within(modal).findByTestId('file-input');
+/** Opens the uploader of `root` and picks `names`, as a user does. */
+async function pick(root: HTMLElement, names: string[], toggle = 'import-files-upload-toggle'): Promise<void> {
+    await fireEvent.click(within(root).getByTestId(toggle));
+    const input = await within(root).findByTestId('file-input');
     await fireEvent.change(input, {target: {files: names.map(csv)}});
-    await within(modal).findByTestId('file-upload-submit');
+    await within(root).findByTestId('file-upload-submit');
 }
 
 /** jsdom has no layout: the kebab gets a rect inside the viewport, or its menu closes as soon as it opens. */
@@ -265,7 +265,7 @@ describe('deleting several files, some refused', () => {
 describe('uploading', () => {
     it('sends every file for this broker in one batch, closes the uploader and counts them', async () => {
         const {modal} = await openWindow();
-        await pick(modal, 'one.csv', 'two.csv');
+        await pick(modal, ['one.csv', 'two.csv']);
 
         await fireEvent.click(within(modal).getByTestId('file-upload-submit'));
 
@@ -283,7 +283,7 @@ describe('uploading', () => {
     it('a refused file stops the batch and names itself in the error', async () => {
         const {modal} = await openWindow();
         server.uploadFailure = {status: 500, detail: 'fake server: broken report'};
-        await pick(modal, 'first.csv', 'second.csv');
+        await pick(modal, ['first.csv', 'second.csv']);
 
         await fireEvent.click(within(modal).getByTestId('file-upload-submit'));
 
@@ -297,7 +297,7 @@ describe('uploading', () => {
     it('a refusal by the space limit is explained on its own, not as an error line', async () => {
         const {modal} = await openWindow();
         server.uploadFailure = {status: 413, detail: {code: 'storage_limit_exceeded', reason: 'limit', required_mb: 12}};
-        await pick(modal, 'large.csv');
+        await pick(modal, ['large.csv']);
 
         await fireEvent.click(within(modal).getByTestId('file-upload-submit'));
 
@@ -306,23 +306,57 @@ describe('uploading', () => {
         expect(toastMessages('success')).toEqual([]);
     });
 
-    // Only the section's own copy is read here. The uploader keeps another list and the upload sends that one, so the
-    // rename does not reach the server: a defect reported to the coordinator (end-of-1.5 coverage), not fixed here.
-    it('a rename before the upload is kept in the files the window says it would discard', async () => {
-        const {modal} = await openWindow();
-        await pick(modal, 'draft.csv');
-
-        await fireEvent.click(within(modal).getByTestId('file-edit-btn'));
+    async function renameLast(root: HTMLElement, to: string): Promise<void> {
+        await fireEvent.click(within(root).getAllByTestId('file-edit-btn').at(-1)!);
         const dialog = await screen.findByTestId('file-edit-modal');
         const name = document.getElementById('file-edit-name') as HTMLInputElement;
-        await fireEvent.input(name, {target: {value: 'final'}});
+        await fireEvent.input(name, {target: {value: to}});
         await fireEvent.click(screen.getByTestId('file-edit-confirm'));
         await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    }
+
+    it.each<[string, Record<string, unknown>, number, string]>([
+        ['the broker page’s window, one broker', {brokerId: BROKER_ID, brokerName: 'Coverage broker'}, BROKER_ID, 'import-files-upload-toggle'],
+        [
+            'the Dashboard’s window, several brokers',
+            {
+                brokers: [
+                    {id: 41, name: 'Coverage A'},
+                    {id: 42, name: 'Coverage B'},
+                ],
+            },
+            42,
+            'import-files-upload-toggle-42',
+        ],
+    ])('a file renamed before the upload reaches the server under its new name: %s', async (_window, props, brokerId, toggle) => {
+        render(BrokerImportFilesModal, {open: true, onClose: vi.fn(), ...props} as never);
+        const modal = screen.getByTestId('import-files-modal');
+        const several = 'brokers' in props;
+        const root = several ? within(modal).getByTestId(`import-files-section-${brokerId}`) : modal;
+        await pick(root, ['kept.csv', 'draft.csv'], toggle);
+
+        await renameLast(root, 'final');
+        await fireEvent.click(within(root).getByTestId('file-upload-submit'));
+
+        // The toast comes after the last file: the uploader is gone as soon as the first one leaves.
+        await waitFor(() => expect(toastMessages('success')).toHaveLength(1), {timeout: 3_000});
+        expect(server.uploads.map((upload) => [upload.broker, upload.name])).toEqual([
+            [String(brokerId), 'kept.csv'],
+            [String(brokerId), 'final.csv'],
+        ]);
+    });
+
+    it('a renamed file is also the one the window says it would discard', async () => {
+        const {modal} = await openWindow();
+        await pick(modal, ['draft.csv']);
+
+        await renameLast(modal, 'final');
 
         await fireEvent.keyDown(modal, {key: 'Escape'});
         const confirm = await screen.findByTestId('confirm-modal-confirm');
         // The file name is the test's own data, not a translated word.
-        expect(screen.getByText('final.csv')).toBeInTheDocument();
+        const asked = confirm.closest<HTMLElement>('[role="dialog"]')!;
+        expect(within(asked).getByText('final.csv')).toBeInTheDocument();
         await fireEvent.click(confirm);
     });
 });

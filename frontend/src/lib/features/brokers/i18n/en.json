@@ -380,6 +380,8 @@
     },
     "iconAlt": "Broker icon",
     "listLoadFailed": "The broker list could not be loaded.",
-    "listDataIncomplete": "The data below may be incomplete."
+    "listDataIncomplete": "The data below may be incomplete.",
+    "statusActive": "Active",
+    "statusClosed": "Closed"
   }
 }
