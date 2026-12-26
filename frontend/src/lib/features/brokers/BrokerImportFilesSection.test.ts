@@ -66,6 +66,8 @@ const server = {
     refusedDeletes: new Set<string>(),
     /** What the next upload answers instead of accepting. */
     uploadFailure: null as null | {status: number; detail: unknown},
+    /** The one file that failure is for; `null` = every file. */
+    failingFile: null as null | string,
     uploads: [] as Upload[],
     /** Holds an upload back until released, so that a test can act while it is on its way. */
     uploadGate: null as null | Promise<void>,
@@ -101,7 +103,7 @@ const fakeServer: AxiosAdapter = async (config) => {
         const name = (form.get('file') as File).name;
         server.uploads.push({broker: String(form.get('broker_id')), batch: String(form.get('batch_id')), name});
         if (server.uploadGate) await server.uploadGate;
-        if (server.uploadFailure) throw refusal(config, server.uploadFailure.status, server.uploadFailure.detail);
+        if (server.uploadFailure && (server.failingFile ?? name) === name) throw refusal(config, server.uploadFailure.status, server.uploadFailure.detail);
         server.files = [...server.files, listed(name.replace(/\.csv$/, ''), Number(form.get('broker_id')))];
         return answer(config, 200, {});
     }
@@ -180,6 +182,7 @@ beforeEach(() => {
     server.listFails = false;
     server.refusedDeletes.clear();
     server.uploadFailure = null;
+    server.failingFile = null;
     server.uploads.length = 0;
     server.uploadGate = null;
     server.deletes.length = 0;
@@ -357,7 +360,7 @@ describe('uploading', () => {
         await renameLast(root, 'final');
         await fireEvent.click(within(root).getByTestId('file-upload-submit'));
 
-        // The toast comes after the last file: the uploader is gone as soon as the first one leaves.
+        // The toast comes after the last file.
         await waitFor(() => expect(toastMessages('success')).toHaveLength(1), {timeout: 3_000});
         expect(server.uploads.map((upload) => [upload.broker, upload.name])).toEqual([
             [String(brokerId), 'kept.csv'],
@@ -399,7 +402,9 @@ describe('uploading', () => {
         const {modal, onClose} = await openWindow();
         await pick(modal, ['draft.csv']);
         await fireEvent.click(within(modal).getByTestId('file-upload-submit'));
-        await waitFor(() => expect(within(modal).queryByTestId('file-uploader')).toBeNull(), {timeout: 3_000});
+        await waitFor(() => expect(server.uploads).toHaveLength(1), {timeout: 3_000});
+        // Kept for the files that may fail, out of sight so that «Upload» cannot be pressed twice.
+        expect(within(modal).getByTestId('file-uploader')).not.toBeVisible();
 
         await fireEvent.keyDown(modal, {key: 'Escape'});
 
@@ -421,6 +426,128 @@ describe('uploading', () => {
         const asked = confirm.closest<HTMLElement>('[role="dialog"]')!;
         expect(within(asked).getByText('final.csv')).toBeInTheDocument();
         await fireEvent.click(confirm);
+    });
+});
+
+describe('an upload that fails half way', () => {
+    const PICKED = ['one.csv', 'bad.csv', 'three.csv'];
+    const WINDOWS: [string, Record<string, unknown>, number, string][] = [
+        ['the broker page’s window, one broker', {brokerId: BROKER_ID, brokerName: 'Coverage broker'}, BROKER_ID, 'import-files-upload-toggle'],
+        [
+            'the Dashboard’s window, several brokers',
+            {
+                brokers: [
+                    {id: 41, name: 'Coverage A'},
+                    {id: 42, name: 'Coverage B'},
+                ],
+            },
+            42,
+            'import-files-upload-toggle-42',
+        ],
+    ];
+
+    /** The picked files still in the uploader of `root`, in the order they were picked. The names are the test's own data. */
+    const stillPicked = (root: HTMLElement) => PICKED.filter((name) => within(within(root).getByTestId('file-uploader')).queryByText(name) !== null);
+    const sent = () => server.uploads.map((upload) => upload.name);
+    const batches = () => new Set(server.uploads.map((upload) => upload.batch)).size;
+
+    /** Picks three files and sends them; the server refuses the second. */
+    async function failOnSecond(props: Record<string, unknown>, brokerId: number, toggle: string, failure: {status: number; detail: unknown} = {status: 500, detail: 'fake server: broken report'}) {
+        const onClose = vi.fn();
+        render(BrokerImportFilesModal, {open: true, onClose, ...props} as never);
+        const modal = screen.getByTestId('import-files-modal');
+        const root = 'brokers' in props ? within(modal).getByTestId(`import-files-section-${brokerId}`) : modal;
+        server.uploadFailure = failure;
+        server.failingFile = 'bad.csv';
+        await pick(root, PICKED, toggle);
+        await fireEvent.click(within(root).getByTestId('file-upload-submit'));
+        await waitFor(() => expect(within(root).queryByTestId('info-banner-error') ?? within(root).queryByTestId('storage-limit-refusal')).not.toBeNull(), {timeout: 3_000});
+        return {modal, root, onClose};
+    }
+
+    it.each(WINDOWS)('keeps the files not sent and lists the one already accepted: %s', async (_window, props, brokerId, toggle) => {
+        const {root} = await failOnSecond(props, brokerId, toggle);
+
+        expect(within(root).getByTestId('file-uploader')).toBeVisible();
+        expect(stillPicked(root)).toEqual(['bad.csv', 'three.csv']);
+        await waitFor(() => expect(rowIds(root)).toEqual(['one']), {timeout: 3_000});
+        expect(within(root).getByTestId('info-banner-error')).toHaveTextContent('fake server: broken report');
+        expect(toastMessages('success')).toEqual([]);
+    });
+
+    it.each(WINDOWS)('the offending file removed, a retry sends only the rest, in the same report set: %s', async (_window, props, brokerId, toggle) => {
+        const {root} = await failOnSecond(props, brokerId, toggle);
+
+        // `bad.csv` is the first left.
+        await fireEvent.click(within(root).getAllByTestId('file-remove-btn')[0]);
+        await fireEvent.click(within(root).getByTestId('file-upload-submit'));
+
+        await waitFor(() => expect(toastMessages('success')).toHaveLength(1), {timeout: 3_000});
+        expect(sent()).toEqual(['one.csv', 'bad.csv', 'three.csv']);
+        expect(batches(), 'one report set').toBe(1);
+        expect(valuesOf('uploads.uploadBatchSucceeded')).toContainEqual({n: 1});
+        await waitFor(() => expect(within(root).queryByTestId('file-uploader')).toBeNull(), {timeout: 3_000});
+        expect(rowIds(root)).toEqual(['one', 'three']);
+    });
+
+    it.each(WINDOWS)('closing the window asks about the files still shown, and no other: %s', async (_window, props, brokerId, toggle) => {
+        const {modal} = await failOnSecond(props, brokerId, toggle);
+
+        await fireEvent.keyDown(modal, {key: 'Escape'});
+
+        const confirm = await screen.findByTestId('confirm-modal-confirm');
+        const asked = confirm.closest<HTMLElement>('[role="dialog"]')!;
+        // With more than one file the names are folded away.
+        await fireEvent.click(within(asked).getByRole('button', {expanded: false}));
+        expect(PICKED.filter((name) => within(asked).queryByText(name) !== null)).toEqual(['bad.csv', 'three.csv']);
+        await fireEvent.click(confirm);
+    });
+
+    it.each(WINDOWS)('closing the area drops them without a question, and what is picked next is a new set: %s', async (_window, props, brokerId, toggle) => {
+        const {modal, root, onClose} = await failOnSecond(props, brokerId, toggle);
+
+        await fireEvent.click(within(root).getByTestId(toggle));
+        await waitFor(() => expect(within(root).queryByTestId('file-uploader')).toBeNull(), {timeout: 3_000});
+        server.uploadFailure = null;
+        await pick(root, ['later.csv'], toggle);
+        await fireEvent.click(within(root).getByTestId('file-upload-submit'));
+        await waitFor(() => expect(toastMessages('success')).toHaveLength(1), {timeout: 3_000});
+        await fireEvent.keyDown(modal, {key: 'Escape'});
+
+        expect(sent()).toEqual(['one.csv', 'bad.csv', 'later.csv']);
+        expect(batches(), 'the files of the closed area and the later one are two sets').toBe(2);
+        expect(screen.queryByTestId('confirm-modal-confirm')).toBeNull();
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(WINDOWS)('after a refusal by the space limit the files stay just the same: %s', async (_window, props, brokerId, toggle) => {
+        const {root} = await failOnSecond(props, brokerId, toggle, {status: 413, detail: {code: 'storage_limit_exceeded', reason: 'limit', required_mb: 12}});
+
+        expect(within(root).getByTestId('storage-limit-refusal')).toHaveAttribute('data-reason', 'limit');
+        expect(within(root).queryByTestId('info-banner-error')).toBeNull();
+        expect(stillPicked(root)).toEqual(['bad.csv', 'three.csv']);
+        await waitFor(() => expect(rowIds(root)).toEqual(['one']), {timeout: 3_000});
+    });
+
+    it('a renamed file keeps its «Restore» when the files before it leave the list', async () => {
+        const {modal} = await openWindow();
+        server.uploadFailure = {status: 500, detail: 'fake server: broken report'};
+        server.failingFile = 'final.csv';
+        await pick(modal, ['one.csv', 'draft.csv']);
+        await fireEvent.click(within(modal).getAllByTestId('file-edit-btn').at(-1)!);
+        const dialog = await screen.findByTestId('file-edit-modal');
+        await fireEvent.input(document.getElementById('file-edit-name') as HTMLInputElement, {target: {value: 'final'}});
+        await fireEvent.click(screen.getByTestId('file-edit-confirm'));
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+        await fireEvent.click(within(modal).getByTestId('file-upload-submit'));
+        await within(modal).findByTestId('info-banner-error');
+        await fireEvent.click(within(modal).getByTestId('file-restore-btn'));
+
+        const uploader = within(within(modal).getByTestId('file-uploader'));
+        expect(uploader.getByText('draft.csv')).toBeInTheDocument();
+        expect(uploader.queryByText('final.csv')).toBeNull();
+        expect(uploader.queryByText('one.csv')).toBeNull();
     });
 });
 
