@@ -380,6 +380,8 @@
     },
     "iconAlt": "Icono del bróker",
     "listLoadFailed": "No se ha podido cargar la lista de brókers.",
-    "listDataIncomplete": "Los datos de abajo pueden estar incompletos."
+    "listDataIncomplete": "Los datos de abajo pueden estar incompletos.",
+    "statusActive": "Activa",
+    "statusClosed": "Cerrada"
   }
 }

@@ -256,6 +256,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'assistant d'import ne garde plus l'avis de limite d'espace d'un téléversement refusé après que vous l'avez fermé et rouvert.
 - Assistant d'import : l'avis sur un titre arrivé à échéance, dans le formulaire de l'actif, est maintenant dans votre langue.
 - Assistant d'import : la vérification affiche les étiquettes d'une ligne exactement comme elles sont écrites dans le fichier.
+- **Fenêtre « Fichiers d'Importation »** (page du courtier et Tableau de bord) : renommer un rapport avant de le téléverser fonctionne désormais. Auparavant, le fichier était téléversé sous son ancien nom.
 
 #### 🧾 Transactions et frais liés
 
@@ -382,6 +383,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur téléphone, un tableau large sans ligne affiche désormais son message : le message, comme l'indicateur de chargement, reste dans la carte au lieu d'être centré hors de l'écran.
 - Sur téléphone, le profil d'un actif se lit désormais en entier : les noms des données passent à la ligne dans leur carte, les noms sous « Enrichisseurs de l'actif » ne sont plus tronqués et « Dernières modifications » n'affiche son sélecteur de page que s'il y a plusieurs pages : il ne couvre donc plus les lignes.
 - **Si la liste des courtiers ne se charge pas, l'écran le dit désormais**, avec **Réessayer**. Le Tableau de bord et la page des courtiers ne ressemblent plus à un compte vide, et les pages qui affichent encore des données préviennent qu'elles peuvent être incomplètes.
+- **Page du courtier, onglet « Infos »** : l'état du compte (« Actif » ou « Clôturé ») s'affiche dans votre langue.
 
 #### 📈 Graphiques
 

@@ -63,6 +63,7 @@
     // File edit (rename) state
     let editingFile: File | null = $state(null);
     let editingFileIndex: number = $state(-1);
+    let uploader = $state<FileUploader | undefined>(undefined);
     let showFileEdit = $state(false);
 
     // FilesTable ref + selection tracking
@@ -224,11 +225,8 @@
     }
 
     function handleFileEditComplete({file: renamedFile}: {url: string | null; file: File}) {
-        // Replace file in pending list with renamed version
-        if (editingFileIndex >= 0 && editingFileIndex < pendingFiles.length) {
-            pendingFiles[editingFileIndex] = renamedFile;
-            pendingFiles = [...pendingFiles]; // Trigger reactivity
-        }
+        // The uploader holds the list it sends: it takes the renamed file and hands the new list back through `onchange`.
+        uploader?.replaceFile(editingFileIndex, renamedFile);
         showFileEdit = false;
         editingFile = null;
     }
@@ -289,7 +287,7 @@
     <!-- Upload Area (collapsible) -->
     {#if showUploader && !uploading}
         <div class="upload-area" transition:fade={{duration: 150}}>
-            <FileUploader onupload={handleUpload} onchange={handleFileChange} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} accept=".csv,.xlsx,.xls" />
+            <FileUploader bind:this={uploader} onupload={handleUpload} onchange={handleFileChange} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} accept=".csv,.xlsx,.xls" />
         </div>
     {:else if uploading}
         <div class="upload-area" transition:fade={{duration: 150}}>

@@ -256,6 +256,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El asistente de importación ya no conserva el aviso del límite de espacio de una subida rechazada después de cerrarlo y volver a abrirlo.
 - Asistente de importación: el aviso sobre un valor vencido, en el formulario del activo, está ahora en tu idioma.
 - Asistente de importación: la revisión muestra las etiquetas de una fila exactamente como están escritas en el archivo.
+- **Ventana «Archivos de Importación»** (página del bróker y Panel): renombrar un informe antes de subirlo ahora funciona. Antes, el archivo se subía con su nombre anterior.
 
 #### 🧾 Transacciones y gastos vinculados
 
@@ -382,6 +383,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el teléfono, una tabla ancha sin filas ahora muestra su mensaje: el mensaje, y el indicador de carga, permanecen dentro de la tarjeta en lugar de quedar centrados fuera de la pantalla.
 - En el teléfono, el perfil de un activo ahora se lee entero: los nombres de los datos pasan a otra línea dentro de su tarjeta, los nombres de «Enriquecedores del activo» ya no se cortan y «Últimos cambios» muestra su selector de página solo cuando hay más de una, así ya no cubre las filas.
 - **Si la lista de brókers no se carga, ahora la pantalla lo dice**, con **Reintentar**. El Panel y la página de brókers ya no parecen una cuenta vacía, y las páginas que aún muestran datos avisan de que pueden estar incompletos.
+- **Página del bróker, pestaña «Info»**: el estado de la cuenta («Activa» o «Cerrada») se muestra en tu idioma.
 
 #### 📈 Gráficos
 
