@@ -44,6 +44,8 @@
     import {assetStoreVersion, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {createBrokerListRead} from '$lib/features/brokers/brokerListRead.svelte';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import {eventAfterAssetChange} from '../assetEventLink';
     import {type TransactionTypeCode, type PairFormLayout, getTypeRule, getPairFormLayout, isDraftReadyForValidation, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
@@ -295,6 +297,9 @@
     let confirmCloseOpen = $state(false);
     /** «Open» waiting for the discard confirmation: what shows the other row once the user confirms. */
     let pendingOpen = $state.raw<(() => void) | null>(null);
+    /** BRK-2: whether the Broker list arrived. Until it does, the picker offers no new Broker. */
+    const brokerList = createBrokerListRead();
+
     // The one context of the form's modules: its state read and written live, and its helpers (`utils/core/stateContext.ts`).
     const form = createStateContext(
         {
@@ -360,6 +365,7 @@
             translate: [() => $t],
         },
         {
+            brokerList,
             emptyDraft,
             fromTx,
             focusFirstMarkedCell: () => focusFirstMarkedCell(),
@@ -368,7 +374,7 @@
     );
     // How the form fills itself at each opening, its baseline and the close guard (`txFormHydrate.ts`).
     const hydrate = createTxFormHydrate(form);
-    const {hydrateOnOpen, applyAndOpen, confirmDiscardAndClose, keepingBaseline, requestClose, requestOpenRow, requestOpenTransaction} = hydrate;
+    const {hydrateOnOpen, applyAndOpen, confirmDiscardAndClose, keepingBaseline, requestClose, requestOpenRow, requestOpenTransaction, retryBrokerList} = hydrate;
     // The links of the row (project 66). Created here: their effect keeps this place among the form's effects.
     const links = createTxFormLinks({
         mode: () => mode,
@@ -941,6 +947,10 @@
         <!-- Body (scrollable) -->
         <!-- ============================================================= -->
         <div class="overflow-y-auto flex-1 min-h-0 px-5 py-4 space-y-4" data-testid="tx-form-body" data-guide-scroll-root bind:this={formBodyEl}>
+            {#if brokerList.failed}
+                <BrokerListNotice onretry={retryBrokerList} />
+            {/if}
+
             <TxFormBanners
                 {getBulkContext}
                 bind:commitFailed
@@ -970,6 +980,7 @@
                     bind:costBasisMode
                     bind:createAssetOpen
                     bind:createBrokerOpen
+                    canCreateBroker={brokerList.ready}
                     bind:draft
                     {dualTo}
                     {fxMarketPoint}
@@ -1025,6 +1036,7 @@
                     bind:costBasisMode
                     bind:createAssetOpen
                     bind:createBrokerOpen
+                    canCreateBroker={brokerList.ready}
                     bind:draft
                     {wacCurrencyHint}
                     {allowedTypes}
