@@ -205,6 +205,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Biblioteca de gráficos actualizada (ECharts 6.1): el eje de fechas de algunos gráficos, entre ellos los de lotes, muestra ahora días algo distintos.
 - Los textos que un gráfico escribe por sí mismo — los nombres de los meses en los ejes de fechas, la barra del zoom — siguen el idioma de la aplicación en lugar del del navegador.
 - **Nuevos colores para los tipos de activo y los países**, en los gráficos y en las insignias: más intensos y más fáciles de distinguir en los dos temas. La liquidez ahora es verde azulado y los bonos son verde oliva. En el tema claro, los tipos de ETF son todos tonos más claros del azul de los ETF. La parte sin datos es un gris discreto, igual que una correlación cercana a cero.
+- **Nuevos colores para las señales de los gráficos**: veinte, con una serie para el tema claro y otra para el oscuro, usados en orden: una señal nueva toma el primero libre. Las señales ya guardadas pasan también a los colores nuevos y siguen el tema; ninguno de los veinte es verde, así que el antiguo lima pasa a ocre. Un color que hayas elegido tú se queda como está.
 
 #### 🗂️ Archivos y almacenamiento
 
