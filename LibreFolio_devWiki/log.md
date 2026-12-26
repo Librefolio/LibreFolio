@@ -4402,3 +4402,7 @@ string, 90 s more per measured browser test). Graph: update queued, not run.
 ## [2026-12-26] update | Gallery WebP quality 75
 Updated: [[decisions/gallery-webp-with-png-fallback]] (quality 75 for the gallery, measure and why not 65),
 [[decisions/default-avatars-webp-in-image]] (the avatars keep 85, their own constant). Graph: update queued, not run.
+
+## [2026-12-26] update | The public guide publishes the gallery as WebP alone
+Updated: [[decisions/gallery-webp-with-png-fallback]] (WebP-only loader and site, the README's four PNGs excepted),
+[[features/F-069]], [[features/F-074]] (image path). Graph: update queued, not run.

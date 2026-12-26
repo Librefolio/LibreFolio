@@ -36,6 +36,8 @@ That builds the site again and force-pushes it to the `gh-pages` branch as `gith
 «Setup Git User» step).
 
 - The step comes after the image builds.
+- The published site holds the screenshots as WebP, plus the four PNGs `README.md` shows
+  ([which files the site holds](docs-and-gallery.md#rebuilds-for-the-images)).
 - Its condition keeps both `dev` changes and GitHub prereleases off the public site: only a stable release or a manual
   run from `main` deploys it.
 - A manual run from `main` reaches the step after pushing only the light `latest` image, the full build being skipped.

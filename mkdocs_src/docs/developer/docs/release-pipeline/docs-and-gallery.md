@@ -90,11 +90,15 @@ minification, sourcemaps), the kind `dev.py server --test` serves. The images co
 - Like the first build, both rebuilds take the app's version from `LF_APP_VERSION`
   ([Version Stamps and a Clean Checkout](version-stamps.md#version-stamps)).
 
-**The site is rebuilt with the screenshots**, which the first build did not have. The site keeps both files of every
-screenshot, because the images already released and the `README.md` read the PNGs from GitHub Pages.
+**The site is rebuilt with the screenshots**, which the first build did not have. It publishes them as WebP alone:
+`exclude_docs` in `mkdocs.yml` leaves the gallery's PNGs out, except the four `README.md` shows from GitHub Pages.
 
-- The pages ask for the WebP (`javascripts/gallery-img-loader.js`), which falls back to the PNG, then to GitHub Pages.
-- The full image's docs stage deletes the gallery's PNGs and keeps the WebP.
+- The pages ask only for the WebP (`javascripts/gallery-img-loader.js`): in the chosen language, then in English, here
+  and then on GitHub Pages. A local gallery shows once it is converted.
+- A new gallery image in `README.md` needs its line in `exclude_docs`: `./dev.py test utils gallery-webp` fails without
+  it.
+- The PNGs stay in `mkdocs_src/docs/gallery/` and in the `playwright-screenshots` artefact.
+- The full image's docs stage deletes those four PNGs too.
 - The light image's docs stage deletes every image and video file under the site's `gallery/` folder.
 
 ---

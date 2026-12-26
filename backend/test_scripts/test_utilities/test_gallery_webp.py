@@ -10,17 +10,34 @@ conversion has three promises:
 * ``dev.py`` runs it at the end of the gallery whether or not the Playwright run failed,
   and counts a PNG that could not be converted as a failure of the command.
 
-PURE: every tree lives in ``tmp_path``; Pillow only. No DB, no server, no network.
+And the built documentation site publishes the gallery as WebP alone (``exclude_docs`` in ``mkdocs.yml``, read with the
+spec MkDocs itself builds from it):
+
+* every gallery PNG that ``README.md`` shows from the public site stays published;
+* so does every PNG tracked under ``mkdocs_src/docs`` (icons, logos, broker guides);
+* any other gallery PNG is left out, and its WebP is published.
+
+PURE: the conversion runs on trees in ``tmp_path`` (Pillow only); the publication checks only read ``mkdocs.yml``,
+``README.md`` and ``git ls-files``. No DB, no server, no network, no docs build.
 """
 
 import os
+import re
+import subprocess
+import textwrap
 from pathlib import Path
 
 import pytest
+from pathspec.gitignore import GitIgnoreSpec
 from PIL import Image
 
 import dev
 from scripts.gallery_webp import WEBP_QUALITY, convert_gallery_webp, needs_conversion, webp_path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DOCS_DIR = "mkdocs_src/docs"
+# An image of the public site, as README.md links it; the group is the path MkDocs matches, relative to the docs folder.
+PUBLIC_PNG = re.compile(r"https://librefolio\.github\.io/LibreFolio/(gallery/[^\s\"'()<>?#]+\.png)")
 
 
 def make_png(path: Path, mode: str = "RGB", size: tuple[int, int] = (64, 48)) -> Path:
@@ -182,3 +199,66 @@ def test_dev_step_counts_the_pngs_it_could_not_convert(tmp_path, monkeypatch, ca
     assert failed == 1
     assert "1 converted" in out and "bad.png" in out
     assert (gallery / "desktop" / "en" / "light" / "ok" / "shot.webp").exists()
+
+
+# ---------------------------------------------------------------------------
+# mkdocs.yml: the built site publishes the gallery as WebP alone
+# ---------------------------------------------------------------------------
+
+
+def published_spec() -> GitIgnoreSpec:
+    """The ``exclude_docs`` patterns, as MkDocs builds them: a match is a file the site does NOT publish.
+
+    Read by regex: ``mkdocs.yml`` carries python tags that a safe YAML load refuses.
+    """
+    config = (PROJECT_ROOT / "mkdocs_src" / "mkdocs.yml").read_text(encoding="utf-8")
+    block = re.search(r"^exclude_docs:[ \t]*\|[ \t]*\n((?:[ \t]+\S[^\n]*\n)+)", config, flags=re.MULTILINE)
+    assert block, "mkdocs.yml has no `exclude_docs: |` block"
+    # Dedented as YAML does it: an indent left in place would be part of every pattern, and nothing would match.
+    return GitIgnoreSpec.from_lines(textwrap.dedent(block.group(1)).splitlines())
+
+
+def unpublished_readme_images(readme: str, spec: GitIgnoreSpec) -> list[str]:
+    """The gallery PNGs that ``readme`` shows from the public site and that the site would not publish."""
+    images = PUBLIC_PNG.findall(readme)
+    assert images, "no gallery PNG of the public site found in the README: nothing was checked"
+    return [image for image in images if spec.match_file(image)]
+
+
+def test_the_readme_gallery_images_are_published():
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+    spec = published_spec()
+
+    assert unpublished_readme_images(readme, spec) == []
+    for image in PUBLIC_PNG.findall(readme):
+        assert not spec.match_file(webp_path(Path(image)).as_posix())
+    # The check does report: a fifth image without its exception in mkdocs.yml is named.
+    fifth = "gallery/desktop/en/light/brokers/list.png"
+    longer = f'{readme}\n<img src="https://librefolio.github.io/LibreFolio/{fifth}">\n'
+    assert unpublished_readme_images(longer, spec) == [fifth]
+
+
+def test_the_tracked_pngs_of_the_docs_stay_published():
+    listed = subprocess.run(["git", "ls-files", "-z", "--", DOCS_DIR], cwd=PROJECT_ROOT, capture_output=True, text=True, check=True).stdout
+    pngs = [path.removeprefix(f"{DOCS_DIR}/") for path in listed.split("\0") if path.lower().endswith(".png")]
+    assert pngs, f"git tracks no PNG under {DOCS_DIR}: nothing was checked"
+    spec = published_spec()
+
+    assert [png for png in pngs if spec.match_file(png)] == []
+
+
+@pytest.mark.parametrize(
+    "png",
+    [
+        "gallery/desktop/it/light/dashboard/main.png",
+        "gallery/desktop/en/dark/dashboard/main.png",
+        "gallery/mobile/en/light/dashboard/main.png",
+        "gallery/desktop/en/light/dashboard/other.png",
+    ],
+    ids=["language", "theme", "viewport", "name"],
+)
+def test_the_other_gallery_shots_are_published_as_webp_alone(png):
+    spec = published_spec()
+
+    assert spec.match_file(png)
+    assert not spec.match_file(webp_path(Path(png)).as_posix())
