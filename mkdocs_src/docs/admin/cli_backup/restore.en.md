@@ -66,6 +66,10 @@ Until a start applies it, a restore changes nothing: the checked copy waits in t
 
     They have no password: after the restore they come in from the [provider](../configuration_accounts/sso.md#sso), if this LibreFolio uses the same one as the backup. Otherwise create a link for one of them on the server, with [`user reset-link`](../users/command_line/reset_link.md#reset-link).
 
+??? info "The owner of a managed instance"
+
+    The password of then and the links to the [provider](../configuration_accounts/sso.md#sso) of the owner's account stop working. The owner chooses a new password from the link sent to the address of `LIBREFOLIO_ADMIN_EMAIL`. If the email did not go, send a new link with [`user owner-link`](../users/command_line/owner_link.md#owner-link).
+
 ---
 
 ## ⚙️ Options {: #restore-options }
