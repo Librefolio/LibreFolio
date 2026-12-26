@@ -146,6 +146,7 @@
         },
         "admins": "Administrators of the backup: {names}.",
         "signInAgain": "After the restore you sign in with one of them, with the password of then; every session open now ends.",
+        "ownerSignIn": "Whoever becomes the owner of the instance, instead, signs in with a new password: they choose it from the link they receive by email.",
         "linksExpired": "Invitations and links sent before the restore will have expired: send them again if needed.",
         "warningsTitle": "The restore can go on, but:",
         "warning": {
@@ -327,7 +328,7 @@
     "ownerChoice": {
       "title": "Who is the owner of this instance?",
       "intro": "Choose which user of this backup becomes the administrator who pays for the instance.",
-      "notice": "This user will get the owner's email address ({email}) and become a protected administrator. Their password will be reset: a link to choose a new one is sent to that address. If the email cannot be sent, the link is written in the instance's log, for the hosting provider to hand to the owner.",
+      "notice": "This user will get the owner's email address ({email}) and become a protected administrator. Their current password and their links to a sign-in provider will stop working: a link to choose a new password is sent to that address. If the email cannot be sent, ask whoever hosts this instance to send you a new link.",
       "locked": "One user of this backup already has the owner's email address: it is the owner.",
       "adminBadge": "Administrator",
       "inactiveBadge": "Deactivated",
