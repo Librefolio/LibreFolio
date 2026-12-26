@@ -13,7 +13,8 @@
  * - every column declares the width it keeps on a phone (real widths: the e2e spec);
  * - the notices under the table, the reference note, the summary;
  * - the loyalty bonus says the nominal it is counted on when it is not the day's, zero included, and a bond whose interest
- *   start is missing for it says so in the page's own words (plan PF-C8);
+ *   start is missing for it says so in the page's own words (plan PF-C8): alone, that its coupons are counted and the bonus
+ *   is not; with other reasons, that its amounts can't be counted, and every reason;
  * - privacy: the personal amounts and the nominals are masked, the per 100 is public.
  *
  * How it is tested: the real card, the real table, the real chart components; only `echarts` is replaced by a recorder. A click
@@ -163,6 +164,14 @@ function words(key: string): string {
     const text = get(_)(key);
     expect(text, `${key} is not in the catalogue`).not.toBe(key);
     return text;
+}
+
+/** What «your amounts can't be counted» says before its list of reasons. */
+function amountsMissingLead(): string {
+    const [lead] = get(_)('couponCalendar.mine.amountsMissing', {values: {missing: '§'}}).split('§');
+    expect(lead.trim(), 'the sentence has words before its reasons').not.toBe('');
+    expect(lead, 'not the raw key').not.toContain('couponCalendar.');
+    return lead.trim();
 }
 
 beforeAll(async () => {
@@ -590,6 +599,23 @@ describe('PortfolioCouponsCard — the notices under the table', () => {
         expect(notice).toHaveTextContent(words('couponCalendar.mine.loyaltyStartVoice'));
         expect(notice, 'the other reasons keep their words').toHaveTextContent(words('couponCalendar.mine.nominalVoice'));
         expect(screen.getByTestId(`portfolio-coupons-profile-link-${ALPHA}`)).toHaveAttribute('href', `/assets/${ALPHA}?tab=profile`);
+        expect(notice, 'its amounts cannot be counted').toHaveTextContent(amountsMissingLead());
+        expect(notice, 'not only the bonus').not.toHaveTextContent(words('couponCalendar.mine.loyaltyNotCounted'));
+    });
+
+    it('says that only the loyalty bonus is not counted when the interest start is all that is missing', async () => {
+        const calendar = long();
+        calendar.bonds = calendar.bonds!.map((bond) => (bond.asset_id === ALPHA ? {...bond, amounts_missing: ['loyalty_interest_start']} : bond));
+        mount(calendar);
+        await waitFor(() => expect(screen.getByTestId(`portfolio-coupons-amounts-missing-${ALPHA}`)).toBeInTheDocument(), WAIT);
+        const notice = screen.getByTestId(`portfolio-coupons-amounts-missing-${ALPHA}`);
+
+        expect(notice).toHaveAttribute('data-missing', 'loyalty_interest_start');
+        expect(screen.getByTestId(`portfolio-coupons-profile-link-${ALPHA}`)).toHaveAttribute('href', `/assets/${ALPHA}?tab=profile`);
+        expect(notice, 'its coupons are counted').not.toHaveTextContent(amountsMissingLead());
+        expect(notice).not.toHaveTextContent(words('couponCalendar.mine.loyaltyStartVoice'));
+        expect(notice.textContent, 'no raw key').not.toMatch(/couponCalendar\.|assets\.profile\.voices\./);
+        expect(notice).toHaveTextContent(words('couponCalendar.mine.loyaltyNotCounted'));
     });
 
     it('counts the incomes that found no coupon, and says nothing when none', async () => {

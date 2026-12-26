@@ -96,12 +96,13 @@
       },
       "without": "senza calendario; mancano: {missing}",
       "amountsMissing": "importi per te non calcolabili; mancano: {missing}",
+      "loyaltyNotCounted": "premio fedeltà non contato negli importi attesi: manca la data di godimento",
       "nominalVoice": "la quantità in valore nominale",
       "profileLink": "Apri il profilo",
       "unmatched": "{count, plural, one {# incasso di interessi non ha trovato la sua cedola} other {# incassi di interessi non hanno trovato la loro cedola}}",
       "fxMissing": "Mancano i cambi {pairs}: le cedole che li usano restano fuori dai totali.",
       "loyaltyPart": "premio fedeltà, sul nominale tenuto dall'emissione ({nominal})",
-      "loyaltyStartVoice": "la data di godimento, per il premio fedeltà"
+      "loyaltyStartVoice": "la data di godimento per il premio fedeltà"
     },
     "loyaltyHint": "Spetta solo a chi tiene il titolo dall'emissione alla scadenza."
   }
