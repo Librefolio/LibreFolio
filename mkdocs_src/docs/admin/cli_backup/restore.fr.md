@@ -66,6 +66,10 @@ Tant qu’aucun démarrage ne l’applique, une restauration ne change rien : la
 
     Ils n'ont pas de mot de passe : après la restauration, ils entrent par le [fournisseur](../configuration_accounts/sso.md#sso), si ce LibreFolio utilise le même que la sauvegarde. Sinon, créez un lien pour l'un d'eux sur le serveur, avec [`user reset-link`](../users/command_line/reset_link.md#reset-link).
 
+??? info "Le propriétaire d'une instance gérée"
+
+    Le mot de passe de l'époque et les associations avec le [fournisseur](../configuration_accounts/sso.md#sso) du compte du propriétaire ne sont plus valables. Le propriétaire choisit un nouveau mot de passe depuis le lien envoyé à l'adresse de `LIBREFOLIO_ADMIN_EMAIL`. Si l'e-mail n'est pas parti, envoyez un nouveau lien avec [`user owner-link`](../users/command_line/owner_link.md#owner-link).
+
 ---
 
 ## ⚙️ Options {: #restore-options }

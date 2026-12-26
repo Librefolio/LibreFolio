@@ -146,6 +146,7 @@
         },
         "admins": "Administrateurs de la sauvegarde : {names}.",
         "signInAgain": "Après la restauration, on se connecte avec l'un d'eux, avec le mot de passe de l'époque ; toutes les sessions ouvertes maintenant se ferment.",
+        "ownerSignIn": "Le futur titulaire de l'instance, lui, se connecte avec un nouveau mot de passe : il le choisit depuis le lien qu'il reçoit par e-mail.",
         "linksExpired": "Les invitations et les liens envoyés avant la restauration auront expiré : renvoyez-les si nécessaire.",
         "warningsTitle": "La restauration peut continuer, mais :",
         "warning": {
@@ -327,7 +328,7 @@
     "ownerChoice": {
       "title": "Qui est le titulaire de cette instance ?",
       "intro": "Choisissez quel utilisateur de cette sauvegarde devient l'administrateur qui paie l'instance.",
-      "notice": "Cet utilisateur recevra l'adresse e-mail du titulaire ({email}) et deviendra administrateur protégé. Son mot de passe sera réinitialisé : un lien pour en choisir un nouveau est envoyé à cette adresse. Si l'e-mail ne peut pas partir, le lien est écrit dans le journal de l'instance, pour que l'hébergeur le remette au titulaire.",
+      "notice": "Cet utilisateur recevra l'adresse e-mail du titulaire ({email}) et deviendra administrateur protégé. Son mot de passe actuel et ses associations avec un fournisseur de connexion ne seront plus valables : un lien pour choisir un nouveau mot de passe est envoyé à cette adresse. Si l'e-mail ne peut pas partir, demandez à l'hébergeur de cette instance de vous envoyer un nouveau lien.",
       "locked": "Un utilisateur de cette sauvegarde a déjà l'adresse e-mail du titulaire : c'est lui le titulaire.",
       "adminBadge": "Administrateur",
       "inactiveBadge": "Désactivé",
