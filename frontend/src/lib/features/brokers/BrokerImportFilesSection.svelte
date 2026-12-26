@@ -309,7 +309,7 @@
         <div class="upload-area" transition:fade={{duration: 150}}>
             <div class="flex items-center justify-center gap-2 py-8 text-lf-muted">
                 <RefreshCw size={20} class="animate-spin" />
-                <span>{$_('common.uploading')}...</span>
+                <span>{$_('common.uploading')}</span>
             </div>
         </div>
     {/if}

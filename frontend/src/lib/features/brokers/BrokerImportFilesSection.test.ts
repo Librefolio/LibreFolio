@@ -17,6 +17,7 @@ import {AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosReq
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {axiosInstance, zodiosApi} from '$lib/api';
 import {toasts, type ToastVariant} from '$lib/stores/app/toastStore.svelte';
+import en from '$lib/i18n/en.json';
 import BrokerImportFilesModal from './BrokerImportFilesModal.svelte';
 
 /** Every message formatted through `$_` or `$t`: its key, its values, and the text the catalogue returned. */
@@ -405,6 +406,8 @@ describe('uploading', () => {
         await waitFor(() => expect(server.uploads).toHaveLength(1), {timeout: 3_000});
         // Kept for the files that may fail, out of sight so that «Upload» cannot be pressed twice.
         expect(within(modal).getByTestId('file-uploader')).not.toBeVisible();
+        // The waiting line is the message as it is, its dots included, with none added.
+        expect(within(modal).getByText(en.common.uploading)).toBeInTheDocument();
 
         await fireEvent.keyDown(modal, {key: 'Escape'});
 
