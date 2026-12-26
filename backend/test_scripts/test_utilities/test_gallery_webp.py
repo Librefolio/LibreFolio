@@ -159,8 +159,8 @@ def test_an_empty_gallery_is_not_an_error(tmp_path):
     assert (report.converted, report.up_to_date, report.failed) == (0, 0, [])
 
 
-def test_quality_is_85():
-    assert WEBP_QUALITY == 85
+def test_quality_is_75():
+    assert WEBP_QUALITY == 75
 
 
 # ---------------------------------------------------------------------------
