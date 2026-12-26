@@ -4406,3 +4406,7 @@ Updated: [[decisions/gallery-webp-with-png-fallback]] (quality 75 for the galler
 ## [2026-12-26] update | The public guide publishes the gallery as WebP alone
 Updated: [[decisions/gallery-webp-with-png-fallback]] (WebP-only loader and site, the README's four PNGs excepted),
 [[features/F-069]], [[features/F-074]] (image path). Graph: update queued, not run.
+
+## [2026-12-26] file | The gh-pages branch holds only the latest site
+Created: [[decisions/gh-pages-holds-only-the-latest-site]]. Updated: [[concepts/ci-release-pipeline]] (the deploy step).
+Graph: update queued, not run.
