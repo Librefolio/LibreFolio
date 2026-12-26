@@ -409,6 +409,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The limit on wrong passwords holds for attempts sent at the same moment.** Many wrong passwords sent together could all be checked, past the limit of 10. Now each one counts before it is checked, at the sign-in, the password and email changes and «send the link again».
 - On a phone, the email address and the date of an account stay inside its row in the **Users** tab, and a settings list near the bottom of the page opens upwards.
 - **Preferences**: when the server refuses to save, the page says why, instead of «Request failed with status code 403».
+- **Global Settings**: here too, a refusal of the server now says why, instead of a technical message such as «Request failed with status code 400».
 
 #### 🐳 Docker, backups and documentation
 

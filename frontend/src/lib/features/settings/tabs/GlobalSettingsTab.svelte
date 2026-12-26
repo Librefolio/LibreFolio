@@ -21,6 +21,7 @@
     import {signInDoor} from '$lib/features/auth/signInDoor';
     import ReasonRemedy from '$lib/features/auth/ReasonRemedy.svelte';
     import {logLocalError} from '$lib/api/apiErrorConsole';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -297,7 +298,7 @@
             await loadPasswordLogin();
         } catch (e) {
             if (isAxiosError(e)) {
-                error = e.message;
+                error = extractErrorMessage(e, 'Failed to load settings');
             } else {
                 error = 'Failed to load settings';
             }
@@ -442,7 +443,7 @@
         if (refusal) return `${$_(refusal.reason, {values: {provider: providerLabel}})} ${$_(refusal.remedy, {values: {provider: providerLabel}})}`;
         // A choice this page never offers
         if (detail?.error_code === 'PASSWORD_LOGIN_OFF_MANAGED') return $_('settings.saveFailed');
-        return e.message;
+        return extractErrorMessage(e, $_('settings.saveFailed'));
     }
 
     /** The public configuration carries the registration mode, the rule on passwords and the update check's switch: ask for it again once one has changed. */
