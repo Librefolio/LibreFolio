@@ -33,7 +33,8 @@
  * 8. **§1.1, the rule of the greens, rewritten in round 5.** The full green stays the brand's, a gain's and a success's.
  *    The colours in the OKLCH green band (115°–225° at a chroma over 0.03) are the ones {@link GREEN_EXCEPTIONS} names,
  *    no more and no fewer; every colour of a category, those included, is at least ΔE00 10 from the gain and from the
- *    success of its theme, is never its danger red, and has at least 3:1 on its card (WCAG 1.4.11). In the dark theme no
+ *    success of its theme ({@link NEAR_SUCCESS} names the one exception), is never its danger red, and has at least 3:1
+ *    on its card (WCAG 1.4.11). In the dark theme no
  *    asset type and no country is a pastel: an HSL lightness of 74 % at most, one exception named. The roles are
  *    tokens.css's, read with the colour gate's own resolver (`scripts/theme/theme-roles.mjs`).
  * 9. **Distinguishability (§1.8).** No two colours of one table under ΔE00 5, with no exception possible; under 8, only
@@ -907,7 +908,7 @@ const GREEN_BAND = {from: 115, to: 225, chroma: 0.03} as const;
 
 /**
  * The categories the designer drew in the band (round 5; GR, 26/12/2026), each with why it may stay: «the full green is
- * no category's», and these are at ΔE00 10 or more from the gain and from the success. The list is exact: a colour that
+ * no category's», and these are at ΔE00 10 or more from the gain and from the success (the cash in dark: `NEAR_SUCCESS`). The list is exact: a colour that
  * enters the band is red until the designer names it, one that leaves it goes red until its line is removed.
  */
 const GREEN_EXCEPTIONS: ReadonlyArray<readonly [names: readonly string[], reason: string]> = [
@@ -919,6 +920,16 @@ const GREEN_EXCEPTIONS: ReadonlyArray<readonly [names: readonly string[], reason
 ];
 /** How far from the gain and from the success a category stays (§0: «Nessun colore vicino al verde di successo»). */
 const GREEN_APART = 10;
+/**
+ * The one colour nearer than that to a success, under its three names: the cash in the dark theme, a teal beside the
+ * mint of the success (GR-D18, 26/12/2026: both values are the designer's). In light it needs no exception, nor does any
+ * colour near the gain.
+ */
+const NEAR_SUCCESS = {
+    names: ['type Liquidity, dark', 'sector Liquidity, dark', 'country 6, dark'],
+    atLeast: 9.5,
+    reason: 'a state and a category: never in one chart or legend; where they share a screen, a word or a place tells them apart',
+} as const;
 /** A category against its card, as any graphic object that carries meaning (WCAG 1.4.11). */
 const CARD_CONTRAST = 3;
 /** The HSL lightness a category's dark colour stays under: past it a pastel, which looks washed out and like the others (round 5). */
@@ -1015,12 +1026,19 @@ describe('§1.1, the rule of the greens — no category in a full green, near th
         expect(greens(synthetic(left, false)), 'colours the band takes that are no green').toEqual([]);
     });
 
-    it.each(THEME_CASES)('%s: every colour at least ΔE00 10 from the gain and from the success, the named greens included, and none the danger red — all read from tokens.css', (theme, dark) => {
+    it.each(THEME_CASES)('%s: every colour at least ΔE00 10 from the gain and from the success, the named greens included and the cash in dark aside (GR-D18), and none the danger red — all read from tokens.css', (theme, dark) => {
         const drawn = everyCategoryColour().filter((entry) => entry.dark === dark);
         expect(drawn.length, 'barrier: the theme has its colours').toBeGreaterThan(0);
 
         const offenders = semanticOffenders(drawn, meaningfulGreens(dark), tokenColour('--lf-danger', dark));
-        expect(offenders.nearGreen, `a category is near the gain or the success of the ${theme} theme: its slice would read as one (§1.1)`).toEqual([]);
+        const named = NEAR_SUCCESS.names.filter((name) => name.endsWith(`, ${theme}`));
+        expect(
+            offenders.nearGreen.map((line) => line.replace(/ #.* from the (\w+) .*$/, ' from the $1')),
+            `a category is near the gain or the success of the ${theme} theme: its slice would read as one (§1.1); or a name of NEAR_SUCCESS moved away`,
+        ).toEqual(named.map((name) => `${name} from the success`));
+        const {success} = meaningfulGreens(dark);
+        const nearer = drawn.filter(({what, colour}) => named.some((name) => name === what) && deltaE00(colour, success) < NEAR_SUCCESS.atLeast).map(({what}) => what);
+        expect(nearer, `the cash is nearer than ΔE00 ${NEAR_SUCCESS.atLeast} to the success: ${NEAR_SUCCESS.reason}, but no nearer`).toEqual([]);
         expect(offenders.danger, `a category is the ${theme} danger red: its slice would read as an error, or a loss (§1.1)`).toEqual([]);
     });
 

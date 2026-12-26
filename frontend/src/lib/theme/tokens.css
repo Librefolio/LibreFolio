@@ -67,11 +67,12 @@ html.light,
     --lf-on-action: var(--lf-surface-card);
     --lf-focus: #236b4d; /* focus rings and active links */
 
-    /* Status (round 2, §B: explicit tints) */
-    --lf-success: #18794e;
-    --lf-success-soft: #e6f4ed;
-    --lf-success-line: #b8dfca;
-    --lf-success-on-soft: #145937;
+    /* Status (round 2, §B: explicit tints; the success of round 5, D9: a deep pine in light, a mint in dark, no longer
+       the green of a gain) */
+    --lf-success: #135c4f;
+    --lf-success-soft: #e2edeb;
+    --lf-success-line: #a9c8c2;
+    --lf-success-on-soft: #135c4f;
     --lf-warning: #ae4e00; /* round 2: a livelier amber, was #9A5B00. Designer #B45309: 4.21:1 on panel (D-T6) */
     --lf-warning-soft: #fef3c7;
     --lf-warning-line: #fde68a;
@@ -116,7 +117,8 @@ html.light,
     /* Categories (round 3, §1.2 and §1.9; the values of round 5): each asset type's colour, the one the charts draw it
        in — the one copy since DV-11: chartCategories.ts reads these roles, roleColors.ts keeps their stand-ins — and its
        badge text, -on-soft: the colour itself, 4.5:1 on its tint. The tint, -soft, is derived. The full green stays the
-       brand's, the gain's and the success's: the cash is a teal and the bond an olive, each ΔE00 10 or more from both */
+       brand's, the gain's and the success's: the cash is a teal and the bond an olive, each ΔE00 10 or more from both
+       (the cash in dark is 9.5 from the success, GR-D18) */
     --lf-cat-stock: #79269c;
     --lf-cat-stock-on-soft: #79269c;
     --lf-cat-etf: #164577;
@@ -170,7 +172,7 @@ html.light,
     --lf-shadow-card: color-mix(in oklab, #0d1110 7%, transparent); /* the cards of a page: her 6–8% */
 
     /* The four quadrants of the moving risk/return chart (release 1.5, A10): soft tints, translucent so that the grid shows
-       through. Provisional: mockup v4 of the trajectory, approved 16/12/2026; in light, the values of the state tints */
+       through. Provisional: mockup v4 of the trajectory, approved 16/12/2026; in light, the values the state tints had then */
     --lf-quadrant-efficient: color-mix(in oklab, #e6f4ed 55%, transparent);
     --lf-quadrant-volatile: color-mix(in oklab, #fef3c7 55%, transparent);
     --lf-quadrant-defensive: color-mix(in oklab, #deedff 55%, transparent);
@@ -297,10 +299,10 @@ html.dark,
     --lf-focus: #429e79;
 
     /* Status (round 2, §B) */
-    --lf-success: #5ed69a; /* D-T26 (developer, 15/10): a softer green, 9.6:1 on the card. Was #36D399 */
-    --lf-success-soft: #13261e;
-    --lf-success-line: #1f4435;
-    --lf-success-on-soft: #86efac;
+    --lf-success: #3ed1b6; /* round 5, D9; was #5ed69a (D-T26) */
+    --lf-success-soft: #0f2623;
+    --lf-success-line: #1d4a43;
+    --lf-success-on-soft: #6be2cc;
     --lf-warning: #f59e0b;
     --lf-warning-soft: #291e0c;
     --lf-warning-line: #54380e;

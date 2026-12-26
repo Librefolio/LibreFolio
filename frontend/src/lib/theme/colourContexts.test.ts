@@ -91,6 +91,18 @@ const CONTEXTS: readonly Context[] = [
         reach: 3,
         members: (dark) => COUNTRY_SEQUENCE.map(({kind, key}, index) => [`country ${index + 1}`, categoryColor(kind, key, dark)]),
     },
+    {
+        // Open is the success's, partly closed the warning's, closed the warm grey of «Other», distributed the stock's,
+        // in transit the information's (GR-D5); incomplete the danger's, as its badge.
+        name: 'the table of the lots: the six states, LONG and SHORT',
+        size: 8,
+        members: roles('success', 'warning', 'cat-other', 'cat-stock', 'info', 'danger', 'side-long', 'side-short'),
+    },
+    {
+        name: 'the gain and the success: a figure that grew and an operation that went well are two greens',
+        size: 2,
+        members: roles('gain', 'success'),
+    },
 ];
 
 interface Findings {
