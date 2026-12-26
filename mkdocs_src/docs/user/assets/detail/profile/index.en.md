@@ -107,7 +107,7 @@ hand](changes.md#edit-data). For a listed bond, an [enricher](enrichers.md) may 
 | **Annual coupon** or **Coupon per period** | The amount of a **Fixed** coupon. |
 | **Coupon schedule** | The amounts of a **Step-up** coupon, one rate per stretch. |
 | **Coupon per period**, updated at each period | The amount of a **Floating**, **Inflation-linked** or **Structured** coupon. A period with no value stays *to be fixed*. |
-| **Loyalty bonus** | A second amount on the last payment day. |
+| **Loyalty bonus** | A second amount on the last payment day, only for those who hold the bond from its issue to its maturity. |
 
 A **Zero coupon** bond, or one that pays **At maturity**, has no coupons to list: the chart shows its maturity only.
 
