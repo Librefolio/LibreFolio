@@ -8,6 +8,8 @@
  * - the table opens on the page of the «next» row, and a tick chosen on the chart takes it to the page of that row;
  * - Enter on a focused row chooses it (PF-D24: what the mouse does, the keyboard does);
  * - what a row says comes from the route: days, parts and the «next» pill, as data attributes;
+ * - the loyalty bonus explains who has the right to it (plan PF-C8): its name is a help button, on that part only, and asking
+ *   for the help does not choose the row;
  * - the table has no state column (every column declares its phone width): the state is said by the chart's tooltip;
  * - a zero coupon has no rows: it says so and keeps the maturity on the chart.
  *
@@ -322,6 +324,40 @@ describe('CouponCalendar — what the rows say, from the route', () => {
         expect(paid).not.toBe(expected);
         expect(tip(id('2026-11-28'))).toContain(paid);
         expect(tip(id('2026-12-28'))).toContain(expected);
+    });
+
+    it('the loyalty bonus explains who has the right to it; the coupons explain nothing', async () => {
+        mount();
+        const maturity = id('2027-02-28');
+        await waitFor(() => expect(rowEl(maturity)).not.toBeNull(), WAIT);
+        const hint = get(_)('couponCalendar.loyaltyHint');
+        expect(hint, 'the key is in the catalogue').not.toBe('couponCalendar.loyaltyHint');
+
+        const help = screen.getByTestId(`coupon-calendar-loyalty-help-${maturity}`);
+
+        expect(help.tagName).toBe('BUTTON');
+        expect(help).toHaveAccessibleDescription(hint);
+        expect(help).toHaveAccessibleName(get(_)('couponCalendar.parts.loyalty_bonus'));
+        expect(screen.getByTestId(`coupon-calendar-per100-${maturity}`)).toContainElement(help);
+        expect(document.querySelectorAll('[data-testid^="coupon-calendar-loyalty-help-"]'), 'one bonus, one help').toHaveLength(1);
+        expect(screen.getByTestId(`coupon-calendar-per100-${id('2026-12-28')}`).querySelector('button'), 'a coupon has none').toBeNull();
+    });
+
+    it('asking for the help of the loyalty bonus does not choose its row', async () => {
+        mount();
+        const maturity = id('2027-02-28');
+        await waitFor(() => expect(rowEl(maturity)).not.toBeNull(), WAIT);
+
+        await fireEvent.click(screen.getByTestId(`coupon-calendar-loyalty-help-${maturity}`));
+
+        // The help is open: the click arrived, and stopped there
+        await waitFor(() => expect(document.querySelector('[data-testid="tooltip-content"]')).toHaveTextContent(get(_)('couponCalendar.loyaltyHint')), WAIT);
+        expect(root()).toHaveAttribute('data-selected', '');
+        expect(rowEl(maturity)).toHaveAttribute('data-selected', 'false');
+
+        // The rest of the row still chooses it
+        await fireEvent.click(rowEl(maturity)!);
+        await waitFor(() => expect(root()).toHaveAttribute('data-selected', maturity), WAIT);
     });
 
     it('draws the «next» pill on one row only: the next', async () => {

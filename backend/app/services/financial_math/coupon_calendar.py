@@ -43,9 +43,10 @@ from typing import Any
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.assets.scheduled_investment import DayCountConvention
-from backend.app.services.financial_math.holding_window import QuantityMove, quantity_at_start_of
+from backend.app.services.financial_math.holding_window import QuantityMove, lowest_quantity_between, quantity_at_start_of
 from backend.app.services.financial_math.interest import COUPONS_PER_YEAR, act_act_icma_fraction, anchored_coupon_date, calculate_day_count_fraction
 from backend.app.services.financial_math.native_cash import cash_movement_from_transaction
+from backend.app.services.financial_math.weights import sum_or_none
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
 #: An income counts for a payment from this many days before it …
@@ -534,10 +535,15 @@ def rate_periods(calendar: CouponCalendar) -> tuple[RatePeriod, ...]:
 @dataclass(frozen=True)
 class HolderPart:
     """One income of a payment day for its holder (a coupon, or the loyalty bonus): the occurrence and its expected
-    amount for the day's nominal (None when not known, the nominal is not known, or the bond is not held)."""
+    amount (None when not known, the nominal is not known, or the bond is not held).
+
+    A coupon is paid on the day's nominal. The loyalty bonus is paid only on ``nominal``, the part held without a break
+    from the bond's issue (PF-C8): zero, not None, when there is none; None when it cannot be told, for want of the
+    interest start date, and always None on a coupon."""
 
     occurrence: CouponOccurrence
     expected: Decimal | None
+    nominal: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -546,8 +552,9 @@ class HolderPaymentDay:
 
     ``nominal`` is what the holder owns for it — at the start of its day when the day is today or past (PF-D50), today's
     when it is future (PF-D38) — None when the quantity is not a nominal (PF-D54). ``expected`` is the sum of its parts,
-    None when any is None; ``certainty`` is ``certain`` only when every part's amount per 100 is known. ``status`` is
-    ``coupon_status``'s, ``not_held`` where it has none. ``income_ids`` are the incomes matched to the day. ``is_next``
+    None when any is None; a loyalty bonus that cannot be counted for want of the interest start date is left out of the
+    sum, so the last coupon keeps its amount (PF-C8). ``certainty`` is ``certain`` only when every part's amount per
+    100 is known. ``status`` is ``coupon_status``'s, ``not_held`` where it has none. ``income_ids`` are the incomes matched to the day. ``is_next``
     marks the first day on or after the reference, collected or not (PF-D40).
     """
 
@@ -577,14 +584,37 @@ class HolderRedemption:
 
 @dataclass(frozen=True)
 class HolderCalendar:
-    """The holder's payment days in date order, the redemption, and the positive incomes no day took (PF-D34)."""
+    """The holder's payment days in date order, the redemption, and the positive incomes no day took (PF-D34).
+    ``loyalty_start_missing``: the bond is held at maturity and pays a loyalty bonus, but without its interest start date
+    the holder's right to it cannot be told (PF-C8)."""
 
     days: tuple[HolderPaymentDay, ...]
     redemption: HolderRedemption | None
     unmatched: tuple[int, ...]
+    loyalty_start_missing: bool = False
 
 
-def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], incomes: Iterable[IncomeRecord], *, today: date, nominal_known: bool = True) -> HolderCalendar:
+def _loyalty_part(occurrence: CouponOccurrence, moves: Sequence[QuantityMove], *, today: date, interest_start: date | None) -> HolderPart:
+    """The loyalty bonus of a holder of the bond at maturity, on the nominal held without a break from its issue
+    (PF-C8); without ``interest_start`` neither the nominal nor the amount can be told."""
+    if interest_start is None:
+        return HolderPart(occurrence=occurrence, expected=None)
+    # The redemption leaves on the maturity day: once that has come, the day before is the last one that counts
+    entitled = lowest_quantity_between(moves, interest_start, min(today, occurrence.pay_date - timedelta(days=1)))
+    if entitled <= QUANTITY_DUST_THRESHOLD:
+        entitled = _ZERO
+    expected = holder_amount(occurrence.amount_per_100, entitled) if occurrence.amount_per_100 is not None else None
+    return HolderPart(occurrence=occurrence, expected=expected, nominal=entitled)
+
+
+def _day_expected(parts: Sequence[HolderPart], *, bonus_counted: bool) -> Decimal | None:
+    """What a payment day brings: the sum of its parts, None when any is None. ``bonus_counted`` False (no interest
+    start date): the bonus is left out, so that it does not hide the coupon paid with it; alone, it leaves None."""
+    counted = [part.expected for part in parts if bonus_counted or part.occurrence.kind is not PaymentKind.LOYALTY_BONUS]
+    return sum_or_none(counted) if counted else None
+
+
+def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], incomes: Iterable[IncomeRecord], *, today: date, interest_start: date | None, nominal_known: bool = True) -> HolderCalendar:
     """The calendar seen by the holder of ``moves`` (his quantity stream of the bond, at his share, every broker of the
     scope together), with ``incomes`` matched to its payment days (``match_incomes``: the days of the coupons and of the
     bonus, never the redemption).
@@ -592,6 +622,10 @@ def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], inc
     Held on a day when the quantity at its start is above the dust threshold (PF-D50); a future day reads today's
     quantity (PF-D38). ``nominal_known`` False (a quote base other than 100, PF-D54): the states and the incomes as usual,
     no nominal and no expected amount.
+
+    The loyalty bonus goes only to who holds the bond from its issue to its maturity (PF-C8): it is counted on the lowest
+    nominal held at the end of a day from ``interest_start`` to today, or to the day before the maturity once that has
+    come (the redemption leaves on the maturity day). Before ``interest_start`` it is today's nominal.
     """
     after_today = today + timedelta(days=1)
 
@@ -602,6 +636,12 @@ def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], inc
     def expected_for(amount_per_100: Decimal | None, quantity: Decimal) -> Decimal | None:
         held = quantity > QUANTITY_DUST_THRESHOLD
         return holder_amount(amount_per_100, quantity) if held and nominal_known and amount_per_100 is not None else None
+
+    def part_for(occurrence: CouponOccurrence, quantity: Decimal) -> HolderPart:
+        if occurrence.kind is PaymentKind.LOYALTY_BONUS:
+            counts = nominal_known and quantity > QUANTITY_DUST_THRESHOLD
+            return _loyalty_part(occurrence, moves, today=today, interest_start=interest_start if counts else None)
+        return HolderPart(occurrence=occurrence, expected=expected_for(occurrence.amount_per_100, quantity))
 
     by_day: dict[date, list[CouponOccurrence]] = {}
     redemption_occurrence: CouponOccurrence | None = None
@@ -617,7 +657,7 @@ def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], inc
     for pay_date in sorted(by_day):
         occurrences = by_day[pay_date]
         quantity = quantity_for(pay_date)
-        parts = tuple(HolderPart(occurrence=occurrence, expected=expected_for(occurrence.amount_per_100, quantity)) for occurrence in occurrences)
+        parts = tuple(part_for(occurrence, quantity) for occurrence in occurrences)
         income_ids = match.by_payment.get(pay_date, ())
         status = coupon_status(pay_date, today=today, owned=quantity > QUANTITY_DUST_THRESHOLD, collected=bool(income_ids)) or CouponStatus.NOT_HELD
         known = all(occurrence.amount_per_100 is not None for occurrence in occurrences)
@@ -628,7 +668,7 @@ def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], inc
                 status=status,
                 certainty=CouponCertainty.CERTAIN if known else CouponCertainty.DATE_ONLY,
                 nominal=quantity if nominal_known else None,
-                expected=None if any(part.expected is None for part in parts) else sum((part.expected for part in parts if part.expected is not None), Decimal(0)),
+                expected=_day_expected(parts, bonus_counted=interest_start is not None),
                 income_ids=income_ids,
                 is_past=pay_date < today,
                 is_next=pay_date == next_day,
@@ -644,7 +684,9 @@ def holder_calendar(calendar: CouponCalendar, moves: Sequence[QuantityMove], inc
             expected=expected_for(amount, quantity_for(redemption_occurrence.pay_date)),
             is_past=redemption_occurrence.is_past,
         )
-    return HolderCalendar(days=tuple(days), redemption=redemption, unmatched=match.unmatched)
+    bonus_days = [occurrence.pay_date for occurrence in calendar.occurrences if occurrence.kind is PaymentKind.LOYALTY_BONUS]
+    loyalty_start_missing = interest_start is None and any(quantity_for(day) > QUANTITY_DUST_THRESHOLD for day in bonus_days)
+    return HolderCalendar(days=tuple(days), redemption=redemption, unmatched=match.unmatched, loyalty_start_missing=loyalty_start_missing)
 
 
 @dataclass(frozen=True)
