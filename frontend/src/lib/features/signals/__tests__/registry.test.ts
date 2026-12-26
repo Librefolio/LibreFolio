@@ -13,13 +13,12 @@ import {createSignal, createSignalConfig, getLocalSignalDefinitions, signalFromC
  * This file pins what the registry *does* with them — the part every "add a
  * signal" click goes through and that no test reached before.
  *
- * The palette is a fixed constant of the product, so the expected colours below
- * are stated as literals. They were derived independently from the hue circle
- * (blue ≈ 217°, amber ≈ 38°, violet ≈ 258°, pink ≈ 330°, cyan ≈ 189°, lime ≈ 84°),
- * never by running the picker and copying its answer.
+ * The colours are the designer's twenty positions, taken in order (round 5,
+ * GR-D8); which position is free and what a saved hex counts as is pinned in
+ * `signalColour.svelte.test.ts`. Here: what the two factories hand a new signal.
  */
 
-const [BLUE, AMBER, VIOLET, PINK, CYAN, LIME] = DEFAULT_SIGNAL_COLORS;
+const [BLUE, CORAL, ORCHID, GOLD] = DEFAULT_SIGNAL_COLORS;
 
 /**
  * A benchmark's label is a catalogue message (T-EN2), and svelte-i18n throws when it formats one before it is
@@ -36,46 +35,28 @@ function definitionFor(type: string): SignalDefinition {
 }
 
 describe('registry — palette assignment', () => {
-    it('cycles the palette by position when nothing is in use yet', () => {
-        // existingCount indexes the palette directly; 7 wraps onto the second entry.
+    it('takes the position of the count of signals when no colour is in use', () => {
+        // Position `existingCount`, from 0, around the twenty of the list.
         expect(createSignal('linear', 0)?.style.color).toBe(BLUE);
-        expect(createSignal('linear', 2)?.style.color).toBe(VIOLET);
-        expect(createSignal('linear', 6)?.style.color).toBe(BLUE);
-        expect(createSignal('linear', 7)?.style.color).toBe(AMBER);
+        expect(createSignal('linear', 2)?.style.color).toBe(ORCHID);
+        expect(createSignal('linear', 20)?.style.color).toBe(BLUE);
+        expect(createSignal('linear', 21)?.style.color).toBe(CORAL);
     });
 
-    it('answers a used colour with its hue opposite, not with the next palette slot', () => {
-        // Amber sits ~180° from blue on the hue circle — the farthest the palette
-        // can get. The "next slot" answer would have been amber for blue too, so
-        // the second case is the one that separates the two rules: with amber
-        // taken the pick jumps *back* to blue instead of forward to violet.
-        expect(createSignal('linear', 0, [BLUE])?.style.color).toBe(AMBER);
-        expect(createSignal('linear', 0, [AMBER])?.style.color).toBe(BLUE);
-    });
-
-    it('maximises the smallest distance when several colours are taken', () => {
-        // blue+amber leave violet(41°), pink(67°), cyan(28°), lime(46°) as the
-        // minimum distances — pink is the widest gap, and it is neither the next
-        // free slot nor the opposite of either used colour.
-        expect(createSignal('linear', 0, [BLUE, AMBER])?.style.color).toBe(PINK);
-        expect(createSignal('linear', 0, [BLUE, AMBER, PINK])?.style.color).toBe(LIME);
-    });
-
-    it('treats an achromatic colour as hue zero', () => {
-        // Grey has no hue; the formula collapses it to 0° (the red end), so the
-        // farthest palette entry is cyan.
-        expect(createSignal('linear', 0, ['#808080'])?.style.color).toBe(CYAN);
-    });
-
-    it('reuses the first palette entry once every colour is taken', () => {
-        // Every candidate scores a minimum distance of 0, and the picker keeps the
-        // first strict improvement over -1. Six signals in, colours start repeating.
-        expect(createSignal('linear', 0, [...DEFAULT_SIGNAL_COLORS])?.style.color).toBe(BLUE);
+    it('takes the first free position in order once colours are in use', () => {
+        expect(createSignal('linear', 0, [BLUE])?.style.color).toBe(CORAL);
+        expect(createSignal('linear', 0, [BLUE, ORCHID])?.style.color, 'the gap comes first').toBe(CORAL);
+        expect(createSignal('linear', 0, [BLUE, CORAL, ORCHID])?.style.color).toBe(GOLD);
     });
 
     it('ignores existingCount as soon as a used colour is supplied', () => {
         // The two rules are exclusive: a non-empty usedColors list wins outright.
-        expect(createSignal('linear', 3, [BLUE])?.style.color).toBe(AMBER);
+        expect(createSignal('linear', 7, [BLUE])?.style.color).toBe(CORAL);
+    });
+
+    it('gives a backend definition the same colour as a local one', () => {
+        const backend: SignalDefinition = {type: 'sma', displayName: 'SMA', icon: 'activity', category: 'indicator', paramDescriptors: [], source: 'backend', visualComponents: []};
+        expect(createSignalConfig(backend, 0, [BLUE]).style.color).toBe(CORAL);
     });
 });
 
@@ -177,8 +158,8 @@ describe('registry — createSignalConfig', () => {
     it('honours the palette rules on the generic path too', () => {
         const definition: SignalDefinition = {...definitionFor('linear'), type: 'probe-colour', source: 'backend'};
 
-        expect(createSignalConfig(definition, 1).style.color).toBe(AMBER);
-        expect(createSignalConfig(definition, 0, [BLUE]).style.color).toBe(AMBER);
+        expect(createSignalConfig(definition, 1).style.color).toBe(CORAL);
+        expect(createSignalConfig(definition, 0, [BLUE]).style.color).toBe(CORAL);
     });
 });
 

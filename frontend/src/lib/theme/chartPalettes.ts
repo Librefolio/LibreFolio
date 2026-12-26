@@ -17,8 +17,25 @@ import {shadePoles, type ShadePoles} from './chartShades';
 import {chartRoles} from './roleColors';
 import type {ThemePair} from './themePair';
 
-/** Default line colours of a new chart signal; `registry.ts` picks the one farthest in hue from those in use. The same in both themes. */
-export const SIGNAL_DEFAULT_PALETTE: string[] = ['#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'];
+/**
+ * The twenty line colours of the chart signals, in the designer's order (round 5, GR-D8), a list per theme. A new signal
+ * takes the first free position; a saved hex of either list is drawn with the value of the theme in use. Made to be told
+ * apart from the three before and the three after and from the price line: use them in order. No greens.
+ * Read them through `$lib/features/signals/signalColour`.
+ */
+export const SIGNAL_DEFAULT_PALETTE: ThemePair<string[]> = {
+    light: ['#1A5BB8', '#B82D22', '#882EA8', '#946B08', '#B52468', '#3B2CA8', '#73462C', '#0D6F9E', '#7A456A', '#2B2678', '#A84E14', '#0A6C8A', '#8F1D3A', '#632482', '#7D6210', '#244CC4', '#9E3B2E', '#961E7E', '#9E5E0E', '#1A3B7A'],
+    dark: ['#64A0F8', '#F07466', '#D27EEB', '#E6C65A', '#ED6FA8', '#8F85F2', '#C99372', '#4EC0E8', '#C491B5', '#7E7BE0', '#E89656', '#40C2DC', '#E06884', '#B67AD6', '#D6BC5C', '#789BF5', '#DC8274', '#E374CA', '#E8AA54', '#6B8DD6'],
+};
+
+/**
+ * The position (from 0) a signal saved with one of the six colours proposed before round 5 now has (GR-D8): blue 1,
+ * amber 4, violet 6, pink 5, cyan 8, lime 15, counting from 1. `null` for any other hex.
+ */
+export function legacySignalPosition(hex: string): number | null {
+    const positions: Readonly<Record<string, number>> = {'#3b82f6': 0, '#f59e0b': 3, '#8b5cf6': 5, '#ec4899': 4, '#06b6d4': 7, '#84cc16': 14};
+    return positions[hex.toLowerCase()] ?? null;
+}
 
 /**
  * World maps, from little weight to the most: six steps of blue, a scale per theme (round 3, §1.6), the same for the

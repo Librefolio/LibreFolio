@@ -38,7 +38,7 @@ beforeAll(async () => {
 });
 
 const style: SignalStyle = {
-    color: '#3b82f6',
+    color: '#336699',
     lineWidth: 1,
     lineType: 'solid',
     markerStart: null,
@@ -162,13 +162,13 @@ describe('ChartSignal base contract', () => {
     });
 
     it('carries the style straight into the rendered series', () => {
-        const signal = new FixedSignal('probe', {color: '#ec4899', lineWidth: 3, lineType: 'dashed', markerStart: 'pin', markerEnd: 'arrow'}, {points});
+        const signal = new FixedSignal('probe', {color: '#993366', lineWidth: 3, lineType: 'dashed', markerStart: 'pin', markerEnd: 'arrow'}, {points});
         const rendered = signal.render(YEAR, 'absolute');
 
         expect(rendered).toMatchObject({
             id: 'probe',
             label: 'Fixed',
-            color: '#ec4899',
+            color: '#993366',
             lineWidth: 3,
             lineType: 'dashed',
             markerStart: 'pin',
@@ -204,7 +204,7 @@ describe('ChartSignal base contract', () => {
         mutableStyle.color = '#000000';
         params.points = [];
 
-        expect(signal.style.color).toBe('#3b82f6');
+        expect(signal.style.color).toBe('#336699');
         expect(signal.computePoints()).toHaveLength(2);
     });
 });

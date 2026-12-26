@@ -13,7 +13,7 @@ const config: SignalConfig = {
     signalType: 'backend-signal',
     params: {},
     style: {
-        color: '#3b82f6',
+        color: '#336699',
         lineWidth: 2,
         lineType: 'solid',
         markerStart: null,
@@ -255,7 +255,7 @@ describe('canonical backend signal renderer', () => {
             viewMode: 'absolute',
         });
 
-        expect(outcome.signals.map((signal) => signal.color)).toEqual(['#3b82f6', '#18794e', '#c82838']);
+        expect(outcome.signals.map((signal) => signal.color)).toEqual(['#336699', '#18794e', '#c82838']);
         expect(outcome.signals.map((signal) => signal.lineType)).toEqual(['solid', 'solid', 'solid']);
         expect(outcome.signals.map((signal) => signal.lineWidth)).toEqual([3, 2, 2]);
     });
@@ -285,7 +285,7 @@ describe('canonical backend signal renderer', () => {
             viewMode: 'absolute',
         });
 
-        expect(outcome.signals[0]).toMatchObject({color: '#3b82f6', lineWidth: 3, lineType: 'solid'});
+        expect(outcome.signals[0]).toMatchObject({color: '#336699', lineWidth: 3, lineType: 'solid'});
         expect(outcome.signals[1]).toMatchObject({
             color: '#7c3aed',
             lineWidth: 4,
@@ -432,7 +432,7 @@ describe('canonical backend signal renderer', () => {
             ...config,
             partitionStyles: {
                 'rsi:neutral': {
-                    color: '#ec4899',
+                    color: '#993366',
                     lineWidth: 4,
                     lineType: 'dotted',
                     markerStart: null,
@@ -446,7 +446,7 @@ describe('canonical backend signal renderer', () => {
             viewMode: 'absolute',
         });
 
-        expect(outcome.signals.map((signal) => signal.color)).toEqual(['#3b82f6', '#ec4899', '#3b82f6']);
+        expect(outcome.signals.map((signal) => signal.color)).toEqual(['#336699', '#993366', '#336699']);
         expect(outcome.signals.map((signal) => signal.lineWidth)).toEqual([3, 4, 3]);
         expect(outcome.signals.map((signal) => signal.lineType)).toEqual(['solid', 'dotted', 'solid']);
     });
@@ -457,7 +457,7 @@ describe('canonical backend signal renderer', () => {
             ...config,
             componentStyles: {
                 histogram: {
-                    color: '#06b6d4',
+                    color: '#339999',
                     lineWidth: 2,
                     lineType: 'solid',
                     markerStart: null,
@@ -472,7 +472,7 @@ describe('canonical backend signal renderer', () => {
         }).signals[0];
 
         expect(rendered).toMatchObject({
-            color: '#06b6d4',
+            color: '#339999',
             barColorMode: 'single',
         });
     });

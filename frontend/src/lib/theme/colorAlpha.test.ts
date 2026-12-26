@@ -39,7 +39,7 @@ function legacyHexToRgba(hex: string, alpha: number): string {
 
 /**
  * Six-digit hexes the charts really draw with: the line and candlestick colours (`COLORS` of `lineChartHelpers.ts`),
- * the default signal colours (`DEFAULT_SIGNAL_COLORS`), GrowthChart's stacked areas, the fixtures of the chart tests,
+ * the signal colours proposed before round 5, GrowthChart's stacked areas, the fixtures of the chart tests,
  * and the two ends of every channel.
  */
 const PALETTE = ['#1a4031', '#4ade80', '#16a34a', '#ef4444', '#f87171', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#60a5fa', '#9caf9c', '#6b8e6b', '#10b981', '#34d399', '#112233', '#3355ff', '#000000', '#ffffff'];
