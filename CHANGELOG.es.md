@@ -228,6 +228,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
 - Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
+- La imagen Docker completa pesa unos 60 MB menos: las capturas de la guía se comprimen más y a simple vista se ven igual.
 
 #### 🛠️ Servidor, API y línea de comandos
 
