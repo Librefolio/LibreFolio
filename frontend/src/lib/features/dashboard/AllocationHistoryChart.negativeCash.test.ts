@@ -311,11 +311,12 @@ const SECTOR_THRESHOLD_DAY: Day = {
 // Mounting
 // =============================================================================
 
-type ChartComponent = typeof import('./AllocationHistoryChart.svelte').default;
-type Taxonomy = typeof import('$lib/utils/assetTypes');
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.');
 
-let AllocationHistoryChart: ChartComponent;
-let K: Taxonomy;
+// Loaded here, not in a hook: compiling the chart may take longer than a hook's 10 s when this file runs first.
+const K = await import('$lib/utils/assetTypes');
+const {default: AllocationHistoryChart} = await import('./AllocationHistoryChart.svelte');
+
 let restoreLayout: (() => void) | undefined;
 
 /** jsdom lays nothing out: the chart's own container gets the client rect it has on screen, every other element keeps jsdom's answer. */
@@ -329,10 +330,7 @@ function layOutChartContainer(): () => void {
 }
 
 beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
     await setupI18n();
-    K = await import('$lib/utils/assetTypes');
-    AllocationHistoryChart = (await import('./AllocationHistoryChart.svelte')).default;
     restoreLayout = layOutChartContainer();
 });
 

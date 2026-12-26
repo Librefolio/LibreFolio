@@ -152,7 +152,7 @@ vi.mock('echarts', () => echartsModule);
  * GET /utilities/sectors, the one call the pie makes through `$lib/api`: the sector store loads its
  * emoji from it, once per module. Every other endpoint answers an empty list, so jsdom sends no
  * request (the pattern of `AllocationHistoryChart.test.ts`). Not `importOriginal`: the real module
- * re-exports the generated client, whose absence the `beforeAll` below reports with its fix.
+ * re-exports the generated client, whose absence the check below reports with its fix.
  */
 const sectorsEndpoint = vi.hoisted(() => vi.fn());
 
@@ -280,17 +280,15 @@ function polesFor(dark: boolean) {
     return shadePoles(dark, chartRoles(dark).color('--lf-surface-card'));
 }
 
-type PieComponent = typeof import('./AllocationPieChart.svelte').default;
-type Taxonomy = typeof import('$lib/utils/assetTypes');
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the pie that imports it — cannot be loaded. Run `./dev.py api sync`.');
 
-let AllocationPieChart: PieComponent;
-let K: Taxonomy;
+// Loaded here, not in a hook: compiling the pie may take longer than a hook's 10 s when this file runs first.
+const K = await import('$lib/utils/assetTypes');
+const {default: AllocationPieChart} = await import('./AllocationPieChart.svelte');
+type PieComponent = typeof AllocationPieChart;
 
 beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the pie that imports it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
     await setupI18n();
-    K = await import('$lib/utils/assetTypes');
-    AllocationPieChart = (await import('./AllocationPieChart.svelte')).default;
     sectorsEndpoint.mockResolvedValue(SECTOR_LIST);
 });
 
