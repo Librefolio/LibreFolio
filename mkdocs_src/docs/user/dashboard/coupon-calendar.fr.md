@@ -126,7 +126,7 @@ Les lignes sous le tableau nomment chaque obligation que le calendrier ne peut p
 |------------------|-----------|
 | *sans calendrier ; manquent : …* | Il manque au profil de l'obligation son **Échéance** ou sa **Fréquence du coupon**. Cliquez sur **Ouvrir le profil** et [ajoutez-les](../assets/detail/profile/index.md#coupons-missing). |
 | *vos montants ne peuvent pas être calculés ; manquent : …* | Les dates sont là, pas les montants. Cliquez sur **Ouvrir le profil** et [ajoutez les données indiquées](../assets/detail/profile/index.md#coupons-missing). |
-| *manquent : la date de jouissance, pour la prime de fidélité* | Les coupons sont comptés, pas la prime. Cliquez sur **Ouvrir le profil** et ajoutez la [**Date de jouissance**](../assets/detail/profile/index.md#coupons-missing). |
+| *prime de fidélité non comptée dans les montants attendus : la date de jouissance manque* | Les coupons sont comptés, pas la prime. Cliquez sur **Ouvrir le profil** et ajoutez la [**Date de jouissance**](../assets/detail/profile/index.md#coupons-missing). |
 | *manquent : la quantité en nominal* | Le prix de l'obligation n'est pas pour 100 (**Unités par prix unitaire** dans le [formulaire de l'actif](../assets/create-edit/index.md)), sa quantité ne peut donc pas se lire comme un nominal. Si son prix est pour 100, corrigez ce champ. |
 | *… n'a trouvé aucun coupon* | Un intérêt de la période est trop loin de tout jour de paiement. Renseignez son **Événement Lié**, comme ci-dessus. |
 | *Taux de change manquants pour …* | Les coupons qui ont besoin de ces taux sont exclus des totaux. [Synchronisez la paire](../fx/sync.md). |
