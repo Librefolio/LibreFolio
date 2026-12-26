@@ -96,12 +96,13 @@
       },
       "without": "sin calendario; faltan: {missing}",
       "amountsMissing": "tus importes no se pueden calcular; faltan: {missing}",
+      "loyaltyNotCounted": "prima de fidelidad no contada en los importes esperados: falta la fecha de devengo",
       "nominalVoice": "la cantidad en nominal",
       "profileLink": "Abrir el perfil",
       "unmatched": "{count, plural, one {# cobro de intereses no encontró su cupón} other {# cobros de intereses no encontraron su cupón}}",
       "fxMissing": "Faltan los tipos de cambio {pairs}: los cupones que los necesitan quedan fuera de los totales.",
       "loyaltyPart": "prima de fidelidad, sobre el nominal mantenido desde la emisión ({nominal})",
-      "loyaltyStartVoice": "la fecha de devengo, para la prima de fidelidad"
+      "loyaltyStartVoice": "la fecha de devengo para la prima de fidelidad"
     },
     "loyaltyHint": "Solo para quien mantiene el título desde la emisión hasta el vencimiento."
   }

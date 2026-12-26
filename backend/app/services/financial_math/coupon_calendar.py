@@ -35,7 +35,7 @@ in one currency, the one they are summed in: converting is the caller's.
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
@@ -404,6 +404,7 @@ def coupon_status(pay_date: date, *, today: date, owned: bool, collected: bool) 
 class PaymentLine:
     """A payment day for its holder, in the currency of the sums: what was expected (None when not known), what was
     collected, gross (None when nothing was), and net of its linked taxes (None: no tax linked, the net is the gross).
+    ``status`` is the day's (``coupon_status``, on the true today): it tells a past day not recorded from one to come.
 
     The caller gives the payment days of the bonds held (never a ``not_held`` day) and no redemption: what is not a
     line is in no total."""
@@ -412,6 +413,7 @@ class PaymentLine:
     expected: Decimal | None
     collected: Decimal | None
     collected_net: Decimal | None = None
+    status: CouponStatus = field(kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -434,29 +436,35 @@ class NextTwelveMonths:
 
 @dataclass(frozen=True)
 class MonthTotal:
-    """One month of the calendar's bars: the collected sum (full), the expected sum of the days not collected (empty),
-    and how many days not collected have no known amount (to be fixed)."""
+    """One month of the calendar's bars: the collected sum, and the days not collected in two halves (PF-D64). To come
+    (today or later): their expected sum, and how many have no known amount (to be fixed). Past with no income found:
+    ``not_recorded``, their expected sum, and ``not_recorded_unknown``, how many have no known amount."""
 
     year: int
     month: int
     collected: Decimal
     expected: Decimal
     unknown: int
+    not_recorded: Decimal
+    not_recorded_unknown: int
 
 
 def monthly_totals(lines: Iterable[PaymentLine]) -> list[MonthTotal]:
     """The totals of every month with at least one line, in calendar order. A collected line adds its collected amount;
-    one not collected adds its expected amount, or counts as unknown when that is None."""
+    one not collected adds its expected amount, or counts as unknown when that is None: among the not recorded when its
+    status says so (a past day), else among the days to come."""
     months: dict[tuple[int, int], list] = {}
     for line in lines:
-        bucket = months.setdefault((line.pay_date.year, line.pay_date.month), [Decimal(0), Decimal(0), 0])
+        bucket = months.setdefault((line.pay_date.year, line.pay_date.month), [Decimal(0), Decimal(0), 0, Decimal(0), 0])
         if line.collected is not None:
             bucket[0] += line.collected
-        elif line.expected is not None:
-            bucket[1] += line.expected
+            continue
+        half = 3 if line.status is CouponStatus.NOT_RECORDED else 1
+        if line.expected is not None:
+            bucket[half] += line.expected
         else:
-            bucket[2] += 1
-    return [MonthTotal(year=year, month=month, collected=c, expected=e, unknown=u) for (year, month), (c, e, u) in sorted(months.items())]
+            bucket[half + 1] += 1
+    return [MonthTotal(year=year, month=month, collected=c, expected=e, unknown=u, not_recorded=n, not_recorded_unknown=nu) for (year, month), (c, e, u, n, nu) in sorted(months.items())]
 
 
 def collected_between(lines: Iterable[PaymentLine], start: date, end: date) -> CollectedTotal:
@@ -720,5 +728,5 @@ def payment_lines(holder: HolderCalendar, *, expected: Sequence[Decimal | None],
         known = [amount for amount in amounts if amount is not None]
         gross = sum((amount.gross for amount in known), Decimal(0)) if known else None
         net = sum((amount.net for amount in known), Decimal(0)) if known else None
-        lines.append(PaymentLine(pay_date=day.pay_date, expected=expected[index], collected=gross, collected_net=net if net != gross else None))
+        lines.append(PaymentLine(pay_date=day.pay_date, expected=expected[index], collected=gross, collected_net=net if net != gross else None, status=day.status))
     return lines, tuple(left_out)

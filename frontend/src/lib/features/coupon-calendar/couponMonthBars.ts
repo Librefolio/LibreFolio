@@ -1,7 +1,7 @@
 /**
  * The bars «per mese» of the holder's coupon calendar (plan PF, PF-C6, PF-D37): one bar a month, from the report's `months`.
- * Pure: no ECharts, no translation, no sum — the route gives every month's collected, its expected not yet collected and how
- * many coupons are still to be fixed; this only turns its decimal strings into the numbers a bar is drawn with.
+ * Pure: no ECharts, no translation — the route gives every month's collected, its expected not yet collected and how many
+ * coupons are still to be fixed; this turns its decimal strings into the numbers a bar is drawn with.
  *
  * - full = collected, hollow with a border = expected, dashed = one or more coupons still to be fixed (PF-D42);
  * - the part from bonds in another currency goes in the tooltip, never in the bar's height (it is already in it);
@@ -31,17 +31,23 @@ export interface MonthBar {
     otherExpected: number;
 }
 
-/** One bar per month of the section, in its order. */
+/**
+ * One bar per month of the section, in its order.
+ *
+ * The route tells the past days not recorded (`not_recorded…`) from the days to come (`expected`, `unknown`); the bars do
+ * not yet: they draw both as expected, so the two halves are added here, to draw. TEMPORARY, until the bars give the not
+ * recorded its own piece (lot GR-7b): then each field is read alone and no sum stays in this file.
+ */
 export function monthBars(calendar: PortfolioCouponCalendar): MonthBar[] {
     return (calendar.months ?? []).map((month) => ({
         key: monthKey(month.year, month.month),
         year: month.year,
         month: month.month,
         collected: Number(month.collected),
-        expected: Number(month.expected),
-        unknown: month.unknown,
+        expected: Number(month.expected) + Number(month.not_recorded),
+        unknown: month.unknown + month.not_recorded_unknown,
         otherCollected: Number(month.other_currencies_collected),
-        otherExpected: Number(month.other_currencies_expected),
+        otherExpected: Number(month.other_currencies_expected) + Number(month.other_currencies_not_recorded),
     }));
 }
 
