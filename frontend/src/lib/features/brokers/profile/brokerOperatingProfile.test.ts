@@ -68,6 +68,17 @@ describe('brokerOperatingProfile', () => {
         expect(rule(toDraft(fromDraft(draft)), 'EUR').sellSameAsBuy).toBe(true);
     });
 
+    it('a figure that cannot be read is kept as it is, never blanked or read as zero', () => {
+        const fee = {fee_schedule_id: 'fee:EUR:buy', capability_id: 'mode:EUR', side: 'buy' as const, rate: 'unreadable', variable_cap: {kind: 'none' as const}};
+        const draft = toDraft({profile_version: 1, order_modes: [{currency: 'EUR', capability: {kind: 'whole_quantity', capability_id: 'mode:EUR', quantity_unit: 'asset_unit', quantity_step: '1'}, fees: [fee]}]});
+        expect(rule(draft, 'EUR').buy.ratePercent).toBe('unreadable');
+
+        // The step goes out as typed, so the refusal is about what the user wrote.
+        const typed = toDraft(null);
+        typed.rules.push({...newRule('EUR'), step: 'one'});
+        expect(fromDraft(typed)?.order_modes?.[0].capability).toMatchObject({quantity_step: 'one'});
+    });
+
     it('an empty box is no profile', () => {
         expect(fromDraft(toDraft(null))).toBeNull();
         // The backend serves `conversion_mode` always: a profile left with the default alone is no profile (TL-6: «automatic»).
