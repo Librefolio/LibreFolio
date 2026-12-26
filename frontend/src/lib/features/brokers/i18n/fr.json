@@ -378,6 +378,8 @@
       "sharing": "Qui d'autre peut voir ou modifier ce courtier, et avec quel rôle : propriétaire, éditeur ou lecteur.",
       "lots": "Les lots d'achat derrière cette position, appariés en FIFO ou LIFO : ce que chacun a coûté, depuis quand il est détenu et ce qu'il rapporte."
     },
-    "iconAlt": "Icône du courtier"
+    "iconAlt": "Icône du courtier",
+    "listLoadFailed": "La liste des courtiers n'a pas pu être chargée.",
+    "listDataIncomplete": "Les données ci-dessous peuvent être incomplètes."
   }
 }

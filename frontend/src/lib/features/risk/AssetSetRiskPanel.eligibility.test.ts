@@ -14,16 +14,27 @@
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const eligibility = vi.hoisted(() => vi.fn());
+/** The Broker list request: answered empty, unless a case fails it. */
+const brokerList = vi.hoisted(() => vi.fn());
 
 vi.mock('$lib/api', async (importOriginal) => {
     const actual = await importOriginal<typeof import('$lib/api')>();
     return {
         ...actual,
-        zodiosApi: new Proxy({}, {get: (_target, name) => (name === 'asset_eligibility_api_v1_risk_eligibility_post' ? eligibility : vi.fn(async () => ({items: []})))}),
+        zodiosApi: new Proxy(
+            {},
+            {
+                get: (_target, name) => {
+                    if (name === 'asset_eligibility_api_v1_risk_eligibility_post') return eligibility;
+                    if (name === 'list_brokers_api_v1_brokers_get') return brokerList;
+                    return vi.fn(async () => ({items: []}));
+                },
+            },
+        ),
     };
 });
 
-import {cleanup, render, screen, setupI18n, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {notifyPortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
 import AssetSetRiskPanel from './AssetSetRiskPanel.svelte';
@@ -67,6 +78,7 @@ beforeEach(() => {
     vi.stubGlobal('localStorage', {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key)});
     invalidateRisk();
     eligibility.mockReset().mockImplementation(async (sent: Sent) => ruledOut(sent));
+    brokerList.mockReset().mockResolvedValue({items: [], inaccessible: []});
 });
 
 afterEach(() => {
@@ -124,5 +136,35 @@ describe('AssetSetRiskPanel — the eligibility questions are asked once per ses
         held.forEach((release) => release());
 
         await settled();
+    });
+});
+
+describe('AssetSetRiskPanel — a Broker list that could not be read (BRK-2)', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    it('says so as something missing, without «these data are incomplete»: no figure here depends on the list', async () => {
+        brokerList.mockRejectedValue(new Error('server-down'));
+        openPanel(46);
+        const notice = await screen.findByTestId('broker-list-failed');
+        expect(notice).toHaveAttribute('data-incomplete', 'false');
+        expect(notice).toHaveAttribute('data-tone', 'warning');
+    });
+
+    it('«Retry» reads the list again and the notice goes', async () => {
+        brokerList.mockRejectedValue(new Error('server-down'));
+        openPanel(47);
+        await screen.findByTestId('broker-list-failed');
+        brokerList.mockResolvedValue({items: [], inaccessible: []});
+        await fireEvent.click(screen.getByTestId('broker-list-retry'));
+        await waitFor(() => expect(screen.queryByTestId('broker-list-failed')).toBeNull());
+    });
+
+    it('a user who really has no Broker sees no notice', async () => {
+        openPanel(48);
+        await settled();
+        await waitFor(() => expect(brokerList).toHaveBeenCalled());
+        expect(screen.queryByTestId('broker-list-failed')).toBeNull();
     });
 });

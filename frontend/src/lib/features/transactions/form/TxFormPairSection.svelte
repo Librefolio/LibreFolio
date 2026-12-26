@@ -37,6 +37,8 @@
         costBasisMode: 'auto' | 'manual';
         createAssetOpen: boolean;
         createBrokerOpen: boolean;
+        /** BRK-2: false until the Broker list is read, so no picker offers a new Broker over an unread list. */
+        canCreateBroker: boolean;
         draft: FormDraft;
         dualTo: DualDraftTo;
         fxMarketPoint: FxDataPoint | null | undefined;
@@ -89,6 +91,7 @@
         costBasisMode = $bindable(),
         createAssetOpen = $bindable(),
         createBrokerOpen = $bindable(),
+        canCreateBroker,
         draft = $bindable(),
         dualTo,
         fxMarketPoint,
@@ -183,7 +186,9 @@
                     <span class="font-medium">{b?.name ?? `#${draft.broker_id}`}</span>
                 </div>
             {:else}
-                <TxCellMark cell="broker" marks={markedCells}><BrokerSearchSelect brokers={brokersForSelect} value={brokerIdValue} onchange={(id) => setBroker(id ?? 0)} createLabel={$t('common.createNew') || 'Create new'} onCreateNew={() => (createBrokerOpen = true)} /></TxCellMark>
+                <TxCellMark cell="broker" marks={markedCells}
+                    ><BrokerSearchSelect brokers={brokersForSelect} value={brokerIdValue} onchange={(id) => setBroker(id ?? 0)} createLabel={$t('common.createNew') || 'Create new'} onCreateNew={canCreateBroker ? () => (createBrokerOpen = true) : undefined} /></TxCellMark
+                >
             {/if}
         </div>
     {/if}
@@ -265,7 +270,14 @@
                 <div class="flex flex-col gap-1">
                     <span class="text-xs text-lf-muted">{$t('transactions.table.broker')}</span>
                     <TxCellMark cell="broker" marks={markedCells}
-                        ><BrokerSearchSelect brokers={brokersForFrom} value={brokerIdValue} onchange={(id) => setBroker(id ?? 0)} disabled={isReadonly || rowSaved} createLabel={$t('common.createNew') || 'Create new'} onCreateNew={() => (createBrokerOpen = true)} /></TxCellMark
+                        ><BrokerSearchSelect
+                            brokers={brokersForFrom}
+                            value={brokerIdValue}
+                            onchange={(id) => setBroker(id ?? 0)}
+                            disabled={isReadonly || rowSaved}
+                            createLabel={$t('common.createNew') || 'Create new'}
+                            onCreateNew={canCreateBroker ? () => (createBrokerOpen = true) : undefined}
+                        /></TxCellMark
                     >
                 </div>
             {/if}
@@ -358,7 +370,14 @@
                         </div>
                     {:else}
                         <TxCellMark cell="brokerTo" marks={markedCells}
-                            ><BrokerSearchSelect brokers={brokersForTo} value={brokerToIdValue} onchange={(id) => setBrokerTo(id ?? 0)} disabled={isReadonly || rowSaved} createLabel={$t('common.createNew') || 'Create new'} onCreateNew={() => (createBrokerOpen = true)} /></TxCellMark
+                            ><BrokerSearchSelect
+                                brokers={brokersForTo}
+                                value={brokerToIdValue}
+                                onchange={(id) => setBrokerTo(id ?? 0)}
+                                disabled={isReadonly || rowSaved}
+                                createLabel={$t('common.createNew') || 'Create new'}
+                                onCreateNew={canCreateBroker ? () => (createBrokerOpen = true) : undefined}
+                            /></TxCellMark
                         >
                     {/if}
                 </div>
