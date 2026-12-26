@@ -26,7 +26,7 @@ import {readTokens, resolveColour, toHex} from '../../../scripts/theme/theme-rol
 import {deltaE00, oklchOf} from '$test/colorDistance';
 
 import {categoryColor, COUNTRY_SEQUENCE} from './chartCategories';
-import {CORRELATION_SCALE} from './chartPalettes';
+import {CORRELATION_SCALE, SIGNAL_DEFAULT_PALETTE} from './chartPalettes';
 import {themed} from './themePair';
 
 /** The distance from which two colours are distinct (round 5, §2): under it a pair needs a name. */
@@ -72,6 +72,13 @@ const roles =
 /** The eleven families of asset types. */
 const ASSET_TYPES = ['cat-stock', 'cat-etf', 'cat-bond', 'cat-crypto', 'cat-fund', 'cat-hold', 'cat-crowdfund', 'cat-commodity', 'cat-real-estate', 'cat-index', 'cat-other'];
 
+/** The signals' lines at `count` positions of their list, and the price line they are drawn beside (`--lf-series-nav`, D14). */
+const signals = (count: number, dark: boolean): Member[] =>
+    themed(SIGNAL_DEFAULT_PALETTE, dark)
+        .slice(0, count)
+        .map((colour, index) => [`signal ${index + 1}`, colour]);
+const price = (dark: boolean): Member => ['price', roleColour('--lf-series-nav', dark)];
+
 const CONTEXTS: readonly Context[] = [
     {
         name: 'the asset types with the cash and the unclassified: the allocation pie, its history, the badges',
@@ -90,6 +97,17 @@ const CONTEXTS: readonly Context[] = [
         size: 14,
         reach: 3,
         members: (dark) => COUNTRY_SEQUENCE.map(({kind, key}, index) => [`country ${index + 1}`, categoryColor(kind, key, dark)]),
+    },
+    {
+        name: 'the price line with the first six signals: the usual chart',
+        size: 7,
+        members: (dark) => [price(dark), ...signals(6, dark)],
+    },
+    {
+        name: 'the twenty signals in their order, a signal beside the three before and the three after',
+        size: 20,
+        reach: 3,
+        members: (dark) => signals(20, dark),
     },
 ];
 
