@@ -8,7 +8,8 @@ What is pinned, per plugin, on a file with a good row, the broken one and anothe
 - a cell that says «NaN» where the plugin reads a number, a coin or a currency makes the row unreadable: it is listed with its
   reason, and never imported without the fee or the units the cell was to give. A «NaN» in a cell the plugin does not read
   changes nothing;
-- a currency that is no currency (a trade paid in a stablecoin) is listed too.
+- a currency that is no currency (a trade paid in a stablecoin) is listed too;
+- the line a notice names is the line of the file, blank lines counted.
 
 RED before the change: every case but CoinTracking's short rows refused the whole file, or imported the row without what it could
 not read.
@@ -153,6 +154,15 @@ class TestShortRows:
 
         assert _types(out) == [*export.types]
         assert out.warnings == []
+
+
+@each_export
+def test_the_line_named_is_the_line_of_the_file(tmp_path: Path, export: Export):
+    """RED before the change, but in CoinTracking: each blank line moved the number of every row after it by one."""
+    out = _parse(tmp_path, export, (), export.row, (), (), ("Total", "123"))
+
+    assert _types(out) == [*export.types]
+    assert_left_out(out, {6: "insufficient columns"}, ROWS_UNREADABLE)
 
 
 class TestNotANumber:

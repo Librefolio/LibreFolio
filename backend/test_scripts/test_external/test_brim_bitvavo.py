@@ -166,6 +166,8 @@ SKIP_CASES = [
     pytest.param(_row("withdrawal", "ETH", "0"), "rows_unreadable", "withdrawal of zero", id="crypto-withdrawal-of-zero"),
     pytest.param(_row("staking", "", "0.1", status="Distributed"), "rows_unreadable", "staking without a coin", id="staking-without-a-coin"),
     pytest.param(_row("staking", "ETH", "0", status="Distributed"), "rows_unreadable", "staking of zero", id="staking-of-zero"),
+    pytest.param(_row("", "ETH", "0.005", paid="-10.00"), "rows_unreadable", "empty transaction type", id="no-type"),
+    pytest.param({**_row("  ", "ETH", "0.005"), "Status": ""}, "rows_unreadable", "empty transaction type", id="no-type-nor-status"),
 ]
 #: The operation keeps the broker's cash; the FEE names it all the same.
 KEPT_AND_LINKED_CASES = [
@@ -276,6 +278,20 @@ class TestRowsLeftOut:
         assert out.transactions == []
         assert_left_out(out, {2: reason}, code)
         assert [notice.message for notice in out.warnings if notice.code == "generic"] == []
+
+    def test_a_row_of_empty_cells_gives_no_notice(self, tmp_path: Path):
+        """Guard: it says nothing, so there is nothing to list."""
+        out = _parse(_file(tmp_path, _row("deposit", "EUR", "10"), {}))
+
+        _assert_rows(out, [("DEPOSIT", "0", "10", "EUR")])
+        assert out.warnings == []
+
+    def test_a_row_of_commas_longer_than_the_header_gives_no_notice(self, tmp_path: Path):
+        """Guard: the reader keeps the cells past the header apart, in a list; empty ones say nothing either."""
+        path = _file(tmp_path, _row("deposit", "EUR", "10"))
+        path.write_text(path.read_text(encoding="utf-8") + "," * (len(HEADER) + 1) + "\n", encoding="utf-8")
+
+        assert _parse(path).warnings == []
 
     def test_an_empty_file_has_the_coded_notice(self, tmp_path: Path):
         """RED before the change: a plain string."""

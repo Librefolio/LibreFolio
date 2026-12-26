@@ -170,13 +170,12 @@ class RabobankBrokerProvider(BRIMProvider):
             with self._open_text(file_path, newline="") as f:
                 reader = csv.DictReader(f, delimiter=";")
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
 
                 if reader.fieldnames != EXPECTED_HEADER:
                     raise BRIMParseError("Unexpected Rabobank CSV header", details={"code": "header_mismatch"})
 
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     if io.lacks_a_cell(row, READ_COLUMNS):
                         skips.unreadable(row_num, row, "insufficient columns")
                         continue

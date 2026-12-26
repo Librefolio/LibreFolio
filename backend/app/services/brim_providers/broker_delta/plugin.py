@@ -226,9 +226,8 @@ class DeltaBrokerProvider(BRIMProvider):
                     raise BRIMParseError("Unexpected Delta header", details={"code": "header_mismatch"})
                 skips.set_headers(reader.fieldnames)
 
-                row_num = 1
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     if io.lacks_a_cell(row, READ_COLUMNS):
                         skips.unreadable(row_num, row, "insufficient columns")
                         continue

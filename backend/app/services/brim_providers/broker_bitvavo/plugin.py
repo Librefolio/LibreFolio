@@ -118,6 +118,7 @@ class BitvavoBrokerProvider(BRIMProvider):
         #         A cash figure whose sign neither its type nor its fee explains is left out (``rows_not_recognized``), never turned
         #         round; every row left out is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
         #         A short row, a «NaN» or a trade paid in no currency leaves out its row, no longer refuses the file.
+        #         A row with no type is listed, unless it is empty.
         #         SOL is Solana, no longer the old Peruvian sol: its rows are imported, no longer refused.
         return "1.3.0"
 
@@ -155,16 +156,17 @@ class BitvavoBrokerProvider(BRIMProvider):
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
 
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     if io.lacks_a_cell(row, READ_COLUMNS):
                         skips.unreadable(row_num, row, "insufficient columns")
                         continue
                     status = row.get(COL_STATUS, "").strip()
                     tx_type_raw = row.get(COL_TYPE, "").strip().lower()
                     if not tx_type_raw:
+                        if any(io.cell_str(cell) for column, cell in row.items() if column):  # DictReader keeps the cells past the header under None
+                            skips.unreadable(row_num, row, "empty transaction type")
                         continue
                     if not _is_settled(tx_type_raw, status):
                         skips.unknown(row_num, row, f"status not settled: '{status}'")
