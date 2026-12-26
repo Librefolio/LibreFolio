@@ -196,7 +196,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Where an arrow shows whether a value rose or fell, the figure no longer repeats it with a + or −; screen readers say «rising» or «falling».
 - A change too small to show, such as `0.00%`, no longer has an arrow or a gain or loss colour.
 - Icons kept on other sites (brokers, assets, data sources, avatars) now come from your instance; when one cannot be had, a generic icon takes its place.
-- Selected rows and options have a lighter background. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
+- Selected rows and options have a lighter background. A successful operation now has a green of its own, closer to teal, different from the green of a gain. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
 
 #### 📈 Charts
 
@@ -204,7 +204,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Range filters write the values under the slider in the short form of your language from a thousand up (12.345K), with every digit; the percentage axis of the lot comparison writes the percent sign the way your language does (12,5 % in French).
 - Charts library updated (ECharts 6.1): the date axis of some charts, the lot charts among them, now labels slightly different days.
 - The texts a chart writes by itself — month names on date axes, the zoom bar — follow the app language instead of the browser's.
-- **New colours for the asset types and the countries**, in charts and badges: deeper, and easier to tell apart in both themes. Liquidity is now teal and bonds are olive green. In the light theme the types of ETF are all lighter shades of the ETF blue. The part with no data is a quiet grey, and so is a correlation near zero.
+- **New colours for the asset types, the sectors and the countries**, in charts and badges: deeper, and easier to tell apart in both themes. Liquidity is now teal, bonds and the «Utilities» sector are olive green. In the light theme the types of ETF are all lighter shades of the ETF blue. The part with no data is a quiet grey, and so is a correlation near zero.
 
 #### 🗂️ Files and storage
 

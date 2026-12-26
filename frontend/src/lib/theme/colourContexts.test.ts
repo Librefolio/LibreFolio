@@ -25,7 +25,7 @@ import {describe, expect, it} from 'vitest';
 import {readTokens, resolveColour, toHex} from '../../../scripts/theme/theme-roles.mjs';
 import {deltaE00, oklchOf} from '$test/colorDistance';
 
-import {categoryColor, COUNTRY_SEQUENCE} from './chartCategories';
+import {CATEGORY_BUCKETS, CATEGORY_KEYS, categoryColor, COUNTRY_SEQUENCE} from './chartCategories';
 import {CORRELATION_SCALE} from './chartPalettes';
 import {themed} from './themePair';
 
@@ -90,6 +90,23 @@ const CONTEXTS: readonly Context[] = [
         size: 14,
         reach: 3,
         members: (dark) => COUNTRY_SEQUENCE.map(({kind, key}, index) => [`country ${index + 1}`, categoryColor(kind, key, dark)]),
+    },
+    {
+        name: 'the sectors with the cash and the unclassified: the sector pie, its history, the profile of an asset',
+        size: 16,
+        members: (dark) => [...CATEGORY_KEYS.sector, ...CATEGORY_BUCKETS].map((key) => [key, categoryColor('sector', key, dark)]),
+    },
+    {
+        // Open is the success's, partly closed the warning's, closed the warm grey of «Other», distributed the stock's,
+        // in transit the information's (GR-D5); incomplete the danger's, as its badge.
+        name: 'the table of the lots: the six states, LONG and SHORT',
+        size: 8,
+        members: roles('success', 'warning', 'cat-other', 'cat-stock', 'info', 'danger', 'side-long', 'side-short'),
+    },
+    {
+        name: 'the gain and the success: a figure that grew and an operation that went well are two greens',
+        size: 2,
+        members: roles('gain', 'success'),
     },
 ];
 
