@@ -216,6 +216,7 @@ SERIES_TABLES = [
             Refusal("series-in-another-currency", {"target_currency": "USD"}),
             Refusal("series-on-another-calendar", {"joint_valuation_dates.2": _D3, "joint_return_dates.1": _D3, "effective_range.end": _D3, "calendar_days": 3, "annualization_factor": 2 * 365 / 3}),
             Refusal("no-baseline", {"baseline_date": None}),
+            Refusal("a-start-after-the-first-common-day", {"baseline_date": _D1, "calendar_days": 1, "annualization_factor": 730.0}),
             Refusal("no-range", {"effective_range": None}),
             Refusal("a-range-that-starts-before", {"effective_range.start": _D0}),
             Refusal("a-range-that-ends-after", {"effective_range.end": _D3}),
@@ -229,6 +230,13 @@ SERIES_TABLES = [
         _EMPTY_SET,
         [Refusal("days", {"calendar_days": 1}), Refusal("a-factor", {"annualization_factor": 365.0}), Refusal("a-range", {"effective_range": {"start": _D1, "end": _D2}})],
         "empty-set",
+    ),
+    RefusalTable(
+        "validate_alignment",
+        PreparedAssetSeriesSet.model_validate,
+        {**_EMPTY_SET, "baseline_date": _D1, "joint_valuation_dates": [_D1]},  # one common day: a start, and no return yet
+        [Refusal("a-start-that-is-not-the-common-day", {"baseline_date": _D0})],
+        "one-common-day",
     ),
 ]
 
@@ -329,6 +337,13 @@ RESULT_TABLES = [
             Refusal("no-seed", {"random_seed": None}),
         ],
         "sampled",
+    ),
+    RefusalTable(
+        "validate_context",
+        RiskResultMetadata.model_validate,
+        {**_METADATA, "sampling_method": "qmc", "path_count": 1024, "sobol_start_index": 1},
+        [Refusal("no-start", {"sobol_start_index": None}), Refusal("a-random-seed", {"random_seed": 7}), Refusal("a-bootstrap-seed", {"bootstrap_seed": 7})],
+        "quasi-random",
     ),
     RefusalTable("validate_status_payload", RiskAnalyticResult.model_validate, _RESULT, [Refusal("a-success-with-an-error", {"error": _ERROR})], "success"),
     RefusalTable("validate_status_payload", RiskAnalyticResult.model_validate, {"instance_id": "kpi", "analytic_code": "kpi", "status": "failed", "error": _ERROR}, [Refusal("a-failure-with-an-output", {"output": _RESULT["output"]})], "failure"),
