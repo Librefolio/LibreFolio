@@ -342,6 +342,17 @@ describe('deleting a broker', () => {
         expect(server.deletes).toHaveLength(1);
     });
 
+    it('«Cancel» closes the dialog and sends no deletion', async () => {
+        await openPage();
+        await fireEvent.click(screen.getByTestId(`broker-delete-${OWNED}`));
+
+        await fireEvent.click(await screen.findByTestId('delete-broker-cancel'));
+
+        await waitFor(() => expect(screen.queryByTestId('delete-broker-dialog')).toBeNull());
+        expect(server.deletes).toEqual([]);
+        expect(screen.getByTestId(`broker-card-body-${OWNED}`)).toBeInTheDocument();
+    });
+
     it.each<[string, DeleteResult[] | null, string]>([
         ['refused with a reason', [{id: OWNED, success: false, message: 'reason-from-server'}], 'reason-from-server'],
         ['refused without a reason', [{id: OWNED, success: false}], 'unknown'],
