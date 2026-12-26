@@ -28,7 +28,7 @@ import pytest
 from backend.app.services.fx.base import FXRateLimitedError, FXServiceError
 from backend.app.services.fx_providers.nbp import plugin as nbp_mod
 from backend.app.services.fx_providers.nbp.plugin import NBPProvider
-from backend.test_scripts.test_services.test_rate_limit_http_providers import _route
+from backend.test_scripts.test_services.test_rate_limit_http_providers import _pauses, _route
 
 TABLES_URL = "https://api.nbp.pl/api/exchangerates/tables"
 SPAN_2026 = (date(2026, 1, 5), date(2026, 1, 30))
@@ -434,12 +434,7 @@ async def test_nbp_syp_before_its_series_start_is_skipped(monkeypatch: pytest.Mo
 async def test_nbp_pauses_before_every_request_of_a_table_after_its_first(monkeypatch: pytest.MonkeyPatch):
     """A with two windows and B with two windows: four requests, two pauses of ``PAUSE_SECONDS``."""
     monkeypatch.setattr(NBPProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(nbp_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, nbp_mod)
     asked = _route(monkeypatch, nbp_mod, _serve())
 
     await NBPProvider().fetch_rates(TWO_WINDOWS, ["USD", "KES"])
@@ -451,12 +446,7 @@ async def test_nbp_pauses_before_every_request_of_a_table_after_its_first(monkey
 @pytest.mark.asyncio
 async def test_nbp_one_request_per_table_needs_no_pause(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(NBPProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(nbp_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, nbp_mod)
     asked = _route(monkeypatch, nbp_mod, _serve())
 
     await NBPProvider().fetch_rates(SPAN_2026, ["USD", "KES"])
