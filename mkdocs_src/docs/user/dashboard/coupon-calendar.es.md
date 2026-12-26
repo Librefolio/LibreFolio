@@ -73,9 +73,31 @@ esperado se deriva de él.
     EUR**. Cuando el cupón llega con 26,00 EUR de impuesto vinculado, **Cobrado** indica 100,00 EUR y, debajo, *neto
     74,00 EUR*.
 
-Los importes de una fila están en la divisa del bono. Las cifras de arriba y las barras están en la divisa del Panel. La
-**prima de fidelidad** de un bono, pagada al vencimiento, está en la fila del último cupón. El reembolso del capital no
-es un cupón: no está en ninguna fila ni en ningún total.
+Los importes de una fila están en la divisa del bono. Las cifras de arriba y las barras están en la divisa del Panel.
+El reembolso del capital no es un cupón: no está en ninguna fila ni en ningún total.
+
+### 🎁 La prima de fidelidad {: #loyalty-bonus }
+
+La **prima de fidelidad** de un bono, pagada al vencimiento, está en la fila del último cupón. Es solo para quien
+mantiene el título desde la emisión hasta el vencimiento.
+
+Tu importe esperado la cuenta sobre el nominal que has mantenido sin interrupción desde la fecha de devengo: el más bajo
+que tuviste al final de un día. Cuando no coincide con tu nominal de ese día, la fila dice cuál es.
+
+!!! example "La prima sobre lo que tenías desde el principio"
+
+    Compras 10.000 de nominal en la fecha de devengo del bono, y otros 5.000 un año después. Con una prima de fidelidad
+    de 0,80 por 100, el calendario la cuenta sobre 10.000: 80,00 EUR.
+
+    Los cupones pagados después de la segunda compra cuentan sobre 15.000.
+
+??? info "Un título heredado, o movido entre brókeres"
+
+    El calendario puede mostrar una prima menor que la que te corresponde, porque ve una interrupción: una herencia, o un
+    traslado entre brókeres con los dos movimientos en días distintos.
+
+    En la página del bróker de destino, y cuando filtras el Panel por él, incluso un traslado hecho en un solo día es una
+    interrupción.
 
 ### 🚦 Cuándo un cupón está cobrado o esperado {: #states }
 
@@ -103,6 +125,7 @@ Las líneas bajo la tabla nombran cada bono que el calendario no puede contar po
 |-----------------|-----------|
 | *sin calendario; faltan: …* | Al perfil del bono le falta el **Vencimiento** o la **Frecuencia del cupón**. Haz clic en **Abrir el perfil** y [añádelos](../assets/detail/profile/index.md#coupons-missing). |
 | *tus importes no se pueden calcular; faltan: …* | Las fechas están, los importes no. Haz clic en **Abrir el perfil** y [añade los datos que nombra](../assets/detail/profile/index.md#coupons-missing). |
+| *faltan: la fecha de devengo, para la prima de fidelidad* | Los cupones se cuentan, la prima no. Haz clic en **Abrir el perfil** y añade la [**Fecha de devengo**](../assets/detail/profile/index.md#coupons-missing). |
 | *faltan: la cantidad en nominal* | El precio del bono no es por 100 (**Unidades por precio unitario** en el [formulario del activo](../assets/create-edit/index.md)), así que su cantidad no se puede leer como un nominal. Si su precio es por 100, corrige ese campo. |
 | *… no encontró su cupón* | Un interés del periodo está demasiado lejos de cualquier día de pago. Establece su **Evento Enlazado**, como arriba. |
 | *Faltan los tipos de cambio …* | Los cupones que necesitan esos tipos quedan fuera de los totales. [Sincroniza el par](../fx/sync.md). |
