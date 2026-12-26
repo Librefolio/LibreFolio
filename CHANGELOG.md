@@ -305,6 +305,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The MWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the MWRR and the Timing effect read "—". They now keep the return you had reached, and the days the portfolio stays empty are not counted. If you put money back, the period's MWRR leaves those empty days out too, so it can read a little differently than before; the annualized one does not change.
 - **Assets sold short are now part of the portfolio's value**: with Allow Short Selling on, the money from the sale was counted and the units you still have to buy back were not, so the net worth, the gain and the returns were too high. A short position now counts as a debt at today's price: it gains when the price falls and loses when it rises. It is a row marked «SHORT», a «Short positions» line under the pies says what is owed, the allocation history draws it below zero, and the analyses on today's weights say they cannot count it.
 - **Brokers**: while the figures of a broker are still loading, or cannot be read, its card shows «—» instead of «No cash positions» and zero assets.
+- **Dashboard and broker page**: when the data could not be loaded, they showed zero figures and «No data available», like an empty account, with nothing to say something had gone wrong. Now they say «The data could not be loaded.», with **Retry**.
 
 #### 📦 Assets: list, search and editing
 

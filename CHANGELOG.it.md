@@ -305,6 +305,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il MWRR di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, il MWRR e l'Effetto timing segnavano "—". Ora restano al rendimento che avevi raggiunto, e i giorni in cui il portafoglio è vuoto non contano. Se rimetti denaro, anche il MWRR del periodo lascia fuori quei giorni vuoti, quindi può essere un po' diverso da prima; quello annualizzato non cambia.
 - **Le vendite allo scoperto entrano nel valore del portafoglio**: con le vendite allo scoperto permesse, il denaro incassato era contato e le quote ancora da ricomprare no, quindi patrimonio, guadagno e rendimenti erano troppo alti. Ora uno scoperto conta come un debito al prezzo di oggi: guadagna quando il prezzo scende e perde quando sale. È una riga segnata «SHORT», sotto le torte la riga «Scoperti» dice quanto si deve, lo storico dell'allocazione lo disegna sotto lo zero e le analisi sui pesi di oggi dicono che non sanno contarlo.
 - **Broker**: finché i dati di un broker non sono arrivati, o se non si riescono a leggere, la sua card mostra «—» invece di «Nessuna posizione di cassa» e zero asset.
+- **Dashboard e pagina del broker**: se i dati non si potevano caricare, mostravano cifre a zero e «Nessun dato disponibile», come un conto vuoto, senza dire che qualcosa era andato storto. Ora dicono «Non è stato possibile caricare i dati.», con **Riprova**.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
