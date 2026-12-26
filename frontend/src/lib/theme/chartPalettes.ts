@@ -30,17 +30,17 @@ export const GEO_CHOROPLETH_SCALE: ThemePair<string[]> = {
 };
 
 /**
- * The correlation matrix, from −1 through 0 to +1: a red, a grey-blue, the cobalt of the ETF (round 3, §1.6). Values of
+ * The correlation matrix, from −1 through 0 to +1: a red, a neutral grey (round 5), a cobalt (round 3, §1.6). Values of
  * its own, no longer the danger, panel and info roles; ECharts interpolates between them in sRGB.
  */
 export const CORRELATION_SCALE: ThemePair<readonly [string, string, string]> = {
-    light: ['#C43D4D', '#8795A8', '#2459B8'],
-    dark: ['#FF8995', '#526174', '#82ACF8'],
+    light: ['#C43D4D', '#85918B', '#2459B8'],
+    dark: ['#FF8995', '#62716B', '#82ACF8'],
 };
 
 /**
  * The value in a correlation cell: whichever of pure black and pure white reads best on it (§1.6). At least 4.5:1 on the
- * whole scale, in both themes (4.59:1 at worst, near r = +0.52 in light and −0.32 in dark).
+ * whole scale, in both themes (4.58:1 at worst, near r = −0.58 in light and −0.15 in dark).
  */
 export const CORRELATION_CELL_TEXT: readonly [string, string] = ['#000000', '#FFFFFF'];
 

@@ -1,26 +1,27 @@
 /**
- * chartCategories — the fixed colour of every category the charts draw (DV: the designer's round 3, her final palette,
- * on the rules of her round 2, GR1–GR5, D-T17), and the contract with the Designer Lab (C1–C3).
+ * chartCategories — the fixed colour of every category the charts draw (the designer's round 5 for the asset types, the
+ * two buckets and the countries, her round 3 for the sectors, on the rules of her round 2, GR1–GR5, D-T17), and the
+ * contract with the Designer Lab (C1–C3).
  *
  * What is pinned, one concern per block:
  *
- * 1. **The designer's values.** Every key of both tables and the two buckets, both themes, read through
- *    `categoryColor`, against her tables as transcribed below from §1.2 and §1.3 of `decisioni.md` — the values to write
- *    in the code, her choices on the options sheet included; `palette-finale.json` beside it holds the same — in
- *    `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/`. The
- *    lookup ignores case, spaces and underscores — `lookupKey`, exported so the Designer Lab keys its edits the same
- *    way; a key outside the tables — an unresolved subtype included — reads as unclassified.
+ * 1. **The designer's values.** Every key of the three tables and the two buckets, both themes, read through
+ *    `categoryColor`. The asset types and the buckets are roles: what is expected is tokens.css, read by the colour
+ *    gate's own resolver. The sectors and the countries have no role, so her tables are transcribed below: the sectors
+ *    from §1.3 of her round 3 (the journal's `2026-10-17-round3-grafici/decisioni.md`), the countries from GR-D9 of her
+ *    round 5 (`33_designerRound5/plan-phase1.5DesignerRound5.prompt.md`). The lookup ignores case, spaces and
+ *    underscores — `lookupKey`, exported so the Designer Lab keys its edits the same way; a key outside the tables — an
+ *    unresolved subtype included — reads as unclassified.
  * 2. **C1, one read point.** The module exports exactly what its header documents, and no colour at any depth: the
  *    tables cannot be read past the hook, and the sequences hold references to categories, never colours.
  * 3. **C2, one literal per line.** Every colour of the file sits alone on a `light:`/`dark:` line, and those lines are
- *    the colours `categoryColor` returns for the sectors and «Unknown»: the Lab exports an edit by file and line. The
- *    asset types and the cash have no line since DV-11: they are the roles `CATEGORY_ROLES` names.
- * 4. **The sequences (GR5, §1.4, §1.5).** `CATEGORY_SEQUENCE` is the first eight types of her table; `COUNTRY_SEQUENCE`
- *    fourteen references to the two tables whose colours are her §1.4 table — the type, where a type and a sector
- *    share a colour. A sequence in order, then one shade further at each round: 98 distinct colours for the 14
- *    countries. The Growth chart's broker lines are the first eight types the same way, 56 distinct colours (DV-8), the
- *    shades toward the poles the chart passes or else the page's card, read only from the ninth line on; read at each
- *    draw so a Designer Lab edit reaches them (`growthBrokerColor`, TD-1b).
+ *    the colours `categoryColor` returns for the sectors and the countries: the Lab exports an edit by file and line. The
+ *    asset types and the two buckets have no line: they are the roles `CATEGORY_ROLES` names (DV-11, round 5).
+ * 4. **The sequences (GR5, §1.5, GR-D9).** `CATEGORY_SEQUENCE` is the first eight types of her table; `COUNTRY_SEQUENCE`
+ *    the fourteen places of the countries' own table, in order. A sequence in order, then one shade further at each
+ *    round: 98 distinct colours for the 14 countries. The Growth chart's broker lines are the first eight types the same
+ *    way, 56 distinct colours (DV-8), the shades toward the poles the chart passes or else the page's card, read only
+ *    from the ninth line on; read at each draw so a Designer Lab edit reaches them (`growthBrokerColor`, TD-1b).
  * 5. **C3, the hook.** In a debug build the Lab answers first, asked with each reference's own kind and key; a null
  *    answer, a missing hook or the flag off leave the table's value. In a release build the hook is gone: the esbuild
  *    the release build minifies with, run on this source with the define a release build sets, leaves no trace of it.
@@ -29,14 +30,17 @@
  *    buckets are the backend's. Scraped as text, each scrape guarded against reading nothing.
  * 7. **The rulers.** CIEDE2000 and OKLCH (`$test/colorDistance`), each proven on published data — Sharma, Wu & Dalal's
  *    pairs and Lindbloom's CIELAB; Ottosson's OKLab table and the OKLCH of CSS Color 4 — before a gate reads it.
- * 8. **§1.1, the rule of the greens.** Every colour a category is drawn in — both tables, both buckets, the fourteen
- *    countries, both themes — is out of the OKLCH green band (115°–225° at a chroma over 0.03), at least ΔE00 10 from
- *    the success green of its theme and never its danger red, and at least 3:1 on its card (WCAG 1.4.11). The roles are
+ * 8. **§1.1, the rule of the greens, rewritten in round 5.** The full green stays the brand's, a gain's and a success's.
+ *    The colours in the OKLCH green band (115°–225° at a chroma over 0.03) are the ones {@link GREEN_EXCEPTIONS} names,
+ *    no more and no fewer; every colour of a category, those included, is at least ΔE00 10 from the gain and from the
+ *    success of its theme, is never its danger red, and has at least 3:1 on its card (WCAG 1.4.11). In the dark theme no
+ *    asset type and no country is a pastel: an HSL lightness of 74 % at most, one exception named. The roles are
  *    tokens.css's, read with the colour gate's own resolver (`scripts/theme/theme-roles.mjs`).
  * 9. **Distinguishability (§1.8).** No two colours of one table under ΔE00 5, with no exception possible; under 8, only
  *    the pairs the designer kept, each named with its measure, so a pair that moves either way is seen. **The two
- *    buckets join both tables**: the engine draws the cash and the unclassified beside the types and beside the sectors
- *    alike. **«Unknown» joins the countries**: the geography history draws the unclassified beside them.
+ *    buckets join the types and the sectors**: the engine draws the cash and the unclassified beside both. **«Unknown»
+ *    joins the countries**: the geography history draws the unclassified beside them, and no cash. The colours that
+ *    meet on a screen, at ΔE00 10, are `colourContexts.test.ts`'s.
  * 10. **Parity with T's category roles (§1.9, decision A).** The badges are HTML and read classes, so the type colours
  *     are also `--lf-cat-*` roles of tokens.css (T). Since `CATEGORY_ROLES_IN_TOKENS` was flipped (18/10/2026), each
  *     must be `categoryColor` of its key, in both themes.
@@ -60,25 +64,29 @@ import {familyShade, shadePoles} from './chartShades';
 import {setRoleReader} from './roleColors';
 
 // =============================================================================
-// The designer's tables (round 3), as she wrote them: key, light, dark
+// The designer's tables: key, light, dark — read from tokens.css where a colour is a role, transcribed where it is not
 // =============================================================================
 
 type Row = readonly [key: string, light: string, dark: string];
 
-/** §1.2, «Tipi di asset»: the asset-type families, in her order. Her last row, `Liquidity`, is the bucket's, below. */
-const DESIGNER_TYPES: readonly Row[] = [
-    ['STOCK', '#7041C6', '#B69AF0'],
-    ['ETF', '#2459B8', '#82ACF8'],
-    ['BOND', '#536A9E', '#9BAED8'],
-    ['CRYPTO', '#B87916', '#E8BD69'],
-    ['FUND', '#5147B8', '#9280FF'],
-    ['HOLD', '#5D687B', '#C6D0E0'],
-    ['CROWDFUND', '#8B547D', '#D5A0C7'],
-    ['COMMODITY', '#B85E45', '#E99A82'],
-    ['REAL_ESTATE', '#96602C', '#D6A36C'],
-    ['INDEX', '#A33D79', '#E58BB9'],
-    ['OTHER', '#727B87', '#A9B0BB'],
-];
+const THEMES = [false, true] as const;
+const themeName = (dark: boolean): 'light' | 'dark' => (dark ? 'dark' : 'light');
+/** The two themes as `it.each` rows: a name for the title, the flag for the call. */
+const THEME_CASES = THEMES.map((dark) => [themeName(dark), dark] as const);
+
+/** tokens.css, parsed by the colour gate's own module, as the gates read it. */
+const TOKENS = readTokens();
+
+/** A role of tokens.css in a theme, as `#rrggbb`, resolved by the colour gate's own resolver. */
+function tokenColour(role: string, dark: boolean): string {
+    return toHex(resolveColour(TOKENS, `var(${role})`, themeName(dark)));
+}
+
+/** The row of a category drawn in a role: its colours are the role's, never copied here. */
+const roleRow = (key: string, role: string): Row => [key, tokenColour(role, false), tokenColour(role, true)];
+
+/** The asset-type families, in her order: each the role of its key (the `Liquidity` row of her table is the bucket's, below). */
+const DESIGNER_TYPES: readonly Row[] = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'HOLD', 'CROWDFUND', 'COMMODITY', 'REAL_ESTATE', 'INDEX', 'OTHER'].map((key) => roleRow(key, `--lf-cat-${key.toLowerCase().replace(/_/g, '-')}`));
 
 /** §1.3, «Settori»: the sectors, in her order. Her last two rows, `Liquidity` and `Unknown`, are the buckets', below. */
 const DESIGNER_SECTORS: readonly Row[] = [
@@ -98,39 +106,31 @@ const DESIGNER_SECTORS: readonly Row[] = [
     ['Other', '#727B87', '#A9B0BB'],
 ];
 
-/**
- * The engine's two buckets, beside both tables: the cash, a slate blue (the `Liquidity` row of §1.2 and of §1.3, one
- * colour in both), and the unclassified, a blue-grey (the `Unknown` row of §1.3).
- */
-const DESIGNER_BUCKETS: readonly Row[] = [
-    ['Liquidity', '#3F628C', '#639BC0'],
-    ['Unknown', '#718C9F', '#83939D'],
+/** The engine's two buckets: the cash and what has no category, each its role. */
+const DESIGNER_BUCKETS: readonly Row[] = [roleRow('Liquidity', '--lf-cat-liquidity'), roleRow('Unknown', '--lf-cat-unclassified')];
+
+/** GR-D9, the countries of the geography history: fourteen colours of their own, keyed by their place in the order. */
+const DESIGNER_COUNTRIES: readonly Row[] = [
+    ['1', '#1D56B8', '#6DA0FA'],
+    ['2', '#8C6808', '#E0C152'],
+    ['3', '#B52468', '#EB6FA8'],
+    ['4', '#B53629', '#EB7266'],
+    ['5', '#2C35A8', '#8082ED'],
+    ['6', '#047F71', '#56C3C2'],
+    ['7', '#6A6559', '#ABA392'],
+    ['8', '#7D4858', '#BA7D90'],
+    ['9', '#6E3CB8', '#B288EE'],
+    ['10', '#127596', '#56BFE6'],
+    ['11', '#566622', '#A9C260'],
+    ['12', '#A05518', '#E09753'],
+    ['13', '#A63FA3', '#DF84DD'],
+    ['14', '#4A5C6E', '#7998A6'],
 ];
 
-/** §1.4, the countries of the geography history: fourteen colours, position by position, in the same order in both themes. */
-const DESIGNER_COUNTRIES: ReadonlyArray<readonly [light: string, dark: string]> = [
-    ['#2459B8', '#82ACF8'],
-    ['#7041C6', '#B69AF0'],
-    ['#A84C36', '#E18E7B'],
-    ['#B27A16', '#E7BD69'],
-    ['#2878A8', '#7CC0E8'],
-    ['#993D79', '#E58BB9'],
-    ['#526F9A', '#9CB8E3'],
-    ['#8B4F9D', '#D2A0E0'],
-    ['#A45D2A', '#DDA16F'],
-    ['#5147B8', '#9280FF'],
-    ['#5D687B', '#C6D0E0'],
-    ['#8B647A', '#C6A2B6'],
-    ['#263F78', '#7A93CB'],
-    ['#727B87', '#A9B0BB'],
-];
-
-const KINDS: readonly CategoryKind[] = ['type', 'sector'];
-const THEMES = [false, true] as const;
-const themeName = (dark: boolean): 'light' | 'dark' => (dark ? 'dark' : 'light');
-/** The two themes as `it.each` rows: a name for the title, the flag for the call. */
-const THEME_CASES = THEMES.map((dark) => [themeName(dark), dark] as const);
-const DESIGNER: Readonly<Record<CategoryKind, readonly Row[]>> = {type: DESIGNER_TYPES, sector: DESIGNER_SECTORS};
+const KINDS: readonly CategoryKind[] = ['type', 'sector', 'country'];
+const DESIGNER: Readonly<Record<CategoryKind, readonly Row[]>> = {type: DESIGNER_TYPES, sector: DESIGNER_SECTORS, country: DESIGNER_COUNTRIES};
+/** The buckets a chart draws beside each kind: the geography history has the unclassified and no cash. */
+const BUCKETS_BESIDE: Readonly<Record<CategoryKind, readonly string[]>> = {type: CATEGORY_BUCKETS, sector: CATEGORY_BUCKETS, country: ['Unknown']};
 
 /** Her value for `key` of `kind`, the buckets included: what the cases below expect, never a hex copied into them. */
 function designerValue(kind: CategoryKind, key: string, dark: boolean): string {
@@ -139,19 +139,11 @@ function designerValue(kind: CategoryKind, key: string, dark: boolean): string {
     return dark ? row[2] : row[1];
 }
 
-/** The unclassified colour, §1.3's `Unknown`: what any key outside the tables reads as. */
+/** The unclassified colour, the `Unknown` bucket: what any key outside the tables reads as. */
 const UNCLASSIFIED = {light: designerValue('sector', 'Unknown', false), dark: designerValue('sector', 'Unknown', true)} as const;
 
 /** Two colours alike, whatever the letter case of their hex. */
 const same = (colour: string) => colour.toUpperCase();
-
-/** tokens.css, parsed by the colour gate's own module, as the gates read it. */
-const TOKENS = readTokens();
-
-/** A role of tokens.css in a theme, as `#rrggbb`, resolved by the colour gate's own resolver. */
-function tokenColour(role: string, dark: boolean): string {
-    return toHex(resolveColour(TOKENS, `var(${role})`, themeName(dark)));
-}
 
 /**
  * The dark theme's card (`--lf-surface-card`), as tokens.css resolves it: the near pole of the dark shades. Without a
@@ -167,10 +159,11 @@ afterEach(() => {
 // 1. The designer's values, through the one read point
 // =============================================================================
 
-describe("categoryColor — the designer's values (round 3, §1.2 and §1.3), both themes", () => {
-    it('lists her keys in her order: eleven families, fourteen sectors, the two buckets apart', () => {
+describe("categoryColor — the designer's values, both themes", () => {
+    it('lists her keys in her order: eleven families, fourteen sectors, fourteen countries, the two buckets apart', () => {
         expect(CATEGORY_KEYS.type).toEqual(DESIGNER_TYPES.map(([key]) => key));
         expect(CATEGORY_KEYS.sector).toEqual(DESIGNER_SECTORS.map(([key]) => key));
+        expect(CATEGORY_KEYS.country).toEqual(DESIGNER_COUNTRIES.map(([key]) => key));
         expect(CATEGORY_BUCKETS).toEqual(DESIGNER_BUCKETS.map(([key]) => key));
     });
 
@@ -212,12 +205,15 @@ describe('categoryColor — the lookup', () => {
         }
     });
 
-    it("keeps the two tables apart: a type is no sector and a sector no type, even where the designer's colours meet", () => {
+    it('keeps the three tables apart: a type is no sector, a sector no type, a place in the order of the countries neither', () => {
         for (const dark of THEMES) {
             const fog = same(UNCLASSIFIED[themeName(dark)]);
             expect(same(categoryColor('sector', 'ETF', dark)), 'ETF as a sector').toBe(fog);
             expect(same(categoryColor('type', 'Technology', dark)), 'Technology as a type').toBe(fog);
             expect(same(categoryColor('type', 'Health Care', dark)), 'Health Care as a type').toBe(fog);
+            expect(same(categoryColor('country', 'ETF', dark)), 'ETF as a country').toBe(fog);
+            expect(same(categoryColor('sector', '1', dark)), 'the first country as a sector').toBe(fog);
+            expect(same(categoryColor('country', '1', dark)), 'barrier: the first country has a colour').not.toBe(fog);
         }
     });
 
@@ -306,8 +302,11 @@ function read(file: string): string {
     return readFileSync(file, 'utf-8');
 }
 
+/** The role of a category that has one: the key lower-cased, `_` → `-`; «Unknown», what has no category, is `unclassified`. */
+const roleOf = (key: string): string => (key === 'Unknown' ? '--lf-cat-unclassified' : `--lf-cat-${key.toLowerCase().replace(/_/g, '-')}`);
+
 describe('C2 — one literal per line: the Lab edits a colour by its file and line', () => {
-    it('sets every colour of the file alone on a `light:` or `dark:` line, one line per sector and for «Unknown»', () => {
+    it('sets every colour of the file alone on a `light:` or `dark:` line, one line per sector and per country', () => {
         const source = read(CHART_CATEGORIES_TS);
         const literalLines = source
             .split('\n')
@@ -321,18 +320,18 @@ describe('C2 — one literal per line: the Lab edits a colour by its file and li
         for (const dark of THEMES) {
             const theme = themeName(dark);
             const onLines = literalLines.filter((match) => match[1] === theme).map((match) => same(match[2]));
-            const returned = [...CATEGORY_KEYS.sector.map((key) => categoryColor('sector', key, dark)), categoryColor('sector', 'Unknown', dark)].map(same);
-            expect(onLines.length, `${theme}: one line per sector and one for «Unknown»`).toBe(CATEGORY_KEYS.sector.length + 1);
+            const returned = (['sector', 'country'] as const).flatMap((kind) => CATEGORY_KEYS[kind].map((key) => same(categoryColor(kind, key, dark))));
+            expect(onLines.length, `${theme}: one line per sector and one per country`).toBe(CATEGORY_KEYS.sector.length + CATEGORY_KEYS.country.length);
             expect([...onLines].sort(), `${theme}: the lines hold exactly the colours categoryColor returns`).toEqual([...returned].sort());
         }
     });
 
-    it('draws each asset type and the cash in its role (DV-11): one per type of the table and the cash, the role read where the page shows the theme', () => {
-        expect(CATEGORY_ROLES.map((c) => c.key)).toEqual([...CATEGORY_KEYS.type, 'Liquidity']);
-        expect(CATEGORY_ROLES.map((c) => c.target)).toEqual([...CATEGORY_KEYS.type.map((key) => `type:${key}`), 'bucket:Liquidity']);
+    it('draws each asset type and each bucket in its role (DV-11, round 5): one per type of the table, the cash and «Unknown», the role read where the page shows the theme', () => {
+        expect(CATEGORY_ROLES.map((c) => c.key)).toEqual([...CATEGORY_KEYS.type, ...CATEGORY_BUCKETS]);
+        expect(CATEGORY_ROLES.map((c) => c.target)).toEqual([...CATEGORY_KEYS.type.map((key) => `type:${key}`), ...CATEGORY_BUCKETS.map((key) => `bucket:${key}`)]);
         expect(
-            CATEGORY_ROLES.filter(({key, role}) => role !== `--lf-cat-${key.toLowerCase().replace(/_/g, '-')}`).map(({role}) => role),
-            'the role is the key lower-cased, `_` → `-`',
+            CATEGORY_ROLES.filter(({key, role}) => role !== roleOf(key)).map(({role}) => role),
+            'the role is the key lower-cased, `_` → `-`; «Unknown» is what has no category, `unclassified`',
         ).toEqual([]);
 
         const read: string[] = [];
@@ -340,10 +339,11 @@ describe('C2 — one literal per line: the Lab edits a colour by its file and li
             read.push(role);
             return '#123456';
         });
-        for (const kind of KINDS) expect(categoryColor(kind, 'Liquidity', false), `${kind}: the cash is its role in both kinds`).toBe('#123456');
+        for (const kind of KINDS) for (const bucket of CATEGORY_BUCKETS) expect(categoryColor(kind, bucket, false), `${kind} ${bucket}: a bucket is its role in every kind`).toBe('#123456');
         expect(categoryColor('type', 'ETF', true)).toBe('#123456');
         expect(categoryColor('sector', 'Technology', false), 'a sector is a line of the file, no role').not.toBe('#123456');
-        expect(read).toEqual(['--lf-cat-liquidity', '--lf-cat-liquidity', '--lf-cat-etf']);
+        expect(categoryColor('country', '1', false), 'a country is a line of the file, no role').not.toBe('#123456');
+        expect(read).toEqual([...KINDS.flatMap(() => ['--lf-cat-liquidity', '--lf-cat-unclassified']), '--lf-cat-etf']);
         setRoleReader(null);
     });
 
@@ -363,7 +363,7 @@ describe('C2 — one literal per line: the Lab edits a colour by its file and li
 });
 
 // =============================================================================
-// 4. The sequences (GR5, §1.4, §1.5) and the Growth chart's broker lines
+// 4. The sequences (GR5, §1.5, GR-D9) and the Growth chart's broker lines
 // =============================================================================
 
 /** A reference as the messages name it: `sector Health Care`. */
@@ -372,19 +372,23 @@ const refName = ({kind, key}: CategoryRef): string => `${kind} ${key}`;
 /** The base colour a reference reads, through the one read point. */
 const refColour = ({kind, key}: CategoryRef, dark: boolean): string => categoryColor(kind, key, dark);
 
-/** Both colours of a category, `LIGHT DARK`, as `same` reads them: what "the same colour" means across the two themes. */
-const colourPair = (kind: CategoryKind, key: string): string => THEMES.map((dark) => same(categoryColor(kind, key, dark))).join(' ');
-
-describe('the sequences — categories by reference, read through categoryColor (§1.4, §1.5)', () => {
+describe('the sequences — categories by reference, read through categoryColor (§1.5, GR-D9)', () => {
     it('CATEGORY_SEQUENCE is the first eight types of her table, in her order, as type references (§1.5)', () => {
         const eight = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'HOLD', 'CROWDFUND', 'COMMODITY'];
         expect(CATEGORY_SEQUENCE).toEqual(eight.map((key) => ({kind: 'type', key})));
         expect(CATEGORY_SEQUENCE.map(({key}) => key)).toEqual(CATEGORY_KEYS.type.slice(0, CATEGORY_SEQUENCE.length));
     });
 
-    it.each(THEME_CASES)('%s: COUNTRY_SEQUENCE, read through categoryColor, is her §1.4 table, position by position', (_theme, dark) => {
-        expect(COUNTRY_SEQUENCE).toHaveLength(DESIGNER_COUNTRIES.length);
-        expect(COUNTRY_SEQUENCE.map((ref) => same(refColour(ref, dark)))).toEqual(DESIGNER_COUNTRIES.map(([light, darkColour]) => same(dark ? darkColour : light)));
+    it('COUNTRY_SEQUENCE is the countries’ own table, place by place: no country borrows a type’s or a sector’s colour (GR-D9)', () => {
+        expect(COUNTRY_SEQUENCE).toEqual(CATEGORY_KEYS.country.map((key) => ({kind: 'country', key})));
+        expect(
+            CATEGORY_KEYS.country.map((key) => Number(key)),
+            'the keys are the places, one to fourteen, in order',
+        ).toEqual(Array.from({length: 14}, (_, index) => index + 1));
+    });
+
+    it.each(THEME_CASES)('%s: COUNTRY_SEQUENCE, read through categoryColor, is her table, position by position', (_theme, dark) => {
+        expect(COUNTRY_SEQUENCE.map((ref) => same(refColour(ref, dark)))).toEqual(DESIGNER_COUNTRIES.map((row) => same(dark ? row[2] : row[1])));
     });
 
     it('names in every reference a key of its own table — no bucket, nothing that reads unclassified', () => {
@@ -397,28 +401,7 @@ describe('the sequences — categories by reference, read through categoryColor 
                 return THEMES.filter((dark) => same(refColour(ref, dark)) === same(UNCLASSIFIED[themeName(dark)])).map((dark) => `${at}: reads unclassified in the ${themeName(dark)} theme`);
             }),
         );
-        expect(new Set(COUNTRY_SEQUENCE.map(({kind}) => kind)), 'barrier: the countries draw on both tables, so both are checked').toEqual(new Set(KINDS));
         expect(problems).toEqual([]);
-    });
-
-    it("keeps §1.4's notes: country 10 is the fund, 11 the held asset, 13 the government bonds", () => {
-        expect({10: COUNTRY_SEQUENCE[9], 11: COUNTRY_SEQUENCE[10], 13: COUNTRY_SEQUENCE[12]}).toEqual({
-            10: {kind: 'type', key: 'FUND'},
-            11: {kind: 'type', key: 'HOLD'},
-            13: {kind: 'sector', key: 'Government Bonds'},
-        });
-    });
-
-    it('takes the type where a type and a sector share a colour: countries 1, 10 and 14 are ETF, FUND and OTHER', () => {
-        // A country whose colours, in both themes, are those of a type and of a sector refers to the type, so that it
-        // follows the type in the Lab (§1.4). Both sides are read: no other country shares a type's colours with a sector.
-        const shared = COUNTRY_SEQUENCE.flatMap((ref, index) => {
-            const colours = colourPair(ref.kind, ref.key);
-            const type = CATEGORY_KEYS.type.find((key) => colourPair('type', key) === colours);
-            const sector = CATEGORY_KEYS.sector.find((key) => colourPair('sector', key) === colours);
-            return type && sector ? [`country ${index + 1}: ${refName(ref)}, the colours of type ${type} and of sector ${sector}`] : [];
-        });
-        expect(shared).toEqual(['country 1: type ETF, the colours of type ETF and of sector Technology', 'country 10: type FUND, the colours of type FUND and of sector Telecommunication', 'country 14: type OTHER, the colours of type OTHER and of sector Other']);
     });
 });
 
@@ -426,7 +409,7 @@ describe('sequenceColor — a sequence in order, then one shade further at each 
     it.each(THEME_CASES)('%s: the first round is the sequence itself, in order, the base colours unshaded', (_theme, dark) => {
         const poles = shadePoles(dark, DARK_CARD);
         const countries = COUNTRY_SEQUENCE.map((_, rank) => same(sequenceColor(COUNTRY_SEQUENCE, rank, dark, poles)));
-        expect(countries).toEqual(DESIGNER_COUNTRIES.map(([light, darkColour]) => same(dark ? darkColour : light)));
+        expect(countries).toEqual(DESIGNER_COUNTRIES.map((row) => same(dark ? row[2] : row[1])));
         const owners = CATEGORY_SEQUENCE.map((_, rank) => same(sequenceColor(CATEGORY_SEQUENCE, rank, dark, poles)));
         expect(owners).toEqual(DESIGNER_TYPES.slice(0, CATEGORY_SEQUENCE.length).map((row) => same(dark ? row[2] : row[1])));
     });
@@ -449,7 +432,7 @@ describe('sequenceColor — a sequence in order, then one shade further at each 
     });
 });
 
-describe('countryColors — the countries in the order given take the country sequence (GR5, §1.4; 87 B3b)', () => {
+describe('countryColors — the countries in the order given take the country sequence (GR5, GR-D9; 87 B3b)', () => {
     it.each(THEME_CASES)('%s: the n-th classified country the n-th colour, the unclassified their own colour and no rank', (_theme, dark) => {
         const poles = shadePoles(dark, DARK_CARD);
         const colours = countryColors(['IND', 'Unknown', 'CHN', 'Other', 'TWN'], dark, poles);
@@ -610,7 +593,7 @@ describe('C3 in a debug build — the Lab answers first', () => {
         expect(hook).toHaveBeenLastCalledWith('type', 'BOND', true);
     });
 
-    it('asks for each country with its reference’s own kind and key: the sequence mixes the two tables', () => {
+    it('asks for each country with its reference’s own kind and key, its place in the order', () => {
         vi.stubGlobal('__LF_DESIGNER_LAB__', true);
         const hook = publishHook(() => null);
         const poles = shadePoles(true, DARK_CARD);
@@ -911,11 +894,9 @@ interface Drawn {
     colour: string;
 }
 
-/** Every colour a category is drawn in: each key of each table and each bucket, and each country of the sequence, in both themes. */
+/** Every colour a category is drawn in: each key of each table and the buckets drawn beside it, in both themes. */
 function everyCategoryColour(): Drawn[] {
-    const keyed = KINDS.flatMap((kind) => [...CATEGORY_KEYS[kind], ...CATEGORY_BUCKETS].flatMap((key) => THEMES.map((dark) => ({what: `${kind} ${key}, ${themeName(dark)}`, dark, colour: same(categoryColor(kind, key, dark))}))));
-    const countries = COUNTRY_SEQUENCE.flatMap((ref, index) => THEMES.map((dark) => ({what: `country ${index + 1} (${refName(ref)}), ${themeName(dark)}`, dark, colour: same(refColour(ref, dark))})));
-    return [...keyed, ...countries];
+    return KINDS.flatMap((kind) => [...CATEGORY_KEYS[kind], ...BUCKETS_BESIDE[kind]].flatMap((key) => THEMES.map((dark) => ({what: `${kind} ${key}, ${themeName(dark)}`, dark, colour: same(categoryColor(kind, key, dark))}))));
 }
 
 /**
@@ -923,10 +904,27 @@ function everyCategoryColour(): Drawn[] {
  * 225°. A grey is no green, whatever its hue: the band starts above a chroma of 0.03.
  */
 const GREEN_BAND = {from: 115, to: 225, chroma: 0.03} as const;
-/** How far from the success green a category stays (§0: «Nessun colore vicino al verde di successo»). */
-const SUCCESS_APART = 10;
+
+/**
+ * The categories the designer drew in the band (round 5; GR, 26/12/2026), each with why it may stay: «the full green is
+ * no category's», and these are at ΔE00 10 or more from the gain and from the success. The list is exact: a colour that
+ * enters the band is red until the designer names it, one that leaves it goes red until its line is removed.
+ */
+const GREEN_EXCEPTIONS: ReadonlyArray<readonly [names: readonly string[], reason: string]> = [
+    [['type BOND, light', 'type BOND, dark'], 'the bonds, an olive'],
+    [['type HOLD, light'], 'the held asset in light, a slate the band counts and the eye does not read as a green (GR, 26/12/2026)'],
+    [['type Liquidity, light', 'type Liquidity, dark', 'sector Liquidity, light', 'sector Liquidity, dark'], 'the cash, a teal'],
+    [['country 6, light', 'country 6, dark'], 'the sixth country, the hue of the cash'],
+    [['country 11, light', 'country 11, dark'], 'the eleventh country, an olive'],
+];
+/** How far from the gain and from the success a category stays (§0: «Nessun colore vicino al verde di successo»). */
+const GREEN_APART = 10;
 /** A category against its card, as any graphic object that carries meaning (WCAG 1.4.11). */
 const CARD_CONTRAST = 3;
+/** The HSL lightness a category's dark colour stays under: past it a pastel, which looks washed out and like the others (round 5). */
+const DARK_LIGHTNESS = 74;
+/** The dark colours past it, by name: the fund keeps the violet the designer gave it in round 3 (75.1 %). */
+const PASTEL_EXCEPTIONS = ['type FUND, dark'];
 
 /** The colours in the green band, each with where it sits in it. */
 function greens(drawn: readonly Drawn[]): string[] {
@@ -936,12 +934,25 @@ function greens(drawn: readonly Drawn[]): string[] {
     });
 }
 
-/** The colours under ΔE00 10 from `success`, and those that are `danger`, whatever the case of either hex. */
-function semanticOffenders(drawn: readonly Drawn[], success: string, danger: string): {nearSuccess: string[]; danger: string[]} {
+/** The colours under ΔE00 10 from one of `greens`, each named with what it is, and those that are `danger`, whatever the case of either hex. */
+function semanticOffenders(drawn: readonly Drawn[], greens: Readonly<Record<string, string>>, danger: string): {nearGreen: string[]; danger: string[]} {
     return {
-        nearSuccess: drawn.filter(({colour}) => deltaE00(colour, success) < SUCCESS_APART).map(({what, colour}) => `${what} ${colour}: ΔE00 ${deltaE00(colour, success).toFixed(2)} from ${success}`),
+        nearGreen: drawn.flatMap(({what, colour}) =>
+            Object.entries(greens)
+                .filter(([, green]) => deltaE00(colour, green) < GREEN_APART)
+                .map(([name, green]) => `${what} ${colour}: ΔE00 ${deltaE00(colour, green).toFixed(2)} from the ${name} ${green}`),
+        ),
         danger: drawn.filter(({colour}) => same(colour) === same(danger)).map(({what, colour}) => `${what} ${colour}`),
     };
+}
+
+/** The two greens that mean something in a theme, read from tokens.css. */
+const meaningfulGreens = (dark: boolean): Record<string, string> => ({gain: tokenColour('--lf-gain', dark), success: tokenColour('--lf-success', dark)});
+
+/** The HSL lightness of a `#rrggbb`, in percent. */
+function hslLightness(hex: string): number {
+    const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    return ((Math.max(...channels) + Math.min(...channels)) / 2 / 255) * 100;
 }
 
 /** The colours under 3:1 on `card`, by the colour gate's own WCAG formula. */
@@ -955,21 +966,30 @@ function faintOnCard(drawn: readonly Drawn[], card: string): string[] {
 /** Synthetic colours for the positive controls, named, in `dark`. */
 const synthetic = (colours: Readonly<Record<string, string>>, dark: boolean): Drawn[] => Object.entries(colours).map(([what, colour]) => ({what, dark, colour}));
 
-describe('§1.1, the rule of the greens — no category in a green, near the success green, in the danger red, or faint on its card', () => {
-    it('barrier: the checks read every colour a category is drawn in — both tables, both buckets, the fourteen countries — in both themes', () => {
-        const keyed = KINDS.reduce((sum, kind) => sum + CATEGORY_KEYS[kind].length + CATEGORY_BUCKETS.length, 0);
-        expect(everyCategoryColour()).toHaveLength((keyed + COUNTRY_SEQUENCE.length) * THEMES.length);
+describe('§1.1, the rule of the greens — no category in a full green, near the gain or the success, in the danger red, or faint on its card', () => {
+    it('barrier: the checks read every colour a category is drawn in — the types and the sectors with both buckets, the fourteen countries with «Unknown» — in both themes', () => {
+        const drawn = everyCategoryColour();
+        expect(drawn).toHaveLength((11 + 2 + 14 + 2 + 14 + 1) * THEMES.length);
+        expect(new Set(drawn.map(({what}) => what)).size, 'each named once').toBe(drawn.length);
     });
 
-    it('takes no colour in the OKLCH green band, 115°–225° at a chroma over 0.03', () => {
-        expect(greens(everyCategoryColour()), 'a category is a green, a teal, an olive, a lime or a greenish cyan (§1.1)').toEqual([]);
+    it('takes in the OKLCH green band, 115°–225° at a chroma over 0.03, the colours the designer named and no other', () => {
+        const named = GREEN_EXCEPTIONS.flatMap(([names]) => names);
+        expect(
+            greens(everyCategoryColour())
+                .map((line) => line.split(' #')[0])
+                .sort(),
+            'a category enters the green band without a name in GREEN_EXCEPTIONS, or one of its names left the band (§1.1, round 5)',
+        ).toEqual([...named].sort());
     });
 
-    it('positive control: the check reads the colours live, through categoryColor — a cash edited back to the sage of round 2 is caught in both tables', () => {
+    it('positive control: the check reads the colours live, through categoryColor — an ETF edited to the sage of round 2 is caught', () => {
+        const before = greens(everyCategoryColour()).map((line) => line.split(' #')[0]);
+        expect(before, 'premise: the ETF is no green').not.toContain('type ETF, light');
         vi.stubGlobal('__LF_DESIGNER_LAB__', true);
-        publishHook((_kind, key, dark) => (key === 'Liquidity' && !dark ? '#2D6A54' : null));
+        publishHook((kind, key, dark) => (kind === 'type' && key === 'ETF' && !dark ? '#2D6A54' : null));
 
-        expect(greens(everyCategoryColour()).map((line) => line.split(' #')[0])).toEqual(['type Liquidity, light', 'sector Liquidity, light']);
+        expect(greens(everyCategoryColour()).map((line) => line.split(' #')[0])).toEqual(expect.arrayContaining([...before, 'type ETF, light']));
     });
 
     it('positive control: the band takes the greens round 3 removed, the success greens and a published lime; it leaves a published yellow and blue, and a grey of green hue', () => {
@@ -995,22 +1015,32 @@ describe('§1.1, the rule of the greens — no category in a green, near the suc
         expect(greens(synthetic(left, false)), 'colours the band takes that are no green').toEqual([]);
     });
 
-    it.each(THEME_CASES)('%s: every colour at least ΔE00 10 from the success green, and none the danger red — both read from tokens.css', (theme, dark) => {
+    it.each(THEME_CASES)('%s: every colour at least ΔE00 10 from the gain and from the success, the named greens included, and none the danger red — all read from tokens.css', (theme, dark) => {
         const drawn = everyCategoryColour().filter((entry) => entry.dark === dark);
         expect(drawn.length, 'barrier: the theme has its colours').toBeGreaterThan(0);
 
-        const offenders = semanticOffenders(drawn, tokenColour('--lf-success', dark), tokenColour('--lf-danger', dark));
-        expect(offenders.nearSuccess, `a category is near the ${theme} success green: its slice would read as a success, or a gain (§1.1)`).toEqual([]);
+        const offenders = semanticOffenders(drawn, meaningfulGreens(dark), tokenColour('--lf-danger', dark));
+        expect(offenders.nearGreen, `a category is near the gain or the success of the ${theme} theme: its slice would read as one (§1.1)`).toEqual([]);
         expect(offenders.danger, `a category is the ${theme} danger red: its slice would read as an error, or a loss (§1.1)`).toEqual([]);
     });
 
-    it('positive control: the checks take the success green itself and the round-2 sage of the cash, and the danger red written in another case', () => {
-        const [success, danger] = [tokenColour('--lf-success', false), tokenColour('--lf-danger', false)];
-        const drawn = synthetic({'the success green': success, 'the cash’s sage, round 2': '#2D6A54', 'the danger red, upper case': danger.toUpperCase(), ETF: designerValue('type', 'ETF', false)}, false);
+    it('positive control: the checks take the gain itself and the round-2 sage of the cash, and the danger red written in another case', () => {
+        const [gain, danger] = [tokenColour('--lf-gain', false), tokenColour('--lf-danger', false)];
+        const drawn = synthetic({'the gain': gain, 'the cash’s sage, round 2': '#2D6A54', 'the danger red, upper case': danger.toUpperCase(), ETF: designerValue('type', 'ETF', false)}, false);
 
-        const offenders = semanticOffenders(drawn, success, danger);
-        expect(offenders.nearSuccess.map((line) => line.split(' #')[0])).toEqual(['the success green', 'the cash’s sage, round 2']);
+        const offenders = semanticOffenders(drawn, {gain}, danger);
+        expect(offenders.nearGreen.map((line) => line.split(' #')[0])).toEqual(['the gain', 'the cash’s sage, round 2']);
         expect(offenders.danger.map((line) => line.split(' #')[0])).toEqual(['the danger red, upper case']);
+    });
+
+    it('dark: no asset type, no bucket and no country is a pastel — an HSL lightness of 74 % at most, the fund aside', () => {
+        // The sectors join when they take the values of round 5: several of round 3 are past it.
+        const pastels = everyCategoryColour()
+            .filter(({what, dark, colour}) => dark && !(what.startsWith('sector ') && !what.startsWith('sector Liquidity') && !what.startsWith('sector Unknown')) && hslLightness(colour) > DARK_LIGHTNESS)
+            .map(({what}) => what);
+        expect(pastels).toEqual(PASTEL_EXCEPTIONS);
+        expect(hslLightness('#ffffff'), 'positive control: the ruler reads white').toBe(100);
+        expect(Math.round(hslLightness('#5ed69a')), 'positive control: and a colour of a known lightness').toBe(60);
     });
 
     it.each(THEME_CASES)('%s: every colour at least 3:1 on the card, read from tokens.css (WCAG 1.4.11)', (theme, dark) => {
@@ -1049,37 +1079,24 @@ interface ListedPair {
 }
 
 /**
- * The pairs the designer kept between ΔE00 5 and 8 (§1.8), per table and theme, each with its measure — the fourteen of
- * §1.8, and `ETF · Liquidity`, the type table's twin of her `Technology · Liquidity` (ETF and Technology are one colour).
- * The buckets are in both tables; «Unknown» is beside the countries, which are named by their position in §1.4. The
- * measures are the ruler's of `$test/colorDistance`; the coordinator's (`dv_r3_pairs`, 17/10) agree within 0.01. Three
- * pairs sit just past 8 and are not named: `OTHER · Unknown` and `Other · Unknown` in light, and `country 14 ·
- * Unknown`, the same two greys, at 8.004. Shorten the list when a pair moves past 8; add none under 5.
+ * The pairs the designer kept between ΔE00 5 and 8 (§1.8), per table and theme, each with its measure: four, all among
+ * the sectors of round 3. The types and the countries of round 5 have none, nor has a bucket beside them. The buckets are
+ * beside the types and the sectors; «Unknown» alone is beside the countries. Shorten the list when a pair moves past 8;
+ * add none under 5.
  */
 const CLOSE_PAIRS: Readonly<Record<string, readonly ListedPair[]>> = {
-    'type light': [
-        {pair: ['BOND', 'Liquidity'], measured: 5.31},
-        {pair: ['ETF', 'Liquidity'], measured: 5.86},
-        {pair: ['STOCK', 'FUND'], measured: 5.91},
-        {pair: ['CROWDFUND', 'INDEX'], measured: 7.42},
-    ],
-    'type dark': [
-        {pair: ['CROWDFUND', 'INDEX'], measured: 7.03},
-        {pair: ['ETF', 'BOND'], measured: 7.35},
-    ],
+    'type light': [],
+    'type dark': [],
     'sector light': [
         {pair: ['Financials', 'Telecommunication'], measured: 5.21},
-        {pair: ['Utilities', 'Liquidity'], measured: 5.33},
-        {pair: ['Technology', 'Liquidity'], measured: 5.86},
-        {pair: ['Industrials', 'Liquidity'], measured: 7.57},
         {pair: ['Industrials', 'Utilities'], measured: 7.91},
     ],
     'sector dark': [
         {pair: ['Technology', 'Utilities'], measured: 5.76},
         {pair: ['Financials', 'Consumer Discretionary'], measured: 7.26},
     ],
-    'country light': [{pair: ['country 2', 'country 10'], measured: 5.91}],
-    'country dark': [{pair: ['country 1', 'country 7'], measured: 5.76}],
+    'country light': [],
+    'country dark': [],
 };
 
 interface Verdict {
@@ -1129,11 +1146,8 @@ function distinguishability(members: ReadonlyArray<readonly [string, string]>, l
 /** The members of one table in one theme, as a chart draws them side by side. */
 type Members = ReadonlyArray<readonly [string, string]>;
 
-/** The six tables of the gate, each read when its case runs: each kind with both buckets, and the fourteen countries with «Unknown», in each theme. */
-const TABLE_THEMES: ReadonlyArray<readonly [string, () => Members]> = [
-    ...KINDS.flatMap((kind) => THEMES.map((dark) => [`${kind} ${themeName(dark)}`, (): Members => [...CATEGORY_KEYS[kind], ...CATEGORY_BUCKETS].map((key) => [key, categoryColor(kind, key, dark)] as const)] as const)),
-    ...THEMES.map((dark) => [`country ${themeName(dark)}`, (): Members => [...COUNTRY_SEQUENCE.map((ref, index) => [`country ${index + 1}`, refColour(ref, dark)] as const), ['Unknown', categoryColor('sector', 'Unknown', dark)] as const]] as const),
-];
+/** The six tables of the gate, each read when its case runs: each kind with the buckets drawn beside it, in each theme. */
+const TABLE_THEMES: ReadonlyArray<readonly [string, () => Members]> = KINDS.flatMap((kind) => THEMES.map((dark) => [`${kind} ${themeName(dark)}`, (): Members => [...CATEGORY_KEYS[kind], ...BUCKETS_BESIDE[kind]].map((key) => [key, categoryColor(kind, key, dark)] as const)] as const));
 
 describe('distinguishability (§1.8) — no pair of a table under ΔE00 5; under 8, only the pairs the designer kept', () => {
     it.each(TABLE_THEMES)('%s', (name, membersOf) => {
@@ -1148,10 +1162,8 @@ describe('distinguishability (§1.8) — no pair of a table under ΔE00 5; under
         expect(verdict.apart, `these named pairs of ${name} are now at least ΔE00 ${NAMED_UNDER} apart: shorten CLOSE_PAIRS`).toEqual([]);
     });
 
-    it('names exactly fifteen pairs, in the six tables: the fourteen of §1.8, and ETF · Liquidity, the type table’s twin of Technology · Liquidity', () => {
-        expect(Object.values(CLOSE_PAIRS).flat()).toHaveLength(15);
+    it('has a list for each of the six tables, and names no pair outside [5, 8)', () => {
         expect(Object.keys(CLOSE_PAIRS).sort()).toEqual(TABLE_THEMES.map(([name]) => name).sort());
-        expect(colourPair('type', 'ETF'), 'premise of the twin: ETF and Technology are one colour, in both themes').toBe(colourPair('sector', 'Technology'));
         expect(
             Object.values(CLOSE_PAIRS)
                 .flat()
@@ -1233,7 +1245,7 @@ describe('distinguishability (§1.8) — no pair of a table under ΔE00 5; under
  */
 const CATEGORY_ROLES_IN_TOKENS = true;
 
-/** The base role of each type of the table and of the cash: the type key lower-cased, `_` → `-`; `Liquidity`, the bucket. */
+/** The base role of each type of the table and of the two buckets, by the rule of `roleOf`. */
 const TOKEN_CATEGORY_ROLES: ReadonlyArray<readonly [role: string, key: string]> = [
     ['--lf-cat-stock', 'STOCK'],
     ['--lf-cat-etf', 'ETF'],
@@ -1247,6 +1259,7 @@ const TOKEN_CATEGORY_ROLES: ReadonlyArray<readonly [role: string, key: string]> 
     ['--lf-cat-index', 'INDEX'],
     ['--lf-cat-other', 'OTHER'],
     ['--lf-cat-liquidity', 'Liquidity'],
+    ['--lf-cat-unclassified', 'Unknown'],
 ];
 
 type Tokens = ReturnType<typeof readTokens>;
@@ -1282,13 +1295,13 @@ function tokenSet(light: Readonly<Record<string, string>>, dark: Readonly<Record
     return parseTokens(`${block(TOKEN_BLOCKS.light, light)}\n${block(TOKEN_BLOCKS.dark, dark)}`);
 }
 
-/** The twelve roles at the charts' colours of a theme, as `categoryColor` writes them. */
+/** The roles at the charts' colours of a theme, as `categoryColor` writes them. */
 const chartRoleValues = (dark: boolean): Record<string, string> => Object.fromEntries(TOKEN_CATEGORY_ROLES.map(([role, key]) => [role, categoryColor('type', key, dark)]));
 
 describe("parity with T's category roles (§1.9, decision A) — one colour per type, in tokens.css and in the charts", () => {
-    it('names one role per type of the table and one for the cash, by the rule: the key lower-cased, `_` → `-`', () => {
-        expect(TOKEN_CATEGORY_ROLES.map(([, key]) => key)).toEqual([...CATEGORY_KEYS.type, 'Liquidity']);
-        expect(TOKEN_CATEGORY_ROLES.filter(([role, key]) => role !== `--lf-cat-${key.toLowerCase().replace(/_/g, '-')}`).map(([role]) => role)).toEqual([]);
+    it('names one role per type of the table and one per bucket, by the rule: the key lower-cased, `_` → `-`, «Unknown» unclassified', () => {
+        expect(TOKEN_CATEGORY_ROLES.map(([, key]) => key)).toEqual([...CATEGORY_KEYS.type, ...CATEGORY_BUCKETS]);
+        expect(TOKEN_CATEGORY_ROLES.filter(([role, key]) => role !== roleOf(key)).map(([role]) => role)).toEqual([]);
     });
 
     it(CATEGORY_ROLES_IN_TOKENS ? 'tokens.css declares each role in both themes, at the colour categoryColor gives its key' : 'tokens.css declares no category role yet: T’s batch has not landed', () => {
@@ -1304,7 +1317,7 @@ describe("parity with T's category roles (§1.9, decision A) — one colour per 
         // Dark: lower case, and the cash through a var() of its own, as a role may be written.
         const dark = {...Object.fromEntries(Object.entries(chartRoleValues(true)).map(([role, value]) => [role, value.toLowerCase()])), '--lf-slate': chartRoleValues(true)['--lf-cat-liquidity'], '--lf-cat-liquidity': 'var(--lf-slate)'};
         const matching = tokenSet(light, dark);
-        expect(declaredCategoryRoles(matching), 'barrier: the set declares the twelve roles in both themes').toHaveLength(TOKEN_CATEGORY_ROLES.length * THEMES.length);
+        expect(declaredCategoryRoles(matching), 'barrier: the set declares every role in both themes').toHaveLength(TOKEN_CATEGORY_ROLES.length * THEMES.length);
         expect(categoryRoleMismatches(matching)).toEqual([]);
 
         const without = (roles: Readonly<Record<string, string>>, ...gone: string[]) => Object.fromEntries(Object.entries(roles).filter(([role]) => !gone.includes(role)));

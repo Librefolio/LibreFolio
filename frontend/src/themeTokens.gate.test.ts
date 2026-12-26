@@ -240,6 +240,9 @@ const SURFACES = ['surface-app', 'surface-page', 'surface-header', 'surface-card
  */
 const CATEGORIES = ['stock', 'etf', 'bond', 'crypto', 'fund', 'hold', 'crowdfund', 'commodity', 'real-estate', 'index', 'other', 'liquidity'];
 
+/** Round 5 (26/12): the hues with a tint whose text is the hue itself, with no `-on-soft`: the sides of a lot, two kinds of the forms. */
+const TINTED_HUES = ['side-long', 'side-short', 'kind-garnet', 'kind-cocoa'];
+
 interface ContrastPair {
     foreground: string;
     background: string;
@@ -303,10 +306,11 @@ const pairsOver = (foregrounds: string[], background: string, unders: string[], 
  *
  * And a selected row, option or chip, --lf-selected: a translucent tint of the focus green, so its pairs name the
  * surface under it, `over`, as the backdrop's do. The link green is held on it over the app, the page, the header, the
- * card and the field, never over a panel: 4.09:1 in dark. The primary and the secondary text are held over all six.
- * The muted text, the statuses and the signs reach only 3.84–4.48:1 on it over most surfaces, so they are not promised
+ * card and the field, never over a panel: 4.21:1 in dark. The primary and the secondary text are held over all six.
+ * The muted text, the statuses and the signs reach only 3.95–4.37:1 on it over most surfaces, so they are not promised
  * there; a lighter tint would not cure it — at 6% the muted text still gives 4.17:1 — and it is an open item, TC-15.
- * Measured on 16/10: the link 4.53:1 at worst, over the dark card; the secondary text 5.45:1, over the dark panel.
+ * Measured on 26/12, the tint at 10% (round 5): the link 4.66:1 at worst, over the dark card; the secondary text
+ * 5.61:1, over the dark panel.
  *
  * And round 3 of the designer (17/10), the toasts and the banners (§2), X one of `STATUSES`. The toasts are tints now,
  * like the banners: their text, --lf-X-on-soft, and their icon, --lf-X, on --lf-X-soft were held already. A chip or a
@@ -324,15 +328,24 @@ const pairsOver = (foregrounds: string[], background: string, unders: string[], 
  * And round 3's categories (§1.9), K one of `CATEGORIES`: the colour of a family of asset types or of the cash bucket,
  * --lf-cat-K, the one the charts draw it in. Its badge is a tint, --lf-cat-K-soft, the colour at 14% on the card, mixed
  * in sRGB as the designer mixed her badge values — the resolver reads `in srgb` for them — and its text,
- * --lf-cat-K-on-soft, the colour itself or the colour moved in lightness alone, reaches 4.5:1 on it. One text is a D-T6
- * correction of hers, BOND's in light: her #50679b, 4.51:1 on her tint rounded to #e3e7ed, gives 4.49:1 on the exact
- * one, and #4f669a 4.56:1, for her to confirm. Drawn on its own, as a bar or a swatch, every colour reaches 3:1 on the
- * card, her rule for every category. A subtype wears its family's badge and says what it holds with a dot in the badge
- * text of its content, held at 3:1 on the family's tint: an ETF's stock, bond, commodity, real estate, crypto and money
- * market (the liquidity's) on --lf-cat-etf-soft, a crowdfunding's real estate on --lf-cat-crowdfund-soft; in the
- * content's own colour, the crypto dot gave 2.84:1 in light. Measured on 17/10, the worst in light and in dark: a badge
- * text 4.51 (OTHER) and 4.62:1 (FUND), a colour on the card 3.50 (CRYPTO) and 5.62:1 (FUND), a dot 4.30 (ETF_CRYPTO)
- * and 4.52:1 (ETF_MONETARY).
+ * --lf-cat-K-on-soft, the colour itself or the colour moved in lightness alone, reaches 4.5:1 on it. Drawn on its own,
+ * as a bar or a swatch, every colour reaches 3:1 on the card, her rule for every category. A subtype wears its family's
+ * badge and says what it holds with a dot in the badge text of its content, held at 3:1 on the family's tint: an ETF's
+ * stock, bond, commodity, real estate, crypto and money market (the liquidity's) on --lf-cat-etf-soft, a crowdfunding's
+ * real estate on --lf-cat-crowdfund-soft; never in the content's own colour, which in round 3 gave 2.84:1 for the crypto
+ * dot in light. Measured on 26/12, on the values of round 5, the worst in light and in dark: a badge text 4.64 (OTHER)
+ * and 4.61:1 (FUND), a colour on the card 4.73 (the cash) and 5.61:1 (FUND), a dot 4.49 (ETF_CRYPTO) and 4.73:1
+ * (ETF_STOCK).
+ *
+ * And round 5 (26/12/2026). As text on the card, 4.5:1: the series a card names with a figure — the net worth, the book
+ * value, the cash that comes in — and `TINTED_HUES`, the two sides of a lot and the two kinds of the forms, held on
+ * their own tint too, where the text is the colour itself: no -on-soft. As a mark on the card, 3:1: «unclassified» and
+ * the edge of the stretch of the coupons. The primary and the secondary text on the hover of a panel. The worst in light
+ * and in dark: a series 5.25 and 6.68:1 (the cash in), a hue on its tint 4.82 (SHORT) and 4.71:1 (the cocoa),
+ * «unclassified» 3.01 and 3.13:1, the secondary text on the hover 5.36 and 5.24:1. No pair for what is quiet by decision
+ * and says nothing alone: the chart grid (1.68 and 1.70:1), the edge of a badge with a sign (1.67 at worst: the figure
+ * and its sign say it), a country with no data (always under its hatch, GR-D10), the life of a security outside the
+ * stretch (1.91 and 1.84:1, GR-D15: the coupons and the flag of the maturity say the same).
  *
  * What C3 cannot express: a control told apart by two colours at once. The knob of a switch turned off,
  * --lf-switch-knob-off, is white on the light track of --lf-switch-off in light, and the control is recognised by the
@@ -395,6 +408,12 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
     ...CATEGORIES.flatMap((category) => pairs([`cat-${category}`], ['surface-card'], NON_TEXT)),
     ...pairs(['cat-stock-on-soft', 'cat-bond-on-soft', 'cat-commodity-on-soft', 'cat-real-estate-on-soft', 'cat-crypto-on-soft', 'cat-liquidity-on-soft'], ['cat-etf-soft'], NON_TEXT),
     ...pairs(['cat-real-estate-on-soft'], ['cat-crowdfund-soft'], NON_TEXT),
+
+    // Round 5 of the designer (26/12): the series that write a figure too, the sides of a lot, the kinds of the forms
+    ...pairs(['series-nav', 'series-book-value', 'series-cash-in'], ['surface-card'], TEXT),
+    ...TINTED_HUES.flatMap((hue) => pairs([hue], ['surface-card', `${hue}-soft`], TEXT)),
+    ...pairs(['cat-unclassified', 'track-line'], ['surface-card'], NON_TEXT),
+    ...pairs(['text-primary', 'text-secondary'], ['surface-panel-hover'], TEXT),
 ];
 
 interface KnownException {

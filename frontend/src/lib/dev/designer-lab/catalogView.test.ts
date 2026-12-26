@@ -370,7 +370,7 @@ describe('categoryRows and sourceCategoryValue — the chart categories of the c
         expect(categoryRows(catalogOf({categories: []})).filter((r) => !r.role)).toEqual([]);
     });
 
-    it('lists the asset types and the cash as views of their roles (DV-11): the types first, the cash among the buckets, the values the role’s in each theme', () => {
+    it('lists the asset types and the two buckets as views of their roles (DV-11, round 5): the types first, the buckets after the tables, the values the role’s in each theme', () => {
         const withRoles = catalogOf({
             ...catalog,
             css_vars: [cssVar('--lf-cat-etf', [def('--lf-cat-etf', '#2459b8', {theme: 'light'}), def('--lf-cat-etf', '#82acf8', {theme: 'dark', line: 2})])],
@@ -393,6 +393,7 @@ describe('categoryRows and sourceCategoryValue — the chart categories of the c
             'type:AAA',
             'sector:Zed Sector',
             'bucket:Liquidity → --lf-cat-liquidity',
+            'bucket:Unknown → --lf-cat-unclassified',
             'bucket:Nowhere',
             'bucket:Lost',
         ]);

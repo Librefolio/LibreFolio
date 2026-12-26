@@ -36,13 +36,13 @@ export interface CatalogLiteral {
 }
 
 /**
- * A chart category with a fixed colour (contract C1–C2 with DV): an asset type, a sector, or one of the two buckets
- * `categoryColor` adds to both (`Liquidity`, `Unknown`). The Lab edits it by key, never by value.
+ * A chart category with a fixed colour (contract C1–C2 with DV): an asset type, a sector, a country's place in the
+ * order, or one of the two buckets `categoryColor` adds to every kind (`Liquidity`, `Unknown`). The Lab edits it by key, never by value.
  */
 export interface CatalogCategory {
-    /** `type:ETF`, `sector:Health Care`, `bucket:Liquidity`: the target of a `category` change. */
+    /** `type:ETF`, `sector:Health Care`, `country:1`, `bucket:Liquidity`: the target of a `category` change. */
     target: string;
-    kind: 'type' | 'sector' | 'bucket';
+    kind: 'type' | 'sector' | 'country' | 'bucket';
     /** As the table writes it (`ETF`, `Health Care`, `Liquidity`). */
     key: string;
     /** The literal (`ColorCatalog.literals` id) each theme's value is written in, null when the table has none. */
@@ -335,7 +335,7 @@ export interface LabHook {
      * Contract C3 with DV: the colour a `category` change gives a chart category in a theme, asked by `categoryColor`
      * of `lib/theme/chartCategories.ts` — `#rrggbb`, or `rgba()` when translucent; undefined when no change applies.
      */
-    categoryColor: (kind: 'type' | 'sector', key: string, dark: boolean) => string | undefined;
+    categoryColor: (kind: 'type' | 'sector' | 'country', key: string, dark: boolean) => string | undefined;
 }
 
 export interface LabStats {

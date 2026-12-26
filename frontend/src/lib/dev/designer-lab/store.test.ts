@@ -117,16 +117,17 @@ describe('readState / writeState / clearState', () => {
     });
 });
 
-describe('asRoleChange — an asset type or the cash edited as a category before DV-11', () => {
+describe('asRoleChange — an asset type or a bucket edited as a category before it was a role', () => {
     it('becomes a change of its role, its key read as the tables compare it', () => {
         expect(asRoleChange(change({layer: 'category', target: 'type:real_estate', scope: 'dark', to: '#123456'}))).toMatchObject({id: 'css-var:--lf-cat-real-estate@dark', layer: 'css-var', target: '--lf-cat-real-estate', scope: 'dark', to: '#123456'});
         expect(asRoleChange(change({layer: 'category', target: 'bucket:Liquidity', scope: 'both'}))).toMatchObject({id: 'css-var:--lf-cat-liquidity@both', layer: 'css-var', target: '--lf-cat-liquidity'});
+        expect(asRoleChange(change({layer: 'category', target: 'bucket:Unknown', scope: 'both'}))).toMatchObject({id: 'css-var:--lf-cat-unclassified@both', layer: 'css-var', target: '--lf-cat-unclassified'});
     });
 
-    it('leaves every other change as it is: a sector, «Unknown», a key outside the tables, another layer', () => {
+    it('leaves every other change as it is: a sector, a country, a key outside the tables, another layer', () => {
         for (const other of [
             change({layer: 'category', target: 'sector:Health Care', scope: 'both'}),
-            change({layer: 'category', target: 'bucket:Unknown', scope: 'both'}),
+            change({layer: 'category', target: 'country:1', scope: 'both'}),
             change({layer: 'category', target: 'type:AAA', scope: 'both'}),
             change({layer: 'css-var', target: '--lf-cat-etf', scope: 'both'}),
         ]) {
