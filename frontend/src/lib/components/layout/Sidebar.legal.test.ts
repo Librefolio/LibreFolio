@@ -22,7 +22,7 @@
  * the real store, its answer set per test by a forced `load` whose `fetchConfig` the test owns; the generated alias of
  * `GET /system/instance` is spied and refuses, so no case reaches a network.
  *
- * Written red-first, before the line exists. The sidebar is imported once, in a `beforeAll` with a long budget: its
+ * Written red-first, before the line exists. The sidebar is imported once, at module level, outside a hook's 10 s: its
  * first `lucide-svelte` import may take ~27 s under load.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -43,7 +43,7 @@ vi.mock('$lib/components/layout/ConnectionSecurityIndicator.svelte', () => ({def
 import {zodiosApi} from '$lib/api';
 import {instanceConfig, type InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
-let Sidebar: typeof import('./Sidebar.svelte').default;
+const {default: Sidebar} = await import('./Sidebar.svelte');
 
 // --- Fixtures -------------------------------------------------------------
 
@@ -127,10 +127,9 @@ function legalLine(sidebar: HTMLElement): {line: HTMLElement; links: HTMLElement
 
 // --- Lifecycle --------------------------------------------------------------
 
-beforeAll(async () => {
+beforeAll(() => {
     // The reactivity case and the absences below would pass vacuously where effects never run.
     assertEffectsRun();
-    Sidebar = (await import('./Sidebar.svelte')).default;
 });
 
 beforeEach(() => {

@@ -43,7 +43,7 @@
  * specifiers, so each case fails on its own with the contract in its message rather than the whole file at import, and
  * the type check does not depend on the modules landing first.
  */
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi, type Mock} from 'vitest';
 import type {InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
 const api = vi.hoisted(() => ({
@@ -282,14 +282,13 @@ function changes<T>(values: T[]): T[] {
     return values.filter((value, index) => index === 0 || JSON.stringify(value) !== JSON.stringify(values[index - 1]));
 }
 
-beforeAll(async () => {
-    // The graph the store pulls in — the auth store behind `openRegistrationNoticeFor`, `instanceConfig`, the rune
-    // helpers — is a cold transform on its first import: done once here, within a hook's budget, so no case spends its
-    // own 5 s on it. `vi.resetModules()` re-evaluates these modules in each case; their transforms stay cached.
-    await import('$lib/features/auth/openRegistrationNotice.svelte');
-    await import('$lib/features/instance/instanceConfig.svelte');
-    await import('$test/runes.svelte');
-});
+// The graph the store pulls in — the auth store behind `openRegistrationNoticeFor`, `instanceConfig`, the rune
+// helpers — is a cold transform on its first import: done once here, outside any hook (it may take longer than its
+// 10 s), so no case spends its own 5 s on it. `vi.resetModules()` re-evaluates these modules in each case; their
+// transforms stay cached.
+await import('$lib/features/auth/openRegistrationNotice.svelte');
+await import('$lib/features/instance/instanceConfig.svelte');
+await import('$test/runes.svelte');
 
 beforeEach(() => {
     api.listSecurityChecks.mockReset();
