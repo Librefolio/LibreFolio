@@ -192,6 +192,15 @@ export function familiesOf(key: string): string[] {
     return [path];
 }
 
+/** The asset a portfolio's curve is compared with, when that is what a question asks. */
+export function curveIndex(key: string): number | null {
+    const {route, body} = readKey(key);
+    if (route !== post(RISK) || at(body, 'scope')?.kind !== 'portfolio') return null;
+    const curves = (body as {analytics: Json[]}).analytics.filter(({analytic_code}) => String(analytic_code).startsWith('trajectory_'));
+    const index = curves.map((curve) => at(curve, 'parameters')?.comparison_asset_id).find((id) => typeof id === 'number');
+    return (index as number | undefined) ?? null;
+}
+
 /** How a recorded period stands to the days asked: null when it is no answer to them. */
 function periodDistance(asked: Days, recorded: Days, frame: DemoFrame): {days: number; length: number; notice: DemoNotice} | null {
     const {recordedOn, periods} = frame;

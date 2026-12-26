@@ -14,7 +14,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {MOST_BYTES, snapshotProblems, weightProblems} from './checks.mjs';
 import {toolFingerprints} from './plans.mjs';
-import {CATEGORIES, oldParts, partFolder, PARTS, partsOnDisk, pickParts} from './parts.mjs';
+import {CATEGORIES, LEFT_OUT, oldParts, partFolder, PARTS, partsOnDisk, pickParts} from './parts.mjs';
 import {apiFingerprint, readIndex, readRecording} from './recording.mjs';
 import {serveSite, writeSite} from './site.mjs';
 
@@ -56,6 +56,7 @@ if (options.list) {
     const old = oldParts(RECORDING, now());
     const mark = (/** @type {string} */ name) => (old.includes(name) ? '🕰️' : recorded.includes(name) ? '✅' : '▫️');
     console.log(`🎬 The parts of the demo (✅ recorded, 🕰️ of another day, API or database, ▫️ not recorded):${listed(chosen().map(({name}) => `${mark(name)} ${name}`))}`);
+    console.log(`🚫 Left out by choice:${listed(Object.entries(LEFT_OUT).map(([name, reason]) => `${name}: ${reason}`))}`);
 }
 if (options.outcome) {
     const {recorded, untouched} = partsOnDisk(RECORDING);

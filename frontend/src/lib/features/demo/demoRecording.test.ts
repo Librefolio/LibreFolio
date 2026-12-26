@@ -12,7 +12,7 @@ import {build} from 'esbuild';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {apiFingerprint, isRecorded, openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import {prepareDemoSite} from '../../../../scripts/demo/build.mjs';
-import {CATEGORIES, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, pickParts} from '../../../../scripts/demo/parts.mjs';
+import {CATEGORIES, CURRENCIES, LEFT_OUT, NOT_IN_THE_DEMO, oldParts, partFolder, PARTS, partsOnDisk, pickParts} from '../../../../scripts/demo/parts.mjs';
 import {writeSite} from '../../../../scripts/demo/site.mjs';
 import type {DemoManifest} from './demoBackend';
 import type {DemoRequest} from './demoKey';
@@ -295,6 +295,21 @@ describe('the parts of the demo', () => {
             .map((file) => `/${path.dirname(file)}`);
         const covered = Object.values(CATEGORIES).flatMap((parts) => Object.values(parts).flatMap(({pages}) => pages));
         expect([...new Set([...covered, ...Object.keys(NOT_IN_THE_DEMO)])].sort()).toEqual(pages.sort());
+    });
+
+    it('are in euro and in dollars, and those left out by choice are neither recorded nor missing', () => {
+        expect(CURRENCIES).toEqual(['EUR', 'USD']);
+        const {missing} = partsOnDisk(folder);
+        for (const [kind, reason] of Object.entries(LEFT_OUT)) {
+            const [category, part] = kind.split(' ');
+            expect(
+                missing.filter((name) => name.startsWith(kind)),
+                kind,
+            ).toEqual([]);
+            expect(() => pickParts({category, part}), 'whoever asks for it reads why').toThrow(reason);
+        }
+        expect(Object.keys(LEFT_OUT)).toEqual(['dashboard other-indexes']);
+        expect(missing, 'the laboratory answers with any asset').toContain('assets other-indexes USD');
     });
 
     it('have a name and a folder each', () => {
