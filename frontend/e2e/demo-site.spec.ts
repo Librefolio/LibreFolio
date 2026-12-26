@@ -173,10 +173,12 @@ test('a currency nobody recorded is offered only where an asset has it, and the 
         const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
         const listed = (await read<{items: Array<{code: string}>}>('/api/v1/utilities/currencies?language=en')).items.map(({code}) => code);
         const ofAssets = (await read<Array<{currency: string}>>('/api/v1/assets/query')).map(({currency}) => currency);
-        return {listed, foreign: ofAssets.filter((code) => !CURRENCIES.includes(code))};
+        return {listed, ofAssets};
     });
-    expect([...outside.listed].sort()).toEqual([...new Set([...CURRENCIES, ...outside.foreign])].sort());
-    await choose(outside.foreign[0]);
+    const foreign = outside.ofAssets.filter((code) => !CURRENCIES.includes(code));
+    expect(foreign.length, 'premise: an asset in another currency').toBeGreaterThan(0);
+    expect([...outside.listed].sort()).toEqual([...new Set([...CURRENCIES, ...foreign])].sort());
+    await choose(foreign[0]);
     await expect(bar).toHaveAttribute('data-state', 'currency');
     // The app already has the report in euro: the bar makes it ask again, or its notice would stay.
     await choose('EUR');
@@ -321,16 +323,17 @@ test.describe('a first visit with a browser in Italian', () => {
         await page.goto('/settings/preferences');
         await expect(page.getByTestId('settings-page')).toBeVisible();
         await still(page);
-        const {kept, preferred, unknown} = await page.evaluate(async () => {
+        const {kept, preferred, ofAssets} = await page.evaluate(async () => {
             const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
             const assets = await read<Array<{currency: string}>>('/api/v1/assets/query');
             return {
                 kept: localStorage.getItem('librefolio-locale'),
                 preferred: (await read<{language: string}>('/api/v1/settings/user')).language,
-                unknown: assets.map(({currency}) => currency).find((code) => !CURRENCIES.includes(code)),
+                ofAssets: assets.map(({currency}) => currency),
             };
         });
         expect([kept, preferred], 'premise: nothing kept from before').toEqual([null, 'it']);
+        const unknown = ofAssets.find((code) => !CURRENCIES.includes(code));
         const row = page.getByTestId('preference-currency');
         await row.getByRole('combobox').click();
         await page.getByTestId(`search-select-option-${unknown}`).click();
