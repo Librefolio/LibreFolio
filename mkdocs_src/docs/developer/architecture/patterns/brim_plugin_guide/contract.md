@@ -90,7 +90,7 @@ What several plugins do the same way is a function of `_brim_io.py` (imported as
 | `io.row_get(row, columns, label)` | A cell by column label; `None` when the column or the cell is missing |
 | `io.crypto_asset_id(symbol, …)` | The fake asset ID of a coin, created on first sight |
 | `io.is_coin(code)`, `io.is_money(code)` | Whether a crypto report's code is a coin or a currency: SOL is Solana, though ISO 4217 lists it |
-| `io.finite(number)`, `io.read_code(text)` | The number, or `None` for «NaN» and infinite; the code of a coin or a currency, empty for «NaN» |
+| `io.finite(number)`, `io.read_code(text)` | The number, or `None` for «NaN» and infinite; the code of a coin or a currency, empty for «NaN». The shared number readers (`io.read_decimal`, `io.to_decimal_*`) already refuse both: call `finite` only on a number your plugin reads by itself |
 | `io.lacks_a_cell(row, columns)` | Whether a `csv.DictReader` row ends before a cell the plugin reads: list it, never let it refuse the file |
 | `io.fee_is_unreadable(…)` | Whether the row writes a fee or a tax that cannot be read. When the charge is money beside the amount, leave the row out; when the amount already holds it, import the row and add the shared notice `io.coded("charge_unreadable", …, row=row_num)`. Never lose it in silence |
 

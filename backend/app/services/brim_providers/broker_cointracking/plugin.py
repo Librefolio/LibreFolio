@@ -63,7 +63,7 @@ def _parse_cointracking_date(value: str) -> Optional[date_type]:
 
 def _parse_cointracking_number(value: str) -> Optional[Decimal]:
     """Parse CoinTracking decimal numbers."""
-    return io.finite(io.read_decimal(value, comma="groups"))
+    return io.read_decimal(value, comma="groups")
 
 
 @register_provider(BRIMProviderRegistry)

@@ -129,10 +129,8 @@ def _parse_directa_number(value: Any) -> Optional[Decimal]:
     """
     if value is None or isinstance(value, bool):
         return None
-    if isinstance(value, Decimal):
-        return value
-    if isinstance(value, (int, float)):
-        return Decimal(str(value))
+    if isinstance(value, (int, float, Decimal)):
+        return io.finite(Decimal(str(value)))
     return io.read_decimal(str(value), comma="decimal")
 
 

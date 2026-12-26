@@ -1,7 +1,8 @@
 """
 Test Suite: a fee or a tax the file writes and the importer cannot read is never lost in silence — sixteen BRIM importers
 
-A cell that says «abc» where a plugin reads a fee or a tax used to count as «no fee». What must happen depends on one question: is the
+A cell that says «abc» where a plugin reads a fee or a tax used to count as «no fee»; one that says «NaN» or «Infinity», which ``Decimal`` takes
+for numbers, made the whole file fail in most plugins. What must happen depends on one question: is the
 cash of the row right without the charge?
 
 - NO, the charge is money of its own beside the amount (``LISTED``): the row is left out whole and listed under ``rows_unreadable``
@@ -12,7 +13,7 @@ cash of the row right without the charge?
 A dash, a zero and an empty cell say «no charge»: they give neither. The Intesa holdings snapshot is here too: a holding whose number of
 shares cannot be read is listed, where it used to disappear.
 
-RED before the change: every «abc» case imported the row without its charge and said nothing.
+RED before the change: every «abc» case imported the row without its charge and said nothing; most «NaN» and «Infinity» cases refused the file.
 
 Every row is INVENTED, on the columns of the plugin's sample, and written in ``tmp_path``. No server, no database.
 """
@@ -37,7 +38,7 @@ from backend.test_scripts.brim_samples import SampleDir
 BROKER_ID = 7
 CHARGE_UNREADABLE = "charge_unreadable"
 #: What a broken export writes where a number should be.
-NOT_A_NUMBER = ("abc",)
+NOT_A_NUMBER = ("abc", "NaN", "Infinity", "-inf")
 NO_CHARGE = ("", "-", "0")
 
 
