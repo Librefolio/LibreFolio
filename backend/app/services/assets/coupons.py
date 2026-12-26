@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import Asset
 from backend.app.logging_config import get_logger
 from backend.app.schemas.common import DateRangeModel
+from backend.app.services.assets.first_prices import first_price_days
 from backend.app.services.assets.profile.catalogue import CATALOGUE
 from backend.app.services.assets.profile.store import ProfileRow, ProfileStep, current_rows_of, read_steps
 from backend.app.services.financial_math.coupon_calendar import CalendarUnavailable, CouponCalendar, CouponRule, RatePoint, RateStep, coupon_calendar
@@ -50,13 +51,15 @@ ASSET_NOT_FOUND = "Asset not found"
 
 @dataclass(frozen=True)
 class AssetCoupons:
-    """One asset's answer: its calendar and the rule it was counted from, or the voices it lacks, or ``error``."""
+    """One asset's answer: its calendar and the rule it was counted from, or the voices it lacks, or ``error``.
+    ``listed_from_first_price`` is the day the coupons are listed from when the first stored price decided it."""
 
     asset_id: int
     calendar: CouponCalendar | None = None
     rule: CouponRule | None = None
     missing: tuple[str, ...] = ()
     error: str | None = None
+    listed_from_first_price: date | None = None
 
 
 async def coupon_calendars(
@@ -66,13 +69,16 @@ async def coupon_calendars(
     today: date,
     reference: date | None = None,
     known_since: Mapping[int, date] | None = None,
+    from_first_price: bool = False,
 ) -> list[AssetCoupons]:
     """The calendar of every asset of ``asset_ids``, in that order (a repeated id answers twice).
 
     ``today`` decides what is past, ``reference`` («a», ``today`` when None) the next payment and the days.
     ``known_since`` gives, per asset, a day the bond is known to exist on (the first day it was held, PF-D44): read only
-    without an interest start date. An asset that does not exist answers ``error``; one whose profile lacks the maturity
-    (or the frequency of a coupon-paying bond) answers ``missing``.
+    without an interest start date. ``from_first_price`` lets the first stored price of an asset be that day (PF-D60), when
+    the caller gives none: only a price older than ``reference`` and ``today`` counts, so it can lengthen the list, never
+    shorten it; the prices are read once for the list. An asset that does not exist answers ``error``; one whose profile
+    lacks the maturity (or the frequency of a coupon-paying bond) answers ``missing``.
     """
     asked = list(dict.fromkeys(asset_ids))
     if not asked:
@@ -82,15 +88,20 @@ async def coupon_calendars(
     voices = await current_rows_of(session, found, COUPON_KEYS)
     # The whole history of the period coupon up to today, one read for the list, never carried back before its first row
     histories = await read_steps(session, found, DateRangeModel(start=date.min, end=today), [HISTORY_KEY]) if found else {}
+    rules = {asset_id: rule_of(asset_id, voices.get(asset_id, {}), histories.get(asset_id, {}).get(HISTORY_KEY, ())) for asset_id in found}
+    given = known_since if known_since is not None else {}
+    unanchored = [asset_id for asset_id, rule in rules.items() if rule.interest_start is None and asset_id not in given] if from_first_price else []
+    default_start = today if reference is None else min(reference, today)
+    older_prices = {asset_id: first for asset_id, first in (await first_price_days(session, unanchored)).items() if first < default_start}
     answers: dict[int, AssetCoupons] = {}
-    for asset_id in found:
-        rule = rule_of(asset_id, voices.get(asset_id, {}), histories.get(asset_id, {}).get(HISTORY_KEY, ()))
-        since = known_since.get(asset_id) if known_since is not None else None
+    for asset_id, rule in rules.items():
+        since = given.get(asset_id, older_prices.get(asset_id))
         calendar = coupon_calendar(rule, today=today, reference=reference, known_since=since)
         if isinstance(calendar, CalendarUnavailable):
             answers[asset_id] = AssetCoupons(asset_id=asset_id, rule=rule, missing=calendar.missing)
         else:
-            answers[asset_id] = AssetCoupons(asset_id=asset_id, calendar=calendar, rule=rule)
+            listed_from = None if calendar.past_known else older_prices.get(asset_id)
+            answers[asset_id] = AssetCoupons(asset_id=asset_id, calendar=calendar, rule=rule, listed_from_first_price=listed_from)
     return [answers.get(asset_id, AssetCoupons(asset_id=asset_id, error=ASSET_NOT_FOUND)) for asset_id in asset_ids]
 
 

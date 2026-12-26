@@ -55,7 +55,10 @@ per test with three workers against 16.5 s without the measure, and 41–44 of t
 - **Not done:** the browser's cache on during the tests, 1.5x on a test's second page load. The guard of the update check
   installs a route, and a route turns the cache off.
 
-*Still to prove*: the whole measured run, stopped on 25/12/2026 and to be repeated on this code.
+**Proved on the whole measured run** (25/12/2026, 14:30-20:00, 2,186 browser tests, three workers): no test ran out of time in the
+read or in the fixture's teardown. One page read took 0.2 s at the median and 0.5 s at the 95th percentile. The run had reds of other
+causes, the slower server under Python coverage among them; each is green in the measured reruns of 26/12, group by group. The
+whole run has not been repeated since.
 
 ## Prevention
 

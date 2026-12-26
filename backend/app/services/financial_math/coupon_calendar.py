@@ -141,10 +141,10 @@ class CouponOccurrence:
 class CouponCalendar:
     """A bond's calendar: its payments in date order (on one day: coupon, loyalty bonus, redemption), the first payment
     day on or after ``reference`` (None after the maturity), how many payment days fall on or after it (a day, not a
-    row: at maturity the last coupon, the bonus and the redemption are one day), whether the past is anchored (an
-    interest start date was given), and the profile voices whose absence leaves the amounts unknown (``coupon_type``
-    when the type is not said, PF-D45; ``coupon_rate`` for a fixed coupon with no rate; ``coupon_schedule`` for a
-    step-up coupon with no step)."""
+    row: at maturity the last coupon, the bonus and the redemption are one day), whether no past coupon can be missing
+    (an interest start date was given, or the bond pays no periodic coupon), and the profile voices whose absence leaves
+    the amounts unknown (``coupon_type`` when the type is not said, PF-D45; ``coupon_rate`` for a fixed coupon with no
+    rate; ``coupon_schedule`` for a step-up coupon with no step)."""
 
     occurrences: tuple[CouponOccurrence, ...]
     next_payment: date | None
@@ -230,7 +230,7 @@ def coupon_calendar(rule: CouponRule, *, today: date, reference: date | None = N
         occurrences=occurrences,
         next_payment=ahead[0].pay_date if ahead else None,
         remaining=len({occurrence.pay_date for occurrence in ahead}),
-        past_known=rule.interest_start is not None,
+        past_known=rule.interest_start is not None or per_year is None,
         amounts_missing=amounts_missing,
     )
 

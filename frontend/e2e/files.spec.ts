@@ -230,10 +230,10 @@ async function openStaticListView(page: Page): Promise<void> {
 }
 
 /**
- * The static tab as a grid, with the cards' thumbnails answered here. The grid asks for one per image of the folder, and
- * everything the page asks next (a preview, the code that shows it) waits in the browser behind them, six at a time: with
- * about 90 images 7.6 s of queue for 0.3 s of answer, and over 30 s in a measured run (26/12/2026). The folder belongs to
- * every test, so its size must not decide how long a preview takes.
+ * The static tab as a grid, with the cards' thumbnails answered here. The grid asks for one per image of the folder, six
+ * at a time: about 90 of them kept the server and the browser busy for over 30 s in a measured run (26/12/2026). The app
+ * asks for them at low priority (`LazyImage.test.ts`), but the folder belongs to every test, so its size must not decide
+ * how long a preview takes.
  */
 async function openStaticGridView(page: Page): Promise<void> {
     await page.route(

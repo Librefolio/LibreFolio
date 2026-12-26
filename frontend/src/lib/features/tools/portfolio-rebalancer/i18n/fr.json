@@ -192,7 +192,8 @@
             "finalCash": "Resté en liquidités",
             "finalCashHelp": "Toutes les liquidités à la fin du plan, dans la devise d’évaluation : les liquidités avec et sans objectif et les versements non utilisés. En dessous, devise par devise et chacune dans la sienne : combien il y en avait au début et combien il en reste.",
             "sells": "{count, plural, one {# vente} many {# ventes} other {# ventes}}",
-            "buys": "{count, plural, one {# achat} many {# achats} other {# achats}}"
+            "buys": "{count, plural, one {# achat} many {# achats} other {# achats}}",
+            "finalCashHelpReservedTax": "Les impôts que vous avez provisionnés ne sont pas comptés ici : ils restent chez le courtier, mais ne sont plus disponibles."
           },
           "header": {
             "score": "Score {value}",

@@ -648,7 +648,7 @@
               "self_reserved_tax": "Impuestos reservados por ti",
               "sell_fees": "Comisiones de venta"
             },
-            "freeCash": "Liquidez que queda libre al final del plan, en total: {amount}",
+            "freeCash": "Queda disponible al final del plan, en total: {amount}",
             "hideZero": "Mostrar menos columnas",
             "item": "Bróker y divisa",
             "showZero": "Mostrar {count, plural, one {# columna más} other {# columnas más}}",
@@ -776,7 +776,8 @@
               "limitsTitle": "Ninguna solución con estos límites",
               "limitsBody": "Sin los límites existe un plan: son ellos los que lo excluyen. Revísalos:",
               "limitMinimum": "mínimo {value}",
-              "limitMaximum": "máximo {value}"
+              "limitMaximum": "máximo {value}",
+              "trappedCash": "{amount} de la liquidez elegida no es alcanzable por el plan: ninguna ruta la lleva a un activo o a una liquidez con un objetivo superior al 0 %. Para usarla, elige en el paso Brókeres quién puede usar esa liquidez o, en el paso Rutas, haz que el bróker que la tiene compre un activo."
             },
             "limit": {
               "complete": "El resultado de abajo sigue completo y consultable.",

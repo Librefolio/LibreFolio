@@ -8,6 +8,8 @@
  * - it publishes `data-status` (loading, ready, missing, failed) and `data-busy`;
  * - without a calendar it says which voices are missing (`data-missing`, the voices joined by a comma) and offers «Modifica i
  *   dati» (`onedit`); with a calendar whose amounts lack a voice, one line says so with the same button;
+ * - with a calendar whose past is not known (`past_known` false, PF-C7), one line says so: `data-from` is the day of the first
+ *   stored price the list starts from, empty when it starts from none; one button in all, whichever of the two lines are there;
  * - with «a» six months ago (not today) a note says the days are counted from it: «next» is the first coupon after «a», it is
  *   «paid» (it has passed) and its days from «a» are positive; with «a» today there is no note.
  *
@@ -40,12 +42,15 @@ function occ(payDate: string, extra: Partial<CouponOccurrence> = {}): CouponOccu
     return {pay_date: payDate, certainty: 'certain', kind: 'coupon', is_past: false, days_from_reference: 0, amount_per_100: '2.0000', annual_rate: '0.04', ...extra} as CouponOccurrence;
 }
 
-function calendarOf(occurrences: CouponOccurrence[], nextPayment: string | null, extra: Partial<CouponCalendarData> = {}): CouponCalendarData {
+type CalendarExtra = Partial<CouponCalendarData> & {listed_from_first_price?: string | null};
+
+function calendarOf(occurrences: CouponOccurrence[], nextPayment: string | null, extra: CalendarExtra = {}): CouponCalendarData {
     return {
         occurrences,
         next_payment: nextPayment,
         remaining: occurrences.length,
         past_known: true,
+        listed_from_first_price: null,
         amounts_missing: [],
         rule: {maturity_date: '2028-06-30', coupon_frequency: 'semiannual', coupon_type: 'fixed', interest_start_date: '2025-01-01', day_count: null},
         ...extra,
@@ -223,6 +228,69 @@ describe('ProfileCoupons — a calendar whose amounts lack a voice', () => {
 
         await waitFor(() => expect(card()).toHaveAttribute('data-status', 'ready'), WAIT);
         expect(screen.queryByTestId('asset-profile-coupons-amounts-missing')).toBeNull();
+        expect(screen.queryByTestId('asset-profile-coupons-edit')).toBeNull();
+    });
+});
+
+describe('ProfileCoupons — a calendar whose past is not known', () => {
+    /** The bond of `FROM_TODAY` without its interest start date, listed from `from` (the first stored price, or none). */
+    function pastUnknown(from: string | null, extra: CalendarExtra = {}): CouponCalendarData {
+        return {
+            ...FROM_TODAY,
+            past_known: false,
+            listed_from_first_price: from,
+            rule: {maturity_date: '2028-06-30', coupon_frequency: 'semiannual', coupon_type: 'fixed', interest_start_date: null, day_count: null},
+            ...extra,
+        } as CouponCalendarData;
+    }
+
+    async function shown(calendar: CouponCalendarData, onedit?: () => void): Promise<void> {
+        stand.query.mockResolvedValue(answer(calendar, '2026-12-15'));
+        render(ProfileCoupons, {assetId: ASSET, period: TODAY_PERIOD, onedit});
+        await waitFor(() => expect(card()).toHaveAttribute('data-status', 'ready'), WAIT);
+        expect(screen.getByTestId('coupon-calendar')).toBeInTheDocument();
+    }
+
+    it('says from which day the coupons are listed, and offers «Modifica i dati»', async () => {
+        const onedit = vi.fn();
+        await shown(pastUnknown('2022-06-10'), onedit);
+
+        expect(screen.getByTestId('asset-profile-coupons-past-unknown')).toHaveAttribute('data-from', '2022-06-10');
+        expect(screen.queryByTestId('asset-profile-coupons-amounts-missing')).toBeNull();
+        await fireEvent.click(screen.getByTestId('asset-profile-coupons-edit'));
+        expect(onedit).toHaveBeenCalledTimes(1);
+    });
+
+    it('says it with an empty day when the list starts from no price', async () => {
+        await shown(pastUnknown(null), vi.fn());
+
+        expect(screen.getByTestId('asset-profile-coupons-past-unknown')).toHaveAttribute('data-from', '');
+        expect(screen.getAllByTestId('asset-profile-coupons-edit')).toHaveLength(1);
+    });
+
+    it('shows both lines and one button when the amounts lack a voice too', async () => {
+        const onedit = vi.fn();
+        await shown(pastUnknown('2022-06-10', {amounts_missing: ['coupon_rate']}), onedit);
+
+        expect(screen.getByTestId('asset-profile-coupons-past-unknown')).toHaveAttribute('data-from', '2022-06-10');
+        expect(screen.getByTestId('asset-profile-coupons-amounts-missing')).toHaveAttribute('data-missing', 'coupon_rate');
+        const buttons = screen.getAllByTestId('asset-profile-coupons-edit');
+        expect(buttons).toHaveLength(1);
+        await fireEvent.click(buttons[0]);
+        expect(onedit).toHaveBeenCalledTimes(1);
+    });
+
+    it('has the line and no button when the page cannot edit', async () => {
+        await shown(pastUnknown('2022-06-10'));
+
+        expect(screen.getByTestId('asset-profile-coupons-past-unknown')).toBeInTheDocument();
+        expect(screen.queryByTestId('asset-profile-coupons-edit')).toBeNull();
+    });
+
+    it('has no such line, and no button, when the past is known', async () => {
+        await shown(FROM_TODAY, vi.fn());
+
+        expect(screen.queryByTestId('asset-profile-coupons-past-unknown')).toBeNull();
         expect(screen.queryByTestId('asset-profile-coupons-edit')).toBeNull();
     });
 });

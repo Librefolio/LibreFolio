@@ -437,6 +437,7 @@
     "rebalancer-planner-state-limit": 1,
     "rebalancer-planner-state-limit-goto": 1,
     "rebalancer-planner-state-limits": 1,
+    "rebalancer-planner-state-trapped": 1,
     "rebalancer-planner-step": 1,
     "rebalancer-planner-step-alert": 2,
     "rebalancer-planner-step-problem": 1,

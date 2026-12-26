@@ -215,4 +215,17 @@ describe('OwnerChoiceModal — its words (OCM-13)', () => {
             expect(placeholdersOf(message as string), `${language}: ${key}`).toEqual(filled);
         }
     });
+
+    // The owner's link is in no log: whoever reads the notice is sent to the host, never to a log.
+    it.each([
+        ['en', en, /\blogs?\b/i],
+        ['it', itCatalogue, /\blog\b/i],
+        ['fr', fr, /\bjourna(l|ux)\b/i],
+        ['es', es, /\bregistros?\b/i],
+    ])('OCM-14: the notice in %s names no log', (_language, catalogue, log) => {
+        const notice = leafOf(catalogue, 'backup.ownerChoice.notice');
+
+        expect(typeof notice).toBe('string');
+        expect(notice).not.toMatch(log);
+    });
 });

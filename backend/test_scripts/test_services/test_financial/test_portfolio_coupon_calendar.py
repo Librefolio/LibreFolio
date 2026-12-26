@@ -539,6 +539,22 @@ class TestTheHolderFigures:
         assert all(day.pay_date >= bought for day in bond.payment_days), "no coupon before the purchase"
 
     @pytest.mark.asyncio
+    async def test_prices_older_than_the_purchase_do_not_move_the_first_coupon(self, tmp_path):
+        """A guard (PF-C7), green before and after: the profile's card lists the coupons from the first stored price, the
+        dashboard still from the first day held. No interest start date, prices since 2022, bought in 2024."""
+        bought = date(2024, 1, 10)
+        async with _world(tmp_path) as world:
+            asset = await _bond(world, maturity=date(2030, 3, 1), interest_start=None)
+            async with AsyncSession(world.engine, expire_on_commit=False) as session:
+                session.add_all([PriceHistory(asset_id=asset, date=day, close=Decimal("98.5"), currency=EUR, source_plugin_key="TEST") for day in (date(2022, 6, 10), date(2024, 1, 10), date(2026, 6, 19))])
+                await session.commit()
+            await _write(world, [buy("buy", asset, bought)])
+            calendar = await _calendar(world, date_from=None)
+        bond = _bond_of(calendar, asset)
+        assert not bond.past_known
+        assert min(day.pay_date for day in bond.payment_days) == date(2024, 3, 1), "the first coupon after the purchase, not after the first price"
+
+    @pytest.mark.asyncio
     async def test_the_period_total_goes_by_the_payment_day_and_the_next_twelve_months_include_the_collected(self, tmp_path):
         """Plan test 18 (PF-D48): a coupon of 29/06 credited on 02/07 is in the period ending 30/06; the twelve months hold a coupon already collected."""
         async with _world(tmp_path) as world:

@@ -146,6 +146,7 @@
         },
         "admins": "Administradores de la copia de seguridad: {names}.",
         "signInAgain": "Después de la restauración se inicia sesión con uno de ellos, con la contraseña de entonces; todas las sesiones abiertas ahora se cierran.",
+        "ownerSignIn": "Quien vaya a ser el titular de la instancia, en cambio, entra con una contraseña nueva: la elige desde el enlace que recibe por correo.",
         "linksExpired": "Las invitaciones y los enlaces enviados antes de la restauración habrán caducado: vuelve a enviarlos si hace falta.",
         "warningsTitle": "La restauración puede continuar, pero:",
         "warning": {
@@ -327,7 +328,7 @@
     "ownerChoice": {
       "title": "¿Quién es el titular de esta instancia?",
       "intro": "Elige qué usuario de esta copia pasa a ser el administrador que paga la instancia.",
-      "notice": "A este usuario se le pondrá el correo del titular ({email}) y será administrador protegido. Su contraseña se restablecerá: se envía a esa dirección un enlace para elegir una nueva. Si el correo no puede enviarse, el enlace se escribe en el registro de la instancia, para que quien la gestiona se lo entregue al titular.",
+      "notice": "A este usuario se le pondrá el correo del titular ({email}) y será administrador protegido. Su contraseña actual y sus vínculos con un proveedor de acceso dejarán de ser válidos: se envía a esa dirección un enlace para elegir una contraseña nueva. Si el correo no puede enviarse, pide a quien aloja esta instancia que te envíe un enlace nuevo.",
       "locked": "Un usuario de esta copia ya tiene el correo del titular: es el titular.",
       "adminBadge": "Administrador",
       "inactiveBadge": "Desactivado",

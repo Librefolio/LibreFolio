@@ -24,6 +24,7 @@ coupon_router = APIRouter()
 async def query_coupons(request: FACouponQueryRequest, session: AsyncSession = Depends(get_session_generator), _current_user: User = Depends(get_current_user)) -> FACouponQueryResponse:
     """The coupon calendar of each asset, in the request's order, seen from «a» (the last day of ``date_range``, or
     today). At most ``MAX_BULK_ITEMS`` assets (422 ``bulk_too_many_items``). Amounts per 100 of nominal; ``days_from_reference`` and ``next_payment`` are counted here, never by the page.
+    Without an interest start date the coupons are listed from the asset's first stored price (PF-D60).
     """
     if len(request.asset_ids) > MAX_BULK_ITEMS:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=bulk_too_many_items_detail(len(request.asset_ids), MAX_BULK_ITEMS))
@@ -31,7 +32,7 @@ async def query_coupons(request: FACouponQueryRequest, session: AsyncSession = D
     today = await profile_today(session, utcnow())
     period = request.date_range
     reference = today if period is None else (period.end if period.end is not None else period.start)
-    answers = await coupon_calendars(session, request.asset_ids, today=today, reference=reference)
+    answers = await coupon_calendars(session, request.asset_ids, today=today, reference=reference, from_first_price=True)
     return FACouponQueryResponse(today=today, reference=reference, items=[_result(answer) for answer in answers])
 
 
@@ -56,5 +57,5 @@ def _result(answer: AssetCoupons) -> FACouponQueryResult:
     shown_rule = FACouponRule(maturity_date=rule.maturity, coupon_frequency=rule.frequency, coupon_type=rule.coupon_type, interest_start_date=rule.interest_start, day_count=rule.day_count)
     return FACouponQueryResult(
         asset_id=answer.asset_id,
-        calendar=FACouponCalendar(occurrences=occurrences, next_payment=calendar.next_payment, remaining=calendar.remaining, past_known=calendar.past_known, amounts_missing=list(calendar.amounts_missing), rule=shown_rule),
+        calendar=FACouponCalendar(occurrences=occurrences, next_payment=calendar.next_payment, remaining=calendar.remaining, past_known=calendar.past_known, listed_from_first_price=answer.listed_from_first_price, amounts_missing=list(calendar.amounts_missing), rule=shown_rule),
     )
