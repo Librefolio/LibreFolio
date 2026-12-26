@@ -106,7 +106,7 @@ mano](changes.md#edit-data). Per un'obbligazione quotata, un [arricchitore](enri
 | **Cedola annua** o **Cedola del periodo** | L'importo di una cedola **Fissa**. |
 | **Piano delle cedole** | Gli importi di una cedola **Crescente**, un tasso per ogni tratto. |
 | **Cedola del periodo**, aggiornata a ogni periodo | L'importo di una cedola **Variabile**, **Indicizzata all'inflazione** o **Strutturata**. Un periodo senza valore resta *da fissare*. |
-| **Premio fedeltà** | Un secondo importo nell'ultimo giorno di pagamento. |
+| **Premio fedeltà** | Un secondo importo nell'ultimo giorno di pagamento, solo per chi tiene il titolo dall'emissione alla scadenza. |
 
 Un'obbligazione **Zero coupon**, o una che paga **Alla scadenza**, non ha cedole da elencare: il grafico mostra solo la
 sua scadenza.

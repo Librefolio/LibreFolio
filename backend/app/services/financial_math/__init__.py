@@ -64,7 +64,8 @@ Modules:
 * ``coupon_calendar`` — a bond's coupon calendar from the rule of its profile: the payments counted back from the
   maturity, their amount per 100 of nominal and how certain it is, the next one from a reference day; and the
   holder's figures (the amount for a nominal, how an income finds its payment, its state, the totals by month), and
-  the holder's calendar of the portfolio report: payment days with their nominal and state, the redemption apart;
+  the holder's calendar of the portfolio report: payment days with their nominal and state, the loyalty bonus on the
+  nominal held since the issue, the redemption apart;
   the taxes linked to each income, at their broker's share.
 * ``price_marks`` — the daily mark of an asset for valuation: the market quote, the
   same-day trade average (for an asset with nothing else yet, an incoming transfer's cost, as an
@@ -88,7 +89,7 @@ Modules:
   renormalized on their own sum).
 * ``holding_window`` — how long a position has been held at its broker: the oldest lot still
   open and a closed position's flight time, owned or sold short, from its quantity stream (a split rescales the lots); the quantity held
-  at the start of a day and the stretches it is held.
+  at the start of a day, the one held without a break between two days, and the stretches it is held.
 * ``fifo`` — FIFO lots: custody fragments, closures, transfers, and the allocation of
   income and costs to lots (``models``, ``eligibility``, ``engine``, ``events``, ``economics``).
 * ``portfolio`` — the daily portfolio state (NAV, capital, P&L, per-broker contributions)

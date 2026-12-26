@@ -91,6 +91,10 @@ does not hide the PNGs from the conversion (``avatar_webp_violations``).
   ``:1.2.0`` and ``:1.2.0-light``, and the comment by ``:latest`` names the light
   variant; a prerelease pulls only its own two tags.
 
+**The public demo's leftovers**: the demo's step marks what it starts (``LF_CI_STEP``), and the step right after it stops
+that by the mark, also after a failed release step: ended by its time limit, the demo leaves its test server up, and
+the gallery finds the port taken. The script is run on real processes of the test's own.
+
 **Batch 34** pins the version the app shows and what dirties the checkout. The 1.1 release
 screenshots read ``v1.1.0-dirty``: ``VERSION`` froze the backend's version only, and
 ``frontend/vite.config.ts`` ran ``git describe --dirty`` at each frontend build of the job,
@@ -119,6 +123,10 @@ after steps that rewrite tracked files.
   logos, every icon is there and git ignores none of them, so a fresh checkout regenerates
   nothing.
 
+**The docs deploy replaces the site**: ``dev.py``'s ``cmd_mkdocs_deploy``, run in a child interpreter with ``run_pipenv``
+and ``copy_docs_assets`` replaced and every other spawn or connection refused, runs one ``mkdocs gh-deploy --force
+--no-history`` on ``mkdocs_src/mkdocs.yml`` (``gh-pages`` holds only the latest site) and returns its exit code.
+
 Red phase of batch 34, against c5c73f688 (HEAD): its 59 tests, run on ``git show HEAD:``
 copies of the workflow, ``dev.py``, ``vite.config.ts`` and the script, went 46 red and 13
 green. Red: every check of a real file (no ``LF_APP_VERSION`` export, no ``[CHECK]`` step,
@@ -134,10 +142,10 @@ the same functions are run on mutated copies too: a check that cannot fail prove
 nothing.
 
 PURE: reads ``.github/workflows/release.yml``, ``Dockerfile``, ``dev.py``,
-``frontend/vite.config.ts``, the tree check script and the committed icons, and mutates
+``frontend/vite.config.ts``, the scripts of ``scripts/ci/`` and the committed icons, and mutates
 copies in memory; the release-notes script runs in bash with the stand-in ``gh``, the tag
 guard's in bash alone, the tree check in sh, the version's function in node, and dev.py's
-icon generators in child interpreters (dev.py is never imported here: its import changes
+icon generators and its docs deploy in child interpreters (dev.py is never imported here: its import changes
 directory and ``sys.path``, in a pytest process other units share). No DB, no server, no
 network; writes only under ``tmp_path``.
 """
@@ -163,6 +171,8 @@ from pathlib import Path
 import pytest
 import yaml
 from PIL import Image, ImageDraw
+
+from scripts import demo_day
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "release.yml"
@@ -427,6 +437,59 @@ def gallery_evidence_violations(workflow_text: str) -> list[str]:
             problems.append(f"the gallery evidence upload has if: {steps[i].get('if')!r}, not exactly !cancelled() && steps.{gallery_id}.outcome == 'failure' (step {i})")
         if i < gallery:
             problems.append(f"the gallery evidence upload runs before the gallery (step {i} < {gallery}): steps.{gallery_id}.outcome is still empty there")
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# release.yml: what the public demo leaves running never reaches the gallery
+# ---------------------------------------------------------------------------
+
+STOP_MARKED = "scripts/ci/stop_marked.sh"
+STOP_MARKED_SCRIPT = PROJECT_ROOT / STOP_MARKED
+STEP_MARK = "LF_CI_STEP"
+
+
+def is_demo(step: dict) -> bool:
+    return bool(_runs_dev_py(step, "mkdocs", "demo"))
+
+
+def demo_gate_violations(workflow_text: str) -> list[str]:
+    """A nightly goes on without the parts that are missing, a candidate and a release do not."""
+    step = next(step for step in pipeline_steps(workflow_text) if is_demo(step))
+    problems = [] if only_on_ref(step.get("continue-on-error")) == "dev" else [f"the demo is continue-on-error {step.get('continue-on-error')!r}, not {DEV_ONLY}"]
+    if "${{ github.ref_name == 'dev' && '--currency EUR' || '--strict' }}" not in (step.get("run") or ""):
+        problems.append("the demo does not record the euro alone on dev and everything, --strict, elsewhere")
+    return problems
+
+
+def demo_time_violations(workflow_text: str) -> list[str]:
+    """The step outlasts the recording that ends by itself, and at its limit still leaves the job its time."""
+    limit = next(step for step in pipeline_steps(workflow_text) if is_demo(step)).get("timeout-minutes", 0) * 60
+    problems = [] if limit >= demo_day.STEP_S + demo_day.AROUND_S else [f"the demo's step ends after {limit // 60} minutes: before its own recording does, so with no site"]
+    if limit + demo_day.OTHERS_S > demo_day.JOB_S:
+        problems.append(f"the demo's step may take {limit // 60} minutes: the job would not end in its six hours")
+    return problems
+
+
+def demo_leftover_violations(workflow_text: str) -> list[str]:
+    """The demo's step marks what it starts, and the step right after it stops that, also after a failed release step.
+
+    The runner stops only the shell of a step that ran out of its time: on 26/12/2026 the demo's test server stayed
+    up, the gallery found its port taken, and the nightly had no screenshots.
+    """
+    steps = pipeline_steps(workflow_text)
+    demos = _indexes(steps, is_demo)
+    if len(demos) != 1:
+        return [f"{len(demos)} steps run `dev.py mkdocs demo`, not one"]
+    demo = demos[0]
+    mark = (steps[demo].get("env") or {}).get(STEP_MARK)
+    problems = [] if mark else [f"the demo (step {demo}) sets no {STEP_MARK}: nothing can tell what it left running"]
+    problems += [f"step {i} has the demo's mark too: it would be stopped with it" for i, step in enumerate(steps) if i != demo and mark and (step.get("env") or {}).get(STEP_MARK) == mark]
+    after = steps[demo + 1] if demo + 1 < len(steps) else {}
+    if [_tokens(line) for line in _logical_lines(after)] != [["sh", STOP_MARKED, mark]]:
+        problems.append(f"the step right after the demo (step {demo + 1}) does not run `sh {STOP_MARKED} {mark}` alone: what the demo left takes the gallery's port")
+    elif _conjuncts(after.get("if")) != {"!cancelled()", f"steps.{steps[demo].get('id')}.outcome!='skipped'"}:
+        problems.append(f"the step that stops the demo has if: {after.get('if')!r}: it is skipped once the demo has failed")
     return problems
 
 
@@ -1802,6 +1865,81 @@ def not_rewritten(after: dict[str, tuple[str, int]], outputs: tuple[str, ...]) -
 
 
 # ---------------------------------------------------------------------------
+# dev.py: the docs deploy replaces the gh-pages site
+# ---------------------------------------------------------------------------
+
+# What the stand-in run_pipenv exits with: neither 0 nor 1, so only a passed-through code equals it.
+DEPLOY_EXIT = 7
+# A child's script: dev.py (argv[1]) loaded as a module; then every way to spawn a process or to connect is refused, and
+# only then are run_pipenv and copy_docs_assets replaced and cmd_mkdocs_deploy called. The report goes to argv[2].
+DEPLOY_DOCS = textwrap.dedent("""\
+    import argparse, importlib.util, json, os, socket, subprocess, sys
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("dev_under_test", sys.argv[1])
+    dev = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dev)
+    report = {"refused": [], "calls": [], "returned": None, "error": None}
+
+    class Refused(BaseException):  # not an Exception: a broad except in dev.py cannot swallow it
+        pass
+
+    def refuse(name):
+        def refused(*args, **kwargs):
+            report["refused"].append(name)
+            raise Refused(name)
+        return refused
+
+    subprocess.Popen = refuse("subprocess.Popen")  # run, call, check_output and os.popen all build one
+    for name in dir(os):
+        if name == "system" or name.startswith(("exec", "fork", "posix_spawn", "spawn")):
+            setattr(os, name, refuse(f"os.{name}"))
+    socket.socket.connect = socket.socket.connect_ex = refuse("socket.connect")
+
+    def run_pipenv(args, **kwargs):
+        report["calls"].append(list(args))
+        return int(sys.argv[3])
+
+    dev.run_pipenv = run_pipenv
+    dev.copy_docs_assets = lambda: None
+    try:
+        report["returned"] = dev.cmd_mkdocs_deploy(argparse.Namespace())
+    except BaseException as error:
+        report["error"] = repr(error)
+    Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
+    """)
+# The report of a deploy that keeps every rule: the broken ones of the tests differ from it in one point each.
+GOOD_DEPLOY = {"refused": [], "calls": [["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]], "returned": DEPLOY_EXIT, "error": None}
+
+
+def deploy_docs(dev_py: Path, workdir: Path) -> dict:
+    """``cmd_mkdocs_deploy`` of ``dev_py`` in a child interpreter, with an empty PATH: nothing is built, spawned or pushed. Its report."""
+    report = workdir / "deploy.json"
+    env = {name: value for name, value in os.environ.items() if not name.startswith("LIBREFOLIO_")} | {"PATH": str(workdir / "no-commands")}
+    child = subprocess.run([sys.executable, "-c", DEPLOY_DOCS, str(dev_py), str(report), str(DEPLOY_EXIT)], cwd=PROJECT_ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", timeout=CHILD_TIMEOUT, check=False)
+    assert child.returncode == 0, child.stdout
+    return json.loads(report.read_text(encoding="utf-8"))
+
+
+def docs_deploy_violations(report: dict) -> list[str]:
+    """One ``mkdocs gh-deploy --force --no-history`` on ``mkdocs_src/mkdocs.yml`` through run_pipenv, its exit code returned, and nothing else run."""
+    problems = [f"cmd_mkdocs_deploy went around run_pipenv: refused {report['refused']}"] if report["refused"] else []
+    if report["error"]:
+        problems.append(f"cmd_mkdocs_deploy raised {report['error']}")
+    if len(report["calls"]) != 1:
+        return [*problems, f"run_pipenv was called {len(report['calls'])} times, not once: {report['calls']}"]
+    argv = report["calls"][0]
+    if argv[:2] != ["mkdocs", "gh-deploy"]:
+        problems.append(f"the deploy runs {argv}, not mkdocs gh-deploy")
+    problems += [f"the deploy lacks {flag}: {argv}" for flag in ("--force", "--no-history") if flag not in argv]
+    if [value for option, value in zip(argv, argv[1:], strict=False) if option == "-f"] != ["mkdocs_src/mkdocs.yml"]:
+        problems.append(f"the deploy does not read mkdocs_src/mkdocs.yml: {argv}")
+    if report["returned"] != DEPLOY_EXIT:
+        problems.append(f"the deploy exits {DEPLOY_EXIT} but cmd_mkdocs_deploy returns {report['returned']!r}")
+    return problems
+
+
+# ---------------------------------------------------------------------------
 # Mutations: the same checks on copies that break one rule each
 # ---------------------------------------------------------------------------
 
@@ -2311,6 +2449,104 @@ class TestGalleryGate:
         assert_rejected(gallery_evidence_violations(mutate_steps(workflow_text, mutation)), *expected)
 
 
+def unmark_demo(steps: list[dict]) -> None:
+    del steps[_indexes(steps, is_demo)[0]]["env"]
+
+
+def mark_the_gallery_as_the_demo(steps: list[dict]) -> None:
+    steps[_indexes(steps, is_gallery)[0]]["env"] = dict(steps[_indexes(steps, is_demo)[0]]["env"])
+
+
+def drop_the_stop_after_the_demo(steps: list[dict]) -> None:
+    del steps[_indexes(steps, is_demo)[0] + 1]
+
+
+def stop_the_demo_only_after_a_success(steps: list[dict]) -> None:
+    del steps[_indexes(steps, is_demo)[0] + 1]["if"]
+
+
+class TestDemoGate:
+    def test_a_missing_part_fails_a_release_and_not_a_nightly(self, workflow_text):
+        assert demo_gate_violations(workflow_text) == []
+
+    @pytest.mark.parametrize(
+        ("mutation", "expected"),
+        [
+            (set_key(is_demo, "continue-on-error", True), "the demo is continue-on-error True"),
+            (rewrite(is_demo, "--strict", "--currency EUR"), "everything, --strict, elsewhere"),
+        ],
+        ids=["soft-everywhere", "not-strict"],
+    )
+    def test_gate_check_fails_on_a_broken_copy(self, workflow_text, mutation, expected):
+        assert_rejected(demo_gate_violations(mutate_steps(workflow_text, mutation)), expected)
+
+    def test_the_step_outlasts_the_recording_and_the_job_has_time_for_the_rest(self, workflow_text):
+        assert demo_time_violations(workflow_text) == []
+
+    @pytest.mark.parametrize(("minutes", "expected"), [(120, "with no site"), (160, "its six hours")])
+    def test_time_check_fails_on_a_broken_copy(self, workflow_text, minutes, expected):
+        assert_rejected(demo_time_violations(mutate_steps(workflow_text, set_key(is_demo, "timeout-minutes", minutes))), expected)
+
+
+class TestDemoLeftovers:
+    def test_what_the_demo_leaves_is_stopped_before_the_gallery(self, workflow_text):
+        assert demo_leftover_violations(workflow_text) == []
+
+    @pytest.mark.parametrize(
+        ("mutation", "expected"),
+        [
+            (unmark_demo, f"sets no {STEP_MARK}"),
+            (mark_the_gallery_as_the_demo, "has the demo's mark too"),
+            (drop_the_stop_after_the_demo, "takes the gallery's port"),
+            (stop_the_demo_only_after_a_success, "it is skipped once the demo has failed"),
+        ],
+    )
+    def test_leftover_check_fails_on_a_broken_copy(self, workflow_text, mutation, expected):
+        assert_rejected(demo_leftover_violations(mutate_steps(workflow_text, mutation)), expected)
+
+    @pytest.mark.parametrize(
+        ("arguments", "ci", "said"),
+        [((), {"GITHUB_ACTIONS": "true"}, "usage: stop_marked.sh <mark>"), (("",), {"GITHUB_ACTIONS": "true"}, "usage: stop_marked.sh <mark>"), (("own",), {}, "nothing was stopped"), (("own",), {"GITHUB_ACTIONS": "false"}, "nothing was stopped")],
+        ids=["no-mark", "empty-mark", "a-computer", "ci-off"],
+    )
+    def test_without_a_mark_or_outside_ci_the_script_stops_nothing(self, tmp_path, arguments, ci, said):
+        # What it would find by mistake: a process with an empty mark, and one with the mark asked.
+        mark = f"contract-{os.getpid()}-{tmp_path.name}"
+        running = [subprocess.Popen(["sleep", "60"], env=hermetic_env(tmp_path, **{STEP_MARK: value})) for value in ("", mark)]
+        try:
+            result = subprocess.run(["sh", str(STOP_MARKED_SCRIPT), *(mark if one else one for one in arguments)], env=hermetic_env(tmp_path, **ci), capture_output=True, encoding="utf-8", timeout=30, check=False)
+
+            assert result.returncode != 0, result
+            assert said in result.stderr, result
+            assert "Stopping" not in result.stdout, result.stdout
+            assert [process.poll() for process in running] == [None, None]
+        finally:
+            for process in running:
+                process.kill()
+                process.wait()
+
+    @pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="the script reads /proc, as the Linux runner has it")
+    def test_the_script_stops_only_the_marked_processes_also_in_a_session_of_their_own(self, tmp_path):
+        # A mark of this test alone: the script looks at every process of the computer.
+        mark = f"contract-{os.getpid()}-{tmp_path.name}"
+        nested = [sys.executable, "-c", "import subprocess, sys; child = subprocess.Popen(['sleep', '60'], start_new_session=True); print(child.pid, flush=True); child.wait()"]
+        marked = subprocess.Popen(nested, env=hermetic_env(tmp_path, **{STEP_MARK: mark}), stdout=subprocess.PIPE, encoding="utf-8", start_new_session=True)
+        other = subprocess.Popen(["sleep", "60"], env=hermetic_env(tmp_path, **{STEP_MARK: f"{mark}-other"}))
+        try:
+            server = int(marked.stdout.readline())
+            result = subprocess.run(["sh", str(STOP_MARKED_SCRIPT), mark], env=hermetic_env(tmp_path, GITHUB_ACTIONS="true"), capture_output=True, encoding="utf-8", timeout=30, check=False)
+
+            assert result.returncode == 0, result
+            assert f"Stopping {server}: sleep 60" in result.stdout, result.stdout
+            assert f"Nothing of {mark} is running." in result.stdout, result.stdout
+            assert marked.wait(timeout=5) != 0
+            assert other.poll() is None, "a process with another mark was stopped"
+        finally:
+            for process in (marked, other):
+                process.kill()
+                process.wait()
+
+
 class TestImageTags:
     def test_tags_follow_the_user_guide(self, workflow_text):
         assert docker_tag_violations(workflow_text) == []
@@ -2750,6 +2986,34 @@ class TestInstall:
     )
     def test_install_check_fails_on_a_broken_copy(self, dev_text, pattern, replacement, expected):
         assert_rejected(install_violations(mutate_text(dev_text, pattern, replacement, "dev.py")), *expected)
+
+
+class TestDocsDeploy:
+    """gh-pages holds only the latest site: dev.py mkdocs deploy, run in a child interpreter where it can push nothing."""
+
+    def test_the_deploy_replaces_the_site_without_history_and_passes_its_exit_code(self, tmp_path):
+        assert docs_deploy_violations(deploy_docs(DEV_PY, tmp_path)) == []
+
+    def test_a_deploy_that_spawns_by_itself_is_refused(self, tmp_path):
+        stand_in = tmp_path / "dev.py"  # spawns a harmless interpreter, never a real command
+        stand_in.write_text('import subprocess, sys\n\n\ndef cmd_mkdocs_deploy(args):\n    return subprocess.run([sys.executable, "-c", "pass"]).returncode\n', encoding="utf-8")
+
+        assert_rejected(docs_deploy_violations(deploy_docs(stand_in, tmp_path)), "refused ['subprocess.Popen']", "run_pipenv was called 0 times")
+
+    @pytest.mark.parametrize(
+        ("broken", "expected"),
+        [
+            ({"calls": [["mkdocs", "gh-deploy", "--force", "-f", "mkdocs_src/mkdocs.yml"]]}, "lacks --no-history"),
+            ({"calls": [["mkdocs", "gh-deploy", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]]}, "lacks --force"),
+            ({"calls": [["mkdocs", "build", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]]}, "not mkdocs gh-deploy"),
+            ({"calls": [["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs.yml"]]}, "does not read mkdocs_src/mkdocs.yml"),
+            ({"returned": 0}, "returns 0"),
+        ],
+        ids=["history-kept", "not-forced", "not-a-deploy", "other-config", "exit-code-dropped"],
+    )
+    def test_the_deploy_check_fails_on_a_broken_report(self, broken, expected):
+        assert docs_deploy_violations(GOOD_DEPLOY) == []
+        assert_rejected(docs_deploy_violations(GOOD_DEPLOY | broken), expected)
 
 
 class TestIconRegeneration:

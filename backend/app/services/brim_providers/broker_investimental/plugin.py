@@ -384,9 +384,8 @@ class InvestimentalBrokerProvider(BRIMProvider):
                     raise BRIMParseError("Unexpected Investimental header", details={"code": "header_mismatch"})
                 skips.set_headers(reader.fieldnames)
 
-                row_num = 1
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     order_id = (row.get(COL_ORDER_ID) or "").strip()
                     if not order_id:
                         skips.unreadable(row_num, row, "missing Order ID")

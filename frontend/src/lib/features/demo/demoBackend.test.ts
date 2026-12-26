@@ -292,6 +292,61 @@ describe('a currency the demo was not recorded in', () => {
     });
 });
 
+describe("a portfolio's curve against an index the demo does not have", () => {
+    const RISK = '/api/v1/risk/query';
+    const NOTICE = {kind: 'curve', indexes: ['World', 'America']};
+    const analytic = (analytic_code: string, comparison_asset_id: number) => ({instance_id: analytic_code, analytic_code, parameters: {comparison_asset_id}});
+    const risk = (index: number, {codes = ['trajectory_positions', 'trajectory_benchmark'], ...more}: {codes?: string[]; scope?: object; target_currency?: string} = {}) => ({
+        scope: {kind: 'portfolio', broker_ids: [1, 2], apply_ownership_share: true},
+        target_currency: 'EUR',
+        date_range: REPORT_AT_RECORDING.date_range,
+        ...more,
+        analytics: codes.map((code) => analytic(code, index)),
+    });
+    const LABORATORY = {scope: {kind: 'asset_set', asset_ids: [1, 5]}};
+    const manifest: DemoManifest = {
+        ...MANIFEST,
+        currencies: ['EUR', 'USD'],
+        indexes: [
+            {id: 9, name: 'World'},
+            {id: 8, name: 'America'},
+        ],
+        answers: {...MANIFEST.answers, [recordedKey('POST', RISK, risk(9))]: 'brokers.json'},
+    };
+    const ask = async (body: object, one = demo({manifest})) => ({...one, response: await one.fetch(RISK, sent('POST', body))});
+
+    it('is left out by choice: the bar names those it has, until one of them is chosen again', async () => {
+        const {board, fetch, log, response} = await ask(risk(1));
+        expect([response.status, await refusalCode(response)]).toEqual([404, 'demo_not_recorded']);
+        expect(board.notice).toEqual(NOTICE);
+        expect(log.map(({outcome}) => outcome)).toEqual(['left_out']);
+        expect((await fetch(RISK, sent('POST', risk(9)))).status).toBe(200);
+        expect(board.notice).toBeNull();
+    });
+
+    it('is left out by choice when only the layers of another risk-free rate are asked again', async () => {
+        const {board, log} = await ask(risk(1, {codes: ['trajectory_ratios', 'trajectory_portfolio']}));
+        expect(board.notice).toEqual(NOTICE);
+        expect(log.map(({outcome}) => outcome)).toEqual(['left_out']);
+    });
+
+    it.each<[string, object, DemoManifest]>([
+        ['an index it should have', risk(8), manifest],
+        ['the laboratory, which is recorded with every asset', risk(1, LABORATORY), manifest],
+        ['another analysis against that asset', risk(1, {codes: ['kpi', 'comparison']}), manifest],
+        ['a recording that does not say its indexes', risk(1), {...manifest, indexes: undefined}],
+    ])('%s: it is a hole, and the bar says nothing', async (_case, body, recording) => {
+        const {board, log, response} = await ask(body, demo({manifest: recording}));
+        expect(response.status).toBe(404);
+        expect(board.notice).toBeNull();
+        expect(log.map(({outcome}) => outcome)).toEqual(['unknown']);
+    });
+
+    it('in a currency it does not have either, the currency is what the bar says', async () => {
+        expect((await ask(risk(1, {target_currency: 'KRW'}))).board.notice).toMatchObject({kind: 'currency'});
+    });
+});
+
 describe('a refusal', () => {
     it.each([
         ['it', 'Nella demo non si salva', 'Non disponibile nella demo'],

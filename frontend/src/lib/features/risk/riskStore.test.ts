@@ -1,4 +1,4 @@
-import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const catalogApi = vi.hoisted(() => vi.fn());
 const scenarioCatalogApi = vi.hoisted(() => vi.fn());
@@ -23,29 +23,29 @@ import type {AssetEligibilityItem, EligibilityVerdicts} from '$lib/features/risk
 import {buildHistoricalReplayParameters, buildRiskQueryRequest, buildSimulationParameters, canonicalizeScope, type RiskScope} from '$lib/features/risk/riskRequest';
 
 /*
- * The session and the mutation channel are bound in `beforeAll`, from the module registry the store is
- * imported from, never imported statically. A block below resets the registry (`vi.resetModules`); under a
- * shuffled order it can run first, and the store imported after it listens to a fresh session and a fresh
- * channel. A static import would keep the old ones: a transition or a mutation sent there reaches nothing,
- * and four cases fail for a reason that is not theirs (RN-07, `--sequence.shuffle --sequence.seed=3`).
+ * The store, the session and the mutation channel are bound together, before any case runs: the registry hands back
+ * the very instances the store imported. A block below resets the registry (`vi.resetModules`): a store imported again
+ * after it would listen to a fresh session and a fresh channel, a transition or a mutation sent to the ones bound here
+ * would reach nothing, and four cases would fail for a reason that is not theirs (RN-07,
+ * `--sequence.shuffle --sequence.seed=3`). At module level, not in a hook: compiling the store may take longer than a
+ * hook's 10 s when this file runs first.
  */
-let transitionClientSession: typeof import('$lib/stores/app/clientSession').transitionClientSession;
-let portfolioMutation: typeof import('$lib/stores/portfolio/portfolioMutation');
-let notifyPortfolioMutation: typeof import('$lib/stores/portfolio/portfolioMutation').notifyPortfolioMutation;
+Object.defineProperty(globalThis, '$state', {
+    configurable: true,
+    value: <T>(value: T): T => value,
+});
+const riskStore = await import('./riskStore.svelte');
+const {fetchRiskCatalog, fetchRiskScenarioCatalog, getRiskQuerySnapshot, hasRiskCapability, invalidateRisk, makeRiskRequestKey, queryRisk} = riskStore;
+const {transitionClientSession} = await import('$lib/stores/app/clientSession');
+const portfolioMutation = await import('$lib/stores/portfolio/portfolioMutation');
+const {notifyPortfolioMutation} = portfolioMutation;
 
-let fetchRiskCatalog: typeof import('./riskStore.svelte').fetchRiskCatalog;
-let fetchRiskScenarioCatalog: typeof import('./riskStore.svelte').fetchRiskScenarioCatalog;
-let getRiskQuerySnapshot: typeof import('./riskStore.svelte').getRiskQuerySnapshot;
-let hasRiskCapability: typeof import('./riskStore.svelte').hasRiskCapability;
-let invalidateRisk: typeof import('./riskStore.svelte').invalidateRisk;
-let makeRiskRequestKey: typeof import('./riskStore.svelte').makeRiskRequestKey;
-let queryRisk: typeof import('./riskStore.svelte').queryRisk;
 /**
  * The module the functions above were bound from, read by name for what the page cache adds
  * (`markRiskStale`): a missing export fails the case that needs it, with the contract in the
  * message, and the type check of this file does not depend on the export landing first.
  */
-let store: Record<string, unknown>;
+const store = riskStore as unknown as Record<string, unknown>;
 
 const baseRequest = {
     scope: {kind: 'portfolio' as const},
@@ -56,20 +56,6 @@ const baseRequest = {
 };
 
 describe('riskStore', () => {
-    beforeAll(async () => {
-        Object.defineProperty(globalThis, '$state', {
-            configurable: true,
-            value: <T>(value: T): T => value,
-        });
-        const module = await import('./riskStore.svelte');
-        ({fetchRiskCatalog, fetchRiskScenarioCatalog, getRiskQuerySnapshot, hasRiskCapability, invalidateRisk, makeRiskRequestKey, queryRisk} = module);
-        store = module as unknown as Record<string, unknown>;
-        // After the store: the registry hands back the very instances the store imported.
-        ({transitionClientSession} = await import('$lib/stores/app/clientSession'));
-        portfolioMutation = await import('$lib/stores/portfolio/portfolioMutation');
-        ({notifyPortfolioMutation} = portfolioMutation);
-    });
-
     beforeEach(() => {
         catalogApi.mockReset();
         scenarioCatalogApi.mockReset();
@@ -357,8 +343,8 @@ describe('riskStore', () => {
         // Every attempt is invalidated while it is in flight, as the live price poll's
         // portfolio mutation does; a fourth would be kept. A fetch that asked until something
         // stuck, instead of within its bound, would return that fourth answer and look healthy.
-        // `invalidateRisk` rather than `notifyPortfolioMutation`: it is bound with the fetch in
-        // `beforeAll`, so both always reach the same module instance, whichever order the
+        // `invalidateRisk` rather than `notifyPortfolioMutation`: it is bound with the fetch at
+        // the top of the file, so both always reach the same module instance, whichever order the
         // module-resetting block below runs in.
         let attempts = 0;
         api.mockImplementation(() => {
@@ -598,7 +584,7 @@ describe('riskStore', () => {
  *      and the same question asked later asks again. Unlike `queryRisk`, which keeps errors.
  *
  * Self-contained on purpose. The block below resets the module registry (`vi.resetModules`),
- * so a function bound in a `beforeAll` may belong to a module instance the store no longer is
+ * so a function bound at the top of the file may belong to a module instance the store no longer is
  * under a shuffled order. This block binds nothing: every case reads `queryEligibility`, its
  * `invalidateRisk` and the eligibility module from the registry at call time, so they are
  * always one instance, and it never transitions the client session.

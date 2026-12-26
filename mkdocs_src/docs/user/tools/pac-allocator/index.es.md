@@ -69,7 +69,7 @@ Tu borrador solo existe en la página abierta: no se guarda ni en el servidor ni
 
 ## 📊 Lectura del resultado {: #reading-the-result }
 
-Los resultados de un cálculo y cómo se presenta un plan: [Lectura del resultado](result.md).
+Los resultados de un cálculo y cómo se presenta un plan: [Lectura del resultado](result.md), [Cómo se organiza un plan](plan-layout.md).
 
 ## 🔗 Relacionado
 

@@ -835,8 +835,8 @@ export function refreshCopiedFacts(draft: PlannerDraft, source: PlannerSource, p
  * "Aggiorna fatto copiato" moves only the copied baseline and its date; the
  * user's own fields never change. "Mantieni copia precedente" changes nothing.
  *
- * A copy whose every row conflicted was pruned when it was applied (no fact
- * referenced it yet), so an update registers it again before stamping.
+ * The copy's record may be gone by the answer: the conflicting rows do not hold it, and a later copy of the Broker
+ * that does drops it. An update registers it again before stamping.
  */
 export function resolveConflicts(draft: PlannerDraft, copy: CopyRecord, conflicts: readonly CopyConflict[], choice: 'keep' | 'update'): void {
     if (choice === 'update' && conflicts.length > 0) {
@@ -901,8 +901,10 @@ export function distributionProposal(draft: PlannerDraft, source: PlannerSource)
             ? rows.flatMap((row) => {
                   const to = row.weightPercent ?? '0';
                   const current = draft.data.targets[row.assetKey] ?? '';
+                  // An empty field is no target. Anything typed is listed, unreadable text too: applying writes over it.
+                  if (current.trim() === '') return [];
                   const from = canonicalInput(current);
-                  if (from === null || compareDecimal(from, to) === 0) return [];
+                  if (from !== null && compareDecimal(from, to) === 0) return [];
                   return [{assetKey: row.assetKey, label: row.label, from: current, to}];
               })
             : [];

@@ -559,6 +559,23 @@ describe('BrokerModal — edit refusals answered with HTTP 200', () => {
         await expectDraftStillUnsaved(callbacks);
     });
 
+    it('keeps an edit whose request fails open, out of the cache, with the draft as typed', async () => {
+        const {callbacks} = mountEdit();
+        mocks.update.mockRejectedValueOnce(new Error('patch-down-marker'));
+        const name = screen.getByTestId('broker-name-input');
+        await fireEvent.input(name, {target: {value: NAME}});
+
+        await fireEvent.click(screen.getByTestId('broker-form-submit'));
+
+        await waitFor(() => expect(screen.getByTestId('info-banner-error')).toHaveTextContent('patch-down-marker'));
+        await waitFor(() => expect(screen.getByTestId('broker-form-submit')).toBeEnabled());
+        expect(screen.getByTestId('broker-modal')).toBeVisible();
+        expect(name).toHaveValue(NAME);
+        expect(mocks.merge).not.toHaveBeenCalled();
+        expect(callbacks.onupdated).not.toHaveBeenCalled();
+        expect(callbacks.onclose).not.toHaveBeenCalled();
+    });
+
     it('control: an accepted update, balance validation included, is merged, announced and closed', async () => {
         const {callbacks} = mountEdit();
         await fireEvent.input(screen.getByTestId('broker-name-input'), {target: {value: `  ${NAME}  `}});
@@ -830,6 +847,16 @@ describe('BrokerForm — the pre-filled opening date (FE-B1)', () => {
 });
 
 describe('BrokerModal — closing over an unsaved draft (FS-B1)', () => {
+    it('the form’s own «Cancel» on an untouched form closes at once and sends nothing', async () => {
+        const {callbacks} = mountModal();
+
+        await fireEvent.click(screen.getByRole('button', {name: get(_)('common.cancel')}));
+
+        expect(callbacks.onclose).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('broker-modal-discard-confirm')).toBeNull();
+        expect(mocks.create).not.toHaveBeenCalled();
+    });
+
     it('asks first: «Continue editing» keeps the draft, «Discard and close» closes', async () => {
         const {callbacks} = mountModal();
         const name = screen.getByTestId('broker-name-input');

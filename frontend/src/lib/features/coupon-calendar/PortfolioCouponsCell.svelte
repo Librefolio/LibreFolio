@@ -5,6 +5,7 @@
   (`data-days`, `data-state`, `data-parts`, `data-known`, `data-net`), so a test never reads the translated text.
 
   - The bond is the asset as our tables draw it (`AssetNameLabel`, its icon from the catalogue); the state is a table badge.
+  - The loyalty bonus counts only the nominal held from the issue (PF-C8): when it is not the day's, the bonus says it.
   - The amounts «per te» and the nominal are personal: `CurrencyAmount` (`personal`) and `maskableQuantity`; per 100 is public.
 
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
@@ -36,11 +37,13 @@
 
     const days = $derived(daysWords(row.daysFromReference, referenceIsToday));
     const single = $derived(row.parts.length === 1 && row.parts[0].kind === 'coupon');
-    const nominalText = $derived.by(() => {
+    /** A nominal as text, masked while privacy is on (read here, so a switch redraws it). */
+    function nominalWords(nominal: string): string {
         void isPrivacyEnabled();
-        if (row.nominal === null) return '—';
-        return maskableQuantity(Number(row.nominal).toLocaleString(uiLocale(), {maximumFractionDigits: 2}));
-    });
+        return maskableQuantity(Number(nominal).toLocaleString(uiLocale(), {maximumFractionDigits: 2}));
+    }
+    const nominalText = $derived(row.nominal === null ? '—' : nominalWords(row.nominal));
+    const loyaltyNominalText = $derived(row.loyaltyNominal === null ? null : nominalWords(row.loyaltyNominal));
     const STATE_BADGE: Record<MineRow['state'], BadgeCell['variant']> = {
         collected: 'success',
         notRecorded: 'warning',
@@ -70,8 +73,14 @@
 {:else if column === 'per100'}
     <span class="inline-flex flex-col tabular-nums" data-testid="portfolio-coupons-per100-{row.id}" data-known={row.per100Known ? 'true' : 'false'} data-parts={row.parts.map((part) => part.kind).join(',')}>
         {#each row.parts as part (part.kind)}
-            <span class="whitespace-nowrap {single ? '' : 'text-xs'}">
-                {#if !single}<span class="text-lf-muted">{$t(`couponCalendar.parts.${part.kind}`)}</span>{/if}
+            {@const ownNominal = part.kind === 'loyalty_bonus' ? loyaltyNominalText : null}
+            <!-- The bonus with its own nominal is a sentence: it wraps in a fixed width, or the column would be as wide as it. -->
+            <span class="{ownNominal === null ? 'whitespace-nowrap' : 'w-44 whitespace-normal'} {single ? '' : 'text-xs'}">
+                {#if ownNominal !== null}
+                    <span class="text-lf-muted" data-testid="portfolio-coupons-loyalty-nominal-{row.id}">{$t('couponCalendar.mine.loyaltyPart', {values: {nominal: ownNominal}})}</span>
+                {:else if !single}
+                    <span class="text-lf-muted">{$t(`couponCalendar.parts.${part.kind}`)}</span>
+                {/if}
                 {#if part.per100 === null}
                     <span class="italic text-lf-muted">{$t('couponCalendar.toBeFixed')}</span>
                 {:else}

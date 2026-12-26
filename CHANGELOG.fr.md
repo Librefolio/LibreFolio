@@ -28,7 +28,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 #### 📊 Tableau de bord et Allocation
 
-- **Calendrier des coupons** dans l'onglet « Vue d'ensemble » du Tableau de bord et de la page d'un courtier : les coupons de vos obligations « Par mois » (encaissés et attendus) ou « Par obligation », avec « Encaissé sur la période », « Attendus dans les 12 prochains mois, brut », le prochain coupon et un tableau des jours de paiement avec votre nominal, l'attendu brut et l'encaissé. Les obligations sans calendrier sont listées avec un lien vers leur profil. Un clic sur une ligne ouvre le profil de l'obligation. Sur téléphone, le tableau garde ses colonnes et défile sur le côté, et le graphique par mois s'ouvre sur les mois qui restent lisibles, à partir du mois dernier.
+- **Calendrier des coupons** dans l'onglet « Vue d'ensemble » du Tableau de bord et de la page d'un courtier : les coupons de vos obligations « Par mois » (encaissés et attendus) ou « Par obligation », avec « Encaissé sur la période », « Attendus dans les 12 prochains mois, brut », le prochain coupon et un tableau des jours de paiement avec votre nominal, l'attendu brut et l'encaissé. Les obligations sans calendrier sont listées avec un lien vers leur profil. Un clic sur une ligne ouvre le profil de l'obligation. Sur téléphone, le tableau garde ses colonnes et défile sur le côté, et le graphique par mois s'ouvre sur les mois qui restent lisibles, à partir du mois dernier. La prime de fidélité ne compte que le nominal que vous détenez sans interruption depuis l'émission, et la ligne dit de quel nominal il s'agit quand ce n'est pas tout le vôtre ; sans la date de jouissance, la carte dit ce qui manque.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -233,6 +233,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Une nouvelle sauvegarde qui ne tient pas sur le disque de vos données supprime d'abord les anciennes que vos limites de nettoyage supprimeraient de toute façon, quand cela fait assez de place.
 - Quand la base de données ne peut pas être mise à niveau, le journal se termine désormais par quelques lignes claires : LibreFolio n'a pas démarré, pourquoi, ce qu'il faut taper quand la mise à niveau l'indique, et la page du guide. L'erreur complète reste au-dessus.
 - Instances gérées : avant une restauration, LibreFolio indique que le nouveau titulaire se connecte avec un nouveau mot de passe, choisi depuis le lien envoyé par e-mail, et que son ancien mot de passe et ses associations avec un fournisseur de connexion ne sont plus valables.
+- L'image Docker complète est plus légère d'environ 60 Mo : les captures d'écran du guide sont davantage compressées et, à l'œil, identiques.
+- Le guide en ligne est beaucoup plus léger : il ne publie ses captures d'écran qu'en WebP. Avec une image allégée 1.2.1 ou antérieure, le guide n'affiche plus de captures tant que vous ne mettez pas à jour.
 
 #### 🛠️ Serveur, API et ligne de commande
 
@@ -255,6 +257,13 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'assistant d'import ne garde plus l'avis de limite d'espace d'un téléversement refusé après que vous l'avez fermé et rouvert.
 - Assistant d'import : l'avis sur un titre arrivé à échéance, dans le formulaire de l'actif, est maintenant dans votre langue.
 - Assistant d'import : la vérification affiche les étiquettes d'une ligne exactement comme elles sont écrites dans le fichier.
+- **Fenêtre « Fichiers d'Importation »** (page du courtier et Tableau de bord) : renommer un rapport avant de le téléverser fonctionne désormais. Auparavant, le fichier était téléversé sous son ancien nom.
+- **Fenêtre « Fichiers d'Importation »** (page du courtier et Tableau de bord) : fermer la fenêtre après avoir refermé la zone de téléversement ne demande plus s'il faut abandonner des fichiers qui ne sont plus affichés. Les fichiers qui y étaient choisis sont écartés avec la zone.
+- **Fenêtre « Fichiers d'Importation »** : quand un téléversement échoue en cours de route, les fichiers non envoyés restent choisis : vous pouvez retirer ou renommer celui qui pose problème et renvoyer les autres. Ceux déjà reçus quittent la sélection et apparaissent dans la liste des fichiers.
+- Rabobank et Saxo : une ligne dont le montant a le mauvais signe pour son type (un dividende qui retire de l'argent, des frais qui en apportent) n'est plus importée avec le signe inversé ; elle est listée dans un avertissement avec un lien pour ouvrir un ticket. Pour Rabobank, les intérêts débités sont des frais, et l'impôt sur dividende (`Dividendbelasting`) est un impôt lié à son dividende. Les lignes importées par une version antérieure restent telles quelles.
+- Rabobank, Saxo, Bitvavo, Delta et CoinTracking : une ligne abîmée (une ligne « Total » plus courte que les autres, un `NaN` à la place d'un montant, des frais qui ne sont pas un nombre, une devise qui n'en est pas une, comme une opération Bitvavo payée en USDC) ne fait plus échouer l'import de tout le fichier et n'est plus importée sans ses frais. La ligne est listée dans un avertissement avec un lien pour ouvrir un ticket, et les autres sont importées.
+- Bitvavo, CoinTracking, Crypto.com et Delta : SOL est maintenant lu comme Solana. C'est aussi le code d'une ancienne monnaie péruvienne : un dépôt, un retrait, une récompense ou des frais en SOL étaient refusés avec une erreur, et CoinTracking et Crypto.com laissaient de côté les achats et les ventes de Solana. Pour ajouter ces lignes, importez à nouveau le fichier et ignorez celles que vous avez déjà.
+- Saxo : un fichier dont les noms de colonnes sont accompagnés d'une espace est reconnu. Bitvavo : une ligne sans type est listée dans un avertissement, au lieu d'être laissée de côté en silence. Dans 23 importateurs CSV, y compris le générique, un avertissement indique la bonne ligne du fichier même après une ligne vide.
 
 #### 🧾 Transactions et frais liés
 
@@ -358,6 +367,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Des taux de change qui concordent bien :** le planificateur pouvait refuser comme non concordants des taux enregistrés par LibreFolio, surtout avec des devises comme le yen, le won ou la roupie indonésienne. Seule la dernière décimale d'un taux enregistré était en cause. Il les accepte désormais.
 - Avec de l'argent ou des actifs dans une autre devise, l'étape Cibles disait qu'un taux de change déjà enregistré manquait : elle le lit désormais tout de suite.
 - Allocateur PAC et Rééquilibreur de portefeuille : une liste de vos courtiers qui ne se charge pas n'est plus lue comme « vous n'êtes propriétaire d'aucun courtier ». Les fenêtres de copie, les étapes Actifs et Change et « Calculer le plan » indiquent désormais qu'elle n'a pas pu être chargée.
+- **Répartition copiée, « Utiliser comme cible » :** le plan demande désormais confirmation aussi avant de remplacer une cible que vous avez saisie et qui n'est pas un nombre lisible. Auparavant, il la remplaçait sans le dire.
 
 #### 🤖 Export IA
 
@@ -380,6 +390,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tailles dans les tableaux.** Après un changement de langue, l'unité de la colonne des tailles (« MB », « Mo ») change elle aussi.
 - Sur téléphone, un tableau large sans ligne affiche désormais son message : le message, comme l'indicateur de chargement, reste dans la carte au lieu d'être centré hors de l'écran.
 - Sur téléphone, le profil d'un actif se lit désormais en entier : les noms des données passent à la ligne dans leur carte, les noms sous « Enrichisseurs de l'actif » ne sont plus tronqués et « Dernières modifications » n'affiche son sélecteur de page que s'il y a plusieurs pages : il ne couvre donc plus les lignes.
+- **Si la liste des courtiers ne se charge pas, l'écran le dit désormais**, avec **Réessayer**. Le Tableau de bord et la page des courtiers ne ressemblent plus à un compte vide, et les pages qui affichent encore des données préviennent qu'elles peuvent être incomplètes.
+- **Page du courtier, onglet « Infos »** : l'état du compte (« Actif » ou « Clôturé ») s'affiche dans votre langue.
 
 #### 📈 Graphiques
 
@@ -439,6 +451,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Swissquote et Avanza (🧪 Bêta)** : des intérêts débités enregistrés comme intérêts reçus, et une vente qui a coûté plus qu'elle n'a rapporté, restent tels quels ; réimporter le fichier ajoute les bonnes lignes à côté. Supprimez d'abord ces transactions, puis importez de nouveau.
 - **Freetrade** : dans les nouveaux imports, le Stamp Duty et les FX Fee d'un achat ou d'une vente deviennent une TAX et une FEE liées à l'opération, et le montant de l'opération ne les inclut plus. Les transactions importées avant ne changent pas.
 - **Crédit Agricole 2.2.0** : pour obtenir l'historique antérieur à votre export de compte, supprimez les transactions Crédit Agricole du courtier et importez de nouveau.
+- **Rabobank et Saxo (🧪 Bêta)** : un montant importé avec son signe inversé reste tel quel : par exemple un dividende extourné enregistré comme dividende reçu, un crédit enregistré comme frais ou, pour Rabobank, des intérêts débités enregistrés comme intérêts reçus et un impôt sur dividende enregistré comme dividende. Supprimez d'abord ces transactions, puis importez le fichier de nouveau : les intérêts et l'impôt sur dividende de Rabobank sont importés correctement ; toute autre ligne de ce type, des deux courtiers, est listée dans un avertissement, à ajouter à la main.
 
 #### ⚙️ Paramètres, plugins et comptes
 

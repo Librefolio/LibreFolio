@@ -10,6 +10,7 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {z} from 'zod';
 import {MOST_BYTES, schemaProblems, snapshotProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
 import {shownCurrencies} from '../../../../scripts/demo/currencies.mjs';
+import {markedIndexes} from '../../../../scripts/demo/indexes.mjs';
 import {shownPairs} from '../../../../scripts/demo/pairs.mjs';
 import {linksText, publishable} from '../../../../scripts/demo/publish.mjs';
 import {openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
@@ -98,9 +99,16 @@ describe('the pairs of currencies the demo lists', () => {
     ];
     const listed = (...pairs: string[]) => ({items: pairs.map((pair) => ({base: pair.slice(0, 3), quote: pair.slice(4), priority: 1}))});
 
-    it('are those with a rate, whichever way it was asked; one nobody asked stays', () => {
-        const recording = recorded([[get(ROUTES), listed('EUR/USD', 'EUR/JPY', 'CHF/EUR', 'EUR/GBP')], rates('EUR', 'USD', 2), rates('EUR', 'JPY', 0), rates('EUR', 'CHF', 1)]);
-        expect(shownPairs(recording.answers)?.answer).toEqual(listed('EUR/USD', 'CHF/EUR', 'EUR/GBP'));
+    it.each([
+        ['with a rate, both ways, whichever was asked', 2, ['USD/EUR', 'EUR/USD']],
+        ['not without any', 0, []],
+    ])('are listed %s', (_case, days, shown) => {
+        const recording = recorded([[get(ROUTES), listed('USD/EUR', 'EUR/USD')], rates('EUR', 'USD', days)]);
+        expect(shownPairs(recording.answers)?.answer).toEqual(listed(...shown));
+    });
+
+    it('stay where nobody asked their rates: the visit of the demo would find it', () => {
+        expect(shownPairs(recorded([[get(ROUTES), listed('EUR/USD')]]).answers)?.answer).toEqual(listed('EUR/USD'));
     });
 
     it('are between the currencies the demo is recorded in: the menus offer what they reach', () => {
@@ -146,12 +154,28 @@ describe('the currencies the demo lists', () => {
         expect(shown).toHaveLength(LANGUAGES.length);
         for (const [request] of lists) {
             const {key} = readQuestion(request, FRAME).pieces[0];
-            expect(shown.find((one) => one.key === key)?.answer, request.url).toEqual(listed(request.url.slice(-2), 'CHF', 'EUR', 'GBP', 'JPY', 'KRW', 'USD'));
+            expect(shown.find((one) => one.key === key)?.answer, request.url).toEqual(listed(request.url.slice(-2), 'EUR', 'KRW', 'USD'));
         }
     });
 
     it('stay whole without the recorded assets: a flag would be missing', () => {
         expect(shownCurrencies(recorded(lists).answers)).toEqual([]);
+    });
+});
+
+describe('the indexes the demo has', () => {
+    const asset = (id: number, display_name: string, is_benchmark?: boolean) => ({id, display_name, is_benchmark});
+
+    it('are the assets marked as one, with their names, in the order of the list', () => {
+        const recording = recorded([[get('/api/v1/assets/query'), [asset(3, 'Fund', false), asset(9, 'World', true), asset(4, 'Share'), asset(8, 'America', true)]]]);
+        expect(markedIndexes(recording.answers)).toEqual([
+            {id: 9, name: 'World'},
+            {id: 8, name: 'America'},
+        ]);
+    });
+
+    it('are not said without the recorded assets: every missing curve would pass for one left out', () => {
+        expect(markedIndexes(recorded([[get('/api/v1/brokers'), []]]).answers)).toBeUndefined();
     });
 });
 

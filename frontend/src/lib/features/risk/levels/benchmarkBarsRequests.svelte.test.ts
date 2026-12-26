@@ -8,7 +8,7 @@
  * THE SERVER here answers `yearly_returns` for any question; the request goes through the real `riskStore`, whose marks
  * say what is old.
  */
-import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const queryApi = vi.hoisted(() => vi.fn<(request: RiskQueryRequest) => Promise<unknown>>());
 
@@ -20,9 +20,10 @@ vi.mock('$lib/api', async (importOriginal) => {
 import type {RiskQueryRequest} from '$lib/features/risk/riskRequest';
 import type {BarsQuestion} from './benchmarkBarsRequests.svelte';
 
-let memory: typeof import('./benchmarkBarsRequests.svelte');
-let transitionClientSession: typeof import('$lib/stores/app/clientSession').transitionClientSession;
-let bus: typeof import('$lib/stores/portfolio/portfolioMutation');
+// Loaded here, not in a hook: compiling the store may take longer than a hook's 10 s when this file runs first.
+const memory = await import('./benchmarkBarsRequests.svelte');
+const {transitionClientSession} = await import('$lib/stores/app/clientSession');
+const bus = await import('$lib/stores/portfolio/portfolioMutation');
 
 const PORTFOLIO_YEARS = [{year: 2025, start_date: '2025-03-01', end_date: '2025-12-31', period_return: 0.05, complete: false}];
 
@@ -44,12 +45,6 @@ function asked() {
         return {portfolio: sent.include_portfolio, ids: sent.benchmark_asset_ids, start: request.date_range.start, end: request.date_range.end, code: request.analytics[0].analytic_code, mode: request.mode};
     });
 }
-
-beforeAll(async () => {
-    memory = await import('./benchmarkBarsRequests.svelte');
-    ({transitionClientSession} = await import('$lib/stores/app/clientSession'));
-    bus = await import('$lib/stores/portfolio/portfolioMutation');
-});
 
 let user = 0;
 

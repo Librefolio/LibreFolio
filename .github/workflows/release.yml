@@ -62,7 +62,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
-          fetch-depth: 0 # Required for mkdocs gh-deploy (history and branches)
+          fetch-depth: 0 # The version stamp needs the history and the tags
 
       - name: Setup Python
         id: setup-python
@@ -234,14 +234,26 @@ jobs:
       - name: Record the public demo
         id: demo
         # Before the gallery, whose pages write in the test database and whose Playwright empties the same
-        # folders: a red demo stops a release before its images and its docs. A nightly records the euro alone, an hour
-        # at most, enough to notice a break; a candidate and a release record every currency, two hours at most. A run
-        # that starts late waits for midnight UTC, or stops when it is too far (scripts/demo_day.py): the parts are of
-        # one day, and the whole job has six hours.
+        # folders: a red demo stops a release before its images and its docs. A nightly records the euro alone, enough
+        # to notice a break: about 45 minutes. A candidate and a release record every currency: about 70. Both come from
+        # the run of 26/12/2026, and are to be set again on the first one that records fewer periods. A run that starts
+        # late waits for midnight UTC, or stops when it is too far: the parts are of one day, and the whole job has six
+        # hours. A recording that goes on too long ends by itself, and the site is made with the parts that are good: the
+        # times are in scripts/demo_day.py. This one is for what hangs: the wait and the recording, 110 minutes at most,
+        # and half an hour for the database, the site and its visit.
         timeout-minutes: 140
+        env:
+          # What the next step stops, when this one ran out of its time.
+          LF_CI_STEP: demo
         # As the gallery: a nightly goes on with the parts that were recorded, and the report below lists it.
         continue-on-error: ${{ github.ref_name == 'dev' }}
         run: pipenv run ./dev.py mkdocs demo all --workers 4 ${{ github.ref_name == 'dev' && '--currency EUR' || '--strict' }}
+
+      # The runner stops the shell of a step that ran out of its time, not what the shell started. On 26/12/2026 the
+      # demo's test server stayed up, and the gallery found its port taken: a nightly without screenshots.
+      - name: Stop what the public demo left running
+        if: ${{ !cancelled() && steps.demo.outcome != 'skipped' }}
+        run: sh scripts/ci/stop_marked.sh demo
 
       # To look at, also when parts are missing: the site says which (demo/recording.json).
       - name: Archive the public demo

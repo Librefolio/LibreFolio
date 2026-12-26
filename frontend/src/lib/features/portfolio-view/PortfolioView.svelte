@@ -24,7 +24,8 @@
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
 
     import {invalidate, portfolioError} from '$lib/stores/portfolio/portfolioStore.svelte';
-    import {brokerStoreVersion, ensureBrokersLoaded, getAllBrokers, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
+    import {areBrokersLoaded, brokerStoreVersion, ensureBrokersLoaded, getAllBrokers, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import {registerPortfolioMutationListener, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {createScopeReloadDebounce} from './scopeReloadDebounce';
@@ -160,6 +161,9 @@
     /** F2: the owned brokers are known. Until then nothing is asked: a request without them would be
      *  widened by the backend to every broker the user can see, viewer and editor ones included. */
     let brokersReady = $state(isBrokerScope || knownOwnedBrokers !== null);
+    /** BRK-2: the Broker list could not be read. It is not «you own none»: a box stands in place of the contents, nothing
+     *  is asked and the saved Broker filter is kept. */
+    let brokersUnread = $state(false);
     /** Bumped by «Aggiorna»: the risk levels and the lots panel ask again too (E4). */
     let refreshVersion = $state(0);
 
@@ -372,6 +376,8 @@
         onDataChanged: () => (refreshVersion += 1),
         translate: (key, options) => $_(key, options as never),
     });
+    /** The page's busy state. An unread Broker list ends the load: the report behind it is never asked. */
+    const pageLoading = $derived(!brokersUnread && (reportLoading || contributionLoading || contributionRefreshing || refreshing || banners.syncLoading));
 
     /** URL of the «See all» link of the positions: it keeps the date range on screen. */
     const assetsHref = $derived(`/assets?start=${urlDateFrom}&end=${urlDateTo}`);
@@ -510,6 +516,26 @@
     setTweenHydration(() => summary !== null);
     hydrateFromCache();
 
+    /** The dashboard's first load: the Brokers, then the report of the ones owned. «Retry» runs it again (BRK-2). */
+    async function loadOwnedBrokers() {
+        await Promise.all([ensureBrokersLoaded(), ensureAssetsLoaded()]);
+        if (!pageAlive) return;
+        brokersUnread = !areBrokersLoaded();
+        if (brokersUnread) return;
+        // F2: dashboard scope = owned brokers only (share > 0). A user who owns
+        // nothing (viewer/editor elsewhere, or fresh install) gets an empty
+        // dashboard — no fetch, so viewer/editor data never leaks into totals.
+        allBrokers = getOwnedBrokers();
+        const kept = selectedBrokerIds.filter((id) => allBrokers.some((broker) => broker.id === id));
+        if (kept.length !== selectedBrokerIds.length) {
+            selectedBrokerIds = kept;
+            writeDashboardView({brokerIds: kept});
+        }
+        brokersReady = true;
+        // A user who owns nothing is asked nothing: `loadAll` only stops the page from being busy.
+        await loadAll();
+    }
+
     onMount(() => {
         void (async () => {
             // The first load holds the Refresh button (Y11), from the reference lists to the report.
@@ -519,34 +545,14 @@
                     await Promise.all([extraLoad?.(), loadAll(), ensureBrokersLoaded(), ensureAssetsLoaded()]);
                     return;
                 }
-                await Promise.all([ensureBrokersLoaded(), ensureAssetsLoaded()]);
-                if (!pageAlive) return;
-                // F2: dashboard scope = owned brokers only (share > 0). A user who owns
-                // nothing (viewer/editor elsewhere, or fresh install) gets an empty
-                // dashboard — no fetch, so viewer/editor data never leaks into totals.
-                allBrokers = getOwnedBrokers();
-                const kept = selectedBrokerIds.filter((id) => allBrokers.some((broker) => broker.id === id));
-                if (kept.length !== selectedBrokerIds.length) {
-                    selectedBrokerIds = kept;
-                    writeDashboardView({brokerIds: kept});
-                }
-                brokersReady = true;
-                // A user who owns nothing is asked nothing: `loadAll` only stops the page from being busy.
-                await loadAll();
+                await loadOwnedBrokers();
             });
             if (pageAlive) onFirstLoaded?.();
         })();
     });
 </script>
 
-<div
-    class="{profile.rootSpacing} text-lf-primary"
-    data-testid={testIds.root}
-    use:guideAnchor={profile.rootGuideAnchor ?? []}
-    aria-busy={reportLoading || contributionLoading || contributionRefreshing || refreshing || banners.syncLoading}
-    data-busy={reportLoading || contributionLoading || contributionRefreshing || refreshing || banners.syncLoading ? 'true' : 'false'}
-    data-live-updates={$data.liveState}
->
+<div class="{profile.rootSpacing} text-lf-primary" data-testid={testIds.root} use:guideAnchor={profile.rootGuideAnchor ?? []} aria-busy={pageLoading} data-busy={pageLoading ? 'true' : 'false'} data-live-updates={$data.liveState}>
     {#if isBrokerScope}
         {@render header?.()}
     {:else}
@@ -555,6 +561,8 @@
 
     {#if gated}
         {@render gate?.()}
+    {:else if brokersUnread}
+        <BrokerListNotice layout="box" onretry={() => pageBusy.track(busy('first-load'), loadOwnedBrokers)} />
     {:else}
         <PortfolioToolbar
             {profile}

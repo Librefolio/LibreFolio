@@ -115,7 +115,7 @@ main](changes.md#edit-data). Pour une obligation cotée, un [enrichisseur](enric
 | **Coupon annuel** ou **Coupon par période** | Le montant d'un coupon **Fixe**. |
 | **Calendrier des coupons** | Les montants d'un coupon **Progressif**, un taux par tranche de temps. |
 | **Coupon par période**, mis à jour à chaque période | Le montant d'un coupon **Variable**, **Indexé sur l'inflation** ou **Structuré**. Une période sans valeur reste *à fixer*. |
-| **Prime de fidélité** | Un second montant au dernier jour de paiement. |
+| **Prime de fidélité** | Un second montant au dernier jour de paiement, réservé à ceux qui détiennent le titre de l'émission à l'échéance. |
 
 Une obligation **Zéro coupon**, ou qui paie **À l'échéance**, n'a aucun coupon à lister : le graphique montre seulement
 son échéance.

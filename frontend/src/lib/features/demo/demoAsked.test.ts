@@ -8,7 +8,8 @@ import {computeStartDate} from '$lib/components/ui/date/datePresets';
 import {buildRiskAnalyticRequest, buildRiskQueryRequest} from '$lib/features/risk/riskRequest';
 import {DemoRecorder} from '../../../../e2e/fixtures/demoRecorder';
 import {requestProblem} from '../../../../scripts/demo/checks.mjs';
-import {PENDING_START, periodQuestions, PRESETS} from '../../../../scripts/demo/vary.mjs';
+import {PERIODS} from '../../../../scripts/demo/parts.mjs';
+import {PENDING_START, periodQuestions} from '../../../../scripts/demo/vary.mjs';
 import {READS_BY_POST} from './demoBackend';
 import type {DemoRequest} from './demoKey';
 
@@ -65,13 +66,13 @@ describe('the questions of the recording', () => {
                 return {status: () => (answer ? 200 : 404), text: async () => JSON.stringify(answer ?? {detail: {code: 'none'}})};
             },
         };
-        const starts: Record<string, string> = Object.fromEntries(PRESETS.map((preset) => [preset, computeStartDate(preset)]));
-        const frame = {recordedOn: TODAY, periods: PRESETS.map((name) => ({name, start: starts[name], ...(name === 'MAX' ? {firstDay: FIRST_DAY} : {})}))};
+        const starts: Record<string, string> = Object.fromEntries(PERIODS.map((preset) => [preset, computeStartDate(preset)]));
+        const frame = {recordedOn: TODAY, periods: PERIODS.map((name) => ({name, start: starts[name], ...(name === 'MAX' ? {firstDay: FIRST_DAY} : {})}))};
         const everything = {brokers: BROKERS, pairs: ['EUR/USD'], benchmarks: [4, 5, INDEX], positions: Array.from({length: 60}, (_one, index) => ({asset_id: index + 1, broker_id: BROKERS[index % 3]}))};
         const recorder = new DemoRecorder(backend as never, frame, everything, problem);
         recorder.section = {has: () => false, keep: () => {}, refuse: () => {}, recorded: () => ({answers: {}}), close: () => ({answers: 0, refusals: 0})};
         for (const currency of ['EUR', 'JPY']) {
-            for (const preset of PRESETS) {
+            for (const preset of PERIODS) {
                 const period = {starts: preset === 'MAX' ? ['min', FIRST_DAY, PENDING_START] : [starts[preset]], from: {currency: 'EUR', start, benchmark: INDEX}, currency, problem};
                 for (const request of periodQuestions([{requests: ASKED, from: BROKERS, groups: [BROKERS, [2], [1, 3]], indexes: [INDEX, 5]}], period)) recorder.add(request);
                 await recorder.flush();

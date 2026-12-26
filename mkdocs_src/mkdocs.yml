@@ -25,6 +25,15 @@ validation:
 draft_docs: |
   /user/try-the-demo.*.md
 
+# The gallery is published as WebP alone: the pages ask for nothing else. Its PNGs stay on disk, where Playwright writes
+# them and scripts/visual_review reads them. Only the four the README.md shows from the public site are published.
+exclude_docs: |
+  /gallery/**/*.png
+  !/gallery/desktop/en/light/dashboard/main.png
+  !/gallery/desktop/en/light/assets/list.png
+  !/gallery/desktop/en/light/transactions/list.png
+  !/gallery/desktop/en/light/fx/list.png
+
 theme:
   name: material
   custom_dir: overrides
@@ -125,6 +134,7 @@ plugins:
             "3. FX (Only When Needed)": "3. FX (solo se serve)"
             "4. Strategy and Calculation": "4. Strategia e calcolo"
             "5. Reading the Result": "5. Leggere il risultato"
+            "How a Plan Is Laid Out": "Come è strutturato un piano"
             "1. Scenario, Cash, Brokers and Positions": "1. Scenario, liquidità, broker e posizioni"
             "3. Strategy and Calculation": "3. Strategia e calcolo"
             "4. Reading the Result": "4. Leggere il risultato"
@@ -660,6 +670,7 @@ plugins:
             "3. FX (Only When Needed)": "3. Change (seulement si nécessaire)"
             "4. Strategy and Calculation": "4. Stratégie et calcul"
             "5. Reading the Result": "5. Lire le résultat"
+            "How a Plan Is Laid Out": "Comment un plan est organisé"
             "1. Scenario, Cash, Brokers and Positions": "1. Scénario, liquidités, courtiers et positions"
             "3. Strategy and Calculation": "3. Stratégie et calcul"
             "4. Reading the Result": "4. Lire le résultat"
@@ -1195,6 +1206,7 @@ plugins:
             "3. FX (Only When Needed)": "3. Cambio (solo si hace falta)"
             "4. Strategy and Calculation": "4. Estrategia y cálculo"
             "5. Reading the Result": "5. Leer el resultado"
+            "How a Plan Is Laid Out": "Cómo se organiza un plan"
             "1. Scenario, Cash, Brokers and Positions": "1. Escenario, liquidez, brókeres y posiciones"
             "3. Strategy and Calculation": "3. Estrategia y cálculo"
             "4. Reading the Result": "4. Leer el resultado"
@@ -1837,7 +1849,9 @@ nav:
                   - "Cash in the Targets": user/tools/pac-allocator/cash-targets.md
               - "3. FX (Only When Needed)": user/tools/pac-allocator/fx.md
               - "4. Strategy and Calculation": user/tools/pac-allocator/strategy.md
-              - "5. Reading the Result": user/tools/pac-allocator/result.md
+              - "5. Reading the Result":
+                  - Overview: user/tools/pac-allocator/result.md
+                  - "How a Plan Is Laid Out": user/tools/pac-allocator/plan-layout.md
           - Portfolio rebalancer:
               - Overview: user/tools/portfolio-rebalancer/index.md
               - "1. Scenario, Cash, Brokers and Positions": user/tools/portfolio-rebalancer/scenario.md

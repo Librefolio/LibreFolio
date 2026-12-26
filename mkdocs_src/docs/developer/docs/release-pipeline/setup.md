@@ -20,8 +20,8 @@ Hexagons are the warning-only [checkout checks](version-stamps.md#checkout-check
 
 ## 🖥️ Runner and toolchains
 
-The job runs on `ubuntu-latest`, deliberately left unpinned. It checks out the full history (`fetch-depth: 0`):
-`mkdocs gh-deploy` needs the branches, and the version stamp needs the tags. It then sets up Python 3.13, Pipenv and
+The job runs on `ubuntu-latest`, deliberately left unpinned. It checks out the full history (`fetch-depth: 0`),
+because the version stamp needs the tags. It then sets up Python 3.13, Pipenv and
 Node.js 24.
 
 ---

@@ -5,7 +5,7 @@
  * THE SERVER here answers any layer of any question. Its `revision` grows with every POST and is written in the positions
  * (`x`), in the ratios (`sharpe`) and in the portfolio, so a case can tell which answer it is looking at.
  */
-import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const queryApi = vi.hoisted(() => vi.fn());
 
@@ -17,11 +17,12 @@ vi.mock('$lib/api', async (importOriginal) => {
 import type {RiskQueryRequest} from '$lib/features/risk/riskRequest';
 import type {TrajectoryLayer, TrajectoryQuestion} from '$lib/features/risk/trajectoryLayers';
 
-// Bound in `beforeAll`, the store first: the session and the mutation channel are then the instances it registered on
-// (the reason is told in `riskStore.test.ts`).
-let store: typeof import('./trajectoryStore.svelte');
-let transitionClientSession: typeof import('$lib/stores/app/clientSession').transitionClientSession;
-let bus: typeof import('$lib/stores/portfolio/portfolioMutation');
+// Bound at module level, outside a hook's 10 s, the store first: the session and the mutation channel are then the
+// instances it registered on (the reasons are told in `riskStore.test.ts`).
+Object.defineProperty(globalThis, '$state', {configurable: true, value: <T>(value: T): T => value});
+const store = await import('./trajectoryStore.svelte');
+const {transitionClientSession} = await import('$lib/stores/app/clientSession');
+const bus = await import('$lib/stores/portfolio/portfolioMutation');
 
 const LAYERS: readonly TrajectoryLayer[] = ['positions', 'ratios', 'benchmark', 'portfolio'];
 const WITHOUT_PORTFOLIO: readonly TrajectoryLayer[] = ['positions', 'ratios', 'benchmark'];
@@ -113,13 +114,6 @@ const portfolioRevision = (question: TrajectoryQuestion) => (store.getTrajectory
 const commitTransaction = () => bus.notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
 
 let user = 5000;
-
-beforeAll(async () => {
-    Object.defineProperty(globalThis, '$state', {configurable: true, value: <T>(value: T): T => value});
-    store = await import('./trajectoryStore.svelte');
-    ({transitionClientSession} = await import('$lib/stores/app/clientSession'));
-    bus = await import('$lib/stores/portfolio/portfolioMutation');
-});
 
 beforeEach(() => {
     transitionClientSession(++user);

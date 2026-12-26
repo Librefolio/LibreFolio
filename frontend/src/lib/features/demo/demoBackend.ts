@@ -12,7 +12,7 @@
 
 import {daysBetween} from '$lib/utils/dateOnly';
 import {createKeptChoices, PREFERENCES} from './demoChoices';
-import {COMPUTE, createNearest, familiesOf} from './demoNearest';
+import {COMPUTE, createNearest, curveIndex, familiesOf} from './demoNearest';
 import {createNoticeBoard, type DemoNotice} from './demoNotice';
 import {quietAnswer} from './demoQuiet';
 import {answerQuestion, readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
@@ -23,22 +23,26 @@ export interface DemoManifest {
     /** The day of the recording: «today», in the demo. */
     recordedOn: string;
     periods: DemoPeriod[];
+    /** The periods a portfolio was recorded for, by how many brokers are chosen (`DemoFrame`). */
+    portfolioPeriods?: Record<number, string[]>;
     /** The currencies its figures were recorded in. */
     currencies?: string[];
+    /** The assets marked as an index: a portfolio's curve was recorded against these alone. */
+    indexes?: Array<{id: number; name: string}>;
     /** The recorded file of each question, by its key (`demoQuestion.readQuestion`). */
     answers: Record<string, string>;
     /** What the live app refused, by the question's key: the page has words for it, and the demo says the same. */
     refusals?: Record<string, {status: number; body: unknown}>;
 }
 
-/** `nearest`: a recorded answer that is not to the very question, with a notice for the bar. */
-export type DemoOutcome = 'recorded' | 'nearest' | 'accepted' | 'quiet' | 'refused' | 'unknown' | 'external';
+/** `nearest`: a recorded answer that is not to the very question, with a notice for the bar. `left_out`: not recorded by choice, and the bar says it; `unknown` is a hole. */
+export type DemoOutcome = 'recorded' | 'nearest' | 'accepted' | 'quiet' | 'refused' | 'left_out' | 'unknown' | 'external';
 
 export interface DemoLogLine {
     outcome: DemoOutcome;
     method: string;
     url: string;
-    /** The question's key, for one nobody recorded. */
+    /** The question's key, for one nobody recorded: `unknown` or `left_out`. */
     key?: string;
     /** What the bar was told, for a `nearest`. */
     notices?: DemoNotice[];
@@ -135,7 +139,7 @@ async function readRequest(input: RequestInfo | URL, init: RequestInit | undefin
 }
 
 export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, filesPath, language = () => 'en', onNotice = () => {}}: DemoBackendInputs) {
-    const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods};
+    const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods, portfolioPeriods: manifest.portfolioPeriods};
     /** How many days the app's clock runs late: it stands on the day of the recording. */
     const clockLagDays = daysBetween(manifest.recordedOn, visitorToday);
     const nearest = createNearest(Object.keys(manifest.answers), frame);
@@ -166,6 +170,11 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
     }, language());
     const currencyNotice: DemoNotice = {kind: 'currency', currencies: manifest.currencies ?? []};
     const isUnknownCurrency = (code: string) => manifest.currencies !== undefined && !manifest.currencies.includes(code);
+    /** The curve is recorded with the indexes alone, by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`). One missing with an index is a hole. */
+    const isLeftOut = (key: string) => {
+        const index = curveIndex(key);
+        return index !== null && manifest.indexes !== undefined && !manifest.indexes.some(({id}) => id === index);
+    };
     const refusal = (status: number, code: string, reason: DemoRefusal) => json(status, {detail: {code, message: refusalText(reason, language())}});
 
     async function answer(request: DemoRequest, path: string): Promise<Response> {
@@ -218,12 +227,15 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         const found = await answerQuestion(question, recorded, nearest);
         if ('missing' in found) {
             // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and says nothing.
-            const notice = currenciesIn(found.missing).some(isUnknownCurrency) ? currencyNotice : null;
+            const isOtherCurrency = currenciesIn(found.missing).some(isUnknownCurrency);
+            const leftOut = !isOtherCurrency && isLeftOut(found.missing);
+            const curveNotice: DemoNotice = {kind: 'curve', indexes: (manifest.indexes ?? []).map(({name}) => name)};
+            const notice = isOtherCurrency ? currencyNotice : leftOut ? curveNotice : null;
             board.answered(
                 asked,
                 familiesOf(found.missing).map((family) => [family, notice] as const),
             );
-            say('unknown', {key: found.missing});
+            say(leftOut ? 'left_out' : 'unknown', {key: found.missing});
             return refusal(404, 'demo_not_recorded', 'missing');
         }
         board.answered(asked, found.notices);

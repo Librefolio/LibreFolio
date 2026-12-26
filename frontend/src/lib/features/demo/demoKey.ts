@@ -30,6 +30,11 @@ export interface DemoPeriod {
 export interface DemoFrame {
     recordedOn: string;
     periods: readonly DemoPeriod[];
+    /**
+     * The names of the periods a portfolio is recorded for, by how many brokers are chosen (`PORTFOLIO_PERIODS` of
+     * `scripts/demo/parts.mjs`). Without it, and for a question that names no broker, all of them.
+     */
+    portfolioPeriods?: Readonly<Record<number, readonly string[]>>;
 }
 
 export const ALLOCATION = '/api/v1/portfolio/allocation';

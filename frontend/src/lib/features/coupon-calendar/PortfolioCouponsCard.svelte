@@ -14,7 +14,7 @@
     second click, or a click on nothing, chooses nothing. It publishes it on the root: `data-selected` (row ids, joined by a
     comma) and `data-month` (the month key).
   - Under the table, in words: the bonds without a calendar (what their profile lacks, a link to it), the bonds whose
-    amounts «per te» cannot be counted (PF-D45, PF-D54), incomes that found no coupon (PF-D34), the exchange rates missing.
+    amounts «per te» cannot be counted (PF-D45, PF-D54, PF-C8), incomes that found no coupon (PF-D34), the exchange rates missing.
   - Personal amounts through `CurrencyAmount` (`personal`), the nominal through `maskableQuantity`; per 100 is public.
 
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
@@ -120,8 +120,12 @@
         return amount === null || amount === undefined ? '—' : formatCurrencyAmountPlain(Number(amount), code, {sensitivity: 'personal'});
     }
 
+    /** What is missing that is no voice of the profile by its own name: the quantity as a nominal (PF-D54), and the interest
+     *  start date when only the loyalty bonus lacks it (PF-C8). */
+    const OWN_WORDS: Record<string, string> = {nominal: 'couponCalendar.mine.nominalVoice', loyalty_interest_start: 'couponCalendar.mine.loyaltyStartVoice'};
+
     function voices(keys: readonly string[]): string {
-        return keys.map((key) => (key === 'nominal' ? $t('couponCalendar.mine.nominalVoice') : $t(`assets.profile.voices.${key}`))).join(', ');
+        return keys.map((key) => $t(OWN_WORDS[key] ?? `assets.profile.voices.${key}`)).join(', ');
     }
 
     /** The lanes' tooltips: amounts masked while privacy is on (the derivation reads the flag, so a switch redraws them). */

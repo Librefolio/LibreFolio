@@ -41,6 +41,7 @@ import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore
 import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
 import {currentLanguage} from '$lib/stores/app/language';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+import {areBrokersLoaded, ensureBrokersLoaded, mergeBrokers, resetBrokerStore} from '$lib/stores/reference/brokerStore';
 import type {ContextualOnboardingFlow, GuideStepId, GuidedOnboardingFlow} from '$lib/features/onboarding/onboardingGuideCatalog';
 
 vi.mock('$lib/api', () => {
@@ -63,6 +64,8 @@ vi.mock('$lib/api', () => {
 vi.mock('$lib/stores/reference/brokerStore', async (importOriginal) => ({
     ...(await importOriginal<typeof import('$lib/stores/reference/brokerStore')>()),
     ensureBrokersLoaded: vi.fn().mockResolvedValue(undefined),
+    // The stubbed load above «reads» the list: a case about an unread one says so here.
+    areBrokersLoaded: vi.fn(() => true),
     refreshAllBrokers: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('$lib/stores/reference/currencyStore', async (importOriginal) => ({
@@ -1904,5 +1907,67 @@ describe('TransactionFormModal — a language change keeps what was typed (FM-2)
         // The currency names still follow the language: the currency select asks for them itself.
         await waitFor(() => expect(vi.mocked(ensureCurrenciesLoaded)).toHaveBeenCalledWith('it'));
         expect(typedFields(), 'the language change filled the form again and threw the typed values away').toEqual({quantity: '7', cash: '321'});
+    });
+});
+
+describe('TransactionFormModal — a Broker list that could not be read (BRK-2)', () => {
+    beforeEach(async () => {
+        vi.clearAllMocks();
+        vi.mocked(zodiosApi.get_transaction_types_api_v1_transactions_types_get).mockResolvedValue(validMinimalTXTypesResponse);
+        await setupI18n();
+        await ensureTypesLoaded();
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.mocked(areBrokersLoaded).mockReturnValue(true);
+        resetBrokerStore();
+    });
+
+    /** The options of the form's Broker picker, open. */
+    async function openBrokerPicker(): Promise<void> {
+        await fireEvent.click(within(screen.getByTestId('tx-form-broker-wrap')).getByRole('combobox'));
+    }
+
+    it('says so, without «these data are incomplete», and offers no new Broker', async () => {
+        vi.mocked(areBrokersLoaded).mockReturnValue(false);
+        mount();
+        expect(await screen.findByTestId('broker-list-failed')).toHaveAttribute('data-incomplete', 'false');
+        await openBrokerPicker();
+        expect(screen.queryByTestId('search-select-create-new')).toBeNull();
+    });
+
+    it('«Retry» reads the list again, and the picker offers a new Broker once it is read', async () => {
+        vi.mocked(areBrokersLoaded).mockReturnValue(false);
+        mount();
+        await screen.findByTestId('broker-list-failed');
+        vi.mocked(areBrokersLoaded).mockReturnValue(true);
+        await fireEvent.click(screen.getByTestId('broker-list-retry'));
+        await waitFor(() => expect(screen.queryByTestId('broker-list-failed')).toBeNull());
+        await openBrokerPicker();
+        expect(screen.getByTestId('search-select-create-new')).toBeInTheDocument();
+    });
+
+    it('«Retry» picks the only Broker, as the opening would have, and the form stays untouched', async () => {
+        vi.mocked(areBrokersLoaded).mockReturnValue(false);
+        const {onClose} = mount();
+        await screen.findByTestId('broker-list-failed');
+
+        // The list arrives with the retry's own read: one Broker the user may write to.
+        vi.mocked(ensureBrokersLoaded).mockImplementationOnce(async () => {
+            mergeBrokers([{id: 5, name: 'BRK-2 only Broker', user_role: 'OWNER'} as never]);
+            vi.mocked(areBrokersLoaded).mockReturnValue(true);
+        });
+        await fireEvent.click(screen.getByTestId('broker-list-retry'));
+        await waitFor(() => expect(within(screen.getByTestId('tx-form-broker-wrap')).getByRole('combobox')).toHaveTextContent('BRK-2 only Broker'));
+
+        await fireEvent.click(screen.getByTestId('tx-form-close'));
+        expect(onClose, 'nobody typed anything: closing asks no confirmation').toHaveBeenCalledTimes(1);
+    });
+
+    it('a list that was read shows no notice', async () => {
+        mount();
+        await tick();
+        expect(screen.queryByTestId('broker-list-failed')).toBeNull();
     });
 });

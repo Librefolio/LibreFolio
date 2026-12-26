@@ -708,7 +708,8 @@ class GenericCSVBrokerProvider(BRIMProvider):
                     )
 
                 # Parse rows
-                for row_num, row in enumerate(reader, start=2):  # Start at 2 (1 is header)
+                for row in reader:
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     tx_count_before = len(transactions)
                     ref = _cell(row, column_map, "ref")
                     if ref:
