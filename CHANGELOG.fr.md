@@ -232,6 +232,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **La sauvegarde d'une base de données endommagée n'est plus conservée sur le serveur** : vous pouvez la télécharger pendant une heure, ou jusqu'au redémarrage de LibreFolio. `backup create` sans `--output` se termine avec le code de sortie 1.
 - Une nouvelle sauvegarde qui ne tient pas sur le disque de vos données supprime d'abord les anciennes que vos limites de nettoyage supprimeraient de toute façon, quand cela fait assez de place.
 - Quand la base de données ne peut pas être mise à niveau, le journal se termine désormais par quelques lignes claires : LibreFolio n'a pas démarré, pourquoi, ce qu'il faut taper quand la mise à niveau l'indique, et la page du guide. L'erreur complète reste au-dessus.
+- Instances gérées : avant une restauration, LibreFolio indique que le nouveau titulaire se connecte avec un nouveau mot de passe, choisi depuis le lien envoyé par e-mail, et que son ancien mot de passe et ses associations avec un fournisseur de connexion ne sont plus valables.
 
 #### 🛠️ Serveur, API et ligne de commande
 
