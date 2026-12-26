@@ -87,15 +87,13 @@ import type {LineDataPoint} from './LineChart.svelte';
 
 const GENERATED_TS = join(process.cwd(), 'src', 'lib', 'api', 'generated.ts');
 
-type PriceChartComponent = typeof import('./PriceChartFull.svelte').default;
-type PriceChartProps = ComponentProps<PriceChartComponent>;
-let PriceChartFull: PriceChartComponent;
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent: run `./dev.py api sync`.');
 
-beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent: run `./dev.py api sync`.').toBe(true);
-    await setupI18n('en');
-    PriceChartFull = (await import('./PriceChartFull.svelte')).default;
-});
+// Loaded here, not in a hook: compiling the chart may take longer than a hook's 10 s when this file runs first.
+const {default: PriceChartFull} = await import('./PriceChartFull.svelte');
+type PriceChartProps = ComponentProps<typeof PriceChartFull>;
+
+beforeAll(() => setupI18n('en'));
 
 beforeEach(() => {
     chartInstances.length = 0;
