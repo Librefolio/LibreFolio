@@ -31,6 +31,8 @@ no elimina a nadie: pide a un administrador que elija.
 - **Qué ve todo el mundo** hasta que se hace la elección: un mensaje de que un administrador tiene que elegir quién
   conserva el acceso. Nadie excepto un administrador entra, y los administradores no ven nada más que esta
   elección.
+- **Con un [proveedor de acceso](sso.md#sso)**, su botón funciona para quien ya tiene una cuenta vinculada, con la
+  misma regla; nadie obtiene una cuenta nueva ni un vínculo nuevo hasta que se hace la elección ([En una instancia bloqueada o llena](sso_people.md#closed)).
 - **Un límite que LibreFolio no puede leer** (`LIBREFOLIO_MAX_USERS=abc`, `0`) nunca inicia este estado: el servidor
   no arranca hasta que corrijas el valor, así que una errata no puede dejar a todo el mundo fuera.
 

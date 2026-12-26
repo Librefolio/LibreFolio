@@ -112,7 +112,7 @@ Each item task has an `_ItemTicket` and a registered done callback:
 
 A stop has two moments:
 
-1. **At the signal**, before uvicorn's drain ends, `begin_shutdown()` refuses new jobs with `service_unavailable`, closes a paused calculation with the reason `failed`, and cancels every other running job. It never cancels an item's task, so an open request, streamed or not, still answers: the last result shown, or a retryable `service_unavailable` when none was. It needs no shutdown budget (`0` included), and a further signal changes nothing.
+1. **At the signal**, before uvicorn's drain ends, `begin_shutdown()` refuses new jobs with `service_unavailable`, ends a paused calculation and cancels every other running job. It never cancels an item's task, so an open request, streamed or not, still answers: the last result shown, closed with the reason `server_stopping`, or a retryable `service_unavailable` when none was. It needs no shutdown budget (`0` included), and a further signal changes nothing.
 2. **After the drain**, `shutdown()` (the lifespan's `tool-executor` step) finishes the cleanup: it cancels the item tasks still tracked, signals the owned jobs, and waits within the cleanup budget. Jobs with unconfirmed termination remain quarantined. The process-local executor reference is cleared only when its pending count reaches zero.
 
 ### 📋 Platform defaults
@@ -125,15 +125,15 @@ These are the `ToolPlatformPolicy` defaults declared in `backend/app/schemas/too
 | Worker lanes per API process | 2 |
 | Pending items per API process | 8 |
 | Concurrent batches / pending items per principal | 1 / 4 (a paused calculation is not counted) |
-| Request body / response body | 1 MiB / 2,112 KiB (four 512 KiB results plus a 64 KiB envelope reserve) |
-| Parameters per item / result per item | 128 KiB / 512 KiB |
+| Request body / response body | 1 MiB / 3,136 KiB (four 768 KiB results plus a 64 KiB envelope reserve) |
+| Parameters per item / result per item | 192 KiB / 768 KiB |
 | JSON nesting depth | 32 |
-| Compute ingress / shared queue budget | 2 s / 5 s |
+| Compute ingress / shared queue budget | 3 s / 5 s |
 | Engine budget (one claimed engine window) | 100 s |
 | Hard job budget, including startup | 115 s |
 | Cooperative soft budget / output reserve | 114 s / 1 s |
 | Cleanup / response reserve | 5 s / 2 s |
-| Server request / client budget | 129 s / 135 s |
+| Server request / client budget | 130 s / 136 s |
 | Memory limit per job | 1 GiB |
 
 `ToolPlatformPolicy` validates its own coherence:
@@ -144,7 +144,7 @@ These are the `ToolPlatformPolicy` defaults declared in `backend/app/schemas/too
 - the client timeout exceeds the request deadline;
 - a full batch of maximum-size items plus the envelope reserve fits both the request and the response caps.
 
-At the defaults the server bound equals the request deadline exactly (2 + 5 + 115 + 5 + 2 = 129 s). The time ceilings are sized for the longest operation a shipped Tool declares: the planner's `plan` in three turns of searches on one usable CPU ([Rows by usable CPUs](#rows-by-usable-cpus)). They are the same on every machine.
+At the defaults the server bound equals the request deadline exactly (3 + 5 + 115 + 5 + 2 = 130 s). The time ceilings are sized for the longest operation a shipped Tool declares: the planner's `plan` in three turns of searches on one usable CPU ([Rows by usable CPUs](#rows-by-usable-cpus)). They are the same on every machine.
 
 ### ⏲️ From when the budgets count {: #budget-start }
 
@@ -180,9 +180,9 @@ The catalogue publishes, and the executor enforces, only the clamped values.
 
 !!! example "The planner's operations after the clamp"
 
-    The `plan` and `preview` operations of both `PacAllocatorTool` services (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declare 256 KiB of parameters and 512 KiB of results. The clamp caps the parameters at the platform's 128 KiB; the results keep their 512 KiB, which is also the platform's limit (`max_parameter_bytes` and `max_result_bytes` in `effective_operation`).
+    The `plan` and `preview` operations of both `PacAllocatorTool` services (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declare 192 KiB of parameters and 768 KiB of results, exactly the platform's limits, so the clamp leaves them as declared.
 
-    `preview` declares short time budgets with room for the worker's start ([The preview's time limits](../../../backend/pac_allocator/tool_envelope.md#preview-time-limits)). `plan` derives its time budgets from the number of search turns (`plan_policy`, table on the [planner engine](../../../backend/pac_allocator/tool_envelope.md#time-limits) page): 30 s engine, 44 s soft, 45 s hard, 59 s request, and 65 s client in one turn, up to the platform ceilings above in three.
+    `preview` declares short time budgets with room for the worker's start ([The preview's time limits](../../../backend/pac_allocator/tool_envelope.md#preview-time-limits)). `plan` derives its time budgets from the number of search turns (`plan_policy`, table on the [planner engine](../../../backend/pac_allocator/tool_envelope.md#time-limits) page): 30 s engine, 44 s soft, 45 s hard, 60 s request, and 66 s client in one turn, up to the platform ceilings above in three.
 
     Every row of `plan` has 5 s queue and cleanup. The server bound of both operations equals their request budget, so there is no slack: a request budget one millisecond lower would make the service unavailable.
 
@@ -214,7 +214,7 @@ stateDiagram-v2
 | The same user | They start another resumable calculation, in either planner Tool, on either compute route. | `replaced` |
 | Memory | The job goes over its limit while it waits. | `memory` |
 | The worker | It exits while it waits. | `failed` |
-| The server | It is asked to stop ([Shutdown](#shutdown)). | `failed` |
+| The server | It is asked to stop ([Shutdown](#shutdown)). | `server_stopping` |
 
 - **No pause near the limit.** A round that ends with the job at `round_memory_percent` (80 %) of its memory limit or more offers no pause: the calculation closes with `memory`.
 - **Other calculations of a paused user.** A paused calculation keeps nobody busy: it is left out of the user's and the process's admission counts. So the user can still run a `preview`, which closes the pause only when no lane is free; a new plan always closes it.
@@ -239,7 +239,8 @@ stateDiagram-v2
 ## ⌛ Request deadlines
 
 - **Catalogue and diagnostics** declare no request body, so they have no ingress phase (`ToolRoute` in `backend/app/api/v1/tools.py`). Their 20 s request budget, capped by the platform `request_timeout_ms`, starts with the request and covers authentication.
-- **A compute request** opens under the 2 s ingress window. It bounds receiving, decoding, and validating the envelope together with the dependencies resolved with it, authentication included.
+- **A compute request** opens under the 3 s ingress window. It bounds receiving, decoding, and validating the envelope together with the dependencies resolved with it, authentication included.
+- **When that window ends** before the whole body has arrived, the `503` carries the detail `{code: "request_not_received", retryable: true}`: the planner says the connection is too slow and, for a calculation, offers **Retry**. When the body is in and something else took the window, the detail is the plain sentence «Tool request deadline exceeded».
 - **Then the batch budget.** The deadline moves to the largest effective `request_timeout_ms` among the batch's resolvable items (`ToolExecutor.batch_request_timeout_ms`), or 20 s when none resolves.
 - **A pausable stream** moves its deadline at every pause and round: to the end of the time to answer, or of the round, plus the cleanup and response reserves.
 - **An answer to a round** has a body, so it opens under the ingress window, then has the 20 s of the read routes.

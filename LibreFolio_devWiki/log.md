@@ -4394,3 +4394,7 @@ Deferred: the list of names removed from the code before 1.4 but still written i
 told as history); the graph checks, until the graph is updated; the counts «still open after 1.4» on
 [[problems/planner-proven-plan-read-as-time-limit]], not checked against the 1.5 measurements.
 Result: 0 missing paths, 0 broken links, 0 pages without a link, 0 duplicate index rows. Graph: update queued, not run.
+
+## [2026-12-25] file | Why the coverage run was slow, and red only when measured
+Created: [[problems/vitest-red-only-when-measured]]. Updated: [[problems/jscoverage-teardown-spends-the-test-budget]] (the counters as one
+string, 90 s more per measured browser test). Graph: update queued, not run.

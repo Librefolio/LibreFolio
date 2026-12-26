@@ -25,7 +25,7 @@ import {t} from '$lib/i18n';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../__tests__/ProfileHarness.svelte';
 import {applyOwnedPositions, newCopyRecord, ownedAssets} from './copies';
-import {PlannerDraft, type DraftAsset} from './draft.svelte';
+import {OTHER_CASH_KEY, PlannerDraft, type DraftAsset} from './draft.svelte';
 import {defaultPolicy} from './policies';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from './profile';
 import {listLocalProblem} from './labels';
@@ -159,6 +159,23 @@ describe('the Review of the Rebalancer', () => {
         position.quantity = '5';
         expect(fact()).toMatchObject({modified: true, value: {kind: 'quantity', quantity: '5'}});
         expect([draft.factCounts.copied, draft.factCounts.modified]).toEqual([before.copied - 1, before.modified + 1]);
+    });
+
+    it('counts «All the cash» as an entry of the targets: in the PAC only with a weight (release 1.5)', () => {
+        for (const [profile, entries] of [
+            [REBALANCER_PLANNER_PROFILE, 5],
+            [PAC_PLANNER_PROFILE, 2],
+        ] as const) {
+            const draft = scenario(profile);
+            draft.addOtherCash();
+            draft.setLimit(OTHER_CASH_KEY, 'minimum', '5%');
+            const before = profile === REBALANCER_PLANNER_PROFILE ? 1 : 0;
+            expect([sectionCounts(draft).targets.entries, sectionCounts(draft).targets.limited]).toEqual([entries, before + 1]);
+        }
+        const draft = scenario(PAC_PLANNER_PROFILE);
+        draft.addOtherCash();
+        draft.data.targets[OTHER_CASH_KEY] = '10';
+        expect(sectionCounts(draft).targets).toEqual({entries: 3, count: 2, limited: 0});
     });
 
     it('the PAC lists no position', () => {

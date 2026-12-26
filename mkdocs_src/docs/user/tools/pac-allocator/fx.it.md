@@ -7,7 +7,7 @@ da quella di valutazione.
 
 Il passaggio contiene un tasso $x$ per ogni coppia FX in gioco, ciascuno **Auto** o **Manuale**:
 
-- **Auto**: l'ultimo tasso valido memorizzato in LibreFolio, letto all'apertura del passaggio e di nuovo subito prima del
+- **Auto**: l'ultimo tasso valido memorizzato in LibreFolio, letto appena serve al piano e di nuovo subito prima del
   calcolo. Nessun provider di dati viene chiamato.
 - **Manuale**: il tuo tasso.
 

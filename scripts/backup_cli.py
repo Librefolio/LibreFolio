@@ -452,8 +452,7 @@ def cmd_create(args) -> int:
         return 1
     job, folder = result
     if job.status != "done" or job.file_name is None:
-        reason = {"backup_no_space": "not enough free space"}.get(job.error_code or "", "the cause is in the log above")
-        print(f"❌ Backup failed ({job.error_code}): {reason}")
+        _print_failed(job.error_code or "")
         _forget_job(job, data_dir)
         return 1
     if not args.output:
@@ -465,7 +464,10 @@ def cmd_create(args) -> int:
         target = _free_path(target.parent, target.name)
     placed, problem = _place_archive(folder / job.file_name, target, data_dir)
     if placed.parent == folder:
-        print(f"❌ {problem}: the archive stays in {placed}. Move it now: the next start of the server removes it, and so does the next backup after an hour.")
+        print("❌ The archive could not be moved to --output")
+        print(f"   Why: {problem}.")
+        _print_archive_waits(placed)
+        _print_move_it_now()
         return 1
     _forget_job(job, data_dir)
     return _print_written(job, placed, problem, started)
@@ -480,6 +482,18 @@ def _forget_job(job, data_dir: Path) -> None:
         jobs.delete_job(job.job_id, data_dir=data_dir)
 
 
+def _print_failed(error_code: str) -> None:
+    """Why the build of a backup failed, by the code of its job."""
+    if error_code != "backup_database_damaged":
+        reason = {"backup_no_space": "not enough free space"}.get(error_code, "the cause is in the log above")
+        print(f"❌ Backup failed ({error_code}): {reason}")
+        return
+    print("❌ Backup failed: the database is damaged (backup_database_damaged)")
+    print("   SQLite cannot read it whole, so no copy of it can be made. LibreFolio never repairs it by itself.")
+    print('\n👉 Before anything else, read "A Damaged Database" in the guide:')
+    print("      https://librefolio.github.io/LibreFolio/admin/backup_restore/damaged_database/")
+
+
 def _kept_in_place(job, folder: Path, data_dir: Path, started: float) -> int:
     """``create`` without ``--output``: the instance keeps the backup in its own folder of ``backups/`` and nothing is moved,
     unless its database is damaged (``_print_not_kept``).
@@ -490,7 +504,10 @@ def _kept_in_place(job, folder: Path, data_dir: Path, started: float) -> int:
     if "database_integrity" in job.warnings:
         return _print_not_kept(job, archive)
     if folder.parent == jobs_dir(data_dir):
-        print(f"❌ The backup could not be kept in backups/: the archive stays in {archive}. Move it within the hour: the next backup after that removes it.")
+        print("❌ Backup not kept: its folder in backups/ could not be made")
+        _print_archive_waits(archive)
+        print()
+        print("👉 Move it within the hour: the next backup after that removes it")
         return 1
     return _print_written(job, archive, None, started)
 
@@ -498,11 +515,25 @@ def _kept_in_place(job, folder: Path, data_dir: Path, started: float) -> int:
 def _print_not_kept(job, archive: Path) -> int:
     """A backup whose database is damaged, without ``--output``: the instance does not keep it (``jobs``), so the command
     says where the archive waits and until when. Exit 1: a script must not count on a backup that is about to go."""
-    print("❌ The database failed its integrity check, three copies out of three: this backup is not kept in backups/, and the sound ones there stay.")
-    print(f"   The archive stays in {archive}. Move it now if you want it: the next start of the server removes it, and so does the next backup after an hour.")
+    print("❌ Backup not kept: the database failed its integrity check, three copies out of three")
+    print("   The sound backups in backups/ stay.")
+    _print_archive_waits(archive)
     print(f"SHA-256: {job.file_sha256}")
     _print_warnings(job, integrity=False)
+    _print_move_it_now()
     return 1
+
+
+def _print_archive_waits(archive: Path) -> None:
+    """Where an archive that is not in its place waits, alone on its line."""
+    print("   The archive waits here:")
+    print(f"      {archive}")
+
+
+def _print_move_it_now() -> None:
+    print()
+    print("👉 Move it now if you want it")
+    print("   Otherwise the next start of the server removes it, and so does the next backup after an hour.")
 
 
 def _create_protection(args) -> tuple[bool, str | None, tuple[str, ...] | None]:
@@ -783,9 +814,9 @@ _ROLLBACK_REASONS = {
 }
 
 
-def rollback_reason(state) -> str:
-    """Why a restore was rolled back, in words, then its code."""
-    return f"{_ROLLBACK_REASONS.get(state.reason or '', 'for a reason this LibreFolio does not know')} ({state.reason})"
+def rollback_words(state) -> str:
+    """Why a restore was rolled back, in words."""
+    return _ROLLBACK_REASONS.get(state.reason or "", "for a reason this LibreFolio does not know")
 
 
 def _when(moment) -> str:
@@ -821,7 +852,7 @@ def _instance_blocked() -> bool:
 
 def _confirm(args, report, data_dir: Path) -> bool:
     """Ask, then confirm the restore of the checked copy; whether a start applies it now. ``cmd_restore`` says what comes next."""
-    from backend.app.services.platform.instance_backup.apply import RestoreStateError, confirm_restore  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.apply import RestoreBackupsNotRemovableError, RestoreStateError, confirm_restore  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.paths import BackupPathError  # noqa: PLC0415
     from scripts import backup_room  # noqa: PLC0415
 
@@ -839,6 +870,8 @@ def _confirm(args, report, data_dir: Path) -> bool:
         confirm_restore(report.stage_id, confirmed_by="cli", confirmed_via="cli", allow_removing_backups=allowed, data_dir=data_dir)
     except RestoreStateError as exc:
         print(f"❌ {exc} ({exc.code})")
+        if isinstance(exc, RestoreBackupsNotRemovableError):
+            print("\n👉 Restore the archive again: the list is made anew")
         return False
     except BackupPathError as exc:
         print(f"❌ {exc.path} is not a plain folder (a link, or a file): the restore waits in a folder of the data directory")
@@ -1096,9 +1129,9 @@ def _print_restore_state(data_dir: Path, state) -> None:
         print(f"✅ The last restore was applied on {_when(state.finished_at)}: {backup}")
         _print_owner_outcome(state)
     elif state.status == "rolled_back" and state.reason == "allowed_backups_not_enough":
-        backup_room.print_cancelled_itself(state, last=True)
+        backup_room.print_cancelled_itself(data_dir, state, last=True)
     elif state.status == "rolled_back":
-        print(f"⚠️  The last restore was rolled back on {_when(state.finished_at)}, the data is as it was before: {rollback_reason(state)}")
+        print(f"⚠️  The last restore was rolled back on {_when(state.finished_at)}, the data is as it was before: {rollback_words(state)} ({state.reason})")
         if state.safety_backup_restored:
             print("   The data of before was put back from the safety backup the start made before the restore")
     elif state.mode == "swap":
@@ -1596,39 +1629,54 @@ def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | Non
 def _print_unreadable_state(data_dir: Path, exc) -> None:
     """What an unreadable state of the restore means, what is on disk, and the way out (B-33): the permissions when the file
     system refuses it, the version used before when an earlier one left data aside, else ``--recover previous``."""
+    import shlex  # noqa: PLC0415
+
     from backend.app.services.platform.instance_backup import earlier_restore  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.paths import is_plain_dir, restore_state_path, stages_dir  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.replace import SAFETY_ORIGIN  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.retention import list_kept  # noqa: PLC0415
 
-    print(f"❌ {exc}: a restore may have stopped half way. LibreFolio serves no data until you choose ({exc.code}: {exc.reason})")
+    print(f"❌ The state of the restore cannot be read ({exc.code}: {exc.reason})")
+    print(f"   Why: {str(exc).partition(': ')[2]}.")
+    print("   A restore may have stopped half way: LibreFolio serves no data until you choose.")
     if exc.reason == "io":
         # Nothing says that the state is damaged: setting it aside would lose a restore that may only need its files back.
         path = restore_state_path(data_dir)
         found_owner, expected = _owner_of(path), _owner_of(data_dir)
-        print(f"   The file: {path}, of {found_owner or 'an owner that cannot be read'}; it must belong to {expected or 'the user that runs LibreFolio'}")
-        print("👉 Give .restore/ back to the user that runs LibreFolio, as root, then run ./dev.py backup pending again:")
-        print(f"   {_give_back_command(data_dir)}")
-        print("   If nothing changes, the disk may be failing: look at the system's log.")
+        print()
+        print(f"   This file belongs to {found_owner or 'an owner that cannot be read'}; it must belong to {expected or 'the user that runs LibreFolio'}:")
+        print(f"      {path}")
+        print()
+        print("👉 Give .restore/ back to the user that runs LibreFolio, as root:")
+        print(f"      {_give_back_command(data_dir)}")
+        print("   Then look again:")
+        print("      ./dev.py backup pending")
+        print("   If nothing changes, the disk may be failing: read the system's log")
         return
     found = earlier_restore.find(data_dir)
     if found is not None:
+        print()
         print(f"👉 {found.message}")
         return
-    safety: list[Path] = []
+    print()
+    safety: list = []
     try:
         copies = sum(1 for _ in stages_dir(data_dir).iterdir()) if is_plain_dir(stages_dir(data_dir)) else 0
-        safety = [item.folder for item in list_kept(data_dir) if item.job.origin == SAFETY_ORIGIN]
+        safety = [item for item in list_kept(data_dir) if item.job.origin == SAFETY_ORIGIN]
     except OSError as error:
-        print(f"   What .restore holds cannot be listed either: {error.strerror or type(error).__name__}")
+        print(f"   What .restore/ holds cannot be listed either: {error.strerror or type(error).__name__}")
     else:
-        print(f"   Checked copies kept: {copies} (none is removed while the state cannot be read)")
-    for folder in safety:
-        print(f"   A safety backup made before a restore is kept in backups/{folder.name}: none is removed while the state cannot be read")
-    print("👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it sets the state aside and moves no data.")
+        print("   Nothing is removed while the state cannot be read:")
+        print(f"     • checked copies: {copies}")
+        for item in safety:
+            print(f"     • safety backup: backups/{item.folder.name}")
+    print()
+    print("👉 Stop LibreFolio, then set the state aside (no data moves):")
+    print("      ./dev.py backup pending --recover previous")
     if safety:
-        print("   If the data is not whole, restore the safety backup before you start: ./dev.py backup restore backups/<its folder>/<its archive>.")
-    print("   Then start LibreFolio as it was, or restore a backup with ./dev.py backup restore ARCHIVE.")
+        print("   If the data is not whole, restore the newest safety backup before you start:")
+        print(f"      ./dev.py backup restore {shlex.quote(str(safety[0].folder / safety[0].job.file_name))}")
+    print("   Then start LibreFolio as it was, or restore another backup")
 
 
 def _owner_of(path: Path) -> str | None:
@@ -1786,7 +1834,7 @@ A relative path starts from the project root, like every path given to dev.py. A
     restore.add_argument(
         "--allow-removing-backups",
         action="store_true",
-        help='Let the restore delete the kept backups the check lists, if its safety backup needs their room, without typing "delete"; without it, --yes restores nothing when they may be needed',
+        help='Let the restore delete the kept backups the check lists, if its safety backup needs their room, without typing "delete"; without it, --yes restores nothing when it surely needs them',
     )
     restore.add_argument(
         "--instance-key-file",

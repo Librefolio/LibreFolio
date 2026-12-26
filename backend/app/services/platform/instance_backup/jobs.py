@@ -85,6 +85,7 @@ from backend.app.services.platform.instance_backup.paths import (
     stages_dir,
 )
 from backend.app.services.platform.instance_backup.secure import exportable_instance_key, generated_key_unusable
+from backend.app.services.platform.instance_backup.snapshot import DatabaseDamagedError
 from backend.app.services.platform.storage_limit import disk_reserve_bytes
 from backend.app.utils.runtime.durable_files import move_durably, write_private_atomic
 
@@ -111,8 +112,9 @@ _HOLDER_MAX_BYTES = 64
 JobStatus = Literal["running", "done", "failed"]
 #: The archive's phases (``archive.Phase``), then the encryption of a secure backup and the seal of a sealed one.
 Phase = Literal["preparing", "database", "files", "finalizing", "encrypting", "sealing"]
-#: Why a job failed, as a stable code: no space, an error during the build, or its process died while it ran.
-JobError = Literal["backup_no_space", "backup_failed", "backup_interrupted"]
+#: Why a job failed, as a stable code: no space, a damaged database that cannot be copied, any other error during the build,
+#: or its process died while it ran.
+JobError = Literal["backup_no_space", "backup_database_damaged", "backup_failed", "backup_interrupted"]
 
 
 class BackupBusyError(RuntimeError):
@@ -392,7 +394,7 @@ def _run(
         missing = exc.needed - exc.free
         need = (exc.disk, missing if missing > 0 else None)
     except Exception as exc:  # noqa: BLE001 — any failure ends the job as failed, with the cause in the log
-        error_code: JobError = "backup_no_space" if out_of_space(exc) else "backup_failed"
+        error_code: JobError = "backup_no_space" if out_of_space(exc) else "backup_database_damaged" if isinstance(exc, DatabaseDamagedError) else "backup_failed"
         current = replace(current, status="failed", phase=None, finished_at=_now(), error_code=error_code)
         logger.error("Instance backup failed", job_id=job.job_id, error_code=error_code, error=f"{type(exc).__name__}: {exc}")
         need = (writing_on, None) if error_code == "backup_no_space" else None

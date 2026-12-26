@@ -104,6 +104,7 @@ from backend.app.services.ai_export.components.payloads.lot_methods import (
     reconstruction_failure_codes,
     reconstruction_status,
 )
+from backend.app.services.ai_export.components.payloads.short_positions import SHORT_LOTS_SEMANTICS, holds_short, short_positions_semantics
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BrokerScopeSource, Domain, PeriodBehavior
 from backend.app.services.ai_export.dependencies import BuildContext
@@ -112,6 +113,7 @@ from backend.app.services.assets.profile.store import ProfileStep
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.app.services.financial_math.portfolio.contributions import period_return_on_start
 from backend.app.services.financial_math.valuation import compute_holding_value
+from backend.app.services.financial_math.weights import sum_of_sizes
 
 logger = get_logger(__name__)
 
@@ -295,7 +297,8 @@ async def _build_position_scope(context: BuildContext, dependencies: Mapping[str
     report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope))
     holdings = scoped_holdings(report, scope.asset_id)  # type: ignore[arg-type]
 
-    brokers = tuple(AssetPositionScopeBroker(broker_id=h.broker_id, broker_name=h.broker_name or f"broker#{h.broker_id}", quantity=h.quantity) for h in holdings)
+    with_direction = holds_short(holdings)
+    brokers = tuple(AssetPositionScopeBroker(broker_id=h.broker_id, broker_name=h.broker_name or f"broker#{h.broker_id}", direction=h.direction if with_direction else None, quantity=h.quantity) for h in holdings)
     total_quantity = sum((b.quantity for b in brokers), start=Decimal("0"))
     portfolio_role = _build_portfolio_role(scope, report, holdings)
     return AssetPositionScopePayload(
@@ -306,6 +309,7 @@ async def _build_position_scope(context: BuildContext, dependencies: Mapping[str
         total_quantity=total_quantity,
         broker_count=len(brokers),
         portfolio_role=portfolio_role,
+        short_positions_semantics=short_positions_semantics([*holdings, *scoped_contributions(report, scope.asset_id)]),  # type: ignore[arg-type]
     )
 
 
@@ -426,10 +430,12 @@ async def _build_positions_by_broker(context: BuildContext, dependencies: Mappin
     report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope))
     holdings = scoped_holdings(report, scope.asset_id)  # type: ignore[arg-type]
 
+    with_direction = holds_short(holdings)
     positions = tuple(
         AssetBrokerPosition(
             broker_id=h.broker_id,
             broker_name=h.broker_name or f"broker#{h.broker_id}",
+            direction=h.direction if with_direction else None,
             quantity=h.quantity,
             valuation_source=h.valuation_source,
             wac_per_unit=h.wac_per_unit,
@@ -462,6 +468,7 @@ async def _build_cost_value_pl(context: BuildContext, dependencies: Mapping[str,
     report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope))
     holdings = scoped_holdings(report, scope.asset_id)  # type: ignore[arg-type]
 
+    with_direction = holds_short(holdings)
     brokers: list[AssetBrokerCostValuePl] = []
     omitted: list[AssetCoverageOmission] = []
     valued_cost_basis: list[Decimal] = []
@@ -475,6 +482,7 @@ async def _build_cost_value_pl(context: BuildContext, dependencies: Mapping[str,
             AssetBrokerCostValuePl(
                 broker_id=h.broker_id,
                 broker_name=h.broker_name or f"broker#{h.broker_id}",
+                direction=h.direction if with_direction else None,
                 quantity=h.quantity,
                 wac_per_unit=h.wac_per_unit,
                 cost_basis=cost_basis,
@@ -526,10 +534,12 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
     report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope))
     contributions = scoped_contributions(report, scope.asset_id)  # type: ignore[arg-type]
 
+    with_direction = holds_short(contributions)
     brokers = tuple(
         AssetBrokerPeriodPerformance(
             broker_id=c.broker_id,
             broker_name=c.broker_name,
+            direction=c.direction if with_direction else None,
             start_value=c.start_value,
             end_value=c.end_value,
             period_pnl=c.period_pnl,
@@ -545,8 +555,8 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
 
     # A broker row only joins the aggregate "valued" subset when start_value,
     # end_value AND period_pnl are all present together, so the aggregate
-    # percent's numerator (total_period_pnl) and denominator
-    # (total_start_value) subsets are guaranteed to match exactly - never an
+    # percent's numerator (total_period_pnl) and denominator (the sizes of
+    # the start values) subsets are guaranteed to match exactly - never an
     # independent per-field sum that could silently mix incoherent rows.
     omitted: list[AssetCoverageOmission] = []
     valued_start: list[Decimal] = []
@@ -571,7 +581,7 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
     total_start_value = sum(valued_start, start=Decimal("0")) if has_valued_rows else None
     total_period_pnl = sum(valued_pnl, start=Decimal("0")) if has_valued_rows else None
     # A percentage of a part would read as the asset's: none while a broker's figures are missing.
-    total_period_pnl_percent = period_return_on_start(total_period_pnl, total_start_value) if coverage.is_complete else None
+    total_period_pnl_percent = period_return_on_start(total_period_pnl, sum_of_sizes(valued_start)) if coverage.is_complete else None
 
     return AssetPerformancePayload(
         asset_id=scope.asset_id,  # type: ignore[arg-type]
@@ -619,6 +629,7 @@ def _lot_detail_method_fields(lot: LotSummarySchema, *, lot_ref: str, quote_base
     return {
         "lot_ref": lot_ref,
         "opening_broker_id": lot.opening_broker_id,
+        "direction": lot.direction,
         "opening_date": lot.opening_date,
         "opening_unit_price": lot.opening_unit_price,
         "original_quantity": lot.original_quantity,
@@ -671,12 +682,17 @@ async def _build_lot_detail(context: BuildContext, dependencies: Mapping[str, Se
         method_fields = {method: _lot_detail_method_fields(lot[method], lot_ref=f"L{index}", quote_base_quantity=lots_response.quote_base_quantity) for method in LOT_MATCHING_METHODS}
         rows.append(AssetLotDetailRow.model_validate(pair_fields(method_fields, common=ASSET_LOT_COMMON_FIELDS)))
 
+    with_shorts = holds_short(rows)
+    if not with_shorts:
+        rows = [row.model_copy(update={"direction": None}) for row in rows]
+
     return AssetLotDetailPayload(
         asset_id=scope.asset_id,  # type: ignore[arg-type]
         period=DateRangeModel(start=scope.period_start, end=scope.period_end),
         target_currency=lots_response.target_currency,
         matching_methods=tuple(matching_method_names()),
         cost_allocation_semantics="Lot fees and taxes include only costs deterministically allocated to this Asset's lots. Broker-level unallocated costs are not included and must not be interpreted as zero. " + ORPHAN_AMOUNTS_SEMANTICS,
+        short_lots_semantics=SHORT_LOTS_SEMANTICS if with_shorts else None,
         lot_reconstruction_status=status,
         failure_codes=tuple(reconstruction_failure_codes(readings)),
         lots=tuple(rows),
@@ -723,7 +739,7 @@ ASSET_MARKET_SNAPSHOT_SPEC = ComponentSpec(
 
 ASSET_POSITION_SCOPE_SPEC = ComponentSpec(
     component_id="asset.position_scope",
-    version=2,
+    version=3,  # v2 (78 L10b): the owned brokers; v3 (SH-6): the direction of each row and the text on shorts
     domains=frozenset({Domain.ASSET}),
     output_model=AssetPositionScopePayload,
     builder=_build_position_scope,
@@ -743,7 +759,7 @@ ASSET_PROVENANCE_SPEC = ComponentSpec(
 
 ASSET_POSITIONS_BY_BROKER_SPEC = ComponentSpec(
     component_id="asset.positions_by_broker",
-    version=3,  # v2 (J-17): valuation_source may be ESTIMATED_AT_COST; v3 (EX-B2): unit_price is the quoted price
+    version=3,  # v2 (J-17): valuation_source may be ESTIMATED_AT_COST; v3 (EX-B2): unit_price is the quoted price; v3 too (SH-6): direction
     domains=frozenset({Domain.ASSET}),
     output_model=AssetPositionsByBrokerPayload,
     builder=_build_positions_by_broker,
@@ -753,7 +769,7 @@ ASSET_POSITIONS_BY_BROKER_SPEC = ComponentSpec(
 
 ASSET_COST_VALUE_PL_SPEC = ComponentSpec(
     component_id="asset.cost_value_pl",
-    version=2,  # v2 (EX-B4): the engine's cost_basis, never WAC × quantity
+    version=2,  # v2 (EX-B4): the engine's cost_basis, never WAC × quantity; v2 too (SH-6): direction
     domains=frozenset({Domain.ASSET}),
     output_model=AssetCostValuePlPayload,
     builder=_build_cost_value_pl,
@@ -763,7 +779,7 @@ ASSET_COST_VALUE_PL_SPEC = ComponentSpec(
 
 ASSET_PERFORMANCE_SPEC = ComponentSpec(
     component_id="asset.performance",
-    version=2,
+    version=2,  # v2 (SH-6 among others): direction, the return on the sizes of the start values
     domains=frozenset({Domain.ASSET}),
     output_model=AssetPerformancePayload,
     builder=_build_performance,
@@ -794,7 +810,8 @@ ASSET_LOT_DETAIL_SPEC = ComponentSpec(
     component_id="asset.lot_detail",
     # v2 (F6): opening_reference_unit_price/_source + opening_market_value; v3 (B3b): unvalued amounts are null;
     # v4 (J-12): lot_reconstruction_status + failure_codes, and a FAILED reconstruction exports no lot; v5 (78 Q): the lots
-    # count the owner's share of each broker, as the asset's positions; v6 (EX-B1): FIFO and LIFO side by side
+    # count the owner's share of each broker, as the asset's positions; v6 (EX-B1): FIFO and LIFO side by side;
+    # v6 too (SH-6): direction
     version=6,
     domains=frozenset({Domain.ASSET}),
     output_model=AssetLotDetailPayload,

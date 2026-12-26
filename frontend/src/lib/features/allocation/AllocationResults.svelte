@@ -24,7 +24,7 @@
   of the pie included; the history chart masks its own.
 
   Test ids: `{testId}` (root: `data-dimension`, `data-view`, `data-layout` `split|single`), `-chart` (the pie or the map), `-center` (the base in the pie's
-  middle), `-no-shares`, `-negative-cash`, `-map-caption`, `-history` (the history chart), `-history-loading`, `-history-empty`, `-dimension` and `-view-now` / `-view-history`.
+  middle), `-no-shares`, `-negative-cash`, `-shorts`, `-map-caption`, `-history` (the history chart), `-history-loading`, `-history-empty`, `-dimension` and `-view-now` / `-view-history`.
 -->
 <script lang="ts">
     import {AreaChart, PieChart} from 'lucide-svelte';
@@ -40,6 +40,7 @@
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import AllocationDimensionSelect from './AllocationDimensionSelect.svelte';
     import AllocationMatrix from './AllocationMatrix.svelte';
+    import ShortPositionsNote from '$lib/features/dashboard/ShortPositionsNote.svelte';
     import AllocationTable from './AllocationTable.svelte';
     import type {AllocationFilters} from './allocationFilters';
     import type {AllocationDimension, AllocationResponse} from './allocationQuery';
@@ -167,6 +168,10 @@
 
     {#if (split || mode === 'now') && negativeCash !== null}
         <p class="text-center text-xs text-lf-muted" data-testid="{testId}-negative-cash">{$_('dashboard.allocationNegativeCash', {values: {amount: formatCurrencyAmountPlain(negativeCash, view.currency)}})}</p>
+    {/if}
+
+    {#if split || mode === 'now'}
+        <ShortPositionsNote shorts={view.shorts} currency={view.currency} testId="{testId}-shorts" />
     {/if}
 
     <AllocationTable bind:this={table} {view} testId="{testId}-table" onPoint={(bucket) => (pointedRow = bucket === null ? null : {dimension: view.dimension, bucket})} />

@@ -14,8 +14,9 @@
  */
 import {canonicalDecimal, decimalEqualsRatio, roundRatio} from '$lib/utils/core/exactDecimal';
 import {cldrCurrencyDigits, formatPlannerMoneyPlain} from './format';
-import type {PlannerDraft} from './draft.svelte';
+import {OTHER_CASH_KEY, type PlannerDraft} from './draft.svelte';
 import {parseLimit, type LimitSide} from './limits';
+import {isInsideOtherCash} from './otherCash';
 import type {PlannerExactMoney, PlannerExactNumber} from './types';
 
 /** An exact sum, numerator over a positive denominator. */
@@ -52,29 +53,43 @@ function add(left: ExactSum, right: ExactSum): ExactSum {
     return {numerator: left.numerator * right.denominator + right.numerator * left.denominator, denominator: left.denominator * right.denominator};
 }
 
-/** The limits typed on `side` over every row of the table (Assets and cash entries), on the base `total`. */
+/**
+ * The limits typed on `side` over every row of the table (Assets and cash entries), on the base `total`. «All the cash»
+ * (release 1.5) holds the cash entries at 0 %: of their minimums together and its own only the larger counts, and its
+ * maximum, when it has one, stands for theirs.
+ */
 export function limitSum(draft: PlannerDraft, side: LimitSide, total: PlannerExactMoney | null): LimitSum {
     const base = total === null ? null : exactRatio(total.value);
     let sum: ExactSum = {numerator: 0n, denominator: 1n};
+    /** The cash entries inside «All the cash», and its own limit. */
+    let inside: ExactSum = {numerator: 0n, denominator: 1n};
+    let all: ExactSum | null = null;
     let typed = false;
     let unknown = false;
     for (const row of draft.targetRows) {
         const limit = parseLimit(draft.data.limits[row.key]?.[side]);
         if (limit === null || limit === 'invalid') continue;
         typed = true;
+        let value: ExactSum;
         if (limit.kind === 'amount') {
             const amount = decimalRatio(limit.value);
             if (amount === null) continue;
-            sum = add(sum, amount);
+            value = amount;
         } else if (base === null) {
             unknown = true;
+            continue;
         } else {
             const share = decimalRatio(limit.percent);
             if (share === null) continue;
-            sum = add(sum, {numerator: share.numerator * base.numerator, denominator: share.denominator * base.denominator * 100n});
+            value = {numerator: share.numerator * base.numerator, denominator: share.denominator * base.denominator * 100n};
         }
+        if (row.key === OTHER_CASH_KEY) all = value;
+        else if (isInsideOtherCash(draft, row)) inside = add(inside, value);
+        else sum = add(sum, value);
     }
     if (!typed) return {kind: 'none'};
+    if (all === null) sum = add(sum, inside);
+    else sum = add(sum, side === 'minimum' && inside.numerator * all.denominator > all.numerator * inside.denominator ? inside : all);
     return unknown ? {kind: 'unknown'} : {kind: 'sum', value: sum};
 }
 

@@ -93,7 +93,9 @@ and the risk page ([the theory](../../../financial-theory/technical-analysis/per
   (`portfolio/purchase_gain.py`, `DailyPortfolioState.purchase_gain`).
 - It counts only with a net inflow. Without one, or with a gain of 0, the plain expression runs unchanged.
 - Units bought and sold the same day count at the sale's price. An asset valued at its cost has a gain of 0. A purchase
-  that closes a short leaves its units out.
+  that closes a short leaves its units out. Units sold short that day count the other way round, as what they brought in
+  less their value at the close, whether a sale or an adjustment opened the short. A transfer
+  opens it at the value of the day, as capital: no gain.
 - A charge linked to a sale, an income or a withdrawal follows it: outside the gain, unless the units sold were bought that day.
 - A sub-period that starts from exactly 0 with a net inflow has the second half alone. `opens_from_zero`
   (`DerivedViewsBuilder.opens_from_zero()`) says it of the period's first snapshot, which then has a point of its own.
@@ -145,7 +147,7 @@ So a slice of every asset is not the portfolio, unless that one holds no cash an
 |---|---|---|
 | `MEASURED` | worth more than zero, every part with a value; or the day everything was taken out, a step of its own with `emptied` | yes |
 | `EMPTY` | worth zero or less | none |
-| `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (the replay gives it no value) | none |
+| `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (a debt is not a slice of what is owned) | none |
 
 - The first day after unknown ones counts the whole stretch. Money put in during it counts as at stake from its start.
 - A movement whose money has no exchange rate leaves the slice `UNKNOWN` from that day on.
@@ -173,6 +175,21 @@ Two functions turn those flows into the capital the gain is divided by:
 - Money taken out and money lost close the investment alike. The TWRR and the MWRR tell the two apart
   (`emptied_with_a_return()`), because they need a return for that day.
 - A day whose value is not known (`NAVSnapshot.is_known`) closes nothing, even when what is known of it is 0.
+
+### ❔ A Day Whose Value Is Not Known {: #unknown-days }
+
+A day is an **observation** when its value is known, or when the part of it that is known is above zero
+(`is_observation()`). The TWRR and the MWRR read the observations only (`observations()`):
+
+- A day that is not one answers None. The TWRR chains the last observation to the next.
+- Money taken out in between leaves on the next observation. Money put in counts as at stake for the whole stretch.
+- A period that starts on such days is measured from its first observation.
+- The first known day at exactly zero is the day the portfolio was emptied.
+- The days of the MWRR stop on the last movement of money, even when that day is one of the unknown ones: 1 000 € in, 1 050 €
+  out on day 10 and a first known value, 0, on day 40 are +5 % over 10 days.
+
+`perimeter_returns()` reads the same rule for the whole portfolio, a broker and a slice. A slice with any part unknown is
+not known at all: its known part never counts.
 
 `DerivedViewsBuilder.build_roi_cash_flows()` calls it on the period's inputs, and reads the whole history's when
 `date_from` falls before the first state.

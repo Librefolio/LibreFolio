@@ -100,7 +100,8 @@ export interface RestoreApi {
     /** `ownerUserId`: the backup's account that becomes the owner's, on a managed instance (B5-1). */
     confirm(stageId: string, ownerUserId?: number | null, removableBackups?: string[]): Promise<RestoreStatus>;
     cancelPending(): Promise<void>;
-    restart(): Promise<RestoreRestartAccepted>;
+    /** `removableBackups`: the kept backups a restore that waits for room may delete (L10). */
+    restart(removableBackups?: string[]): Promise<RestoreRestartAccepted>;
     probeServer(): Promise<'up' | 'down'>;
     restoreOutcome(ticket: string | null): Promise<RestoreOutcomeRead>;
     /** The checks waiting for a decision (C9-6); without it, none. */
@@ -562,13 +563,16 @@ export class RestoreFlowController {
         await this.load();
     }
 
-    /** A restore found waiting: ask the server to stop so that its next start applies it, then wait for it to come back. */
-    async restartNow(): Promise<void> {
+    /**
+     * A restore found waiting: ask the server to stop so that its next start applies it, then wait for it to come back.
+     * `removableBackups`: the kept backups the administrator lets it delete, for one that waits for room (L10).
+     */
+    async restartNow(removableBackups: string[] = []): Promise<void> {
         if (this.state !== 'pending') return;
-        await this.#restart(this.#next());
+        await this.#restart(this.#next(), removableBackups);
     }
 
-    async #restart(generation: number): Promise<void> {
+    async #restart(generation: number, removableBackups: string[] = []): Promise<void> {
         this.state = 'restarting';
         this.outcome = 'waiting';
         this.outcomeStatus = null;
@@ -578,7 +582,7 @@ export class RestoreFlowController {
         this.#setError(null, null);
         let accepted: RestoreRestartAccepted;
         try {
-            accepted = await this.#api.restart();
+            accepted = await (removableBackups.length > 0 ? this.#api.restart(removableBackups) : this.#api.restart());
         } catch (error) {
             if (this.#stale(generation)) return;
             const code = backupFailureCode(error);
@@ -588,6 +592,8 @@ export class RestoreFlowController {
                 this.#fail(code, 'restart');
                 return;
             }
+            // A yes refused, or saved by a restart that failed: the card must not show the list of before.
+            if (removableBackups.length > 0 && !(await this.#readPendingAgain(generation))) return;
             // The restore stays confirmed: the card offers to restart again, or to cancel it.
             this.state = 'pending';
             this.#setError(code, 'restart');
@@ -601,6 +607,23 @@ export class RestoreFlowController {
         this.#downSince = null;
         this.#seenDown = false;
         this.#scheduleProbe(generation);
+    }
+
+    /** Read the status of a restore that waits again; `false` when there is nothing more to show of it: gone, or stale. */
+    async #readPendingAgain(generation: number): Promise<boolean> {
+        let status: RestoreStatus;
+        try {
+            status = await this.#api.status();
+        } catch {
+            return !this.#stale(generation); // what the card had stays, with the error of the restart
+        }
+        if (this.#stale(generation)) return false;
+        if (status.state !== 'pending') {
+            await this.load();
+            return false;
+        }
+        this.status = status;
+        return true;
     }
 
     /** After a failure: read the status again. */

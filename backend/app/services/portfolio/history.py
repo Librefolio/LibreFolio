@@ -108,8 +108,10 @@ class PortfolioHistoryMixin:
         start, end = window
 
         # The first point's TWRR has a rule of its own (0, or the return of a day from zero), so the day after it may differ
-        # from it even when nothing happens
-        pins = (start + timedelta(days=1),) if start < end else ()
+        # from it even when nothing happens. The first point is the period's first day with a known value: the returns say
+        # nothing before it
+        opening = views.first_observation(start, end)
+        pins = (opening + timedelta(days=1),) if opening is not None and opening < end else ()
 
         # ── TWRR and ROI on the days a step may start (a quiet day keeps both) ──
         performance_days = [*views.change_days(start, end, pins), end]
@@ -131,7 +133,7 @@ class PortfolioHistoryMixin:
         # so on the very first day it must already reflect any seeded cost-vs-market gap (e.g. an in-kind succession
         # seeded above/below market shows its day-1 gain/loss instead of a flat 0).
         def metrics(day: date_type) -> dict[str, Decimal | None]:
-            return {"twrr": (twrr_map.get(day) or Decimal("0")) if day == start else twrr_map.get(day), "roi": roi_map.get(day)}
+            return {"twrr": (twrr_map.get(day) or Decimal("0")) if day == opening else twrr_map.get(day), "roi": roi_map.get(day)}
 
         history_dicts = views.build_history(start, end, metrics=metrics, extra_days=pins)
         # The chart's two figures, derived from the step's own values (so no step is split or merged by them): the TWRR on an
@@ -141,14 +143,14 @@ class PortfolioHistoryMixin:
             point["twrr_base100"] = base_100_of_return(point.get("twrr"))
             point["pnl_from_start"] = Currency(code=point["total_pnl"].code, amount=point["total_pnl"].amount - origin_pnl)
         history = [PortfolioHistoryPoint(**point) for point in history_dicts]
-        mwrr_line = await self._mwrr_line(views, date_from, mwrr_line_days(history_dicts), start)
+        mwrr_line = await self._mwrr_line(views, date_from, mwrr_line_days(history_dicts), opening)
         return engine_facts.HistorySteps(range=DateSpan(start=start, end=end), history=history, mwrr_line=mwrr_line)
 
     @staticmethod
-    async def _mwrr_line(views: Any, date_from: date_type | None, days: list[date_type], start: date_type) -> list[MwrrLinePoint]:
+    async def _mwrr_line(views: Any, date_from: date_type | None, days: list[date_type], opening: date_type | None) -> list[MwrrLinePoint]:
         """The MWRR line's true points on ``days`` (D-P4, contract §2): each the period MWRR ending that day — the value
         the daily line gives there, bit for bit (:func:`returns.period_mwrr_series`, every point its own solve) — and its
-        cumulative form from the period's start; the first day pinned to 0."""
+        cumulative form from the period's start; ``opening``, the first day with a known value, pinned to 0."""
         nav_snapshots, cash_flows = views.build_performance_inputs(date_from, days=days)
         period = rebase_to_period(nav_snapshots, cash_flows, date_from)
         period_nav_snapshots, period_cash_flows = list(period.nav_snapshots), list(period.cash_flows)
@@ -159,7 +161,7 @@ class PortfolioHistoryMixin:
             rates = {point.date: point for point in mwrr_series}
         line: list[MwrrLinePoint] = []
         for day in days:
-            if day == start:
+            if day == opening:
                 line.append(MwrrLinePoint(date=day, annualized=Decimal("0"), cumulative=Decimal("0")))
                 continue
             point = rates.get(day)

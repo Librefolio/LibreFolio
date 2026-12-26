@@ -205,8 +205,9 @@ class RiskReturnOutput(StrictModel):
     # weights sum to 1 - cash_weight, so a reader who adds up the bubbles and finds
     # they miss the whole deserves the reason rather than the puzzle.
     cash_weight: FiniteFloat = Field(0, ge=0)
-    # Weight of the scope assets left without a series: see RiskContributionOutput.excluded_weight.
-    excluded_weight: FiniteFloat = Field(0, ge=0)
+    # Weight of the scope assets left without a series: see RiskContributionOutput.excluded_weight. Below zero in the
+    # historical mode when what is left out is, on balance, sold short.
+    excluded_weight: FiniteFloat = 0
     # Cash and value in transit inside cash_weight: see RiskContributionOutput.held_cash_weight.
     held_cash_weight: FiniteFloat = Field(0, ge=0)
     # The slope of the Capital Market Line through the portfolio's point, from (0, rf) at the rate this result was

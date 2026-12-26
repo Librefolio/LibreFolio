@@ -1,0 +1,195 @@
+/**
+ * What stops the public demo from being made or published (`scripts/demo/checks.mjs`): an answer the app would refuse, the
+ * gallery's snapshot among the answers, a site too heavy.
+ */
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import {z} from 'zod';
+import {MOST_BYTES, schemaProblems, snapshotProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
+import {shownCurrencies} from '../../../../scripts/demo/currencies.mjs';
+import {shownPairs} from '../../../../scripts/demo/pairs.mjs';
+import {linksText, publishable} from '../../../../scripts/demo/publish.mjs';
+import {openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
+import type {DemoRequest} from './demoKey';
+import {readQuestion} from './demoQuestion';
+
+const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+const FRAME = {recordedOn: '2027-02-11', periods: []};
+
+let folder: string;
+beforeEach(() => (folder = mkdtempSync(path.join(tmpdir(), 'lf-site-'))));
+afterEach(() => rmSync(folder, {recursive: true, force: true}));
+
+const get = (url: string): DemoRequest => ({method: 'GET', url, body: null});
+const post = (url: string, body: unknown): DemoRequest => ({method: 'POST', url, body});
+function recorded(all: Array<[DemoRequest, unknown]>) {
+    const section = openSection(folder, {...FRAME, api: 'abc', version: 'v1', database: `${FRAME.recordedOn}T10:00:00`, whole: (ask: DemoRequest) => ask.body});
+    for (const [request, answer] of all) section.keep(readQuestion(request, FRAME).pieces[0], answer, 'backend');
+    section.close();
+    return readRecording([folder]);
+}
+
+describe('an answer the app would refuse', () => {
+    const endpoints = [
+        {method: 'get', path: '/api/v1/assets/:asset_id', response: z.object({id: z.number()})},
+        {method: 'get', path: '/api/v1/assets/query', response: z.array(z.number())},
+    ];
+
+    it('is named, by its route and the field, never by its value', () => {
+        const [problem, ...more] = schemaProblems(recorded([[get('/api/v1/assets/3'), {id: 'secret'}]]), endpoints);
+        expect(more).toEqual([]);
+        expect(problem).toMatch(/GET \/api\/v1\/assets\/3.*id/);
+        expect(problem).not.toContain('secret');
+    });
+
+    it('is measured on its own route, the written one before the one with a name in it', () => {
+        expect(
+            schemaProblems(
+                recorded([
+                    [get('/api/v1/assets/query'), [1]],
+                    [get('/api/v1/assets/3?x=1'), {id: 3}],
+                ]),
+                endpoints,
+            ),
+        ).toEqual([]);
+    });
+
+    it('is left to the browser where the recording holds only a piece of it', () => {
+        expect(schemaProblems(recorded([[get('/api/v1/assets/3'), {}]]), endpoints, ['/api/v1/assets/3'])).toEqual([]);
+    });
+
+    it('is not let through because the app has no such route', () => {
+        expect(schemaProblems(recorded([[get('/api/v1/other'), {}]]), endpoints)).toEqual([expect.stringMatching(/GET \/api\/v1\/other.*no such route/)]);
+    });
+});
+
+describe("the gallery's snapshot", () => {
+    const money = (amount: string) => ({code: 'EUR', amount});
+    const report = (net: string, days: string[]) => ({summary: {net_worth: money(net)}, history: days.map((amount, day) => ({date: `2026-01-0${day + 1}`, nav_value: money(amount)}))});
+    const snapshot = report('50000.00', ['49000.123', '49500.456', '50000.00']);
+    const REPORT = '/api/v1/portfolio/report';
+    const ask = post(REPORT, {broker_ids: [1]});
+
+    it('is found among the reports, moved in time or cut', () => {
+        for (const answer of [snapshot, report('1.00', ['49500.456']), report('50000.00', [])]) expect(snapshotProblems(recorded([[ask, answer]]), snapshot)).toHaveLength(1);
+    });
+
+    it('is not a report of «Demo», nor one with empty days as the snapshot may have', () => {
+        expect(snapshotProblems(recorded([[ask, report('31000.00', ['0', '30500.789'])]]), report('50000.00', ['0', '49000.123']))).toEqual([]);
+    });
+
+    it('is found if the real file is ever put there', () => {
+        const file = path.join(FRONTEND, 'e2e/dashboard-report.json');
+        // The check goes away with the file.
+        if (!existsSync(file)) return;
+        const real = JSON.parse(readFileSync(file, 'utf8'));
+        expect(snapshotProblems(recorded([[ask, {summary: {net_worth: real.summary.net_worth}, history: real.history}]]), real)).toHaveLength(1);
+    });
+});
+
+describe('the pairs of currencies the demo lists', () => {
+    const ROUTES = '/api/v1/fx/providers/routes';
+    const rates = (code: string, to: string, days: number, more: object = {}): [DemoRequest, unknown] => [
+        post('/api/v1/fx/currencies/convert', [{from_amount: {code, amount: '1'}, to, date_range: {start: 'min', end: FRAME.recordedOn}, ...more}]),
+        {results: Array.from({length: days}, () => ({request_index: 0, conversion_date: FRAME.recordedOn})), errors: [], fx_issues: [], samples: [], signal_results: [{signals: [{}]}]},
+    ];
+    const listed = (...pairs: string[]) => ({items: pairs.map((pair) => ({base: pair.slice(0, 3), quote: pair.slice(4), priority: 1}))});
+
+    it('are those with a rate, whichever way it was asked; one nobody asked stays', () => {
+        const recording = recorded([[get(ROUTES), listed('EUR/USD', 'EUR/JPY', 'CHF/EUR', 'EUR/GBP')], rates('EUR', 'USD', 2), rates('EUR', 'JPY', 0), rates('EUR', 'CHF', 1)]);
+        expect(shownPairs(recording.answers)?.answer).toEqual(listed('EUR/USD', 'CHF/EUR', 'EUR/GBP'));
+    });
+
+    it('are between the currencies the demo is recorded in: the menus offer what they reach', () => {
+        const recording = recorded([[get(ROUTES), listed('EUR/USD', 'AUD/EUR')], rates('EUR', 'USD', 1), rates('AUD', 'EUR', 1)]);
+        expect(shownPairs(recording.answers)?.answer).toEqual(listed('EUR/USD'));
+    });
+
+    it('do not lose one for an indicator, which has no rates of its own', () => {
+        const signals = [{signal_code: 'EMA', instance_id: 'a', params: {}}];
+        const both = readQuestion(rates('EUR', 'USD', 0, {signals})[0], FRAME).pieces;
+        expect(both, 'the series and the indicator').toHaveLength(2);
+        const section = openSection(folder, {...FRAME, api: 'abc', version: 'v1', database: `${FRAME.recordedOn}T10:00:00`, whole: (ask: DemoRequest) => ask.body});
+        section.keep(readQuestion(get(ROUTES), FRAME).pieces[0], listed('EUR/USD'), 'backend');
+        section.keep(both[1], {signals: [{}]}, 'backend');
+        section.close();
+        expect(shownPairs(readRecording([folder]).answers)?.answer).toEqual(listed('EUR/USD'));
+    });
+
+    it('are left alone where the list was not recorded', () => {
+        expect(shownPairs(recorded([rates('EUR', 'USD', 1)]).answers)).toBeNull();
+    });
+});
+
+describe('the currencies the demo lists', () => {
+    const LANGUAGES = ['en', 'it', 'fr', 'es'];
+    const ASSETS = '/api/v1/assets/query';
+    const listed = (language: string, ...codes: string[]) => ({items: codes.map((code) => ({code, name: `${code} in ${language}`}))});
+    const lists = LANGUAGES.map((language): [DemoRequest, unknown] => [get(`/api/v1/utilities/currencies?language=${language}`), listed(language, 'AUD', 'CHF', 'EUR', 'GBP', 'JPY', 'KRW', 'USD', 'ZAR')]);
+
+    it('are those of the recording and those of its assets, in every language', () => {
+        const recording = recorded([
+            ...lists,
+            [
+                get(ASSETS),
+                [
+                    {id: 1, currency: 'EUR'},
+                    {id: 2, currency: 'KRW'},
+                    {id: 3, currency: null},
+                ],
+            ],
+        ]);
+        const shown = shownCurrencies(recording.answers);
+        expect(shown).toHaveLength(LANGUAGES.length);
+        for (const [request] of lists) {
+            const {key} = readQuestion(request, FRAME).pieces[0];
+            expect(shown.find((one) => one.key === key)?.answer, request.url).toEqual(listed(request.url.slice(-2), 'CHF', 'EUR', 'GBP', 'JPY', 'KRW', 'USD'));
+        }
+    });
+
+    it('stay whole without the recorded assets: a flag would be missing', () => {
+        expect(shownCurrencies(recorded(lists).answers)).toEqual([]);
+    });
+});
+
+it('a site over the ceiling is refused, with its weight', () => {
+    expect(weightProblems(MOST_BYTES)).toEqual([]);
+    expect(weightProblems(MOST_BYTES + 1e6)).toEqual([expect.stringMatching(/151\.0 MB/)]);
+});
+
+describe('the publication', () => {
+    const FILES = {'200.html': 'app', '404.html': 'app', '.nojekyll': '', 'demo/links.json': '{}', 'demo/manifest.js': '', 'demo/recording.json': JSON.stringify({versions: ['v1.5.0'], missing: []})};
+    const site = (files: Partial<typeof FILES>) => {
+        mkdirSync(path.join(folder, 'demo'), {recursive: true});
+        for (const [name, text] of Object.entries(files)) writeFileSync(path.join(folder, name), text);
+        return folder;
+    };
+
+    it('takes a whole site', () => {
+        expect(() => publishable(site(FILES), 'v1.5.0')).not.toThrow();
+    });
+
+    it('stops without the file of the links, the recording or the page every address opens', () => {
+        for (const name of ['demo/links.json', 'demo/manifest.js', '404.html'] as const) {
+            const {[name]: _left, ...files} = FILES;
+            rmSync(folder, {recursive: true, force: true});
+            expect(() => publishable(site(files), 'v1.5.0'), name).toThrow(name);
+        }
+    });
+
+    it('stops on a demo with parts missing, or recorded by another version of the app, and names them', () => {
+        const stops = (recording: object) => expect(() => publishable(site({...FILES, 'demo/recording.json': JSON.stringify(recording)}), 'v1.5.0'));
+        stops({versions: ['v1.5.0'], missing: ['dashboard USD']}).toThrow(/dashboard USD/);
+        stops({versions: ['v1.5.0', 'v1.4.9'], missing: []}).toThrow(/v1\.4\.9/);
+        stops({versions: ['v1.4.9'], missing: []}).toThrow(/v1\.4\.9/);
+    });
+
+    it('writes only an https address in the file of the links, or none', () => {
+        expect(linksText(null)).toBe('{}');
+        expect(JSON.parse(linksText('https://app.example.org/'))).toEqual({cloud: 'https://app.example.org/'});
+        for (const address of ['http://app.example.org', 'javascript:alert(1)', 'app.example.org', '', 'https://']) expect(() => linksText(address), address).toThrow(/https/);
+    });
+});

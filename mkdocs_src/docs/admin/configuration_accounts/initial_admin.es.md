@@ -90,6 +90,9 @@ exactamente como está escrito, así que un espacio en él, incluso al final, lo
 **Mientras el administrador espera**: nadie puede registrarse como la primera cuenta, y el administrador ocupa una
 plaza de `LIBREFOLIO_MAX_USERS`. Un reinicio no emite nada nuevo ni vuelve a escribir el enlace en el registro.
 
+**Con `LIBREFOLIO_PASSWORD_LOGIN=off`**, el administrador vincula la cuenta al proveedor de acceso antes de que termine la
+primera sesión ([por qué](password_login.md#with-initial-admin)).
+
 **Cuando ya no funciona ningún enlace**, cada inicio registra una advertencia:
 
 | Advertencia en el registro | Cuándo |

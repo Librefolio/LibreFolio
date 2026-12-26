@@ -9,7 +9,8 @@
       "period": {
         "title": "Este periodo no está en la demo.",
         "range": "Ves el más cercano: del {start} al {end}.",
-        "day": "Ves el más cercano: el {day}."
+        "day": "Ves el más cercano: el {day}.",
+        "series": "Los precios y los tipos de cambio siguen los días elegidos; las variaciones y los indicadores, no."
       },
       "filter": {
         "title": "Este filtro no está en la demo.",
@@ -26,6 +27,10 @@
       "signedIn": {
         "title": "En la demo no hay acceso.",
         "body": "La cartera de ejemplo está abierta a todos."
+      },
+      "currency": {
+        "title": "Esta moneda no está en la demo.",
+        "body": "Puedes usar: {currencies}."
       }
     }
   }

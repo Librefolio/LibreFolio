@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.app.services.pac_allocator.evaluation.idle_cash import idle_groups
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, entity_refs
 from backend.app.services.pac_allocator.evaluation.limits import limited_entries
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
@@ -275,12 +276,27 @@ def _limit_constraint_refs(
                 code="ENTRY_VALUE_WITHIN_LIMITS",
                 key=entry.key,
                 scope="asset" if entry.kind == "asset" else "cash",
-                entity_refs=entity_refs(("asset", entry.asset_id)) if entry.kind == "asset" else entity_refs(("broker", entry.broker_id), ("currency", entry.currency)),
+                entity_refs=entity_refs(("broker", entry.broker_id), ("currency", entry.currency)) if entry.kind == "cash" else entity_refs((entry.kind, entry.entity_id)),
                 unit=valuation_unit,
                 bound_source="limits of the entry, resolved on the reference",
             )
         )
     return refs
+
+
+def _idle_cash_constraint_refs(scenario: ExactPlannerScenario, index: ScenarioIndex, valuation_unit: ExactUnit, checkpoint: Checkpoint | None) -> list[ConstraintRef]:
+    """One ref per group of idle cash a purchase could spend (``IDLE_CASH_KEPT``, ``idle_cash.idle_groups``); none elsewhere."""
+    return [
+        _constraint_ref(
+            code="IDLE_CASH_KEPT",
+            key=group.key,
+            scope="cash",
+            entity_refs=entity_refs(("broker", group.first_cell[0]), ("currency", group.first_cell[1])),
+            unit=valuation_unit,
+            bound_source="the plan's money beside the cash that reaches no target",
+        )
+        for group in idle_groups(scenario, index, checkpoint)
+    ]
 
 
 def _order_constraint_refs(
@@ -549,6 +565,7 @@ def build_constraint_refs(
     refs.extend(_transfer_relay_constraint_refs(scenario, index, checkpoint))
     refs.extend(_opposite_lane_constraint_refs(scenario, checkpoint))
     refs.extend(_limit_constraint_refs(scenario, index, valuation_unit, checkpoint))
+    refs.extend(_idle_cash_constraint_refs(scenario, index, valuation_unit, checkpoint))
     refs.extend(
         _order_constraint_refs(
             scenario,

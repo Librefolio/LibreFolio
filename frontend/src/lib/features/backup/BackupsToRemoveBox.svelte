@@ -1,10 +1,11 @@
 <!--
   The kept backups a restore may delete to make room for its safety backup, and the yes of the administrator (lot L10).
-  Drawn in the confirmation (`RestoreReportModal`) only when the check's report names some.
+  Drawn in the confirmation (`RestoreReportModal`) only when the check's report names some, and in the card of a restore
+  that waits for room (`RestoreCard`), to ask the yes or, once given (`asks` false), to show what for.
 
-  `allowed` is what the confirmation sends: `null` while there is no yes, else the ids of the rows on screen. The list is
+  `allowed` is what the confirmation or the restart sends: `null` while there is no yes, else the ids of the rows on screen. The list is
   read once, when the box appears, so the yes is given to what the administrator read; the server refuses it when one of
-  them went meanwhile (`backups_not_removable`). A backup of the report that is no longer kept is left out, and with none
+  them went meanwhile (`backups_not_removable`). A backup named that is no longer kept is left out, and with none
   left there is nothing to ask.
 -->
 <script lang="ts">
@@ -18,14 +19,22 @@
     import {backupKindText, downloadKeptBackup} from './keptBackup';
 
     interface Props {
-        /** The report's `backups_to_allow`, the newest first. */
+        /** The backups the server names (`backups_to_allow`, `space.backup_ids`), the newest first. */
         ids: string[];
+        /** What the list is for. */
+        notice?: string;
+        /** The yes is asked: a box to tick. */
+        asks?: boolean;
         /** The confirmation is out: the yes cannot change. */
         busy?: boolean;
-        allowed: string[] | null;
+        /** The room only may lack: the restore can be confirmed without the yes, and the box says so. */
+        optional?: boolean;
+        allowed?: string[] | null;
+        /** The space around the box. */
+        class?: string;
     }
 
-    let {ids, busy = false, allowed = $bindable()}: Props = $props();
+    let {ids, notice = $_('backup.restore.confirm.allow.notice'), asks = true, busy = false, optional = false, allowed = $bindable(null), class: className = 'pb-2'}: Props = $props();
 
     let rows = $state<InstanceBackupEntry[] | null>(null);
     let failed = $state(false);
@@ -49,11 +58,12 @@
 
     /** The yes, as it stands: with nothing listed there is nothing to allow, and nothing to wait for. */
     function answer() {
-        if (rows === null) return;
+        if (rows === null || !asks) return;
         allowed = rows.length === 0 || checked ? rows.map((row) => row.job_id) : null;
     }
 
     onMount(() => {
+        if (asks) allowed = null; // a new list, a new yes
         void read();
         return () => {
             gone = true;
@@ -62,11 +72,11 @@
 </script>
 
 {#if rows === null || rows.length > 0}
-    <div class="pb-2">
+    <div class={className}>
         <div class="space-y-3 rounded-lg border border-lf-warning-line bg-lf-warning-soft p-3 text-sm text-lf-warning-on-soft" data-testid="restore-allow" data-state={listState}>
             <p class="flex items-start gap-2 font-medium">
                 <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-                <span>{$_('backup.restore.confirm.allow.notice')}</span>
+                <span data-testid="restore-allow-notice">{notice}</span>
             </p>
             {#if failed}
                 <div class="flex flex-wrap items-center gap-2" role="alert" data-testid="restore-allow-error">
@@ -95,10 +105,15 @@
                         </li>
                     {/each}
                 </ul>
-                <label class="flex items-start gap-3">
-                    <input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border border-lf-input" bind:checked onchange={answer} disabled={busy} data-testid="restore-allow-check" />
-                    <span class="font-medium">{$_('backup.restore.confirm.allow.check')}</span>
-                </label>
+                {#if asks}
+                    <label class="flex items-start gap-3">
+                        <input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border border-lf-input" bind:checked onchange={answer} disabled={busy} data-testid="restore-allow-check" />
+                        <span class="font-medium">{$_('backup.restore.confirm.allow.check')}</span>
+                    </label>
+                {/if}
+            {/if}
+            {#if optional}
+                <p class="text-xs" data-testid="restore-allow-optional">{$_('backup.restore.confirm.allow.optional')}</p>
             {/if}
         </div>
     </div>

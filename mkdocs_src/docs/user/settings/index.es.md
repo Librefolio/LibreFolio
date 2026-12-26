@@ -12,7 +12,7 @@ El panel de Configuración de LibreFolio te permite personalizar la aplicación 
     <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="about" data-title="Acerca de"
          alt="La pestaña Acerca de: el logo y la versión de LibreFolio, la descripción del proyecto y las tarjetas Sitio web oficial, Repositorio de GitHub y Licencia">
     <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="global-settings" data-title="Administración"
-         alt="Ajustes globales, la primera pestaña de Administración: las categorías a la izquierda, cada ajuste con su valor">
+         alt="Configuración Global, la primera pestaña de Administración: las categorías a la izquierda, cada ajuste con su valor">
 </div>
 
 Todos los usuarios disponen de cuatro pestañas; los administradores también tienen el grupo **Administración**, que reúne las pestañas de la instancia:

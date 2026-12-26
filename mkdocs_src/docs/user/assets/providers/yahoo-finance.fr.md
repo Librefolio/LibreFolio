@@ -12,7 +12,7 @@ Yahoo Finance couvre les actions, ETF, fonds, indices et cryptomonnaies des bour
 
 ## ✏️ Configuration
 
-**Recherche en ligne** le configure pour vous. Manuellement, dans **Affectation du fournisseur**, choisissez **Yahoo Finance**, réglez **Type d'identifiant** sur **TICKER** et saisissez le ticker comme **Identifiant**. Il n'y a rien d'autre à renseigner.
+**Rechercher en Ligne** le configure pour vous. Manuellement, dans **Attribution du Fournisseur**, choisissez **Yahoo Finance**, réglez **Type d'Identifiant** sur **TICKER** et saisissez le ticker comme **Identifiant**. Il n'y a rien d'autre à renseigner.
 
 | Actif | Ticker |
 |-------|--------|
@@ -23,11 +23,11 @@ Yahoo Finance couvre les actions, ETF, fonds, indices et cryptomonnaies des bour
 
 En dehors des États-Unis, ajoutez le suffixe de la bourse au ticker : `.DE` pour Xetra, `.MI` pour Milan, `.AS` pour Amsterdam.
 
-De nombreuses lignes londoniennes (suffixe `.L`) sont cotées en pence, que Yahoo indique avec la devise `GBp`. LibreFolio enregistre la devise comme `GBP` et les prix tels que Yahoo les fournit, en pence ; un tel actif doit donc avoir **Unités par prix unitaire** à 100, sinon sa valeur ressort 100 fois trop élevée. Lorsque Yahoo indique `GBp`, choisir la ligne dans **Recherche en ligne** définit la valeur à 100, avec une note sous le champ, et **Demander au fournisseur** propose cette valeur si le champ indique une autre valeur ([Vérifier les données du fournisseur](../create-edit/provider.md#provider-data-comparison)).
+De nombreuses lignes londoniennes (suffixe `.L`) sont cotées en pence, que Yahoo indique avec la devise `GBp`. LibreFolio enregistre la devise comme `GBP` et les prix tels que Yahoo les fournit, en pence ; un tel actif doit donc avoir **Unités par prix unitaire** à 100, sinon sa valeur ressort 100 fois trop élevée. Lorsque Yahoo indique `GBp`, choisir la ligne dans **Rechercher en Ligne** définit la valeur à 100, avec une note sous le champ, et **Demander au Fournisseur** propose cette valeur si le champ indique une autre valeur ([Vérifier les données du fournisseur](../create-edit/provider.md#provider-data-comparison)).
 
 ## ⚠️ Limites
 
-- L'**ISIN** fonctionne aussi comme **Type d'identifiant**, mais uniquement lorsque Yahoo peut le faire correspondre à un ticker : privilégiez le ticker.
+- L'**ISIN** fonctionne aussi comme **Type d'Identifiant**, mais uniquement lorsque Yahoo peut le faire correspondre à un ticker : privilégiez le ticker.
 - **Limitation connue : les divisions.** Après une division d'actions, Yahoo réécrit les clôtures passées (et les dividendes) selon le nouveau nombre d'actions. Pour la division 4:1 d'Apple du 31 août 2020, la clôture du 28 août 2020 est indiquée à 124,81 au lieu des 499 qu'elle valait réellement. Ainsi, la valeur d'une position les jours précédant une division peut ressortir divisée par le ratio de division (10 actions × 124,81 = 1 248 au lieu de 4 990), et le rendement bondit le jour de la division. LibreFolio enregistre ces clôtures telles que Yahoo les fournit.
 - Yahoo peut limiter les requêtes fréquentes : LibreFolio suspend alors ces requêtes pendant un moment et continue d'afficher les derniers prix enregistrés. Certains tickers ont des jours manquants.
 

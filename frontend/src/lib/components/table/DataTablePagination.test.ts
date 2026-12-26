@@ -10,7 +10,8 @@
  * parent `onPageChange(pageIndex)` / `onPageSizeChange(pageSize)`, and the
  * assertions are on what the parent receives and on the disabled/enabled state
  * of the two nav buttons, never on the page-size label or the "items" text
- * (those come from the catalogue in four languages).
+ * (those come from the catalogue in four languages). The one thing said about the
+ * word after the total: one item and two do not read alike, in each language.
  *
  * What it deliberately does NOT assert:
  *   - the `.selected` highlight on the current page-size option. It is a
@@ -21,6 +22,7 @@
  *     no layout engine.
  */
 import {describe, expect, it, vi} from 'vitest';
+import {locale, waitLocale} from 'svelte-i18n';
 import type {Mock} from 'vitest';
 import {fireEvent, render, screen, setupI18n} from '$test/component';
 import DataTablePagination from './DataTablePagination.svelte';
@@ -374,5 +376,29 @@ describe('DataTablePagination — the size selector names itself (77 SEL-D2)', (
         const {container} = mount({pageSize: 25});
         expect(screen.getByTestId('pagination-size-trigger')).toHaveAttribute('aria-label', '25 per page');
         expect(container.querySelector('.page-size-label')).toHaveAttribute('aria-hidden', 'true');
+    });
+});
+
+describe('DataTablePagination — the total agrees with its number (table.items)', () => {
+    /** The word after the number: what the catalogue says for that count, whatever it is. */
+    function word(totalItems: number): string {
+        const {unmount} = mount({totalItems});
+        const text = screen.getByTestId('pagination-total').textContent?.trim() ?? '';
+        unmount();
+        expect(text.startsWith(`${totalItems} `), text).toBe(true);
+        return text.slice(`${totalItems} `.length);
+    }
+
+    it.each(['en', 'it', 'fr', 'es'])('%s: one item is singular, two are plural', async (language) => {
+        await setupI18n();
+        locale.set(language);
+        await waitLocale(language);
+        try {
+            expect(word(1)).not.toBe(word(2));
+            expect(word(25)).toBe(word(2));
+        } finally {
+            locale.set('en');
+            await waitLocale('en');
+        }
     });
 });

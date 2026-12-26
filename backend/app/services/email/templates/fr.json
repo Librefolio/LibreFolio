@@ -74,5 +74,28 @@
     "requested_subject": "Un changement d'adresse e-mail a été demandé pour votre compte LibreFolio",
     "requested_intro": "Quelqu'un a demandé à changer l'adresse e-mail de votre compte sur $instance.\n**Rien n'a encore changé** : la nouvelle adresse doit d'abord être confirmée depuis le compte.",
     "requested_advice": "Si vous l'avez demandé, vous n'avez rien à faire.\nSinon, quelqu'un utilise peut-être votre compte : **changez tout de suite votre mot de passe**, ce qui annule aussi la demande, et prévenez l'administrateur de $instance."
+  },
+  "provider_sign_in": {
+    "subject": "Comment se connecter à LibreFolio",
+    "reason": "**Votre compte ne peut pas utiliser de mot de passe** : on se connecte avec $provider.",
+    "remedy": "Ouvrez LibreFolio et appuyez sur « Se connecter avec $provider ».\nS'il ne vous laisse pas entrer, demandez à un administrateur de ce LibreFolio un lien pour revenir.",
+    "action": "Ouvrir LibreFolio",
+    "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : rien n'a changé."
+  },
+  "provider_linked": {
+    "subject": "Votre compte LibreFolio a été associé",
+    "reason": "**Votre compte a été associé à $provider** : vous pouvez désormais aussi vous connecter avec.",
+    "remedy": "Si ce n'est pas vous, prévenez tout de suite un administrateur : il peut désactiver le compte et fermer ses sessions."
+  },
+  "provider_email_changed": {
+    "subject": "L'adresse e-mail de votre compte LibreFolio a changé",
+    "reason": "**L'adresse e-mail de votre compte a changé** : c'est maintenant celle que vous avez chez $provider. Ce message arrive à l'adresse d'avant.",
+    "remedy": "Si vous l'avez changée chez $provider, ou si l'on vous a prévenu, vous n'avez rien à faire.\nSinon, prévenez tout de suite la personne qui gère $provider : quelqu'un utilise peut-être votre utilisateur."
+  },
+  "no_way_in": {
+    "subject": "Comment revenir dans LibreFolio",
+    "reason": "**Votre compte n'a pas de mot de passe**, ni aucun autre moyen de se connecter.",
+    "remedy": "Demandez à un administrateur de ce LibreFolio un lien pour revenir : vos données sont toujours là.",
+    "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : rien n'a changé."
   }
 }

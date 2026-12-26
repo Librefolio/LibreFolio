@@ -373,3 +373,28 @@ describe('the orders of a Rebalancer plan that sells', () => {
         expect(chip('orders', 'buys')).toBeNull();
     });
 });
+
+describe('the largest gap on «All the cash» (release 1.5)', () => {
+    /** The G5 answer with its first cash row's figures on «All the cash», and the gap after the plan naming it. */
+    function gapOnAllTheCash(weighted: boolean): Json {
+        const result = structuredClone(browser.result) as Json;
+        const solution = result.primary_solution;
+        const {broker_id, currency, ...row} = solution.cash_rows[0];
+        solution.other_cash_row = weighted ? row : {final_value: row.final_value, minimum: row.minimum, maximum: row.maximum};
+        solution.score.largest_deviation_after_item = {kind: 'other_cash'};
+        return result;
+    }
+
+    it('names the entry with its share and target, as what is left when another cash has a target', () => {
+        const solution = mounted(gapOnAllTheCash(true));
+        const text = chip('largest_deviation', 'after_item');
+        expect(text).toContain(get(t)('tools.portfolioRebalancer.planner.targets.otherCashRest'));
+        expect(text).toContain(formatExactPercent(solution.other_cash_row.final_weight));
+        expect(text).toContain(formatExactPercent(solution.other_cash_row.target_weight));
+    });
+
+    it('with limits alone it is no item of the distance, so the gap names none', () => {
+        mounted(gapOnAllTheCash(false));
+        expect(chip('largest_deviation', 'after_item')).toBeNull();
+    });
+});

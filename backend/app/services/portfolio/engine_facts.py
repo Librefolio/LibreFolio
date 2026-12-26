@@ -20,6 +20,7 @@ from backend.app.services.financial_math import fx_rates
 from backend.app.services.financial_math.native_cash import NativeCash
 from backend.app.services.financial_math.portfolio import period as period_math
 from backend.app.services.financial_math.portfolio.models import DailyStates
+from backend.app.services.financial_math.portfolio.short_positions import Direction
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
 
@@ -122,6 +123,15 @@ _LOT_AFFECTING_TYPES = {TransactionType.BUY, TransactionType.SELL, TransactionTy
 # The value lives in data_quality_thresholds, shared with the asset list's held-now flags
 # and the closed-position window (financial_math.holding_window).
 _QUANTITY_DUST_THRESHOLD = QUANTITY_DUST_THRESHOLD
+
+
+@dataclass(frozen=True)
+class PositionClosing:
+    """How a position last closed (MF-CB): the type of the movement, the broker its units went to, and what it closed."""
+
+    closed_by: str | None
+    to_broker_id: int | None
+    direction: Direction
 
 
 @dataclass(frozen=True)

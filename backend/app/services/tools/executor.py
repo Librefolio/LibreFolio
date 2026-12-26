@@ -167,6 +167,8 @@ class _OwnedJob:
     cancel: threading.Event = field(default_factory=threading.Event)
     #: What the item answers once ``cancel`` is set; ``begin_shutdown`` changes it first.
     cancel_code: ToolErrorCode = "execution_limit"
+    #: ``begin_shutdown`` cancelled it: its error code alone does not say so (``_failed_reason``).
+    stopping: bool = False
     tree: OwnedProcessTree | None = None
     io_task: asyncio.Task[_Outcome] | None = None
     quarantined: bool = False
@@ -375,12 +377,16 @@ def _accept_round(frame: dict[str, object], cancellation: Connection, job: _Owne
     try:
         return _wait_answer(cancellation, job, rounds)
     except ToolExecutionError as exc:
-        rounds.close(_failed_reason(exc.code))  # no pause outlives its job
+        rounds.close(_failed_reason(job, exc.code))  # no pause outlives its job
         raise
 
 
-def _failed_reason(code: ToolErrorCode) -> ToolClosedReason:
-    return "memory" if code == "memory_limit" else "failed"
+def _failed_reason(job: _OwnedJob, code: ToolErrorCode) -> ToolClosedReason:
+    """Why a job that ended with ``code`` searches no more. The server's stop is read from who cancelled the job: a memory
+    that cannot be measured, or a plugin, gives ``service_unavailable`` too while the server goes on."""
+    if code == "memory_limit":
+        return "memory"
+    return "server_stopping" if job.stopping else "failed"
 
 
 def _wait_answer(cancellation: Connection, job: _OwnedJob, rounds: JobRounds) -> ToolClosedReason | None:
@@ -508,7 +514,7 @@ def _answer_shown(job: _OwnedJob, outcome: _Outcome, correlation_id: str, channe
         return outcome
     if outcome.error is not None:
         logger.warning("Tool round failed after a shown result", execution_id=job.spec.execution_id, tool_code=job.spec.tool_code, round=rounds.count, code=outcome.error.code)
-        rounds.close(_failed_reason(outcome.error.code))
+        rounds.close(_failed_reason(job, outcome.error.code))
         outcome = replace(outcome, value=rounds.shown, error=None)
     logger.info("Tool calculation ended after a pause", execution_id=job.spec.execution_id, tool_code=job.spec.tool_code, rounds=rounds.count, closed=rounds.closed)
     if channel is not None and rounds.closed is not None:
@@ -933,13 +939,15 @@ class ToolExecutor:
         Called in the event loop at the signal, before uvicorn's drain; ``shutdown`` runs only after it, when a request still
         open has been cut. A paused calculation is closed as after an answer, with the result it shows; any other job is
         cancelled, never its item's task, which must live to write the answer: the last shown result, or
-        ``service_unavailable``. It waits for nothing, and calling it again changes nothing."""
+        ``service_unavailable``. A calculation that keeps a shown result says why: ``server_stopping``. It waits for nothing,
+        and calling it again changes nothing."""
         with self._lock:
             self._closed = True
             for job in self._jobs.values():
-                if job.cancel.is_set() or (job.rounds is not None and job.rounds.decide("failed")):
+                if job.cancel.is_set() or (job.rounds is not None and job.rounds.decide("server_stopping")):
                     continue
                 job.cancel_code = "service_unavailable"
+                job.stopping = True
                 job.cancel.set()
 
     async def shutdown(self) -> None:

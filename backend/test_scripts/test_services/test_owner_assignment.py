@@ -55,7 +55,7 @@ from structlog.testing import capture_logs
 from backend.app.config import get_settings
 from backend.app.db import session as db_session
 from backend.app.db.base import SQLModel
-from backend.app.db.models import AccountToken, AccountTokenPurpose, User
+from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserIdentity
 from backend.app.services.accounts import auth_service, token_service, user_service
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.accounts.token_service import hash_token
@@ -63,6 +63,7 @@ from backend.app.services.email import delivery, flows, messages, smtp
 from backend.app.services.email.messages import EMAIL_LANGUAGES, EmailContent, EmailKind, build_password_reset
 from backend.app.utils.datetime_utils import ensure_utc
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
+from backend.test_scripts.test_utilities.test_cli_output import assert_shape
 from backend.test_scripts.test_utils import print_section
 
 OWNER_MODULE = "backend.app.services.accounts.instance_owner"
@@ -218,6 +219,22 @@ async def _add_user(engine: AsyncEngine, username: str, email: str, *, admin: bo
     return user.id
 
 
+#: Two providers an account may be linked to: today's and an earlier one.
+PROVIDERS = ("https://id.zq-assign.example.net", "https://old-id.zq-assign.example.net/")
+
+
+async def _link(engine: AsyncEngine, *user_ids: int) -> None:
+    """Each account linked to a person of each of ``PROVIDERS``."""
+    async with AsyncSession(engine) as session:
+        session.add_all(UserIdentity(user_id=user_id, issuer=issuer, subject=f"subject-{user_id}") for user_id in user_ids for issuer in PROVIDERS)
+        await session.commit()
+
+
+async def _links(engine: AsyncEngine, user_id: int) -> set[str]:
+    async with AsyncSession(engine) as session:
+        return set((await session.execute(select(UserIdentity.issuer).where(UserIdentity.user_id == user_id))).scalars())
+
+
 async def _account(engine: AsyncEngine, user_id: int) -> User:
     async with AsyncSession(engine, expire_on_commit=False) as session:
         user = await session.get(User, user_id)
@@ -252,7 +269,8 @@ async def _snapshot(engine: AsyncEngine) -> dict[str, list[Any]]:
     async with engine.connect() as connection:
         users = (await connection.execute(text("SELECT * FROM users ORDER BY id"))).mappings().all()
         tokens = (await connection.execute(text("SELECT * FROM account_tokens ORDER BY id"))).mappings().all()
-    return {"users": [dict(row) for row in users], "tokens": [dict(row) for row in tokens]}
+        links = (await connection.execute(text("SELECT * FROM user_identities ORDER BY id"))).mappings().all()
+    return {"users": [dict(row) for row in users], "tokens": [dict(row) for row in tokens], "links": [dict(row) for row in links]}
 
 
 def _log_text(events: list[dict[str, Any]]) -> str:
@@ -341,6 +359,20 @@ async def test_the_flag_of_every_other_account_is_cleared(engine: AsyncEngine, o
 
 
 @pytest.mark.asyncio
+async def test_the_chosen_account_loses_its_links_to_every_provider_and_the_others_keep_theirs(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """OD-R: whoever prepared the backup may have linked the account to themselves: its links go with its password, an earlier provider's included; no log line names a provider or a person of it."""
+    user_id = await _scene(engine, monkeypatch)
+    other_id = await _add_user(engine, "assign_linked", "linked@other-instance.example.net")
+    await _link(engine, user_id, other_id)
+
+    with capture_logs() as events:
+        await _assign(owner, engine, user_id, now=NOW)
+
+    assert (await _links(engine, user_id), await _links(engine, other_id)) == (set(), set(PROVIDERS))
+    assert not [text_ for text_ in (*PROVIDERS, f"subject-{user_id}") if text_ in _log_text(events)]
+
+
+@pytest.mark.asyncio
 async def test_a_chosen_account_that_is_inactive_or_not_an_administrator_becomes_both(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
     """A52-012: the chosen account may be an ordinary or an inactive account of the backup: after the call it is an active administrator."""
     _managed(monkeypatch)
@@ -375,6 +407,8 @@ async def test_a_missing_precondition_raises_and_changes_nothing(engine: AsyncEn
         await _add_user(engine, "assign_other", OWNER_EMAIL.upper().replace("ZQ-ASSIGN.EXAMPLE.COM", "zq-assign.example.com"))
     else:
         await _add_user(engine, OWNER_EMAIL, "unrelated@zq-assign.example.com")  # a username from before A-21a that is the address
+    if case != "USER_NOT_FOUND":
+        await _link(engine, user_id)
     before = await _snapshot(engine)
 
     with pytest.raises(owner.OwnerAssignmentError) as raised:
@@ -665,10 +699,12 @@ async def test_reassign_owner_takes_the_account_back_and_emails_one_link(engine:
     owner_id, other_id = await _wrong_owner_scene(engine, monkeypatch)
     before = await _account(engine, owner_id)
     pending = await _plant(engine, owner_id, purpose=CHANGE, email=WRONG_EMAIL)
+    await _link(engine, owner_id, other_id)
 
     answer, printed = await _reassign(user_cli, capsys, "wrong_owner")
 
-    assert answer is True and printed.lstrip().startswith("✅"), printed
+    assert answer is True and printed.startswith("✅ 'wrong_owner' now owns this instance\n"), printed
+    assert_shape(printed.rstrip().splitlines())
     after = await _account(engine, owner_id)
     assert (after.email, after.is_superuser, after.is_active, after.is_instance_owner) == (OWNER_EMAIL, True, True, True)
     assert after.session_version == before.session_version + 1
@@ -682,6 +718,7 @@ async def test_reassign_owner_takes_the_account_back_and_emails_one_link(engine:
     secrets = (link.split("token=", 1)[1], OWNER_EMAIL, WRONG_EMAIL, OWNER_EMAIL.lower())
     assert not any(secret in printed for secret in secrets), printed
     assert (await _account(engine, other_id)).is_instance_owner is False
+    assert (await _links(engine, owner_id), await _links(engine, other_id)) == (set(), set(PROVIDERS)), "OD-R: the intruder's link to a provider dies with the password"
 
 
 @pytest.mark.asyncio
@@ -697,6 +734,8 @@ async def test_reassign_owner_without_email_names_the_command_that_sends_the_lin
     assert len(issued) == 1 and len(_not_sent(events)) == 1, events
     assert issued[0] not in printed and issued[0] not in _log_text(events)
     assert "user owner-link" in printed and "reset-link" not in printed and "⚠" in printed, printed
+    assert "log line" not in printed and printed.rstrip().endswith("\n      ./dev.py user owner-link"), printed
+    assert_shape(printed.rstrip().splitlines())
 
 
 @pytest.mark.asyncio
@@ -713,6 +752,7 @@ async def test_reassign_owner_refuses_and_changes_nothing(engine: AsyncEngine, o
         username = "nobody_here"
     else:
         await _add_user(engine, "holds_the_address", OWNER_EMAIL.lower())
+    await _link(engine, owner_id)
     before = await _snapshot(engine)
 
     answer, printed = await _reassign(user_cli, capsys, username)

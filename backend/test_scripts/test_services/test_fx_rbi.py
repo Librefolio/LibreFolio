@@ -24,7 +24,7 @@ import pytest
 from backend.app.services.fx.base import FXRateLimitedError, FXServiceError
 from backend.app.services.fx_providers.rbi import plugin as rbi_mod
 from backend.app.services.fx_providers.rbi.plugin import RBIProvider
-from backend.test_scripts.test_services.test_rate_limit_http_providers import _route
+from backend.test_scripts.test_services.test_rate_limit_http_providers import _pauses, _route
 
 PAGE_URL = "https://www.rbi.org.in/Scripts/ReferenceRateArchive.aspx"
 CATALOGUE = ["AED", "EUR", "GBP", "IDR", "INR", "JPY", "RUB", "USD"]
@@ -241,12 +241,7 @@ async def test_rbi_a_short_range_over_new_year_is_one_window(monkeypatch: pytest
 async def test_rbi_two_years_and_a_day_are_three_windows_with_two_pauses(monkeypatch: pytest.MonkeyPatch):
     """Windows of 365 days from the start; the pause comes between two POSTs only, never before the first."""
     monkeypatch.setattr(RBIProvider, "PAUSE_SECONDS", 1.0)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(rbi_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, rbi_mod)
     asked = _route(monkeypatch, rbi_mod, _site([_page("p", _table([]))]))
 
     await RBIProvider().fetch_rates((date(2023, 1, 1), date(2024, 12, 31)), ["USD"])
@@ -260,12 +255,7 @@ async def test_rbi_two_years_and_a_day_are_three_windows_with_two_pauses(monkeyp
 async def test_rbi_one_window_needs_no_pause(monkeypatch: pytest.MonkeyPatch):
     """A single POST is neither preceded nor followed by a pause."""
     monkeypatch.setattr(RBIProvider, "PAUSE_SECONDS", 1.0)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(rbi_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, rbi_mod)
     _route(monkeypatch, rbi_mod, _site([_one_day()]))
 
     await RBIProvider().fetch_rates(RANGE, ["USD"])

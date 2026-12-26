@@ -2,6 +2,10 @@
 
 Votre adresse e-mail est ce qui permet de récupérer votre compte ; c'est pourquoi une nouvelle adresse exige votre mot de passe actuel. Lorsque votre instance peut envoyer des e-mails contenant des liens, le changement attend également que vous le confirmiez depuis la nouvelle adresse.
 
+??? info "Vous vous connectez seulement depuis un fournisseur"
+
+    Sans mot de passe LibreFolio, votre adresse e-mail vient du fournisseur : vous la changez là-bas ([Compte SSO](sso.md#email-and-password)).
+
 ---
 
 ## 🔑 Saisir la nouvelle adresse et votre mot de passe {: #type-password }

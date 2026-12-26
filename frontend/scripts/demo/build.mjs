@@ -1,13 +1,11 @@
 /**
  * From the app's pages to the demo's: the first script goes in, what a demo must not leave in a visitor's browser goes out.
  *
- * `svelte.config.js` wraps the adapter with `demoAdapter` when `LF_DEMO=1`; the SD-0 proof prepares a copy of the normal
- * build with the same `prepareDemoSite`.
+ * `svelte.config.js` wraps the adapter with `demoAdapter` when `LF_DEMO=1` (`./dev.py front build --demo`).
  */
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {gzipSync} from 'node:zlib';
 import {build} from 'esbuild';
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -23,6 +21,7 @@ const INSTALL_LINK = /[ \t]*<link\b[^>]*\brel="manifest"[^>]*>\n?/g;
  * @param {string} name
  */
 export function demoPage(html, name) {
+    if (html.includes(DEMO_SCRIPTS)) throw new Error(`${name}: the demo's scripts are there already`);
     if (html.split(HEAD).length !== 2) throw new Error(`${name}: «${HEAD}», where the demo's scripts go, must be there once`);
     return html.replace(HEAD, `${HEAD}\n${DEMO_SCRIPTS}`).replaceAll(INSTALL_LINK, '');
 }
@@ -40,29 +39,6 @@ export const bundleBoot = () => bundleDemo({entryPoints: [path.join(FRONTEND, 's
 
 /** Written inside a <script>: «<» would close it early. */
 export const manifestScript = (/** @type {unknown} */ manifest) => `globalThis.__LF_DEMO_MANIFEST__=${JSON.stringify(manifest).replaceAll('<', '\\u003c')};\n`;
-
-/**
- * The recorded answers as the site holds them: a compressed file for each different answer, which the demo opens by itself
- * (a static host may not compress), and each question's file. `rewrite` changes
- * what is handed out, the refusals too, never a question's name: a question must not carry a value it rewrites.
- * @param {{answers: Record<string, unknown>, refusals?: Record<string, {status: number, body: unknown}>}} recording
- * @param {(answer: any) => unknown} [rewrite]
- */
-export function answerFiles({answers, refusals = {}}, rewrite = (answer) => answer) {
-    /** @type {Map<string, string>} */
-    const names = new Map();
-    const named = Object.entries(answers).map(([key, answer]) => {
-        const text = JSON.stringify(rewrite(answer));
-        if (!names.has(text)) names.set(text, `${String(names.size + 1).padStart(4, '0')}.json.gz`);
-        return [key, names.get(text)];
-    });
-    return {
-        files: new Map([...names].map(([text, name]) => [name, gzipSync(text, {level: 9})])),
-        /** @type {Record<string, string>} */
-        answers: Object.fromEntries(named),
-        refusals: Object.fromEntries(Object.entries(refusals).map(([key, {status, body}]) => [key, {status, body: rewrite(body)}])),
-    };
-}
 
 /**
  * The app built in `folder`, turned into the demo. The recording (`demo/manifest.js`, `demo/answers/`) is added later.

@@ -205,7 +205,7 @@ Le schede KPI e la linea del MWRR del grafico seguono la stessa regola in ogni g
 * il valore del portafoglio in quel giorno è maggiore di zero, e
 * il periodo conserva ancora **capitale netto investito** in quel giorno: il valore con cui è iniziato, più i depositi, meno i prelievi effettuati fino a quel giorno (i flussi di capitale descritti sopra), è maggiore di zero.
 
-Un portafoglio che hai svuotato fa eccezione, come descritto sopra. Dopo la perdita di tutto, o se resta un debito, non c'è alcun tasso.
+Un portafoglio che hai svuotato fa eccezione, come descritto sopra. Dopo la perdita di tutto, o se resta un debito, non c'è alcun tasso. Non ne ha nemmeno un giorno il cui [valore non è noto](twrr.md#when-no-twrr): i giorni successivi sì.
 
 In ogni altro caso non c'è alcun tasso: la scheda mostra `—` e la linea presenta un vuoto (un punto senza valore). Dopo prelievi netti, il vuoto inizia il giorno in cui questi portano il capitale netto investito a zero o a un valore inferiore, e dura finché nuovi depositi non lo riportano sopra zero. Le schede mostrano sempre l'ultimo punto della linea, quindi una scheda senza MWRR corrisponde a una linea che termina con un vuoto. Un giorno è inoltre privo di MWRR quando nessun tasso risolve l'equazione dei flussi di cassa: LibreFolio non mostra mai un tasso che non la risolva.
 

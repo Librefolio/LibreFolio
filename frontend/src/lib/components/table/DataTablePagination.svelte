@@ -146,7 +146,7 @@
                 </div>
                 <div class="divider desktop-only"></div>
             {/if}
-            <div class="total-info" data-testid="pagination-total"><span class="total-text">{totalItems} {$t('table.items') || 'items'}</span></div>
+            <div class="total-info" data-testid="pagination-total"><span class="total-text">{totalItems} {$t('table.items', {values: {count: totalItems}})}</span></div>
         </div>
 
         <!-- Row 2: Page navigation -->

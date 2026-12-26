@@ -18,7 +18,7 @@ Los usuarios nuevos parten de los tres valores predeterminados: la [Configuraci�
 
 ## ⏳ Duración de la sesión {: #setting-session-duration }
 
-Cuánto tiempo permanecen los usuarios con la sesión iniciada. Redúcela en dispositivos compartidos. Un nuevo valor se aplica desde el siguiente inicio de sesión de cada usuario.
+Cuánto tiempo permanecen los usuarios con la sesión iniciada. Redúcela en dispositivos compartidos. Un nuevo valor se aplica desde el siguiente inicio de sesión de cada usuario. Quien entra desde un [proveedor](../configuration_accounts/sso.md#sso) permanece 24 horas como máximo.
 
 **Dónde**: ⏳ Sesión · **Valor predeterminado**: 24 horas.
 
@@ -27,6 +27,12 @@ Cuánto tiempo permanecen los usuarios con la sesión iniciada. Redúcela en dis
 Quién puede crear una cuenta: **Abierto**, **Por invitación** o **Cerrado**. **Abierto** permite entrar a cualquiera que llegue a la página de inicio de sesión: evítalo si se puede acceder a la instancia desde internet. Modos, advertencia y `LIBREFOLIO_REGISTRATION`: [Quién puede registrarse](registration.md#registration).
 
 **Dónde**: 🛡️ Seguridad · **Valor predeterminado**: Por invitación.
+
+## 🛡️ Acceso con contraseña {: #setting-password-sign-in }
+
+Quién puede entrar con una contraseña de LibreFolio: **Todos**, **Solo administradores** o **Nadie**. Solo se muestra con un proveedor de acceso definido. Lo que cuesta cada opción, y cómo volver a entrar: [Reservar o desactivar la contraseña](../configuration_accounts/password_login.md#password-login).
+
+**Dónde**: 🛡️ Seguridad · **Valor predeterminado**: Todos.
 
 ## 🛡️ Requerir verificación por correo electrónico {: #setting-require-email-verification }
 
