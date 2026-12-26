@@ -71,7 +71,7 @@ def _parse_rabobank_date(value: str) -> Optional[date_type]:
 
 def _parse_rabobank_number(value: str) -> Optional[Decimal]:
     """Parse Rabobank Dutch decimal format."""
-    return io.finite(io.read_decimal(value, comma="decimal", drop=r"€\s", dot_groups=True))
+    return io.read_decimal(value, comma="decimal", drop=r"€\s", dot_groups=True)
 
 
 def _map_rabobank_type(value: str, amount: Decimal) -> Optional[TransactionType]:

@@ -116,5 +116,4 @@ def _to_date(text: str) -> Optional[date]:
 
 def _to_decimal(text: str) -> Optional[Decimal]:
     """A Finnish or plain number: spaces (also NBSP) as thousands, comma or dot as decimal, Unicode minus."""
-    value = read_decimal(text.replace("\u2212", "-"), comma="decimal", drop=" \xa0\u202f")
-    return value if value is not None and value.is_finite() else None
+    return read_decimal(text.replace("\u2212", "-"), comma="decimal", drop=" \xa0\u202f")

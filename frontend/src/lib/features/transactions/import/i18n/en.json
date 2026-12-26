@@ -239,6 +239,7 @@
       "demerger_old_leg": "Row {row}: {name} leaves in a demerger — the invested capital does not go down by itself.",
       "values_rounded": "{count, plural, one {# value} other {# values}} had more than 15 significant digits and {count, plural, one {was} other {were}} rounded to the 15th digit.",
       "no_valid_transactions": "No valid transactions found in file",
+      "charge_unreadable": "Row {row}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement.",
       "row_discarded_quantity": "Row {row}: discarded quantity for {type}",
       "dividend_without_ticker_as_interest": "Row {row}: the dividend «{name}» has no ticker, so it is recorded as Interest.",
       "reward_without_units": "Row {row}: the reward «{name}» of {date}, worth {amount}, has no crypto amount to credit, so it is not imported. If you received it, add it by hand as a Reward.",

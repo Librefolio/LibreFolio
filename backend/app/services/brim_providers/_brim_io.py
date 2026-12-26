@@ -347,10 +347,10 @@ def _coerce_number(value: Any, *, comma: LoneComma, dot_groups: bool = False) ->
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, Decimal):
-        return value
+        return finite(value)
     if isinstance(value, (int, float)):
         try:
-            return Decimal(str(value))
+            return finite(Decimal(str(value)))
         except InvalidOperation:
             return None
     s = str(value).strip()
@@ -406,7 +406,7 @@ _LONE_COMMA: Dict[str, Callable[[str], str]] = {
 
 
 def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: bool = False) -> Optional[Decimal]:
-    """A number written as text, read by one broker's rules; ``None`` when it is not one.
+    """A number written as text, read by one broker's rules; ``None`` when it is not one, «NaN» and «Infinity» included.
 
     With both ``,`` and ``.`` the last one is the decimal mark, for every broker. The rest is the broker's own:
     ``drop`` holds the characters it writes around or inside a number (the inside of a regex character class,
@@ -421,7 +421,7 @@ def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: boo
     elif dot_groups:
         cleaned = cleaned.replace(".", "")
     try:
-        return Decimal(cleaned)
+        return finite(Decimal(cleaned))
     except InvalidOperation:
         return None
 

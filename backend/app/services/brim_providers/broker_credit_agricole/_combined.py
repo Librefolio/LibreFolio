@@ -39,6 +39,7 @@ from backend.app.schemas.brim import (
 )
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers.broker_credit_agricole._booking import ACCOUNT_SHEET_HEADER, SECURITIES_EVIDENCE_HEADERS, Booking, sheet_row
 from backend.app.services.brim_providers.broker_credit_agricole._report_set import (
     PAIRED_ACCOUNT,
@@ -539,7 +540,7 @@ class CombinedParser:
 def io_decimal(text: str) -> Optional[Decimal]:
     """A figure the combined file writes: a plain number with a dot (``core.money``, ``core.plain``)."""
     try:
-        return Decimal(text.strip()) if text.strip() else None
+        return io.finite(Decimal(text.strip())) if text.strip() else None
     except ArithmeticError:
         return None
 

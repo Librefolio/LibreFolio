@@ -239,6 +239,7 @@
       "demerger_old_leg": "Fila {row}: {name} sale en una escisión — el capital invertido no baja por sí solo.",
       "values_rounded": "{count, plural, one {# valor tiene} other {# valores tienen}} más de 15 cifras significativas y {count, plural, one {se redondeó} other {se redondearon}} a la 15.ª cifra.",
       "no_valid_transactions": "No se encontró ninguna transacción válida en el archivo",
+      "charge_unreadable": "Fila {row}: una comisión o un impuesto no se puede separar del importe, porque un número no se puede leer. El total en efectivo es correcto, pero ese gasto no se importa aparte: compruébalo en tu extracto.",
       "row_discarded_quantity": "Fila {row}: cantidad descartada para {type}",
       "dividend_without_ticker_as_interest": "Fila {row}: el dividendo «{name}» no tiene ticker, así que se registra como Interés.",
       "reward_without_units": "Fila {row}: la recompensa «{name}» del {date}, por un valor de {amount}, no tiene cantidad de cripto que abonar, así que no se importa. Si la recibiste, añádela a mano como Recompensa.",

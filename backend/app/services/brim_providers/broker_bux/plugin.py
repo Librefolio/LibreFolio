@@ -107,6 +107,17 @@ def _gross_and_tax(row: Dict[str, str]) -> Optional[tuple[Decimal, Decimal]]:
     return abs(gross), abs(tax)
 
 
+def _tax_unreadable(row: Dict[str, str]) -> bool:
+    """Whether a dividend writes a tax that cannot be split from its net amount because one of its figures is no number."""
+    if not (row.get(COL_DIVIDEND_CURRENCY) or "").strip():
+        return False
+    tax_cell = row.get(COL_DIVIDEND_TAX)
+    tax = _parse_bux_number(tax_cell or "")
+    if io.fee_is_unreadable(tax_cell, tax, None):
+        return True
+    return bool(tax) and any(io.fee_is_unreadable(row.get(column), _parse_bux_number(row.get(column) or ""), None) for column in (COL_DIVIDEND_GROSS, COL_DIVIDEND_NET))
+
+
 @register_provider(BRIMProviderRegistry)
 class BUXBrokerProvider(BRIMProvider):
     """BUX CSV export import plugin."""
@@ -139,6 +150,7 @@ class BUXBrokerProvider(BRIMProvider):
         # 1.2.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
         # 1.2.0 — a dividend withheld in full (net 0) is imported, gross and tax.
         # 1.1.0 — a dividend whose tax the file proves is gross, with a TAX linked to it.
+        # 1.3.0, also — a fee or a tax that cannot be read stays inside the amount, with a ``charge_unreadable`` notice.
         return "1.3.0"
 
     @property
@@ -261,6 +273,8 @@ class BUXBrokerProvider(BRIMProvider):
                         description=description,
                         tags=["import", "bux"],
                     )
+                    if tx_type == TransactionType.DIVIDEND and operation is not None and _tax_unreadable(row):
+                        warnings.append(io.coded("charge_unreadable", f"Row {row_num}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement", row=row_num))
                     if split:
                         tax_description = f"Dividend tax: {name}" if name else "Dividend tax"
                         self._create_charge_of(

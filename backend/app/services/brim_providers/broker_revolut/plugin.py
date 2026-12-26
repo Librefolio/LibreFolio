@@ -316,6 +316,7 @@ class RevolutBrokerProvider(BRIMProvider):
         #   «Unstake» left out with an info note, rows near midnight listed in an info note (the file's time zone is unknown).
         # 1.5.1 — every row it leaves out (Invest and Crypto) is in the shared notices (``RowSkips``) with the link to open an issue;
         #   «no valid transactions» carries a code. Replaces D-W85-4's plain strings (D4, 15/12/2026).
+        # 1.5.1, also — a crypto row whose fee or tax cannot be read is left out whole, no longer imported without it.
         return "1.5.1"
 
     def can_parse(self, file_path: Path) -> bool:
@@ -576,6 +577,11 @@ class RevolutBrokerProvider(BRIMProvider):
             if amount is None or not currency:
                 skips.unreadable(row_num, row, "invalid cash value")
                 continue
+            # The value is without the fee: a row whose fee cannot be read is left out whole.
+            fee_amount, fee_currency = _parse_revolut_money_with_currency(row.get(COL_FEES, ""))
+            if io.fee_is_unreadable(row.get(COL_FEES), fee_amount, fee_currency):
+                skips.unreadable(row_num, row, "invalid fee")
+                continue
 
             if tx_type == TransactionType.BUY:
                 quantity = abs(quantity)
@@ -603,7 +609,6 @@ class RevolutBrokerProvider(BRIMProvider):
             if booking is not None and _near_midnight(moment):
                 near_midnight.append((row_num, [row.get(column) or "" for column in header]))
 
-            fee_amount, fee_currency = _parse_revolut_money_with_currency(row.get(COL_FEES, ""))
             if fee_amount and fee_amount != 0:
                 self._create_charge_of(
                     booking,  # project 66 P4: linked to the booking of its own row; free when that booking was refused

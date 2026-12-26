@@ -130,6 +130,7 @@ class CoinbaseBrokerProvider(BRIMProvider):
         #         The fee of a staking or rewards row is linked to its REWARD, as to a trade (IP-7a).
         # 1.1.0 — staking, rewards and learning income are REWARD rows at the Subtotal's value (project 79, STK-4a).
         # 1.2.0 — a trade's cash is the total without its fee, and the fee is linked to the trade.
+        # 1.3.0, also — a fee that cannot be read stays inside the amount, with a ``charge_unreadable`` notice; a row whose amount does not hold it is left out whole.
         return "1.3.0"
 
     @property
@@ -198,6 +199,14 @@ class CoinbaseBrokerProvider(BRIMProvider):
                     # Get asset
                     asset = row.get(COL_ASSET, "").strip().upper()
 
+                    # The Total holds the fee: a fee that cannot be read stays inside it, with a notice once the row is booked. A row with no
+                    # cash of its own (a reward, an empty Total) would lose it, so it is left out whole.
+                    fees = _parse_coinbase_amount(row.get(COL_FEES, ""))
+                    fee_unreadable = io.fee_is_unreadable(row.get(COL_FEES), fees, None)
+                    if fee_unreadable and (tx_type == TransactionType.REWARD or not _parse_coinbase_amount(row.get(COL_TOTAL, ""))):
+                        skips.unreadable(row_num, row, "invalid fee")
+                        continue
+
                     # Get or create fake asset ID
                     asset_id = None
                     if asset:
@@ -227,9 +236,8 @@ class CoinbaseBrokerProvider(BRIMProvider):
                     # A money figure without its currency is never guessed: the row is left out. A reward's Total is no figure (it moves
                     # no cash); its Subtotal, a fee and a cash amount are.
                     if not currency:
-                        fee_figure = _parse_coinbase_amount(row.get(COL_FEES, ""))
                         reward_figure = tx_type == TransactionType.REWARD and reward_unit_value(_parse_coinbase_amount(row.get(COL_SUBTOTAL, "")), quantity) is not None
-                        if (tx_type != TransactionType.REWARD and amount) or (fee_figure and fee_figure > 0) or reward_figure:
+                        if (tx_type != TransactionType.REWARD and amount) or (fees and fees > 0) or reward_figure:
                             skips.unreadable(row_num, row, "missing currency")
                             continue
 
@@ -248,7 +256,6 @@ class CoinbaseBrokerProvider(BRIMProvider):
                         amount = None  # a REWARD moves no cash
 
                     # The total includes the fee, which has its own row below.
-                    fees = _parse_coinbase_amount(row.get(COL_FEES, ""))
                     if fees and fees > 0 and amount:
                         amount = cash_without_charge(amount, fees) or amount
 
@@ -272,6 +279,9 @@ class CoinbaseBrokerProvider(BRIMProvider):
                     )
                     if created is not None and tx_type == TransactionType.REWARD and reward_value is None:
                         field_todos.append(reward_value_todo(len(transactions) - 1, row_num, asset))
+
+                    if fee_unreadable and created is not None:
+                        warnings.append(io.coded("charge_unreadable", f"Row {row_num}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement", row=row_num))
 
                     # Handle fees as separate transaction
                     if fees and fees > 0:

@@ -145,6 +145,7 @@ class FreetradeBrokerProvider(BRIMProvider):
         # 1.3.0 — a dividend withheld in full is imported; a negative one is never split.
         # 1.2.0 — a dividend in the account currency with tax withheld is gross, with a TAX linked to it.
         # 1.1.0 — a free share is a REWARD at its price per share, with no cash (project 79, STK-4a).
+        # 1.4.0, also — a fee or a tax that cannot be read stays inside the amount, with a ``charge_unreadable`` notice.
         return "1.4.0"
 
     @property
@@ -277,19 +278,22 @@ class FreetradeBrokerProvider(BRIMProvider):
                     # The dividend columns are in the instrument's currency: they split only a cash of that same currency.
                     # A cash of 0 is a dividend withheld in full; a negative one is left as it is.
                     withheld = None
+                    charge_unreadable = False  # a charge the amount holds and the file does not let the plugin read
                     if tx_type == TransactionType.DIVIDEND and amount is not None and amount >= 0 and row.get(COL_INSTRUMENT_CURRENCY, "").strip().upper() == currency:
                         gross = _parse_freetrade_number(row.get(COL_DIVIDEND_GROSS, ""))
                         tax = _parse_freetrade_number(row.get(COL_DIVIDEND_TAX, ""))
                         if gross is not None and tax is not None and tax > 0 and charge_adds_up(gross, tax, amount):
                             amount, withheld = gross, tax
+                        charge_unreadable = io.fee_is_unreadable(row.get(COL_DIVIDEND_TAX), tax, None) or (bool(tax) and io.fee_is_unreadable(row.get(COL_DIVIDEND_GROSS), gross, None))
 
                     # A buy or sell: «Total Amount» holds the stamp duty and the FX fee (shares + both = total). Each one above zero
                     # is a row of its own, in the account currency; the trade keeps the rest. A figure that cannot hold them
-                    # (``None``), or a cell that is empty, zero or unreadable, leaves the row as the file writes it.
+                    # (``None``), or a cell that is empty or zero, leaves the row as the file writes it; so does an unreadable cell, with a notice.
                     order_charges: List[tuple] = []
                     if tx_type_raw == "order" and amount:
                         for column, charge_type, label, tag in ((COL_STAMP_DUTY, TransactionType.TAX, "Stamp Duty", "tax"), (COL_FX_FEE, TransactionType.FEE, "FX Fee", "fee")):
                             charge = _parse_freetrade_number(row.get(column, ""))
+                            charge_unreadable = charge_unreadable or io.fee_is_unreadable(row.get(column), charge, None)
                             if charge is not None and charge > 0:
                                 order_charges.append((charge, charge_type, label, tag))
                         if order_charges:
@@ -333,6 +337,8 @@ class FreetradeBrokerProvider(BRIMProvider):
                     )
                     if created is not None and tx_type == TransactionType.REWARD and reward_value is None:
                         field_todos.append(reward_value_todo(len(transactions) - 1, row_num, ticker or isin))
+                    if charge_unreadable and created is not None:
+                        warnings.append(io.coded("charge_unreadable", f"Row {row_num}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement", row=row_num))
                     for charge, charge_type, label, tag in order_charges:
                         charge_description = f"{label}: {title}" if title else label
                         self._create_charge_of(

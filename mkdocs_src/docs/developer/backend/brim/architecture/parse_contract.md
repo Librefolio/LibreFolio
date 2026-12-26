@@ -86,6 +86,12 @@ What each plugin sends there:
 | XTB (History report) | 2.0.0 | a `Type` not known; a `BUY` or `SELL` of amount 0; an amount whose sign does not fit its type; a sub-account transfer without its opposite row | an empty `Type`; an unreadable `Time` or `Amount`; a trade or dividend without a symbol; a trade whose comment gives no quantity | a total row; a cash row of amount 0 |
 | Deblock | 1.0.0 | a type or description not seen in a Deblock export; a fee in another currency than the one paid, or on a deposit | an amount that is not a plain number, a negative fee, an unreadable timestamp or time zone, a date after today, a missing or non-positive amount received or sent | a blank row |
 
+**A fee or a tax that cannot be read** adds to the table, in every plugin that reads one beside the amount
+(`io.fee_is_unreadable`):
+
+- the charge is money of its own, so the cash would be wrong without it → `rows_unreadable`, nothing of the row is imported;
+- the amount already holds the charge → the row is imported, with the shared warning `charge_unreadable` naming its line.
+
 Danske Bank has its own cure for the same rule (`excluded_status`,
 [Danske notices](../danske_bank/charges_and_notices.md#danske-notices)). The Generic CSV is the one plugin in `ROW_SKIPS_PENDING`: the user writes its
 file, so each row it leaves out has a coded notice of its own (`generic_*`, [Generic CSV](../generic_csv.md)), never a plain string. The `RowSkips` notices of a beta plugin also carry `beta: true` in
