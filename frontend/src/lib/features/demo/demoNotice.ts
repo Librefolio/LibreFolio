@@ -19,6 +19,8 @@ export type DemoNotice =
     | {kind: 'series'}
     /** The question is in a currency the demo was not recorded in: it was refused. `currencies` are those it has. */
     | {kind: 'currency'; currencies: readonly string[]}
+    /** The curve of a portfolio against an asset it was not recorded with: the figures beside it are there. `indexes` are the names of those it has. */
+    | {kind: 'curve'; indexes: readonly string[]}
     /** `filter`: what the visitor left out is still counted. `example`: the answer does not follow the numbers typed. */
     | {kind: 'filter' | 'example' | 'download' | 'signed_in'};
 

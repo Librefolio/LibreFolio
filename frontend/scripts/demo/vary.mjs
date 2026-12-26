@@ -29,8 +29,6 @@ export function vary({method, url, body}, from, to) {
     return {method, url, body: change(body, '')};
 }
 
-/** The app's own order: where two recorded periods are as close, the first one answers. 3M is the one the pages open on. */
-export const PRESETS = /** @type {const} */ (['3M', '1W', '1M', '6M', '1Y', '2Y', 'YTD', 'MAX', '3Y', '5Y', '10Y', 'MTD', 'QTD', 'WTD']);
 /** What the pages ask from while «everything» has no first day yet (`dateRangeStore`). */
 export const PENDING_START = '2000-01-01';
 
