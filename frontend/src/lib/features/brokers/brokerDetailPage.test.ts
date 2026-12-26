@@ -93,6 +93,11 @@ const fakeServer: AxiosAdapter = async (config) => {
     if (method === 'get' && url === `/api/v1/brokers/${BROKER_ID}/access`) {
         return answer(config, 200, {items: [{user_id: 5, username: 'owner-of-record', email: 'o@example.com', role: 'OWNER', share_percentage: '1', avatar_url: null, created_at: '2026-01-01T00:00:00Z'}]});
     }
+    if (method === 'put' && url === `/api/v1/brokers/${BROKER_ID}/access`) {
+        // What a saved share changes on the broker itself: the reader's own percentage.
+        server.broker = broker({user_share_percentage: '0.5'});
+        return answer(config, 200, {results: [], success_count: 1});
+    }
     // The other requests of the windows (icons, plugins, files, profile): a failure there is their own affair.
     throw refusal(config, 404);
 };
@@ -185,6 +190,24 @@ describe('what each role is offered', () => {
         expect(screen.queryByTestId('broker-quota-badge')).toBeNull();
         expect(screen.queryByTestId('broker-edit-button')).toBeNull();
         expect(await shareSaveButton()).toBeNull();
+    });
+});
+
+describe('a sharing saved on the Info tab', () => {
+    it('reads the broker again, so the head shows the new share', async () => {
+        await openPage();
+        const save = (await shareSaveButton())!;
+        expect(screen.getByTestId('broker-quota-badge')).toHaveTextContent('25');
+
+        await fireEvent.click(screen.getByTestId('access-entry-5'));
+        const dialog = await screen.findByTestId('sharing-edit-user-modal');
+        await fireEvent.input(within(dialog).getByRole('spinbutton'), {target: {value: '50'}});
+        await fireEvent.click(within(dialog).getByTestId('sharing-confirm-edit'));
+        await waitFor(() => expect(save).toBeEnabled());
+        await fireEvent.click(save);
+
+        await waitFor(() => expect(screen.getByTestId('broker-quota-badge')).toHaveTextContent('50'));
+        expect(server.reads).toBe(2);
     });
 });
 

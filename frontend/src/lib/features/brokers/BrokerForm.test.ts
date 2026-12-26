@@ -17,6 +17,16 @@ vi.mock('$lib/api', () => ({
     zodiosApi: new Proxy({}, {get: () => vi.fn(async () => [])}),
     axiosInstance: {},
 }));
+vi.mock('$lib/stores/reference/currencyStore', async () => {
+    const info = (code: string) => ({code, name: `${code} fixture`, symbol: code, flag_emoji: '', country_codes: [], country_names: []});
+    return {
+        currencyStoreVersion: (await import('svelte/store')).writable(0),
+        getCurrencyInfo: info,
+        ensureCurrenciesLoaded: vi.fn(async () => undefined),
+        getAllCurrencies: () => ['GBP', 'CHF'].map(info),
+        suggestCurrency: vi.fn(async () => ({canonical: true, suggestion: null, candidates: []})),
+    };
+});
 vi.mock('$lib/stores/reference/brokerStore', () => ({ensureBrokerIconFieldsLoaded: vi.fn()}));
 vi.mock('$lib/stores/app/settings', async () => {
     const {readable} = await import('svelte/store');
@@ -59,6 +69,17 @@ describe('BrokerForm — the opening balances of a new broker', () => {
             {code: 'GBP', amount: 10},
             {code: 'EUR', amount: 10},
         ]);
+    });
+
+    it('sends the currency chosen for a row, not the one proposed', async () => {
+        const {onsubmit} = mount();
+        await addCurrency();
+        await fireEvent.input(amount(rows()[0]), {target: {value: '10'}});
+
+        await fireEvent.click(within(rows()[0]).getByRole('combobox'));
+        await fireEvent.click(await screen.findByTestId('search-select-option-CHF'));
+
+        expect((await submitted(onsubmit)).initial_balances).toEqual([{code: 'CHF', amount: 10}]);
     });
 
     it('sends only the balances above zero', async () => {
@@ -144,6 +165,21 @@ describe('BrokerForm — the fields an edit clears', () => {
     ])('an edit of a broker opened on %s sends that day, or none', async (_case, stored, sent) => {
         const {onsubmit} = mount({mode: 'edit', initialData: {name: 'Probe', opened_at: stored}});
         expect((await submitted(onsubmit)).opened_at).toBe(sent);
+    });
+});
+
+describe('BrokerForm — the account’s state', () => {
+    it.each<[string, boolean]>([
+        ['closing an account', true],
+        ['reopening one', false],
+    ])('%s through the switch is what the edit sends', async (_case, stored) => {
+        const {onsubmit} = mount({mode: 'edit', initialData: {name: 'Probe', is_active: stored}});
+        const lever = screen.getByRole('switch', {name: get(_)('brokers.isActive')});
+        expect(lever).toHaveAttribute('aria-checked', String(stored));
+
+        await fireEvent.click(lever);
+
+        expect((await submitted(onsubmit)).is_active).toBe(!stored);
     });
 });
 

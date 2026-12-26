@@ -1075,6 +1075,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/brokers/brokerListScreens.test.ts",
             "src/lib/features/brokers/BrokerImportFilesSection.test.ts",
             "src/lib/features/brokers/brokersListPage.test.ts",
+            "src/lib/features/brokers/BrokerSharingModal.test.ts",
             "src/lib/features/brokers/brokerDetailPage.test.ts",
             "src/lib/features/brokers/BrokerForm.test.ts",
             "src/lib/features/tools/pac-allocator/planner/request.test.ts",

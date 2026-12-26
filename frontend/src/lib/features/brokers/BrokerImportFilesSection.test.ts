@@ -262,6 +262,21 @@ describe('deleting several files, some refused', () => {
     });
 });
 
+describe('deleting several files, then thinking again', () => {
+    it('«Cancel» sends nothing and keeps the files and the selection', async () => {
+        const {modal} = await openWindow([listed('one'), listed('two')]);
+        for (const id of ['one', 'two']) await fireEvent.click(within(modal).getByTestId(`dt-row-checkbox-${id}`));
+        await fireEvent.click(within(modal).getByTestId('toolbar-action-delete'));
+
+        await fireEvent.click(await screen.findByTestId('confirm-modal-cancel'));
+
+        await waitFor(() => expect(screen.queryByTestId('confirm-modal-confirm')).toBeNull());
+        expect(server.deletes).toEqual([]);
+        expect(rowIds(modal)).toEqual(['one', 'two']);
+        expect(within(modal).getByTestId('toolbar-action-delete')).toBeInTheDocument();
+    });
+});
+
 describe('uploading', () => {
     it('sends every file for this broker in one batch, closes the uploader and counts them', async () => {
         const {modal} = await openWindow();
