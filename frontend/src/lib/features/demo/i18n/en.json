@@ -31,6 +31,10 @@
       "currency": {
         "title": "This currency is not in the demo.",
         "body": "You can use: {currencies}."
+      },
+      "curve": {
+        "title": "The curve of this comparison is not in the demo.",
+        "body": "You can use: {indexes}."
       }
     }
   }

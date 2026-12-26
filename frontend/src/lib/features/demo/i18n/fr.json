@@ -31,6 +31,10 @@
       "currency": {
         "title": "Cette devise n’est pas dans la démo.",
         "body": "Vous pouvez utiliser : {currencies}."
+      },
+      "curve": {
+        "title": "La courbe de cette comparaison n’est pas dans la démo.",
+        "body": "Vous pouvez utiliser : {indexes}."
       }
     }
   }
