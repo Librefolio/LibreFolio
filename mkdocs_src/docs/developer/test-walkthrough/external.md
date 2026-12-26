@@ -37,7 +37,7 @@ backend server. They need an internet connection, except the BRIM suites, which 
 | `brim-shared-helpers` | The helpers several BRIM plugins share: recognition by the header line, sign and asset rules of a row type, coin IDs, combined files, and the header labels each `can_parse` asks for (pure functions and temporary files, no network) |
 | `brim-rare-rows` | The `*-rare-rows.csv` samples of Bitvavo, CoinTracking, Delta, Rabobank and Saxo: each transaction, linked and free charges, rows left out with their reason, blank rows passed over in silence (local sample files, no network) |
 | `brim-broken-rows` | One broken row never stops the rest of the file, in Bitvavo, CoinTracking, Delta, Rabobank and Saxo: a row shorter than the header, a `NaN` in a cell the plugin reads, a currency that is none are listed with their reason, the rows beside them imported (invented rows, no network) |
-| `brim-solana` | «SOL» is Solana, not the old Peruvian sol, in Bitvavo, CoinTracking and Delta: a trade, a deposit, a withdrawal, a reward and a fee in SOL move units as the same row in ETH does (invented rows, no network) |
+| `brim-solana` | «SOL» is Solana, not the old Peruvian sol, in Bitvavo, CoinTracking, Crypto.com and Delta: a trade, a deposit, a withdrawal, a reward and a fee in SOL move units as the same row in ETH does (invented rows, no network) |
 | `all` | Every sub-command registered above, run in sequence |
 
 `--providers` and `--exclude-providers` (see [Provider Filtering](#provider-filtering)) filter `fx-providers`,

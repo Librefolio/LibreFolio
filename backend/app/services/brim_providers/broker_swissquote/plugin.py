@@ -261,9 +261,8 @@ class SwissquoteBrokerProvider(BRIMProvider):
                     raise BRIMParseError("Unexpected Swissquote CSV header", details={"code": "header_mismatch"})
                 skips.set_headers(reader.fieldnames)
 
-                row_num = 1
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     raw_tx = row.get(COL_TRANSACTION, "").strip()
                     tx_label = raw_tx.lower()
                     if tx_label in {"forex credit", "forex debit"}:
