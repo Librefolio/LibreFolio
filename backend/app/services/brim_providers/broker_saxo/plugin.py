@@ -19,6 +19,8 @@ This plugin parses Saxo CSV exports with comma-separated columns.
 - Cash Transfer rows with Event ``Withdrawal`` → WITHDRAWAL
 - Cash amount rows (e.g. ``Custody Fee``) → FEE
 
+``Amount`` keeps the sign the file gives it: a row whose sign its type does not explain is left out with a warning.
+
 **Limitations:**
 - Localized trade verbs beyond the mapped set and unknown type/event
   combinations are skipped with warnings instead of emitting schema-invalid
@@ -145,7 +147,8 @@ class SaxoBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.2.0 — the rows it leaves out are reported with the shared notices (``RowSkips``), with the invitation to open an issue (beta);
-        #   a trade whose event currency differs from the instrument currency is left out, no longer booked in the instrument currency (D2).
+        #   a trade whose event currency differs from the instrument currency is left out, no longer booked in the instrument currency (D2);
+        #   a sign the type does not explain is no longer turned round: the row is left out.
         return "1.2.0"
 
     @property
@@ -223,33 +226,30 @@ class SaxoBrokerProvider(BRIMProvider):
                             # The price is written in one currency and the row would be booked in another: the currency is never guessed (D2, 15/12/2026)
                             skips.unknown(row_num, row, f"event currency '{event_currency}' differs from instrument currency '{currency}'")
                             continue
-                        if tx_type == TransactionType.BUY:
-                            quantity = abs(quantity)
-                            amount = -abs(amount)
-                        else:
-                            quantity = -abs(quantity)
-                            amount = abs(amount)
+                        if tx_type == TransactionType.SELL:
+                            quantity = -quantity
                     elif row_type == "Corporate action" and event.lower() == "dividend":
                         tx_type = TransactionType.DIVIDEND
                         asset_required = True
-                        amount = abs(amount)
                     elif row_type == "Cash Transfer":
                         event_lower = event.lower()
                         if event_lower == "deposit":
                             tx_type = TransactionType.DEPOSIT
-                            amount = abs(amount)
                         elif event_lower == "withdrawal":
                             tx_type = TransactionType.WITHDRAWAL
-                            amount = -abs(amount)
                         else:
                             skips.unknown(row_num, row, f"unknown cash transfer event: '{event}'")
                             continue
                     elif row_type == "Cash amount":
-                        # Cash-account charges such as 'Custody Fee' (always a debit).
+                        # Cash-account charges such as 'Custody Fee'.
                         tx_type = TransactionType.FEE
-                        amount = -abs(amount)
                     else:
                         skips.unknown(row_num, row, f"unknown type: '{context}'")
+                        continue
+
+                    # A sign the type does not explain is never turned round (question 8, 15/12/2026).
+                    if not io.cash_sign_fits(tx_type, amount):
+                        skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
                         continue
 
                     asset_id: Optional[int] = None

@@ -250,6 +250,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La procedura guidata di importazione non conserva più l'avviso del limite di spazio di un caricamento rifiutato dopo che la chiudi e la riapri.
 - Procedura guidata di importazione: l'avviso su un titolo scaduto, nel modulo dell'asset, è ora nella tua lingua.
 - Procedura guidata di importazione: la revisione mostra i tag di una riga esattamente come sono scritti nel file.
+- Rabobank e Saxo: una riga il cui importo ha il segno sbagliato per il suo tipo (un dividendo che toglie denaro, una commissione che ne porta) non viene più importata con il segno girato; è elencata in un avviso con un link per aprire una segnalazione. Per Rabobank, gli interessi addebitati sono una commissione, e l'imposta sul dividendo (`Dividendbelasting`) è un'imposta collegata al suo dividendo. Le righe importate da una versione precedente restano come sono.
 
 #### 🧾 Transazioni e spese collegate
 

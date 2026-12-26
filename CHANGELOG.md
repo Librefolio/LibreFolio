@@ -250,6 +250,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The import wizard no longer keeps the space-limit notice of a refused upload after you close it and open it again.
 - Import wizard: the notice about a security that has matured, in the asset form, is now in your language.
 - Import wizard: the review shows a row's tags exactly as written in the file.
+- Rabobank and Saxo: a row whose amount has the wrong sign for its type (a dividend that takes money out, a fee that brings money in) is no longer imported with the sign turned round; it is listed in a warning with a link to open an issue. For Rabobank, interest charged is a Fee, and the dividend tax (`Dividendbelasting`) is a Tax linked to its dividend. Rows imported by an earlier version stay as they are.
 
 #### 🧾 Transactions and linked charges
 

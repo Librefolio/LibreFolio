@@ -92,7 +92,7 @@ NEW_VERSIONS = {
     "broker_disnat": "1.0.2",  # lane K3 L10: the same
     "broker_finpension": "1.1.1",  # lane K3c G2: the rows it leaves out are RowSkips notices, the whole-file warning is the coded no_valid_transactions
     "broker_investengine": "1.0.1",  # lane K3c G2: the same
-    "broker_rabobank": "1.0.1",  # lane K3c G2: the same
+    "broker_rabobank": "1.1.0",  # lane K3c G2: the same; then a MINOR bump, a row stops being imported (a sign its type does not explain)
     "broker_relai": "1.1.1",  # lane K3c G3: the rows it leaves out are RowSkips notices, the whole-file warning is the coded no_valid_transactions
     "broker_parqet": "1.1.1",  # lane K3c G3: the same
     "broker_saxo": "1.2.0",  # lane K3c G4: a MINOR bump, a row stops being imported (a trade whose event currency differs from the instrument currency, D2); the rows it leaves out are RowSkips notices
