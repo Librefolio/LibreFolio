@@ -69,6 +69,15 @@ non viene venduto nulla. Quindi un minimo su un asset fa sì che il piano acquis
 solo se tale minimo è superiore al valore odierno dell'asset, mentre un massimo
 inferiore al valore odierno dell'asset non lascia alcun piano possibile.
 
+### 🚫 Non comprare mai un Asset {: #never-buy }
+
+Come nel PAC, un obiettivo dello 0 % o una casella vuota non impedisce al piano di
+[comprare un Asset con i soldi che avanzano](../pac-allocator/routing-targets.md#never-buy).
+
+- **Non ne possiedi**: metti un massimo di `0`.
+- **Ne possiedi**: escludilo per ogni Broker in **Route**, così non ne viene comprato altro. Un massimo di `0` chiederebbe di
+  venderlo tutto: con **Investi soltanto** allora non c'è alcun piano.
+
 ---
 
 <nav class="lf-step-nav" markdown>

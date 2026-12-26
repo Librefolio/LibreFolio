@@ -69,6 +69,15 @@ The value at the end of the plan includes what you already hold, and with
 only when it is above the Asset's value today, and a maximum below the Asset's
 value today leaves no possible plan.
 
+### 🚫 Never buy an Asset {: #never-buy }
+
+As in the PAC, a 0 % target or an empty box does not stop the plan from
+[buying an Asset with money left over](../pac-allocator/routing-targets.md#never-buy).
+
+- **You hold none of it**: give it a max of `0`.
+- **You hold some**: exclude it on every Broker in **Routing**, so no more of it is bought. A max of `0` would ask to sell it all:
+  with **Invest only** there is then no plan.
+
 ---
 
 <nav class="lf-step-nav" markdown>

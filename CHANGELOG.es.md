@@ -42,6 +42,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La historia de un dato sobre un eje del tiempo**: la ventana que abre el reloj empieza ahora con un carril, una franja por cada periodo en que un valor fue cierto, con el valor escrito dentro, y una marca en el día desde el que es cierto, del color de quien lo escribió. El periodo de la página queda sombreado. Un clic en una fila de la tabla lleva la línea a ese día, y un clic en una marca elige su fila.
 - **Borsa Italiana completa mejor los cupones de un bono**: ahora da la fecha de devengo y, para los BTP Valore y BTP Più, el plan de cupones crecientes y la prima de fidelidad cuando el título la tiene, así el calendario de cupones muestra sus importes.
 - La guía explica el perfil de un activo en el tiempo: el día desde el que un valor es cierto, cómo corregir una fila y las versiones por fecha.
+- Sin la fecha de devengo, la tarjeta «Cupones» de un bono lista los cupones pasados desde el día de su primer precio guardado, y una línea dice qué falta.
 
 #### 📉 Análisis de riesgos
 
@@ -172,6 +173,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Planes más limpios** (Asignador PAC y Reequilibrador de cartera): con la misma puntuación, un plan deja fuera las transferencias y los cambios de divisa que no necesita, también cuando la búsqueda se para en su límite de tiempo.
 - En el Asignador PAC y el Reequilibrador de cartera, mantener pulsada una flecha en casi todos los campos numéricos cambia el valor cada vez más deprisa. En el Reequilibrador, el importe «Personalizada» del paso Estrategia también se cambia con las flechas, y cada posición muestra su bróker en una línea.
+- **Asignador PAC**: cuando no hay solución, la página dice cuánta de la liquidez elegida no puede alcanzar el plan, y cómo usarla.
+- Asignador PAC y Reequilibrador de cartera: el total bajo la tabla de liquidez ahora dice «Queda disponible al final del plan, en total». En el Reequilibrador, la ayuda de «Queda en liquidez» dice que los impuestos que reservaste no se cuentan ahí.
 
 #### 🤖 Exportación IA
 
@@ -206,6 +209,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El filtro Bróker de la página Archivos muestra cada bróker con el mismo color que el resto de la aplicación.
 - La tabla de precios pierde su columna de cierre ajustado: ninguna fuente la rellenaba y nada la leía. La base de datos se actualiza sola en el primer arranque.
 - **Las subidas van al disco por partes.** Un archivo grande de la página Archivos ya no ocupa todo su tamaño en la memoria del servidor, y la subida de un archivo o de un informe de bróker que falla a medias no deja nada.
+- **Las vistas previas se abren antes en la cuadrícula de la página Archivos**: el archivo que abres ya no espera a las miniaturas de toda la carpeta.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -228,6 +232,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
 - Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
+- Instancias gestionadas: antes de una restauración, LibreFolio dice que el nuevo titular entra con una contraseña nueva, elegida desde el enlace enviado por correo, y que su contraseña anterior y sus vínculos con un proveedor de acceso dejan de ser válidos.
 
 #### 🛠️ Servidor, API y línea de comandos
 

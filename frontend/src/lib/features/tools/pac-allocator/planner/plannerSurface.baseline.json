@@ -437,6 +437,7 @@
     "pac-planner-state-limit": 1,
     "pac-planner-state-limit-goto": 1,
     "pac-planner-state-limits": 1,
+    "pac-planner-state-trapped": 1,
     "pac-planner-step": 1,
     "pac-planner-step-alert": 2,
     "pac-planner-step-problem": 1,

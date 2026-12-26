@@ -42,6 +42,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **L’historique d’une donnée sur un axe du temps** : la fenêtre ouverte par l’horloge commence désormais par une ligne, avec une bande pour chaque période où une valeur a été vraie, la valeur écrite dedans, et un repère au jour depuis lequel elle est vraie, de la couleur de qui l’a saisie. La période de la page est ombrée. Un clic sur une ligne du tableau amène le trait à ce jour, un clic sur un repère choisit sa ligne.
 - **Borsa Italiana remplit mieux les coupons d'une obligation** : elle donne désormais la date de jouissance et, pour les BTP Valore et BTP Più, le calendrier des coupons croissants et la prime de fidélité quand le titre en a une ; le calendrier des coupons en affiche ainsi les montants.
 - Le guide explique le profil d'un actif dans le temps : le jour à partir duquel une valeur est vraie, comment corriger une ligne et les versions par date.
+- Sans la date de jouissance, la carte « Coupons » d'une obligation liste les coupons passés à partir du jour de son premier prix enregistré, et une ligne dit ce qui manque.
 
 #### 📉 Analyse des risques
 
@@ -172,6 +173,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **Des plans plus nets** (Allocateur PAC et Rééquilibreur de portefeuille) : à score égal, un plan laisse de côté les virements et les changes dont il n'a pas besoin, même quand la recherche s'arrête à sa limite de temps.
 - Dans l'Allocateur PAC et le Rééquilibreur de portefeuille, maintenir une flèche dans la plupart des champs numériques change la valeur de plus en plus vite. Dans le Rééquilibreur, le montant « Personnalisée » de l'étape Stratégie se règle aussi avec les flèches, et chaque position affiche son courtier sur une ligne.
+- **Allocateur PAC** : quand il n'y a pas de solution, la page dit quelle part des liquidités choisies le plan ne peut pas atteindre, et comment l'utiliser.
+- Allocateur PAC et Rééquilibreur de portefeuille : le total sous le tableau des liquidités dit désormais « Reste disponible à la fin du plan, au total ». Dans le Rééquilibreur, l'aide de « Resté en liquidités » dit que les impôts que vous avez provisionnés n'y sont pas comptés.
 
 #### 🤖 Export IA
 
@@ -206,6 +209,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le filtre Courtier de la page Fichiers montre chaque courtier dans la même couleur que le reste de l'application.
 - La table des prix perd sa colonne de clôture ajustée : aucune source ne la remplissait et rien ne la lisait. La base de données se met à jour d'elle-même au premier démarrage.
 - **Les fichiers envoyés vont sur le disque morceau par morceau.** Un gros fichier de la page Fichiers n'occupe plus toute sa taille dans la mémoire du serveur, et l'envoi d'un fichier ou d'un rapport de courtier qui échoue à mi-chemin ne laisse rien derrière lui.
+- **Les aperçus s'ouvrent plus vite dans la grille de la page Fichiers** : le fichier que vous ouvrez n'attend plus les miniatures de tout le dossier.
 
 #### ⚙️ Paramètres, plugins et comptes
 
@@ -228,6 +232,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **La sauvegarde d'une base de données endommagée n'est plus conservée sur le serveur** : vous pouvez la télécharger pendant une heure, ou jusqu'au redémarrage de LibreFolio. `backup create` sans `--output` se termine avec le code de sortie 1.
 - Une nouvelle sauvegarde qui ne tient pas sur le disque de vos données supprime d'abord les anciennes que vos limites de nettoyage supprimeraient de toute façon, quand cela fait assez de place.
 - Quand la base de données ne peut pas être mise à niveau, le journal se termine désormais par quelques lignes claires : LibreFolio n'a pas démarré, pourquoi, ce qu'il faut taper quand la mise à niveau l'indique, et la page du guide. L'erreur complète reste au-dessus.
+- Instances gérées : avant une restauration, LibreFolio indique que le nouveau titulaire se connecte avec un nouveau mot de passe, choisi depuis le lien envoyé par e-mail, et que son ancien mot de passe et ses associations avec un fournisseur de connexion ne sont plus valables.
 
 #### 🛠️ Serveur, API et ligne de commande
 

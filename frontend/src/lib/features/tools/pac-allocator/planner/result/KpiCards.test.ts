@@ -398,3 +398,33 @@ describe('the largest gap on «All the cash» (release 1.5)', () => {
         expect(chip('largest_deviation', 'after_item')).toBeNull();
     });
 });
+
+/*
+ * Plan §9.69: the taxes the user sets aside stay on the Broker and are not in «Left in cash». The card's help says so,
+ * under today's sentence, only for a plan that sets some aside.
+ */
+describe('the help of «Left in cash» and the taxes set aside (plan §9.69)', () => {
+    const KEY = 'tools.portfolioRebalancer.planner.result.kpi';
+    /** A card's help is its trigger's description, out of its name. */
+    const helpOf = (kpi: string) => {
+        const trigger = tile(kpi)?.querySelector('[aria-describedby]');
+        const ids = (trigger?.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+        return ids
+            .map((id) => document.getElementById(id)?.textContent ?? '')
+            .join(' ')
+            .trim();
+    };
+
+    it('adds the sentence when the plan sets taxes aside', () => {
+        const solution = mounted(structuredClone(sales.result) as Json);
+        // PREMISE: this plan sells, and reserves part of what the sales bring.
+        expect(Number(solution.plan_accounts.money_lost.self_reserved_tax.value.value)).toBeGreaterThan(0);
+        expect(helpOf('final_cash')).toBe(`${get(t)(`${KEY}.finalCashHelp`)} ${get(t)(`${KEY}.finalCashHelpReservedTax`)}`);
+    });
+
+    it('keeps the help as it is when no tax is set aside', () => {
+        const solution = mounted(structuredClone(t5.result) as Json);
+        expect(Number(solution.plan_accounts.money_lost.self_reserved_tax.value.value)).toBe(0);
+        expect(helpOf('final_cash')).toBe(get(t)(`${KEY}.finalCashHelp`));
+    });
+});

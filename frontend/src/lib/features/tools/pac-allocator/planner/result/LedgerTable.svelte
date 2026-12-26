@@ -154,6 +154,6 @@
         </p>
     {/if}
     <p class="text-sm" data-testid={testId('ledger-free-cash', profile)}>
-        {$t(`${KEY}.freeCash`, {default: 'Cash left free at the end of the plan, in total: {amount}', values: {amount: formatExactMoneyPlain(finalCash, {digits})}})}
+        {$t(`${KEY}.freeCash`, {default: 'Left available at the end of the plan, in total: {amount}', values: {amount: formatExactMoneyPlain(finalCash, {digits})}})}
     </p>
 </div>
