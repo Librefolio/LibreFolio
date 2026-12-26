@@ -250,6 +250,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'assistant d'import ne garde plus l'avis de limite d'espace d'un téléversement refusé après que vous l'avez fermé et rouvert.
 - Assistant d'import : l'avis sur un titre arrivé à échéance, dans le formulaire de l'actif, est maintenant dans votre langue.
 - Assistant d'import : la vérification affiche les étiquettes d'une ligne exactement comme elles sont écrites dans le fichier.
+- **Fenêtre « Fichiers d'Importation »** (page du courtier et Tableau de bord) : renommer un rapport avant de le téléverser fonctionne désormais. Auparavant, le fichier était téléversé sous son ancien nom.
 
 #### 🧾 Transactions et frais liés
 

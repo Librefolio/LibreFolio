@@ -250,6 +250,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La procedura guidata di importazione non conserva più l'avviso del limite di spazio di un caricamento rifiutato dopo che la chiudi e la riapri.
 - Procedura guidata di importazione: l'avviso su un titolo scaduto, nel modulo dell'asset, è ora nella tua lingua.
 - Procedura guidata di importazione: la revisione mostra i tag di una riga esattamente come sono scritti nel file.
+- **Finestra «File di Importazione»** (pagina del broker e Dashboard): rinominare un report prima di caricarlo ora funziona. Prima il file veniva caricato con il vecchio nome.
 
 #### 🧾 Transazioni e spese collegate
 

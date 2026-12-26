@@ -250,6 +250,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The import wizard no longer keeps the space-limit notice of a refused upload after you close it and open it again.
 - Import wizard: the notice about a security that has matured, in the asset form, is now in your language.
 - Import wizard: the review shows a row's tags exactly as written in the file.
+- **Import files window** (broker page and Dashboard): renaming a report before uploading it now works. Before, the file was uploaded under its old name.
 
 #### 🧾 Transactions and linked charges
 
