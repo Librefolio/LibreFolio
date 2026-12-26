@@ -165,7 +165,7 @@ describe('the Dashboard', () => {
 
 describe('the Files page, «Broker reports»', () => {
     function reports(...files: unknown[]) {
-        vi.spyOn(zodiosApi, 'list_files_api_v1_brokers_import_files_get').mockResolvedValue(files as never);
+        vi.spyOn(zodiosApi as unknown as {list_files_api_v1_brokers_import_files_get: () => Promise<unknown>}, 'list_files_api_v1_brokers_import_files_get').mockResolvedValue(files);
     }
     const REPORT = {file_id: 'probe', filename: 'probe.csv', size_bytes: 10, uploaded_at: '2026-01-02T00:00:00Z', broker_id: OWNED.id, status: 'uploaded', compatible_plugins: []};
 
