@@ -23,6 +23,8 @@ export interface DemoManifest {
     /** The day of the recording: «today», in the demo. */
     recordedOn: string;
     periods: DemoPeriod[];
+    /** The periods a portfolio was recorded for, by how many brokers are chosen (`DemoFrame`). */
+    portfolioPeriods?: Record<number, string[]>;
     /** The currencies its figures were recorded in. */
     currencies?: string[];
     /** The assets marked as an index: a portfolio's curve was recorded against these alone. */
@@ -137,7 +139,7 @@ async function readRequest(input: RequestInfo | URL, init: RequestInit | undefin
 }
 
 export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, filesPath, language = () => 'en', onNotice = () => {}}: DemoBackendInputs) {
-    const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods};
+    const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods, portfolioPeriods: manifest.portfolioPeriods};
     /** How many days the app's clock runs late: it stands on the day of the recording. */
     const clockLagDays = daysBetween(manifest.recordedOn, visitorToday);
     const nearest = createNearest(Object.keys(manifest.answers), frame);

@@ -25,11 +25,11 @@ const period = (start: string) => ({kind: 'period', start, end: END});
 const EXAMPLE = {kind: 'example'};
 
 /** Which of `recorded` answers `ask`, by its place, and what is told; null when none does. */
-async function answer(recorded: DemoRequest[], ask: DemoRequest) {
-    const kept = new Map(recorded.flatMap((one, index) => readQuestion(one, FRAME).pieces.map((piece) => [piece.key, {index}] as const)));
-    const {pieces} = readQuestion(ask, FRAME);
+async function answer(recorded: DemoRequest[], ask: DemoRequest, frame = FRAME) {
+    const kept = new Map(recorded.flatMap((one, index) => readQuestion(one, frame).pieces.map((piece) => [piece.key, {index}] as const)));
+    const {pieces} = readQuestion(ask, frame);
     const uncut = {pieces: pieces.map((piece) => ({...piece, cut: (one: unknown) => one})), join: (cuts: unknown[]) => ({status: 200, body: cuts.map((one) => (one as {index: number}).index)})};
-    const found = await answerQuestion(uncut, async (key) => kept.get(key), createNearest(kept.keys(), FRAME));
+    const found = await answerQuestion(uncut, async (key) => kept.get(key), createNearest(kept.keys(), frame));
     return 'missing' in found ? null : {from: found.body, told: Object.fromEntries(found.notices)};
 }
 
@@ -91,6 +91,50 @@ describe('free days', () => {
         const url = '/api/v1/portfolio/allocation-source';
         const source = (as_of: string) => post(url, {as_of, target_currency: 'EUR', requested_sections: ['assets'], broker_ids: [1], asset_ids: [1], fx_pairs: []});
         expect(await answer([source(END)], source('2026-12-24'))).toEqual({from: [0], told: {[url]: period(END)}});
+    });
+});
+
+describe('the periods left out for the brokers of a portfolio', () => {
+    /** As `PORTFOLIO_PERIODS` of `scripts/demo/parts.mjs`, by how many brokers are chosen: one or three keep the ends, two a single period. */
+    const CUT: DemoFrame = {
+        ...FRAME,
+        periods: [...FRAME.periods, {name: '6M', start: '2026-08-11'}, {name: '1Y', start: '2026-02-11'}, {name: '2Y', start: '2025-02-10'}],
+        portfolioPeriods: {1: ['1W', '1M', '3M', '1Y', 'MAX'], 2: ['3M'], 3: ['1W', '1M', '3M', '1Y', 'MAX']},
+    };
+    const ROUTES: Array<[string, string, (broker_ids: number[] | undefined, date_range: unknown) => unknown]> = [
+        [REPORT, REPORT, (broker_ids, date_range) => ({broker_ids, date_range, target_currency: 'EUR'})],
+        ['/api/v1/portfolio/positions-series', '/api/v1/portfolio/positions-series', (broker_ids, date_range) => ({broker_ids, date_range, positions: [{asset_id: 1, broker_id: 1}]})],
+        [ALLOCATION, ALLOCATION, (broker_ids, date_range) => ({broker_ids, date_range, dimension: 'sector'})],
+        [RISK, `${RISK} kpi`, (broker_ids, date_range) => ({scope: {kind: 'portfolio', broker_ids}, date_range, target_currency: 'EUR', mode: 'historical', analytics: [{instance_id: 'k', analytic_code: 'kpi', parameters: {}}]})],
+    ];
+    const KEPT = ['2027-02-04', '2027-01-11', '2026-11-11', '2026-02-11', '2025-02-11'];
+
+    it.each(ROUTES)('%s: the closest kept one answers, of the same brokers, and the bar is told', async (url, family, body) => {
+        const ask = (brokers: number[], start: string) => post(url, body(brokers, since(start)));
+        // Another pair and the whole come first: neither may answer for the pair asked.
+        const recorded = [ask([1, 3], '2026-11-11'), ...KEPT.map((start) => ask([1, 2, 3], start)), ask([1, 2], '2026-11-11'), ...KEPT.map((start) => ask([2], start))];
+        const from = async (brokers: number[], start: string) => answer(recorded, ask(brokers, start), CUT);
+        expect(await from([1, 2, 3], '2026-08-11'), 'six months').toEqual({from: [3], told: {[family]: period('2026-11-11')}});
+        expect(await from([2], '2025-02-10'), 'two years').toEqual({from: [11], told: {[family]: period('2025-02-11')}});
+        expect(await from([2, 1], '2026-02-11'), 'one year of a pair').toEqual({from: [6], told: {[family]: period('2026-11-11')}});
+        expect(await from([1, 2], '2025-02-11'), '«everything» of a pair, by its first day').toEqual({from: [6], told: {[family]: period('2026-11-11')}});
+        expect(await from([1, 2, 3], '2026-02-11'), 'a kept one is exact').toEqual({from: [4], told: {[family]: null}});
+        expect(await from([2, 3], '2026-02-11'), 'a pair nobody recorded').toBeNull();
+    });
+
+    it.each(ROUTES)('%s: a kept period nobody recorded is a hole, and so is the closest one', async (url, _family, body) => {
+        const ask = (brokers: number[], start: string) => post(url, body(brokers, since(start)));
+        const recorded = KEPT.filter((start) => start !== '2026-11-11').map((start) => ask([1, 2, 3], start));
+        expect(await answer(recorded, ask([1, 2, 3], '2026-11-11'), CUT)).toBeNull();
+        // One year would answer here, beside figures of three months.
+        expect(await answer(recorded, ask([1, 2, 3], '2026-08-11'), CUT)).toBeNull();
+    });
+
+    it('a question that names no broker is recorded for every period: one missing is a hole', async () => {
+        const body = (start: string) => ({date_range: since(start), target_currency: 'EUR'});
+        expect(await answer([post(REPORT, body('2026-11-11'))], post(REPORT, body('2026-08-11')), CUT)).toBeNull();
+        const prices = (start: string) => post(PRICES, [{asset_id: 1, date_range: since(start), include_price: true, signals: [{instance_id: 'e', signal_code: 'EMA', params: {period: 20}}]}]);
+        expect(await answer([prices('2026-11-11')], prices('2026-08-11'), CUT)).toBeNull();
     });
 });
 

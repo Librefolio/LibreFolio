@@ -9,6 +9,10 @@
  * of assets of the laboratory that misses fewest of those asked, then the closest numbers, then the first recorded (the
  * recorder asks with the app's own defaults first). Pure: the same question has the same answer whatever was asked before.
  *
+ * A ready period is answered by itself: one missing is a hole in the recording, and stays one. Only those left out by
+ * choice for the brokers of a portfolio (`DemoFrame.portfolioPeriods`) get the closest of the kept ones, and no farther one:
+ * the questions of a page would have figures of different periods.
+ *
  * The changes of a price or a rate are never another period's: they stand beside a line that has the very days asked, and
  * would contradict it. The recorded answer gives them its shape, and what depends on the days is empty (`emptyChanges`).
  *
@@ -16,7 +20,7 @@
  */
 
 import {daysBetween} from '$lib/utils/dateOnly';
-import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
+import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoPeriod, type DemoRequest, type Json} from './demoKey';
 import type {DemoNotice} from './demoNotice';
 import {isSetCut, LOTS, PLANNER_SOURCE} from './demoParts';
 
@@ -225,7 +229,34 @@ function periodDistance(asked: Days, recorded: Days, frame: DemoFrame): {days: n
     return {days: Math.abs(daysBetween(start, from)), length: daysBetween(start, recordedOn), notice: {kind: 'period', start, end: recordedOn}};
 }
 
-const isReady = ({start, end}: Days, {recordedOn, periods}: DemoFrame) => end === recordedOn && periods.some((period) => start === period.start || start === period.firstDay);
+/** The routes of a portfolio that answer over a period, and where each names its brokers. */
+const BROKERS_OF: Readonly<Record<string, (body: unknown) => unknown>> = {
+    ...Object.fromEntries(['/api/v1/portfolio/report', '/api/v1/portfolio/positions-series', ALLOCATION].map((path) => [post(path), (body: unknown) => at(body)?.broker_ids])),
+    [post(RISK)]: (body) => at(body, 'scope')?.broker_ids,
+};
+
+/** The ready periods recorded for as many brokers as the question names, when some were left out; null when none was. */
+function keptPeriods(route: string, body: unknown, {periods, portfolioPeriods}: DemoFrame): DemoPeriod[] | null {
+    const brokers = BROKERS_OF[route]?.(body);
+    const kept = Array.isArray(brokers) ? portfolioPeriods?.[brokers.length] : undefined;
+    return kept ? periods.filter(({name}) => kept.includes(name)) : null;
+}
+
+const isReady = ({start, end}: Days, recordedOn: string, periods: readonly DemoPeriod[]) => end === recordedOn && periods.some((period) => start === period.start || start === period.firstDay);
+
+interface Reach {
+    days: number;
+    length: number;
+}
+const THE_DAYS_ASKED: Reach = {days: 0, length: 0};
+/** The closest start first, then the longest period. */
+const byReach = (a: Reach, b: Reach) => a.days - b.days || b.length - a.length;
+
+/** How far the closest of the kept periods is: null when there is none. */
+function closestKept(asked: Days, kept: DemoPeriod[], frame: DemoFrame): Reach | null {
+    const all = kept.flatMap(({start}) => periodDistance(asked, {start, end: frame.recordedOn}, frame) ?? []);
+    return all.sort(byReach)[0] ?? null;
+}
 
 interface RecordedQuestion {
     key: string;
@@ -268,7 +299,8 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
         const days = DAYS[route];
         const askedDays = days?.read(asked[0]);
         // A ready period that was not recorded is a hole in the recording: another one must not hide it.
-        const ready = askedDays !== undefined && isReady(askedDays, frame);
+        const kept = keptPeriods(route, body, frame);
+        const ready = askedDays !== undefined && isReady(askedDays, frame.recordedOn, kept ?? frame.periods);
 
         const near = (questionsOf(route).get(strict(parts, [query, body])) ?? []).flatMap(({key, loose}) => {
             const differs = loose.map((fields, index) => textOf(fields) !== textOf(asked[index]));
@@ -279,8 +311,11 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
             return [{key, differs, period, lacking, values: (distances as number[]).reduce((sum, one) => sum + one, 0)}];
         });
         // The sort is stable: what is equal in everything stays in the order of the recording.
-        const [best] = near.sort((a, b) => (a.period?.days ?? 0) - (b.period?.days ?? 0) || (b.period?.length ?? 0) - (a.period?.length ?? 0) || a.lacking - b.lacking || a.values - b.values);
+        const [best] = near.sort((a, b) => byReach(a.period ?? THE_DAYS_ASKED, b.period ?? THE_DAYS_ASKED) || a.lacking - b.lacking || a.values - b.values);
         if (!best) return null;
+        // The kept period that is closer was not recorded for this question: it is a hole too.
+        const expected = kept && askedDays && best.period ? closestKept(askedDays, kept, frame) : null;
+        if (expected && best.period && byReach(best.period, expected) > 0) return null;
 
         const notices = familiesOf(key).map((family) => {
             const told = parts.filter((part, index) => best.differs[index] && (part.family ?? family) === family).map(({kind}) => kind);
