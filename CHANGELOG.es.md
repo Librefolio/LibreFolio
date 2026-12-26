@@ -250,6 +250,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El asistente de importación ya no conserva el aviso del límite de espacio de una subida rechazada después de cerrarlo y volver a abrirlo.
 - Asistente de importación: el aviso sobre un valor vencido, en el formulario del activo, está ahora en tu idioma.
 - Asistente de importación: la revisión muestra las etiquetas de una fila exactamente como están escritas en el archivo.
+- **Ventana «Archivos de Importación»** (página del bróker y Panel): renombrar un informe antes de subirlo ahora funciona. Antes, el archivo se subía con su nombre anterior.
 
 #### 🧾 Transacciones y gastos vinculados
 
