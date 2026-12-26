@@ -20,6 +20,7 @@ and in the dark theme, and when to use it. Rule numbers refer to `SKILL.md`.
 | `--lf-surface-panel` | `bg-lf-panel` | `#e8ece9` | `#1b2421` | The secondary surface: panels, table heads, boxes inside a card, a segment that stands alone (the presets; the segments joined in a `ButtonGroup` stay on the card), a secondary button, inline code |
 | `--lf-surface-field` | `bg-lf-field` | `#ffffff` | `#0f1413` | The inside of an input, a select trigger, a textarea |
 | `--lf-surface-hover` | `hover:bg-lf-hover` | `#e8ece9` | `#1b2421` | A row or an item under the pointer, on a card or a page. It equals `panel`: on a panel, hover with `hover:bg-lf-neutral` (SKILL.md, «Values the designer has not confirmed», rule 2) |
+| `--lf-surface-panel-hover` | `hover:bg-lf-panel-hover` | `#cfd9d4` | `#283430` | The hover made for a panel (round 5, D7), a step past it in both themes. Its text is `text-lf-primary` (10.98 and 11.42:1) or `text-lf-secondary` (5.36 and 5.24:1), never muted (3.73 and 3.69:1) |
 | `--lf-surface-neutral` | `bg-lf-neutral` | `#d8e0dc` | `#222c28` | Neutral fills: progress tracks, skeletons, neutral chips; the hover of a control that sits on a panel |
 | `--lf-surface-logo` | `bg-lf-logo` | `#ffffff` | `#ffffff` | The tile behind the logo: white in both themes, on the green too (N1) |
 
@@ -57,7 +58,7 @@ and in the dark theme, and when to use it. Rule numbers refer to `SKILL.md`.
 |---|---|---|---|---|
 | `--lf-focus` | `focus-visible:outline-lf-focus`, `focus:ring-lf-focus`, `focus:border-lf-focus` | `#236b4d` | `#429e79` | Keyboard focus, and the border of a focused field, on every neutral surface (3:1). On the sidebar, `--lf-bar-focus` |
 | `--lf-link` | `text-lf-link` | `#236b4d` | `#429e79` | Links, the active item inside a page, accent icons. The focus green: the designer's «Focus, link attivi» |
-| `--lf-selected` | `bg-lf-selected` | `color-mix(in oklab, #236b4d 12%, transparent)` | `color-mix(in oklab, #429e79 12%, transparent)` | A selected or highlighted row, option, item or date range: a quiet tint of the focus green. Its text: `text-lf-primary`, `text-lf-secondary`, or `text-lf-link` except over a `panel`; never muted, a status or a sign (SKILL.md, rule 5) |
+| `--lf-selected` | `bg-lf-selected` | `color-mix(in oklab, #236b4d 10%, transparent)` | `color-mix(in oklab, #429e79 10%, transparent)` | A selected or highlighted row, option, item or date range: a quiet tint of the focus green. Its text: `text-lf-primary`, `text-lf-secondary`, or `text-lf-link` except over a `panel`; never muted, a status or a sign (SKILL.md, rule 5) |
 | `--lf-checked` | `bg-lf-checked` | `#236b4d` | `#429e79` | A selected control: checkbox, radio, switch turned on, selected day or preset, active segment (D-T16) |
 | `--lf-on-checked` | `text-lf-on-checked` | `#fafbfa` | `#151b19` | The mark on a checked fill: the tick, the dot, the number of the selected day |
 | `--lf-tour-glow` | `ring-lf-tour-glow`, or `var(--lf-tour-glow)` in a shadow | `color-mix(in oklab, #236b4d 40%, transparent)` | `color-mix(in oklab, #429e79 40%, transparent)` | The glow of the guided tour around the element it shows (Q9) |
@@ -86,8 +87,8 @@ Four families: `success`, `warning`, `danger`, `info`. **Each one comes as a set
 | `--lf-danger-soft` | `bg-lf-danger-soft` | `#ffe5e5` | `#2a1417` | The tint of an error alert, toast, badge or row |
 | `--lf-danger-line` | `border-lf-danger-line` | `#fecaca` | `#581c24` | Its border; the hover of a dismiss button on the tint |
 | `--lf-danger-on-soft` | `text-lf-danger-on-soft` | `#991b1b` | `#fca5a5` | Text on the error tint |
-| `--lf-danger-solid` | `bg-lf-danger-solid` | `#c82838` | `#e1284f` | A solid destructive button, «Delete account» (Q3): it carries white text, which `danger` cannot in dark |
-| `--lf-danger-hover` | `hover:bg-lf-danger-hover` | `#a81f2d` | `#d51c42` | That button under the pointer |
+| `--lf-danger-solid` | `bg-lf-danger-solid` | `#c82838` | `#c82838` | A solid destructive button, «Delete account» (Q3): it carries white text, which `danger` cannot in dark. One red in both themes since round 5 |
+| `--lf-danger-hover` | `hover:bg-lf-danger-hover` | `#a81f2d` | `#a81f2d` | That button under the pointer |
 | `--lf-on-danger-solid` | `text-lf-on-danger-solid` | `#ffffff` | `#ffffff` | Its white text, at rest and hovered |
 | `--lf-info` | `text-lf-info`, `bg-lf-info` | `#155eef` | `#3f86fa` | Information as text or icon, or its solid fill; the edge of a chip inside a banner (rule 12) |
 | `--lf-info-soft` | `bg-lf-info-soft` | `#deedff` | `#131f33` | The tint of an info alert, toast, badge or row |
@@ -102,12 +103,14 @@ A sign, never a state (rule 7): as text `text-lf-gain`, `text-lf-loss`; on a tin
 
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
-| `--lf-gain` | `text-lf-gain` | `#18794e` | `#5ed69a` | A positive signed figure: P&L, return, a price that went up (rule 7). Today the value of `success` |
+| `--lf-gain` | `text-lf-gain` | `#18794e` | `#5fb876` | A positive signed figure: P&L, return, a price that went up (rule 7). A green of its own since round 5 (D9), no longer the success's role |
 | `--lf-loss` | `text-lf-loss` | `#c82838` | `#ff7a86` | A negative signed figure. Today the value of `danger` |
 | `--lf-gain-soft` | `bg-lf-gain-soft` | `#e6f4ed` | `#13261e` | A gain on a tint: a badge or a chip that says gain or loss, not a state (`SIGN_BADGE` of `toneClasses.ts`). Today the success tint, kept a role of its own |
 | `--lf-gain-on-soft` | `text-lf-gain-on-soft` | `#145937` | `#86efac` | Text on the gain tint |
 | `--lf-loss-soft` | `bg-lf-loss-soft` | `#ffe5e5` | `#2a1417` | A loss on a tint. Today the danger tint, kept a role of its own |
 | `--lf-loss-on-soft` | `text-lf-loss-on-soft` | `#991b1b` | `#fca5a5` | Text on the loss tint |
+| `--lf-gain-line` | `border-lf-gain-line` | `color-mix(in srgb, #18794e 36%, #fafbfa)` | `color-mix(in srgb, #5fb876 40%, #151b19)` | The edge of a badge with a sign, on the card (D9): the gain at 36 % in light and 40 % in dark, mixed in sRGB. A quiet edge (1.67 and 2.21:1): the figure and its sign say the gain |
+| `--lf-loss-line` | `border-lf-loss-line` | `color-mix(in srgb, #c82838 36%, #fafbfa)` | `color-mix(in srgb, #ff7a86 40%, #151b19)` | The same edge for a loss (1.80 and 2.13:1) |
 | `--lf-donate` | `text-lf-donate` | `#ae4e00` | `#f59e0b` | The donation link «Offrimi un caffè»: the warm amber of `warning` |
 | `--lf-donate-hover` | `hover:text-lf-donate-hover` | `#92400e` | `#d97706` | The donation link under the pointer (Q3) |
 
@@ -147,9 +150,9 @@ A sign, never a state (rule 7): as text `text-lf-gain`, `text-lf-loss`; on a tin
 | `--lf-bar-logout-bg` | `bg-lf-bar-logout` | `#153529` | `#153529` | The logout button |
 | `--lf-bar-logout-hover` | `hover:bg-lf-bar-logout-hover` | `#21503e` | `#21503e` | The logout button under the pointer |
 | `--lf-bar-focus` | `focus-visible:outline-lf-bar-focus` | `#52c493` | `#52c493` | Keyboard focus on the green, where the page's `--lf-focus` would reach 1.73:1 |
-| `--lf-bar-success` | `text-lf-bar-success` | `#5ed69a` | `#5ed69a` | A success on the green (the connection security): the dark theme's bright state, in both themes (D-T26) |
+| `--lf-bar-success` | `text-lf-bar-success` | `#66b889` | `#66b889` | A success on the green (the connection security), one value in both themes; quieter since round 5 |
 | `--lf-bar-warning` | `text-lf-bar-warning` | `#fbbf24` | `#fbbf24` | A warning on the green |
-| `--lf-bar-danger` | `text-lf-bar-danger` | `#ff7a86` | `#ff7a86` | A danger on the green (D-T25) |
+| `--lf-bar-danger` | `text-lf-bar-danger` | `#ec9096` | `#ec9096` | A danger on the green, one value in both themes; quieter since round 5 |
 
 The installed app's title bar (`<meta name="theme-color">`) continues the sidebar: `#1b4334` in both themes (N2,
 D-T24). Three static copies write it (`src/app.html`, `src/lib/stores/app/themeStore.ts`, `static/offline.html`), and
@@ -194,55 +197,91 @@ tints.
 | `--lf-quadrant-defensive` | — | `color-mix(in oklab, #deedff 55%, transparent)` | `color-mix(in oklab, #1d3f78 55%, transparent)` | The quadrant of less volatility and less return (bottom left) |
 | `--lf-quadrant-stress` | — | `color-mix(in oklab, #ffe5e5 55%, transparent)` | `color-mix(in oklab, #642631 55%, transparent)` | The quadrant of more volatility and less return (bottom right) |
 
-## Categories: the asset types (round 3)
+## Categories: the asset types
 
-The colour of each asset type, the one the charts draw it in (§1.2 of the designer's round 3: since DV-11
-`chartCategories.ts` reads these roles, one copy), with its badge tint and text (§1.9): the eleven types
-and the cash. **A badge is the pair** `bg-lf-cat-X-soft text-lf-cat-X-on-soft`, taken from
+The colour of each asset type, the one the charts draw it in (since DV-11 `chartCategories.ts` reads these roles, one
+copy), with its badge tint and text (§1.9 of the designer's round 3; the values are of her round 5): the eleven types,
+the cash, and what has no category. **A badge is the pair** `bg-lf-cat-X-soft text-lf-cat-X-on-soft`, taken from
 `assetTypeBadgeClass()` of `src/lib/utils/assetTypes.ts`, never written by hand; a subtype takes its family's colour and
 says what it contains with a dot, `assetTypeBadgeDotClass()`, in the content's `-on-soft` (SKILL.md, rule 11).
 
 - **`-soft`** is derived: `color-mix(in srgb, var(--lf-cat-X) 14%, var(--lf-surface-card))`, the type's colour at
   14 % on the card, mixed in sRGB as her values were.
-- **`-on-soft`** is her badge text: the colour itself, or the colour moved in OKLCH lightness alone as far as 4.5:1 on
-  its tint.
-- **No green, teal or cyan among them** (§1.1): the cash is slate blue.
+- **`-on-soft`** is her badge text: the colour itself, but for the cash in light, a darker teal, whose own colour gives
+  3.92:1 on its tint.
+- **The full green is not among them** (SKILL.md, rule 11): the cash is a teal and the bond an olive, each ΔE00 10 or
+  more from the gain and from the success.
 
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
-| `--lf-cat-stock` | `bg-lf-cat-stock` | `#7041c6` | `#b69af0` | `STOCK`: the colour of a stock in the charts, as a fill or a mark |
-| `--lf-cat-stock-soft` | `bg-lf-cat-stock-soft` | `color-mix(in srgb, #7041c6 14%, #fafbfa)` | `color-mix(in srgb, #b69af0 14%, #151b19)` | The tint of a stock's badge (≈ `#e7e1f3` in light, `#2c2d37` in dark) |
-| `--lf-cat-stock-on-soft` | `text-lf-cat-stock-on-soft`, `bg-lf-cat-stock-on-soft` | `#7041c6` | `#b69af0` | The text of a stock's badge, 5.04 and 5.79:1 on its tint; the dot of `ETF_STOCK` |
-| `--lf-cat-etf` | `bg-lf-cat-etf` | `#2459b8` | `#82acf8` | `ETF`: the colour of an ETF in the charts, as a fill or a mark; the book-value bar of the net-worth card |
-| `--lf-cat-etf-soft` | `bg-lf-cat-etf-soft` | `color-mix(in srgb, #2459b8 14%, #fafbfa)` | `color-mix(in srgb, #82acf8 14%, #151b19)` | The tint of an ETF's badge (≈ `#dce4f1` in light, `#242f38` in dark); every `ETF_*` subtype's badge |
-| `--lf-cat-etf-on-soft` | `text-lf-cat-etf-on-soft` | `#2459b8` | `#82acf8` | The text of an ETF's badge, 5.15 and 5.96:1 on its tint |
-| `--lf-cat-bond` | `bg-lf-cat-bond` | `#536a9e` | `#9baed8` | `BOND`: the colour of a bond in the charts, as a fill or a mark |
-| `--lf-cat-bond-soft` | `bg-lf-cat-bond-soft` | `color-mix(in srgb, #536a9e 14%, #fafbfa)` | `color-mix(in srgb, #9baed8 14%, #151b19)` | The tint of a bond's badge (≈ `#e3e7ed` in light, `#283034` in dark) |
-| `--lf-cat-bond-on-soft` | `text-lf-cat-bond-on-soft`, `bg-lf-cat-bond-on-soft` | `#4f669a` | `#9baed8` | The text of a bond's badge, 4.56 and 6.07:1 on its tint; the dot of `ETF_BOND`. In light a D-T6 correction of her `#50679b` (4.49:1 on the exact tint), accepted by the coordinator (17/10) |
-| `--lf-cat-crypto` | `bg-lf-cat-crypto` | `#b87916` | `#e8bd69` | `CRYPTO`: the colour of a crypto-asset in the charts, as a fill or a mark |
-| `--lf-cat-crypto-soft` | `bg-lf-cat-crypto-soft` | `color-mix(in srgb, #b87916 14%, #fafbfa)` | `color-mix(in srgb, #e8bd69 14%, #151b19)` | The tint of a crypto-asset's badge (≈ `#f1e9da` in light, `#333224` in dark) |
-| `--lf-cat-crypto-on-soft` | `text-lf-cat-crypto-on-soft`, `bg-lf-cat-crypto-on-soft` | `#925e0c` | `#e8bd69` | The text of a crypto-asset's badge, 4.54 and 7.38:1 on its tint; the dot of `ETF_CRYPTO` |
-| `--lf-cat-fund` | `bg-lf-cat-fund` | `#5147b8` | `#9280ff` | `FUND`: the colour of a fund in the charts, as a fill or a mark (dark: V1-dc) |
-| `--lf-cat-fund-soft` | `bg-lf-cat-fund-soft` | `color-mix(in srgb, #5147b8 14%, #fafbfa)` | `color-mix(in srgb, #9280ff 14%, #151b19)` | The tint of a fund's badge (≈ `#e2e2f1` in light, `#272939` in dark) |
-| `--lf-cat-fund-on-soft` | `text-lf-cat-fund-on-soft` | `#5147b8` | `#9280ff` | The text of a fund's badge, 5.56 and 4.62:1 on its tint |
-| `--lf-cat-hold` | `bg-lf-cat-hold` | `#5d687b` | `#c6d0e0` | `HOLD`: the colour of a held asset in the charts, as a fill or a mark (G1-la and G1-db) |
-| `--lf-cat-hold-soft` | `bg-lf-cat-hold-soft` | `color-mix(in srgb, #5d687b 14%, #fafbfa)` | `color-mix(in srgb, #c6d0e0 14%, #151b19)` | The tint of a held asset's badge (≈ `#e4e6e8` in light, `#2e3435` in dark) |
-| `--lf-cat-hold-on-soft` | `text-lf-cat-hold-on-soft` | `#5c677a` | `#c6d0e0` | The text of a held asset's badge, 4.58 and 8.11:1 on its tint |
-| `--lf-cat-crowdfund` | `bg-lf-cat-crowdfund` | `#8b547d` | `#d5a0c7` | `CROWDFUND`: the colour of a crowdfunding in the charts, as a fill or a mark |
-| `--lf-cat-crowdfund-soft` | `bg-lf-cat-crowdfund-soft` | `color-mix(in srgb, #8b547d 14%, #fafbfa)` | `color-mix(in srgb, #d5a0c7 14%, #151b19)` | The tint of a crowdfunding's badge (≈ `#eae4e9` in light, `#302e31` in dark); `CROWDFUND_REAL_ESTATE`'s badge |
-| `--lf-cat-crowdfund-on-soft` | `text-lf-cat-crowdfund-on-soft` | `#8b547d` | `#d5a0c7` | The text of a crowdfunding's badge, 4.57 and 6.23:1 on its tint |
-| `--lf-cat-commodity` | `bg-lf-cat-commodity` | `#b85e45` | `#e99a82` | `COMMODITY`: the colour of a commodity in the charts, as a fill or a mark |
-| `--lf-cat-commodity-soft` | `bg-lf-cat-commodity-soft` | `color-mix(in srgb, #b85e45 14%, #fafbfa)` | `color-mix(in srgb, #e99a82 14%, #151b19)` | The tint of a commodity's badge (≈ `#f1e5e1` in light, `#332d28` in dark) |
-| `--lf-cat-commodity-on-soft` | `text-lf-cat-commodity-on-soft`, `bg-lf-cat-commodity-on-soft` | `#a64e35` | `#e99a82` | The text of a commodity's badge, 4.52 and 6.10:1 on its tint; the dot of `ETF_COMMODITY` |
-| `--lf-cat-real-estate` | `bg-lf-cat-real-estate` | `#96602c` | `#d6a36c` | `REAL_ESTATE`: the colour of real estate in the charts, as a fill or a mark |
-| `--lf-cat-real-estate-soft` | `bg-lf-cat-real-estate-soft` | `color-mix(in srgb, #96602c 14%, #fafbfa)` | `color-mix(in srgb, #d6a36c 14%, #151b19)` | The tint of real estate's badge (≈ `#ece5dd` in light, `#302e25` in dark) |
-| `--lf-cat-real-estate-on-soft` | `text-lf-cat-real-estate-on-soft`, `bg-lf-cat-real-estate-on-soft` | `#905a26` | `#d6a36c` | The text of real estate's badge, 4.58 and 6.04:1 on its tint; the dot of `ETF_REAL_ESTATE`, `CROWDFUND_REAL_ESTATE` |
-| `--lf-cat-index` | `bg-lf-cat-index` | `#a33d79` | `#e58bb9` | `INDEX`: the colour of an index in the charts, as a fill or a mark |
-| `--lf-cat-index-soft` | `bg-lf-cat-index-soft` | `color-mix(in srgb, #a33d79 14%, #fafbfa)` | `color-mix(in srgb, #e58bb9 14%, #151b19)` | The tint of an index's badge (≈ `#eee0e8` in light, `#322b2f` in dark) |
-| `--lf-cat-index-on-soft` | `text-lf-cat-index-on-soft` | `#a33d79` | `#e58bb9` | The text of an index's badge, 4.71 and 5.74:1 on its tint |
-| `--lf-cat-other` | `bg-lf-cat-other` | `#727b87` | `#a9b0bb` | `OTHER`: the colour of another asset in the charts, as a fill or a mark |
-| `--lf-cat-other-soft` | `bg-lf-cat-other-soft` | `color-mix(in srgb, #727b87 14%, #fafbfa)` | `color-mix(in srgb, #a9b0bb 14%, #151b19)` | The tint of another asset's badge (≈ `#e7e9ea` in light, `#2a3030` in dark) |
-| `--lf-cat-other-on-soft` | `text-lf-cat-other-on-soft` | `#616a75` | `#a9b0bb` | The text of another asset's badge, 4.51 and 6.16:1 on its tint |
-| `--lf-cat-liquidity` | `bg-lf-cat-liquidity` | `#3f628c` | `#639bc0` | `Liquidity`: the colour of the cash in the charts, as a fill or a mark (dark: B1-dc); the cash bar of the net-worth card |
-| `--lf-cat-liquidity-soft` | `bg-lf-cat-liquidity-soft` | `color-mix(in srgb, #3f628c 14%, #fafbfa)` | `color-mix(in srgb, #639bc0 14%, #151b19)` | The tint of the cash's badge (≈ `#e0e6eb` in light, `#202d30` in dark) |
-| `--lf-cat-liquidity-on-soft` | `text-lf-cat-liquidity-on-soft`, `bg-lf-cat-liquidity-on-soft` | `#3f628c` | `#639bc0` | The text of the cash's badge, 4.98 and 4.72:1 on its tint; the dot of `ETF_MONETARY` |
+| `--lf-cat-stock` | `bg-lf-cat-stock` | `#79269c` | `#c579e7` | `STOCK`: the colour of a stock in the charts, as a fill or a mark |
+| `--lf-cat-stock-soft` | `bg-lf-cat-stock-soft` | `color-mix(in srgb, #79269c 14%, #fafbfa)` | `color-mix(in srgb, #c579e7 14%, #151b19)` | The tint of a stock's badge (≈ `#e8dded` in light, `#2e2836` in dark) |
+| `--lf-cat-stock-on-soft` | `text-lf-cat-stock-on-soft`, `bg-lf-cat-stock-on-soft` | `#79269c` | `#c579e7` | The text of a stock's badge, 6.22 and 4.93:1 on its tint; the dot of `ETF_STOCK` |
+| `--lf-cat-etf` | `bg-lf-cat-etf` | `#164577` | `#62aef2` | `ETF`: the colour of an ETF in the charts, as a fill or a mark; the book-value bar of the net-worth card |
+| `--lf-cat-etf-soft` | `bg-lf-cat-etf-soft` | `color-mix(in srgb, #164577 14%, #fafbfa)` | `color-mix(in srgb, #62aef2 14%, #151b19)` | The tint of an ETF's badge (≈ `#dae2e8` in light, `#203037` in dark); every `ETF_*` subtype's badge |
+| `--lf-cat-etf-on-soft` | `text-lf-cat-etf-on-soft` | `#164577` | `#62aef2` | The text of an ETF's badge, 7.42 and 5.77:1 on its tint |
+| `--lf-cat-bond` | `bg-lf-cat-bond` | `#53683b` | `#9db880` | `BOND`: the colour of a bond in the charts, as a fill or a mark |
+| `--lf-cat-bond-soft` | `bg-lf-cat-bond-soft` | `color-mix(in srgb, #53683b 14%, #fafbfa)` | `color-mix(in srgb, #9db880 14%, #151b19)` | The tint of a bond's badge (≈ `#e3e6df` in light, `#283127` in dark) |
+| `--lf-cat-bond-on-soft` | `text-lf-cat-bond-on-soft`, `bg-lf-cat-bond-on-soft` | `#53683b` | `#9db880` | The text of a bond's badge, 4.89 and 6.15:1 on its tint; the dot of `ETF_BOND` |
+| `--lf-cat-crypto` | `bg-lf-cat-crypto` | `#756313` | `#e4cc62` | `CRYPTO`: the colour of a crypto-asset in the charts, as a fill or a mark |
+| `--lf-cat-crypto-soft` | `bg-lf-cat-crypto-soft` | `color-mix(in srgb, #756313 14%, #fafbfa)` | `color-mix(in srgb, #e4cc62 14%, #151b19)` | The tint of a crypto-asset's badge (≈ `#e7e6da` in light, `#323423` in dark) |
+| `--lf-cat-crypto-on-soft` | `text-lf-cat-crypto-on-soft`, `bg-lf-cat-crypto-on-soft` | `#756313` | `#e4cc62` | The text of a crypto-asset's badge, 4.70 and 7.95:1 on its tint; the dot of `ETF_CRYPTO` |
+| `--lf-cat-fund` | `bg-lf-cat-fund` | `#312b85` | `#9280ff` | `FUND`: the colour of a fund in the charts, as a fill or a mark |
+| `--lf-cat-fund-soft` | `bg-lf-cat-fund-soft` | `color-mix(in srgb, #312b85 14%, #fafbfa)` | `color-mix(in srgb, #9280ff 14%, #151b19)` | The tint of a fund's badge (≈ `#dedeea` in light, `#272939` in dark) |
+| `--lf-cat-fund-on-soft` | `text-lf-cat-fund-on-soft` | `#312b85` | `#9280ff` | The text of a fund's badge, 8.66 and 4.61:1 on its tint |
+| `--lf-cat-hold` | `bg-lf-cat-hold` | `#466772` | `#9cb2ba` | `HOLD`: the colour of a held asset in the charts, as a fill or a mark |
+| `--lf-cat-hold-soft` | `bg-lf-cat-hold-soft` | `color-mix(in srgb, #466772 14%, #fafbfa)` | `color-mix(in srgb, #9cb2ba 14%, #151b19)` | The tint of a held asset's badge (≈ `#e1e6e7` in light, `#283030` in dark) |
+| `--lf-cat-hold-on-soft` | `text-lf-cat-hold-on-soft` | `#466772` | `#9cb2ba` | The text of a held asset's badge, 4.84 and 6.09:1 on its tint |
+| `--lf-cat-crowdfund` | `bg-lf-cat-crowdfund` | `#533553` | `#ba98c4` | `CROWDFUND`: the colour of a crowdfunding in the charts, as a fill or a mark |
+| `--lf-cat-crowdfund-soft` | `bg-lf-cat-crowdfund-soft` | `color-mix(in srgb, #533553 14%, #fafbfa)` | `color-mix(in srgb, #ba98c4 14%, #151b19)` | The tint of a crowdfunding's badge (≈ `#e3dfe3` in light, `#2c2d31` in dark); `CROWDFUND_REAL_ESTATE`'s badge |
+| `--lf-cat-crowdfund-on-soft` | `text-lf-cat-crowdfund-on-soft` | `#533553` | `#ba98c4` | The text of a crowdfunding's badge, 7.96 and 5.51:1 on its tint |
+| `--lf-cat-commodity` | `bg-lf-cat-commodity` | `#97271d` | `#f07f73` | `COMMODITY`: the colour of a commodity in the charts, as a fill or a mark |
+| `--lf-cat-commodity-soft` | `bg-lf-cat-commodity-soft` | `color-mix(in srgb, #97271d 14%, #fafbfa)` | `color-mix(in srgb, #f07f73 14%, #151b19)` | The tint of a commodity's badge (≈ `#ecdddb` in light, `#342926` in dark) |
+| `--lf-cat-commodity-on-soft` | `text-lf-cat-commodity-on-soft`, `bg-lf-cat-commodity-on-soft` | `#97271d` | `#f07f73` | The text of a commodity's badge, 6.08 and 5.36:1 on its tint; the dot of `ETF_COMMODITY` |
+| `--lf-cat-real-estate` | `bg-lf-cat-real-estate` | `#573a2e` | `#c99068` | `REAL_ESTATE`: the colour of real estate in the charts, as a fill or a mark |
+| `--lf-cat-real-estate-soft` | `bg-lf-cat-real-estate-soft` | `color-mix(in srgb, #573a2e 14%, #fafbfa)` | `color-mix(in srgb, #c99068 14%, #151b19)` | The tint of real estate's badge (≈ `#e3e0dd` in light, `#2e2b24` in dark) |
+| `--lf-cat-real-estate-on-soft` | `text-lf-cat-real-estate-on-soft`, `bg-lf-cat-real-estate-on-soft` | `#573a2e` | `#c99068` | The text of real estate's badge, 7.79 and 5.13:1 on its tint; the dot of `ETF_REAL_ESTATE`, `CROWDFUND_REAL_ESTATE` |
+| `--lf-cat-index` | `bg-lf-cat-index` | `#b3226f` | `#e870a6` | `INDEX`: the colour of an index in the charts, as a fill or a mark |
+| `--lf-cat-index-soft` | `bg-lf-cat-index-soft` | `color-mix(in srgb, #b3226f 14%, #fafbfa)` | `color-mix(in srgb, #e870a6 14%, #151b19)` | The tint of an index's badge (≈ `#f0dde7` in light, `#33272d` in dark) |
+| `--lf-cat-index-on-soft` | `text-lf-cat-index-on-soft` | `#b3226f` | `#e870a6` | The text of an index's badge, 4.78 and 4.98:1 on its tint |
+| `--lf-cat-other` | `bg-lf-cat-other` | `#6a6559` | `#ada594` | `OTHER`: the colour of another asset in the charts, as a fill or a mark |
+| `--lf-cat-other-soft` | `bg-lf-cat-other-soft` | `color-mix(in srgb, #6a6559 14%, #fafbfa)` | `color-mix(in srgb, #ada594 14%, #151b19)` | The tint of another asset's badge (≈ `#e6e6e3` in light, `#2a2e2a` in dark) |
+| `--lf-cat-other-on-soft` | `text-lf-cat-other-on-soft` | `#6a6559` | `#ada594` | The text of another asset's badge, 4.64 and 5.61:1 on its tint |
+| `--lf-cat-liquidity` | `bg-lf-cat-liquidity` | `#047f71` | `#56c3c2` | `Liquidity`: the colour of the cash in the charts, as a fill or a mark; the cash bar of the net-worth card |
+| `--lf-cat-liquidity-soft` | `bg-lf-cat-liquidity-soft` | `color-mix(in srgb, #047f71 14%, #fafbfa)` | `color-mix(in srgb, #56c3c2 14%, #151b19)` | The tint of the cash's badge (≈ `#d8eae7` in light, `#1e3331` in dark) |
+| `--lf-cat-liquidity-on-soft` | `text-lf-cat-liquidity-on-soft`, `bg-lf-cat-liquidity-on-soft` | `#036b5f` | `#56c3c2` | The text of the cash's badge, 5.13 and 6.37:1 on its tint; the dot of `ETF_MONETARY` |
+| `--lf-cat-unclassified` | `bg-lf-cat-unclassified` | `#8a948f` | `#5e6b66` | «Not classified» in the charts (D11): a neutral that steps back, 3.01 and 3.13:1 on the card. A mark or a fill only, no badge and no text. Not `OTHER`, which is a real type |
+
+## The series, the sides of a lot and the kinds of the forms (round 5)
+
+One thing, one colour, in the card, the chart, the legend and the badge. A side or a kind as a badge is
+`bg-lf-side-long-soft text-lf-side-long`: the tint is the colour at 14 % on the card, as the categories', and the text
+on it is the colour itself, so there is no `-on-soft`.
+
+| Role | Utility | Light | Dark | When to use |
+|---|---|---|---|---|
+| `--lf-series-nav` | `text-lf-series-nav`, `bg-lf-series-nav` | `#284b59` | `#8daab8` | The net worth, and the line of a price (D14); 9.03 and 7.12:1 on the card |
+| `--lf-series-book-value` | `text-lf-series-book-value`, `bg-lf-series-book-value` | `#695326` | `#ddbb7a` | The book value, in the card and in the chart; 7.06 and 9.53:1 |
+| `--lf-series-cash-in` | `text-lf-series-cash-in`, `bg-lf-series-cash-in` | `#2566cc` | `#73a2e6` | The cash that comes in (D2); 5.25 and 6.68:1. What goes out is `text-lf-secondary`: neither is a gain or a loss |
+| `--lf-side-long` | `text-lf-side-long`, `bg-lf-side-long` | `#195e6c` | `#5ec4d4` | The LONG lots (D3); 7.08 and 8.58:1 on the card, 5.71 and 6.55:1 on its tint |
+| `--lf-side-long-soft` | `bg-lf-side-long-soft` | `color-mix(in srgb, #195e6c 14%, #fafbfa)` | `color-mix(in srgb, #5ec4d4 14%, #151b19)` | Its tint (≈ `#dbe5e6` in light, `#1f3333` in dark) |
+| `--lf-side-short` | `text-lf-side-short`, `bg-lf-side-short` | `#60671e` | `#d2ce5e` | The SHORT lots (D3); 5.85 and 10.58:1 on the card, 4.82 and 7.76:1 on its tint |
+| `--lf-side-short-soft` | `bg-lf-side-short-soft` | `color-mix(in srgb, #60671e 14%, #fafbfa)` | `color-mix(in srgb, #d2ce5e 14%, #151b19)` | Its tint (≈ `#e4e6db` in light, `#2f3423` in dark) |
+| `--lf-kind-garnet` | `text-lf-kind-garnet`, `bg-lf-kind-garnet` | `#ae295d` | `#df7ea5` | A kind a form tells apart by hue (D4), where no category's colour fits: the garnet; 6.18 and 6.37:1 on the card, 4.94 and 5.16:1 on its tint |
+| `--lf-kind-garnet-soft` | `bg-lf-kind-garnet-soft` | `color-mix(in srgb, #ae295d 14%, #fafbfa)` | `color-mix(in srgb, #df7ea5 14%, #151b19)` | Its tint (≈ `#efdee4` in light, `#31292d` in dark) |
+| `--lf-kind-cocoa` | `text-lf-kind-cocoa`, `bg-lf-kind-cocoa` | `#5e4337` | `#b88b6a` | The same: the cocoa; 8.67 and 5.76:1 on the card, 6.92 and 4.71:1 on its tint |
+| `--lf-kind-cocoa-soft` | `bg-lf-kind-cocoa-soft` | `color-mix(in srgb, #5e4337 14%, #fafbfa)` | `color-mix(in srgb, #b88b6a 14%, #151b19)` | Its tint (≈ `#e4e1df` in light, `#2c2b24` in dark) |
+
+## The neutrals of the drawings (round 5)
+
+What stands behind the data of a chart. They are quiet on purpose, and none of them carries a text.
+
+| Role | Utility | Light | Dark | When to use |
+|---|---|---|---|---|
+| `--lf-chart-grid` | — | `#bac7c0` | `#35443e` | The axes and the grids of a chart (D15), 1.68 and 1.70:1 on the card. No utility: only a canvas draws them |
+| `--lf-map-empty` | — | `#e4e9e6` | `#161e1b` | A country with no data on a map (D12), 1.18 and 1.02:1 on the card: always under its diagonal hatch, or in dark it disappears (GR-D10). No utility: only a canvas draws it |
+| `--lf-track` | `bg-lf-track` | `#e5efea` | `#1d2c27` | The coupons (D18): the stretch of a security's life in which it is yours |
+| `--lf-track-line` | `border-lf-track-line` | `#6d877b` | `#5b786c` | The edge of that stretch, 3.74 and 3.61:1 on the card |
+| `--lf-track-outer` | `border-lf-track-outer`, `bg-lf-track-outer` | `#aebbb4` | `#3a4943` | The life of the security outside it: a line at 1.91 and 1.84:1, under 3:1 by decision (GR-D15), because the coupons and the flag of the maturity say the same |
+| `--lf-period` | `bg-lf-period` | `#f1f4f2` | `#1b2320` | The background of the period chosen on the page (D18) |
+| `--lf-period-line` | `border-lf-period-line` | `#d2dcd7` | `#2c3a34` | The edge of that background |
