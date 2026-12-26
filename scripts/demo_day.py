@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 from datetime import UTC, datetime, timedelta
 
-# From the nightly of 26/12/2026: its parts, without what is no longer recorded, take about 41 minutes for the euro and 62
+# From the nightly of 26/12/2026: its parts, without what is no longer recorded, take about 45 minutes for the euro and 70
 # for every currency. The first run that records fewer periods is to be measured, and these set again on it.
 WHOLE_S = 90 * 60
 """The time a recording of every currency may take on the CI server: then it ends by itself, and the parts cut off are missing."""

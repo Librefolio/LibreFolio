@@ -95,11 +95,11 @@ describe('free days', () => {
 });
 
 describe('the periods left out for the brokers of a portfolio', () => {
-    /** As `PORTFOLIO_PERIODS` of `scripts/demo/parts.mjs`, by how many brokers are chosen: one or three keep the ends, two a single period. */
+    /** As `PORTFOLIO_PERIODS` of `scripts/demo/parts.mjs`, by how many brokers are chosen: one or three keep the ends, two what the pages open on and everything. */
     const CUT: DemoFrame = {
         ...FRAME,
         periods: [...FRAME.periods, {name: '6M', start: '2026-08-11'}, {name: '1Y', start: '2026-02-11'}, {name: '2Y', start: '2025-02-10'}],
-        portfolioPeriods: {1: ['1W', '1M', '3M', '1Y', 'MAX'], 2: ['3M'], 3: ['1W', '1M', '3M', '1Y', 'MAX']},
+        portfolioPeriods: {1: ['1W', '1M', '3M', '1Y', 'MAX'], 2: ['3M', 'MAX'], 3: ['1W', '1M', '3M', '1Y', 'MAX']},
     };
     const ROUTES: Array<[string, string, (broker_ids: number[] | undefined, date_range: unknown) => unknown]> = [
         [REPORT, REPORT, (broker_ids, date_range) => ({broker_ids, date_range, target_currency: 'EUR'})],
@@ -112,12 +112,13 @@ describe('the periods left out for the brokers of a portfolio', () => {
     it.each(ROUTES)('%s: the closest kept one answers, of the same brokers, and the bar is told', async (url, family, body) => {
         const ask = (brokers: number[], start: string) => post(url, body(brokers, since(start)));
         // Another pair and the whole come first: neither may answer for the pair asked.
-        const recorded = [ask([1, 3], '2026-11-11'), ...KEPT.map((start) => ask([1, 2, 3], start)), ask([1, 2], '2026-11-11'), ...KEPT.map((start) => ask([2], start))];
+        const recorded = [ask([1, 3], '2026-11-11'), ...KEPT.map((start) => ask([1, 2, 3], start)), ask([1, 2], '2026-11-11'), ask([1, 2], '2025-02-11'), ...KEPT.map((start) => ask([2], start))];
         const from = async (brokers: number[], start: string) => answer(recorded, ask(brokers, start), CUT);
         expect(await from([1, 2, 3], '2026-08-11'), 'six months').toEqual({from: [3], told: {[family]: period('2026-11-11')}});
-        expect(await from([2], '2025-02-10'), 'two years').toEqual({from: [11], told: {[family]: period('2025-02-11')}});
-        expect(await from([2, 1], '2026-02-11'), 'one year of a pair').toEqual({from: [6], told: {[family]: period('2026-11-11')}});
-        expect(await from([1, 2], '2025-02-11'), '«everything» of a pair, by its first day').toEqual({from: [6], told: {[family]: period('2026-11-11')}});
+        expect(await from([2], '2025-02-10'), 'two years').toEqual({from: [12], told: {[family]: period('2025-02-11')}});
+        expect(await from([2, 1], '2026-08-11'), 'six months of a pair').toEqual({from: [6], told: {[family]: period('2026-11-11')}});
+        expect(await from([1, 2], '2025-02-10'), 'two years of a pair').toEqual({from: [7], told: {[family]: period('2025-02-11')}});
+        expect(await from([1, 2], '2025-02-11'), '«everything» of a pair, by its first day').toEqual({from: [7], told: {[family]: null}});
         expect(await from([1, 2, 3], '2026-02-11'), 'a kept one is exact').toEqual({from: [4], told: {[family]: null}});
         expect(await from([2, 3], '2026-02-11'), 'a pair nobody recorded').toBeNull();
     });
