@@ -138,7 +138,7 @@ function runNeverAnswers(): void {
     h.runTool.mockImplementation((_code: string, _version: string, options: RunOptions) => {
         if (isPreview(options)) return Promise.resolve(failedRun);
         const call = deferred<unknown>();
-        options.signal.addEventListener('abort', () => call.reject(new ToolClientError('aborted', 'request_aborted')));
+        options.signal.addEventListener('abort', () => call.reject(new ToolClientError('aborted', 'waiting_stopped')));
         return call.promise;
     });
 }
