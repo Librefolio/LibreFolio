@@ -6,6 +6,8 @@
  * request had failed. Now the notice stands, under the toolbar, in place of the tabs that draw the report: Overview,
  * Positions and Risk. Allocation, Transactions and Info ask their own, and stay.
  *
+ * The Transactions tab says a failed read of its own in the same words, and a failed «Refresh» over figures says why.
+ *
  * The real view, the real controller, the real stores: only the Broker list, the report request, the two lists of the
  * currency selector and the Transactions read (an empty one) are answered here. The other requests fail as with the server off (`__tests__/noNetwork.ts`) and are not this file's subject.
  *
@@ -16,6 +18,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockIns
 import {zodiosApi} from '$lib/api';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {resetBrokerStore} from '$lib/stores/reference/brokerStore';
 import PortfolioView from './PortfolioView.svelte';
 
@@ -74,6 +77,8 @@ const client = zodiosApi as unknown as {
 };
 /** The report request. It fails until a test answers it. */
 let reportRead: MockInstance<Read>;
+/** The Transactions read. It answers an empty list until a test fails it. */
+let transactionsRead: MockInstance<Read>;
 let nextUser = 2100;
 
 beforeAll(async () => {
@@ -92,7 +97,7 @@ beforeEach(() => {
     // What the toolbar's currency selector offers: the currencies of a configured exchange route.
     vi.spyOn(client, 'list_currencies_api_v1_utilities_currencies_get').mockResolvedValue({items: ['EUR', 'USD'].map((code) => ({code, name: code, symbol: code}))});
     vi.spyOn(client, 'list_routes_api_v1_fx_providers_routes_get').mockResolvedValue({items: [{base: 'EUR', quote: 'USD'}]});
-    vi.spyOn(client, 'query_transactions_api_v1_transactions_get').mockResolvedValue([]);
+    transactionsRead = vi.spyOn(client, 'query_transactions_api_v1_transactions_get').mockResolvedValue([]);
     reportRead = vi.spyOn(client, 'get_portfolio_report_api_v1_portfolio_report_post').mockRejectedValue(new Error('fake report failure'));
 });
 
@@ -107,8 +112,18 @@ const retryButton = () => within(screen.getByTestId('report-load-failed')).getBy
 const idle = (root: string) => waitFor(() => expect(screen.getByTestId(root)).toHaveAttribute('data-busy', 'false'), WAIT);
 
 const PAGES = [
-    {name: 'the Dashboard', props: {}, root: 'dashboard-page', toolbar: 'dashboard-controls', body: 'dashboard-overview-tab', refresh: 'sync-button', currency: 'dashboard-target-currency'},
-    {name: 'a broker page', props: {scope: {kind: 'broker' as const, brokerId: OWNED.id}}, root: 'broker-detail-page', toolbar: 'broker-controls', body: 'broker-overview-tab', refresh: 'broker-refresh', currency: 'broker-detail-target-currency'},
+    {name: 'the Dashboard', props: {}, root: 'dashboard-page', toolbar: 'dashboard-controls', body: 'dashboard-overview-tab', refresh: 'sync-button', currency: 'dashboard-target-currency', transactionsTab: 'dashboard-tab-transazioni', transactions: 'dashboard-transactions-tab'},
+    {
+        name: 'a broker page',
+        props: {scope: {kind: 'broker' as const, brokerId: OWNED.id}},
+        root: 'broker-detail-page',
+        toolbar: 'broker-controls',
+        body: 'broker-overview-tab',
+        refresh: 'broker-refresh',
+        currency: 'broker-detail-target-currency',
+        transactionsTab: 'broker-tab-transazioni',
+        transactions: 'broker-transactions-tab',
+    },
 ];
 
 describe.each(PAGES)('a report that cannot be loaded, on $name', ({props, root, toolbar, body, refresh, currency}) => {
@@ -200,5 +215,60 @@ describe.each(BROKER_TABS)('a report that cannot be loaded, on the tab $tab', ({
             expect(await screen.findByTestId(body, undefined, WAIT)).toBeInTheDocument();
             expect(screen.queryByTestId('report-load-failed')).toBeNull();
         }
+    });
+});
+
+describe.each(PAGES)('a Transactions list that cannot be loaded, on $name', ({props, root, refresh, transactionsTab, transactions}) => {
+    const said = () => screen.findByTestId(`${transactions}-load-failed`, undefined, WAIT);
+
+    /** The page with its report, and the Transactions tab open on a read that fails. */
+    async function openFailing() {
+        reportRead.mockResolvedValue({history: []});
+        transactionsRead.mockRejectedValue(new Error('fake list failure'));
+        render(PortfolioView, {props});
+        await idle(root);
+        await fireEvent.click(await screen.findByTestId(transactionsTab, undefined, WAIT));
+        await said();
+        await idle(root);
+    }
+
+    it('says so in the tab, with no empty list under it', async () => {
+        await openFailing();
+        expect(screen.queryByTestId(`${transactions}-list`)).toBeNull();
+    });
+
+    it('a «Refresh» of the toolbar that fails again leaves the notice', async () => {
+        await openFailing();
+        const asked = transactionsRead.mock.calls.length;
+        await fireEvent.click(screen.getByTestId(refresh));
+        await waitFor(() => expect(transactionsRead.mock.calls.length).toBeGreaterThan(asked), WAIT);
+        await idle(root);
+        expect(screen.getByTestId(`${transactions}-load-failed`)).toBeInTheDocument();
+    });
+
+    it('«Retry» that answers draws the list', async () => {
+        await openFailing();
+        transactionsRead.mockResolvedValue([]);
+        await fireEvent.click(within(screen.getByTestId(`${transactions}-load-failed`)).getByTestId(`${transactions}-load-retry`));
+        await waitFor(() => expect(screen.queryByTestId(`${transactions}-load-failed`)).toBeNull(), WAIT);
+        expect(screen.getByTestId(`${transactions}-list`)).toBeInTheDocument();
+    });
+});
+
+describe.each(PAGES)('a «Refresh» that fails with figures on screen, on $name', ({props, root, body, refresh}) => {
+    it('says the reason the server gave, not the words of the transport', async () => {
+        reportRead.mockResolvedValue({history: []});
+        const toast = vi.spyOn(toasts, 'error');
+        render(PortfolioView, {props});
+        await screen.findByTestId(body, undefined, WAIT);
+        await idle(root);
+
+        reportRead.mockRejectedValue(Object.assign(new Error('Request failed with status code 500'), {response: {status: 500, statusText: 'Internal Server Error', data: {detail: 'fake reason of the server'}}}));
+        await fireEvent.click(screen.getByTestId(refresh));
+
+        // Other toasts of the page may stand beside it (the AI Export's list, not answered here).
+        const said = () => toast.mock.calls.map((call) => String(call[0]));
+        await waitFor(() => expect(said()).toContainEqual(expect.stringContaining('fake reason of the server')), WAIT);
+        expect(said()).not.toContainEqual(expect.stringContaining('status code'));
     });
 });

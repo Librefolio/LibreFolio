@@ -306,6 +306,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Assets sold short are now part of the portfolio's value**: with Allow Short Selling on, the money from the sale was counted and the units you still have to buy back were not, so the net worth, the gain and the returns were too high. A short position now counts as a debt at today's price: it gains when the price falls and loses when it rises. It is a row marked «SHORT», a «Short positions» line under the pies says what is owed, the allocation history draws it below zero, and the analyses on today's weights say they cannot count it.
 - **Brokers**: while the figures of a broker are still loading, or cannot be read, its card shows «—» instead of «No cash positions» and zero assets.
 - **Dashboard and broker page**: when the data could not be loaded, they showed zero figures and «No data available», like an empty account, with nothing to say something had gone wrong. Now they say «The data could not be loaded.», with **Retry**.
+- **Dashboard and broker page, Transactions tab**: when the list could not be read, nothing said so, and after changing the period or the brokers it kept showing the previous rows. Now the tab says «The data could not be loaded.», with **Retry**.
+- **Dashboard and broker page, «Refresh»**: when it failed, the message showed the technical words of the request (such as «Request failed with status code 500»). It now shows the reason the server gives, when there is one.
 
 #### 📦 Assets: list, search and editing
 
@@ -412,7 +414,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Upload areas** (Files page and «Import Files» window): after renaming or cropping a file, taking another one off the list could put «Restore original» on the wrong row, and pressing it overwrote that file with a different one. Each file now keeps its own «Restore original», and none is left once the list is cleared or sent.
 - **Files page, uploading files**: when an upload failed half way, the files not sent disappeared from the upload area and those already received did not show in the list. The files not sent now stay, so «Upload» sends only them; those received leave the area and appear in the list. After a change of tab, «Close» no longer asks about files that are not listed.
 - **Files page, uploading broker reports**: after an upload that failed half way, pressing «Upload» again sent once more the reports already received. A report received now leaves the window, the others keep their broker, and sending them again keeps them in the same report set. While they are being sent, the window shows it and cannot be changed or closed.
-- **Files page, broker report upload errors**: an error other than the space limit was written on the page, hidden behind the window. It is now shown inside the window.
+- **Files page, broker report upload errors**: an error other than the space limit was written on the page, hidden behind the window. It is now shown inside the window, with the reason the server gives when there is one, instead of the technical words of the request.
 
 #### ⚙️ Settings, plugins and accounts
 

@@ -306,6 +306,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Las ventas en corto cuentan en el valor de la cartera**: con las ventas en corto permitidas, se contaba el dinero cobrado pero no los títulos que aún tienes que recomprar, así que el patrimonio neto, la ganancia y las rentabilidades eran demasiado altos. Ahora una posición corta cuenta como una deuda al precio de hoy: gana cuando el precio baja y pierde cuando sube. Es una fila marcada «SHORT», bajo los gráficos circulares la línea «Posiciones en corto» dice cuánto se debe, el historial de asignación la dibuja por debajo de cero y los análisis con los pesos de hoy dicen que no saben contarla.
 - **Brókers**: mientras los datos de un bróker no han llegado, o si no se pueden leer, su tarjeta muestra «—» en vez de «Sin posiciones de efectivo» y cero activos.
 - **Panel y página del bróker**: cuando los datos no se podían cargar, mostraban cifras a cero y «No hay datos disponibles», como una cuenta vacía, sin decir que algo había fallado. Ahora dicen «No se han podido cargar los datos.», con **Reintentar**.
+- **Panel y página del bróker, pestaña Transacciones**: cuando la lista no se podía leer, nada lo decía, y al cambiar el periodo o los brókers seguían las filas anteriores. Ahora la pestaña dice «No se han podido cargar los datos.», con **Reintentar**.
+- **Panel y página del bróker, «Actualizar»**: cuando fallaba, el mensaje mostraba las palabras técnicas de la petición (como «Request failed with status code 500»). Ahora muestra el motivo que da el servidor, cuando lo hay.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -412,7 +414,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Áreas de subida** (página Archivos y ventana «Archivos de Importación»): después de renombrar o recortar un archivo, quitar otro de la lista podía dejar «Restaurar original» en la fila equivocada, y al pulsarlo ese archivo se sobrescribía con otro distinto. Ahora cada archivo conserva su propio «Restaurar original», y no queda ninguno tras limpiar o enviar la lista.
 - **Página Archivos, subida de archivos**: cuando una subida fallaba a medias, los archivos sin enviar desaparecían del área de subida y los ya recibidos no aparecían en la lista. Ahora los que no se enviaron se quedan, y «Subir» envía solo esos; los recibidos salen del área y aparecen en la lista. Después de cambiar de pestaña, «Cerrar» ya no pide confirmación por archivos que no aparecen en la lista.
 - **Página Archivos, subida de informes de bróker**: tras una subida interrumpida, al pulsar «Subir» otra vez se volvían a enviar los informes ya recibidos. Ahora un informe recibido sale de la ventana, los demás conservan su bróker, y al enviarlos de nuevo siguen en el mismo conjunto de informes. Mientras se envían, la ventana lo indica y no se puede modificar ni cerrar.
-- **Página Archivos, errores al subir informes**: un error distinto del límite de espacio se escribía en la página, oculto detrás de la ventana. Ahora aparece dentro de la ventana.
+- **Página Archivos, errores al subir informes**: un error distinto del límite de espacio se escribía en la página, oculto detrás de la ventana. Ahora aparece dentro de la ventana, con el motivo que da el servidor cuando lo hay, en lugar de las palabras técnicas de la petición.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
