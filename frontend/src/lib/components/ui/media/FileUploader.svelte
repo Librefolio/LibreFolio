@@ -26,6 +26,8 @@
         accept?: string;
         /** Hide the built-in Clear/Upload action buttons (let parent handle those) */
         hideActions?: boolean;
+        /** Keep the picked files after «Upload»: the caller sends them and takes each one off with `removeSent`. */
+        keepOnUpload?: boolean;
         onupload?: (detail: {files: File[]}) => void;
         onerror?: (detail: {message: string}) => void;
         /** The selection changed: files were added, removed, replaced or restored. */
@@ -36,7 +38,7 @@
         oneditFile?: (detail: {file: File; index: number}) => void;
     }
 
-    let {maxSizeMB = 10, multiple = true, accept = '', hideActions = false, onupload, onerror, onchange, oneditImage, oneditFile}: Props = $props();
+    let {maxSizeMB = 10, multiple = true, accept = '', hideActions = false, keepOnUpload = false, onupload, onerror, onchange, oneditImage, oneditFile}: Props = $props();
 
     // Blocked extensions (same as backend)
     const BLOCKED_EXTENSIONS = new Set(['.exe', '.dll', '.so', '.dylib', '.bat', '.cmd', '.ps1', '.vbs', '.vbe', '.sh', '.bash', '.csh', '.zsh', '.py', '.pyc', '.pyo', '.pl', '.pm', '.rb', '.php', '.php3', '.php4', '.php5', '.phtml', '.js', '.mjs', '.cjs', '.jar', '.class', '.com', '.scr', '.pif']);
@@ -138,7 +140,7 @@
     function uploadFiles() {
         if (selectedFiles.length > 0) {
             onupload?.({files: selectedFiles});
-            selectedFiles = [];
+            if (!keepOnUpload) selectedFiles = [];
         }
     }
 
@@ -157,6 +159,21 @@
     // Public method to clear all files (used by parent to externally reset)
     export function clearFiles() {
         clearAll();
+    }
+
+    // Public method for a caller that keeps the files on upload: this one has arrived, so it leaves the list. The marks of
+    // the renamed files move with their files.
+    export function removeSent(file: File) {
+        const index = selectedFiles.indexOf(file);
+        if (index < 0) return;
+        const shift = (i: number) => (i > index ? i - 1 : i);
+        editedIndices = editedIndices.filter((i) => i !== index).map(shift);
+        originalFiles = Object.fromEntries(
+            Object.entries(originalFiles)
+                .filter(([i]) => Number(i) !== index)
+                .map(([i, original]) => [shift(Number(i)), original]),
+        );
+        removeFile(index);
     }
 
     // Public method to replace a file at a specific index (used after crop)

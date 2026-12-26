@@ -64,6 +64,8 @@
     let editingFile: File | null = $state(null);
     let editingFileIndex: number = $state(-1);
     let uploader = $state<FileUploader | undefined>(undefined);
+    /** Files uploaded together form one report set: they share this id, kept until all are sent or the area closes. */
+    let batchId: string | null = null;
     let showFileEdit = $state(false);
 
     // FilesTable ref + selection tracking
@@ -85,10 +87,12 @@
     });
 
     // The files chosen live in the uploader: once it is gone (the area closed, from this section or from the window's
-    // head) the list the window asks about goes with it. Not while sending: the uploader is away then too, but the files are
-    // still on their way, so the window must keep asking.
+    // head) the list the window asks about goes with it, and so does their set. While sending it is only hidden.
     $effect(() => {
-        if (!uploader && !uploading) pendingFiles = [];
+        if (!uploader) {
+            pendingFiles = [];
+            batchId = null;
+        }
     });
 
     export function getTableRef() {
@@ -127,17 +131,16 @@
         error = null;
         refusal = null;
 
-        // I-bis #22 (Batch 4.d-part2) — break-at-first-error preserves the
-        // existing UX (user sees the offending file name, can remove it and
-        // retry). ``toast: false`` because the error is rendered inline in
-        // the banner above the file list.
-        // Files uploaded together form one report set: they share a batch id.
-        const batchId = generateUUID();
+        // I-bis #22 (Batch 4.d-part2) — break at the first error: each file leaves the uploader once the server has it, so
+        // what stays is what was not sent, the offending one first, to remove or rename before a retry. ``toast: false``
+        // because the error is rendered inline in the banner above the file list.
+        batchId ??= generateUUID();
+        const batch = batchId;
         for (const file of uploadFiles) {
             const formData = new FormData();
             formData.append('file', file);
             formData.append('broker_id', String(brokerId));
-            formData.append('batch_id', batchId);
+            formData.append('batch_id', batch);
             const result = await trySave(
                 // Use axios directly - Zodios doesn't handle FormData correctly
                 () => axiosInstance.post(`/api/v1/brokers/import/upload`, formData),
@@ -151,12 +154,16 @@
                 },
             );
             if (result.status === 'error') {
+                // The files before this one are on the server: list them. Reading the list clears `error`, so it goes first.
+                await loadFiles();
                 if (refusal === null) error = result.message;
                 uploading = false;
                 return;
             }
+            uploader?.removeSent(file);
         }
 
+        batchId = null;
         showUploader = false;
         pendingFiles = [];
         await loadFiles();
@@ -292,11 +299,13 @@
     {/if}
 
     <!-- Upload Area (collapsible) -->
-    {#if showUploader && !uploading}
-        <div class="upload-area" transition:fade={{duration: 150}}>
-            <FileUploader bind:this={uploader} onupload={handleUpload} onchange={handleFileChange} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} accept=".csv,.xlsx,.xls" />
+    {#if showUploader}
+        <!-- While sending it is hidden, not removed: the files that do not arrive stay picked. -->
+        <div class="upload-area" transition:fade={{duration: 150}} hidden={uploading}>
+            <FileUploader bind:this={uploader} keepOnUpload onupload={handleUpload} onchange={handleFileChange} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} accept=".csv,.xlsx,.xls" />
         </div>
-    {:else if uploading}
+    {/if}
+    {#if uploading}
         <div class="upload-area" transition:fade={{duration: 150}}>
             <div class="flex items-center justify-center gap-2 py-8 text-lf-muted">
                 <RefreshCw size={20} class="animate-spin" />

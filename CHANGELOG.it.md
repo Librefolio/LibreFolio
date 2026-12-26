@@ -252,6 +252,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Procedura guidata di importazione: la revisione mostra i tag di una riga esattamente come sono scritti nel file.
 - **Finestra «File di Importazione»** (pagina del broker e Dashboard): rinominare un report prima di caricarlo ora funziona. Prima il file veniva caricato con il vecchio nome.
 - **Finestra «File di Importazione»** (pagina del broker e Dashboard): chiudendo la finestra dopo aver richiuso l'area di caricamento non viene più chiesto se scartare file che non si vedono più. I file scelti lì vengono scartati insieme all'area.
+- **Finestra «File di Importazione»**: quando un caricamento si interrompe per un errore, i file non inviati restano scelti: puoi togliere o rinominare quello che dà problemi e inviare di nuovo gli altri. Quelli già ricevuti escono dalla scelta e compaiono nell'elenco dei file.
 
 #### 🧾 Transazioni e spese collegate
 
