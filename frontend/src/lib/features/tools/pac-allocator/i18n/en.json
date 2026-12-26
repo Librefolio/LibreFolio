@@ -777,7 +777,7 @@
               "limitsBody": "Without the limits a plan exists: they are what rule it out. Review them:",
               "limitMinimum": "minimum {value}",
               "limitMaximum": "maximum {value}",
-              "trappedCash": "{amount} of the selected cash cannot be reached by the plan: no route takes it to an Asset or to a cash with a target above 0 %. To use it, choose in the Brokers step who may use that cash, or in the Routing step let the Broker that holds it buy an Asset."
+              "trappedCash": "{amount} of the selected cash cannot be reached by the plan: no route takes it to an Asset or to a cash with a target above 0 %. To use it, choose in the Brokers step who may use that cash, or in the Routing step let the Broker that holds it buy one of those Assets."
             },
             "limit": {
               "complete": "The result below stays complete and can be consulted.",
