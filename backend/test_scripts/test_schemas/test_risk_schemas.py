@@ -2036,20 +2036,23 @@ def test_excluded_weight_defaults_to_zero_and_is_not_bounded_by_cash(model, payl
 
 
 @pytest.mark.parametrize(("model", "payload"), WEIGHTED_OUTPUTS)
-@pytest.mark.parametrize(
-    ("value", "error_type"),
-    [
-        pytest.param(-0.01, "greater_than_equal", id="negative"),
-        pytest.param(float("nan"), "finite_number", id="nan"),
-    ],
-)
-def test_excluded_weight_is_a_finite_non_negative_share(model, payload, value, error_type):
-    assert model(**payload(excluded_weight=0.0)).excluded_weight == 0
-
+def test_excluded_weight_is_finite(model, payload):
     with pytest.raises(ValidationError) as exc_info:
-        model(**payload(excluded_weight=value))
+        model(**payload(excluded_weight=float("nan")))
 
-    assert error_type in [error["type"] for error in exc_info.value.errors()]
+    assert "finite_number" in [error["type"] for error in exc_info.value.errors()]
+
+
+def test_only_the_real_history_can_leave_a_short_out():
+    """`risk_return` answers on the real history, where a short without a quote weighs below zero; `risk_contribution`
+    reads today's weights alone, and refuses with a short open."""
+    outputs = {model: (model, payload) for model, payload in (param.values if hasattr(param, "values") else param for param in WEIGHTED_OUTPUTS)}
+    returns, returns_payload = outputs[RiskReturnOutput]
+    contribution, contribution_payload = outputs[RiskContributionOutput]
+
+    assert returns(**returns_payload(excluded_weight=-0.1)).excluded_weight == pytest.approx(-0.1)
+    with pytest.raises(ValidationError):
+        contribution(**contribution_payload(excluded_weight=-0.1))
 
 
 @pytest.mark.parametrize(("model", "payload"), WEIGHTED_OUTPUTS)

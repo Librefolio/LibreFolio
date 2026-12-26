@@ -166,15 +166,22 @@ Un giorno che parte sotto zero, con un portafoglio in debito, rende 0: una perce
 ## 🚫 Quando il TWRR non viene mostrato {: #when-no-twrr }
 
 La scheda KPI e la linea TWRR del grafico della dashboard seguono la stessa regola: la scheda è l'ultimo punto della linea.
-Un giorno non ha un TWRR in quattro casi:
+Un giorno non ha un TWRR in cinque casi:
 
 - **I tuoi debiti superano ciò che possiedi**: il portafoglio vale meno di zero, e la percentuale di un debito non ha significato.
 - **È stato perso tutto**: non resta nulla su cui capitalizzare i rendimenti successivi.
 - **Il portafoglio è vuoto da quando il periodo si è aperto**: nulla ha ancora prodotto un rendimento.
 - **Il periodo non contiene depositi né prelievi**: per esempio, inizia dopo il tuo ultimo movimento di questo tipo.
+- **Il valore non è noto**: un asset non ha né un prezzo né un costo, e il resto non vale nulla.
 
 In un giorno simile la scheda mostra `—` e la linea presenta un'interruzione. Anche l'[effetto timing](timing-effect.md), che
 richiede il TWRR, mostra `—`. La linea riprende quando il valore torna sopra lo zero.
+
+!!! example "Un giorno senza prezzo"
+
+    I tuoi 1.000 € sono tutti in un fondo. Viene sostituito da uno nuovo, che per un giorno non ha un prezzo e poi vale
+    1.050 €. Quel giorno segna `—`, e il successivo +5 %. Il denaro che metti o togli in un giorno simile conta nel primo
+    giorno successivo con un valore.
 
 ### 🏁 Un portafoglio che hai svuotato {: #emptied }
 

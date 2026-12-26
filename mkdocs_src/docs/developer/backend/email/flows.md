@@ -55,7 +55,8 @@ content, the recipient and the language; `send_email()` checks the configuration
 | `async forgotten_password_work(identifier, *, engine=None, now=None, address=None)` | The work of that request, after its answer; never raises |
 | `async require_email()` | The configuration (`EmailConfigState`) when email can be used now, read in a worker thread (below) |
 | `link_ttl(record, now)` | How long the link of a token row still works at `now`, never negative: the lifetime an email states. `verification.py` reuses it |
-| `async email_changed_work(user_id, old_address, new_address, *, engine=None, by_host=False)` | The two emails of a completed change of address, after the answer: [An Email Address Changes](email-change.md#flow-email-changed). Never raises |
+| `async email_changed_work(user_id, old_address, new_address, *, engine=None, by_host=False, provider=None)` | The two emails of a completed change of address, after the answer: [An Email Address Changes](email-change.md#flow-email-changed). Never raises |
+| `async provider_linked_work(user_id, provider, *, engine=None)` | The notice of a link to the sign-in provider, after the answer: [An Account Is Linked](#flow-provider-linked). Never raises |
 | `INSTANCE_FALLBACK` | `"LibreFolio"`: the name of the instance in an email without a link when `LIBREFOLIO_PUBLIC_URL` gives none |
 
 **`require_email()`** raises `EmailUnavailableError` when email cannot be used now: its code is `INSTANCE_BLOCKED`
@@ -120,6 +121,7 @@ flowchart LR
     Admit -->|admitted| A202["202, same body for everyone"]
     A202 --> Work["forgotten_password_work()<br/>background task"]
     Work --> Mail["reset link by email<br/>or nothing, logged"]
+    Work -->|"no usable password,<br/>linked to the provider"| Provider["how to sign in there"]
 ```
 
 1. **Admission**, `admit_forgotten_password(address, identifier)`, before the answer: email usable, links ready, the
@@ -133,9 +135,8 @@ The work, in this order:
 
 1. the account, looked up as the login does (`get_user_by_username_or_email()`, the identifier stripped); nothing for
    an unknown or inactive one;
-2. nothing for an account that cannot use a password, because it has none or `password_login` closes it
-   (`password_login.password_opens()`): the way back is an administrator's link. Then the per-account limits
-   (`_reset_emails_allowed()`);
+2. an account that cannot use a password (`password_login.password_opens()`) gets no link: see
+   [below](#flow-forgot-provider). For any other, the per-account limits (`_reset_emails_allowed()`);
 3. nothing while a reset link an administrator created for the account is still live (`_admin_link_live()`): a request
    never cancels it;
 4. email, links and the hourly budget checked again, since the answer went out: nothing is created when the email
@@ -149,6 +150,20 @@ The work, in this order:
    nothing is kept;
 9. the commit, then the email, to the account's address in its language. If it does not go out, whatever the reason,
    the new link is revoked: it reached nobody.
+
+### 🔐 An Account That Cannot Use a Password {: #flow-forgot-provider }
+
+It has none, or `password_login` closes it. A reset link would be useless, so `_send_the_way_in()` sends what does help:
+
+| The account | The email |
+|---|---|
+| Linked to today's provider | `build_provider_sign_in()`: press the provider's button, or ask an administrator for a link to get back in |
+| No password, and not linked to today's provider | `build_no_way_in()`: ask an administrator for that link |
+| A password that is closed to it, and not linked | None, logged |
+
+- **The same checks as a reset link**: email, links, the hourly budget, the per-mailbox and the per-address limit. The
+  per-account limits read the reset links, and here there are none.
+- **It makes no token and revokes none.** The button of the first email opens `LIBREFOLIO_PUBLIC_URL`; the second has none.
 
 ### 🚦 The Limits {: #flow-forgot-limits }
 
@@ -176,6 +191,9 @@ Every outcome is a log event without the identifier:
 |-------|-------|--------|
 | `Forgotten password: reset link emailed` | `info` | `user_id`, `token_id`, `language`: after `Email sent` |
 | `Forgotten password: no active account matches, nothing sent` | `info` | None: the identifier is never logged |
+| `Forgotten password: the account cannot use a password here, told to use the sign-in provider` | `info` | `user_id`, `language`: after `Email sent` |
+| `Forgotten password: the account has no way in, told to ask an administrator` | `info` | `user_id`, `language`: after `Email sent` |
+| `Forgotten password: the account cannot use a password here, nothing sent` | `info` | `user_id`: it has a password, and is not linked to today's provider |
 | `Forgotten password: the account had a reset link moments ago, nothing sent` | `info` | `user_id`: past a per-account limit |
 | `Forgotten password: an administrator's reset link is still live, nothing sent` | `info` | `user_id`: a request never cancels an administrator's link |
 | `Forgotten password: the hourly limit of the instance is reached, nothing sent` | `warning` | `user_id`: the budget, peeked again in the work |
@@ -184,3 +202,15 @@ Every outcome is a log event without the identifier:
 | `Forgotten password: the client address had its emails moments ago, nothing sent` | `info` | `user_id`: the per-address counter filled since the admission |
 | `Forgotten password: no email sent` | `warning` | `reason` (the exception's class) and `code`: the configuration changed after the answer, or a refusal; a link created for it is revoked |
 | `Forgotten password: the request failed` | `error` | `error`, the exception's class, and no traceback: a database error would print its SQL parameters, the identifier among them |
+
+---
+
+## 🔗 An Account Is Linked {: #flow-provider-linked }
+
+Every link to the sign-in provider, from Profile or from an administrator's link, is told to the account's own address:
+`build_provider_linked()` says that one can now sign in with the provider too, and whom to tell if it was somebody else.
+
+`provider_linked_work(user_id, provider)` is a background task of the
+[return](../../architecture/security/sign-in-provider.md), queued only after the link is committed. The link stands whatever
+happens to the email: with email off, or past the mailbox's limit (`LINK_NOTICES_BY_MAILBOX`), nothing goes and an
+`info` line says why; a failure is a `warning` or an `error` line, never with the address.

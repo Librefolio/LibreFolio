@@ -206,6 +206,9 @@
         return floatDecimalText(row.quote_base_quantity ?? 1) ?? '1';
     }
 
+    /** Each risk column as wide as its title in the longest of the four languages: a fixed table draws past a narrower one. */
+    const RISK_WIDTHS: Record<AssetListRiskColumn, number> = {maxDrawdown: 135, volatility: 105, annualReturn: 155, sharpe: 100, sortino: 100, worstDay: 140, bestDay: 135, rally: 150};
+
     function riskColumns(): ColumnDef<AssetRow>[] {
         if (!riskFigures) return [];
         return ASSET_LIST_RISK_COLUMNS.map((column, index) => ({
@@ -215,8 +218,8 @@
             cell: (row: AssetRow) => ({type: 'html' as const, html: riskCell(column, row)}),
             type: 'number' as const,
             getValue: (row: AssetRow) => riskFigures?.get(row.id)?.values[column] ?? null,
-            width: 100,
-            minWidth: 70,
+            width: RISK_WIDTHS[column],
+            minWidth: RISK_WIDTHS[column],
             align: 'right' as const,
             filterable: false,
             hiddenByDefault: index > 0,
@@ -256,8 +259,8 @@
                 },
                 type: 'number',
                 getValue: (row) => row.txCount ?? 0,
-                width: 60,
-                minWidth: 48,
+                width: 90,
+                minWidth: 90,
             },
             {
                 id: 'type',
@@ -276,8 +279,8 @@
                 })),
                 getValue: (row) => row.asset_type ?? '',
                 filterable: false,
-                width: 70,
-                minWidth: 40,
+                width: 175,
+                minWidth: 70,
             },
             {
                 id: 'currency',
@@ -289,8 +292,8 @@
                 type: 'text',
                 getValue: (row) => row.currency,
                 filterable: false,
-                width: 90,
-                minWidth: 70,
+                width: 100,
+                minWidth: 100,
             },
             {
                 id: 'lastPrice',
@@ -399,8 +402,8 @@
                 alignDecimals: (row) => quoteBaseText(row),
                 type: 'number',
                 getValue: (row) => row.quote_base_quantity ?? 1,
-                width: 100,
-                minWidth: 70,
+                width: 140,
+                minWidth: 140,
                 align: 'right',
                 filterable: false,
                 hiddenByDefault: true,

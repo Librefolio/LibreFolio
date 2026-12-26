@@ -19,7 +19,7 @@
     import type {AiExportDomain, AiExportSelectionId} from './catalog/shared';
     import {aiExportResponseLanguageFromLocale} from './ui';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {ensureBrokersLoaded, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
+    import {areBrokersLoaded, ensureBrokersLoaded, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
     import type {AiExportOwnsBroker} from './aiExportAvailability';
 
     /**
@@ -27,12 +27,8 @@
      * the backend's `_owned_broker_ids` (EX-S1 L10b). A failed load answers `undefined`: the API client already wrote it.
      */
     async function readOwnedBrokers(): Promise<AiExportOwnsBroker> {
-        try {
-            await ensureBrokersLoaded();
-        } catch {
-            return undefined;
-        }
-        return getOwnedBrokers().length > 0;
+        await ensureBrokersLoaded();
+        return areBrokersLoaded() ? getOwnedBrokers().length > 0 : undefined;
     }
 
     /** The acceptance notice (78 R1); the third line is split around its bold opening. */

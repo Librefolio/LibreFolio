@@ -6,6 +6,7 @@ A failing disk can spoil part of the database file. LibreFolio never repairs it:
 
 ## 🔎 How It Shows {: #damaged-signs }
 
+- ⛔ A backup fails with *The backup failed: the database is damaged*, `(backup_database_damaged)` on the command line: the database cannot even be copied.
 - 💾 A backup ends with *The database failed its integrity check*.
 - 📝 The log of a start says `Post-migration fixes skipped`, or LibreFolio does not start and the log says `Failed to apply database migrations` (an update can cause this one too).
 

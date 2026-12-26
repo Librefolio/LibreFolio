@@ -1,6 +1,7 @@
 # 🔑 Change Password
 
-The **Change Password** button of the [Profile](index.md) tab is always available, with no unlock needed.
+The **Change Password** button of the [Profile](index.md) tab needs no unlock. Do you only sign in from a
+provider? Then you may have no password to change: [SSO Account](sso.md#email-and-password).
 
 <div class="screenshot-container" style="max-width: 500px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="password-modal"

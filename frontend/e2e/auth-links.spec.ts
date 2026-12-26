@@ -19,6 +19,8 @@
  *   - a valid invitation on an instance by invitation only, which opens the registration, and on one whose registration
  *     is disabled, which says it is closed: both modes served to that page alone (fixtures/instance-config.ts), the lane
  *     staying open;
+ *   - an invitation where a sign-in provider is the only way in (release 1.5), served to that page alone: no registration
+ *     form, and a round the server refuses leaves the invitation as it was;
  *   - a password-reset link: the account it names, a new password, and afterwards only the new password signs in;
  *   - a token nobody issued; a page opened without a token, which sends no inspection; the way back to the login page;
  *   - the setup link of the initial administrator, `/setup#token=…` (A7b), as a link that cannot be used: a token nobody
@@ -43,7 +45,7 @@
  */
 import {expect, test as base, type APIRequestContext, type Page, type Request, type Response as PageResponse} from './fixtures/playwright';
 import {login} from './fixtures/auth-helpers';
-import {INSTANCE_CONFIG_PATH, serveRegistrationMode} from './fixtures/instance-config';
+import {INSTANCE_CONFIG_PATH, serveInstanceConfig, serveRegistrationMode} from './fixtures/instance-config';
 import {TEST_ADMIN} from './fixtures/test-users';
 import {uniqueSuffix, uniqueToken} from './fixtures/unique';
 
@@ -443,6 +445,33 @@ test.describe('Invitation links under another registration mode, served to the p
             await stub.dispose();
         }
     });
+});
+
+// The lane has no provider: the page is served one, and the real server refuses the round.
+test('an invitation where the provider is the only way in offers it alone, and a refused round does not spend it', async ({page, links, baseURL}) => {
+    const invite = await links.invite();
+    const stub = await serveInstanceConfig(page, {accounts: {provider: {label: 'Casa', start_url: new URL(`${API}/auth/oidc/start`, baseURL).href}, password_login: 'off'}});
+    const sent = recordRequestLines(page);
+    try {
+        await openLink(page, 'invite', invite);
+        await expect(page.getByTestId('invite-provider')).toBeVisible({timeout: FIRST_PAINT_MS});
+        await expect(page.getByTestId('register-form')).toHaveCount(0);
+
+        const refused = page.waitForResponse((response) => new URL(response.url()).pathname === `${API}/auth/oidc/invite`, {timeout: SIGN_IN_MS});
+        await page.getByTestId('invite-provider').click();
+        const answer = await refused;
+        expect(answer.request().postDataJSON(), 'The token travels in the body').toMatchObject({invite_token: invite.token});
+        expect(answer.ok(), 'Precondition: the lane has no provider').toBe(false);
+        await expect(page.getByTestId('round-refused')).toBeVisible();
+        await expect(page.getByTestId('invite-provider')).toBeEnabled();
+        expectInNoRequestLine(sent, invite.token, LINK_PAGES.invite.path);
+
+        await openLink(page, 'invite', invite);
+        await expect(page.getByTestId('invite-provider'), 'Opened again, the invitation is still good').toBeVisible({timeout: FIRST_PAINT_MS});
+        expect(stub.problems).toEqual([]);
+    } finally {
+        await stub.dispose();
+    }
 });
 
 test.describe('Password-reset links (/reset-password)', () => {

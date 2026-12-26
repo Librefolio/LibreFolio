@@ -177,6 +177,7 @@ from backend.test_scripts.test_services import test_backup_secure as secure_case
 from backend.test_scripts.test_services import test_backup_staging as staging_cases
 from backend.test_scripts.test_utilities import test_backup_cli as cli
 from backend.test_scripts.test_utilities import test_backup_cli_secure as secure_cli
+from backend.test_scripts.test_utilities.test_cli_output import assert_shape
 from backend.test_scripts.test_utils import print_section, print_success
 from scripts import backup_cli
 
@@ -1543,6 +1544,8 @@ def assert_said_unreadable(code: int, out: str, reason: str, root: Path) -> None
         assert "--recover" not in out, f"a permission is no reason to set the state aside: {out}"
     else:
         assert RECOVER_COMMAND in out and os.fspath(root) not in out, f"the command {RECOVER_COMMAND!r}, no path: {out}"
+    if "earlier version" not in out:
+        assert_shape(out[out.index("❌") :].rstrip().splitlines())
 
 
 def unreadable_as(monkeypatch, root: Path, reason: str) -> None:
@@ -1630,7 +1633,7 @@ def test_pending_with_data_an_earlier_version_set_aside_says_to_go_back_to_it(tm
     before = everything(root)
     code = run("pending")
     out = capsys.readouterr().out
-    assert code == 1 and "the version you used before" in out and "it sets the state aside" not in out, f"exit {code}: {out}"
+    assert code == 1 and "the version you used before" in out and "set the state aside" not in out, f"exit {code}: {out}"
     assert everything(root) == before, "nothing changed on disk"
     print_success(f"{reason}: sent to the version of before")
 
@@ -2253,5 +2256,8 @@ def test_an_unreadable_state_names_the_safety_backup_kept_and_how_to_restore_it(
     out = capsys.readouterr().out
     assert f"backups/{safety.folder}" in out, f"the safety backup is named: {out}"
     # The unreadable state refuses a new restore: first --recover previous sets it aside, then the safety backup is restored.
-    assert out.index("--recover previous") < out.index("./dev.py backup restore backups/"), f"the way back: recover, then a restore of it: {out}"
+    [archive] = [path for path in (root / "backups" / safety.folder).iterdir() if path.suffix == ".zip"]
+    command = f"\n      ./dev.py backup restore {archive}\n"
+    assert command in out and out.index("--recover previous") < out.index(command), f"the way back: recover, then the command that restores it, whole: {out}"
+    assert_shape(out[out.index("❌") :].rstrip().splitlines())
     print_success("unreadable state: the safety backup named")

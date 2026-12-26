@@ -23,7 +23,8 @@
     ✅ The restore is confirmed: LibreFolio restarts now to apply it, and every session ends.
        … waiting for the server to stop
        … the server is starting again
-    ✅ The restore was applied. Sign in with an administrator of the backup.
+    ✅ The restore was applied
+       Sign in with an administrator of the backup.
     ```
 
 3. **Connectez-vous** avec un administrateur de la sauvegarde.
@@ -36,22 +37,22 @@
 
 ## 🏁 Comment elle se termine {: #restore-outcomes }
 
-La dernière ligne dit comment la restauration s’est terminée, et le code de sortie le dit à un script :
+Le dernier message dit comment la restauration s’est terminée, et le code de sortie le dit à un script :
 
 | La commande dit | Code de sortie | Que faire |
 | --- | --- | --- |
 | `✅ The restore was applied` | `0` | Connectez-vous avec un administrateur de la sauvegarde |
 | `⚠️ The restore was rolled back …`, avec la raison | `1` | Les données sont comme avant : [les raisons](pending.md#backup-pending) |
-| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | Les sauvegardes que vous avez accepté de supprimer ne suffisaient pas : libérez l’espace que nomme la commande, puis restaurez à nouveau |
+| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | Les sauvegardes que vous avez accepté de supprimer ne suffisaient pas, ou l’une d’elles n’a pas pu être supprimée : faites ce que dit la commande, puis restaurez à nouveau |
 | `❌ The start that applied the restore did not complete, and nothing started LibreFolio again` | `1` | Démarrez LibreFolio : ce démarrage remet les données d’avant |
 | `⚠️ The restore was cancelled meanwhile` | `1` | Rien : un administrateur l’a annulée, et les données restent telles quelles |
-| `❌ The server does not see the checked copy`, `(copy_missing)`, ou `knows this data directory by another path`, `(other_data_directory)` | `1` | Rien n’a redémarré. Lancez la commande là où s’exécute le serveur, dans le même conteneur |
+| `❌ Nothing restarted: the server does not see the checked copy (copy_missing)`, ou `knows this data directory by another path (other_data_directory)` | `1` | Rien n’a redémarré. Lancez la commande là où s’exécute le serveur, dans le même conteneur |
 | `✅ The restore waits for the next start of the server, which is not running` | `0` | Démarrez LibreFolio dans les 24 heures |
 | `⚠️ The server stopped and nothing started it again` | `6` | Démarrez LibreFolio dans les 24 heures |
 | `⚠️ The server did not answer`, ou `could not be asked to restart` | `6` | Redémarrez tout le serveur dans les 24 heures |
 | `⏳ A restore waits for the next start of the server`, avec une raison | `6` | Le démarrage n’a pas pu l’appliquer : [pourquoi elle attend](pending.md#backup-pending) |
 | `⚠️ The hosting provider blocked this instance`, `(instance_blocked)` | `0` | Rien n’a redémarré : la restauration attend que l’instance soit débloquée |
-| `⚠️ Not applied yet` ou `⚠️ Still being applied`, après cinq minutes | `6` | Suivez-la avec `backup pending` |
+| `⏳ Not applied yet` ou `⏳ Still being applied`, après cinq minutes | `6` | Suivez-la avec `backup pending` |
 
 Dans un script, `6` signifie confirmée mais pas encore appliquée : ne restaurez pas à nouveau, consultez `backup pending --json`. Si LibreFolio est arrêté ou bloqué quand vous confirmez, le code est `0`.
 
@@ -60,6 +61,10 @@ Tant qu’aucun démarrage ne l’applique, une restauration ne change rien : la
 !!! warning "Un redémarrage qui vide le dossier de travail fait perdre la copie"
 
     Un conteneur recréé (`docker compose down`, un `up -d` après une mise à jour) ou un redémarrage de la machine avec le dossier de travail en RAM supprime la copie vérifiée : le démarrage laisse les données telles quelles et enregistre le retour arrière avec `stage_missing`. Relancez `backup restore`.
+
+??? info "Administrateurs qui se connectent uniquement avec le fournisseur"
+
+    Ils n'ont pas de mot de passe : après la restauration, ils entrent par le [fournisseur](../configuration_accounts/sso.md#sso), si ce LibreFolio utilise le même que la sauvegarde. Sinon, créez un lien pour l'un d'eux sur le serveur, avec [`user reset-link`](../users/command_line/reset_link.md#reset-link).
 
 ---
 
@@ -96,9 +101,11 @@ Permet à la restauration de supprimer des sauvegardes conservées sur le serveu
    Type "delete" to allow it, or press Enter to stop here:
 ```
 
-Toute autre réponse que `delete` ne restaure rien et ne supprime rien, code de sortie `1`. Il en va de même pour `--yes` sans cette option, qui affiche la même liste.
+Toute autre réponse que `delete` ne restaure rien et ne supprime rien, code de sortie `1`.
 
-Seules partent celles qui sont nécessaires, les plus anciennes en premier : [Quand la sauvegarde de sécurité n’a pas la place](../backup_restore/next_start.md#safety-room).
+`--yes` sans cette option ne supprime jamais une sauvegarde. Quand la place manque à coup sûr, elle affiche la même liste et ne restaure rien, code de sortie `1`. Quand elle risque seulement de manquer, elle le dit et la restauration continue : elle reste en attente si la place ne suffit pas.
+
+Seules partent celles qui sont nécessaires, d’abord celles dont la base de données est endommagée, puis les plus anciennes : [Quand la sauvegarde de sécurité n’a pas la place](../backup_restore/next_start.md#safety-room).
 
 **Valeur par défaut** : désactivé : la commande demande de saisir `delete`.
 

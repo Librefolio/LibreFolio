@@ -100,6 +100,42 @@ The detail groups follow the asset's type (`detailGroupsOf()` in
 A `fiscal_year` voice holds the figures of the fiscal year that ends on the value's **source date**: the enricher gives
 that end date in `source_dates`.
 
+### 🎟️ The Voices the Coupon Calendar Reads
+
+A bond's calendar is counted at every read from its profile (`rule_of()` in
+`backend/app/services/assets/coupons.py`, the calculation in
+`backend/app/services/financial_math/coupon_calendar.py`). Nothing else is stored, so what an enricher writes is what
+the calendar uses.
+
+| Voice | Shape | What the calendar does with it |
+|---|---|---|
+| `maturity_date` | `date` | Required: the payment dates are counted backwards from it |
+| `coupon_frequency` | `choice` | Required, except for `zero_coupon`; `at_maturity` pays no coupon |
+| `coupon_type` | `choice` | How the amount is read. Without it the dates are there, and an amount only comes from `coupon_period_rate` |
+| `coupon_rate` | `percentage` | The annual rate of a fixed coupon |
+| `coupon_period_rate` | `percentage` | The rate of one period: a fixed coupon takes it first; a floating, inflation-linked or structured one takes the value recorded inside the period |
+| `interest_start_date` | `date` | Where the past coupons start, and the first short coupon |
+| `day_count` | `choice` | Only for an irregular first coupon (ACT/ACT ICMA when none is named) |
+| `coupon_schedule` | `table` | The rates of a `step_up` coupon |
+| `loyalty_bonus` | `percentage` | A second amount on the maturity day |
+
+`coupon_schedule` holds **annual** rates as fractions. Each row is a stretch of accrual, `from` and `to` both
+included, and the rows never overlap: a row ends the day before the next one starts. A coupon takes the row holding
+the day before its payment.
+
+!!! example "A step-up schedule"
+
+    2 % a year up to the coupon of 1 March 2028 included, then 3 %:
+
+    ```json
+    [
+      {"from": "2026-03-01", "to": "2028-02-29", "rate": "0.02"},
+      {"from": "2028-03-01", "to": "2030-03-01", "rate": "0.03"}
+    ]
+    ```
+
+    The coupon paid on 1 March 2028 accrued on 29 February: it takes 2 %.
+
 ---
 
 ## 🌐 API Routes {: #api }

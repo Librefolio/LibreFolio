@@ -57,6 +57,7 @@ carry a real value elsewhere is bound to its table, its component, or both:
 | `asset_ref` | any | `portfolio.income_timeline` | income not tied to an asset, such as interest on cash |
 | `units` | any | `portfolio.income_timeline` | cash income (a dividend or interest): no units received |
 | `portfolio_weight_percent`, `technical_normalized_weight_percent` | `PERIOD SUMMARY` | `asset.indicators`, `fx.indicators` | one Asset or FX pair: there is no portfolio to weigh it in |
+| `direction` | any | the eleven components of [Positions Sold Short](#positions-sold-short) | nothing in the table is sold short |
 
 `partial_reason_code` is not on the list: ENTITY STATUS shows only partial results, so a `null` there is a reason
 nobody knows, and it is named.
@@ -77,8 +78,9 @@ nobody knows, and it is named.
 
 ## 🔢 Counts in SUMMARY Rows
 
-SUMMARY rows — the payload's scalar fields outside its tables, in a `field|value` table — are never removed. So a fact
-that has to be counted rather than named belongs in a scalar field.
+SUMMARY rows — the payload's scalar fields outside its tables, in a `field|value` table — are never removed, but for the
+few whose `null` means "none here" (`NULL_MEANS_NONE_FIELDS`: the fields on shorts and on an FX exposure without a value, below). So a fact that has to be
+counted rather than named belongs in a scalar field.
 
 That is the role of `unavailable_amount_lot_count` in `asset.lot_detail`, `portfolio.fifo_lots` and
 `broker.fifo_lots`:
@@ -103,7 +105,8 @@ The FIFO summaries (`portfolio.fifo_summary`, `broker.fifo_summary`) are strict 
   from the lots analysis (`asset_orphan_*`), over the asset's whole history as the lot amounts are; `null` when its
   pool has no rate, never 0. `asset.lot_detail` gives the same three pairs, `null` whole when the reconstruction
   FAILED. One sentence says what they are, `ORPHAN_AMOUNTS_SEMANTICS` (`payloads/lot_methods.py`), at the end of each
-  payload's `cost_allocation_semantics`. Example: an asset sold whole on 3 January, then a fee of 4 € on 5 January:
+  payload's `cost_allocation_semantics`. An Asset with a row per direction has them on the first one; the other says 0,
+  since `null` would mean "not known". Example: an asset sold whole on 3 January, then a fee of 4 € on 5 January:
   `orphan_fees` 4 €, its lot row's fees unchanged.
 - Their coverage is stated in `value_coverage_status`, `valued_open_lot_count` and `unavailable_open_lot_count`.
 
@@ -118,7 +121,7 @@ held — has wrong lot figures, so the lot components declare it instead of expo
   `failed_reconstruction_asset_count`, always present, 0 included.
 - **Unknown totals.** Its part of the scope is unknown, so while one Asset failed the summaries' `total_open_lots`,
   `total_partial_lots`, `total_closed_lots` and `total_residual_cost_basis` are `null`, and `asset_count` counts the
-  rows.
+  Assets that have a row.
 - **Single Asset.** `asset.lot_detail` states `lot_reconstruction_status` (`COMPLETE`, `DEGRADED`, `FAILED`) and
   `failure_codes`; a `FAILED` reconstruction exports no lot.
 
@@ -126,6 +129,69 @@ The codes are those of the analysis' issues that carry `fails_analysis` (`analys
 [A Failed Reconstruction](../../../backend/transactions/lots_analysis_service/pipeline.md#failed-reconstruction)). The compact
 renderer prints the failed Asset by its prompt ref, in the Broker FIFO components from version 3, the Portfolio ones
 from version 4 and `asset.lot_detail` from version 5.
+
+## 📉 Positions Sold Short {: #positions-sold-short }
+
+A position sold short has a negative quantity, value and weight; its lots have sizes instead, never negative. The
+export says which is which (`components/payloads/short_positions.py`):
+
+- **`direction`** (`LONG`, `SHORT`) on the rows of the positions, the period performance and the lots: in `*.positions`,
+  `*.performance`, `*.fifo_summary`, `asset.position_scope`, `asset.positions_by_broker`, `asset.cost_value_pl` and
+  `asset.lot_detail`. It is written on every row of a table that holds a short, and is `null` on every row of the others.
+- **`short_positions`**, the total and one item per Asset, and `currency_coverage.short_position_count`, in
+  `portfolio.allocations_cash` and `broker.concentration_context`. A total nobody can value prints `null`.
+- **Two texts for the reader**: `short_positions_semantics` beside the positions, also for a short closed inside the
+  period, and `short_lots_semantics` beside the lots.
+
+**An export without a short reads as if these fields did not exist**: they are all `null`, and the renderer drops them
+without a word.
+
+What is summed, and how:
+
+- the currency slices and the rest of `currency_coverage` count what is owned; the percentages divide by the net value,
+  shorts included;
+- the lot summary has one row per Asset and direction, and `asset_count` counts the Asset once;
+- `total_residual_cost_basis` takes the `SHORT` rows off, as the engine's `open_cost_basis` does;
+- `total_period_pnl_percent` of `asset.performance` divides by the sizes of the brokers' start values.
+
+!!! example "Owned and short together"
+
+    An ETF worth 2 000 €, a share worth 1 000 €, 500 € sold short and 1 500 € of cash. The EUR slice is 3 000 €, 120 % of
+    the net 2 500 €. The costs are 1 800 € and 800 €, and the short sale brought in 480 €: the residual cost basis is
+    2 120 €.
+
+## 💱 FX Exposure Without a Value {: #fx-exposure-without-a-value }
+
+Part of what links the user to a pair may have no known value in the export's currency: a position that arrived without
+a price, or an amount whose exchange rate is not in the app. The export comes out and says what is missing
+(`fx.exposure_base_quote`, `components/fx_payloads.py`):
+
+- **`unvalued_positions`** lists the positions, owned or sold short: asset, broker, currency and kind of link.
+  `native_amount` is there when only the rate is missing, `null` when the price is.
+- **`unconverted_cash`** lists the cash balances without a rate: broker, currency and amount in that currency.
+- **Neither is in `rows`** or in a row count. The totals of their currency are `null` in the summary, since the sum of
+  the other rows would read as the whole. `unvalued_position_count` and `unconverted_cash_count` say how many they are,
+  and the other currency keeps its totals.
+- **`has_direct_exposure` stays true**, and *FX Exposure Impact* is offered even when they are the only link.
+- **Two texts for the reader**: `unvalued_positions_semantics`, and `missing_rate_semantics` for the amounts that miss
+  only a rate. The AI tells the user, and may look the rate up with its source and date, apart from the totals.
+
+A position can have a value although the currency it is linked to has no rate: it is priced in another one. Its row
+stays, with the `engine_valuation` basis, and `fx.exposure_provenance` does not list that rate.
+
+When nothing is missing the prompt says nothing of this: the texts and the counts are `null`, the lists are empty. Only a
+missing rate or price is missing data. A value that is not a finite number, or a conversion that fails for another
+reason, still stops the export.
+
+!!! example "One of two USD positions has no price"
+
+    On EUR/USD, a USD share is worth 800 € and a USD bond has no price; EUR cash is 500 €. The USD totals are `null`, with
+    one position listed; the EUR totals are 500 €.
+
+!!! example "No rate for the pounds"
+
+    On GBP/USD, with the app in euro and no EUR/GBP rate, 1 000 pounds of cash are in `unconverted_cash`, and the GBP totals
+    are `null`. The USD totals are in euro as usual.
 
 ## ⚖️ FIFO and LIFO Side by Side {: #fifo-and-lifo-side-by-side }
 

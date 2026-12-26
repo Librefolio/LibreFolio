@@ -67,7 +67,8 @@
       "ofSlice": "{share} de la porción",
       "hint": "Haz clic en una fila para ver los activos que la componen. La primera columna % suma 100, la segunda {share}.",
       "hintNoShare": "Haz clic en una fila para ver los activos que la componen.",
-      "empty": "Nada en la selección."
+      "empty": "Nada en la selección.",
+      "hintShorts": "Haz clic en una fila para ver los activos que la componen. Junto con las posiciones en corto, la primera columna % suma 100, la segunda {share}."
     },
     "map": {
       "captionBefore": "Colores sobre la selección: 100 % =",

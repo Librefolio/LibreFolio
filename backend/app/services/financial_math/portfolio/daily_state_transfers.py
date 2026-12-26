@@ -121,6 +121,9 @@ class DailyStateTransfersMixin:
                 continue
             sender_step = self._movement_cost_step(sender.tx)
             cost_moved = -sender_step.moved_cost_report if sender_step is not None and sender_step.report_complete else None
+            shorted = sender_step.short_opened if sender_step is not None else None
+            receiver_step = self._movement_cost_step(receiver.tx)
+            covered = receiver_step.short_covered if receiver_step is not None else None
             transfers.append(
                 InternalAssetTransfer(
                     departure=sender.tx.date,
@@ -130,6 +133,9 @@ class DailyStateTransfersMixin:
                     receiver_broker_id=receiver.tx.broker_id,
                     value_at_arrival=self._internal_pair_value(sender, receiver, arrival, is_cash=False),
                     cost_moved=cost_moved,
+                    shorted_share=shorted.quantity / abs(sender_step.movement.quantity) if shorted is not None else Decimal("0"),
+                    shorted_cost=(shorted.proceeds_report or Decimal("0")) if shorted is not None else Decimal("0"),
+                    covering_share=covered.quantity / abs(receiver_step.movement.quantity) if covered is not None else Decimal("0"),
                 )
             )
         return transfers

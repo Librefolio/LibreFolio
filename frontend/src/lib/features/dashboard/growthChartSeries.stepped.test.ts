@@ -57,6 +57,21 @@ describe('buildGrowthFullSeries with a stepped entry', () => {
     const data = (count: number): GrowthSeriesData[] => Array.from({length: count}, (_, index) => ({name: `s${index}`, data: [point('2026-01-01', 1)]}));
     const stepOf = (series: unknown) => (series as {step?: unknown}).step;
 
+    // SH-5, S21: with more sold short than owned the cost is below zero. The top of the stack stays cost plus cash,
+    // so the cash has to stand on the cost and not restart from zero, as a same-sign stack would draw it.
+    it('stacks the cash on a cost below zero, and keeps a same-sign stack otherwise', () => {
+        const strategies = (cost: number) => {
+            const stacked = data(5);
+            stacked[0] = {name: 'cost', data: [point('2026-01-01', cost)]};
+            return buildGrowthFullSeries(context('eur', false), false, stacked)
+                .filter((series) => (series as {stack?: string}).stack === 'bookValue')
+                .map((series) => (series as {stackStrategy?: string}).stackStrategy);
+        };
+
+        expect(strategies(-5)).toEqual(['all', 'all', 'all']);
+        expect(strategies(5)).toEqual(['samesign', 'samesign', 'samesign']);
+    });
+
     it('holds every Abs line and stacked area to the next date', () => {
         const series = buildGrowthFullSeries(context('eur', true), false, data(5));
         expect(series.map(stepOf)).toEqual(['end', 'end', 'end', 'end', 'end']);

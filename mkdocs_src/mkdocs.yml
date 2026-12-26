@@ -21,6 +21,10 @@ repo_name: Librefolio/LibreFolio
 validation:
   anchors: warn
 
+# Written, and left out of the built site and of its search until what they link to is online.
+draft_docs: |
+  /user/try-the-demo.*.md
+
 theme:
   name: material
   custom_dir: overrides
@@ -117,6 +121,7 @@ plugins:
             Portfolio rebalancer: Ribilanciatore
             "1. Scenario, Cash, Brokers and Assets": "1. Scenario, liquidità, broker e asset"
             "2. Routing and Targets": "2. Route e obiettivi"
+            "Cash in the Targets": "La cassa negli obiettivi"
             "3. FX (Only When Needed)": "3. FX (solo se serve)"
             "4. Strategy and Calculation": "4. Strategia e calcolo"
             "5. Reading the Result": "5. Leggere il risultato"
@@ -285,12 +290,14 @@ plugins:
             "Search Preferences": "Preferenze di ricerca"
             "Changing Your Email": "Cambiare la tua email"
             "Change Password": "Cambia password"
+            "SSO Account": "Account SSO"
             "Delete Account": "Elimina account"
             About: Informazioni
             "Support LibreFolio": "Supporta LibreFolio"
             "Plugin Diagnostics": "Diagnostica plugin"
             "Changelog Modal": "Finestra modale del changelog"
             "🛠️ Admin Manual": "🛠️ Manuale Admin"
+            "Privacy for Hosts": "Privacy per chi ospita"
             "CLI Admin Tools": "Strumenti CLI di amministrazione"
             Global Settings: Impostazioni Globali
             "Users & Invitations": "Utenti e inviti"
@@ -380,6 +387,10 @@ plugins:
             "When the Instance Is Full": "Quando l'istanza è piena"
             "Failed Sign-ins": "Accessi falliti"
             "The Initial Administrator": "L'amministratore iniziale"
+            "Sign-in with Your Own Provider (SSO)": "Accesso con il tuo provider (SSO)"
+            "SSO: Examples by Provider": "SSO: esempi per provider"
+            "SSO: Who Comes In from the Provider": "SSO: chi entra dal provider"
+            "Reserving or Turning Off the Password": "Riservare o spegnere la password"
             "Search Order and Active Providers": "Ordine nella ricerca e provider attivi"
             "Web Search for New Assets": "Ricerca web per nuovi asset"
             # 89 ADMIN-CFG: the pages of Environment Variables
@@ -645,6 +656,7 @@ plugins:
             Portfolio rebalancer: Rééquilibreur de portefeuille
             "1. Scenario, Cash, Brokers and Assets": "1. Scénario, liquidités, courtiers et actifs"
             "2. Routing and Targets": "2. Routes et cibles"
+            "Cash in the Targets": "Les liquidités dans les cibles"
             "3. FX (Only When Needed)": "3. Change (seulement si nécessaire)"
             "4. Strategy and Calculation": "4. Stratégie et calcul"
             "5. Reading the Result": "5. Lire le résultat"
@@ -812,6 +824,7 @@ plugins:
             "Search Preferences": "Préférences de recherche"
             "Changing Your Email": "Modifier votre adresse e-mail"
             "Change Password": "Changer le mot de passe"
+            "SSO Account": "Compte SSO"
             "Delete Account": "Supprimer le compte"
             About: À propos
             "Support LibreFolio": "Soutenir LibreFolio"
@@ -819,6 +832,7 @@ plugins:
             "Changelog Modal": "Modale du journal des modifications"
             Borsa Italiana: Borsa Italiana
             "🛠️ Admin Manual": "🛠️ Manuel Admin"
+            "Privacy for Hosts": "Confidentialité pour les hébergeurs"
             "CLI Admin Tools": "Outils CLI d'administration"
             Global Settings: Paramètres Globaux
             "Users & Invitations": "Utilisateurs et invitations"
@@ -908,6 +922,10 @@ plugins:
             "When the Instance Is Full": "Quand l’instance est pleine"
             "Failed Sign-ins": "Connexions échouées"
             "The Initial Administrator": "L’administrateur initial"
+            "Sign-in with Your Own Provider (SSO)": "Connexion avec votre propre fournisseur (SSO)"
+            "SSO: Examples by Provider": "SSO : exemples par fournisseur"
+            "SSO: Who Comes In from the Provider": "SSO : qui entre depuis le fournisseur"
+            "Reserving or Turning Off the Password": "Réserver ou désactiver le mot de passe"
             "Search Order and Active Providers": "Ordre dans la recherche et fournisseurs actifs"
             "Web Search for New Assets": "Recherche web pour les nouveaux actifs"
             # 89 ADMIN-CFG: the pages of Environment Variables
@@ -1173,6 +1191,7 @@ plugins:
             Portfolio rebalancer: Reequilibrador de cartera
             "1. Scenario, Cash, Brokers and Assets": "1. Escenario, liquidez, brókeres y activos"
             "2. Routing and Targets": "2. Rutas y objetivos"
+            "Cash in the Targets": "La liquidez en los objetivos"
             "3. FX (Only When Needed)": "3. Cambio (solo si hace falta)"
             "4. Strategy and Calculation": "4. Estrategia y cálculo"
             "5. Reading the Result": "5. Leer el resultado"
@@ -1340,6 +1359,7 @@ plugins:
             "Search Preferences": "Preferencias de búsqueda"
             "Changing Your Email": "Cambiar tu correo electrónico"
             "Change Password": "Cambiar contraseña"
+            "SSO Account": "Cuenta SSO"
             "Delete Account": "Eliminar cuenta"
             About: Acerca de
             "Support LibreFolio": "Apoya a LibreFolio"
@@ -1347,6 +1367,7 @@ plugins:
             "Changelog Modal": "Modal del registro de cambios"
             Borsa Italiana: Borsa Italiana
             "🛠️ Admin Manual": "🛠️ Manual de Admin"
+            "Privacy for Hosts": "Privacidad para quien aloja"
             "CLI Admin Tools": "Herramientas CLI de administración"
             Global Settings: Configuración Global
             "Users & Invitations": "Usuarios e invitaciones"
@@ -1436,6 +1457,10 @@ plugins:
             "When the Instance Is Full": "Cuando la instancia está llena"
             "Failed Sign-ins": "Inicios de sesión fallidos"
             "The Initial Administrator": "El administrador inicial"
+            "Sign-in with Your Own Provider (SSO)": "Acceso con tu propio proveedor (SSO)"
+            "SSO: Examples by Provider": "SSO: ejemplos por proveedor"
+            "SSO: Who Comes In from the Provider": "SSO: quién entra desde el proveedor"
+            "Reserving or Turning Off the Password": "Reservar o desactivar la contraseña"
             "Search Order and Active Providers": "Orden en la búsqueda y proveedores activos"
             "Web Search for New Assets": "Búsqueda web de nuevos activos"
             # 89 ADMIN-CFG: the pages of Environment Variables
@@ -1807,7 +1832,9 @@ nav:
           - PAC allocator:
               - Overview: user/tools/pac-allocator/index.md
               - "1. Scenario, Cash, Brokers and Assets": user/tools/pac-allocator/scenario.md
-              - "2. Routing and Targets": user/tools/pac-allocator/routing-targets.md
+              - "2. Routing and Targets":
+                  - Overview: user/tools/pac-allocator/routing-targets.md
+                  - "Cash in the Targets": user/tools/pac-allocator/cash-targets.md
               - "3. FX (Only When Needed)": user/tools/pac-allocator/fx.md
               - "4. Strategy and Calculation": user/tools/pac-allocator/strategy.md
               - "5. Reading the Result": user/tools/pac-allocator/result.md
@@ -1905,6 +1932,7 @@ nav:
               - Overview: user/settings/profile/index.md
               - Changing Your Email: user/settings/profile/email-change.md
               - Change Password: user/settings/profile/password.md
+              - SSO Account: user/settings/profile/sso.md
               - Delete Account: user/settings/profile/delete-account.md
           - User Preferences: user/settings/preferences.md
           - Plugins:
@@ -1926,6 +1954,7 @@ nav:
           - Image Crop: user/misc/image-crop.md
   - 🛠️ Admin Manual:
       - Overview: admin/index.md
+      - Privacy for Hosts: admin/privacy_for_hosts.md
       - 🐳 Deployment & Exposure:
           - Host Installation: admin/host_installation.md
           - Advanced Docker:
@@ -1986,6 +2015,10 @@ nav:
                   - When the Instance Is Full: admin/configuration_accounts/user_limit.md
                   - Failed Sign-ins: admin/configuration_accounts/login_limit.md
                   - The Initial Administrator: admin/configuration_accounts/initial_admin.md
+                  - "Sign-in with Your Own Provider (SSO)": admin/configuration_accounts/sso.md
+                  - "SSO: Examples by Provider": admin/configuration_accounts/sso_examples.md
+                  - "SSO: Who Comes In from the Provider": admin/configuration_accounts/sso_people.md
+                  - Reserving or Turning Off the Password: admin/configuration_accounts/password_login.md
                   - Search Order and Active Providers: admin/configuration_accounts/providers.md
                   - Web Search for New Assets: admin/configuration_accounts/web_search.md
           - Email:

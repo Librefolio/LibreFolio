@@ -47,6 +47,14 @@ Un inicio de sesión con una dirección aún sin verificar: el aviso para abrir 
     <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Inicio de sesión — Verifica tu correo electrónico">
 </div>
 
+### 🪪 Inicio de sesión — Con tu propio proveedor
+
+La ventana de inicio de sesión cuando hay un proveedor de acceso: su botón debajo de la contraseña.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="auth" data-name="login-sso" alt="Inicio de sesión — Con tu propio proveedor">
+</div>
+
 ### ⬆️ Actualización disponible
 
 El modal posterior al inicio de sesión que anuncia una versión más reciente, con la versión actual frente a la última y enlaces a la guía de actualización.
@@ -449,6 +457,14 @@ Configuración de todo el sistema en móvil.
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Configuración global">
 </div>
 
+### 🔑 Acceso con contraseña (Admin)
+
+Quién puede seguir entrando con una contraseña cuando hay un proveedor de acceso.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="password-login" alt="Acceso con contraseña (Admin)">
+</div>
+
 ### 👥 Usuarios (Admin)
 
 La pestaña Usuarios del administrador: las plazas, las cuentas y los enlaces de cuenta.
@@ -545,6 +561,22 @@ Lo que haría la restauración, comprobado sobre una copia: el archivo, la base 
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Informe de restauración (Admin)">
 </div>
 
+### 🧹 Informe de restauración: copias que pueden eliminarse (Admin)
+
+Cuando a la copia de seguridad previa puede faltarle espacio: las copias que la restauración puede eliminar, cada una con su descarga, y la casilla que hay que marcar antes de restaurar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Informe de restauración: copias que pueden eliminarse (Admin)">
+</div>
+
+### ⏳ Restauración en espera de espacio (Admin)
+
+Una restauración confirmada que el último arranque dejó en espera: las copias que puede eliminar para hacer sitio, y la casilla que hay que marcar antes de reiniciar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Restauración en espera de espacio (Admin)">
+</div>
+
 ### ↩️ Restauración deshecha (Administrador)
 
 Si una restauración falla, LibreFolio deja los datos como estaban y explica el motivo.
@@ -607,6 +639,14 @@ Una nueva dirección a la espera de su enlace de confirmación, con la hora de c
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Cambio de correo electrónico en espera">
+</div>
+
+### 🪪 Cuenta SSO
+
+El bloque Seguridad de una cuenta vinculada al proveedor de acceso.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso" alt="Cuenta SSO">
 </div>
 
 ### 🗑️ Eliminar cuenta

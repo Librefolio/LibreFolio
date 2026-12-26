@@ -24,7 +24,7 @@ from backend.app.services.pac_allocator.evaluation.economics import evaluate_eco
 from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError, ExactReplayRejectedError
 from backend.app.services.pac_allocator.evaluation.facts import constraint_facts, objective_value_map
 from backend.app.services.pac_allocator.evaluation.keys import candidate_quanta
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
+from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits, uninvested_reference
 from backend.app.services.pac_allocator.evaluation.policy import build_decision_accesses, canonical_tie_breaks, default_exact_view_id
 from backend.app.services.pac_allocator.evaluation.references import build_constraint_refs, build_objective_refs
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, build_scenario_index, exact_scenario_fingerprint, to_valuation
@@ -460,6 +460,6 @@ def rounding_top_ups(
     if "ROUNDING_BOUND" in codes:
         accounting = evaluation.accounting
         topped_up = sum((item.valuation_amount for item in top_ups), _EXACT_ZERO)
-        if abs(accounting.rounding_adjustment) > accounting.rounding_bound or accounting.shortfall + topped_up < -accounting.rounding_bound:
+        if abs(accounting.rounding_adjustment) > accounting.rounding_bound or uninvested_reference(scenario, accounting) + topped_up < -accounting.rounding_bound:
             raise ExactReplayRejectedError("the exact replay rejected a rounding bound the top-ups do not repair")
     return tuple(top_ups)

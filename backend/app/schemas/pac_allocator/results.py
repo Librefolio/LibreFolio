@@ -50,7 +50,9 @@ def _validate_accounting_summary(solution: PlannerPlanSolution, valuation_curren
     its own losses, outside the base) is, in the PAC, the money lost less the
     uninvested row's costs. The Rebalancer's row carries the whole money lost,
     its base being all of ``F``, so there that loss is what closes the identity,
-    and is only bounded: by that cash and by the money lost.
+    and is only bounded, by that cash: a limit can make that cash buy an Asset,
+    which is a plan like any other. In the PAC it buys nothing (plan §9.67 of
+    release 1.5), so it never loses more than the plan does.
 
     A rounding top-up is cash the user adds before executing, which the
     published accounting does not include: free cash may be below zero by its
@@ -84,8 +86,9 @@ def _validate_accounting_summary(solution: PlannerPlanSolution, valuation_curren
         trapped_loss = spent - missing
         if base_costs != lost:
             raise ValueError("The uninvested row's costs must be the money lost")
-    if not 0 <= trapped_loss <= min(money_fraction(accounting.trapped_funding), lost):
-        raise ValueError("The loss of the cash that reaches no buy must lie between zero and that cash, and within the money lost")
+    trapped = money_fraction(accounting.trapped_funding)
+    if not 0 <= trapped_loss <= (min(trapped, lost) if isinstance(solution, PacPlanSolution) else trapped):
+        raise ValueError("The loss of the cash that reaches no buy must lie between zero and that cash, and in the PAC within the money lost")
     if missing != spent - trapped_loss:
         raise ValueError("The reference less the final invested value must equal free cash, costs and rounding, less the loss of the cash that reaches no buy")
 

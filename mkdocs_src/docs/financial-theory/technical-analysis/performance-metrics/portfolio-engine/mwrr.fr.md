@@ -206,7 +206,7 @@ Les cartes KPI et la courbe MWRR du graphique suivent la même règle chaque jou
 * la valeur du portefeuille ce jour-là est supérieure à zéro, et
 * la période conserve encore du **capital net investi** ce jour-là : la valeur avec laquelle elle a ouvert, plus les dépôts, moins les retraits effectués jusqu’à ce jour (les flux de capital décrits ci-dessus), est supérieure à zéro.
 
-Un portefeuille que vous avez vidé fait exception, comme décrit ci-dessus. Après une perte totale, ou s’il reste une dette, il n’y a pas de taux.
+Un portefeuille que vous avez vidé fait exception, comme décrit ci-dessus. Après une perte totale, ou s’il reste une dette, il n’y a pas de taux. Un jour dont la [valeur n’est pas connue](twrr.md#when-no-twrr) n’en a pas non plus : les jours suivants, si.
 
 Dans tous les autres cas, il n’y a pas de taux : la carte affiche `—`, et la courbe présente un vide (un point sans valeur). Après des retraits nets, le vide commence le jour où ils font passer le capital net investi à zéro ou en dessous, et dure jusqu’à ce que de nouveaux dépôts le ramènent au-dessus de zéro. Les cartes affichent toujours le dernier point de la courbe ; une carte sans MWRR va donc de pair avec une courbe qui se termine par un vide. Un jour n’a pas non plus de MWRR lorsqu’aucun taux ne résout l’équation des flux de trésorerie : LibreFolio n’affiche jamais un taux qui ne la résout pas.
 

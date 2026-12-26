@@ -122,6 +122,10 @@ Under test: ``backend/app/api/v1/backup/restore.py`` (the routes), ``restore_job
     "message": …, "reason": …}``, the message (j)'s, ``reason`` the ``RestoreStateUnreadableError.reason``: ``io`` (the
     file system refuses the state file, EIO), ``not_a_file`` (a folder, a link), ``invalid`` (not JSON, ``format`` 2).
     The OpenAPI description of the status's 500 names ``reason``. Written RED: the detail has no ``reason`` yet.
+(p) Lot L10, the room of the safety backup: what a restore left waiting for it needs (``space``, in the status with the ids
+    of the backups a yes would let go, in the outcome without), the numbers of one that cancelled itself in both, and the
+    restart that carries the yes: saved before the server stops, 409 ``backups_not_removable`` and nothing done when it no
+    longer holds, 500 ``restore_restart_failed`` when it cannot be written.
 (o) Lot B5-1 (interface ``B-b51-interface.md`` §2, §3; written RED before it): the owner's choice. In ``managed``
     (``LIBREFOLIO_PROFILE``), ``GET /stage/{id}`` of a finished check carries ``report.owner_choice``: ``required``
     true, ``owner_email`` the configured one (``LIBREFOLIO_ADMIN_EMAIL`` as ``admin_bootstrap_config()`` reads it),
@@ -193,9 +197,9 @@ from backend.app.api.v1.instance_block import ALLOWED_WHEN_BLOCKED, refuse_when_
 from backend.app.config.platform import instance_blocked
 from backend.app.db.session import get_session_generator
 from backend.app.logging_config import get_logger
-from backend.app.services.platform.instance_backup import restore_jobs
+from backend.app.services.platform.instance_backup import restore_jobs, restore_room
 from backend.app.services.platform.instance_backup import staging as staging_service
-from backend.app.services.platform.instance_backup.paths import check_state_path, restore_dir, stage_data_dir, stage_dir
+from backend.app.services.platform.instance_backup.paths import backups_dir, check_state_path, restore_dir, stage_data_dir, stage_dir
 from backend.app.services.platform.instance_backup.staging import STAGE_LIFETIME, StagingReport, read_report
 from backend.test_scripts.test_api import test_backup_restore as api
 from backend.test_scripts.test_services import test_backup_retention as retention_cases
@@ -223,6 +227,7 @@ TERMINAL = ["committed", "rolled_back"]
 #: The state ``GET /status`` answers for each phase on disk.
 STATE_OF = {"pending": "pending", "applying": "in_progress", "applied": "in_progress", "rolling_back": "in_progress", "committed": "committed", "rolled_back": "rolled_back"}
 #: The fields a hand-written state carries for its phase, as a start leaves them.
+MIB = 1024 * 1024
 CONFIRMED_AT = datetime(2026, 10, 15, 22, 0, tzinfo=UTC)
 BACKUP_CREATED_AT = datetime(2026, 10, 14, 9, 0, tzinfo=UTC)
 FINISHED_AT = datetime(2026, 10, 15, 23, 0, tzinfo=UTC)
@@ -243,7 +248,9 @@ A_TICKET = re.compile(r"[A-Za-z0-9_-]{43}")
 #: The restart's answer: the restore's status and the ticket of its outcome (``RestoreRestartAccepted``).
 RESTART_FIELDS = STATUS_FIELDS | {"outcome_ticket"}
 #: L10: of a restore that cancelled itself for room, and off every other answer.
-ROOM_FIELDS = {"missing_bytes", "removed_backups"}
+CANCELLED_FIELDS = {"missing_bytes", "removed_backups", "stuck_backups"}
+#: L10: the same, and of one that waits for room; the status and the outcome have them.
+ROOM_FIELDS = CANCELLED_FIELDS | {"space"}
 TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
 #: The outcome, and nothing more: no name, no date, no version, no path.
 OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
@@ -382,7 +389,7 @@ async def cancel(*, user: SimpleNamespace = B3_ADMIN) -> httpx.Response:
     return await api.call("DELETE", PENDING, user=user)
 
 
-async def restart(*, user: SimpleNamespace = B3_ADMIN, answered: Signals | None = None) -> httpx.Response:
+async def restart(*, user: SimpleNamespace = B3_ADMIN, answered: Signals | None = None, body: dict[str, Any] | None = None) -> httpx.Response:
     """``POST /restart``; with ``answered``, the app is wrapped so the signals it records say whether the answer had
     been sent."""
     app = Answered(api.restore_app(user))
@@ -390,7 +397,7 @@ async def restart(*, user: SimpleNamespace = B3_ADMIN, answered: Signals | None 
         answered.answered = app
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://in-process") as client:
-        return await client.post(RESTART)
+        return await client.post(RESTART) if body is None else await client.post(RESTART, json=body)
 
 
 async def checked(archive) -> str:
@@ -1063,18 +1070,21 @@ async def test_the_status_of_each_phase_is_what_its_state_records(instance, phas
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("changes", "said", "gone"),
+    ("changes", "said", "gone", "stuck"),
     [
-        pytest.param({"missing_bytes": 7_000_000}, 7_000_000, None, id="none-removed"),
-        pytest.param({"missing_bytes": None}, None, None, id="not-measured"),
-        pytest.param({"missing_bytes": 7_000_000, "removed_backups": 2}, None, 2, id="some-removed"),
-        pytest.param({"missing_bytes": 7_000_000, "reason": "swap_failed"}, None, None, id="another-reason"),
-        pytest.param({"missing_bytes": 7_000_000, "status": "pending", "reason": None}, None, None, id="still-waiting"),
+        pytest.param({"missing_bytes": 7_000_000}, 7_000_000, None, None, id="none-removed"),
+        pytest.param({"missing_bytes": 7_000_000, "stuck_backups": ["a" * 32, "b" * 32]}, 7_000_000, None, 2, id="two-stuck"),
+        pytest.param({"missing_bytes": 7_000_000, "removed_backups": 1, "stuck_backups": ["a" * 32]}, None, 1, 1, id="one-removed-one-stuck"),
+        pytest.param({"stuck_backups": ["a" * 32], "reason": "swap_failed"}, None, None, None, id="stuck-for-another-reason"),
+        pytest.param({"missing_bytes": None}, None, None, None, id="not-measured"),
+        pytest.param({"missing_bytes": 7_000_000, "removed_backups": 2}, None, 2, None, id="some-removed"),
+        pytest.param({"missing_bytes": 7_000_000, "reason": "swap_failed"}, None, None, None, id="another-reason"),
+        pytest.param({"missing_bytes": 7_000_000, "status": "pending", "reason": None}, None, None, None, id="still-waiting"),
     ],
 )
-async def test_a_restore_that_cancelled_itself_for_room_says_how_much_it_lacked(instance, changes, said, gone):
+async def test_a_restore_that_cancelled_itself_for_room_says_how_much_it_lacked(instance, changes, said, gone, stuck):
     """L10: ``missing_bytes`` is in the status only of a restore that ended ``allowed_backups_not_enough`` and removed
-    nothing (its sentence says so), ``removed_backups`` when it did; otherwise the answer has no such field, and the panel's
+    nothing (its sentence says so), ``removed_backups`` when it did, ``stuck_backups`` how many could not be deleted; otherwise the answer has no such field, and the panel's
     never has."""
     write_state(instance.root, "rolled_back", api.UNKNOWN_ID)
     path = state_path(instance.root)
@@ -1083,11 +1093,100 @@ async def test_a_restore_that_cancelled_itself_for_room_says_how_much_it_lacked(
     response = await restore_status()
     assert response.status_code == 200, api.shown(response)
     body = response.json()
-    assert (body.get("missing_bytes"), body.get("removed_backups")) == (said, gone) and set(body) - ROOM_FIELDS == STATUS_FIELDS, body
-    assert set(body) & ROOM_FIELDS == {name for name, value in (("missing_bytes", said), ("removed_backups", gone)) if value}, "no field without a number"
+    assert (body.get("missing_bytes"), body.get("removed_backups"), body.get("stuck_backups")) == (said, gone, stuck) and set(body) - ROOM_FIELDS == STATUS_FIELDS, body
+    numbers = {name: value for name, value in (("missing_bytes", said), ("removed_backups", gone), ("stuck_backups", stuck)) if value}
+    assert set(body) & ROOM_FIELDS == set(numbers), "no field without a number"
+    told = (await get_outcome(issued(instance.root))).json()
+    assert {name: told[name] for name in ROOM_FIELDS & set(told)} == numbers, f"the restart's page is told the same: {told}"
     panel = panel_restore._panel_status(apply_module().read_restore(instance.root)).model_dump(mode="json")
     assert not ROOM_FIELDS & set(panel), "the panel's status keeps its fields"
-    print_success(f"missing_bytes: {said}, removed_backups: {gone}")
+    print_success(f"missing_bytes: {said}, removed_backups: {gone}, stuck_backups: {stuck}")
+
+
+def waiting_for_room(root: Path, planted: list[Any], monkeypatch, *, spare: int) -> None:
+    """A restore a start left waiting for ``spare`` bytes more than the disk has, ``planted`` kept, no rule of the clean-up."""
+    write_state(root, "pending", api.UNKNOWN_ID)
+    path = state_path(root)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**record, "waiting": "no_space", "needed_bytes": 10 * MIB + spare}), encoding="utf-8")
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: SimpleNamespace(total=1 << 41, used=0, free=10 * MIB))
+    monkeypatch.setattr(restore_room.retention, "policy_of_data_dir", lambda *_args, **_kwargs: restore_room.retention.CleanupPolicy())
+    assert len(planted) == 2, "precondition"
+
+
+@pytest.fixture
+def two_kept(instance):
+    """Two kept backups of 2 MiB made before the confirmation, the newest first. At the end both are still there: a route lets
+    them go, only a start removes them; then they leave the instance, where the routes write nothing outside ``.restore``."""
+    planted = [retention_cases.plant_kept(instance.root, created=CONFIRMED_AT - timedelta(days=days), size=2 * MIB) for days in (2, 9)]
+    yield planted
+    assert all(item.archive.is_file() for item in planted), "a route removed a kept backup"
+    shutil.rmtree(backups_dir(instance.root))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("spare", "remedy", "missing", "listed"), [(3 * MIB, "allow_removing_backups", 3 * MIB, 2), (5 * MIB, "free_space", 5 * MIB, 0), (0, "restart", 0, 0)])
+async def test_a_restore_waiting_for_room_says_what_it_needs(instance, two_kept, monkeypatch, spare, remedy, missing, listed):
+    """L10: ``space`` in the administrators' status, with the ids of the backups a yes would let go; in the outcome, read
+    without a session, what to do and how much, no id; the hosting panel's status has none."""
+    waiting_for_room(instance.root, two_kept, monkeypatch, spare=spare)
+    body = (await restore_status()).json()
+    assert body.get("space") == {"remedy": remedy, "missing_bytes": missing, "allowed": False, "backup_ids": [item.job.job_id for item in two_kept[:listed]]}, body
+    answer = await get_outcome(issued(instance.root))
+    assert answer.json().get("space") == {"remedy": remedy, "missing_bytes": missing}, api.shown(answer)
+    assert not any(item.job.job_id in answer.text for item in two_kept), "no backup named without a session"
+    panel = panel_restore._panel_status(apply_module().read_restore(instance.root)).model_dump(mode="json")
+    assert "space" not in panel, "the panel's status keeps its fields"
+    print_success(f"{remedy}: {missing} bytes, {listed} listed")
+
+
+@pytest.mark.asyncio
+async def test_a_restart_with_the_yes_saves_it_then_restarts(instance, two_kept, signals, monkeypatch):
+    """L10: the yes for the backups shown, saved before the server stops; the status then says it was given."""
+    waiting_for_room(instance.root, two_kept, monkeypatch, spare=3 * MIB)
+    ids = [item.job.job_id for item in two_kept]
+    response = await restart(answered=signals, body={"allow_removing_backups": ids})
+    assert response.status_code == 202 and response.json()["outcome_ticket"], api.shown(response)
+    assert apply_module().read_restore(instance.root).allow_removing_backups == ids
+    assert len(signals.sent) == 1, f"one restart: {signals.sent}"
+    assert (await restore_status()).json()["space"] == {"remedy": "restart", "missing_bytes": 0, "allowed": True, "backup_ids": ids}
+    print_success("saved, restarted")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("named", ["one-gone", "too-few", "from-the-panel"])
+async def test_a_restart_with_a_yes_that_does_not_hold_restarts_nothing(instance, two_kept, signals, monkeypatch, named):
+    """L10: 409 ``backups_not_removable``: one of the backups shown went meanwhile, they are no longer enough, or a
+    hosting panel confirmed the restore, which deletes no backup. Nothing saved, no ticket, no restart."""
+    waiting_for_room(instance.root, two_kept, monkeypatch, spare=3 * MIB)
+    if named == "from-the-panel":
+        path = state_path(instance.root)
+        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), "confirmed_via": "panel"}), encoding="utf-8")
+    before = state_path(instance.root).read_bytes()
+    ids = {"one-gone": [two_kept[0].job.job_id, "0" * 32], "too-few": [two_kept[1].job.job_id]}.get(named, [item.job.job_id for item in two_kept])
+    response = await restart(answered=signals, body={"allow_removing_backups": ids})
+    assert api.code(response) == (409, "backups_not_removable"), api.shown(response)
+    assert (state_path(instance.root).read_bytes(), os.path.lexists(ticket_path(instance.root)), signals.sent) == (before, False, [])
+    print_success(f"{named}: refused, still waiting, no restart")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fails", ["the-yes", "the-ticket"])
+async def test_a_restart_with_a_yes_that_cannot_be_written_is_500_and_restarts_nothing(instance, two_kept, signals, monkeypatch, fails):
+    """L10: 500 ``restore_restart_failed`` either way. With the ticket alone refused the yes stays, and the status says so."""
+    waiting_for_room(instance.root, two_kept, monkeypatch, spare=3 * MIB)
+    ids = [item.job.job_id for item in two_kept]
+
+    def refused(*_args, **_kwargs):
+        raise OSError(errno.EIO, os.strerror(errno.EIO))
+
+    monkeypatch.setattr(apply_module(), "_write_state" if fails == "the-yes" else "issue_ticket", refused)
+    with capture_logs() as events:
+        response = await restart(answered=signals, body={"allow_removing_backups": ids})
+    assert api.refusal(response) == (500, "restore_restart_failed", RESTART_FAILED), api.shown(response)
+    assert signals.sent == [] and [event["log_level"] for event in api.loud(events)].count("error") == 1, f"no restart, one error: {api.loud(events)}"
+    assert (await restore_status()).json()["space"]["allowed"] is (fails == "the-ticket")
+    print_success(f"{fails}: 500, no restart")
 
 
 #: Why a start left a restore pending (contract §2; §10: another server process serves the data directory; §11, P7: the
@@ -2103,7 +2202,7 @@ def test_openapi_documents_the_outcome_its_header_its_404_and_the_ticket_of_the_
     assert parameters == [("header", TICKET_HEADER.lower(), False)], f"one parameter, the ticket's header, not required; none in the query: {parameters}"
     schemas = document["components"]["schemas"]
     outcome = schemas.get("RestoreOutcome", {}).get("properties", {})
-    assert set(outcome) == OUTCOME_FIELDS, f"RestoreOutcome: state, reason, waiting, safety_backup_restored, nothing else: {sorted(outcome)}"
+    assert set(outcome) == OUTCOME_FIELDS | ROOM_FIELDS, f"RestoreOutcome: state, reason, waiting, safety_backup_restored, the room, nothing else: {sorted(outcome)}"
     allowed = {name: values_of(outcome[name], schemas) for name in sorted(OUTCOME_FIELDS - {"safety_backup_restored"})}
     assert allowed == {"reason": {*ROLLBACK_REASONS, None}, "state": OUTCOME_STATES, "waiting": {*WAIT_REASONS, None}}, f"the values of each field: {allowed}"
     accepted = schemas.get("RestoreRestartAccepted", {})

@@ -6,7 +6,7 @@
  * report's sections, the positions, the transactions, and those of `demoParts.ts`. The ones that take a list are read entry
  * by entry (`demoBatch.ts`). Nothing is computed: an answer is chosen and cut.
  *
- * What may differ is a written list: `DRAWING_ONLY`, `REPORT_SECTIONS`, `positions`, `TRANSACTION_FILTERS`, the names
+ * What may differ is a written list: `DRAWING_ONLY`, `asDashboard`, `REPORT_SECTIONS`, `positions`, `TRANSACTION_FILTERS`, the names
  * `demoBatch.ts` and `demoParts.ts` leave out, and what the visitor writes freely (`demoNearest.ts`), which the bar tells.
  * Every other field, one written tomorrow too, is part of the question: a request that differs there is another question,
  * and the demo answers «not available» rather than another one's figures.
@@ -20,7 +20,7 @@ import {readBatch, type DemoAnswer} from './demoBatch';
 import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
 import {COMPUTE, familiesOf, RISK, type Near} from './demoNearest';
 import type {DemoNotice} from './demoNotice';
-import {cutLots, cutSet, cutSource, isSetCut, isSourceCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeLotsBody} from './demoParts';
+import {comparisonName, cutComparison, cutLots, cutSet, cutSource, cutYearly, isComparisonCut, isSetCut, isSourceCut, isYearlyCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeComparisonBody, wholeLotsBody, wholeSourceBody, wholeYearlyBody, yearlyName} from './demoParts';
 
 export type {DemoFrame, DemoRequest} from './demoKey';
 
@@ -89,6 +89,14 @@ function cutReport(recorded: unknown, body: Json): unknown {
     return answer;
 }
 
+/** Every row the positions' tables may tick: each asset in each of the brokers asked, and summed over them. */
+function wholePositionsBody(body: Json, everything: DemoEverything['positions']): Json {
+    const brokers = body.broker_ids as number[] | null | undefined;
+    const held = everything.filter(({broker_id}) => !brokers || brokers.includes(broker_id));
+    const summed = [...new Set(held.map(({asset_id}) => asset_id))].map((asset_id) => ({asset_id, broker_id: null}));
+    return {...body, positions: [...held, ...summed]};
+}
+
 const positionId = (key: unknown): string => {
     const {asset_id, broker_id} = (key ?? {}) as Json;
     return `${String(asset_id)}@${String(broker_id ?? null)}`;
@@ -150,23 +158,48 @@ function answerCompute(recorded: unknown, body: Json): unknown {
     return {...answer, request_id: body.request_id, results: answer.results.map((result, index) => ({...result, correlation_id: (body.items as Json[])[index].correlation_id}))};
 }
 
+/** The field that counts a broker whole, not for the share the user owns: a broker's page asks so. */
+const SHARE = 'apply_ownership_share';
+
+/**
+ * The question of the Dashboard a broker's page stands for. «Demo» owns its brokers whole, so the two show the same numbers,
+ * and only the Dashboard's are recorded for every period. The page's own are compared with them, number by number, when the
+ * site is made (`readRecording`): the day «Demo» owns a part of a broker, there is no site.
+ */
+function asDashboard(request: DemoRequest): DemoRequest {
+    const {pathname} = new URL(request.url, 'http://demo.invalid');
+    const body = (request.body ?? {}) as Json;
+    if (pathname.startsWith('/api/v1/portfolio/') && body[SHARE] === false) return {...request, body: without(body, [SHARE])};
+    const scope = (body.scope ?? {}) as Json;
+    // Here the Dashboard spells the share out.
+    if (pathname === RISK && scope[SHARE] === false) return {...request, body: {...body, scope: {...scope, [SHARE]: true}}};
+    return request;
+}
+
 /** The one answer a request that is not a list asks for. */
 function readWhole(request: DemoRequest): DemoPiece {
     const {pathname, searchParams} = new URL(request.url, 'http://demo.invalid');
     const isPost = request.method.toUpperCase() === 'POST';
     const body = (request.body ?? {}) as Json;
-    const piece = (named: DemoRequest, ask: DemoRequest = request, cut: DemoPiece['cut'] = same): DemoPiece => ({key: questionKey(named), ask, named, keep: same, cut});
+    const piece = (question: DemoRequest, ask: DemoRequest = request, cut: DemoPiece['cut'] = same): DemoPiece => {
+        const named = asDashboard(question);
+        return {key: questionKey(named), ask, named, keep: same, cut};
+    };
     const but = (names: Iterable<string>): DemoRequest => ({...request, body: without(body, names)});
 
     if (isPost && pathname === REPORT) {
         // «Globale» (`group_by: asset`) is another question, not a section: it stays in the key, as the share and the currency do.
         return piece(but(Object.keys(REPORT_SECTIONS)), {...request, body: wholeReportBody(body)}, (recorded) => cutReport(recorded, body));
     }
-    // The recorder puts together the positions of every request with this name.
+    // The recorder asks it with every position (`wholePositionsBody`): it knows them, a request does not.
     if (isPost && pathname === POSITIONS) return piece(but(['positions']), request, (recorded) => cutPositions(recorded, body));
     if (isPost && pathname === LOTS) return piece(but(LOT_CHOICES), {...request, body: wholeLotsBody(body)}, (recorded) => cutLots(recorded, body));
     // The recorder asks it with every broker and pair (`demoParts.wholeSourceBody`): it knows them, a request does not.
     if (isPost && pathname === PLANNER_SOURCE && isSourceCut(body)) return piece(but(SOURCE_CHOICES), request, (recorded) => cutSource(recorded, body));
+    // The recorder asks them with every index (`demoParts.wholeYearlyBody`).
+    if (isPost && pathname === RISK && isYearlyCut(body)) return piece({...request, body: yearlyName(body)}, request, (recorded) => cutYearly(recorded, body));
+    // So is the comparison with an index (`demoParts.wholeComparisonBody`).
+    if (isPost && pathname === RISK && isComparisonCut(body)) return piece({...request, body: comparisonName(body)}, request, (recorded) => cutComparison(recorded, body));
     if (isPost && pathname === COMPUTE) return piece({...request, body: computeBody(body)}, request, (recorded) => answerCompute(recorded, body));
     // The laboratory: the recorder asks the sets as they are, and another selection is cut from the closest of them.
     const scope = (body.scope ?? {}) as Json;
@@ -178,6 +211,32 @@ function readWhole(request: DemoRequest): DemoPiece {
     return piece(request);
 }
 
+/** What only the recorder knows: everything a page could name in a question that is answered in part. */
+export interface DemoEverything {
+    brokers: number[];
+    pairs: string[];
+    /** The assets the choice of an index offers. */
+    benchmarks: number[];
+    /** What «Demo» holds or held, one for each broker. */
+    positions: Array<{asset_id: number; broker_id: number}>;
+}
+
+/**
+ * The body the recorder asks for a request: whole, where the demo answers it in part. A part, recorded under the name of
+ * the whole, would leave rows out without an error.
+ */
+export function wholeBody({method, url, body}: DemoRequest, {brokers, pairs, benchmarks, positions}: DemoEverything): unknown {
+    const {pathname} = new URL(url, 'http://demo.invalid');
+    if (method.toUpperCase() !== 'POST') return body;
+    if (pathname === REPORT) return wholeReportBody(body as Json);
+    if (pathname === LOTS) return wholeLotsBody(body as Json);
+    if (pathname === POSITIONS) return wholePositionsBody(body as Json, positions);
+    if (pathname === PLANNER_SOURCE && isSourceCut(body as Json)) return wholeSourceBody(body as Json, brokers, pairs);
+    if (pathname === RISK && isYearlyCut(body as Json)) return wholeYearlyBody(body as Json, benchmarks);
+    if (pathname === RISK && isComparisonCut(body as Json)) return wholeComparisonBody(body as Json, benchmarks);
+    return body;
+}
+
 export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuestion {
     const batch = readBatch(request, frame);
     if (batch === null) return {pieces: [readWhole(request)], join: ([body]) => ({status: 200, body})};
@@ -185,7 +244,7 @@ export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuesti
 }
 
 /** Which notice speaks for a family that has more than one. */
-const WEIGHT = {period: 1, filter: 2, example: 3, download: 0, signed_in: 0};
+const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, currency: 0, download: 0, signed_in: 0};
 
 /**
  * The answer to a question, from the recorded ones: `read` gives the one with that name, undefined when nobody recorded
@@ -207,7 +266,10 @@ export async function answerQuestion(question: DemoQuestion, read: (key: string)
             let more: unknown;
             if (recorded === undefined) {
                 const near = nearest(named);
-                if (near) [recorded, told, more] = [await read(near.key), near.notices, beside === undefined ? undefined : await read(beside)];
+                if (near) {
+                    [recorded, told, more] = [await read(near.key), near.notices, beside === undefined ? undefined : await read(beside)];
+                    if (near.trim && recorded) recorded = near.trim(recorded);
+                }
             }
             const answer = recorded === undefined || recorded === null ? null : (cut(recorded, more) ?? null);
             return answer === null ? null : {answer, told: told ?? familiesOf(key).map((family) => [family, null] as const)};

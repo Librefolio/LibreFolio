@@ -6,11 +6,14 @@
  * «Correggi» of the «Storia del dato» window (PF-M2) moves the day a value written by hand is true from: the request
  * carries only what changed, and the profile reads the value from that day.
  *
+ * On a phone the tab reads in full: one page of changes draws no page selector over the rows, a figure's label wraps
+ * inside its card and an enricher's name keeps its line, in the four languages (measured on the boxes, not on the words).
+ *
  * The asset is the test's own (a unique name), created over the API with two values of the TER written by hand, and
  * deleted by id. Read through test ids, data attributes and the API, never through translated text.
  */
 import {expect, test} from '../fixtures/playwright';
-import {login} from '../fixtures/auth-helpers';
+import {login, setLanguage} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueToken} from '../fixtures/unique';
 import {daysAgoIso, todayIso} from '../fixtures/dates';
@@ -118,12 +121,47 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             await expect(panel.locator('[data-testid^="profile-change-what-"]')).toHaveCount(3);
             // On a phone the values carry their day and their author under them (one column, the mock's shot 14)
             await expect(panel.locator('[data-testid^="profile-change-detail-"]')).toHaveCount(3);
+            // Three changes, one page: no page selector, which would float over the rows
+            await expect(panel.getByTestId('profile-changes-pager')).toHaveCount(0);
             await panel.scrollIntoViewIfNeeded();
 
             const sizes = await page.evaluate(() => ({page: document.scrollingElement?.scrollWidth ?? 0, viewport: window.innerWidth}));
             expect(sizes.page, `the page must not scroll sideways: ${JSON.stringify(sizes)}`).toBeLessThanOrEqual(sizes.viewport);
             const box = await panel.boundingBox();
             expect(box && box.x >= 0 && box.x + box.width <= 390, `the panel inside the screen: ${JSON.stringify(box)}`).toBe(true);
+        } finally {
+            await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
+        }
+    });
+
+    test('at phone width a figure’s label wraps inside its card and an enricher’s name is read in full, in the four languages', async ({page}) => {
+        test.setTimeout(90_000);
+        await page.setViewportSize({width: 360, height: 780});
+        const isin = `ZZ${uniqueToken(9)}0`.toUpperCase();
+        // An enricher this instance does not serve: its row shows the code, and «no page for this asset» after it
+        const code = 'notinstalled';
+        const created = await page.request.post(`${API_BASE}/assets`, {data: [{display_name: `E2E profile labels ${uniqueToken(8)}`, currency: 'EUR', asset_type: 'ETF', identifier_isin: isin, enrichers: {[code]: {identifier_type: 'ISIN', identifier: isin}}}]});
+        expect(created.status(), `POST ${API_BASE}/assets: ${await created.text()}`).toBe(201);
+        const assetId = ((await created.json()) as {results: Array<{asset_id: number}>}).results[0].asset_id;
+        try {
+            await goToAssetDetailPage(page, String(assetId));
+            await page.getByTestId('asset-detail-tab-profile').click();
+            await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+            const labels = page.locator('[data-testid^="profile-key-figure-"][data-testid$="-label"]');
+            const name = page.getByTestId(`asset-enricher-name-${code}`);
+            for (const language of ['en', 'it', 'fr', 'es'] as const) {
+                await setLanguage(page, language);
+                await expect(page.getByTestId('profile-key-figure-market_cap-label'), 'barrier: the cards are drawn').toBeVisible();
+                const cut = await labels.evaluateAll((all) => all.filter((label) => label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1).map((label) => label.textContent?.trim()));
+                expect(cut, `${language}: labels cut inside their card`).toEqual([]);
+
+                await expect(name).toHaveText(code);
+                const box = await name.evaluate((element) => ({cut: element.scrollWidth - element.clientWidth, height: element.clientHeight, line: parseFloat(getComputedStyle(element).lineHeight)}));
+                expect(box.cut, `${language}: the enricher's name is cut ${JSON.stringify(box)}`).toBeLessThanOrEqual(1);
+                expect(box.height, `${language}: the enricher's name is broken ${JSON.stringify(box)}`).toBeLessThan(box.line * 1.5);
+            }
+            const sizes = await page.evaluate(() => ({page: document.scrollingElement?.scrollWidth ?? 0, viewport: window.innerWidth}));
+            expect(sizes.page, `the page must not scroll sideways: ${JSON.stringify(sizes)}`).toBeLessThanOrEqual(sizes.viewport);
         } finally {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
         }

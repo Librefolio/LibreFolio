@@ -25,6 +25,7 @@ flowchart LR
 - 🛟 **Primero, una copia de seguridad previa.** Antes de eliminar nada, el inicio hace una copia de seguridad ordinaria de los datos tal como están, sin contraseña, y la comprueba. Aparece entre las [copias de seguridad del servidor](kept.md#kept-backups) como **Antes de una restauración**. Un directorio de datos que nunca tuvo datos, o una instancia que espera su primera restauración sin cuentas, no tiene nada que proteger: no hay copia de seguridad previa.
 - 🔀 **Los datos reemplazados.** La base de datos y las tres carpetas de archivos se reemplazan por la copia comprobada, una tras otra. `secrets/`, `logs/`, `scheduler_state.json` y `backups/` se quedan como están: la instalación conserva su propia clave de instancia, y las claves de los proveedores de datos ya se volvieron a cifrar con ella en la copia.
 - 🚪 **Todas las sesiones terminan.** Todos vuelven a iniciar sesión, en cada dispositivo, con una cuenta de la copia de seguridad y la contraseña que tenía entonces.
+- 🪪 **El proveedor de acceso es el de este servidor**, no el de la copia de seguridad. Las cuentas vinculadas a otro, y sin contraseña, quedan fuera hasta que les das un [enlace para volver a entrar](../configuration_accounts/sso_people.md#change-provider). Un **Acceso con contraseña** guardado en **Nadie** sigue así: [Volver a entrar](../configuration_accounts/password_login.md#way-out).
 - 🔗 **Los enlaces de un solo uso se revocan.** Ningún enlace de invitación, restablecimiento de contraseña o verificación de correo electrónico enviado antes funciona ya, ni siquiera los de la copia de seguridad: envía nuevos.
 - ✅ **El primer inicio debe completarse.** Si falla (migración fallida, archivo dañado) o se interrumpe, el siguiente inicio devuelve los datos anteriores desde la copia de seguridad previa por sí mismo. `backup pending`, como la tarjeta en Configuración › Administración › Copia de seguridad, indica que se hizo la reversión, con el motivo.
 - 🗑️ **La copia de seguridad previa se elimina** cuando la restauración se resuelve: cuando se conserva, y tras una reversión una vez devueltos los datos. Para conservar los datos de antes, [haz una copia de seguridad](create_app.md#settings-backup) antes de confirmar.
@@ -41,7 +42,7 @@ flowchart LR
 
 ## 🧹 Cuando la copia de seguridad previa no tiene espacio {: #safety-room }
 
-En un disco casi lleno, las [copias de seguridad conservadas en el servidor](kept.md#kept-backups) pueden ceder su espacio a la copia de seguridad previa. El inicio elimina solo las necesarias, las más antiguas primero, y ninguna si con eso no bastara:
+En un disco casi lleno, las [copias de seguridad conservadas en el servidor](kept.md#kept-backups) pueden ceder su espacio a la copia de seguridad previa. El inicio elimina solo las necesarias, primero las que tienen la base de datos dañada y luego las más antiguas, y ninguna si con eso no bastara:
 
 1. **Las copias de seguridad que la [limpieza automática](kept.md#backup-cleanup) eliminaría de todos modos** se eliminan sin preguntar.
 2. **Cualquier otra solo se elimina con tu permiso**, incluida la más reciente. Lo das antes de la restauración, sobre una lista desde la que puedes descargarlas: en [la ventana de confirmación](restore_app.md#allow-removing), o escribiendo `delete` para [`backup restore`](../cli_backup/restore.md#restore-allow).
@@ -50,9 +51,9 @@ Nunca se eliminan: la copia de seguridad que estás restaurando, ni una hecha de
 
 | En el inicio | Qué ocurre |
 | --- | --- |
-| Sin permiso, y hace falta más espacio | No se elimina nada y la restauración espera (`no_space`): libera espacio y reinicia LibreFolio, o [da el permiso ahora](../cli_backup/pending.md#pending-allow) |
+| Sin permiso, y hace falta más espacio | No se elimina nada y la restauración espera (`no_space`): libera espacio y reinicia LibreFolio, o da el permiso ahora, [en la tarjeta de restauración](restore_app.md#restore-waiting-room) o [en la línea de comandos](../cli_backup/pending.md#pending-allow) |
 | Con el permiso, las copias de seguridad de la lista bastan | Se eliminan las más antiguas, tantas como hagan falta, y la restauración continúa |
-| Con el permiso, ni siquiera todas bastan | La restauración se cancela sola (`allowed_backups_not_enough`): los datos se quedan como están |
+| Con el permiso, ni siquiera todas bastan, o una no se puede eliminar | La restauración se cancela sola (`allowed_backups_not_enough`): los datos se quedan como están |
 
 !!! warning "Puedes quedarte sin copias de seguridad"
 

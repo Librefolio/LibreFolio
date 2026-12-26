@@ -4,11 +4,11 @@ Un **enrichisseur** est une source qui lit le profil d'un actif depuis un site w
 
 | Enrichisseur | Lit généralement |
 |---|---|
-| [justETF](../../providers/justetf.md) | ETF et ETC : description, coût annuel, taille du fonds, pays, secteurs, structure du fonds (indice, société de gestion, réplication, traitement du revenu, domicile, devise) |
-| [Yahoo Finance](../../providers/yahoo-finance.md) | Actions : description, secteur, industrie, pays, capitalisation boursière. Fonds : description, coût annuel, société de gestion, date de création, secteurs |
-| [Borsa Italiana](../../providers/borsa-italiana.md) | Obligations : coupons, échéance, rendements, duration modifiée, émetteur, description, pays, secteurs. Actions : secteur, capitalisation boursière et, depuis la page de profil de la société, sa description, son pays, son site web, ainsi que le chiffre d'affaires et le résultat net du dernier exercice. Fonds : devise, date de création, frais de gestion |
+| [justETF](../../providers/justetf.md) | ETF et ETC : description, frais annuels, taille du fonds, pays, secteurs, structure du fonds (indice, société de gestion, réplication, affectation des revenus, domicile, devise) |
+| [Yahoo Finance](../../providers/yahoo-finance.md) | Actions : description, répartition sectorielle, secteur d'activité, pays, capitalisation boursière. Fonds : description, frais annuels, société de gestion, date de lancement, secteurs |
+| [Borsa Italiana](../../providers/borsa-italiana.md) | Obligations : coupons, date de jouissance, échéance, rendements, duration modifiée, émetteur, description, pays, secteurs. Pour un BTP à coupon progressif (BTP Valore, BTP Più), aussi le calendrier de ses taux, ainsi que la prime de fidélité d'un BTP qui en a une, tous deux lus dans le texte du payout : quand ce texte n'est pas clair, ils restent vides et c'est à vous de les saisir. Actions : secteur, capitalisation boursière et, depuis la page de profil de la société, sa description, son pays, son site web, ainsi que le chiffre d'affaires et le résultat net du dernier exercice. Fonds : devise, date de lancement, frais de gestion |
 | ESMA (FIRDS) | Tout instrument négocié sur un marché européen, depuis le registre officiel de l'Autorité européenne des marchés financiers : le LEI de l'émetteur et la forme juridique ; pour une obligation, son échéance, le type de coupon, un coupon fixe et l'existence ou non d'une garantie d'État ; pour un fonds, sa politique d'accumulation ou de distribution. Il intervient après les autres sources, en complétant ce qu'elles laissent vide |
-| [CoinGecko](../../providers/coingecko.md#profile) | Cryptomonnaies uniquement : description, site web, date de création (le jour du premier bloc), capitalisation boursière, catégories. Il nécessite la clé API CoinGecko de l'instance |
+| [CoinGecko](../../providers/coingecko.md#profile) | Cryptomonnaies uniquement : description, site web, date de lancement (le jour du premier bloc), capitalisation boursière, catégories. Il nécessite la clé API CoinGecko de l'instance |
 
 Les données restent celles des sources, soumises à leurs conditions d'utilisation : LibreFolio les lit pour l'usage personnel des utilisateurs de l'instance.
 
@@ -16,10 +16,10 @@ Un actif peut avoir plusieurs enrichisseurs, **dans l'ordre** : l'ordre est leur
 
 ```mermaid
 flowchart LR
-    E["Enrichers<br/>(in order)"] --> R["Weekly read<br/>or Realign"]
-    R --> P["Profile<br/>(with its history)"]
-    H["Edit data<br/>(by hand)"] --> P
-    P --> T["Profile tab"]
+    E["Enrichisseurs<br/>(dans l'ordre)"] --> R["Lecture hebdomadaire<br/>ou Réaligner"]
+    R --> P["Profil<br/>(avec son historique)"]
+    H["Modifier les données<br/>(à la main)"] --> P
+    P --> T["Onglet Profil"]
 ```
 
 !!! tip "✍️ Une valeur que vous corrigez à la main"
@@ -28,7 +28,7 @@ flowchart LR
 
 ## 🧩 Choisir les enrichisseurs {: #choose-enrichers }
 
-Dans le formulaire de l'actif ([Créer et modifier](../../create-edit/index.md)), le bouton **Enrichisseurs** se trouve à côté de **Demander au fournisseur**, avec le nombre d'enrichisseurs choisis. Il ouvre la fenêtre **Enrichisseurs de l'actif** :
+Dans le formulaire de l'actif ([Créer et modifier](../../create-edit/index.md)), le bouton **Enrichisseurs** se trouve à côté de **Demander au Fournisseur**, avec le nombre d'enrichisseurs choisis. Il ouvre la fenêtre **Enrichisseurs de l'actif** :
 
 - **Enrichisseurs choisis** — la liste, dans son ordre. Faites glisser une ligne pour la déplacer (flèches sur téléphone) ; **#1** est le premier à être interrogé. Chaque ligne affiche l'identifiant que lit l'enrichisseur, ce qu'il remplit (coûts, pays, secteurs, coupons…) et, pour un actif qui existe déjà, sa dernière lecture et son résultat (*lu le …*, *… : introuvable*, *… : aucune réponse*).
 - Ouvrez une ligne (✏️, **Modifier la liaison**) pour **Chercher sur** cette source, définir le **Type d'identifiant** et l'**Identifiant** à la main, puis **Tester la liaison** : le test indique ce qu'il a trouvé et ce qu'il remplirait. Un enrichisseur qui ne lit qu'un seul type d'identifiant l'affiche comme fixe (*ISIN · le seul que lit ESMA (FIRDS)*) : aucun choix à faire.
@@ -70,9 +70,9 @@ Pour un actif existant, l'ouverture de la fenêtre déclenche automatiquement la
 - **Une fois par semaine**, automatiquement : par défaut le **samedi à 03:00**, pour chaque actif en activité ayant au moins un enrichisseur. L'administrateur définit le jour et l'heure ([Planificateur des données de marché](../../../../admin/settings/scheduler.md#market-data-scheduler)).
 - **Juste après un enregistrement** qui crée un actif avec des enrichisseurs, ou modifie les enrichisseurs d'un actif, depuis la page de l'actif ou depuis la page Actifs. L'action **Réaligner** dans l'onglet **Profil** est en cours pendant ce temps, et une notification indique *Profil lu depuis les enrichisseurs* à la fin de la lecture (ou quelles sources n'ont pas répondu).
 - **À la demande**, avec [Réaligner](realign.md) dans la barre d'outils de l'onglet **Profil**.
-- **Avec les prix, sur la page Actifs** : **Sync. Tout**, la **Synchronisation** des lignes sélectionnées et la **Synchronisation** d'une carte ou d'une ligne lisent les enrichisseurs des actifs qui en ont, [en même temps que leurs prix](realign.md#refresh-all).
+- **Avec les prix, sur la page Actifs** : **Sync. Tout**, le bouton **Synchroniser** des lignes sélectionnées et le bouton **Synchroniser** d'une carte ou d'une ligne lisent les enrichisseurs des actifs qui en ont, [en même temps que leurs prix](realign.md#refresh-all).
 
-Sur la page de l'actif, la **Synchronisation** de la **Vue d'ensemble** lit uniquement les prix.
+Sur la page de l'actif, le bouton **Synchroniser** de la **Vue d'ensemble** lit uniquement les prix.
 
 ---
 

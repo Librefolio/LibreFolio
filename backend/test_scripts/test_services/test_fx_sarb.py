@@ -28,7 +28,7 @@ import pytest
 from backend.app.services.fx.base import FXRateLimitedError, FXServiceError
 from backend.app.services.fx_providers.sarb import plugin as sarb_mod
 from backend.app.services.fx_providers.sarb.plugin import SARBProvider
-from backend.test_scripts.test_services.test_rate_limit_http_providers import _route
+from backend.test_scripts.test_services.test_rate_limit_http_providers import _pauses, _route
 
 SERIES_URL = "https://custom.resbank.co.za/SarbWebApi/WebIndicators/Shared/GetTimeseriesObservations"
 RANGE = (date(2026, 11, 16), date(2026, 11, 19))
@@ -261,12 +261,7 @@ async def test_sarb_empty_list_is_a_currency_without_data_not_an_error(monkeypat
 async def test_sarb_pauses_between_two_series_but_not_before_the_first(monkeypatch: pytest.MonkeyPatch):
     """Three currencies: two pauses of ``PAUSE_SECONDS`` (0.3), none before the first request."""
     monkeypatch.setattr(SARBProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(sarb_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, sarb_mod)
     asked = _route(monkeypatch, sarb_mod, lambda request: _json("[]"))
 
     await SARBProvider().fetch_rates(RANGE, ["USD", "CHF", "JPY"])
@@ -278,12 +273,7 @@ async def test_sarb_pauses_between_two_series_but_not_before_the_first(monkeypat
 @pytest.mark.asyncio
 async def test_sarb_one_series_needs_no_pause(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(SARBProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(sarb_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, sarb_mod)
     _route(monkeypatch, sarb_mod, _by_code({"EXCX135D": USD_FEED}))
 
     await SARBProvider().fetch_rates(RANGE, ["USD"])

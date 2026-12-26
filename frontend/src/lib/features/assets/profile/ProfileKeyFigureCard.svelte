@@ -7,6 +7,9 @@
   adds «confermato il …, non aggiornato» under it, in the warning role, and `data-stale="true"`. The clock opens the
   voice's history (`onhistory`, E6) and shows only when the card has a value and the page handles it.
 
+  The label is read in full: it wraps on as many lines as it needs and, a word wider than the card (a phone), breaks,
+  with a hyphen where the browser knows the language.
+
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
 -->
 <script lang="ts">
@@ -34,7 +37,7 @@
 
 <div class="@container bg-lf-card text-lf-primary rounded-xl border border-lf-subtle shadow-sm shadow-lf-shadow-card p-4 flex flex-col gap-2 min-w-0" data-testid="profile-key-figure-{card.key}" data-state={card.state} data-stale={shown && staleText ? 'true' : 'false'}>
     <div class="flex items-start justify-between gap-2">
-        <p class="flex min-w-0 items-start gap-1.5 text-xs font-medium uppercase tracking-wide text-lf-muted"><ProfileVoiceIcon voiceKey={card.key} class="mt-px" /><span class="line-clamp-2">{label}</span></p>
+        <p class="flex min-w-0 items-start gap-1.5 text-xs font-medium uppercase tracking-wide text-lf-muted"><ProfileVoiceIcon voiceKey={card.key} class="mt-px" /><span class="min-w-0 break-words hyphens-auto" data-testid="profile-key-figure-{card.key}-label">{label}</span></p>
         {#if onhistory && card.state !== 'unavailable'}
             <ProfileHistoryClock voiceKey={card.key} testId="profile-key-figure-{card.key}-history" {onhistory} />
         {/if}

@@ -48,6 +48,8 @@ class YieldOnCostPositionInput:
     broker_id: int
     wac_per_unit: Decimal | None
     wac_currency: str | None
+    #: Sold short: its average price is that of a sale, so there is no purchase cost to yield on (``SHORT_POSITION``).
+    sold_short: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -597,6 +599,8 @@ def _base_failure_reason(
     position: YieldOnCostPositionInput,
     conversion_context: _ConversionContext,
 ) -> tuple[YieldOnCostUnavailableReason, str | None, date_type | None] | None:
+    if position.sold_short:
+        return YieldOnCostUnavailableReason.SHORT_POSITION, None, None
     if position.wac_per_unit is None or not position.wac_currency:
         return YieldOnCostUnavailableReason.MISSING_WAC, None, None
     if position.wac_per_unit <= 0:
