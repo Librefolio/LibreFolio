@@ -128,6 +128,13 @@
         return keys.map((key) => $t(OWN_WORDS[key] ?? `assets.profile.voices.${key}`)).join(', ');
     }
 
+    /** Why amounts «per te» are missing. With only the bonus's interest start missing the coupons are counted, so the line
+     *  speaks of the bonus alone; any other reason, or more than one, is a list of what is missing. */
+    function amountsNotice(missing: readonly string[]): string {
+        if (missing.length === 1 && missing[0] === 'loyalty_interest_start') return $t('couponCalendar.mine.loyaltyNotCounted');
+        return $t('couponCalendar.mine.amountsMissing', {values: {missing: voices(missing)}});
+    }
+
     /** The lanes' tooltips: amounts masked while privacy is on (the derivation reads the flag, so a switch redraws them). */
     const texts: MineLaneTexts = $derived.by(() => {
         void isPrivacyEnabled();
@@ -299,7 +306,7 @@
                 <li class="flex items-start gap-1.5" data-testid="portfolio-coupons-amounts-missing-{bond.asset_id}" data-missing={(bond.amounts_missing ?? []).join(',')}>
                     <TriangleAlert size={14} class="mt-0.5 shrink-0 text-lf-warning" aria-hidden="true" />
                     <span
-                        ><b class="text-lf-primary">{bond.name}</b>: {$t('couponCalendar.mine.amountsMissing', {values: {missing: voices(bond.amounts_missing ?? [])}})}
+                        ><b class="text-lf-primary">{bond.name}</b>: {amountsNotice(bond.amounts_missing ?? [])}
                         <a class="inline-flex items-center gap-1 whitespace-nowrap text-lf-link hover:underline focus-visible:outline-lf-focus" href="/assets/{bond.asset_id}?tab=profile" data-testid="portfolio-coupons-profile-link-{bond.asset_id}"
                             >{$t('couponCalendar.mine.profileLink')}<ExternalLink size={12} aria-hidden="true" /></a
                         ></span
