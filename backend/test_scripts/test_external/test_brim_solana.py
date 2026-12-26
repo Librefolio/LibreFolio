@@ -1,12 +1,12 @@
 """
-Test Suite: SOL is Solana — Bitvavo, CoinTracking and Delta
+Test Suite: SOL is Solana — Bitvavo, CoinTracking, Crypto.com and Delta
 
 «SOL» is the ticker of Solana and also an old ISO 4217 code (the Peruvian sol of 1985): in a crypto report it is always the coin.
-What is pinned, wherever one of the three importers asks whether a code is money: a trade, a deposit, a withdrawal, a staking
+What is pinned, wherever one of the four importers asks whether a code is money: a trade, a deposit, a withdrawal, a staking
 reward and a fee in SOL move units of the coin, never cash, exactly as the same row in ETH does.
 
 RED before the change: a deposit, a withdrawal, a reward and a fee in SOL were read as money, and refused because «SOL» is no
-currency of today; a CoinTracking purchase or sale of SOL was left out as «fiat-to-fiat».
+currency of today; a CoinTracking purchase or sale of SOL was left out as «fiat-to-fiat», a Crypto.com one as «without a crypto currency».
 
 Every row is INVENTED, on the columns of the plugin's sample, and written in ``tmp_path``. No server, no database.
 """
@@ -68,6 +68,10 @@ CASES = [
         [("BUY", "0.001", "-50 EUR", "BTC"), ("ADJUSTMENT", "-0.01", None, "{coin}")],
         id="cointracking-fee",
     ),
+    pytest.param("cryptocom", "2025-04-10 10:00:00,Buy,{coin},2,,,EUR,200,220,viban_purchase,", [("BUY", "2", "-200 EUR", "{coin}")], id="cryptocom-buy"),
+    pytest.param("cryptocom", "2025-04-10 10:00:00,Sell,{coin},-2,,,EUR,200,220,crypto_sale,", [("SELL", "-2", "200 EUR", "{coin}")], id="cryptocom-sell"),
+    pytest.param("cryptocom", "2025-04-10 10:00:00,Earn,{coin},0.5,,,EUR,50,55,crypto_earn_interest_paid,", [("REWARD", "0.5", None, "{coin}")], id="cryptocom-reward"),
+    pytest.param("cryptocom", "2025-04-10 10:00:00,Reversal,{coin},-0.5,,,EUR,-50,-55,card_cashback_reverted,", [("ADJUSTMENT", "-0.5", None, "{coin}")], id="cryptocom-reward-taken-back"),
     pytest.param("delta", "2025-04-10 10:00:00+02:00,DEPOSIT,2,{coin},CRYPTO,,,Kraken,,,,,,", [("ADJUSTMENT", "2", None, "{coin}")], id="delta-deposit"),
     pytest.param("delta", "2025-04-10 10:00:00+02:00,WITHDRAW,2,{coin},CRYPTO,,,Kraken,,,,,,", [("ADJUSTMENT", "-2", None, "{coin}")], id="delta-withdrawal"),
     pytest.param(

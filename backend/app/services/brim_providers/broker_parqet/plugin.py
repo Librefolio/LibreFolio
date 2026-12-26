@@ -151,9 +151,8 @@ class ParqetBrokerProvider(BRIMProvider):
                 if not required_headers.issubset(normalized_headers):
                     raise BRIMParseError("Parqet CSV header mismatch", details={"code": "header_mismatch"})
 
-                row_num = 1
                 for raw_row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     row = _normalize_parqet_row(raw_row)
 
                     type_raw = row.get(COL_TYPE, "").strip()
