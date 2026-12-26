@@ -229,7 +229,17 @@ async function openStaticListView(page: Page): Promise<void> {
     await selectViewMode(page, 'list');
 }
 
+/**
+ * The static tab as a grid, with the cards' thumbnails answered here. The grid asks for one per image of the folder, and
+ * everything the page asks next (a preview, the code that shows it) waits in the browser behind them, six at a time: with
+ * about 90 images 7.6 s of queue for 0.3 s of answer, and over 30 s in a measured run (26/12/2026). The folder belongs to
+ * every test, so its size must not decide how long a preview takes.
+ */
 async function openStaticGridView(page: Page): Promise<void> {
+    await page.route(
+        (url) => url.pathname.startsWith(`${API}/uploads/file/`) && url.searchParams.get('img_preview') === '240x240',
+        (route) => route.fulfill({contentType: 'image/png', body: TEST_PNG}),
+    );
     await openStaticTab(page);
     await selectViewMode(page, 'grid');
 }
@@ -282,12 +292,6 @@ async function storedScope(page: Page, fileId: string): Promise<string> {
 }
 
 /**
- * How long a preview may take to arrive. From the grid view, with about 80 images in the folder, it took 5-13 s for the
- * whole test in a normal run and more than 30 s for the preview alone in a measured one (26/12/2026, 3 workers).
- */
-const PREVIEW_MS = process.env.COVERAGE_JS === '1' ? 60_000 : 30_000;
-
-/**
  * Wait for the preview modal to be open *and* done fetching.
  *
  * The modal renders a "Loading…" placeholder while the preview request is in
@@ -298,7 +302,7 @@ const PREVIEW_MS = process.env.COVERAGE_JS === '1' ? 60_000 : 30_000;
  */
 async function waitForPreviewReady(page: Page): Promise<void> {
     await expect(page.getByTestId('file-preview-modal')).toBeVisible({timeout: 8_000});
-    await expect(page.getByTestId('file-preview-shell')).toHaveAttribute('data-busy', 'false', {timeout: PREVIEW_MS});
+    await expect(page.getByTestId('file-preview-shell')).toHaveAttribute('data-busy', 'false', {timeout: 30_000});
 }
 
 test.describe('Files Page', () => {
