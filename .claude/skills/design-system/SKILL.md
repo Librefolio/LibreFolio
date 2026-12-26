@@ -308,9 +308,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   neutral colour, `-0.001%` too. Round it once (`roundPercent`, `roundPrice`) and give that number to the figure, the
   arrow and the colour. Each figure follows its own digits: `▼ 0.0012 EUR` may stand beside a neutral `0.00%`.
 - `success` and `danger`: the outcome of an operation or a check, such as saved, failed or invalid.
-- The gain has a green of its own since round 5 (D9), and in dark it already differs from the success's; the loss still
-  takes the value of `danger`. They are separate roles, so the designer can change one without the other: never use one
-  for the other.
+- Two greens since round 5 (D9): the gain is a leaf green, the success a pine in light and a mint in dark, ΔE00 13 or
+  more apart, so one in place of the other shows on the screen. The loss still takes the value of `danger`, as a role of
+  its own. Never use one for the other.
 - Neither colours a category of a chart (GR2).
 
 ### 8. Focus is always visible
@@ -353,8 +353,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the roles of the nearest category: reuse the entries, never copy
   their classes.
 - **The full green stays the brand's, a gain's and a success's** (round 3, §1.1, rewritten in round 5). Three hues of the
-  categories come near it, and each is at least ΔE00 10 from the gain and from the success: the cash, a teal; the bond,
-  an olive; and the held asset in light, a slate that the test counts in the green band but is no green. SHORT is an
+  categories come near it, and each is at least ΔE00 10 from the gain and from the success: the cash, a teal (9.5 from the
+  success in dark, GR-D18); the bond, an olive; and the held asset in light, a slate that the test counts in the green
+  band but is no green. SHORT is an
   olive too, and is no category. Violet, indigo, pink and fuchsia are categories, never states; the AI violet is not a
   category: it has the `ai` roles (Q11).
 
@@ -460,12 +461,14 @@ draw. Owner: DV.
     cycle starts again.
 - **The full green is no category's (round 3, §1.1, rewritten in round 5).** It belongs to the gain and the success, as
   red belongs to the loss, and the brand green to the primary actions. The exceptions are named in the test
-  (`chartCategories.test.ts`): the teal of the cash and of the sixth country, the olive of the bond and of the eleventh
-  country, the slate of the held asset in light, each ΔE00 10 or more from the gain and from the success. «Unclassified»
-  is a neutral that steps back. **A list made for the lines of one chart, such as the signals', takes no HSL hue from 75° to
+  (`chartCategories.test.ts`): the teal of the cash and of the sixth country, the olive of the bond, of the utilities and
+  of the eleventh country, the slate of the held asset in light, each ΔE00 10 or more from the gain and from the success.
+  One is nearer: the cash in dark, 9.5 from the success (GR-D18), a state and a category that never share a chart or a
+  legend. «Unclassified» is a neutral that steps back. **A list made for the lines of one chart, such as the signals', takes no HSL hue from 75° to
   175°** (round 5, §4): a line there would read as a gain.
-- **Close colours have a name.** The pairs the designer keeps between ΔE00 5 and 8 are exceptions of the
-  distinguishability test, told apart by the legend and the tooltip.
+- **Close colours have a name.** Since round 5 no two colours of a table are under ΔE00 10 where they meet. A pair the
+  designer would keep between 5 and 8 is a named exception of the distinguishability test, told apart by the legend and
+  the tooltip.
 - **Categories without a key (GR5):**
   - the owners of the semi-donut: by their key (the user id), never by the order of the data. Sorted by key, they take
     `sequenceColor()` over `CATEGORY_SEQUENCE`, the first eight asset types, with the poles of `shadePoles()` (§1.5);
@@ -616,7 +619,7 @@ The sources:
 | D-T18 | The field border stays at 3:1; under the pointer, the muted text colour | T |
 | D-T23 | A neutral header (`--lf-surface-header`); the sidebar stays green, with no right edge | T |
 | D-T24 | The title bar of the installed app stays `#1b4334` in both themes | T |
-| D-T25, D-T26 | Dark theme: a softer red (`#ff7a86`) and green (`#5ed69a`); the solid red button unchanged; the sidebar's states aligned (round 5: the gain, the solid red and the sidebar's states have new values) | T |
+| D-T25, D-T26 | Dark theme: a softer red (`#ff7a86`) and green (`#5ed69a`); the solid red button unchanged; the sidebar's states aligned (round 5: the success, the gain, the solid red and the sidebar's states have new values) | T |
 | D-T27 | Migration nights: a case no role covers takes the nearest role, noted «da rivedere» | T |
 | D-T28 | Migrate first, refine later, one workstream per area; T is the only one who creates roles | programme |
 | D-T29 | This skill, cited by the frontend instructions | programme |
@@ -644,6 +647,7 @@ The sources:
 | R5 §2, §5 | Colours are judged where they meet, on ΔE00 (5 and 10); a list used in order on its three neighbours each side («Judging a colour value») | round 5 |
 | R5 §6, D17, D18 | The missing datum is not «Other»; one colour for an event everywhere; how sure a coupon is shows in the drawing: full, tinted, dashed, amber («The idea behind the palette») | round 5 |
 | R5 §1.1 | The full green stays the brand's, the gain's and the success's; near it, only named exceptions, each ΔE00 10 or more from both (rule 11) | round 5, GR |
+| GR-D18, GR-D25 | Two named exceptions under ΔE00 10, both the designer's values: the cash and the success in dark (9.5), never in one chart or legend; the PAC's grey «ideal» and the third ETF shade in light (7.9), where the ideal is always the upper bar, named by the legend | round 5, GR |
 | D2, D3, D4, D14 | One role for one thing: the net worth and the price, the book value, the cash in, LONG and SHORT, two kinds of the forms (`--lf-series-*`, `--lf-side-*`, `--lf-kind-*`) | round 5 |
 | D5, D7, D9 | The selection at 10 %; a hover made for a panel, `--lf-surface-panel-hover`; a gain with a green of its own, and the edge of a badge with a sign, `--lf-gain-line` and `--lf-loss-line` | round 5 |
 | D11, D12, D15 | «Unclassified» a neutral that steps back; a country with no data, always hatched (GR-D10); the grid of the charts, `--lf-chart-grid` | round 5 |
