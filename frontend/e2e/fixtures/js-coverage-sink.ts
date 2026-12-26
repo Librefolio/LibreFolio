@@ -75,8 +75,16 @@
  * next screen, a fixture that unmounts the app with `page.goto('about:blank')` before it deletes its rows — would lose
  * everything it ran before. So the fixture reads a page before each of those calls (`collectBeforeLeaving`), in the light
  * form, and zeroes the counters it has just read (`reset`): if the call turns out to keep the document (a `goto` to the
- * same URL with another hash, a `setContent`), the teardown read adds only what came after, never the same hits twice. A navigation the
- * app makes on its own (`location.href = …`) is not one of these calls, and what that document counted is still lost.
+ * same URL with another hash, a `setContent`), the teardown read adds only what came after, never the same hits twice.
+ *
+ * A navigation the app makes on its own (`location.assign(…)`, a plain link, a form) is not one of these calls: nobody on
+ * this side knows of it before the document is gone. So the document itself hands its counters over as it leaves
+ * (`installHandOver`): an init script listens to `beforeunload` and `pagehide`, runs the same read with the same `reset`
+ * and passes the answer to a binding of the context, which a page can still call from both events. Why both: `beforeunload`
+ * comes while nothing is decided yet, `pagehide` brings what the app's own `beforeunload` listeners ran after ours. The
+ * counters go to zero at each read, so neither a second event, nor a read made before a `goto`, nor a navigation that never
+ * leaves (a download, a 204) counts a hit twice. The page asks for the files the worker holds when it loads, because a page
+ * that leaves cannot wait for an answer; without that answer it sends every file in full, which the sink takes as well.
  *
  * Such a read runs inside the test, where the teardown's ran in the collection's own budget: the first read of a worker
  * sends every file in full and takes seconds, more on a loaded machine. So the read is the collection's time, not the
@@ -84,6 +92,11 @@
  * `budgetMs` is left to finish on its own while the call goes on — a navigation is never held by its collection. Without
  * the first, a 30 s test that signs in and then opens its page is charged for that reading; and since Playwright
  * replaces the worker after a failed test, the next test meets an empty sink and pays the full read again.
+ *
+ * The same holds for a wait the test armed before the call (`const answer = page.waitForResponse(…, {timeout})`, then
+ * `page.goto(…)`): its clock runs while the call is held. So the waits of `EVENT_WAITS` that carry a timeout of their own
+ * get back the time the page's calls were held meanwhile, and only that. One without a timeout has none: the configuration
+ * sets no `actionTimeout`, and the test's own limit is already lengthened.
  *
  * ### The stopwatches
  *
@@ -232,37 +245,75 @@ export type LeavingOptions = {
     spent?: (ms: number) => void;
 };
 
+/** The waits a test arms before the call that makes them come true: their clock must not run while that call is held. */
+export const EVENT_WAITS = ['waitForResponse', 'waitForRequest', 'waitForEvent'] as const;
+
 /**
  * Run `collect(page)` before each call of `page` that leaves its document (`LEAVING_CALLS`), then the call itself, with
  * its own arguments and result. The call waits for the collection at most `budgetMs`; `spent` hears how long it waited.
+ * A wait in progress on the page (`EVENT_WAITS`) whose own timeout runs out gets the time its calls were held meanwhile.
  * Returns the undo, which puts back what each name was before. A failed collection is the caller's to report, never the
  * test's: a rejection is swallowed here.
  */
 export function collectBeforeLeaving<P extends object>(page: P, collect: (page: P) => Promise<void>, {budgetMs = Infinity, spent}: LeavingOptions = {}): () => void {
     const target = page as unknown as Record<string, unknown>;
     const undo: Array<() => void> = [];
+    // How long the page's calls have been held so far, the one in progress included; two at once count once.
+    let held = 0;
+    let holding = 0;
+    let since = 0;
+    const heldSoFar = (): number => held + (holding > 0 ? performance.now() - since : 0);
     const waitFor = async (): Promise<void> => {
         const start = performance.now();
+        if (holding++ === 0) since = start;
         let timer: ReturnType<typeof setTimeout> | undefined;
         const budget = Number.isFinite(budgetMs) ? new Promise<void>((resolve) => (timer = setTimeout(resolve, budgetMs))) : new Promise<void>(() => {});
         try {
             await Promise.race([collect(page).catch(() => undefined), budget]);
         } finally {
             clearTimeout(timer);
+            if (--holding === 0) held += performance.now() - since;
             spent?.(performance.now() - start);
         }
     };
-    for (const name of LEAVING_CALLS) {
+    type Call = (...args: unknown[]) => unknown;
+    const replace = (name: string, wrap: (original: Call) => Call): void => {
         const original = target[name];
-        if (typeof original !== 'function') continue;
+        if (typeof original !== 'function') return;
         const own = Object.prototype.hasOwnProperty.call(target, name);
-        target[name] = async (...args: unknown[]) => {
-            await waitFor();
-            return (original as (...a: unknown[]) => unknown).apply(page, args);
-        };
+        target[name] = wrap((...args) => original.apply(page, args));
         undo.push(() => {
             if (own) target[name] = original;
             else delete target[name];
+        });
+    };
+    for (const name of LEAVING_CALLS) {
+        replace(name, (original) => async (...args) => {
+            await waitFor();
+            return original(...args);
+        });
+    }
+    for (const name of EVENT_WAITS) {
+        replace(name, (original) => async (what, options) => {
+            const timeout = (options as {timeout?: number} | undefined)?.timeout;
+            if (!timeout) return original(what, options);
+            const start = performance.now();
+            const heldBefore = heldSoFar();
+            let own: unknown;
+            for (let left = timeout; ; ) {
+                try {
+                    // The first one is armed at once, before this function gives way: the test acts right after.
+                    return await original(what, {...(options as object), timeout: left});
+                } catch (e) {
+                    if ((e as Error)?.name !== 'TimeoutError') throw e;
+                    // The error to report is the first: it names the timeout the test wrote.
+                    own ??= e;
+                    const heldMeanwhile = heldSoFar() - heldBefore;
+                    left = Math.ceil(timeout + heldMeanwhile - (performance.now() - start));
+                    if (heldMeanwhile === 0 || left <= 0) throw own;
+                    // Armed again within the same turn of the event loop, so no event falls between the two.
+                }
+            }
         });
     }
     return () => undo.reverse().forEach((step) => step());
@@ -313,7 +364,8 @@ export function addToTimeout(testInfo: TimedTest, ms: number): void {
  * forms, so the light sum and the full sum can be compared hit for hit (`LF_COV_COMPARE=1`, `js-coverage-probe compare`).
  *
  * With `reset`, the counters of the page are set to zero once written, in the same synchronous run: the read before a page
- * leaves its document (`collectBeforeLeaving`), so that a later read of a document that stayed adds only new hits.
+ * leaves its document (`collectBeforeLeaving`, `installHandOver`), so that a later read of a document that stayed adds only
+ * new hits. The page then notes what the worker holds from here on (`__lfCoverageHeld`), for the hand-over that may follow.
  *
  * Self-contained on purpose: Playwright sends its source to the page, where nothing of this module exists.
  */
@@ -339,6 +391,9 @@ export function readCoverageInPage(arg: {known: Record<string, string>; compare:
     // The text is the snapshot, of both forms alike: written before the counters go to zero.
     const text = JSON.stringify(arg.compare ? {light, full: live} : {light});
     if (arg.reset) {
+        const page = window as unknown as {__lfCoverageHeld?: Record<string, string>};
+        page.__lfCoverageHeld = {...page.__lfCoverageHeld, ...arg.known};
+        for (const key of Object.keys(live)) page.__lfCoverageHeld[key] = String(live[key].hash);
         for (const file of Object.values(live)) {
             for (const name of ['s', 'f']) {
                 const counter = file[name] as Record<string, number> | undefined;
@@ -351,6 +406,44 @@ export function readCoverageInPage(arg: {known: Record<string, string>; compare:
         }
     }
     return text;
+}
+
+/** The binding a page hands its counters to (`installHandOver`). */
+const HAND_OVER = '__lfCoverageHandOver';
+
+/** What `installHandOver` needs of Playwright's `BrowserContext`. */
+type HandOverContext = {
+    exposeBinding(name: string, callback: (source: unknown, text: string | null) => unknown): Promise<unknown>;
+    addInitScript(script: {content: string}): Promise<unknown>;
+};
+
+/** Inside the page, before its own scripts: ask what the worker holds, and hand the counters over when the document leaves. */
+function handOverInPage(read: typeof readCoverageInPage, binding: string, compare: boolean): void {
+    // The pages' own documents, as the other reads: a frame inside a page is not read.
+    if (window.top !== window) return;
+    const page = window as unknown as {__lfCoverageHeld?: Record<string, string>} & Record<string, (text: string | null) => Promise<string>>;
+    page[binding](null).then(
+        (held) => (page.__lfCoverageHeld = {...JSON.parse(held), ...page.__lfCoverageHeld}),
+        () => undefined,
+    );
+    const handOver = () => {
+        const text = read({known: page.__lfCoverageHeld ?? {}, compare, reset: true});
+        // Nothing counted since the last read: nothing to say.
+        if (text !== null && !text.startsWith('{"light":{}')) page[binding](text).catch(() => undefined);
+    };
+    window.addEventListener('beforeunload', handOver);
+    window.addEventListener('pagehide', handOver);
+}
+
+/**
+ * Have every page of `context` hand over its counters when its document leaves on its own (module comment, «A page that
+ * leaves its document»). `known` is the sink's `knownHashes()`, asked once per document; `take` gets each page's answer, as
+ * `parsePageRead` reads it.
+ */
+export async function installHandOver(context: HandOverContext, {known, take, compare = false}: {known: () => Record<string, string>; take: (text: string) => void; compare?: boolean}): Promise<void> {
+    // The map crosses as one string, like the read itself: a thousand entries value by value would cost every page load.
+    await context.exposeBinding(HAND_OVER, (_source, text) => (text === null ? JSON.stringify(known()) : take(text)));
+    await context.addInitScript({content: `(${handOverInPage.toString()})(${readCoverageInPage.toString()}, ${JSON.stringify(HAND_OVER)}, ${compare});`});
 }
 
 /** The counters of a full file coverage as arrays: what a page sends for a file the sink already holds (step 3.8). */
