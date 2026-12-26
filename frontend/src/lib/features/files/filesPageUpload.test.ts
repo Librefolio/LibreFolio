@@ -78,6 +78,8 @@ interface Sent {
 const server = {
     refused: null as string | null,
     gate: null as Promise<void> | null,
+    /** Holds back the list of reports only: the read that follows an upload. */
+    listGate: null as Promise<void> | null,
     files: [] as Sent[],
     reports: [] as Sent[],
     lists: {files: 0, reports: 0},
@@ -107,6 +109,7 @@ const fakeServer: AxiosAdapter = async (config) => {
     }
     if (method === 'get' && url === '/api/v1/brokers/import/files') {
         server.lists.reports += 1;
+        if (server.listGate) await server.listGate;
         return answer(config, 200, []);
     }
     if (method === 'get' && url === '/api/v1/brokers') return answer(config, 200, {items: [broker(ALPHA), broker(BETA)], inaccessible: []});
@@ -132,7 +135,7 @@ beforeEach(() => {
     transitionClientSession(++nextUser);
     resetBrokerStore();
     localStorage.clear();
-    Object.assign(server, {refused: null, gate: null, files: [], reports: [], lists: {files: 0, reports: 0}});
+    Object.assign(server, {refused: null, gate: null, listGate: null, files: [], reports: [], lists: {files: 0, reports: 0}});
     axiosInstance.defaults.adapter = fakeServer;
     vi.mocked(notify).mockClear();
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -176,6 +179,15 @@ function gate() {
     server.gate = new Promise<void>((resolve) => (release = resolve));
     return () => {
         server.gate = null;
+        release();
+    };
+}
+
+function listGate() {
+    let release!: () => void;
+    server.listGate = new Promise<void>((resolve) => (release = resolve));
+    return () => {
+        server.listGate = null;
         release();
     };
 }
@@ -329,5 +341,81 @@ describe('broker reports', () => {
 
         await waitFor(() => expect(screen.queryByTestId('brim-assign-modal')).toBeNull());
         expect(server.reports.map((report) => report.name)).toEqual(['one.csv', 'two.csv']);
+    });
+
+    /** Whatever in the dialog can change the selection or close it: ✕, assign all, each row's select and «Rename», «Cancel». */
+    function controls(): HTMLElement[] {
+        const inside = within(dialog());
+        return [inside.getByRole('button', {name: en.common.close}), ...inside.getAllByRole('combobox'), ...inside.getAllByRole('button', {name: en.uploads.rename}), inside.getByRole('button', {name: en.common.cancel})];
+    }
+
+    const upload = () => within(dialog()).getByTestId('brim-upload-confirm');
+    const escape = () => fireEvent.keyDown(dialog(), {key: 'Escape'});
+
+    /** The dialog is closed to the user: «Upload» is busy, nothing else answers, Escape asks nothing. */
+    async function expectLocked() {
+        expect(upload()).toHaveAttribute('aria-busy', 'true');
+        for (const control of controls()) expect(control, control.outerHTML.slice(0, 120)).toBeDisabled();
+        // The page's own «Close», behind the dialog, is still in the keyboard's reach.
+        expect(screen.getByTestId('upload-button')).toBeDisabled();
+        await escape();
+        expect(screen.queryByTestId('files-close-uploader-confirm')).toBeNull();
+    }
+
+    it('while the reports are sent, and while the list is read again, the dialog is locked', async () => {
+        await openPage('brim');
+        await pickTwo();
+        for (const control of controls()) expect(control).toBeEnabled();
+        server.refused = 'two.csv';
+        const releaseUpload = gate();
+        const releaseList = listGate();
+        const readBefore = server.lists.reports;
+
+        await confirm();
+        await waitFor(() => expect(server.reports).toHaveLength(1));
+        await expectLocked();
+
+        releaseUpload();
+        await waitFor(() => expect(server.lists.reports).toBe(readBefore + 1));
+        await expectLocked();
+
+        releaseList();
+        await waitFor(() => expect(upload()).not.toHaveAttribute('aria-busy'));
+        expect(screen.getByTestId('upload-button')).toBeEnabled();
+        for (const control of controls()) expect(control).toBeEnabled();
+        await escape();
+        expect(screen.getByTestId('files-close-uploader-confirm')).toBeInTheDocument();
+    });
+
+    it('a failure that is not the space limit is said in the dialog, not behind it, until the next try', async () => {
+        await openPage('brim');
+        await pickTwo();
+        server.refused = 'two.csv';
+
+        await confirm();
+
+        const said = await within(dialog()).findByText('fake server 500');
+        expect(screen.getAllByText('fake server 500')).toEqual([said]);
+
+        server.refused = null;
+        const release = gate();
+        await confirm();
+        expect(screen.queryByText('fake server 500')).toBeNull();
+        release();
+        await waitFor(() => expect(screen.queryByTestId('brim-assign-modal')).toBeNull());
+    });
+
+    it('closing the dialog forgets the failure: the next selection opens clean', async () => {
+        await openPage('brim');
+        await pickTwo();
+        server.refused = 'two.csv';
+        await confirm();
+        await within(dialog()).findByText('fake server 500');
+
+        await fireEvent.click(within(dialog()).getByRole('button', {name: en.common.cancel}));
+        await waitFor(() => expect(screen.queryByTestId('brim-assign-modal')).toBeNull());
+        await pickTwo();
+
+        expect(screen.queryByText('fake server 500')).toBeNull();
     });
 });
