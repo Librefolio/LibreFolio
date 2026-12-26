@@ -186,6 +186,7 @@
     "barPeriod": "Periodo de cada barra",
     "positionsMode": "Datos de las posiciones",
     "allocationShorts": "Posiciones en corto: {amount}",
-    "allocationShortsSeries": "Posiciones en corto"
+    "allocationShortsSeries": "Posiciones en corto",
+    "reportLoadFailed": "No se han podido cargar los datos."
   }
 }
