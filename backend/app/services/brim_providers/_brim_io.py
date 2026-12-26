@@ -800,6 +800,15 @@ def coded(code: str, message: str, **context: Any) -> BRIMNotice:
     return BRIMNotice(severity="warning", code=code, message=message, context=plain or None)
 
 
+def charge_unreadable(row: int) -> BRIMNotice:
+    """The notice of a row imported with its whole amount, because the fee or the tax the amount holds cannot be read (``fee_is_unreadable``)."""
+    return coded(
+        "charge_unreadable",
+        f"Row {row}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement",
+        row=row,
+    )
+
+
 class RowSkips:
     """The rows a plugin leaves out for a reason it cannot call safe, grouped into the two shared notices (W-B86).
 

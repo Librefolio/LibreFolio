@@ -433,7 +433,7 @@ class FinecoBrokerProvider(BRIMProvider):
                     )
 
                 if fee_unreadable and operation is not None:
-                    warnings.append(io.coded("charge_unreadable", f"Row {row_num}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement", row=row_num))
+                    warnings.append(io.charge_unreadable(row_num))
 
                 # Variant B: emit a separate FEE transaction for total commissions, linked to the operation of its row
                 # (project 66). A row refused above leaves its commission free, as before.
