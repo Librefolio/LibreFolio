@@ -34,6 +34,7 @@ backend server. They need an internet connection, except the BRIM suites, which 
 | `brim-number-parsing` | What each BRIM plugin reads as a number from a text: a lone separator per broker, symbols and signs, two separators (pure functions, no network) |
 | `brim-date-parsing` | What each BRIM plugin reads as a date from a text: accepted and refused formats, suffixes and quotes, impossible dates, the generic CSV date order (pure functions, no network) |
 | `brim-shared-helpers` | The helpers several BRIM plugins share: recognition by the header line, sign and asset rules of a row type, coin IDs, combined files, and the header labels each `can_parse` asks for (pure functions and temporary files, no network) |
+| `brim-rare-rows` | The `*-rare-rows.csv` samples of Bitvavo, CoinTracking, Delta, Rabobank and Saxo: each transaction, linked and free charges, rows left out with their reason, blank rows passed over in silence (local sample files, no network) |
 | `all` | Every sub-command registered above, run in sequence |
 
 `--providers` and `--exclude-providers` (see [Provider Filtering](#provider-filtering)) filter `fx-providers`,
