@@ -635,9 +635,9 @@ def external_brim_broken_rows(verbose: bool = False, test_names: list = None) ->
 
 
 def external_brim_solana(verbose: bool = False, test_names: list = None) -> bool:
-    """Test that SOL is Solana, not the old Peruvian sol, in Bitvavo, CoinTracking and Delta."""
+    """Test that SOL is Solana, not the old Peruvian sol, in Bitvavo, CoinTracking, Crypto.com and Delta."""
     print_section("External: BRIM Solana Tests")
-    print_info("Testing: broker_bitvavo, broker_cointracking, broker_delta on rows in SOL, beside the same rows in ETH")
+    print_info("Testing: broker_bitvavo, broker_cointracking, broker_cryptocom, broker_delta on rows in SOL, beside the same rows in ETH")
     print_info("Tests: a trade, a deposit, a withdrawal, a reward and a fee in SOL move units of the coin, never cash; a coin paid in SOL is a swap")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_solana.py", test_names or None)
@@ -1112,7 +1112,7 @@ These tests verify external API integrations:
         "brim-solana",
         external_brim_solana,
         name="BRIM Solana",
-        desc="Test that SOL is Solana, not the old Peruvian sol, in three crypto plugins",
+        desc="Test that SOL is Solana, not the old Peruvian sol, in four crypto plugins",
         prereq="Sample files in test fixtures (their header)",
         tests="A trade, a deposit, a withdrawal, a reward and a fee in SOL move units as the same row in ETH does; a coin paid in SOL is a swap, listed",
         # PURE: tmp_path files; no server, no database.
