@@ -10,6 +10,7 @@
  * - December 2026 holds two coupons (Beta on the 20th, Alpha on the 28th): the month of two rows.
  * - November 2026 holds two rows too (Alpha not recorded: in the month's `not_recorded`, not in its `expected`; Beta collected
  *   with its net).
+ * - Every month writes its `total` by hand, as the route does (GR-D19): a month changed by a test takes a `total` of its own.
  * - `filler` adds that many monthly collected days to Alpha, from 2025-08-10, and moves «da» to 2025-08-01 (the table starts at
  *   «da»), so «next» falls on the second page of the table.
  */
@@ -43,7 +44,7 @@ export function day(input: DayInput): PortfolioCouponPaymentDay {
 }
 
 function month(year: number, monthNumber: number, extra: Partial<NonNullable<PortfolioCouponCalendar['months']>[number]> = {}): NonNullable<PortfolioCouponCalendar['months']>[number] {
-    return {year, month: monthNumber, collected: '0.00', expected: '0.00', not_recorded: '0.00', unknown: 0, not_recorded_unknown: 0, other_currencies_collected: '0.00', other_currencies_expected: '0.00', other_currencies_not_recorded: '0.00', ...extra};
+    return {year, month: monthNumber, collected: '0.00', expected: '0.00', not_recorded: '0.00', unknown: 0, not_recorded_unknown: 0, total: '0.00', other_currencies_collected: '0.00', other_currencies_expected: '0.00', other_currencies_not_recorded: '0.00', ...extra};
 }
 
 export function invented(options: {filler?: number} = {}): PortfolioCouponCalendar {
@@ -115,13 +116,13 @@ export function invented(options: {filler?: number} = {}): PortfolioCouponCalend
         bonds: [alpha, beta],
         months: [
             month(2026, 1),
-            month(2026, 6, {collected: '29.00', other_currencies_collected: '9.00'}),
-            month(2026, 11, {collected: '14.50', not_recorded: '20.00', other_currencies_collected: '14.50'}),
-            month(2026, 12, {expected: '34.50', other_currencies_expected: '14.50'}),
+            month(2026, 6, {collected: '29.00', total: '29.00', other_currencies_collected: '9.00'}),
+            month(2026, 11, {collected: '14.50', not_recorded: '20.00', total: '34.50', other_currencies_collected: '14.50'}),
+            month(2026, 12, {expected: '34.50', total: '34.50', other_currencies_expected: '14.50'}),
             month(2027, 1),
-            month(2027, 2, {expected: '30.00'}),
+            month(2027, 2, {expected: '30.00', total: '30.00'}),
             month(2027, 3, {unknown: 1}),
-            month(2027, 6, {expected: '14.50', other_currencies_expected: '14.50'}),
+            month(2027, 6, {expected: '14.50', total: '14.50', other_currencies_expected: '14.50'}),
         ],
         period_collected: {gross: '297.00', net: '250.00'},
         next_12_months: {expected: '120.00', collected: '10.00', unknown: 1},

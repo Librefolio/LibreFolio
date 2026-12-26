@@ -63,6 +63,13 @@
       "next12": "Attesi nei prossimi 12 mesi, lordo",
       "alreadyCollected": "già incassati:",
       "toBeFixedCount": "{count, plural, one {# cedola ancora da fissare} other {# cedole ancora da fissare}}",
+      "bar": {
+        "period": "nel periodo",
+        "next12": "nei prossimi 12 mesi"
+      },
+      "gross": "lordo",
+      "amountNotKnown": "importo non noto",
+      "moreBonds": "{count, plural, one {e un'altra obbligazione} other {e altre # obbligazioni}}",
       "tableTitle": "Cedole dal {date} alla scadenza",
       "columns": {
         "bond": "Obbligazione",
@@ -78,6 +85,7 @@
       },
       "legend": {
         "collected": "incassato",
+        "notRecorded": "non registrato",
         "expected": "atteso",
         "unknown": "una cedola ancora da fissare",
         "held": "il tratto in cui è tua",
@@ -86,9 +94,14 @@
       },
       "tip": {
         "collected": "Incassato",
+        "notRecorded": "Non registrato",
+        "notRecordedUnknown": "Non registrate, importo non noto",
         "expected": "Atteso",
         "toBeFixed": "Da fissare",
+        "total": "Totale",
+        "row": "{label}: {value}",
         "otherCurrencies": "Da altre valute: {collected} incassato, {expected} atteso",
+        "otherCurrenciesNotRecorded": "Da altre valute: {collected} incassato, {notRecorded} non registrato, {expected} atteso",
         "heldFrom": "Tua dal {from}",
         "heldSpan": "Tua dal {from} al {to}",
         "nominal": "Nominale",
