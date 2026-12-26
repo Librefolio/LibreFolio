@@ -450,7 +450,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Swissquote and Avanza (🧪 Beta)**: charged interest saved as interest received, and a sale that cost more than it brought in, stay as they are; importing the file again adds the right rows beside them. Delete those transactions first, then import again.
 - **Freetrade**: in new imports, the Stamp Duty and FX Fee of a buy or sell become a TAX and a FEE linked to the trade, and the trade amount no longer includes them. Transactions imported before are not changed.
 - **Crédit Agricole 2.2.0**: to get the history before your account export, delete the broker's Crédit Agricole transactions and import again.
-- **Rabobank and Saxo (🧪 Beta)**: an amount imported with its sign turned round stays as it is. For Rabobank: interest charged saved as interest received, a dividend tax saved as a dividend. For Saxo: a reversed dividend saved as a dividend received, a credit saved as a Fee. Delete those transactions first, then import the file again: the Rabobank rows come in right, the Saxo ones are listed in a warning, for you to add by hand.
+- **Rabobank and Saxo (🧪 Beta)**: an amount imported with its sign turned round stays as it is: for example a reversed dividend saved as a dividend received, a credit saved as a Fee or, for Rabobank, interest charged saved as interest received and a dividend tax saved as a dividend. Delete those transactions first, then import the file again: Rabobank's interest and dividend tax come in right; every other such row, of either broker, is listed in a warning, for you to add by hand.
 
 #### ⚙️ Settings, plugins and accounts
 
