@@ -353,6 +353,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Tassi di cambio che in realtà concordano:** il pianificatore poteva rifiutare come non coerenti tra loro dei tassi salvati da LibreFolio, soprattutto con valute come lo yen, il won o la rupia indonesiana. Dipendeva solo dall'ultimo decimale di un tasso salvato. Ora li accetta.
 - Con soldi o Asset in un'altra valuta, il passo Obiettivi diceva che mancava un tasso di cambio già salvato: ora lo legge subito.
 - Allocatore PAC e Ribilanciatore di portafoglio: un elenco dei tuoi Broker che non si carica non viene più letto come «non hai nessun Broker di proprietà». Le finestre di copia, i passi Asset e FX e «Calcola piano» ora dicono che non è stato possibile caricarlo.
+- **Distribuzione copiata, «Usa come obiettivo»:** il piano ora chiede conferma anche prima di sostituire un obiettivo che hai scritto e che non è un numero leggibile. Prima lo sostituiva senza dirlo.
 
 #### 🤖 AI Export
 

@@ -473,7 +473,7 @@ describe('«Use as targets»: the current distribution', () => {
         draft.addAsset({...draftAssetFromInfo({id: 4, display_name: 'Typed probe', active: true}), key: 'manual-asset:4', sourceAssetId: null});
         Object.assign(draft.data.targets, {'asset:1': '50', 'asset:2': '30', 'asset:3': 'x', 'manual-asset:4': '0'});
         const source = snapshot({assets: [1, 2, 3].map((id) => assetRow(id, `Asset ${id}`)), currentDistribution: distribution(status, [weight(1, '0.6'), weight(2, null)])});
-        return {draft, proposal: distributionProposal(draft, source)!};
+        return {draft, source, proposal: distributionProposal(draft, source)!};
     }
 
     it('there is no proposal without the section', () => {
@@ -492,13 +492,22 @@ describe('«Use as targets»: the current distribution', () => {
         expect(proposal.quantumPercent).toBe('0.01');
     });
 
-    it('lists the targets it would change: none published counts as zero, an unreadable one and an equal one are left out', () => {
+    it('lists every target it would overwrite: an unreadable one too, none published counting as zero, an equal one left out', () => {
         const {proposal} = scenario('complete');
 
         expect(proposal.changes).toEqual([
             {assetKey: 'asset:1', label: 'Held probe', from: '50', to: '60'},
             {assetKey: 'asset:2', label: 'Unweighted probe', from: '30', to: '0'},
+            {assetKey: 'asset:3', label: 'Not held probe', from: 'x', to: '0'},
         ]);
+    });
+
+    it('does not list an empty target: there is nothing of the user’s to overwrite', () => {
+        const {draft, source} = scenario('complete');
+        delete draft.data.targets['asset:1'];
+        draft.data.targets['asset:2'] = ' ';
+
+        expect(distributionProposal(draft, source)!.changes.map((change) => change.assetKey)).toEqual(['asset:3']);
     });
 
     it('writes the targets only when asked', () => {
