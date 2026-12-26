@@ -152,7 +152,8 @@ class SaxoBrokerProvider(BRIMProvider):
         # 1.2.0 — the rows it leaves out are reported with the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   a trade whose event currency differs from the instrument currency is left out, no longer booked in the instrument currency (D2);
         #   a sign the type does not explain is no longer turned round: the row is left out;
-        #   a short row, a «NaN» or a currency that is none leaves out its row, no longer refuses the file.
+        #   a short row, a «NaN» or a currency that is none leaves out its row, no longer refuses the file;
+        #   a space beside a column's name is forgiven.
         return "1.2.0"
 
     @property
@@ -169,7 +170,7 @@ class SaxoBrokerProvider(BRIMProvider):
             content = self._read_file_head(file_path, num_lines=3)
             first_line = content.split("\n")[0].strip()
             header = next(csv.reader([first_line], delimiter=","))
-            return header == SAXO_HEADER
+            return [name.strip() for name in header] == SAXO_HEADER
         except Exception:
             return False
 
@@ -188,13 +189,13 @@ class SaxoBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path, newline="") as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                reader.fieldnames = [name.strip() for name in reader.fieldnames or []]
                 skips.set_headers(reader.fieldnames)
                 if reader.fieldnames != SAXO_HEADER:
                     raise BRIMParseError("Unexpected Saxo CSV header", details={"code": "header_mismatch"})
 
-                row_num = 1
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     if io.lacks_a_cell(row, READ_COLUMNS):
                         skips.unreadable(row_num, row, "insufficient columns")
                         continue

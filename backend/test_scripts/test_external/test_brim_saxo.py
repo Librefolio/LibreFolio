@@ -23,7 +23,7 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 
 from backend.app.schemas.brim import BRIMParseOutput
-from backend.app.services.brim.brim_provider import BRIMProvider
+from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers.broker_saxo.plugin import SAXO_HEADER
 from backend.test_scripts.brim_left_out import assert_left_out
@@ -106,3 +106,29 @@ class TestSigns:
         kind, asset, quantity, amount = expected
         assert _shapes(out) == [(kind, asset, Decimal(quantity), Decimal(amount))]
         assert out.warnings == []
+
+
+class TestHeader:
+    @pytest.mark.parametrize(
+        "header",
+        [
+            pytest.param(", ".join(SAXO_HEADER), id="a-space-after-each-comma"),
+            pytest.param(",".join([*SAXO_HEADER[:-1], f"{SAXO_HEADER[-1]} "]), id="a-space-at-the-end"),
+        ],
+    )
+    def test_a_space_beside_a_column_s_name_changes_nothing(self, tmp_path: Path, header: str):
+        """RED before the change: with a space the file was not recognised, nor read."""
+        path = tmp_path / "saxo.csv"
+        path.write_text("\n".join([header, ",".join(GOOD.values())]) + "\n", encoding="utf-8")
+
+        assert _plugin().can_parse(path) is True
+        assert _shapes(_plugin().parse(path, BROKER_ID)) == [GOOD_SHAPE]
+
+    def test_another_header_is_still_refused(self, tmp_path: Path):
+        """Guard: only the spaces around a name are forgiven."""
+        path = tmp_path / "saxo.csv"
+        path.write_text(",".join([*SAXO_HEADER[:-1], "Rate"]) + "\n", encoding="utf-8")
+
+        assert _plugin().can_parse(path) is False
+        with pytest.raises(BRIMParseError):
+            _plugin().parse(path, BROKER_ID)
