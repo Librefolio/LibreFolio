@@ -251,6 +251,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : l'avis sur un titre arrivé à échéance, dans le formulaire de l'actif, est maintenant dans votre langue.
 - Assistant d'import : la vérification affiche les étiquettes d'une ligne exactement comme elles sont écrites dans le fichier.
 - **Fenêtre « Fichiers d'Importation »** (page du courtier et Tableau de bord) : renommer un rapport avant de le téléverser fonctionne désormais. Auparavant, le fichier était téléversé sous son ancien nom.
+- **Fenêtre « Fichiers d'Importation »** (page du courtier et Tableau de bord) : fermer la fenêtre après avoir refermé la zone de téléversement ne demande plus s'il faut abandonner des fichiers qui ne sont plus affichés. Les fichiers qui y étaient choisis sont écartés avec la zone.
 
 #### 🧾 Transactions et frais liés
 

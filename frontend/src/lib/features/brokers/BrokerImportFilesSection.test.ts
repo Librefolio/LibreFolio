@@ -67,6 +67,8 @@ const server = {
     /** What the next upload answers instead of accepting. */
     uploadFailure: null as null | {status: number; detail: unknown},
     uploads: [] as Upload[],
+    /** Holds an upload back until released, so that a test can act while it is on its way. */
+    uploadGate: null as null | Promise<void>,
     deletes: [] as string[],
     listQueries: 0,
     unexpected: [] as string[],
@@ -98,6 +100,7 @@ const fakeServer: AxiosAdapter = async (config) => {
         const form = config.data as FormData;
         const name = (form.get('file') as File).name;
         server.uploads.push({broker: String(form.get('broker_id')), batch: String(form.get('batch_id')), name});
+        if (server.uploadGate) await server.uploadGate;
         if (server.uploadFailure) throw refusal(config, server.uploadFailure.status, server.uploadFailure.detail);
         server.files = [...server.files, listed(name.replace(/\.csv$/, ''), Number(form.get('broker_id')))];
         return answer(config, 200, {});
@@ -178,6 +181,7 @@ beforeEach(() => {
     server.refusedDeletes.clear();
     server.uploadFailure = null;
     server.uploads.length = 0;
+    server.uploadGate = null;
     server.deletes.length = 0;
     server.listQueries = 0;
     formatted.length = 0;
@@ -359,6 +363,50 @@ describe('uploading', () => {
             [String(brokerId), 'kept.csv'],
             [String(brokerId), 'final.csv'],
         ]);
+    });
+
+    it.each<[string, Record<string, unknown>, number, string]>([
+        ['the broker page’s window, one broker', {brokerId: BROKER_ID, brokerName: 'Coverage broker'}, BROKER_ID, 'import-files-upload-toggle'],
+        [
+            'the Dashboard’s window, several brokers',
+            {
+                brokers: [
+                    {id: 41, name: 'Coverage A'},
+                    {id: 42, name: 'Coverage B'},
+                ],
+            },
+            42,
+            'import-files-upload-toggle-42',
+        ],
+    ])('closing the upload area drops what was picked, so the window has nothing to ask about: %s', async (_window, props, brokerId, toggle) => {
+        const onClose = vi.fn();
+        render(BrokerImportFilesModal, {open: true, onClose, ...props} as never);
+        const modal = screen.getByTestId('import-files-modal');
+        const root = 'brokers' in props ? within(modal).getByTestId(`import-files-section-${brokerId}`) : modal;
+        await pick(root, ['draft.csv'], toggle);
+
+        await fireEvent.click(within(root).getByTestId(toggle));
+        await waitFor(() => expect(within(root).queryByTestId('file-uploader')).toBeNull(), {timeout: 3_000});
+        await fireEvent.keyDown(modal, {key: 'Escape'});
+
+        expect(screen.queryByTestId('confirm-modal-confirm')).toBeNull();
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('closing the window while a file is on its way still asks', async () => {
+        let release!: () => void;
+        server.uploadGate = new Promise<void>((resolve) => (release = resolve));
+        const {modal, onClose} = await openWindow();
+        await pick(modal, ['draft.csv']);
+        await fireEvent.click(within(modal).getByTestId('file-upload-submit'));
+        await waitFor(() => expect(within(modal).queryByTestId('file-uploader')).toBeNull(), {timeout: 3_000});
+
+        await fireEvent.keyDown(modal, {key: 'Escape'});
+
+        expect(await screen.findByTestId('confirm-modal-confirm')).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+        release();
+        await waitFor(() => expect(toastMessages('success')).toHaveLength(1), {timeout: 3_000});
     });
 
     it('a renamed file is also the one the window says it would discard', async () => {
