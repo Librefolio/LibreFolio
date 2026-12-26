@@ -648,7 +648,7 @@
               "self_reserved_tax": "Imposte accantonate da te",
               "sell_fees": "Commissioni di vendita"
             },
-            "freeCash": "Cassa rimasta libera a fine piano, in totale: {amount}",
+            "freeCash": "Resta disponibile a fine piano, in totale: {amount}",
             "hideZero": "Mostra meno colonne",
             "item": "Broker e valuta",
             "showZero": "Mostra {count, plural, one {# colonna in più} other {# colonne in più}}",

@@ -648,7 +648,7 @@
               "self_reserved_tax": "Impôts provisionnés par vous",
               "sell_fees": "Frais de vente"
             },
-            "freeCash": "Liquidités restées libres à la fin du plan, au total : {amount}",
+            "freeCash": "Reste disponible à la fin du plan, au total : {amount}",
             "hideZero": "Afficher moins de colonnes",
             "item": "Courtier et devise",
             "showZero": "Afficher {count, plural, one {# colonne de plus} other {# colonnes de plus}}",

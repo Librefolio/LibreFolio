@@ -192,7 +192,8 @@
             "finalCash": "Queda en liquidez",
             "finalCashHelp": "Toda la liquidez al final del plan, en la divisa de valoración: las liquideces con y sin objetivo y las aportaciones no usadas. Debajo, divisa por divisa y cada una en la suya: cuánta había al inicio y cuánta queda.",
             "sells": "{count, plural, one {# venta} other {# ventas}}",
-            "buys": "{count, plural, one {# compra} other {# compras}}"
+            "buys": "{count, plural, one {# compra} other {# compras}}",
+            "finalCashHelpReservedTax": "Los impuestos que reservaste no se cuentan aquí: se quedan en el bróker, pero ya no están disponibles."
           },
           "header": {
             "score": "Puntuación {value}",

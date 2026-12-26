@@ -192,7 +192,8 @@
             "finalCash": "Rimasto in cassa",
             "finalCashHelp": "Tutta la cassa a fine piano, nella valuta di valutazione: le casse con e senza obiettivo e i versamenti non usati. Sotto, valuta per valuta e ognuna nella sua: quanta ce n’era all’inizio e quanta ne resta.",
             "sells": "{count, plural, one {# vendita} other {# vendite}}",
-            "buys": "{count, plural, one {# acquisto} other {# acquisti}}"
+            "buys": "{count, plural, one {# acquisto} other {# acquisti}}",
+            "finalCashHelpReservedTax": "Le imposte accantonate da te non sono contate qui: restano sul Broker, ma non sono più disponibili."
           },
           "header": {
             "score": "Punteggio {value}",
