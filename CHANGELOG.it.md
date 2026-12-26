@@ -410,7 +410,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Se l'anteprima di un foglio di calcolo non riesce a disegnare la griglia, ora mostra la tabella semplice invece di ritentare senza fine e bloccare la pagina.
 - **Aree di caricamento** (pagina File e finestra «File di Importazione»): dopo aver rinominato o ritagliato un file, togliendone un altro dalla lista «Ripristina originale» poteva finire sulla riga sbagliata, e premendolo quel file veniva sovrascritto con uno diverso. Ora ogni file tiene il proprio «Ripristina originale», e non ne resta nessuno dopo aver pulito o inviato la lista.
 - **Pagina File, caricamento dei file**: quando un caricamento si interrompeva per un errore, i file non inviati sparivano dall'area di caricamento e quelli già ricevuti non comparivano nell'elenco. Ora quelli non inviati restano, così «Carica» invia solo loro; quelli ricevuti escono dall'area e compaiono nell'elenco. Dopo un cambio di scheda, «Chiudi» non chiede più conferma per file che non sono in elenco.
-- **Pagina File, caricamento dei report dei broker**: dopo un caricamento interrotto, premendo di nuovo «Carica» si inviavano un'altra volta i report già ricevuti. Ora un report ricevuto esce dalla finestra, gli altri tengono il loro broker, e inviandoli di nuovo restano nello stesso set di report.
+- **Pagina File, caricamento dei report dei broker**: dopo un caricamento interrotto, premendo di nuovo «Carica» si inviavano un'altra volta i report già ricevuti. Ora un report ricevuto esce dalla finestra, gli altri tengono il loro broker, e inviandoli di nuovo restano nello stesso set di report. Durante l'invio la finestra lo mostra e non si può modificare né chiudere.
+- **Pagina File, errori nel caricamento dei report**: un errore diverso dal limite di spazio veniva scritto sulla pagina, nascosto dietro la finestra. Ora compare dentro la finestra.
 
 #### ⚙️ Impostazioni, plugin e account
 

@@ -6,6 +6,7 @@
     import {t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import StorageLimitRefusal from '$lib/components/ui/feedback/StorageLimitRefusal.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {BrokerSearchSelect} from '$lib/components/ui/select';
@@ -26,6 +27,10 @@
         assignments: BrokerAssignments;
         /** The space limit's refusal of this upload, if any. */
         refusal: StorageLimitNumbers | null;
+        /** Why the upload failed, when it is not the space limit. */
+        error: string | null;
+        /** The upload is on its way, or the list is being read after it: nothing here changes the selection or closes. */
+        busy: boolean;
         /** The ✕, the backdrop and Escape. */
         onRequestClose: () => void;
         /** The «Cancel» button. */
@@ -35,7 +40,7 @@
         onCreateBroker: () => void;
     }
 
-    let {open, files, brokers, viewerBrokerIds, assignments = $bindable(), refusal, onRequestClose, onCancel, onConfirm, onRename, onCreateBroker}: Props = $props();
+    let {open, files, brokers, viewerBrokerIds, assignments = $bindable(), refusal, error, busy, onRequestClose, onCancel, onConfirm, onRename, onCreateBroker}: Props = $props();
 
     const canConfirm = $derived(allReportsAssigned(files.length, assignments));
 
@@ -55,18 +60,20 @@
 <ModalBase contentClass="upload-modal" maxWidth="600px" testId="brim-assign-modal" {onRequestClose} {open} zIndex={50}>
     <div class="modal-header">
         <h3>{$t('uploads.assignBrokers') || 'Assign Brokers'}</h3>
-        <CloseButton onclick={onRequestClose} />
+        <CloseButton onclick={onRequestClose} disabled={busy} />
     </div>
 
     <div class="modal-body upload-modal-body">
         {#if refusal}
             <StorageLimitRefusal numbers={refusal} />
         {/if}
+        <InfoBanner variant="error" message={error} class="mb-4" />
         <!-- Assign All section -->
         <div class="assign-all-section" data-testid="brim-assign-all">
             <span class="assign-all-label">{$t('uploads.assignAll') || 'Assign all to'}:</span>
             <BrokerSearchSelect
                 {brokers}
+                disabled={busy}
                 disabledIds={viewerBrokerIds}
                 dropdownPosition="bottom"
                 onchange={(brokerId) => {
@@ -94,12 +101,13 @@
                     <div class="file-info">
                         <FileSpreadsheet size={18} class="file-icon" />
                         <span class="file-name" title={file.name}>{file.name}</span>
-                        <Button label={$t('uploads.rename')} icon={Pencil} display="icon" variant="ghost" size="xs" dense onclick={() => onRename(index, file)} />
+                        <Button label={$t('uploads.rename')} icon={Pencil} display="icon" variant="ghost" size="xs" dense disabled={busy} onclick={() => onRename(index, file)} />
                         <span class="file-size">({formatBytes(file.size, $t, $uiLocaleStore)})</span>
                     </div>
                     <BrokerSearchSelect
                         {brokers}
                         value={assignments.get(index) ?? null}
+                        disabled={busy}
                         placeholder={$t('uploads.selectBroker') || '-- Select --'}
                         disabledIds={viewerBrokerIds}
                         onchange={(brokerId) => assignFileBroker(index, brokerId)}
@@ -112,8 +120,8 @@
     </div>
 
     <div class="modal-footer">
-        <Button label={$t('common.cancel')} onclick={onCancel} />
-        <Button label={`${$t('uploads.upload')} (${files.length})`} variant="primary" disabled={!canConfirm} onclick={onConfirm} data-testid="brim-upload-confirm" />
+        <Button label={$t('common.cancel')} disabled={busy} onclick={onCancel} />
+        <Button label={`${$t('uploads.upload')} (${files.length})`} variant="primary" disabled={!canConfirm} {busy} busyLabel={$t('common.uploading')} onclick={onConfirm} data-testid="brim-upload-confirm" />
     </div>
 </ModalBase>
 
