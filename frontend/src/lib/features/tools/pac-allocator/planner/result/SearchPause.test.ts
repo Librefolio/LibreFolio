@@ -160,6 +160,8 @@ describe('the line that says why a search closed', () => {
         ['replaced', false],
         ['memory', false],
         ['failed', false],
+        ['server_stopping', false],
+        ['connection_lost', false],
         ['configuration', true],
         ['configuration', false],
     ];

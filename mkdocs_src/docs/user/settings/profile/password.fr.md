@@ -1,6 +1,6 @@
 # 🔑 Changer le mot de passe
 
-Le bouton **Changer le mot de passe** de l'onglet [Profil](index.md) est toujours disponible, sans déverrouillage nécessaire.
+Le bouton **Changer le mot de passe** de l'onglet [Profil](index.md) ne demande aucun déverrouillage. Vous vous connectez seulement depuis un fournisseur ? Vous n'avez alors peut-être pas de mot de passe à changer : [Compte SSO](sso.md#email-and-password).
 
 <div class="screenshot-container" style="max-width: 500px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="password-modal"

@@ -26,11 +26,11 @@ La marge sur le prix est une réserve, non investie, et le plan la compte comme 
     <img class="gallery-img" data-category="tools" data-name="pac-step-routing" alt="L’étape Routes : pour chaque courtier, ses paramètres d’ordre, Tout autoriser, Tout exclure et combien d’actifs il peut acheter ; sur le premier courtier, les actifs exclus et un actif autorisé avec son Achat minimum, son Achat maximum, sa Marge sur le prix et sa Priorité">
 </div>
 
-## ⚖️ Cibles
+## ⚖️ Cibles {: #targets }
 
-Répartissez l’argent que le plan peut investir, la **Base des cibles**, entre les actifs et les éventuelles
-[liquidités avec une cible](#cash-as-a-target) : une cible $w_i$ par ligne dans la colonne **Cible %** ; les décimales sont autorisées. Pour
-le calcul, les cibles doivent totaliser exactement 100 %.
+Répartissez l’argent que le plan peut investir, la **Base des cibles**, entre les actifs, les éventuelles
+[liquidités avec une cible](cash-targets.md#cash-as-a-target) et [**Toutes les liquidités**](cash-targets.md#all-the-cash) : une cible $w_i$ par ligne dans la
+colonne **Cible %** ; les décimales sont autorisées. Pour le calcul, les cibles doivent totaliser exactement 100 %.
 
 Trois actions vous aident à y parvenir :
 
@@ -59,27 +59,10 @@ La colonne **Limites** contient un **min** et un **max** de la valeur de chaque 
 
 Contrairement à une cible, une limite est une contrainte stricte : le plan ne termine jamais en dessous d’un minimum ni au-dessus d’un maximum.
 
-### 💶 Les liquidités comme cible {: #cash-as-a-target }
+### 💶 Les liquidités dans les cibles {: #cash-as-a-target }
 
-**Ajouter des liquidités** transforme les liquidités d’un courtier dans une devise en une ligne, comme un actif. Donnez-lui une cible pour y
-garder une part de l’argent, un min ou un max, ou les deux. Sans cible, la ligne ne porte que ses limites et ne compte pas dans les
-100 %.
-
-La cible est une part de l’argent du plan, pas de votre patrimoine. Pour garder 10 % de votre **patrimoine** en liquidités, utilisez le
-[Rééquilibrage de portefeuille](../portfolio-rebalancer/index.md).
-
-!!! example "Garder une part en liquidités"
-
-    Vous investissez 1 000,00 EUR avec des cibles de 60 % sur l’ETF A, 30 % sur l’ETF B et 10 % sur les liquidités en EUR d’un courtier.
-    Avec des prix qui tombent juste et sans frais, le plan achète 600,00 de A et 300,00 de B, et laisse 100,00 dans ces liquidités.
-
-Un **Compte externe** sert seulement à payer les courtiers : il ne reçoit aucun versement. Pour garder une partie d’un versement dans les
-liquidités de ce compte, ajoutez-le comme **Courtier manuel**.
-
-Une cible sur des liquidités arrête le calcul dans deux cas, et le message nomme ces liquidités :
-
-- l’argent qui s’y trouve déjà n’a aucune route vers un achat : décochez-le à l’étape Liquidités, ajoutez une route ou retirez la cible ;
-- aucun argent choisi ne peut y entrer : choisissez-y l’argent qui s’y trouve déjà, ajoutez une route qui les atteint ou retirez la cible.
+Une ligne des cibles peut aussi être des liquidités, chez un courtier ou où qu’elles soient :
+voir [Les liquidités dans les cibles](cash-targets.md).
 
 ### 🔍 Vérifier les limites
 
@@ -93,11 +76,6 @@ les problèmes au fur et à mesure de la saisie.
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="L’étape Cibles de l’allocateur PAC : la note sur ce qu’il faut écrire dans la colonne Limites ; pour chaque actif, sa barre de répartition, son pourcentage cible et ses champs min et max ; la ligne Total à 100 % ; Tout équilibrer, désactivé car les cibles sont déjà équilibrées, Copier la répartition actuelle et Ajouter des liquidités">
 </div>
-
-??? info "Arrondi et fourchette de liquidités étroite"
-
-    L’arrondi au centime peut entraîner un léger dépassement de limite pour une entrée de liquidités dont la fourchette est très étroite. Une note sur le résultat
-    indique alors de combien.
 
 ??? info "Quand l’équilibrage n’est pas proposé"
 

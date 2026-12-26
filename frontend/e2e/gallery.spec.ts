@@ -141,6 +141,7 @@ import {serveGalleryCoupons} from './fixtures/galleryCoupons';
 import {inventedCouponSection} from './fixtures/portfolioCoupons';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {GALLERY_PENDING_EMAIL, GALLERY_WAITING_SIGN_IN, galleryDeletionPreview, serveGalleryDeletionPreview, serveGalleryPendingEmailChange, serveGalleryWaitingSignIn} from './fixtures/galleryAccount';
+import {GALLERY_PASSWORD_MODES, serveGalleryLinkedAccount, serveGalleryPasswordRule, serveGalleryProvider} from './fixtures/gallerySignInProvider';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
 import {openAiExportPanel, selectAiExportSelection} from './ai-export/helpers';
 import {serveGalleryBackupList, serveGalleryStorage} from './fixtures/galleryFilesBackups';
@@ -148,7 +149,7 @@ import {GALLERY_PREMIUM_QUERY, serveGalleryPremiumSearch} from './fixtures/galle
 import {COINGECKO, GALLERY_COINGECKO_IDS, GALLERY_COINGECKO_QUERY, serveGalleryCoinGeckoSearch} from './fixtures/galleryCoinGecko';
 import {serveGalleryWhatsNew} from './fixtures/galleryWhatsNew';
 import {backToRestoreCard, rollBackRestoreOverlay, serveGalleryRestore} from './fixtures/galleryRestore';
-import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
+import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, GALLERY_RESTORE_TO_ALLOW, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
 import {GALLERY_RESET_LINK_PATH, GALLERY_USERS_SETUP, GALLERY_USERS_TARGET, GALLERY_USERS_UNVERIFIED, serveGalleryUsers} from './fixtures/galleryUsers';
 import {serveGalleryCacheStatus} from './fixtures/galleryCache';
 import {expectGallerySecurityServed, GALLERY_SECURITY_ATTENTION_COUNT, GALLERY_SECURITY_FINDING_IDS, gallerySecurityReads, serveGallerySecurityChecks, serveGallerySecurityFindings} from './fixtures/gallerySecurity';
@@ -490,6 +491,37 @@ async function headerAsScrolledDown(page: Page, shot: string): Promise<void> {
     expect(await page.evaluate(() => window.scrollY), `${shot}: the frame is where it was`).toBe(frame.y);
 }
 
+/**
+ * Settings › Backup, then «Resume» on the finished check of galleryRestoreReport.ts: its report is open. The word to type is the
+ * language's list picked at random (RestoreReportModal, `seed`): Math.random answers 0 while the window opens, so every run
+ * shows the same word.
+ */
+async function openWaitingRestoreReport(page: Page): Promise<{card: Locator; report: Locator}> {
+    await navigateTo(page, '/settings?tab=backup');
+    await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+    const card = page.getByTestId('restore-card');
+    await waitForSettled(card, 15_000);
+    await expect(card, 'the check waits for a decision: the card is idle').toHaveAttribute('data-state', 'idle');
+    const held = card.locator(`[data-testid="restore-waiting-check"][data-stage-id="${GALLERY_RESTORE_CHECK_ID}"]`);
+    await expect(held, 'the finished check is listed').toHaveAttribute('data-status', 'done');
+    await freezeAnimations(page);
+    await page.evaluate(() => {
+        const own = window as unknown as {__galleryRandom?: () => number};
+        own.__galleryRandom = Math.random;
+        Math.random = () => 0;
+    });
+    await held.getByTestId('restore-waiting-resume').click();
+    const report = page.getByTestId('restore-report');
+    await expect(report).toBeVisible({timeout: 10_000});
+    await expect(card, 'the report is open').toHaveAttribute('data-state', 'report');
+    await page.evaluate(() => {
+        const own = window as unknown as {__galleryRandom?: () => number};
+        if (own.__galleryRandom) Math.random = own.__galleryRandom;
+        delete own.__galleryRandom;
+    });
+    return {card, report};
+}
+
 // Helper to run for all languages and themes
 async function forEachLanguageAndTheme(page: Page, callback: (lang: Language, theme: Theme) => Promise<void>) {
     for (const lang of SUPPORTED_LANGUAGES) {
@@ -635,6 +667,33 @@ test.describe('Gallery Screenshots', () => {
                 await page.waitForTimeout(100);
                 await screenshot(page, viewport, lang, theme, 'auth', '01-login');
             });
+        });
+
+        // The sign-in card of an instance with a sign-in provider: its button under Login. The lane has none, so this page is
+        // served one (gallerySignInProvider.ts). The button is shown, never pressed.
+        test('login with a provider - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryProvider(page, baseURL);
+            try {
+                // The page the first switch is made on; each language then loads its own.
+                await openLoginPage(page);
+                const cardIn = perLanguage(async (lang) => {
+                    await openLoginPage(page, lang);
+                    const card = page.getByTestId('login-modal');
+                    await expect(card, 'the instance has said which ways in it has').toHaveAttribute('data-instance', 'ready', {timeout: 15_000});
+                    return card;
+                });
+
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const card = await cardIn(lang);
+                    await expect(card.getByTestId('login-submit'), 'a password still opens the account').toBeVisible();
+                    await expect(card.getByTestId('login-provider'), 'the provider’s button').toBeInViewport({ratio: 1});
+                    await screenshot(page, viewport, lang, theme, 'auth', 'login-sso', {subject: card});
+                });
+                expect(server.problems, 'every answer was served as designed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
         });
 
         // The sign-in of an account that waits for its verification link (EVE-E-03's scene): the notice and its «send the
@@ -2451,26 +2510,26 @@ test.describe('Gallery Screenshots', () => {
         }
 
         /**
-         * Narrow the admin settings to the Memory category through the control each layout offers (GlobalSettingsTab): the
-         * sidebar on a desktop, the category dropdown on a phone — chooseOnboardingCategory's pattern (galleryOnboarding.ts). A
-         * one-second probe used to decide: the sidebar on a desktop when it was drawn in time, nothing on a phone. Neither control
-         * publishes the choice, so the end state is read on what the category shows: the cache panel (Memory and All) on, and the
-         * scheduler's rows (Sync and All) gone.
+         * Narrow the admin settings to `category` through the control each layout offers (GlobalSettingsTab): the sidebar on a
+         * desktop, the category dropdown on a phone — chooseOnboardingCategory's pattern (galleryOnboarding.ts). A one-second
+         * probe used to decide: the sidebar on a desktop when it was drawn in time, nothing on a phone. Neither control
+         * publishes the choice, so the end state is read on what the category shows: `shown`, of that category and of All, on,
+         * and the scheduler's rows (Sync and All) gone.
          */
-        async function chooseMemoryCategory(page: Page, viewport: 'desktop' | 'mobile'): Promise<void> {
+        async function chooseCategory(page: Page, viewport: 'desktop' | 'mobile', category: 'memory' | 'security', shown: Locator): Promise<void> {
             if (viewport === 'mobile') {
                 const menu = page.getByTestId('global-settings-mobile-category-menu');
                 await page.getByTestId('global-settings-mobile-category-trigger').click();
                 await expect(menu).toBeVisible();
-                await menu.getByTestId('global-settings-mobile-category-memory').click();
+                await menu.getByTestId(`global-settings-mobile-category-${category}`).click();
                 await expect(menu, 'the dropdown closes on the choice').toHaveCount(0);
             } else {
-                const memory = page.getByTestId('global-settings-category-memory');
-                await expect(memory).toBeVisible();
-                await memory.click();
+                const entry = page.getByTestId(`global-settings-category-${category}`);
+                await expect(entry).toBeVisible();
+                await entry.click();
             }
-            await expect(page.getByTestId('cache-panel'), 'the Memory category shows the cache panel').toBeVisible({timeout: 10_000});
-            await expect(page.getByTestId('scheduler-config-row'), 'the Memory category hides the scheduler').toHaveCount(0);
+            await expect(shown, `the ${category} category shows its settings`).toBeVisible({timeout: 10_000});
+            await expect(page.getByTestId('scheduler-config-row'), `the ${category} category hides the scheduler`).toHaveCount(0);
         }
 
         test('user preferences - all languages and themes', async ({page}, testInfo) => {
@@ -2504,6 +2563,47 @@ test.describe('Gallery Screenshots', () => {
                 await screenshot(page, viewport, lang, theme, 'settings', 'global-settings');
                 await restoreTallScreen(page);
             });
+        });
+
+        // Admin guide, Reserving or Turning Off the Password: the Security category, the rule on passwords open on its three
+        // choices. The lane has no provider, so no such setting: this page is served both (gallerySignInProvider.ts). Only
+        // opened, never chosen.
+        test('password sign-in setting (admin) - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const server = await serveGalleryPasswordRule(page, baseURL);
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/password-login`;
+                    await navigateTo(page, '/settings');
+                    await page.getByTestId('settings-page').waitFor({state: 'visible', timeout: 10_000});
+                    await freezeAnimations(page);
+                    const globalSettings = await openGlobalSettings(page);
+                    await unlockGlobalSettings(page);
+                    const row = page.getByTestId('global-setting-password_login');
+                    await chooseCategory(page, viewport, 'security', row);
+                    await expect(row, 'the rule in force').toHaveAttribute('data-value', 'on');
+                    // The tab from its top on a desktop, its categories beside the setting; the setting itself on a phone. Then the
+                    // list opened in place: a scroll after the opening would move it.
+                    await frameTarget(page, viewport === 'desktop' ? globalSettings : row, shot);
+                    const field = row.getByRole('combobox');
+                    await settledToOpen(page, field, shot);
+                    await field.click();
+                    await expect(field, `${shot}: the list opened`).toHaveAttribute('aria-expanded', 'true');
+                    for (const mode of GALLERY_PASSWORD_MODES) {
+                        const option = page.getByTestId(`setting-select-option-${mode}`);
+                        await expect(option, `${shot}: «${mode}» can be chosen`).toBeEnabled();
+                        await expect(option, `${shot}: «${mode}» is on the screen`).toBeInViewport({ratio: 1});
+                    }
+                    await screenshot(page, viewport, lang, theme, 'settings', 'password-login', {subject: page.getByTestId('setting-select-option-off')});
+                    // Closed without a choice.
+                    await page.keyboard.press('Escape');
+                    await expect(field, `${shot}: Escape closed the list`).toHaveAttribute('aria-expanded', 'false');
+                });
+                expect(server.problems, 'every answer was served as designed, nothing was saved').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
         });
 
         test('email (admin) - all languages and themes', async ({page}, testInfo) => {
@@ -2837,6 +2937,35 @@ test.describe('Gallery Screenshots', () => {
                 });
                 expect(server.problems, 'every answer passed the generated schema').toEqual([]);
                 expect(server.requests, 'neither «Send again» nor «Cancel the request» was pressed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
+        });
+
+        // An account linked to the sign-in provider: the Security block of Profile, its SSO account row and Unlink. The lane has
+        // no provider, so this page is served one, and the link with it (gallerySignInProvider.ts). Nothing is pressed.
+        test('profile linked to a provider - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const server = await serveGalleryLinkedAccount(page, baseURL);
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/profile-sso`;
+                    const profile = await openProfileComplete(page);
+                    const row = profile.getByTestId('sso-account');
+                    await expect(row, 'the account is linked').toHaveAttribute('data-state', 'linked', {timeout: 10_000});
+                    await expect(row.getByTestId('sso-account-unlink')).toBeEnabled();
+                    // The block the row stands in, from its heading.
+                    const security = row.locator('xpath=../..');
+                    await expect(security.getByTestId('change-password-button'), 'the whole Security block').toBeVisible();
+                    await parkPointer(page);
+                    await frameTarget(page, security, shot);
+                    if (viewport === 'desktop') await extendScreenToBlock(page, security, shot);
+                    await expect(row, `${shot}: the row is on the screen`).toBeInViewport({ratio: 1});
+                    await screenshot(page, viewport, lang, theme, 'settings', 'profile-sso', {subject: row});
+                    await restoreTallScreen(page);
+                });
+                expect(server.problems, 'every answer was served as designed, nothing was unlinked').toEqual([]);
             } finally {
                 await server.unroute();
             }
@@ -3245,9 +3374,8 @@ test.describe('Gallery Screenshots', () => {
 
         // Admin guide, Backup & Restore › Restore: «What this restore would do», the report of a checked archive — the archive,
         // the database, the ledger totals, the backup's administrators, the word to type. The check is galleryRestoreReport.ts's,
-        // finished and waiting for a decision; «Resume» opens its report. The word is the language's list picked at random
-        // (RestoreReportModal, `seed`): Math.random answers 0 while the window opens, so every run shows the same word. Closed
-        // with ✕ («I'll decide later»): nothing is confirmed, and the fixture refuses a confirmation if one ever left.
+        // finished and waiting for a decision; «Resume» opens its report. Closed with ✕ («I'll decide later»): nothing is
+        // confirmed, and the fixture refuses a confirmation if one ever left.
         test('restore report - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             const server = await serveGalleryRestoreScene(page, 'report');
@@ -3257,28 +3385,7 @@ test.describe('Gallery Screenshots', () => {
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 const shot = `${viewport}/${lang}/${theme}/settings/restore-report`;
-                await navigateTo(page, '/settings?tab=backup');
-                await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
-                const card = page.getByTestId('restore-card');
-                await waitForSettled(card, 15_000);
-                await expect(card, 'the check waits for a decision: the card is idle').toHaveAttribute('data-state', 'idle');
-                const held = card.locator(`[data-testid="restore-waiting-check"][data-stage-id="${GALLERY_RESTORE_CHECK_ID}"]`);
-                await expect(held, 'the finished check is listed').toHaveAttribute('data-status', 'done');
-                await freezeAnimations(page);
-                await page.evaluate(() => {
-                    const own = window as unknown as {__galleryRandom?: () => number};
-                    own.__galleryRandom = Math.random;
-                    Math.random = () => 0;
-                });
-                await held.getByTestId('restore-waiting-resume').click();
-                const report = page.getByTestId('restore-report');
-                await expect(report).toBeVisible({timeout: 10_000});
-                await expect(card, 'the report is open').toHaveAttribute('data-state', 'report');
-                await page.evaluate(() => {
-                    const own = window as unknown as {__galleryRandom?: () => number};
-                    if (own.__galleryRandom) Math.random = own.__galleryRandom;
-                    delete own.__galleryRandom;
-                });
+                const {card, report} = await openWaitingRestoreReport(page);
                 await expect(report.getByTestId('restore-report-backup')).toBeVisible();
                 await expect(report.getByTestId('restore-report-tables')).toBeVisible();
                 await expect(report.getByTestId('restore-report-totals'), 'the ledger totals match').toHaveAttribute('data-status', 'same');
@@ -3295,6 +3402,60 @@ test.describe('Gallery Screenshots', () => {
                 await report.getByTestId('restore-report-close').click();
                 await expect(report).toBeHidden({timeout: 5_000});
                 await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
+        // Admin guide, Backup & Restore › Restore › When Backups May Be Deleted: the same window when the safety backup may lack
+        // room, its end framed — the yellow box with the two backups the restore may delete, the word, the button still off.
+        // Nothing is ticked, downloaded or confirmed.
+        test('restore allow - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'allow');
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const {card, report} = await openWaitingRestoreReport(page);
+                const box = report.getByTestId('restore-allow');
+                await expect(box, 'the kept backups are read').toHaveAttribute('data-state', 'ready', {timeout: 10_000});
+                await expect(box.getByTestId('restore-allow-row')).toHaveCount(GALLERY_RESTORE_TO_ALLOW.length);
+                await expect(box.getByTestId('restore-allow-check')).not.toBeChecked();
+                await expect(report.getByTestId('restore-confirm'), 'neither the tick nor the word: the restore is off').toBeDisabled();
+                await imagesSettled(report);
+                await parkPointer(page);
+                await report.getByTestId('restore-confirm-input').evaluate((element) => element.scrollIntoView({block: 'end', behavior: 'instant'}));
+                await expect(box.getByTestId('restore-allow-check'), 'the box and the word are framed together').toBeInViewport();
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-allow', {subject: box});
+                await report.getByTestId('restore-report-close').click();
+                await expect(report).toBeHidden({timeout: 5_000});
+                await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
+        // Admin guide, Backup & Restore › Restore › A Restore Waiting: the card of a restore the last start left waiting for the
+        // room of its safety backup, the two backups it may delete, the restart off. Nothing is ticked, restarted or cancelled.
+        test('restore waiting - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'waiting');
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await navigateTo(page, '/settings?tab=backup');
+                await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+                const card = page.getByTestId('restore-card');
+                await expect(card, 'a restore waits').toHaveAttribute('data-state', 'pending', {timeout: 15_000});
+                await expect(card.getByTestId('restore-pending')).toHaveAttribute('data-remedy', 'allow_removing_backups');
+                const box = card.getByTestId('restore-allow');
+                await expect(box, 'the kept backups are read').toHaveAttribute('data-state', 'ready', {timeout: 10_000});
+                await expect(box.getByTestId('restore-allow-row')).toHaveCount(GALLERY_RESTORE_TO_ALLOW.length);
+                await expect(card.getByTestId('restore-restart'), 'not ticked: the restart is off').toBeDisabled();
+                await freezeAnimations(page);
+                await parkPointer(page);
+                await frameTarget(page, card, `${viewport}/${lang}/${theme}/settings/restore-waiting`);
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-waiting', {subject: card});
             });
             expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
         });
@@ -3451,7 +3612,7 @@ test.describe('Gallery Screenshots', () => {
                     // Unlock as admin so the Clear actions are rendered too
                     await unlockGlobalSettings(page);
                     // Narrowed to the Memory category on both viewports: the cache panel under the upload limit
-                    await chooseMemoryCategory(page, viewport);
+                    await chooseCategory(page, viewport, 'memory', page.getByTestId('cache-panel'));
 
                     const cachePanel = page.getByTestId('cache-panel');
                     // The cache status is in: Refresh stays disabled while it loads (CachePanel, `loading`). Its sizes are content.

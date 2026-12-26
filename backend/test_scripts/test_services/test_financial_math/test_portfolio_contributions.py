@@ -54,6 +54,14 @@ declared limitation, ``test_positions_contribution_engine.py``).
 Red on HEAD: ``TestAnnualizedPeriodReturnMovedIn`` (TypeError: no ``moved_in`` parameter). Green on HEAD and after:
 ``TestAnnualizedPeriodReturnWithoutMovedInUnchanged`` (HEAD's function, verbatim, on its own corpus).
 
+A position sold short. Its base is what its sale brought in, as a size, so an end cost below zero counts as its size (the
+old rule divided by the signed cost and turned the sign of the return: ``ON_THE_SIZE_OF_THE_COST``). A transfer can open a
+short, when it takes units its sender does not own, or buy one back at its receiver:
+
+* ``TestShortTractGains`` — the sender's short is measured from the value on arrival, so its base is that value: what the
+  units sent and not owned gained on the way is added to what they had cost, and their cost is no cost moved out;
+* ``TestACoveringTransfer`` — units that buy back a short of the receiver bring nothing into its base.
+
 The window (``holding_window.exits_in``) is tested in ``test_holding_window.py``; the whole chain through
 ``PortfolioService.get_positions_contribution`` in ``test_financial/test_positions_contribution_engine.py``
 (``TestClosedPositionBase``).
@@ -90,7 +98,7 @@ A, B, C = 11, 12, 13
 X, Y = 101, 102
 
 
-def _transfer(departure: date = MIDDLE, arrival: date = MIDDLE, *, sender: int = A, receiver: int = B, asset: int = X, value: str | None = "600", cost: str | None = "500") -> InternalAssetTransfer:
+def _transfer(departure: date = MIDDLE, arrival: date = MIDDLE, *, sender: int = A, receiver: int = B, asset: int = X, value: str | None = "600", cost: str | None = "500", **short: Decimal) -> InternalAssetTransfer:
     return InternalAssetTransfer(
         departure=departure,
         arrival=arrival,
@@ -99,6 +107,7 @@ def _transfer(departure: date = MIDDLE, arrival: date = MIDDLE, *, sender: int =
         receiver_broker_id=receiver,
         value_at_arrival=None if value is None else Decimal(value),
         cost_moved=None if cost is None else Decimal(cost),
+        **short,
     )
 
 
@@ -350,6 +359,82 @@ class TestClosedPositionBase:
         moved = None if moved_out is None else (Decimal(moved_out[0]), moved_out[1])
 
         assert contributions.closed_position_base(Decimal(cost_sold), sales, moved, exits) is None
+
+
+# =============================================================================
+# A transfer that opens a short at its sender, or buys one back at its receiver
+# =============================================================================
+
+
+def _not_owned(units: str = "10", owned: str = "0", unit_cost: str = "20", unit_value: str = "22", **where) -> InternalAssetTransfer:
+    """``units`` leave a broker that owns only ``owned`` of them, at a cost of 20 each, worth 22 each on arrival."""
+    moved, short = Decimal(units), Decimal(units) - Decimal(owned)
+    return _transfer(value=str(moved * Decimal(unit_value)), cost=str(moved * Decimal(unit_cost)), shorted_share=short / moved, shorted_cost=short * Decimal(unit_cost), **where)
+
+
+class TestShortTractGains:
+    def test_units_nobody_owned_open_the_short_at_their_value_on_arrival(self):
+        """10 units that cost 200 and are worth 220 on arrival: 20 more than the short's basis, and no cost moved out."""
+        assert contributions.short_tract_gains([_not_owned()], FROM, TO) == {(A, X): Decimal("20")}
+        assert contributions.transfer_costs_moved_out([_not_owned()], FROM, TO) == {}
+
+    def test_part_owned_the_rest_short(self):
+        """4 of the 10 owned: their 80 are the cost moved out; the 6 owed are worth 132 on arrival, on a basis of 120."""
+        transfer = _not_owned(owned="4")
+
+        assert contributions.shorted_value(transfer) == Decimal("132")
+        assert contributions.short_tract_gains([transfer], FROM, TO) == {(A, X): Decimal("12")}
+        assert contributions.transfer_costs_moved_out([transfer], FROM, TO) == {(A, X): (Decimal("80"), 1)}
+
+    def test_the_gains_of_a_sender_add_up(self):
+        """+20, and units worth 18 each on arrival: −20. Another asset, and another sender, have their own."""
+        transfers = [_not_owned(), _not_owned(unit_value="18"), _not_owned(asset=Y), _not_owned(sender=C)]
+
+        assert contributions.short_tract_gains(transfers, FROM, TO) == {(A, X): ZERO, (A, Y): Decimal("20"), (C, X): Decimal("20")}
+
+    def test_units_owned_open_no_short(self):
+        assert contributions.short_tract_gains([_transfer()], FROM, TO) == {}
+
+    @pytest.mark.parametrize("when", [{"departure": FROM}, {"arrival": AFTER_TO}], ids=["left-by-the-start-day", "in-transit-at-the-end"])
+    def test_an_uncounted_transfer_is_ignored(self, when):
+        assert contributions.short_tract_gains([_not_owned(**when), _not_owned()], FROM, TO) == {(A, X): Decimal("20")}
+
+    def test_the_split_between_the_two_brokers_is_the_same_as_for_owned_units(self):
+        """The tract is worth 20 whoever owned the units: +20 to the sender, −20 to the receiver, 0 together."""
+        assert contributions.transfer_tract_adjustments([_not_owned()], FROM, TO) == {(A, X): Decimal("20"), (B, X): Decimal("-20")}
+
+    def test_the_base_of_the_short_open_and_bought_back(self):
+        """Basis 200 and 20 gained on the way: 220. Still open at 250, −30 on 220; bought back for 240, −20 on 220."""
+        gain = contributions.short_tract_gains([_not_owned()], FROM, TO)[(A, X)]
+
+        still_open = contributions.annualized_period_return(Decimal("-30"), ZERO, Decimal("-200"), window_from=MI_ONWARD_ARRIVAL, end=A9_TO, moved_in=gain)
+        assert still_open == _a9_expected("-0.1364")
+        assert contributions.closed_position_base(Decimal("200"), 1, None, 1, moved_in=gain) == Decimal("220")
+
+
+class TestACoveringTransfer:
+    """600 on arrival, at a cost of 500, into a broker with a short of the same asset."""
+
+    @pytest.mark.parametrize(
+        ("covering", "moved_in"),
+        [
+            pytest.param("1", {}, id="all-buys-back"),
+            # A quarter of the units buys back: three quarters of the 100 gained on the way stay with the units kept.
+            pytest.param("0.25", {(B, X): Decimal("75")}, id="a-quarter-buys-back"),
+            pytest.param("0", {(B, X): Decimal("100")}, id="none"),
+        ],
+    )
+    def test_only_the_units_kept_bring_their_gain_in(self, covering, moved_in):
+        transfer = _transfer(covering_share=Decimal(covering))
+
+        assert contributions.transfer_tracts_moved_in([transfer], FROM, TO) == moved_in
+        assert contributions.kept_by_receiver(transfer, Decimal("600")) == Decimal("600") * (1 - Decimal(covering))
+
+    def test_the_sender_sees_no_difference(self):
+        transfer = _transfer(covering_share=Decimal("1"))
+
+        assert contributions.transfer_costs_moved_out([transfer], FROM, TO) == {(A, X): (Decimal("500"), 1)}
+        assert contributions.transfer_tract_adjustments([transfer], FROM, TO) == {(A, X): Decimal("100"), (B, X): Decimal("-100")}
 
 
 # =============================================================================
@@ -694,22 +779,30 @@ def _a9_call(case: tuple[str | None, str | None, str | None, date | None, date],
     return contributions.annualized_period_return(_d(pnl), _d(start), _d(end_cost), window_from=window_from, end=end, **moved_in)
 
 
+# The one case of the corpus the old rule read with the sign turned: an end cost below zero, what a short sale brought in.
+ON_THE_SIZE_OF_THE_COST = "a-negative-end-cost-is-a-base"
+A9_PARITY_CORPUS = {name: case for name, case in A9_CORPUS.items() if name != ON_THE_SIZE_OF_THE_COST}
+
+
 class TestAnnualizedPeriodReturnWithoutMovedInUnchanged:
-    @pytest.mark.parametrize("case", list(A9_CORPUS.values()), ids=list(A9_CORPUS))
+    @pytest.mark.parametrize("case", list(A9_PARITY_CORPUS.values()), ids=list(A9_PARITY_CORPUS))
     def test_the_return_is_heads(self, case):
         """Guard. Called as before MF-A9, the return is HEAD's: on the start value, else on the end cost, else None."""
         pnl, start, end_cost, window_from, end = case
 
         assert _a9_call(case) == _head_annualized_period_return(_d(pnl), _d(start), _d(end_cost), window_from=window_from, end=end)
 
-    def test_a_negative_end_cost_is_still_a_base(self):
-        """Guard. Without ``moved_in`` an end cost other than 0 is the base whatever its sign, as on HEAD: 10 / −200."""
-        assert _a9_call(A9_CORPUS["a-negative-end-cost-is-a-base"]) == _a9_expected("-0.0500")
+    def test_a_negative_end_cost_is_a_base_as_a_size(self):
+        """10 gained on a short whose sale brought in 200: +5 %. HEAD divided by −200, and a gain read as a loss."""
+        pnl, start, end_cost, window_from, end = A9_CORPUS[ON_THE_SIZE_OF_THE_COST]
+
+        assert _a9_call(A9_CORPUS[ON_THE_SIZE_OF_THE_COST]) == _a9_expected("0.0500")
+        assert _head_annualized_period_return(_d(pnl), _d(start), _d(end_cost), window_from=window_from, end=end) == _a9_expected("-0.0500")
 
 
 class TestAnnualizedPeriodReturnMovedIn:
-    """With ``moved_in`` and no usable start value, the base is the end cost plus what the units gained before arriving;
-    None unless positive. Over MI_ONWARD_ARRIVAL → A9_TO, 44 days."""
+    """With ``moved_in`` and no usable start value, the base is the size of the end cost plus what the units gained before
+    arriving; None unless positive. Over MI_ONWARD_ARRIVAL → A9_TO, 44 days."""
 
     @pytest.mark.parametrize("start", [None, "0"], ids=["no-start-value", "a-start-of-zero"])
     @pytest.mark.parametrize(
@@ -721,6 +814,9 @@ class TestAnnualizedPeriodReturnMovedIn:
             pytest.param("50", "500", "-100", "0.1250", "0.1000", id="arrived-at-a-loss"),
             # Worth their cost on arrival: nothing gained before, the base is the end cost.
             pytest.param("5", "500", "0", "0.0100", "0.0100", id="received-at-cost"),
+            # A short whose sale brought in 200: on 200, and on 300 with 100 more gained on the way. HEAD on −200.
+            pytest.param("10", "-200", "0", "0.0500", "-0.0500", id="a-short-opened-at-cost"),
+            pytest.param("10", "-200", "100", "0.0333", "-0.0500", id="a-short-worth-more-on-arrival"),
         ],
     )
     def test_the_fallback_base_adds_what_the_units_gained_before_arriving(self, start, pnl, end_cost, moved_in, ratio, head_ratio):
@@ -737,10 +833,8 @@ class TestAnnualizedPeriodReturnMovedIn:
             pytest.param("500", "-500", id="worthless-on-arrival"),
             # Below zero: not a ledger the engine gives (V ≥ 0), the sign's guard.
             pytest.param("100", "-300", id="below-zero"),
-            # A negative end cost the tract does not lift above zero.
-            pytest.param("-200", "100", id="a-negative-end-cost-not-lifted"),
-            # With ``moved_in`` the base must be positive: a negative end cost is no base, even received at cost.
-            pytest.param("-200", "0", id="a-negative-end-cost-received-at-cost"),
+            # A short whose units, at a basis of 200, were worth nothing on arrival.
+            pytest.param("-200", "-200", id="a-short-worthless-on-arrival"),
         ],
     )
     def test_a_base_that_is_not_positive_is_no_base(self, end_cost, moved_in):

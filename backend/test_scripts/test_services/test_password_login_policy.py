@@ -240,7 +240,11 @@ async def test_what_cannot_be_read_leaves_the_door_to_administrators_only_and_ne
     monkeypatch.setenv("LIBREFOLIO_OIDC_ISSUER", "not an address")
     assert _summary(await _state(engine)) == ("admins", "admins", "setting", False), "a provider is meant: the saved setting counts"
     monkeypatch.setenv("LIBREFOLIO_PASSWORD_LOGIN", "false")
-    assert _summary(await _state(engine)) == ("on", "admins", "invalid", True)
+    password_login._report_invalid.cache_clear()
+    with capture_logs() as logs:
+        assert _summary(await _state(engine)) == ("on", "admins", "invalid", True)
+    assert logs, "the variable is reported"
+    assert "password_login=" not in str(logs), "the saved setting is good: only the variable is reported"
 
 
 def test_who_may_use_a_password_in_each_mode() -> None:

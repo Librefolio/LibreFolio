@@ -94,7 +94,7 @@ import * as backupApi from './backupApi';
 import RestoreKeptModal from './RestoreKeptModal.svelte';
 import {restoreSignal} from './restoreSignal.svelte';
 
-type RestoreStatus = z.infer<typeof schemas.RestoreStatus>;
+type RestoreStatus = import('./backupApi').RestoreStatus;
 type RestoreStage = z.infer<typeof schemas.RestoreStage>;
 type RestoreStageReport = z.infer<typeof schemas.RestoreStageReport>;
 
@@ -245,6 +245,21 @@ describe('A10 — RestoreKeptModal: a kept backup restored in its own modal', ()
         expect(api.deleteRestoreCheck, 'left for later, not dropped').not.toHaveBeenCalled();
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(restoreSignal.version).toBe(before + 1);
+    });
+
+    it('a password tried in the report is asked of this check, and the reason of the answer is shown', async () => {
+        api.restoreFromKeptBackup.mockResolvedValueOnce({upload_id: UPLOAD_ID, size: 4096, kind: 'zip'});
+        api.startRestoreCheck.mockResolvedValueOnce(doneStage());
+        api.verifyRestorePassword.mockResolvedValueOnce({matches: false, reason: 'no_password'});
+        await mount();
+
+        const administrator = (screen.getByTestId('restore-verify-user') as HTMLSelectElement).value;
+        await fireEvent.input(screen.getByTestId('restore-verify-password'), {target: {value: 'any-password'}});
+        await fireEvent.click(screen.getByTestId('restore-verify-button'));
+        await settle();
+
+        expect(api.verifyRestorePassword.mock.calls).toEqual([[STAGE_ID, administrator, 'any-password']]);
+        expect(screen.getByTestId('restore-verify-result')).toHaveAttribute('data-result', 'no_password');
     });
 
     it('L10: the yes given in the report goes with the confirmation: confirmRestore(stage_id, null, ids)', async () => {

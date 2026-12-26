@@ -23,7 +23,7 @@ import {fileURLToPath} from 'node:url';
 import {TEST_USER} from './test-users';
 import {cspCollectorEnabled, isKnown, loadBaseline, type CspViolation} from './csp';
 import {collectPageErrors} from './pageErrors';
-import {WorkerCoverageSink, TimingLog, collectBeforeLeaving, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
+import {WorkerCoverageSink, TimingLog, addToTimeout, collectBeforeLeaving, giveMoreTime, parsePageRead, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
 
 const COVERAGE_ON = process.env.COVERAGE_JS === '1';
 
@@ -83,9 +83,21 @@ const JS_COVERAGE_TIMEOUT_MS = 120_000;
 /**
  * The longest a call that leaves its document (`page.goto`, `reload`, `close`…) waits for the read of that document's
  * counters (sink module, «A page that leaves its document»): half the collection's budget. The first read of a worker,
- * every file in full, measured 21.6 s on a quiet lane; past this the call goes on, and the read finishes on its own.
+ * every file in full, takes about 2 s with one page at work (25/12/2026); past this the call goes on, and the read
+ * finishes on its own.
  */
 const LEAVING_READ_BUDGET_MS = JS_COVERAGE_TIMEOUT_MS / 2;
+
+/**
+ * What every test gets on top of its limit in a run under JS coverage, and only there (`coverageTime`): the limit of the
+ * configuration (30 s) and those a test sets itself (`test.setTimeout`, `describe.configure`) alike.
+ *
+ * A limit must tell a test that hangs from a slow page, and the instrumented app is slow: after the sign-in every page
+ * load brings 55 MB of code instead of 13. In the coverage run of 25/12/2026 a page load took about 10 s, and nine tests
+ * with two or three of them were cut at 30 s while still going on. 90 s is nine such page loads, and all that a test
+ * which does hang costs on top of its own limit.
+ */
+const COVERAGE_EXTRA_TIME_MS = 90_000;
 
 let warnedUninstrumented = false;
 
@@ -285,7 +297,7 @@ function describeCspViolation(v: CspViolation): string {
 }
 
 const test = testBase.extend<
-    {pageErrorReport: void; jsCoverage: void; txHygiene: void; cspFailOnUnknown: boolean; cspViolations: CspRecorder; updateCheckBlocked: boolean; updateCheckGuard: void},
+    {pageErrorReport: void; coverageTime: void; jsCoverage: void; txHygiene: void; cspFailOnUnknown: boolean; cspViolations: CspRecorder; updateCheckBlocked: boolean; updateCheckGuard: void},
     {hygieneApi: HygieneState; jsCoverageSink: WorkerCoverageSink | null; jsCoverageFullSink: WorkerCoverageSink | null}
 >({
     /**
@@ -300,6 +312,18 @@ const test = testBase.extend<
             if (lines.length > 0 && testInfo.status !== testInfo.expectedStatus) console.log(lines.join('\n'));
         },
         {scope: 'test', auto: true},
+    ],
+
+    /**
+     * More time for a test under JS coverage (`COVERAGE_EXTRA_TIME_MS`). Not a part of `jsCoverage`: that fixture has a
+     * `timeout`, so what it sets is its own time, not the test's. Without COVERAGE_JS it is not automatic, so it never runs.
+     */
+    coverageTime: [
+        async ({}, use, testInfo) => {
+            giveMoreTime(testInfo, COVERAGE_EXTRA_TIME_MS);
+            await use();
+        },
+        {scope: 'test', auto: COVERAGE_ON},
     ],
 
     hygieneApi: [
@@ -431,12 +455,15 @@ const test = testBase.extend<
                 const reads = (
                     await Promise.all(
                         pages.map(async (page) => {
+                            let text: string | null;
                             try {
-                                return await page.evaluate(readCoverageInPage, {known, compare: COMPARE_ON, reset});
+                                text = await page.evaluate(readCoverageInPage, {known, compare: COMPARE_ON, reset});
                             } catch {
                                 // Page already closed, or a document that is not the app's: not an error of the test.
                                 return null;
                             }
+                            // Parsed page by page, as each answers: no text outlives its own parse.
+                            return parsePageRead(text);
                         }),
                     )
                 ).filter((read): read is PageRead => read !== null);
@@ -457,7 +484,7 @@ const test = testBase.extend<
                     spent.flush_ms += added.flush_ms;
                 });
                 additions = adding.catch((e) => console.warn('[coverage-js] collection failed:', e));
-                // The size is measured only with the stopwatches on: a first read is ~25 MB, and stringifying it again
+                // The size is measured only with the stopwatches on: a first read is ~33 MB, and stringifying it again
                 // is a cost the collection must not pay for a number nobody asked for.
                 if (TIMING_ON) spent.bytes += payloadBytes(entries);
                 await adding;
@@ -478,10 +505,7 @@ const test = testBase.extend<
             };
             const leaving = {
                 budgetMs: LEAVING_READ_BUDGET_MS,
-                // A timeout of 0 is no timeout (`--timeout 0`, a debug session): nothing to extend.
-                spent: (ms: number) => {
-                    if (testInfo.timeout > 0) testInfo.setTimeout(testInfo.timeout + Math.ceil(ms));
-                },
+                spent: (ms: number) => addToTimeout(testInfo, Math.ceil(ms)),
             };
             const undo = context.pages().map((page) => collectBeforeLeaving(page, beforeLeaving, leaving));
             const onPage = (page: Page) => undo.push(collectBeforeLeaving(page, beforeLeaving, leaving));

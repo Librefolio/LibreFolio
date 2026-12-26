@@ -35,8 +35,8 @@ ToolMemoryLimitMode = Literal["cgroup_v2_hard", "process_tree_observed", "unavai
 ToolRoundAnswer = Literal["continue", "enough"]
 #: Why a calculation that could pause ended on the plan it had already shown: the user kept it; nobody answered in time;
 #: another calculation needed its lane; the same user started a new plan; its memory was near the limit; the round after
-#: it failed.
-ToolClosedReason = Literal["accepted", "unanswered", "yielded", "replaced", "memory", "failed"]
+#: it failed; the server was asked to stop.
+ToolClosedReason = Literal["accepted", "unanswered", "yielded", "replaced", "memory", "failed", "server_stopping"]
 
 ToolErrorCode = Literal[
     "unknown_tool",
@@ -83,9 +83,11 @@ class ToolPlatformPolicy(ToolTransportModel):
     max_pending_per_principal: ToolPositiveInt = 4
     max_batches_per_principal: Annotated[int, Field(strict=True, ge=1, le=1)] = 1
     max_request_bytes: ToolPositiveInt = 1_048_576
-    max_parameter_bytes: ToolPositiveInt = 131_072
-    max_result_bytes: ToolPositiveInt = 524_288
-    max_response_bytes: ToolPositiveInt = 2_162_688
+    # An item's two caps go together (PN-LIMITI of release 1.5): a plan with an order for every Asset takes about 3.4 times the
+    # bytes of its request. What bounds them is ``memory_limit_bytes``: measured at 262 144 bytes, a plan came within 20 MB of it.
+    max_parameter_bytes: ToolPositiveInt = 196_608
+    max_result_bytes: ToolPositiveInt = 786_432
+    max_response_bytes: ToolPositiveInt = 3_211_264
     envelope_reserve_bytes: ToolPositiveInt = 65_536
     max_json_depth: Annotated[int, Field(strict=True, ge=1, le=64)] = 32
     queue_timeout_ms: ToolPositiveInt = 5_000
@@ -96,17 +98,18 @@ class ToolPlatformPolicy(ToolTransportModel):
     #   soft    = engine + today's 14 s past it (44 000 − 30 000)          114 000 = 100 000 + 14 000
     #             (the runs' worst end, the last grace at 105 s, then leaves 9 s for start-up and model; today 6 s)
     #   job     = soft + output_reserve                                      115 000
-    #   request = ingress + queue + job + cleanup + response                 129 000
-    #   client  = request + today's 6 s of transport                         135 000
+    #   request = ingress + queue + job + cleanup + response                 130 000
+    #   client  = request + today's 6 s of transport                         136 000
     engine_timeout_ms: ToolPositiveInt = 100_000
     job_timeout_ms: ToolPositiveInt = 115_000
     soft_timeout_ms: ToolPositiveInt = 114_000
     output_reserve_ms: ToolPositiveInt = 1_000
     cleanup_timeout_ms: ToolPositiveInt = 5_000
-    ingress_timeout_ms: ToolPositiveInt = 2_000
+    # The largest parameters arrive in time from about 0.5 Mbit/s up.
+    ingress_timeout_ms: ToolPositiveInt = 3_000
     response_reserve_ms: ToolPositiveInt = 2_000
-    request_timeout_ms: ToolPositiveInt = 129_000
-    client_timeout_ms: ToolPositiveInt = 135_000
+    request_timeout_ms: ToolPositiveInt = 130_000
+    client_timeout_ms: ToolPositiveInt = 136_000
     memory_limit_bytes: ToolPositiveInt = 1_073_741_824
     # The pause of a resumable calculation (lot PN-P2 of release 1.5; the developer's rules of 20/11/2026). Off the wire: the
     # page reads the time to answer from the round's line.

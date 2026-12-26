@@ -90,6 +90,9 @@ esattamente come scritto, quindi uno spazio al suo interno, anche alla fine, lo 
 **Mentre l'amministratore attende**: nessuno può registrarsi come primo account, e l'amministratore occupa uno dei
 posti di `LIBREFOLIO_MAX_USERS`. Un riavvio non emette nulla di nuovo e non scrive di nuovo il link nel log.
 
+**Con `LIBREFOLIO_PASSWORD_LOGIN=off`**, l'amministratore collega l'account al provider di accesso prima che finisca la
+prima sessione ([perché](password_login.md#with-initial-admin)).
+
 **Quando nessun link funziona più**, ogni avvio registra un avviso:
 
 | Avviso nel log | Quando |

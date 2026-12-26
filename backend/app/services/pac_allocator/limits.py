@@ -25,7 +25,7 @@ from typing import Literal
 from backend.app.services.financial_math.valuation import price_per_unit
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, ResolvedBounds, ResolvedLimits, entries_with_limits, limited_entries, plan_reference, resolve_limit, resolve_scenario_limits
-from backend.app.services.pac_allocator.evaluation.reachability import converts_into, source_reachability
+from backend.app.services.pac_allocator.evaluation.reachability import converts_into, fx_decision_specs, source_reachability
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, build_scenario_index, to_valuation
 from backend.app.services.pac_allocator.models import CandidateActionVector, CandidateDecision, ExactCashEntry, ExactEvaluation, ExactPlannerScenario
 from backend.app.services.pac_allocator.numeric import ExactRatio
@@ -41,10 +41,12 @@ __all__ = [
     "check_weighted_cash",
     "fixed_reference_of",
     "limited_entries",
+    "other_cash_is_unreachable",
     "plan_reference_of",
     "resolve_limit",
     "resolve_scenario_limits",
     "trapped_cash_by_cell",
+    "trapped_funding_of",
 ]
 
 type CashWeightProblemCode = Literal["cash_weight_trapped", "cash_weight_unreachable"]
@@ -110,6 +112,11 @@ def trapped_cash_by_cell(scenario: ExactPlannerScenario) -> dict[tuple[str, str]
     return trapped
 
 
+def trapped_funding_of(scenario: ExactPlannerScenario) -> ExactRatio:
+    """All the selected money outside the reference, cash and contributions, in the valuation currency."""
+    return _zero_plan(scenario).accounting.trapped_funding
+
+
 def check_weighted_cash(scenario: ExactPlannerScenario) -> tuple[tuple[CashWeightProblemCode, ExactCashEntry], ...]:
     """The cash weights the PAC refuses before the calculation (decision D1 of the 1.5 planner plan), each with its cell.
 
@@ -149,6 +156,31 @@ def check_weighted_cash(scenario: ExactPlannerScenario) -> tuple[tuple[CashWeigh
     return tuple(problems)
 
 
+def other_cash_is_unreachable(scenario: ExactPlannerScenario) -> bool:
+    """Whether «all the cash» has a weight that no plan can honour: money can be in cash, and every cell it can be in has a target
+    of its own (plan §9.59). The plan would then lose money up to twice the target without coming farther.
+
+    A cell can hold money when some is selected there, when a sale credits it, or when a route, a transfer or a conversion the
+    plan already has can bring it from one that can. A contribution can always stay where it is. Where no cell can hold
+    money there is nothing to place, so nothing to refuse (as in ``check_weighted_cash``).
+    """
+    if scenario.other_cash_weight == ExactRatio(0) or any(item.amount.amount > ExactRatio(0) for item in scenario.contributions):
+        return False
+    index = build_scenario_index(scenario)
+    cell_of = {cash.cash_id: (cash.broker_id, cash.selected.currency) for cash in scenario.existing_cash}
+    holding = {(cash.broker_id, cash.selected.currency) for cash in scenario.existing_cash if cash.selected.amount > ExactRatio(0)}
+    holding |= {(route.broker_id, index.assets[route.asset_id].quote.price.currency) for route in scenario.order_routes if route.side == "sell"}
+    moves = [(cell_of[route.source_id], (route.broker_id, route.currency)) for route in scenario.funding_routes if route.source_kind == "existing_cash" and route.transfer_cap.amount > ExactRatio(0)]
+    moves += [((lane.source_broker_id, lane.currency), (lane.destination_broker_id, lane.currency)) for lane in scenario.transfer_lanes]
+    moves += [((spec.broker_id, spec.source_currency), (spec.broker_id, spec.destination_currency)) for spec in fx_decision_specs(scenario, index, None)]
+    grown = True
+    while grown:
+        reached = {destination for source, destination in moves if source in holding}
+        grown = not reached <= holding
+        holding |= reached
+    return bool(holding) and holding <= scenario.own_cash_cells
+
+
 def check_minimum_above_maximum(scenario: ExactPlannerScenario, reference: ExactRatio) -> tuple[LimitProblem, ...]:
     """Check 1 (M1): one problem per entry whose minimum exceeds its maximum, the two resolved against ``reference``."""
     problems = []
@@ -156,10 +188,20 @@ def check_minimum_above_maximum(scenario: ExactPlannerScenario, reference: Exact
         low, high = resolve_limit(minimum, reference), resolve_limit(maximum, reference)
         if low is not None and high is not None and low > high:
             problems.append(LimitProblem("bound_min_above_max", (entry,)))
+    # The cash entries with limits alone are inside «all the cash»: their minimums together cannot pass its maximum. No stuck
+    # cash is deducted, since it counts in both.
+    high = None if scenario.other_cash is None else resolve_limit(scenario.other_cash.maximum, reference)
+    inside = [(entry, resolve_limit(minimum, reference)) for entry, minimum, _ in entries_with_limits(scenario) if _inside_other_cash(scenario, entry) and minimum is not None]
+    if high is not None and sum((low for _, low in inside), ExactRatio(0)) > high:
+        problems.append(LimitProblem("bound_min_above_max", (*(entry for entry, _ in inside), LimitEntry("other_cash"))))
     return tuple(problems)
 
 
-def check_minimums_exceed_reference(scenario: ExactPlannerScenario, reference: ExactRatio, trapped_by_cell: dict[tuple[str, str], ExactRatio] | None = None) -> tuple[LimitProblem, ...]:
+def _inside_other_cash(scenario: ExactPlannerScenario, entry: LimitEntry) -> bool:
+    return scenario.other_cash is not None and entry.kind == "cash" and (entry.broker_id, entry.currency) not in scenario.own_cash_cells
+
+
+def check_minimums_exceed_reference(scenario: ExactPlannerScenario, reference: ExactRatio, trapped_by_cell: dict[tuple[str, str], ExactRatio] | None = None, trapped_funding: ExactRatio = ExactRatio(0)) -> tuple[LimitProblem, ...]:
     """Check 2 (M1, T12): the minimums of all entries, Assets and cash cells, add up to more than ``reference``.
 
     One problem naming every entry that counts in the sum, with that sum and ``reference`` (``sums``), or none. The base is
@@ -168,6 +210,10 @@ def check_minimums_exceed_reference(scenario: ExactPlannerScenario, reference: E
     only the part of the minimum above the trapped cash of its Broker, in its currency or in one a conversion can bring into
     it, counts, and a cell wholly covered by it is not named: a check before the calculation must never be stricter than
     reality. Without ``trapped_by_cell`` nothing is deducted.
+
+    A cash entry with limits alone is inside «all the cash» where the request has it: of their minimums together and its own
+    only the larger counts, and only the entries it comes from are named. From its own the whole ``trapped_funding`` is
+    deducted, the contributions no route takes included: they are in that cash.
     """
     trapped = trapped_by_cell or {}
     index = build_scenario_index(scenario)
@@ -184,8 +230,14 @@ def check_minimums_exceed_reference(scenario: ExactPlannerScenario, reference: E
             continue
         if entry.kind == "cash":
             value = max(ExactRatio(0), value - within_reach(entry.broker_id, entry.currency))
+        if entry.kind == "other_cash":
+            value = max(ExactRatio(0), value - trapped_funding)
         if value > ExactRatio(0):
             counted.append((entry, value))
+    inside = [item for item in counted if _inside_other_cash(scenario, item[0])]
+    whole = [item for item in counted if item[0].kind == "other_cash"]
+    covered = inside if whole and whole[0][1] > sum((value for _, value in inside), ExactRatio(0)) else whole
+    counted = [item for item in counted if item not in covered]
     total = sum((value for _, value in counted), ExactRatio(0))
     if total > reference:
         return (LimitProblem("bounds_min_sum_exceeds_reference", tuple(entry for entry, _ in counted), (total, reference)),)

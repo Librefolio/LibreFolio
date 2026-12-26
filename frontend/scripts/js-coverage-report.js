@@ -75,10 +75,36 @@ function* jsonFiles(input) {
         yield full;
         return;
     }
-    for (const entry of fs.readdirSync(full, {withFileTypes: true})) {
+    // By name: the first copy of a file nobody loaded is the one that counts, and a directory lists in any order.
+    const entries = fs.readdirSync(full, {withFileTypes: true}).sort((a, b) => (a.name < b.name ? -1 : 1));
+    for (const entry of entries) {
         if (entry.isDirectory()) yield* jsonFiles(path.join(full, entry.name));
         else if (entry.name.endsWith('.json')) yield path.join(full, entry.name);
     }
+}
+
+/** The file coverages of one JSON file, keyed by relative path, filtered. `null` when the JSON cannot be read. */
+function readCoverage(file) {
+    let data;
+    try {
+        data = JSON.parse(fs.readFileSync(file, 'utf-8'));
+    } catch {
+        return null;
+    }
+    const filtered = {};
+    for (const [key, value] of Object.entries(data)) {
+        if (!value || !value.statementMap) continue;
+        const rel = normalise(value.path || key);
+        if (!keep(rel)) continue;
+        filtered[rel] = {...value, path: rel};
+    }
+    return filtered;
+}
+
+/** Whether anything of the file ran: a module that is loaded runs at least its first statement. */
+function wasLoaded(value) {
+    const hit = (count) => count > 0;
+    return Object.values(value.s).some(hit) || Object.values(value.f).some(hit) || Object.values(value.b).some((arms) => arms.some(hit));
 }
 
 const [outDir, reportName, ...inputs] = process.argv.slice(2);
@@ -90,6 +116,21 @@ if (!outDir || inputs.length === 0) {
 const map = libCoverage.createCoverageMap({});
 let merged = 0;
 let skipped = 0;
+
+// The files some input loaded, over every input: read before the merge.
+//
+// A category lists every source, the ones its tests never load too, all at zero. Vitest compiles those apart from the
+// loaded ones, and for a Svelte component the two compilations have different branches: istanbul matches a branch by its
+// position, finds none, and appends. Merged with the categories that did load the file, the copy at zero added branches no
+// test can ever run. Measured on nine categories (25/12/2026): 2 173 branches more than the 66 447 of the sources, in 461
+// files. So a copy at zero counts only for a file nobody loaded, and one copy is enough.
+const loaded = new Set();
+for (const input of inputs) {
+    for (const file of jsonFiles(input)) {
+        for (const [rel, value] of Object.entries(readCoverage(file) ?? {})) if (wasLoaded(value)) loaded.add(rel);
+    }
+}
+const listedAtZero = new Set();
 
 // One map per input, remapped before the levels meet.
 //
@@ -107,23 +148,19 @@ for (const input of inputs) {
     const level = libCoverage.createCoverageMap({});
     let seen = 0;
     for (const file of jsonFiles(input)) {
-        let data;
-        try {
-            data = JSON.parse(fs.readFileSync(file, 'utf-8'));
-        } catch {
+        const filtered = readCoverage(file);
+        if (filtered === null) {
             // A half-written file from a killed worker is not fatal, but it is no
             // longer silent: summary.json counts it.
             skipped += 1;
             continue;
         }
-        const filtered = {};
-        for (const [key, value] of Object.entries(data)) {
-            if (!value || !value.statementMap) continue;
-            const rel = normalise(value.path || key);
-            if (!keep(rel)) continue;
-            filtered[rel] = {...value, path: rel};
-        }
         if (Object.keys(filtered).length === 0) continue;
+        for (const [rel, value] of Object.entries(filtered)) {
+            if (wasLoaded(value)) continue;
+            if (loaded.has(rel) || listedAtZero.has(rel)) delete filtered[rel];
+            else listedAtZero.add(rel);
+        }
         level.merge(filtered);
         seen += 1;
     }

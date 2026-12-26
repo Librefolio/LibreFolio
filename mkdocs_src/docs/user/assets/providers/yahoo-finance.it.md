@@ -19,8 +19,8 @@ cercarlo per nome o per ticker.
 
 ## ✏️ Come configurarlo
 
-**Search Online** lo configura per te. Manualmente, in **Provider Assignment**, scegli
-**Yahoo Finance**, imposta **Identifier Type** su **TICKER** e digita il ticker come **Identifier**.
+**Cerca Online** lo configura per te. Manualmente, in **Assegnazione Provider**, scegli
+**Yahoo Finance**, imposta **Tipo Identificativo** su **TICKER** e digita il ticker come **Identificativo**.
 Non c'è altro da compilare.
 
 | Asset | Ticker |
@@ -36,13 +36,13 @@ Amsterdam.
 Molte linee di Londra (suffisso `.L`) sono quotate in pence, che Yahoo riporta con la valuta `GBp`.
 LibreFolio memorizza la valuta come `GBP` e i prezzi come li fornisce Yahoo, in pence, quindi un
 asset di questo tipo richiede che il campo **Unità per singolo prezzo** sia impostato a 100, altrimenti il suo valore risulta 100 volte troppo alto. Quando
-Yahoo riporta `GBp`, selezionando la linea in **Search Online** si imposta 100, con una nota sotto il campo,
-e **Ask Provider** lo propone se il campo indica diversamente
+Yahoo riporta `GBp`, selezionando la linea in **Cerca Online** si imposta 100, con una nota sotto il campo,
+e **Chiedi al Provider** lo propone se il campo indica diversamente
 ([Controlla i dati del provider](../create-edit/provider.md#provider-data-comparison)).
 
 ## ⚠️ Limiti
 
-- **ISIN** funziona anch'esso come **Identifier Type**, ma solo quando Yahoo riesce ad abbinarlo a un ticker: preferisci
+- **ISIN** funziona anch'esso come **Tipo Identificativo**, ma solo quando Yahoo riesce ad abbinarlo a un ticker: preferisci
   il ticker.
 - **Limitazione nota: gli split.** Dopo uno split Yahoo riscrive le chiusure passate (e i dividendi) in base al
   nuovo numero di azioni. Per lo split 4:1 di Apple del 31 agosto 2020, la chiusura del 28 agosto 2020 è indicata come

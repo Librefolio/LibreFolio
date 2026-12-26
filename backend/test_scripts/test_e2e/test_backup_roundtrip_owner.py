@@ -17,6 +17,8 @@ child process, with ``FakeSmtpServer`` as the email server: the owner's link is 
    refused, a session of before the restore is refused, no log holds a link of the owner; the link ``user owner-link`` emails
    is in no other place (the status, the state file, the restore's folder, the data directory, the logs, the command's
    output), it lets the owner choose a password once and sign in; the state records ``link_only`` and the chosen id, never the link.
+   The backup's author had linked the administrator, and another account, to a person of a sign-in provider the target uses
+   too (OD-R): the owner's link to it is gone, the other account's stays, and the emailed link sets a password only.
 2. At most once: one more start of the same instance calls nothing again: no line about a new link in the log, the state file
    unchanged, the owner's password still works.
 3. Fail closed: the owner's address is changed, between the confirmation and the start, to one another account of the
@@ -97,6 +99,7 @@ LOGIN = f"{API}/auth/login"
 ME = f"{API}/auth/me"
 SETUP = f"{API}/auth/setup"
 PASSWORD_RESET = f"{API}/auth/password-reset"
+TOKEN_INSPECT = f"{API}/auth/tokens/inspect"
 RESTORE = f"{API}/backup/restore"
 RESTORE_UPLOAD = f"{RESTORE}/upload"
 RESTORE_STAGE = f"{RESTORE}/stage"
@@ -131,6 +134,9 @@ OWNER_NEW_PASSWORD = "Owner-Chosen-Pass-2026!"
 SOURCE_ADMIN = "e2e_test_admin"
 SOURCE_ADMIN_PASSWORD = "E2eAdminPass123!"
 FLAGGED_USER = "e2e_test_user"
+#: The sign-in provider of the backup and of the first scenario's target: a name that answers nobody, nothing calls it.
+ISSUER = "https://id.owner-roundtrip.example.test"
+PROVIDER_VARIABLES = {"LIBREFOLIO_OIDC_ISSUER": ISSUER, "LIBREFOLIO_OIDC_CLIENT_ID": "owner-roundtrip"}
 OTHER_USER = "e2e_user_alice"
 OTHER_USER_PASSWORD = "AlicePass123!"
 OTHER_USER_EMAIL = "alice@test.example.com"
@@ -376,6 +382,11 @@ def source_backup(tmp_path_factory) -> SourceBackup:
     database = root / DATABASE_ENTRY
     with closing(sqlite3.connect(database)) as conn:
         conn.execute("UPDATE users SET is_instance_owner = 1 WHERE username = ?", (FLAGGED_USER,))
+        for username in (SOURCE_ADMIN, OTHER_USER):
+            conn.execute(
+                "INSERT INTO user_identities (user_id, issuer, subject, created_at) SELECT id, ?, 'author-' || username, '2026-10-20 10:00:00.000000' FROM users WHERE username = ?",
+                (ISSUER, username),
+            )
         conn.commit()
     ids = {name: rows(database, "SELECT id FROM users WHERE username = ?", name)[0][0] for name in (SOURCE_ADMIN, FLAGGED_USER, OTHER_USER)}
     assert rows(database, "SELECT username FROM users WHERE is_instance_owner = 1") == [(FLAGGED_USER,)], "precondition: the backup's author flagged one ordinary account"
@@ -481,6 +492,8 @@ class Flow:
     status: httpx.Response
     #: The token of the owner's link, read from the email of ``user owner-link`` (a secret).
     reset_token: str
+    #: What the app is told of that link before it is used.
+    inspected: httpx.Response
     #: The owner's use of the link, a second use, the first sign-in with the password chosen, and its session.
     reset: httpx.Response
     reset_again: httpx.Response
@@ -552,7 +565,7 @@ def flow(source_backup, tmp_path_factory, socket_dir) -> Iterator[Flow]:
     base = tmp_path_factory.mktemp("owner-target")
     root = base / "target"
     root.mkdir()
-    variables = managed_variables(source_backup)
+    variables = managed_variables(source_backup) | PROVIDER_VARIABLES
     with server("target", root, socket_dir, base) as target:
         target.start(variables)
         cookie = first_session(target)
@@ -567,13 +580,14 @@ def flow(source_backup, tmp_path_factory, socket_dir) -> Iterator[Flow]:
         state = b3.restore_state(root)
         assert state is not None, "precondition: the restore left its state"
         token = owner_link_emailed(target, root, variables)
+        inspected = target.call("POST", TOKEN_INSPECT, json={"token": token, "purpose": "password_reset"})
         reset = target.call("POST", PASSWORD_RESET, json={"token": token, "new_password": OWNER_NEW_PASSWORD})
         reset_again = target.call("POST", PASSWORD_RESET, json={"token": token, "new_password": OWNER_NEW_PASSWORD + "x"})
         owner_login = signed_in(target, SOURCE_ADMIN, OWNER_NEW_PASSWORD)
         owner_cookie = session_of(owner_login)
         # The restore ended every session: the status is read with the owner's, the first administrator of the restored data.
         status = target.call("GET", RESTORE_STATUS, cookie=owner_cookie)
-        yield Flow(target, root, variables, cookie, check, refused, confirmed, state, status, token, reset, reset_again, owner_login, owner_cookie)
+        yield Flow(target, root, variables, cookie, check, refused, confirmed, state, status, token, inspected, reset, reset_again, owner_login, owner_cookie)
     assert not b3.production_of(root).exists(), "a child wrote in its production data directory"
 
 
@@ -642,6 +656,12 @@ def test_a_restore_from_the_app_gives_the_owner_the_chosen_account_and_a_link_in
     assert secret not in json.dumps(flow.check), "the check's report holds no link"
     assert secret not in (restore_dir(root) / "restore.json").read_text(encoding="utf-8"), "the state file holds no link"
     assert_the_link_is_in_no_file(instance, root, secret)
+
+    # OD-R: nobody the author linked to the owner's account comes in from the provider; the other accounts keep their links.
+    linked = rows(root / DATABASE_ENTRY, "SELECT u.username, i.issuer FROM user_identities AS i JOIN users AS u ON u.id = i.user_id")
+    assert linked == [(OTHER_USER, ISSUER)], f"the owner's link to the provider is gone, the other account's stays: {linked}"
+    assert flow.inspected.status_code == 200, f"the owner's link is valid: {shown(flow.inspected)}"
+    assert (flow.inspected.json()["status"], flow.inspected.json()["provider_link"]) == ("valid", False), f"it sets a password, and links nobody: {shown(flow.inspected)}"
 
     # The link works, once, and the owner signs in with the password it chose.
     assert flow.reset.status_code == 200, f"the link lets the owner choose a password: {shown(flow.reset)}"

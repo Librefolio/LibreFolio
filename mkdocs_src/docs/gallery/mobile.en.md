@@ -48,6 +48,14 @@ A sign-in with an address not verified yet: the notice to open the activation li
     <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Login — Verify Your Email">
 </div>
 
+### 🪪 Login — With Your Own Provider
+
+The sign-in card when a sign-in provider is set up: its button under the password.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="auth" data-name="login-sso" alt="Login — With Your Own Provider">
+</div>
+
 ### ⬆️ Update Available
 
 The post-login modal announcing a newer release, with current vs latest version and links to the updating guide.
@@ -452,6 +460,14 @@ System-wide configuration on mobile.
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Global Settings">
 </div>
 
+### 🔑 Password Sign-in (Admin)
+
+Who may still sign in with a password, once a sign-in provider is set up.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="password-login" alt="Password Sign-in (Admin)">
+</div>
+
 ### 👥 Users (Admin)
 
 The Users tab of the administrator: the places, the accounts and the account links.
@@ -548,6 +564,22 @@ What the restore would do, checked on a copy: the archive, the database, the led
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Restore Report (Admin)">
 </div>
 
+### 🧹 Restore Report: Backups to Delete (Admin)
+
+When the safety backup may lack room: the backups the restore may delete, each with its download, and the box to tick before the restore.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Restore Report: Backups to Delete (Admin)">
+</div>
+
+### ⏳ Restore Waiting for Space (Admin)
+
+A confirmed restore the last start left waiting: the backups it may delete to make room, and the box to tick before the restart.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Restore Waiting for Space (Admin)">
+</div>
+
 ### ↩️ Restore Rolled Back (Admin)
 
 If a restore fails, LibreFolio puts the data back as it was and says why.
@@ -612,6 +644,14 @@ A new address waiting for its confirmation link, with the time it expires and th
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Email Change Waiting">
+</div>
+
+### 🪪 SSO Account
+
+The Security block of an account linked to the sign-in provider.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso" alt="SSO Account">
 </div>
 
 ### 🗑️ Delete Account

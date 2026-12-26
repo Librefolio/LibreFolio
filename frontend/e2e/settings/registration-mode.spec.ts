@@ -178,6 +178,7 @@ test.describe('Who can sign up, really saved from the Users tab (N69c)', () => {
             expect((await publicAccounts(await anonymous())).registration_mode, 'GET /system/instance, without a session').toBe('disabled');
             await openSettingsTab(page, 'admin');
             await expect(page.getByTestId(`global-setting-${KEY}`), 'Global settings reads the mode just saved').toHaveAttribute('data-value', 'disabled', {timeout: LOAD_MS});
+            await expect(page.getByTestId('global-setting-password_login'), 'without a sign-in provider there is no rule on passwords to choose').toHaveCount(0);
             await openSettingsTab(page, 'users');
             await settledUsersTab(page);
             await expect(control).toHaveAttribute('data-mode', 'disabled', {timeout: UI_MS});

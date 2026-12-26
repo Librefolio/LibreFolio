@@ -35,7 +35,7 @@ const BADGE = 'users-badge-pending-email-change';
 const KEY = 'settings.usersTab.badges.pendingEmailChange';
 
 function makeAccount(flags: Partial<AdminAccount>): AdminAccount {
-    return {id: 5, username: 'zq_anna', email: 'zq_anna@example.com', is_active: true, is_superuser: false, created_at: '2026-11-01T00:00:00Z', protected: false, ...flags};
+    return {id: 5, username: 'zq_anna', email: 'zq_anna@example.com', is_active: true, is_superuser: false, created_at: '2026-11-01T00:00:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true, ...flags};
 }
 
 function mountRow(account: AdminAccount) {

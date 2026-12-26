@@ -7,7 +7,7 @@
     import {onMount, tick, untrack} from 'svelte';
     import {page} from '$app/stores';
     import {debug} from '$lib/debug';
-    import {BarChart3, CircleEllipsis, Clock, Database, Lock, RefreshCw, Settings, Shield, ShieldOff, Unlock, Users} from 'lucide-svelte';
+    import {BarChart3, CircleEllipsis, Clock, Database, Info, Lock, RefreshCw, Settings, Shield, ShieldOff, Unlock, Users} from 'lucide-svelte';
     import {type SelectOption} from '$lib/components/ui/select';
     import {LINE_SHAPES} from '$lib/components/charts/lineShape';
     import type {GlobalSetting} from '$lib/types';
@@ -16,6 +16,11 @@
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {managedConfirmed} from '$lib/features/instance/profile';
     import {REGISTRATION_KEY, REGISTRATION_VARIABLE, lockedByEnv, refreshRegistrationConfig, registrationModeOptions} from '$lib/features/settings/registrationMode';
+    import PasswordLoginConfirm from '$lib/features/settings/PasswordLoginConfirm.svelte';
+    import {PASSWORD_LOGIN_KEY, PASSWORD_LOGIN_VARIABLE, isChoosable, leftOutBy, narrowing, passwordLoginOptions, passwordLoginRefusal, readPasswordLogin, refreshPasswordLoginConfig, refusedChoices, type Narrowing, type PasswordLoginState} from '$lib/features/settings/passwordLoginMode';
+    import {signInDoor} from '$lib/features/auth/signInDoor';
+    import ReasonRemedy from '$lib/features/auth/ReasonRemedy.svelte';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -50,6 +55,7 @@
     const SETTING_DEFAULTS: Record<string, string> = {
         session_ttl_hours: '24',
         registration_mode: 'invite',
+        password_login: 'on',
         require_email_verification: 'false',
         max_file_upload_mb: '10',
         scheduler_enabled: 'true',
@@ -79,7 +85,7 @@
 
     const baseCategories: Category[] = [
         {id: 'session', icon: Clock, keys: ['session_ttl_hours']},
-        {id: 'security', icon: Shield, keys: ['registration_mode', 'require_email_verification']},
+        {id: 'security', icon: Shield, keys: ['registration_mode', PASSWORD_LOGIN_KEY, 'require_email_verification']},
         {id: 'sync', icon: RefreshCw, keys: ['scheduler_enabled', UPDATE_CHECK_KEY]},
         {id: 'memory', icon: Database, keys: ['max_file_upload_mb', STORAGE_LIMIT_KEY]},
         {id: 'defaults', icon: Users, keys: ['default_currency', 'default_language', 'default_theme', 'default_chart_line_shape']},
@@ -127,13 +133,69 @@
         return registrationModeOptions((key) => $_(key));
     });
 
+    // Who may use a password, where there is a sign-in provider: the row shows the rule in force, and follows what the
+    // server says of each choice. Without its answer the row is read-only: a choice could leave people out unsaid.
+    let passwordLogin = $state<PasswordLoginState | null>(null);
+    const passwordLoginReadOnly = $derived(passwordLogin === null || passwordLogin.locked);
+    const providerLabel = $derived(signInDoor(instanceConfig.config).label);
+    let passwordOptions: SelectOption[] = $derived.by(() => {
+        $currentLanguage;
+        return passwordLoginOptions(passwordLogin, (key) => $_(key));
+    });
+    /** A narrower rule waiting for its confirmation, and the save that follows it. */
+    let passwordConfirm = $state<{next: Narrowing; save: () => Promise<void>} | null>(null);
+
+    function passwordLoginHint(): string {
+        if (passwordLogin?.locked) return $_('settings.lockedByEnv', {values: {variable: PASSWORD_LOGIN_VARIABLE}});
+        return `${getSettingHint(PASSWORD_LOGIN_KEY)} ${$_('settings.passwordLogin.everyLinked', {values: {provider: providerLabel}})}`;
+    }
+
+    /** Reads the rule again. The row's saved value becomes the rule in force; a choice not saved yet stays, unless it is now refused. */
+    async function loadPasswordLogin(): Promise<void> {
+        const setting = settings.find((s) => s.key === PASSWORD_LOGIN_KEY);
+        if (!setting) return;
+        const untouched = editedValues[PASSWORD_LOGIN_KEY] === setting.value;
+        try {
+            passwordLogin = await readPasswordLogin();
+            setting.value = passwordLogin.mode;
+        } catch (e) {
+            logLocalError('GlobalSettingsTab: the rule on passwords could not be read', e);
+            passwordLogin = null;
+        }
+        if (untouched || passwordLoginReadOnly || !isChoosable(passwordLogin!, editedValues[PASSWORD_LOGIN_KEY])) editedValues[PASSWORD_LOGIN_KEY] = setting.value;
+    }
+
+    /** Saves at once, or after a confirmation when the keys narrow the rule on passwords; the accounts it names are read now. */
+    async function confirmThenSave(keys: string[], save: () => Promise<void>): Promise<void> {
+        if (!keys.includes(PASSWORD_LOGIN_KEY)) return save();
+        isSaving = true;
+        error = null;
+        await loadPasswordLogin();
+        isSaving = false;
+        if (passwordLogin === null) {
+            error = $_('settings.saveFailed');
+            return;
+        }
+        // Refused, or already so, since the page was opened: the row says it, and only the other settings are left to save
+        if (!changedKeys.includes(PASSWORD_LOGIN_KEY)) return changedKeys.length > 0 && keys.length > 1 ? save() : undefined;
+        const next = narrowing(passwordLogin, editedValues[PASSWORD_LOGIN_KEY]);
+        if (next) passwordConfirm = {next, save};
+        else await save();
+    }
+
+    function confirmPasswordLogin(): void {
+        const save = passwordConfirm?.save;
+        passwordConfirm = null;
+        void save?.();
+    }
+
     // The hosting provider may fix the space limit (`LIBREFOLIO_STORAGE_LIMIT_MB`): the same answer the space bar reads
     // (`GET /backup/instance/storage`, administrators only, as this tab) says so; the field is then read-only, and a save
     // would only meet 409 SETTING_LOCKED_BY_ENV. Unknown until it answers: the server refuses a save anyway.
     let storageLimitLocked = $state(false);
 
     function isLockedByEnv(key: string): boolean {
-        return (key === REGISTRATION_KEY && registrationLocked) || (key === STORAGE_LIMIT_KEY && storageLimitLocked) || (key === UPDATE_CHECK_KEY && managedConfirmed());
+        return (key === REGISTRATION_KEY && registrationLocked) || (key === STORAGE_LIMIT_KEY && storageLimitLocked) || (key === UPDATE_CHECK_KEY && managedConfirmed()) || (key === PASSWORD_LOGIN_KEY && passwordLoginReadOnly);
     }
 
     /** The settings a locked row explains by who decides them, instead of saying what they do. */
@@ -232,6 +294,7 @@
             for (const setting of settings) {
                 editedValues[setting.key] = setting.value;
             }
+            await loadPasswordLogin();
         } catch (e) {
             if (isAxiosError(e)) {
                 error = e.message;
@@ -244,7 +307,9 @@
     }
 
     // Single setting actions
-    async function saveSetting(key: string) {
+    const saveSetting = (key: string): Promise<void> => confirmThenSave([key], () => saveKey(key));
+
+    async function saveKey(key: string) {
         isSaving = true;
         error = null;
         try {
@@ -274,6 +339,7 @@
             });
         } catch (e) {
             error = saveErrorMessage(e);
+            if (key === PASSWORD_LOGIN_KEY) await loadPasswordLogin();
         } finally {
             isSaving = false;
         }
@@ -295,7 +361,9 @@
     }
 
     // Bulk actions
-    async function saveAll() {
+    const saveAll = (): Promise<void> => confirmThenSave(changedKeys, saveChanged);
+
+    async function saveChanged() {
         const keysToSave = settings.filter((s) => changedKeys.includes(s.key)).map((s) => s.key);
         const savedLabels: string[] = keysToSave.map((key) => getSettingLabel(key));
 
@@ -314,6 +382,7 @@
             }
         } catch (e) {
             error = saveErrorMessage(e);
+            if (keysToSave.includes(PASSWORD_LOGIN_KEY)) await loadPasswordLogin();
         }
 
         // Trigger reactivity
@@ -369,12 +438,20 @@
         if (e.response?.status === 409 && detail?.error_code === 'EMAIL_VERIFICATION_UNAVAILABLE') {
             return $_('email.verification.settingUnavailable');
         }
+        const refusal = passwordLoginRefusal(e);
+        if (refusal) return `${$_(refusal.reason, {values: {provider: providerLabel}})} ${$_(refusal.remedy, {values: {provider: providerLabel}})}`;
+        // A choice this page never offers
+        if (detail?.error_code === 'PASSWORD_LOGIN_OFF_MANAGED') return $_('settings.saveFailed');
         return e.message;
     }
 
-    /** The public configuration carries the registration mode and the update check's switch: ask for it again once one has changed. */
+    /** The public configuration carries the registration mode, the rule on passwords and the update check's switch: ask for it again once one has changed. */
     function refreshInstanceConfig(savedKeys: string[]): void {
-        if (savedKeys.includes(REGISTRATION_KEY)) void refreshRegistrationConfig();
+        // What each choice of the rule on passwords would do depends on the one in force
+        if (savedKeys.includes(PASSWORD_LOGIN_KEY)) {
+            void loadPasswordLogin();
+            void refreshPasswordLoginConfig();
+        } else if (savedKeys.includes(REGISTRATION_KEY)) void refreshRegistrationConfig();
         else if (savedKeys.includes(UPDATE_CHECK_KEY)) void instanceConfig.load({force: true});
     }
 
@@ -649,7 +726,12 @@
                         </div>
                     {:else}
                         <!-- Language / Currency / Theme use the shared wrappers (same controls as PreferencesTab); any other string setting keeps the generic text row -->
-                        <div class="bg-lf-panel rounded-lg p-4" data-locked={setting.key === REGISTRATION_KEY ? String(registrationLocked) : undefined} data-value={setting.key === REGISTRATION_KEY ? editedValues[setting.key] : undefined} data-testid="global-setting-{setting.key}">
+                        <div
+                            class="bg-lf-panel rounded-lg p-4"
+                            data-locked={setting.key === REGISTRATION_KEY || setting.key === PASSWORD_LOGIN_KEY ? String(isLockedByEnv(setting.key)) : undefined}
+                            data-value={setting.key === REGISTRATION_KEY || setting.key === PASSWORD_LOGIN_KEY ? editedValues[setting.key] : undefined}
+                            data-testid="global-setting-{setting.key}"
+                        >
                             {#if setting.key === 'default_language'}
                                 <SettingSelect
                                     value={editedValues[setting.key]}
@@ -710,6 +792,38 @@
                                         editedValues = {...editedValues};
                                     }}
                                 />
+                            {:else if setting.key === PASSWORD_LOGIN_KEY}
+                                <SettingSelect
+                                    value={editedValues[setting.key]}
+                                    options={passwordOptions}
+                                    wide
+                                    label={getSettingLabel(setting.key)}
+                                    hint={passwordLoginHint()}
+                                    icon={category?.icon ?? null}
+                                    isModified={changedKeys.includes(setting.key)}
+                                    isNonDefault={nonDefaultKeys.includes(setting.key)}
+                                    isLocked={isLocked || passwordLoginReadOnly}
+                                    {isSaving}
+                                    embedded
+                                    onsave={() => saveSetting(setting.key)}
+                                    onundo={() => undoSetting(setting.key)}
+                                    onreset={() => resetSettingToDefault(setting.key)}
+                                    onchange={(val) => {
+                                        editedValues[setting.key] = val;
+                                        editedValues = {...editedValues};
+                                    }}
+                                />
+                                {@const refused = refusedChoices(passwordLogin)}
+                                {#if refused.length > 0}
+                                    <div class="mt-3 space-y-2 border-t border-lf-subtle pt-3">
+                                        {#each refused as { code, reason, remedy } (code)}
+                                            <div class="flex items-start gap-2" data-code={code} data-testid="password-login-refused">
+                                                <Info aria-hidden="true" class="mt-0.5 shrink-0 text-lf-muted" size={14} />
+                                                <ReasonRemedy plain reason={$_(reason, {values: {provider: providerLabel}})} remedy={$_(remedy, {values: {provider: providerLabel}})} />
+                                            </div>
+                                        {/each}
+                                    </div>
+                                {/if}
                             {:else if setting.key === 'default_currency'}
                                 <SettingCurrency
                                     value={editedValues[setting.key]}
@@ -911,6 +1025,8 @@
 />
 
 <SchedulerLogModal bind:open={showLogModal} />
+
+<PasswordLoginConfirm leftOut={passwordConfirm ? leftOutBy(passwordLogin, passwordConfirm.next) : []} next={passwordConfirm?.next ?? null} onCancel={() => (passwordConfirm = null)} onConfirm={confirmPasswordLogin} provider={providerLabel} />
 
 <ConfirmModal
     open={showDiscardConfirm}

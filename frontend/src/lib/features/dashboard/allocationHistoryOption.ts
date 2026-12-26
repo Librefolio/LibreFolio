@@ -81,8 +81,15 @@ export interface AllocationOptionView extends AllocationLabelView, AllocationSty
 // colour of their own: they take the country sequence by rank (round 3, §1.4), a GR4 shade
 // of it past the fourteenth, never a silent repeat; the unclassified one keeps its own.
 
+/**
+ * What is sold short: the reserved component both histories send, below zero, in every dimension (SH-5). No category:
+ * no emoji, the colour of «unclassified», its own translated name.
+ */
+const SHORTS_BUCKET = 'Short';
+
 /** The emoji or icon label for a category. */
 export function categoryEmoji(dimension: AllocationOptionView['dimension'], rawName: string): string {
+    if (rawName === SHORTS_BUCKET) return '';
     if (dimension === 'sector') return getSectorEmoji(rawName);
     if (dimension === 'geo') {
         if (rawName === 'Other' || rawName === 'Unknown') return '🏳️';
@@ -94,6 +101,7 @@ export function categoryEmoji(dimension: AllocationOptionView['dimension'], rawN
 
 /** Localize category label. Temporal resolution pipeline stays fully separate. */
 export function localizeName({dimension, t, _}: AllocationLabelView, rawName: string): string {
+    if (rawName === SHORTS_BUCKET) return translateOr(t, 'dashboard.allocationShortsSeries', rawName);
     if (dimension === 'geo') {
         if (rawName === 'Other' || rawName === 'Unknown') return _('common.other') || 'Other';
         const info = getCountryInfo(rawName);
@@ -141,7 +149,8 @@ function displayName(view: AllocationLabelView, rawName: string): string {
 /** One entry per asset family, in the hierarchy's group order, with the family's own colour and its raw members. */
 function familyStyling(dataset: AggregatedAllocationDataset, isDark: boolean, scope: HTMLElement | undefined): SeriesStyle[] {
     const hierarchy = buildAllocationHierarchy(
-        dataset.sortedNames.map((name) => ({key: name, weight: dataset.avgWeights[name] ?? 0, item: name})),
+        // The shorts are no asset type: left in, they would be netted into a family.
+        dataset.sortedNames.filter((name) => name !== SHORTS_BUCKET).map((name) => ({key: name, weight: dataset.avgWeights[name] ?? 0, item: name})),
         // One area per family and no shades (D375): a member never needs a colour of its own here.
         {resolvePrimary: assetTypeFamily, colorOf: (primary) => categoryColor('type', primary, isDark, scope), shade: (base) => base},
     );
@@ -152,6 +161,7 @@ function familyStyling(dataset: AggregatedAllocationDataset, isDark: boolean, sc
         if (current && current.id === entry.primary) current.members.push(entry.item);
         else families.push({id: entry.primary, color: entry.color, members: [entry.item]});
     }
+    if (dataset.sortedNames.includes(SHORTS_BUCKET)) families.push({id: SHORTS_BUCKET, color: categoryColor('sector', 'Unknown', isDark, scope), members: [SHORTS_BUCKET]});
     return families;
 }
 
@@ -253,7 +263,8 @@ export function buildAllocationOption(dataset: AggregatedAllocationDataset, view
     //
     // Deliberately not cached on the dataset: the dataset survives theme
     // changes, the colours do not.
-    const styling: SeriesStyle[] = dimension === 'type' ? familyStyling(dataset, isDark, scope) : keyedStyling(dataset, isDark, view);
+    const categories: SeriesStyle[] = dimension === 'type' ? familyStyling(dataset, isDark, scope) : keyedStyling(dataset, isDark, view);
+    const styling = categories.map((entry) => (entry.id === SHORTS_BUCKET ? {...entry, color: categoryColor('sector', 'Unknown', isDark, scope)} : entry));
 
     const series: echarts.SeriesOption[] = applyLineShape(
         styling.map(({id, color, members}) => {

@@ -80,6 +80,8 @@ question, not an average of two.
 - **What it measures.** `src/**/*.{js,ts,svelte}` minus the test files, `__tests__/`, `__mocks__/` and `app.d.ts`.
 - **When it writes.** A `json` report at the end of every process, of a process with a red test too
   (`reportOnFailure: true`).
+- **More time.** With `COVERAGE_JS=1` a hook has 60 s and a test 30 s (`hookTimeout`, `testTimeout`), 10 s and 5 s
+  otherwise: a hook that loads a component compiles and instruments everything it imports.
 - **One directory per launch.** A run launches Vitest once per frontend category, or once per action with
   `--no-consolidate`; in a shared directory each process would delete the previous one's report. So the runner names
   a directory per launch, `coverage-js/unit/<category>-<n>/`, through `LF_VITEST_COVERAGE_DIR` (`vitest_env()` in
@@ -158,7 +160,16 @@ re-reading it would repeat minutes of sourcemap work.
     files are being appended, not merged — every file both levels measured counted twice, and a percentage lower
     than the truth. If you change the merge, compare the totals the script prints.
 
-### 4. Only `src/` carries counters
+### 4. A file nobody loaded counts once {: #never-loaded }
+
+Every category of unit tests lists all the sources, also the ones it never loads, at zero. Vitest compiles those
+apart, and a Svelte component then has other branches than the copy that ran.
+
+- **Loaded by at least one category**: the script leaves out the copies at zero. Merged, they would add branches no test
+  can run (2,173 on nine categories, on 25/12/2026).
+- **Loaded by none**: one copy counts, all at zero. The file stays in the denominator.
+
+### 5. Only `src/` carries counters
 
 - **The build.** The plugin instruments `src/**/*` with the `.js`, `.ts` and `.svelte` extensions, skips
   `node_modules`, and leaves out the debug-only Designer Lab (`src/lib/dev/designer-lab/**`,

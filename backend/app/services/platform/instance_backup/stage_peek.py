@@ -4,7 +4,8 @@ A check leaves the archive's data opened in ``.restore/stage/<stage id>/data``: 
 it in place. Two things an administrator may ask of it before confirming:
 
 - ``verify_admin_password``: whether a password is the one an administrator of the backup signs in with after the
-  restore. The hash is read from the copy's database and compared with bcrypt, never logged, kept or sent back.
+  restore, and why nobody will sign in with it: the account has none, or passwords will be off. The hash is read from the
+  copy's database and compared with bcrypt, never logged, kept or sent back.
 - ``admin_avatar``: the avatar picture of an administrator of the backup, read from the copy's uploaded files.
 - ``admin_avatar_addresses``: the avatars of the backup's administrators set by an address on another site (A10).
   Nothing is fetched here: the report's JSON signs them, and the instance gets a picture only when the page asks for it,
@@ -20,10 +21,14 @@ from __future__ import annotations
 import re
 import sqlite3
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from backend.app.logging_config import get_logger
-from backend.app.services.accounts.auth_service import verify_password_or_dummy
+from backend.app.schemas.settings import GLOBAL_SETTINGS_DEFAULTS, SETTINGS_REGISTRY
+from backend.app.services.accounts import password_login
+from backend.app.services.accounts.auth_service import has_password, verify_password_or_dummy
 from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, is_job_id, is_plain_dir, stage_data_dir
 
 logger = get_logger(__name__)
@@ -41,6 +46,14 @@ class StageCopyGoneError(Exception):
 
 class StageAdminNotFoundError(Exception):
     """The backup has no active administrator with this username."""
+
+
+@dataclass(frozen=True)
+class PasswordCheck:
+    """Whether a password is an administrator's, and the ``reason`` why it will not let them in after the restore."""
+
+    matches: bool
+    reason: Literal["no_password", "password_login_off"] | None = None
 
 
 def _copy(data_dir: Path, stage_id: str) -> Path:
@@ -66,11 +79,28 @@ def _admin_row(root: Path, username: str) -> tuple[str, str | None]:
     return str(row[0]), (str(row[1]) if row[1] is not None else None)
 
 
-def verify_admin_password(data_dir: Path, stage_id: str, username: str, password: str) -> bool:
+def _saved_password_login(root: Path) -> str:
+    """The ``password_login`` setting of the copy, its default where no administrator saved one."""
+    key = SETTINGS_REGISTRY.global_.PASSWORD_LOGIN.key
+    with closing(sqlite3.connect(f"{(root / DATABASE_ENTRY).resolve().as_uri()}?immutable=1", uri=True)) as conn:
+        row = conn.execute("SELECT value FROM global_settings WHERE key = ?", (key,)).fetchone()
+    return str(row[0]) if row is not None else str(GLOBAL_SETTINGS_DEFAULTS[key]["value"])
+
+
+def verify_admin_password(data_dir: Path, stage_id: str, username: str, password: str) -> PasswordCheck:
     """Whether ``password`` is the one the administrator ``username`` of the backup signs in with after the restore.
-    ``StageCopyGoneError``, ``StageAdminNotFoundError``. Synchronous: bcrypt is slow on purpose, run it in a thread."""
-    hashed, _avatar = _admin_row(_copy(data_dir, stage_id), username)
-    return verify_password_or_dummy(password, hashed)
+
+    ``no_password``: the account signs in only from a provider. ``password_login_off``: it is the right one, but this
+    instance's variable and provider with the setting of the copy will let nobody use a password. ``StageCopyGoneError``,
+    ``StageAdminNotFoundError``. Synchronous: bcrypt is slow on purpose, run it in a thread."""
+    root = _copy(data_dir, stage_id)
+    hashed, _avatar = _admin_row(root, username)
+    if not has_password(hashed):
+        return PasswordCheck(matches=False, reason="no_password")
+    if not verify_password_or_dummy(password, hashed):
+        return PasswordCheck(matches=False)
+    off = password_login.state_with(_saved_password_login(root)).mode == "off"
+    return PasswordCheck(matches=True, reason="password_login_off" if off else None)
 
 
 def admin_avatar(data_dir: Path, stage_id: str, username: str) -> Path | None:

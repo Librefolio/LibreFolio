@@ -11,6 +11,8 @@ vi.hoisted(() => {
 });
 
 import {render, screen, setupI18n} from '$test/component';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import YieldOnCostCell from './YieldOnCostCell.svelte';
 
 beforeAll(async () => {
@@ -45,5 +47,16 @@ describe('YieldOnCostCell — the gross income per unit with every digit (DF-8h-
         render(YieldOnCostCell, {props: {result: {status: 'available', value: '0.05', reason: null, provenance: provenance(1e-7)}}});
         expect(description()).toContain('0.0000001');
         expect(description()).not.toMatch(/e-7/);
+    });
+});
+
+describe('YieldOnCostCell — a short position says its own reason (SH-5)', () => {
+    it('reads short_position as «no dividends or interest», not as the generic sentence', () => {
+        render(YieldOnCostCell, {props: {result: {status: 'unavailable', value: null, reason: 'short_position', provenance: {...provenance('0'), gross_income_per_unit: null}}}});
+        const help = screen.getByTestId('yield-on-cost-info');
+        const ids = (help.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+        const text = [help.getAttribute('aria-label') ?? '', ...ids.map((id) => document.getElementById(id)?.textContent ?? '')].join(' ');
+
+        expect(text).toContain(get(_)('dashboard.yieldOnCostReasons.shortPosition'));
     });
 });

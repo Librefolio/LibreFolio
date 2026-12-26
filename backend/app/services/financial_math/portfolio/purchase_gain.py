@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from backend.app.db.models import Transaction, TransactionType
+from backend.app.services.financial_math.average_cost import ShortOpened
 
 _ZERO = Decimal("0")
 _ONE = Decimal("1")
@@ -40,6 +41,8 @@ class DayPurchases:
 
     def __init__(self) -> None:
         self._bought: dict[tuple[int, int], _Bought] = {}
+        # The units the day's movements sold short, and what they brought in: a purchase the other way round
+        self._shorted: dict[tuple[int, int], tuple[Decimal, Decimal]] = {}
         # The part of each purchase that opened units, and of each sale that sold them again; the fees and taxes linked to
         # some parent are matched to it at the end, whatever the order the day's rows were read in
         self._counted_part: dict[int, tuple[Decimal, Decimal]] = {}
@@ -50,9 +53,14 @@ class DayPurchases:
         # The legs of the day's conversions, by pair: both at the day's rate, their sum is what the conversion cost
         self._conversions: dict[tuple[int, int], list[Decimal]] = {}
 
-    def move(self, tx: Transaction, key: tuple[int, int], quantity: Decimal, held_before: Decimal, amount: Decimal | None) -> None:
+    def move(self, tx: Transaction, key: tuple[int, int], quantity: Decimal, held_before: Decimal, amount: Decimal | None, short: ShortOpened | None = None) -> None:
         """A movement of the position ``key`` = (asset, broker): its signed quantity, the units held before it and the
-        size of its amount (None when it has none, or no rate: that purchase is left out)."""
+        size of its amount (None when it has none, or no rate: that purchase is left out). ``short``: what it opened of a
+        short, by a sale or an adjustment, at the base the average cost gives it (its proceeds, nothing). None for a transfer:
+        its units are capital at the day's value."""
+        if short is not None and short.proceeds_report is not None:
+            units, proceeds = self._shorted.get(key, (_ZERO, _ZERO))
+            self._shorted[key] = (units + short.quantity, proceeds + short.proceeds_report)
         if amount is None:
             return
         if tx.type == TransactionType.BUY and quantity > 0:
@@ -62,16 +70,23 @@ class DayPurchases:
                 bought.units += opened
                 bought.cost += _part(amount, opened, quantity)
                 self._counted_part[tx.id] = (opened, quantity)
-        elif tx.type == TransactionType.SELL and quantity < 0 and (bought := self._bought.get(key)) is not None:
-            left = bought.units - bought.sold
-            taken = min(left, max(-quantity - max(held_before - left, _ZERO), _ZERO))
-            if taken > 0:
-                bought.sold += taken
-                bought.proceeds += _part(amount, taken, -quantity)
-                self._counted_part[tx.id] = (taken, -quantity)
+        elif tx.type == TransactionType.SELL and quantity < 0:
+            counted = short.quantity if short is not None else _ZERO
+            if (bought := self._bought.get(key)) is not None:
+                left = bought.units - bought.sold
+                taken = min(left, max(-quantity - max(held_before - left, _ZERO), _ZERO))
+                if taken > 0:
+                    bought.sold += taken
+                    bought.proceeds += _part(amount, taken, -quantity)
+                    counted += taken
+            if counted > 0:
+                self._counted_part[tx.id] = (counted, -quantity)
 
     def split(self, key: tuple[int, int], held_before: Decimal, held_after: Decimal) -> None:
         """A split of the position on the day: the units bought before it are rescaled with the position."""
+        if held_before < 0 and key in self._shorted:
+            units, proceeds = self._shorted[key]
+            self._shorted[key] = (units * held_after / held_before, proceeds)
         bought = self._bought.get(key)
         if bought is not None and held_before > 0:
             bought.units = bought.units * held_after / held_before
@@ -100,6 +115,9 @@ class DayPurchases:
         total = sum((sum(legs) for legs in self._conversions.values() if len(legs) == 2), _ZERO) - self._free_charges
         for key, bought in self._bought.items():
             total += self._bought_gain(key, bought, value_of)
+        for key, (units, proceeds) in self._shorted.items():
+            value = value_of(key, -units)
+            total += proceeds + (value if value is not None else -proceeds)
         for parent_id, amount, _position in self._linked_charges:
             if (part := self._counted_part.get(parent_id)) is not None:
                 total -= _part(amount, *part)
