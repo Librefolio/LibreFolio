@@ -45,6 +45,7 @@ from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequen
 from backend.app.db.models import Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
 from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
+from backend.app.schemas.common import is_fiat_currency
 from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
@@ -306,6 +307,20 @@ def requires_asset(tx_type: TransactionType) -> bool:
 def may_link_asset(tx_type: TransactionType) -> bool:
     """Interest, a fee and a tax may be about an asset, and may stand alone."""
     return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
+
+
+#: Coin tickers that are also (historic) ISO 4217 codes: in a crypto report SOL is Solana, not the old Peruvian sol.
+_COINS_WITH_AN_ISO_CODE = frozenset({"SOL"})
+
+
+def is_money(code: str) -> bool:
+    """Whether a crypto report's ``code``, trimmed and in capitals, is a currency (or a metal: XAU, XAG… are ISO 4217 codes)."""
+    return code not in _COINS_WITH_AN_ISO_CODE and is_fiat_currency(code)
+
+
+def is_coin(code: str) -> bool:
+    """Whether a crypto report's ``code``, trimmed and in capitals, is a coin: any code that is no currency."""
+    return bool(code) and not is_money(code)
 
 
 def crypto_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:

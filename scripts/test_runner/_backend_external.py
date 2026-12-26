@@ -634,6 +634,16 @@ def external_brim_broken_rows(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "BRIM broken rows tests", verbose=verbose)
 
 
+def external_brim_solana(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that SOL is Solana, not the old Peruvian sol, in Bitvavo, CoinTracking and Delta."""
+    print_section("External: BRIM Solana Tests")
+    print_info("Testing: broker_bitvavo, broker_cointracking, broker_delta on rows in SOL, beside the same rows in ETH")
+    print_info("Tests: a trade, a deposit, a withdrawal, a reward and a fee in SOL move units of the coin, never cash; a coin paid in SOL is a swap")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_solana.py", test_names or None)
+    return run_command(cmd, "BRIM Solana tests", verbose=verbose)
+
+
 def external_all(verbose: bool = False, providers: list = None, exclude_providers: list = None) -> bool:
     """Run all external tests (network-dependent)."""
     return _run_test_suite(
@@ -1094,6 +1104,17 @@ These tests verify external API integrations:
         desc="Test that one broken row never stops the rest of the file, in five beta plugins",
         prereq="Sample files in test fixtures (their header)",
         tests="A row shorter than the header, a NaN in each cell the plugin reads and in one it does not, a currency that is none: listed with the reason, the other rows imported",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-solana",
+        external_brim_solana,
+        name="BRIM Solana",
+        desc="Test that SOL is Solana, not the old Peruvian sol, in three crypto plugins",
+        prereq="Sample files in test fixtures (their header)",
+        tests="A trade, a deposit, a withdrawal, a reward and a fee in SOL move units as the same row in ETH does; a coin paid in SOL is a swap, listed",
         # PURE: tmp_path files; no server, no database.
         isolation="pure",
     )

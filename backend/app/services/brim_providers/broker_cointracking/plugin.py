@@ -30,7 +30,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency, is_fiat_currency
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -104,7 +104,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
         # 1.2.0 — a staking reward in crypto is a REWARD whose value the row asks for; its fee stays free (project 79, STK-4b).
         # 1.3.0 — the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   the crypto fee note is coded; the «Summary» lines are gone;
-        #   a «NaN» leaves out its row, no longer refuses the file.
+        #   a «NaN» leaves out its row, no longer refuses the file;
+        #   SOL is Solana, no longer the old Peruvian sol: its rows are imported, no longer refused.
         return "1.3.0"
 
     @property
@@ -161,7 +162,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
             that a fee belongs to the staking reward, so that fee stays free too), or a crypto fee as an ADJUSTMENT."""
             if fee is None or fee <= 0 or not fee_cur:
                 return
-            if is_fiat_currency(fee_cur):
+            if io.is_money(fee_cur):
                 self._create_charge_of(
                     parent,
                     row_num=row_num,
@@ -244,8 +245,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                             skips.unreadable(row_num, row, "incomplete trade")
                             continue
 
-                        buy_is_fiat = is_fiat_currency(buy_cur)
-                        sell_is_fiat = is_fiat_currency(sell_cur)
+                        buy_is_fiat = io.is_money(buy_cur)
+                        sell_is_fiat = io.is_money(sell_cur)
                         if not buy_is_fiat and sell_is_fiat:
                             asset_id = get_asset_id(buy_cur)
                             parent = self._create_transaction(
@@ -286,7 +287,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                         if buy_amount is None or buy_amount <= 0 or not buy_cur:
                             skips.unreadable(row_num, row, "invalid deposit")
                             continue
-                        if is_fiat_currency(buy_cur):
+                        if io.is_money(buy_cur):
                             parent = self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
@@ -322,7 +323,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                         if sell_amount is None or sell_amount <= 0 or not sell_cur:
                             skips.unreadable(row_num, row, "invalid withdrawal")
                             continue
-                        if is_fiat_currency(sell_cur):
+                        if io.is_money(sell_cur):
                             parent = self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
@@ -358,7 +359,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                         if buy_amount is None or buy_amount <= 0 or not buy_cur:
                             skips.unreadable(row_num, row, "invalid staking reward")
                             continue
-                        if is_fiat_currency(buy_cur):
+                        if io.is_money(buy_cur):
                             parent = self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,
