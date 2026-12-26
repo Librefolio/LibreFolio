@@ -23,6 +23,7 @@
     import {t} from '$lib/i18n';
     import {axiosInstance, zodiosApi} from '$lib/api';
     import {generateUUID} from '$lib/utils/core/uuid';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {auth} from '$lib/stores/app/auth';
     import BackupsSection from '$lib/features/backup/BackupsSection.svelte';
@@ -485,9 +486,9 @@
             // The list shows the reports that arrived; then they leave the dialog, so «Upload» again sends only the others.
             await reloadFiles('files-reload', {soft: true});
             ({files: pendingBrimFiles, assignments: fileBrokerAssignments} = withoutSentReports(pendingBrimFiles, fileBrokerAssignments, sent));
-            // Said in the dialog: the space limit with what to do (C9-1), any other error as it is.
+            // Said in the dialog: the space limit with what to do (C9-1), any other error in the server's words.
             brimRefusal = storageLimitNumbersOfError(e);
-            if (brimRefusal === null) brimError = e instanceof Error ? e.message : 'Upload failed';
+            if (brimRefusal === null) brimError = extractErrorMessage(e, $t('uploads.uploadFailed'));
             return;
         } finally {
             sendingReports = false;
