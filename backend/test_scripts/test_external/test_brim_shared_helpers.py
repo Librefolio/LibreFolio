@@ -573,3 +573,17 @@ def test_lacks_a_cell_reads_only_the_columns_it_is_given():
 )
 def test_fee_is_unreadable(amount_cell, amount, currency_cell, expected: bool):
     assert _brim_io.fee_is_unreadable(amount_cell, amount, currency_cell) is expected
+
+
+# =============================================================================
+# A coin or a currency
+# =============================================================================
+
+
+@pytest.mark.parametrize(
+    ("code", "coin", "fiat"),
+    [("BTC", True, False), ("SOL", True, False), ("EUR", False, True), ("USD", False, True), ("PEN", False, True), ("XAU", False, True), ("", False, False)],
+)
+def test_a_code_is_a_coin_or_a_currency(code: str, coin: bool, fiat: bool):
+    """«SOL» is Solana, though ISO 4217 lists it; the sol of today is PEN, and a metal is no coin."""
+    assert (_brim_io.is_coin(code), _brim_io.is_money(code)) == (coin, fiat)

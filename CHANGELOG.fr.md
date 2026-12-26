@@ -252,6 +252,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : la vérification affiche les étiquettes d'une ligne exactement comme elles sont écrites dans le fichier.
 - Rabobank et Saxo : une ligne dont le montant a le mauvais signe pour son type (un dividende qui retire de l'argent, des frais qui en apportent) n'est plus importée avec le signe inversé ; elle est listée dans un avertissement avec un lien pour ouvrir un ticket. Pour Rabobank, les intérêts débités sont des frais, et l'impôt sur dividende (`Dividendbelasting`) est un impôt lié à son dividende. Les lignes importées par une version antérieure restent telles quelles.
 - Rabobank, Saxo, Bitvavo, Delta et CoinTracking : une ligne abîmée (une ligne « Total » plus courte que les autres, un `NaN` à la place d'un montant, des frais qui ne sont pas un nombre, une devise qui n'en est pas une, comme une opération Bitvavo payée en USDC) ne fait plus échouer l'import de tout le fichier et n'est plus importée sans ses frais. La ligne est listée dans un avertissement avec un lien pour ouvrir un ticket, et les autres sont importées.
+- Bitvavo, CoinTracking et Delta : SOL est maintenant lu comme Solana. C'est aussi le code d'une ancienne monnaie péruvienne : un dépôt, un retrait, une récompense ou des frais en SOL étaient refusés avec une erreur, et CoinTracking laissait de côté les achats et les ventes de Solana. Pour ajouter ces lignes, importez à nouveau le fichier et ignorez celles que vous avez déjà.
 
 #### 🧾 Transactions et frais liés
 

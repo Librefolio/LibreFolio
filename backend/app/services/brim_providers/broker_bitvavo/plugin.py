@@ -32,7 +32,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency, is_fiat_currency
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -118,6 +118,7 @@ class BitvavoBrokerProvider(BRIMProvider):
         #         A cash figure whose sign neither its type nor its fee explains is left out (``rows_not_recognized``), never turned
         #         round; every row left out is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
         #         A short row, a «NaN» or a trade paid in no currency leaves out its row, no longer refuses the file.
+        #         SOL is Solana, no longer the old Peruvian sol: its rows are imported, no longer refused.
         return "1.3.0"
 
     @property
@@ -199,7 +200,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                         if not cash_currency or cash_amount is None or cash_amount == 0:
                             skips.unreadable(row_num, row, f"{tx_type_raw} without its cash amount")
                             continue
-                        if not is_fiat_currency(cash_currency):
+                        if not io.is_money(cash_currency):
                             skips.unreadable(row_num, row, f"invalid currency: '{cash_currency}'")
                             continue
                         tx_type = TransactionType.BUY if tx_type_raw == "buy" else TransactionType.SELL
@@ -234,7 +235,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                         if not symbol:
                             skips.unreadable(row_num, row, f"{tx_type_raw} without a currency")
                             continue
-                        if is_fiat_currency(symbol):
+                        if io.is_money(symbol):
                             tx_type = TransactionType.DEPOSIT if tx_type_raw == "deposit" else TransactionType.WITHDRAWAL
                             cash_amount_for_type = abs(quantity) if tx_type == TransactionType.DEPOSIT else -abs(quantity)
                             if cash_amount_for_type == 0:
@@ -311,7 +312,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                         continue
 
                     if fee_amount and fee_amount > 0 and fee_currency:
-                        if is_fiat_currency(fee_currency):
+                        if io.is_money(fee_currency):
                             # A crypto movement (ADJUSTMENT) cannot have charges: its fee stays free. A staking reward can since
                             # IP-7a (15/12/2026): its fee is linked to it, as to a buy.
                             self._create_charge_of(
