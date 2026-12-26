@@ -391,8 +391,11 @@ def _months(lines: Sequence[PaymentLine], foreign: Sequence[PaymentLine], date_f
                 collected=total.collected if total is not None else _ZERO,
                 expected=total.expected if total is not None else _ZERO,
                 unknown=total.unknown if total is not None else 0,
+                not_recorded=total.not_recorded if total is not None else _ZERO,
+                not_recorded_unknown=total.not_recorded_unknown if total is not None else 0,
                 other_currencies_collected=other.collected if other is not None else _ZERO,
                 other_currencies_expected=other.expected if other is not None else _ZERO,
+                other_currencies_not_recorded=other.not_recorded if other is not None else _ZERO,
             )
         )
         year, month = (year + 1, 1) if month == 12 else (year, month + 1)
