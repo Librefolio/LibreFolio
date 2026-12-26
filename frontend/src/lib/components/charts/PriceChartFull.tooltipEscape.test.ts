@@ -52,7 +52,7 @@
  */
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 /** The ECharts stand-in of `PriceChartFull.test.ts`: it answers every call the chart and its helpers make, and keeps every `setOption` payload. */
 const {chartInstances, echartsModule} = vi.hoisted(() => {
@@ -158,21 +158,17 @@ interface AxisRow {
     value: number;
 }
 
-type PriceChartComponent = typeof import('./PriceChartFull.svelte').default;
-type PriceChartProps = ComponentProps<PriceChartComponent>;
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.');
+
+// Loaded here, not in a hook: compiling the chart may take longer than a hook's 10 s when this file runs first.
+// The locale is set before the chart registers the catalogues: the chart draws with none loaded, and an event's type
+// reads as its code (`DIVIDEND`), which the control of K-15 names.
+await setupI18n('en');
+const {default: PriceChartFull} = await import('./PriceChartFull.svelte');
+const helpers = await import('./priceChartHelpers');
+const signalLabel = await import('$lib/components/charts/signalLabel');
+type PriceChartProps = ComponentProps<typeof PriceChartFull>;
 type Formatter = (params: unknown) => string;
-
-let PriceChartFull: PriceChartComponent;
-let helpers: typeof import('./priceChartHelpers');
-let signalLabel: typeof import('$lib/components/charts/signalLabel');
-
-beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
-    await setupI18n('en');
-    PriceChartFull = (await import('./PriceChartFull.svelte')).default;
-    helpers = await import('./priceChartHelpers');
-    signalLabel = await import('$lib/components/charts/signalLabel');
-});
 
 beforeEach(() => {
     chartInstances.length = 0;

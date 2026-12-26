@@ -28,7 +28,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 #### 📊 Panel y Asignación
 
-- **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados y esperados) o «Por bono», con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto», el próximo cupón y una tabla de los días de pago con tu nominal, el esperado bruto y lo cobrado. Los bonos sin calendario aparecen con un enlace a su perfil. Un clic en una fila abre el perfil del bono. En el teléfono la tabla conserva sus columnas y se desplaza de lado, y el gráfico por mes se abre en los meses que siguen siendo legibles, desde el mes pasado.
+- **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados y esperados) o «Por bono», con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto», el próximo cupón y una tabla de los días de pago con tu nominal, el esperado bruto y lo cobrado. Los bonos sin calendario aparecen con un enlace a su perfil. Un clic en una fila abre el perfil del bono. En el teléfono la tabla conserva sus columnas y se desplaza de lado, y el gráfico por mes se abre en los meses que siguen siendo legibles, desde el mes pasado. La prima de fidelidad cuenta solo el nominal que mantienes sin interrupción desde la emisión, y la fila dice qué nominal es cuando no es todo el tuyo; sin la fecha de devengo, la tarjeta dice qué falta.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -42,6 +42,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La historia de un dato sobre un eje del tiempo**: la ventana que abre el reloj empieza ahora con un carril, una franja por cada periodo en que un valor fue cierto, con el valor escrito dentro, y una marca en el día desde el que es cierto, del color de quien lo escribió. El periodo de la página queda sombreado. Un clic en una fila de la tabla lleva la línea a ese día, y un clic en una marca elige su fila.
 - **Borsa Italiana completa mejor los cupones de un bono**: ahora da la fecha de devengo y, para los BTP Valore y BTP Più, el plan de cupones crecientes y la prima de fidelidad cuando el título la tiene, así el calendario de cupones muestra sus importes.
 - La guía explica el perfil de un activo en el tiempo: el día desde el que un valor es cierto, cómo corregir una fila y las versiones por fecha.
+- Sin la fecha de devengo, la tarjeta «Cupones» de un bono lista los cupones pasados desde el día de su primer precio guardado, y una línea dice qué falta.
 
 #### 📉 Análisis de riesgos
 
@@ -172,6 +173,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Planes más limpios** (Asignador PAC y Reequilibrador de cartera): con la misma puntuación, un plan deja fuera las transferencias y los cambios de divisa que no necesita, también cuando la búsqueda se para en su límite de tiempo.
 - En el Asignador PAC y el Reequilibrador de cartera, mantener pulsada una flecha en casi todos los campos numéricos cambia el valor cada vez más deprisa. En el Reequilibrador, el importe «Personalizada» del paso Estrategia también se cambia con las flechas, y cada posición muestra su bróker en una línea.
+- **Asignador PAC**: cuando no hay solución, la página dice cuánta de la liquidez elegida no puede alcanzar el plan, y cómo usarla.
+- Asignador PAC y Reequilibrador de cartera: el total bajo la tabla de liquidez ahora dice «Queda disponible al final del plan, en total». En el Reequilibrador, la ayuda de «Queda en liquidez» dice que los impuestos que reservaste no se cuentan ahí.
 
 #### 🤖 Exportación IA
 
@@ -206,6 +209,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El filtro Bróker de la página Archivos muestra cada bróker con el mismo color que el resto de la aplicación.
 - La tabla de precios pierde su columna de cierre ajustado: ninguna fuente la rellenaba y nada la leía. La base de datos se actualiza sola en el primer arranque.
 - **Las subidas van al disco por partes.** Un archivo grande de la página Archivos ya no ocupa todo su tamaño en la memoria del servidor, y la subida de un archivo o de un informe de bróker que falla a medias no deja nada.
+- **Las vistas previas se abren antes en la cuadrícula de la página Archivos**: el archivo que abres ya no espera a las miniaturas de toda la carpeta.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -228,6 +232,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
 - Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
+- Instancias gestionadas: antes de una restauración, LibreFolio dice que el nuevo titular entra con una contraseña nueva, elegida desde el enlace enviado por correo, y que su contraseña anterior y sus vínculos con un proveedor de acceso dejan de ser válidos.
+- La imagen Docker completa pesa unos 60 MB menos: las capturas de la guía se comprimen más y a simple vista se ven igual.
+- La guía en línea pesa mucho menos: publica sus capturas solo en WebP. Con una imagen ligera 1.2.1 o anterior, la guía no muestra capturas hasta que actualices.
 
 #### 🛠️ Servidor, API y línea de comandos
 
@@ -250,6 +257,13 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El asistente de importación ya no conserva el aviso del límite de espacio de una subida rechazada después de cerrarlo y volver a abrirlo.
 - Asistente de importación: el aviso sobre un valor vencido, en el formulario del activo, está ahora en tu idioma.
 - Asistente de importación: la revisión muestra las etiquetas de una fila exactamente como están escritas en el archivo.
+- **Ventana «Archivos de Importación»** (página del bróker y Panel): renombrar un informe antes de subirlo ahora funciona. Antes, el archivo se subía con su nombre anterior.
+- **Ventana «Archivos de Importación»** (página del bróker y Panel): al cerrar la ventana después de cerrar el área de subida, ya no se pregunta si descartar archivos que ya no se ven. Los archivos elegidos allí se descartan junto con el área.
+- **Ventana «Archivos de Importación»**: cuando una subida falla a medias, los archivos sin enviar siguen elegidos: puedes quitar o renombrar el que da problemas y enviar de nuevo los demás. Los ya recibidos salen de la selección y aparecen en la lista de archivos.
+- Rabobank y Saxo: una fila cuyo importe tiene el signo equivocado para su tipo (un dividendo que retira dinero, una comisión que lo aporta) ya no se importa con el signo invertido; se lista en un aviso con un enlace para abrir una incidencia. En Rabobank, los intereses cargados son una comisión, y el impuesto sobre dividendo (`Dividendbelasting`) es un impuesto vinculado a su dividendo. Las filas importadas por una versión anterior se quedan como están.
+- Rabobank, Saxo, Bitvavo, Delta y CoinTracking: una fila rota (una fila «Total» más corta que las demás, un `NaN` en lugar de un importe, una comisión que no es un número, una divisa que no lo es, como una operación de Bitvavo pagada en USDC) ya no hace fallar la importación de todo el archivo ni se importa sin su comisión. La fila se lista en un aviso con un enlace para abrir una incidencia, y las demás se importan.
+- Bitvavo, CoinTracking, Crypto.com y Delta: SOL ahora se lee como Solana. Es también el código de una antigua moneda peruana, así que un depósito, una retirada, una recompensa o una comisión en SOL se rechazaba con un error, y CoinTracking y Crypto.com dejaban fuera las compras y ventas de Solana. Para añadir esas filas, importa el archivo de nuevo y omite las que ya tienes.
+- Saxo: se reconoce un archivo con un espacio junto a los nombres de las columnas. Bitvavo: una fila sin tipo se lista en un aviso, ya no se deja fuera en silencio. En 23 importadores CSV, incluido el genérico, un aviso indica la línea correcta del archivo también después de una línea vacía.
 
 #### 🧾 Transacciones y gastos vinculados
 
@@ -353,6 +367,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Tipos de cambio que sí son coherentes:** el planificador podía rechazar como no coherentes entre sí unos tipos guardados por LibreFolio, sobre todo con divisas como el yen, el won o la rupia indonesia. La causa era solo el último decimal de un tipo guardado. Ahora los acepta.
 - Con dinero o activos en otra divisa, el paso Objetivos decía que faltaba un tipo de cambio ya guardado: ahora lo lee de inmediato.
 - Asignador PAC y Reequilibrador de cartera: una lista de tus brókeres que no se carga ya no se lee como «no eres propietario de ningún bróker». Las ventanas de copia, los pasos Activos y Cambio y «Calcular plan» ahora dicen que no se ha podido cargar.
+- **Distribución copiada, «Usar como objetivo»:** el plan ahora pide confirmación también antes de reemplazar un objetivo que has escrito y que no es un número legible. Antes lo reemplazaba sin avisar.
 
 #### 🤖 Exportación IA
 
@@ -375,6 +390,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Tamaños en las tablas.** Al cambiar de idioma, la unidad de la columna de tamaños («MB», «Mo») cambia con él.
 - En el teléfono, una tabla ancha sin filas ahora muestra su mensaje: el mensaje, y el indicador de carga, permanecen dentro de la tarjeta en lugar de quedar centrados fuera de la pantalla.
 - En el teléfono, el perfil de un activo ahora se lee entero: los nombres de los datos pasan a otra línea dentro de su tarjeta, los nombres de «Enriquecedores del activo» ya no se cortan y «Últimos cambios» muestra su selector de página solo cuando hay más de una, así ya no cubre las filas.
+- **Si la lista de brókers no se carga, ahora la pantalla lo dice**, con **Reintentar**. El Panel y la página de brókers ya no parecen una cuenta vacía, y las páginas que aún muestran datos avisan de que pueden estar incompletos.
+- **Página del bróker, pestaña «Info»**: el estado de la cuenta («Activa» o «Cerrada») se muestra en tu idioma.
 
 #### 📈 Gráficos
 
@@ -434,6 +451,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Swissquote y Avanza (🧪 Beta)**: los intereses cargados guardados como intereses recibidos, y una venta que costó más de lo que aportó, se quedan como están; importar de nuevo el archivo añade las filas correctas a su lado. Borra primero esas transacciones y luego vuelve a importar.
 - **Freetrade**: en las nuevas importaciones, el Stamp Duty y la FX Fee de una compra o venta pasan a ser una TAX y una FEE vinculadas a la operación, y el importe de la operación ya no las incluye. Las transacciones importadas antes no cambian.
 - **Crédit Agricole 2.2.0**: para obtener el historial anterior a tu exportación de la cuenta, borra las transacciones de Crédit Agricole del bróker y vuelve a importar.
+- **Rabobank y Saxo (🧪 Beta)**: un importe importado con el signo invertido se queda como está: por ejemplo, un dividendo revertido guardado como dividendo recibido, un abono guardado como comisión o, en Rabobank, intereses cargados guardados como intereses recibidos y un impuesto sobre dividendo guardado como dividendo. Borra primero esas transacciones y luego vuelve a importar el archivo: los intereses y el impuesto sobre dividendo de Rabobank entran bien; cualquier otra fila de este tipo, de ambos brókeres, aparece en un aviso, para que la añadas a mano.
 
 #### ⚙️ Ajustes, plugins y cuentas
 

@@ -28,7 +28,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 #### 📊 Dashboard e Allocazione
 
-- **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate e attese) o «Per obbligazione», con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo», la prossima cedola e una tabella dei giorni di pagamento con il tuo nominale, l'atteso lordo e l'incassato. Le obbligazioni senza calendario sono elencate con un link al loro profilo. Un clic su una riga apre il profilo dell'obbligazione. Sul telefono la tabella tiene le sue colonne e scorre di lato, e il grafico per mese si apre sui mesi che restano leggibili, a partire dal mese scorso.
+- **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate e attese) o «Per obbligazione», con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo», la prossima cedola e una tabella dei giorni di pagamento con il tuo nominale, l'atteso lordo e l'incassato. Le obbligazioni senza calendario sono elencate con un link al loro profilo. Un clic su una riga apre il profilo dell'obbligazione. Sul telefono la tabella tiene le sue colonne e scorre di lato, e il grafico per mese si apre sui mesi che restano leggibili, a partire dal mese scorso. Il premio fedeltà conta solo il nominale che tieni senza interruzioni dall'emissione, e la riga dice quale nominale è quando non è tutto il tuo; senza la data di godimento, la card dice che cosa manca.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -42,6 +42,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **La storia di un dato sull’asse del tempo**: la finestra che si apre dall’orologio comincia ora con una corsia, una fascia per ogni periodo in cui un valore è stato vero, col valore scritto dentro, e un segno nel giorno da cui è vero, nel colore di chi l’ha scritto. Il periodo della pagina è ombreggiato. Il clic su una riga della tabella porta la linea a quel giorno, il clic su un segno sceglie la sua riga.
 - **Borsa Italiana riempie meglio le cedole di un'obbligazione**: ora dà la data di godimento e, per BTP Valore e BTP Più, il piano delle cedole crescenti e il premio fedeltà quando il titolo ne ha uno, così il calendario delle cedole ne mostra gli importi.
 - La guida spiega il profilo di un asset nel tempo: il giorno da cui un valore è vero, come correggere una riga e le versioni per data.
+- Senza la data di godimento, la card «Cedole» di un'obbligazione elenca le cedole passate dal giorno del suo primo prezzo salvato, e una riga dice che cosa manca.
 
 #### 📉 Analisi del rischio
 
@@ -172,6 +173,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Piani più ordinati** (Allocatore PAC e Ribilanciatore): a parità di punteggio, un piano lascia fuori i trasferimenti e i cambi che non gli servono, anche quando la ricerca si ferma al suo limite di tempo.
 - Nell'Allocatore PAC e nel Ribilanciatore, tenendo premuta una freccia in quasi tutti i campi numerici il valore cambia sempre più in fretta. Nel Ribilanciatore anche l'importo «Personalizzata» del passo Strategia si cambia con le frecce, e ogni posizione mostra il suo broker su una riga.
+- **Allocatore PAC**: quando non c'è una soluzione, la pagina dice quanta della cassa scelta il piano non può raggiungere, e come usarla.
+- Allocatore PAC e Ribilanciatore: il totale sotto la tabella della cassa ora dice «Resta disponibile a fine piano, in totale». Nel Ribilanciatore, l'aiuto di «Rimasto in cassa» dice che le imposte accantonate da te non sono contate lì.
 
 #### 🤖 AI Export
 
@@ -206,6 +209,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il filtro Broker della pagina File mostra ogni broker con lo stesso colore del resto dell'app.
 - La tabella dei prezzi perde la colonna del prezzo di chiusura rettificato: nessuna fonte la riempiva e nessuno la leggeva. Il database si aggiorna da solo al primo avvio.
 - **I caricamenti vanno su disco un pezzo alla volta.** Un file grande della pagina File non occupa più tutta la sua dimensione nella memoria del server, e il caricamento di un file o di un report del broker che si interrompe a metà non lascia niente.
+- **Le anteprime si aprono prima nella griglia della pagina File**: il file che apri non aspetta più le miniature di tutta la cartella.
 
 #### ⚙️ Impostazioni, plugin e account
 
@@ -228,6 +232,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il backup di un database danneggiato non resta più sul server**: puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia. `backup create` senza `--output` termina con codice di uscita 1.
 - Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
 - Quando il database non può essere aggiornato, il log ora termina con poche righe chiare: LibreFolio non si è avviato, perché, che cosa digitare quando l'aggiornamento lo indica, e la pagina della guida. L'errore completo resta sopra.
+- Istanze gestite: prima di un ripristino LibreFolio dice che il nuovo titolare entra con una password nuova, scelta dal link inviato per email, e che la password di prima e i collegamenti a un provider non valgono più.
+- L'immagine Docker completa è più leggera di circa 60 MB: gli screenshot della guida sono compressi di più, e a occhio sono uguali.
+- La guida online è molto più leggera: pubblica gli screenshot solo in WebP. Chi usa ancora un'immagine light 1.2.1 o precedente non vede più gli screenshot nella guida finché non aggiorna.
 
 #### 🛠️ Server, API e riga di comando
 
@@ -250,6 +257,13 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La procedura guidata di importazione non conserva più l'avviso del limite di spazio di un caricamento rifiutato dopo che la chiudi e la riapri.
 - Procedura guidata di importazione: l'avviso su un titolo scaduto, nel modulo dell'asset, è ora nella tua lingua.
 - Procedura guidata di importazione: la revisione mostra i tag di una riga esattamente come sono scritti nel file.
+- **Finestra «File di Importazione»** (pagina del broker e Dashboard): rinominare un report prima di caricarlo ora funziona. Prima il file veniva caricato con il vecchio nome.
+- **Finestra «File di Importazione»** (pagina del broker e Dashboard): chiudendo la finestra dopo aver richiuso l'area di caricamento non viene più chiesto se scartare file che non si vedono più. I file scelti lì vengono scartati insieme all'area.
+- **Finestra «File di Importazione»**: quando un caricamento si interrompe per un errore, i file non inviati restano scelti: puoi togliere o rinominare quello che dà problemi e inviare di nuovo gli altri. Quelli già ricevuti escono dalla scelta e compaiono nell'elenco dei file.
+- Rabobank e Saxo: una riga il cui importo ha il segno sbagliato per il suo tipo (un dividendo che toglie denaro, una commissione che ne porta) non viene più importata con il segno girato; è elencata in un avviso con un link per aprire una segnalazione. Per Rabobank, gli interessi addebitati sono una commissione, e l'imposta sul dividendo (`Dividendbelasting`) è un'imposta collegata al suo dividendo. Le righe importate da una versione precedente restano come sono.
+- Rabobank, Saxo, Bitvavo, Delta e CoinTracking: una riga rotta (una riga «Total» più corta delle altre, un `NaN` al posto di un importo, una commissione che non è un numero, una valuta che non lo è, come una compravendita di Bitvavo pagata in USDC) non fa più fallire l'importazione di tutto il file, né viene importata senza la sua commissione. La riga è elencata in un avviso con un link per aprire una segnalazione, e le altre si importano.
+- Bitvavo, CoinTracking, Crypto.com e Delta: SOL ora è letto come Solana. È anche il codice di una vecchia valuta peruviana, quindi un deposito, un prelievo, un premio o una commissione in SOL era rifiutato con un errore, e CoinTracking e Crypto.com lasciavano fuori acquisti e vendite di Solana. Per aggiungere quelle righe, importa di nuovo il file e salta quelle che hai già.
+- Saxo: un file con uno spazio accanto ai nomi delle colonne è riconosciuto. Bitvavo: una riga senza tipo è elencata in un avviso, non più lasciata fuori in silenzio. In 23 importatori CSV, compreso quello generico, un avviso indica la riga giusta del file anche dopo una riga vuota.
 
 #### 🧾 Transazioni e spese collegate
 
@@ -353,6 +367,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Tassi di cambio che in realtà concordano:** il pianificatore poteva rifiutare come non coerenti tra loro dei tassi salvati da LibreFolio, soprattutto con valute come lo yen, il won o la rupia indonesiana. Dipendeva solo dall'ultimo decimale di un tasso salvato. Ora li accetta.
 - Con soldi o Asset in un'altra valuta, il passo Obiettivi diceva che mancava un tasso di cambio già salvato: ora lo legge subito.
 - Allocatore PAC e Ribilanciatore di portafoglio: un elenco dei tuoi Broker che non si carica non viene più letto come «non hai nessun Broker di proprietà». Le finestre di copia, i passi Asset e FX e «Calcola piano» ora dicono che non è stato possibile caricarlo.
+- **Distribuzione copiata, «Usa come obiettivo»:** il piano ora chiede conferma anche prima di sostituire un obiettivo che hai scritto e che non è un numero leggibile. Prima lo sostituiva senza dirlo.
 
 #### 🤖 AI Export
 
@@ -375,6 +390,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dimensioni nelle tabelle.** Cambiando lingua, l'unità della colonna delle dimensioni («MB», «Mo») cambia insieme.
 - Sul telefono, una tabella larga senza righe ora mostra il suo messaggio: il messaggio, e l'indicatore di caricamento, restano dentro la scheda invece di finire centrati fuori dallo schermo.
 - Sul telefono, il profilo di un asset ora si legge per intero: i nomi dei dati vanno a capo dentro la loro scheda, i nomi in «Arricchitori dell'asset» non sono più troncati e «Ultime variazioni» mostra il selettore di pagina solo quando le pagine sono più di una, così non copre più le righe.
+- **Se l'elenco dei broker non si carica, ora lo schermo lo dice**, con **Riprova**. La Dashboard e la pagina dei broker non sembrano più un account vuoto, e le pagine che mostrano ancora dati avvisano che possono essere incompleti.
+- **Pagina del broker, scheda «Info»**: lo stato del conto («Attivo» o «Chiuso») è mostrato nella tua lingua.
 
 #### 📈 Grafici
 
@@ -434,6 +451,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Swissquote e Avanza (🧪 Beta)**: gli interessi addebitati salvati come interessi ricevuti, e una vendita che è costata più di quanto ha reso, restano come sono; importare di nuovo il file aggiunge le righe giuste accanto a quelle. Cancella prima quelle transazioni, poi importa di nuovo.
 - **Freetrade**: nelle nuove importazioni, lo Stamp Duty e la FX Fee di un acquisto o di una vendita diventano una TAX e una FEE collegate all'operazione, e l'importo dell'operazione non le include più. Le transazioni importate prima non cambiano.
 - **Crédit Agricole 2.2.0**: per avere lo storico precedente al tuo export del conto, cancella le transazioni di Crédit Agricole del broker e importa di nuovo.
+- **Rabobank e Saxo (🧪 Beta)**: un importo entrato con il segno girato resta com'è: per esempio un dividendo stornato salvato come dividendo ricevuto, un accredito salvato come commissione o, per Rabobank, interessi addebitati salvati come interessi ricevuti e un'imposta sul dividendo salvata come dividendo. Cancella prima quelle transazioni, poi importa di nuovo il file: gli interessi e l'imposta sul dividendo di Rabobank entrano giusti; ogni altra riga di questo tipo, dei due broker, è elencata in un avviso, da aggiungere a mano.
 
 #### ⚙️ Impostazioni, plugin e account
 

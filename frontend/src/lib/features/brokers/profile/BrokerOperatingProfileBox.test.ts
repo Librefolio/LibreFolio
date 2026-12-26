@@ -22,7 +22,7 @@ vi.mock('$lib/stores/reference/currencyStore', async () => ({
 }));
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
-import {fromDraft, toDraft, type OperatingProfileDocument, type ProfileDraft} from './brokerOperatingProfile';
+import {fromDraft, toDraft, type OperatingProfileDocument, type OrderKind, type ProfileDraft} from './brokerOperatingProfile';
 import BrokerOperatingProfileBox from './BrokerOperatingProfileBox.svelte';
 
 beforeAll(async () => {
@@ -238,5 +238,41 @@ describe('BrokerOperatingProfileBox — the buy fee title explains (85 BTN-9)', 
         mount(toDraft(DOCUMENT));
         const title = within(block('EUR')).getByRole('button', {name: get(_)('brokers.operatingProfile.buyFee')});
         expect(title).toHaveAccessibleDescription(get(_)('brokers.operatingProfile.feeHelp'));
+    });
+});
+
+describe('BrokerOperatingProfileBox — each field the backend would refuse says why', () => {
+    it.each<[string, (draft: ProfileDraft) => void]>([
+        ['currencyMissing', (draft) => (draft.rules[0].currency = '')],
+        ['notANumber', (draft) => (draft.rules[0].step = 'one')],
+        ['stepNotPositive', (draft) => (draft.rules[0].step = '0')],
+        ['stepNotWhole', (draft) => (draft.rules[0].step = '1.5')],
+        ['feeNegative', (draft) => (draft.rules[0].buy.fixed = '-1')],
+    ])('%s has its own message', (key, spoil) => {
+        const draft = toDraft(DOCUMENT);
+        spoil(draft);
+        mount(draft);
+
+        const problem = screen.getByTestId('broker-profile-mode-problem');
+        expect(problem).toHaveAttribute('data-key', key);
+        // Compared with the catalogue's own sentence for that key, never with words written here.
+        expect(problem.textContent?.trim()).toBe(get(_)(`brokers.operatingProfile.problems.${key}`));
+    });
+});
+
+describe('BrokerOperatingProfileBox — the currency of a rule', () => {
+    it.each<[OrderKind, boolean, string]>([
+        ['monetary_amount', true, '0.05'],
+        ['whole_quantity', true, '1'],
+        ['monetary_amount', false, '1'],
+    ])('by %s, with a caller that resets increments: %s → increment %s', async (orderKind, resets, expected) => {
+        const draft = toDraft(DOCUMENT);
+        draft.rules[0].orderKind = orderKind;
+        const onchange = mount(draft, resets ? {stepFor: () => '0.05'} : {});
+
+        await fireEvent.click(within(block('EUR')).getByTestId('broker-profile-mode-currency-trigger'));
+        await fireEvent.click(await screen.findByTestId('search-select-option-CHF'));
+
+        expect(last(onchange).rules[0]).toMatchObject({currency: 'CHF', step: expected});
     });
 });

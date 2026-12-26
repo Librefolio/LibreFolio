@@ -59,6 +59,19 @@ La colonne **Limites** contient un **min** et un **max** de la valeur de chaque 
 
 Contrairement à une cible, une limite est une contrainte stricte : le plan ne termine jamais en dessous d’un minimum ni au-dessus d’un maximum.
 
+### 🚫 Ne jamais acheter un Actif {: #never-buy }
+
+Une cible de 0 %, ou un champ vide, n’écarte pas un Actif du plan : l’argent qui reste compte comme hors cible, et le
+plan peut donc en dépenser une partie ici. **Pour ne jamais l’acheter, donnez-lui un maximum de `0`.**
+
+!!! example "L’argent qui reste"
+
+    Vous versez 500,00 EUR. L’ETF A a une cible de 100 % et coûte 300,00 la part ; l’ETF B a une cible de 0 % et coûte
+    1,00. Avec des parts entières et sans coûts, le plan achète 300,00 de A et aussi 100,00 de B, et laisse 100,00 en
+    liquidités.
+
+    Avec un maximum de `0` sur B, il n’achète que A et laisse 200,00.
+
 ### 💶 Les liquidités dans les cibles {: #cash-as-a-target }
 
 Une ligne des cibles peut aussi être des liquidités, chez un courtier ou où qu’elles soient :

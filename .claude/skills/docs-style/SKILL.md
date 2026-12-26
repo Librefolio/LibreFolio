@@ -508,8 +508,8 @@ Several related shots: the `lf-screenshot-carousel` component.
 </div>
 ```
 
-The path resolves to `{basePath}/gallery/{viewport}/{lang}/{theme}/{category}/{name}.webp`, then the same `.png`,
-then the public site's. The loader picks the reader's language and theme.
+The path resolves to `{basePath}/gallery/{viewport}/{lang}/{theme}/{category}/{name}.webp`, then the public site's.
+The loader picks the reader's language and theme.
 
 - **A wrong name passes every check.** The strict build and `check-links` do not read `data-name`, and the loader
   only falls back to other addresses: a misspelt shot is an empty frame. Every name must be in the gallery page

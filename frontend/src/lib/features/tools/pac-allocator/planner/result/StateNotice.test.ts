@@ -43,8 +43,9 @@ vi.mock('$lib/api', () => ({
 import {cleanup, render, screen, setupI18n, within} from '$test/component';
 import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
-import {catalogCurrencyDigits, formatPlannerMoneyPlain} from '../format';
-import type {PlannerReadyResult} from '../types';
+import {catalogCurrencyDigits, formatExactMoneyPlain, formatPlannerMoneyPlain} from '../format';
+import type {PlannerExactMoney, PlannerReadyResult} from '../types';
+import pacNoroad from './__fixtures__/pac-noroad-100.json';
 import type {LimitedEntry, ResultNames} from './model';
 import StateNotice from './StateNotice.svelte';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
@@ -104,7 +105,7 @@ function infeasible(): PlannerReadyResult {
         stop_reason: 'completed',
         solver_evidence: {stages: [{status: 'infeasible'}]},
         proof: {kind: 'infeasibility_proven', proof_source: 'solver_status'},
-        scenario_basis: {reachable_funding: money('100.00')},
+        scenario_basis: {reachable_funding: money('100.00'), trapped_funding: money('0')},
     } as unknown as PlannerReadyResult;
 }
 
@@ -472,5 +473,52 @@ describe('StateNotice and «All the cash» (release 1.5)', () => {
         const [row] = limitRows();
         expect(row.getAttribute('data-kind')).toBe('other_cash');
         expect(row).toHaveTextContent(get(t)(key));
+    });
+});
+
+/*
+ * §9.67 of release 1.5: under a «no solution», the PAC says how much of the chosen cash the plan cannot reach. Never the
+ * Rebalancer, whose figure can be above zero with all the cash inside the plan.
+ */
+describe('StateNotice and the cash the plan cannot reach (§9.67)', () => {
+    const KEY = `${STATES}.infeasible.trappedCash`;
+    const stuck = (amount: string): PlannerReadyResult => ({...infeasible(), scenario_basis: {reachable_funding: money('100.00'), trapped_funding: money(amount)}}) as unknown as PlannerReadyResult;
+    const sentence = () => get(t)(KEY, {values: {amount: formatExactMoneyPlain(money('1000.00') as PlannerExactMoney, {digits})}});
+
+    it.each([
+        ['without limits', []],
+        ['with limits', [LIMIT_MIN]],
+    ])('the PAC says it %s', async (_name, limits) => {
+        await mount(stuck('1000.00'), limits);
+        expect(screen.getByTestId('pac-planner-state-trapped').textContent?.trim()).toBe(sentence());
+    });
+
+    it('reads the amount where an engine’s PAC answer carries it', async () => {
+        await mount({...infeasible(), scenario_basis: pacNoroad.result.scenario_basis} as unknown as PlannerReadyResult);
+        const amount = formatExactMoneyPlain(pacNoroad.result.scenario_basis.trapped_funding as unknown as PlannerExactMoney, {digits});
+        expect(screen.getByTestId('pac-planner-state-trapped').textContent?.trim()).toBe(get(t)(KEY, {values: {amount}}));
+    });
+
+    it('says nothing when no cash is out of reach', async () => {
+        await mount(stuck('0'));
+        expect(screen.queryByTestId('pac-planner-state-trapped')).toBeNull();
+    });
+
+    it('is not said by the Rebalancer', async () => {
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: StateNotice, childProps: {result: stuck('1000.00'), names, digits, limits: [], ongoto: vi.fn(), onedit: vi.fn()}}});
+        flushSync();
+        await tick();
+        expect(screen.getByTestId('rebalancer-planner-state')).toHaveAttribute('data-state', 'infeasible');
+        expect(screen.queryByTestId('rebalancer-planner-state-trapped')).toBeNull();
+    });
+
+    it('masks the amount with privacy on, and shows it again', async () => {
+        await mount(stuck('1000.00'));
+        const shown = sentence();
+        await setPrivacy(true);
+        expect(screen.getByTestId('pac-planner-state-trapped').textContent).toContain(PRIVACY_PLACEHOLDER);
+        expect(screen.getByTestId('pac-planner-state-trapped').textContent?.trim()).not.toBe(shown);
+        await setPrivacy(false);
+        expect(screen.getByTestId('pac-planner-state-trapped').textContent?.trim()).toBe(shown);
     });
 });

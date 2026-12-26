@@ -2,6 +2,8 @@
 Backend schema validation tests: computed fields, common, assets, transactions, brokers.
 """
 
+from scripts.cli_base import pipenv_prefix
+
 from . import _common
 from ._common import (
     _build_pytest_cmd,
@@ -227,6 +229,26 @@ def schemas_ai_export(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "AI Export schemas tests", verbose=verbose)
 
 
+def schemas_refusals(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what the risk, planner and AI Export validators refuse, one edit of an accepted payload at a time."""
+    print_section("Schemas: Refusals")
+    print_info("Testing: the tables of backend/test_scripts/refusal_tables.py over schemas/risk/, schemas/pac_allocator/, schemas/ai_export_runtime.py")
+    cmd = [
+        *pipenv_prefix(),
+        "python",
+        "-m",
+        "pytest",
+        "backend/test_scripts/test_schemas/test_risk_output_refusals.py",
+        "backend/test_scripts/test_schemas/test_risk_input_refusals.py",
+        "backend/test_scripts/test_schemas/test_pac_planner_refusals.py",
+        "backend/test_scripts/test_schemas/test_ai_export_runtime_refusals.py",
+        "-v",
+    ]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Schema refusal tests", verbose=verbose)
+
+
 def schemas_tools(verbose: bool = False, test_names: list = None) -> bool:
     """Test strict Tool transport contracts with private Pydantic fixtures."""
     print_section("Schemas: Tools")
@@ -342,6 +364,14 @@ Tests for Pydantic/SQLModel schema validation:
         isolation="pure",
     )
     add_test(cat, "ai-export", schemas_ai_export, name="AI Export Schemas", desc="Strict requests, responses, catalog, and typed problem contracts")
+    add_test(
+        cat,
+        "refusals",
+        schemas_refusals,
+        name="Schema Refusals",
+        desc="Risk, planner and AI Export validators: each case edits an accepted payload and names the rule that refuses it",
+        isolation="pure",
+    )
     add_test(
         cat,
         "tools",

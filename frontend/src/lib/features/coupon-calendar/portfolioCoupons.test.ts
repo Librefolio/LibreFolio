@@ -98,6 +98,69 @@ describe('mineRows', () => {
     });
 });
 
+/**
+ * The nominal the loyalty bonus is counted on (plan PF-C8): the route's, said only when it is not the day's. The figures are
+ * compared as numbers (the route may write the same one with other decimals) and never computed.
+ */
+describe('mineRows — the nominal of the loyalty bonus', () => {
+    const maturity = id(ALPHA, '2027-02-28');
+
+    /** Alpha's maturity day with this nominal, and this one on its bonus part (`undefined`: the field is not there). */
+    function maturityRow(dayNominal: string | null, bonusNominal: string | null | undefined) {
+        const calendar = invented();
+        calendar.bonds = calendar.bonds!.map((bond) => ({
+            ...bond,
+            payment_days: bond.payment_days!.map((entry) => {
+                if (couponRowId(bond.asset_id, entry.pay_date) !== maturity) return entry;
+                const parts = entry.parts!.map((part) => {
+                    if (part.kind !== 'loyalty_bonus') return part;
+                    const {nominal: _written, ...rest} = part as typeof part & {nominal?: unknown};
+                    return bonusNominal === undefined ? rest : {...rest, nominal: bonusNominal};
+                });
+                return {...entry, nominal: dayNominal, parts} as typeof entry;
+            }),
+        }));
+        return mineRows(calendar).find((row) => row.id === maturity)!;
+    }
+
+    it('is the route’s string when it is not the day’s nominal', () => {
+        expect(maturityRow('10000.00', '4000.00')).toMatchObject({nominal: '10000.00', loyaltyNominal: '4000.00'});
+    });
+
+    it('a zero is a nominal too: no right to the bonus is said, not hidden', () => {
+        expect(maturityRow('10000.00', '0').loyaltyNominal).toBe('0');
+    });
+
+    for (const [dayNominal, bonusNominal] of [
+        ['10000.00', '10000.00'],
+        ['10000.00', '10000'],
+        ['10000', '10000.00'],
+    ]) {
+        it(`is nothing when it is the day’s nominal: ${bonusNominal} on ${dayNominal}`, () => {
+            expect(maturityRow(dayNominal, bonusNominal).loyaltyNominal).toBeNull();
+        });
+    }
+
+    it('is nothing when the bonus has no nominal: not counted, or the field not there', () => {
+        expect(maturityRow('10000.00', null).loyaltyNominal).toBeNull();
+        expect(maturityRow('10000.00', undefined).loyaltyNominal).toBeNull();
+        expect(maturityRow(null, null).loyaltyNominal).toBeNull();
+    });
+
+    it('is nothing on a day without a bonus', () => {
+        const withoutBonus = mineRows(invented()).filter((row) => row.id !== maturity);
+        expect(withoutBonus.length).toBeGreaterThan(0);
+        expect(withoutBonus.map((row) => row.loyaltyNominal)).toEqual(withoutBonus.map(() => null));
+    });
+
+    it('the parts keep their shape: the nominal is the row’s, not theirs', () => {
+        expect(maturityRow('10000.00', '4000.00').parts).toEqual([
+            {kind: 'coupon', per100: '2.0000'},
+            {kind: 'loyalty_bonus', per100: '1.0000'},
+        ]);
+    });
+});
+
 describe('rowsOfMonth and monthOfRows', () => {
     let rows: ReturnType<typeof mineRows>;
     beforeEach(() => {
@@ -208,7 +271,7 @@ describe('mineLanes', () => {
     it('draws a held band per held span, an open one up to the maturity', () => {
         const alphaHeld = laneOf('Alpha Bond').segments!.filter((segment) => segment.kind === 'held');
         expect(alphaHeld).toHaveLength(1);
-        expect(alphaHeld[0]).toMatchObject({from: '2025-07-10', to: '2027-02-28'});
+        expect(alphaHeld[0]).toMatchObject({from: '2025-06-28', to: '2027-02-28'});
         const betaHeld = laneOf('Beta Bond').segments!.filter((segment) => segment.kind === 'held');
         expect(betaHeld.map((segment) => [segment.from, segment.to])).toEqual([
             ['2026-03-10', '2026-09-01'],
@@ -218,7 +281,7 @@ describe('mineLanes', () => {
 
     it('asks the caller for the tip of a held span', () => {
         const held = laneOf('Alpha Bond').segments!.find((segment) => segment.kind === 'held')!;
-        expect(held.tip?.title).toBe(`held ${ALPHA} 2025-07-10`);
+        expect(held.tip?.title).toBe(`held ${ALPHA} 2025-06-28`);
     });
 
     it('has a tick per payment day, by state', () => {

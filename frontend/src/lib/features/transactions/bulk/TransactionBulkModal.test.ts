@@ -51,7 +51,7 @@ import {currentLanguage} from '$lib/stores/app/language';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {ensureTypesLoaded, getTypeRule, isTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
 import {txStoreGet, txStoreInvalidate, txStoreSetAll} from '$lib/features/transactions/txStore.svelte';
-import {mergeBrokers, resetBrokerStore} from '$lib/stores/reference/brokerStore';
+import {areBrokersLoaded, mergeBrokers, resetBrokerStore} from '$lib/stores/reference/brokerStore';
 import type {TransactionCreateItem} from '$lib/types';
 import type {TXReadItem} from '../types';
 import type {ChargeDraft} from '../form/txCharges';
@@ -117,6 +117,8 @@ vi.mock('$lib/api', () => {
 vi.mock('$lib/stores/reference/brokerStore', async (importOriginal) => ({
     ...(await importOriginal<typeof import('$lib/stores/reference/brokerStore')>()),
     ensureBrokersLoaded: vi.fn().mockResolvedValue(undefined),
+    // The stubbed load above «reads» the list: a case about an unread one says so here.
+    areBrokersLoaded: vi.fn(() => true),
     refreshAllBrokers: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('$lib/stores/reference/currencyStore', async (importOriginal) => ({
@@ -9951,5 +9953,39 @@ describe('TransactionBulkModal — the FX sync and the event cell of the grid (D
         const cell = (gridRowDescribed('K1 row').querySelector('td[data-column-id="asset_event_id"]')?.textContent ?? '').trim();
         get.mockImplementation(async () => undefined);
         expect(cell).toContain(emoji);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// BRK-2: a Broker list that could not be read
+// ---------------------------------------------------------------------------
+
+describe('TransactionBulkModal — a Broker list that could not be read (BRK-2)', () => {
+    afterEach(() => {
+        vi.mocked(areBrokersLoaded).mockReturnValue(true);
+    });
+
+    it('with no row, says only that the list was not read', async () => {
+        vi.mocked(areBrokersLoaded).mockReturnValue(false);
+        mountEditor({action: 'create'});
+        expect(await screen.findByTestId('broker-list-failed')).toHaveAttribute('data-incomplete', 'false');
+    });
+
+    it('with a row on screen, also says the data may be incomplete', async () => {
+        vi.mocked(areBrokersLoaded).mockReturnValue(false);
+        const saved: TXReadItem = {...SAVED_BUY, id: 92_001, description: 'BRK-2 row'};
+        txStoreSetAll([saved], []);
+        mountEditor({action: 'edit', txIds: [saved.id]});
+        const box = await screen.findByTestId('broker-list-failed');
+        await waitFor(() => expect(box).toHaveAttribute('data-incomplete', 'true'));
+    });
+
+    it('«Retry» reads the list again and the notice goes', async () => {
+        vi.mocked(areBrokersLoaded).mockReturnValue(false);
+        mountEditor({action: 'create'});
+        await screen.findByTestId('broker-list-failed');
+        vi.mocked(areBrokersLoaded).mockReturnValue(true);
+        await fireEvent.click(screen.getByTestId('broker-list-retry'));
+        await waitFor(() => expect(screen.queryByTestId('broker-list-failed')).toBeNull());
     });
 });

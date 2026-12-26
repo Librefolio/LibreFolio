@@ -2,8 +2,9 @@
  * An invented `coupon_calendar` section for the tests of the holder's coupon calendar (plan PF, PF-C6). No real figure:
  * two bonds, «a» = «today» = 2026-12-15, «da» = 2026-01-01.
  *
- * - Alpha (id 7, EUR, held since 2025-07-10): coupons paid, one past day with nothing recorded, the next-but-one day
- *   (2026-12-28), and the maturity day (2027-02-28) with a coupon and a loyalty bonus.
+ * - Alpha (id 7, EUR, held since its interest start, 2025-06-28): coupons paid, one past day with nothing recorded, the
+ *   next-but-one day (2026-12-28), and the maturity day (2027-02-28) with a coupon and a loyalty bonus. Kept without a break,
+ *   its whole nominal has the right to the bonus: the bonus part's `nominal` is the day's (plan PF-C8).
  * - Beta (id 9, USD, held 2026-03-10 … 2026-09-01 and again from 2026-10-01): one day it did not hold (2026-02-28), the
  *   next payment (2026-12-20), a floating coupon with only its date (2027-03-31) and the maturity.
  * - December 2026 holds two coupons (Beta on the 20th, Alpha on the 28th): the month of two rows.
@@ -61,7 +62,7 @@ export function invented(options: {filler?: number} = {}): PortfolioCouponCalend
         past_known: true,
         amounts_missing: [],
         rate_periods: [],
-        held: [{start: '2025-07-10', through: null, nominal: '1000.00'}],
+        held: [{start: '2025-06-28', through: null, nominal: '1000.00'}],
         payment_days: [
             ...filler,
             day({pay_date: '2026-06-28', status: 'collected', collected: '20.00', collected_net: '14.80', collected_report: '20.00', collected_net_report: '14.80'}),
@@ -73,7 +74,7 @@ export function invented(options: {filler?: number} = {}): PortfolioCouponCalend
                 expected_report: '30.00',
                 parts: [
                     {kind: 'coupon', certainty: 'certain', amount_per_100: '2.0000', expected: '20.00', expected_report: '20.00'},
-                    {kind: 'loyalty_bonus', certainty: 'certain', amount_per_100: '1.0000', expected: '10.00', expected_report: '10.00'},
+                    {kind: 'loyalty_bonus', certainty: 'certain', amount_per_100: '1.0000', nominal: '1000.00', expected: '10.00', expected_report: '10.00'},
                 ],
             }),
         ],

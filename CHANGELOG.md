@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📊 Dashboard and Allocation
 
-- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month.
+- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the card names what is missing.
 
 #### 📦 Assets: list, search and editing
 
@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, with the value inside, and a mark on the day it is true from, in the colour of who wrote it. The page’s period is shaded. A click on a row of the table moves the line to that day, a click on a mark picks its row.
 - **Borsa Italiana fills more of a bond's coupons**: it now gives the interest start date and, for BTP Valore and BTP Più, the step-up coupon schedule and the loyalty bonus when the bond has one, so the coupon calendar shows their amounts.
 - The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
+- Without an interest start date, a bond's «Coupons» card lists the past coupons from the day of its first stored price, and a line says what is missing.
 
 #### 📉 Risk Analysis
 
@@ -172,6 +173,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Tidier plans** (PAC allocator and Portfolio rebalancer): at the same score, a plan leaves out the transfers and currency conversions it does not need, also when the search stops at its time limit.
 - In the PAC allocator and the Portfolio rebalancer, holding an arrow in most number fields now changes the value faster and faster. In the Portfolio rebalancer, the «Custom» amount of the Strategy step takes the arrows too, and each position shows its broker on one line.
+- **PAC allocator**: when there is no solution, the page says how much of the selected cash the plan cannot reach, and how to use it.
+- PAC allocator and Portfolio rebalancer: the total under the cash table now reads «Left available at the end of the plan, in total». In the Portfolio rebalancer, the help of «Left in cash» says that the taxes you set aside are not counted there.
 
 #### 🤖 AI Export
 
@@ -206,6 +209,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Broker filter on the Files page shows each broker in the same colour as the rest of the app.
 - The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
 - **Uploads go to the disk a piece at a time.** A large file on the Files page no longer takes its whole size in the server's memory, and an upload of a file or a broker report that fails half way leaves nothing behind.
+- **Previews open sooner in the grid of the Files page**: the file you open no longer waits for the thumbnails of the whole folder.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -228,6 +232,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A backup of a damaged database is no longer kept on the server**: you can download it for an hour, or until LibreFolio restarts. `backup create` without `--output` ends with exit code 1.
 - A new backup that does not fit on the disk of your data first deletes the old ones your clean-up limits would delete anyway, when that makes enough room.
 - When the database cannot be upgraded, the log now ends with a few plain lines: LibreFolio did not start, why, what to type when the upgrade says so, and the page of the guide. The full error stays above.
+- Managed instances: before a restore, LibreFolio says that the new owner signs in with a new password, chosen from the link sent by email, and that their old password and their links to a sign-in provider stop working.
+- The full Docker image is about 60 MB smaller: the guide's screenshots are compressed more, and by eye they look the same.
+- The online guide is much lighter: it publishes its screenshots only as WebP. If you still run a light image of 1.2.1 or earlier, its guide shows no screenshots until you update.
 
 #### 🛠️ Server, API and command line
 
@@ -250,6 +257,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The import wizard no longer keeps the space-limit notice of a refused upload after you close it and open it again.
 - Import wizard: the notice about a security that has matured, in the asset form, is now in your language.
 - Import wizard: the review shows a row's tags exactly as written in the file.
+- **Import files window** (broker page and Dashboard): renaming a report before uploading it now works. Before, the file was uploaded under its old name.
+- **Import files window** (broker page and Dashboard): closing the window after closing its upload area no longer asks whether to discard files you can no longer see. The files picked there are dropped with the area.
+- **Import files window**: when an upload fails half way, the files not sent stay picked, so you can remove or rename the one at fault and send the rest again. Those already received leave the picked list and appear in the files list.
+- Rabobank and Saxo: a row whose amount has the wrong sign for its type (a dividend that takes money out, a fee that brings money in) is no longer imported with the sign turned round; it is listed in a warning with a link to open an issue. For Rabobank, interest charged is a Fee, and the dividend tax (`Dividendbelasting`) is a Tax linked to its dividend. Rows imported by an earlier version stay as they are.
+- Rabobank, Saxo, Bitvavo, Delta and CoinTracking: one broken row (a «Total» line shorter than the others, a `NaN` instead of an amount, a fee that is not a number, a currency that is not one, such as a Bitvavo trade paid in USDC) no longer makes the import of the whole file fail, nor is it imported without its fee. The row is listed in a warning with a link to open an issue, and the others are imported.
+- Bitvavo, CoinTracking, Crypto.com and Delta: SOL is now read as Solana. It is also the code of an old Peruvian currency, so a deposit, a withdrawal, a reward or a fee in SOL was refused with an error, and CoinTracking and Crypto.com left out purchases and sales of Solana. To add those rows, import the file again and skip the ones you already have.
+- Saxo: a file whose column names have a space beside them is recognised. Bitvavo: a row without a type is listed in a warning, no longer left out in silence. In 23 CSV importers, the generic one included, a warning names the right line of the file also after a blank line.
 
 #### 🧾 Transactions and linked charges
 
@@ -353,6 +367,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Exchange rates that do match:** the planner could refuse rates saved by LibreFolio as inconsistent with one another, above all with currencies such as the yen, the won or the rupiah. The cause was only the last decimal of a saved rate. It now accepts them.
 - With money or assets in another currency, the Targets step said an exchange rate already saved was missing: it now reads it at once.
 - PAC allocator and Portfolio rebalancer: a list of your Brokers that cannot be loaded is no longer read as «you own no Broker». The copy windows, the Assets and FX steps and «Calculate plan» now say that it could not be loaded.
+- **Copied distribution, «Use as target»:** the plan now also asks before replacing a target you typed that is not a readable number. Before, it replaced it without a word.
 
 #### 🤖 AI Export
 
@@ -375,6 +390,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **File sizes in tables.** After a language change, the unit of a size column («MB», «Mo») changes with it.
 - On a phone, a wide table with no rows now shows its message: the message, and the loading indicator, stay inside the card instead of being centred out of sight.
 - On a phone, an asset's profile now reads in full: figure names wrap inside their card, the names under «Asset enrichers» are no longer cut, and «Latest changes» shows its page selector only when there is more than one page, so it no longer covers the rows.
+- **A broker list that cannot be loaded is now said on screen**, with **Retry**. The Dashboard and the Brokers page no longer look like an empty account, and the pages that still show data say it may be incomplete.
+- **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
 
 #### 📈 Charts
 
@@ -434,6 +451,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Swissquote and Avanza (🧪 Beta)**: charged interest saved as interest received, and a sale that cost more than it brought in, stay as they are; importing the file again adds the right rows beside them. Delete those transactions first, then import again.
 - **Freetrade**: in new imports, the Stamp Duty and FX Fee of a buy or sell become a TAX and a FEE linked to the trade, and the trade amount no longer includes them. Transactions imported before are not changed.
 - **Crédit Agricole 2.2.0**: to get the history before your account export, delete the broker's Crédit Agricole transactions and import again.
+- **Rabobank and Saxo (🧪 Beta)**: an amount imported with its sign turned round stays as it is: for example a reversed dividend saved as a dividend received, a credit saved as a Fee or, for Rabobank, interest charged saved as interest received and a dividend tax saved as a dividend. Delete those transactions first, then import the file again: Rabobank's interest and dividend tax come in right; every other such row, of either broker, is listed in a warning, for you to add by hand.
 
 #### ⚙️ Settings, plugins and accounts
 

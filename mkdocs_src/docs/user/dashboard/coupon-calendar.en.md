@@ -74,8 +74,29 @@ expected amount follows from it.
     EUR* under it.
 
 The amounts of a row are in the bond's currency. The figures at the top and the bars are in the Dashboard's currency.
-The **loyalty bonus** of a bond, paid at maturity, is in the row of the last coupon. The redemption of the capital is not
-a coupon: it is in no row and in no total.
+The redemption of the capital is not a coupon: it is in no row and in no total.
+
+### 🎁 The loyalty bonus {: #loyalty-bonus }
+
+The **loyalty bonus** of a bond, paid at maturity, is in the row of the last coupon. It goes only to those who hold the
+bond from its issue to its maturity.
+
+Your expected amount counts it on the nominal you have held without a break since the interest start date: the lowest
+you held at the end of any day. When that is not your nominal of the day, the row says which one it is.
+
+!!! example "The bonus on what you held from the start"
+
+    You buy 10,000 of nominal on the bond's interest start date, and 5,000 more a year later. With a loyalty bonus of
+    0.80 per 100, the calendar counts it on 10,000: 80.00 EUR.
+
+    The coupons paid after the second purchase count on 15,000.
+
+??? info "A bond you inherited, or moved between brokers"
+
+    The calendar may show less bonus than you are due, because it sees a break: an inheritance, or a move between
+    brokers with the two movements on different days.
+
+    On the new broker's page, and when you filter the Dashboard on it, even a move made on one day is a break.
 
 ### 🚦 When a coupon is collected or expected {: #states }
 
@@ -103,6 +124,7 @@ The lines under the table name each bond the calendar cannot fully count:
 |---------------|------------|
 | *no calendar; missing: …* | The bond's profile lacks its **Maturity** or its **Coupon frequency**. Click **Open the profile** and [add them](../assets/detail/profile/index.md#coupons-missing). |
 | *your amounts can't be counted; missing: …* | The dates are there, the amounts are not. Click **Open the profile** and [add the data it names](../assets/detail/profile/index.md#coupons-missing). |
+| *missing: the interest start date, for the loyalty bonus* | The coupons are counted, the bonus is not. Click **Open the profile** and add the [**Interest start date**](../assets/detail/profile/index.md#coupons-missing). |
 | *missing: the quantity as a nominal* | The bond is not priced per 100 (**Units per single price** in the [asset form](../assets/create-edit/index.md)), so its quantity cannot be read as a nominal. If its price is per 100, correct that field. |
 | *… found no coupon* | An interest of the period is too far from every payment day. Set its **Linked Event**, as above. |
 | *Exchange rates missing for …* | The coupons that need those rates are left out of the totals. [Sync the pair](../fx/sync.md). |

@@ -219,8 +219,8 @@ class RiskResultMetadata(StrictModel):
                     raise ValueError("block bootstrap metadata forbids random_seed")
             elif self.random_seed is None:
                 raise ValueError("parametric MC metadata requires random_seed")
-        elif self.sobol_start_index is None or self.random_seed is not None:
-            raise ValueError("QMC metadata requires sobol_start_index and forbids random_seed")
+        elif self.sobol_start_index is None or self.random_seed is not None or self.bootstrap_seed is not None:
+            raise ValueError("QMC metadata requires sobol_start_index and forbids random_seed and bootstrap_seed")
         return self
 
 

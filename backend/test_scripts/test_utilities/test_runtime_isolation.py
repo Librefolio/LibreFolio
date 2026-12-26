@@ -2437,6 +2437,30 @@ class TestDemoIsMadeWithTheGallerysLane:
         assert exit_code == record
         assert ("visit" in launched) is visited
 
+    @pytest.mark.parametrize(
+        ("flags", "minutes"),
+        [(("--strict",), 90), (("--currency", "EUR"), 60)],
+        ids=["release", "nightly"],
+    )
+    def test_on_ci_a_recording_ends_by_itself_and_the_parts_cut_off_are_missing(self, gallery_lane, runtime_env, capsys, flags, minutes):
+        """Cut off, Playwright is red: so is the command, which still makes the site of the other parts. A nightly goes on after it (``release.yml``)."""
+        runtime_env.setenv("CI", "true")
+
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "all", *flags, record=1, make=self.PARTIAL)
+
+        command = launched["record"].command
+        assert command[command.index("--global-timeout") + 1] == str(minutes * 60_000)
+        assert exit_code == 1
+        assert list(launched) == ["pick", "record", "outcome", "build", "make"]
+        assert "--missing --no-populate" in capsys.readouterr().out
+
+    def test_on_a_computer_a_recording_has_no_limit(self, gallery_lane, runtime_env):
+        runtime_env.delenv("CI", raising=False)
+
+        _exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "all")
+
+        assert "--global-timeout" not in launched["record"].command
+
     def test_a_red_part_is_an_error_and_the_site_of_the_others_is_made(self, gallery_lane, runtime_env, capsys):
         exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "dashboard", record=1, make=self.PARTIAL)
 
@@ -2493,7 +2517,7 @@ class TestDemoIsMadeWithTheGallerysLane:
             ("23:30:00", True, None, None, False),
             ("23:30:00", True, "EUR", 1800, True),
             ("22:30:00", True, "EUR", None, True),
-            ("21:30:00", True, None, None, True),
+            ("22:30:00", True, None, None, True),
             ("23:30:00", False, None, None, True),
         ],
         ids=["ci-late", "ci-too-far-to-wait", "nightly-late", "nightly-early", "ci-early", "computer-late"],
@@ -2512,7 +2536,7 @@ class TestDemoIsMadeWithTheGallerysLane:
 
     @pytest.mark.parametrize(
         ("clock", "again"),
-        [("21:30:00", None), ("21:50:00", "23:45 UTC on 2027-02-11"), ("23:30:00", "23:45 UTC on 2027-02-11"), ("23:40:00", None), ("23:50:00", None)],
+        [("22:15:00", None), ("22:20:00", "23:45 UTC on 2027-02-11"), ("23:20:00", "23:45 UTC on 2027-02-11"), ("23:40:00", None), ("23:50:00", None)],
         ids=["in-time", "late-once-there", "late", "waits-there", "there-tomorrow"],
     )
     def test_a_release_published_too_late_stops_before_the_builds_and_says_when_to_run_again(self, capsys, clock, again):

@@ -110,8 +110,11 @@ import {MOMENTS_ON_THE_NEWEST_DAY, MOMENTS_ON_THE_OLDEST_DAY, firePointerAt, too
 const GENERATED_TS = join(process.cwd(), 'src', 'lib', 'api', 'generated.ts');
 const CHART_CONTAINER_TESTID = 'allocation-history-chart';
 
-type ChartComponent = typeof import('./AllocationHistoryChart.svelte').default;
-let AllocationHistoryChart: ChartComponent;
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent. Run `./dev.py api sync`.');
+
+// Loaded here, not in a hook: compiling the chart may take longer than a hook's 10 s when this file runs first.
+const {default: AllocationHistoryChart} = await import('./AllocationHistoryChart.svelte');
+
 let restoreLayout: (() => void) | undefined;
 
 function layOutChartContainer(): () => void {
@@ -124,9 +127,7 @@ function layOutChartContainer(): () => void {
 }
 
 beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent. Run `./dev.py api sync`.').toBe(true);
     await setupI18n();
-    AllocationHistoryChart = (await import('./AllocationHistoryChart.svelte')).default;
     restoreLayout = layOutChartContainer();
 });
 afterAll(() => restoreLayout?.());

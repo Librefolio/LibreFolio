@@ -31,14 +31,42 @@ if: github.ref_name == 'main' || (github.event_name == 'release' && !github.even
 run: pipenv run ./dev.py mkdocs deploy
 ```
 
-`dev.py mkdocs deploy` copies the documentation assets and runs `mkdocs gh-deploy --force -f mkdocs_src/mkdocs.yml`.
-That builds the site again and force-pushes it to the `gh-pages` branch as `github-actions[bot]` (configured by the
-«Setup Git User» step).
+`dev.py mkdocs deploy` copies the documentation assets and runs
+`mkdocs gh-deploy --force --no-history -f mkdocs_src/mkdocs.yml`. That builds the site again and force-pushes it to the
+`gh-pages` branch as `github-actions[bot]` (configured by the «Setup Git User» step), as a single commit with no parent.
+
+**The branch holds only the latest site.** The screenshots make each deploy heavy, and the past versions would weigh on
+every clone of the repository. [A release's site](#a-releases-site) is still within reach.
 
 - The step comes after the image builds.
+- The published site holds the screenshots as WebP, plus the four PNGs `README.md` shows
+  ([which files the site holds](docs-and-gallery.md#rebuilds-for-the-images)).
 - Its condition keeps both `dev` changes and GitHub prereleases off the public site: only a stable release or a manual
   run from `main` deploys it.
 - A manual run from `main` reaches the step after pushing only the light `latest` image, the full build being skipped.
+
+### 🕰️ A release's site {: #a-releases-site }
+
+The full image of a release carries its site, in `/app/mkdocs_src/site`. To copy it out, on a computer with Docker:
+
+```bash
+docker create --name lf-site ghcr.io/librefolio/librefolio:1.2.0   # the full variant, without -light
+docker cp lf-site:/app/mkdocs_src/site ./site-1.2.0
+docker rm lf-site
+```
+
+Or rebuild it from the tag. Use a separate worktree, so the old screenshots do not overwrite yours, and install that
+tag's dependencies there first:
+
+```bash
+git worktree add ../site-1.2.0 v1.2.0
+cd ../site-1.2.0
+./dev.py install
+./dev.py mkdocs gallery   # the screenshots, as that release takes them
+./dev.py mkdocs build     # the site, in mkdocs_src/site/
+```
+
+Do not run `dev.py mkdocs deploy` from an old tag: it replaces the public site with that release's.
 
 ---
 

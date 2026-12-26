@@ -55,7 +55,7 @@
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {flushSync, tick} from 'svelte';
 import {get, toStore} from 'svelte/store';
-import {locale, waitLocale} from 'svelte-i18n';
+import {_ as translate, locale, waitLocale} from 'svelte-i18n';
 
 // The only request this graph makes is the currency catalogue, answered here so the rendered
 // suffix carries a real symbol and flag, as on the Brokers page. Every other method is inert.
@@ -78,7 +78,7 @@ vi.mock('$lib/api', () => ({
     ),
 }));
 
-import {render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {currentLanguage} from '$lib/stores/app/language';
 import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
@@ -439,5 +439,77 @@ describe('BrokerCard — the footer at the bottom of the card (81 U24)', () => {
         expect(body.classList.contains('flex-1'), 'the body takes the room that is left').toBe(true);
         expect(root.lastElementChild, 'the footer is the last part of the card').toBe(footer);
         expect(footer.parentElement).toBe(root);
+    });
+});
+
+describe('BrokerCard — what the card offers, broker by broker', () => {
+    const card = () => screen.getByTestId(`broker-card-${BROKER.id}`);
+    const roleTitle = (role: 'Owner' | 'Editor' | 'Viewer') => get(translate)(`brokers.sharing.role${role}Short`);
+    const mount = (over: Partial<Record<keyof typeof BROKER, unknown>> = {}, props: Record<string, unknown> = {}) => render(BrokerCard, {broker: {...BROKER, ...over} as typeof BROKER, summary: structuredClone(SUMMARY), targetCurrency: TARGET_CURRENCY, ...props});
+
+    it.each(['OWNER', 'EDITOR', 'VIEWER'] as const)('names the caller’s role: %s', (role) => {
+        mount({user_role: role});
+        const titles = (['Owner', 'Editor', 'Viewer'] as const).filter((name) => within(card()).queryByTitle(roleTitle(name)) !== null);
+        expect(titles.map((name) => name.toUpperCase())).toEqual([role]);
+    });
+
+    it('draws no role mark without a role, and the description only when there is one', () => {
+        mount({user_role: null});
+        for (const name of ['Owner', 'Editor', 'Viewer'] as const) expect(within(card()).queryByTitle(roleTitle(name))).toBeNull();
+        expect(within(card()).queryByText('described')).toBeNull();
+
+        cleanup();
+        mount({description: 'described'});
+        expect(within(card()).getByText('described')).toBeInTheDocument();
+    });
+
+    it('its buttons report the broker without following the card’s link', async () => {
+        const onshare = vi.fn();
+        const onedit = vi.fn();
+        const ondelete = vi.fn();
+        const view = mount({}, {onshare, onedit, ondelete});
+        const around = vi.fn();
+        view.container.addEventListener('click', around);
+
+        // `fireEvent` answers false when the click's default, here following the link, was prevented.
+        for (const action of ['share', 'edit', 'delete']) expect(await fireEvent.click(screen.getByTestId(`broker-${action}-${BROKER.id}`)), action).toBe(false);
+        expect(onshare).toHaveBeenCalledExactlyOnceWith({id: BROKER.id});
+        expect(onedit).toHaveBeenCalledExactlyOnceWith({id: BROKER.id});
+        expect(ondelete).toHaveBeenCalledExactlyOnceWith({id: BROKER.id, name: BROKER.name});
+        expect(around, 'the click stops at the button').not.toHaveBeenCalled();
+    });
+
+    it('opens the portal in a tab that cannot reach back, and offers none without an address', async () => {
+        const open = vi.spyOn(window, 'open').mockReturnValue(null);
+        mount();
+        expect(await fireEvent.click(screen.getByTestId(`broker-portal-${BROKER.id}`))).toBe(false);
+        expect(open).toHaveBeenCalledExactlyOnceWith(BROKER.portal_url, '_blank', 'noopener,noreferrer');
+        open.mockRestore();
+
+        cleanup();
+        // With no address the card asks the instance for the broker's icon fields: the mocked client answers nothing.
+        mount({portal_url: null});
+        expect(screen.queryByTestId(`broker-portal-${BROKER.id}`)).toBeNull();
+    });
+
+    it('counts an amount that cannot be read as zero', () => {
+        mount({}, {summary: {...structuredClone(SUMMARY), cash_balances: [{code: 'USD', amount: 'unreadable'}]}});
+        expect(moneyIn(screen.getByTestId(`broker-card-cash-${BROKER.id}`).parentElement!)).toEqual([formatted(0, 'USD')]);
+    });
+
+    it('counts the assets and the currencies held in its footer', () => {
+        mount({}, {assetCount: 7});
+        // Numbers only: the words around them are the catalogue's.
+        expect(screen.getByTestId(`broker-card-footer-${BROKER.id}`).textContent!.match(/\d+/g)).toEqual(['7', String(SUMMARY.cash_balances.length)]);
+    });
+
+    it('lists the cash from the largest balance to the smallest, in any order it arrives', () => {
+        const balances = [
+            {code: 'USD', amount: '10'},
+            {code: 'EUR', amount: '300'},
+            {code: 'CHF', amount: '-5'},
+        ];
+        mount({}, {summary: {...structuredClone(SUMMARY), cash_balances: balances}});
+        expect(screen.getAllByTestId(`broker-card-cash-${BROKER.id}`).map((chip) => chip.getAttribute('data-currency'))).toEqual(['EUR', 'USD', 'CHF']);
     });
 });

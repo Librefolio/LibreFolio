@@ -1,6 +1,6 @@
 /**
  * The first script of the static demo, before the app's own: it puts the late clock and the stand-in backend in place, and
- * stops the links to files the site does not have.
+ * stops two clicks: a link to a file the site does not have, and the button to sign out.
  *
  * `frontend/scripts/demo/build.mjs` bundles it into a classic script. The one before it, `/demo/manifest.js`, comes with
  * the recording and sets `globalThis.__LF_DEMO_MANIFEST__`: the clock must be right before any other line runs, so nothing
@@ -62,18 +62,30 @@ addEventListener('beforeinstallprompt', (offer) => {
     offer.preventDefault();
     offer.stopImmediatePropagation();
 });
+const clicked = (click: Event, what: string) => click.composedPath().find((node) => node instanceof Element && node.matches(what));
+function stop(click: Event, kind: 'download' | 'signed_in'): void {
+    click.preventDefault();
+    click.stopImmediatePropagation();
+    backend.board.tell({kind});
+}
 // The browser follows a link by itself, without `fetch`: one to the API is a file to download, and there is none. The app
 // clicks the ones it makes too. Before the app's own listeners, or its router would take the click.
 function stopDownload(click: Event): void {
-    const link = click.composedPath().find((node) => node instanceof Element && node.matches('a[href], area[href]'));
+    const link = clicked(click, 'a[href], area[href]');
     if (!link) return;
     const {origin, pathname} = new URL((link as HTMLAnchorElement).href, location.href);
-    if (origin !== location.origin || !pathname.startsWith('/api/')) return;
-    click.preventDefault();
-    click.stopImmediatePropagation();
-    backend.board.tell({kind: 'download'});
+    if (origin === location.origin && pathname.startsWith('/api/')) stop(click, 'download');
 }
 for (const name of ['click', 'auxclick']) addEventListener(name, stopDownload, {capture: true});
+// The menu's button to sign out: there is no sign-in to leave. Refused by the stand-in, the app would say «try again» in red
+// beside the bar, which already says it.
+addEventListener(
+    'click',
+    (click) => {
+        if (clicked(click, '[data-testid="logout-button"]')) stop(click, 'signed_in');
+    },
+    {capture: true},
+);
 
 page.__lfDemo = {
     get notice() {

@@ -58,7 +58,8 @@ class FACouponCalendar(StrictModel):
     occurrences: List[FACouponOccurrence] = Field(..., description="Every payment, in date order")
     next_payment: Optional[date] = Field(None, description="The first payment on or after «a»")
     remaining: int = Field(..., description="How many payment days are on or after «a»")
-    past_known: bool = Field(..., description="The profile has an interest start date: the past coupons are all listed")
+    past_known: bool = Field(..., description="No past coupon is missing: the profile has an interest start date, or the bond pays no periodic coupon")
+    listed_from_first_price: Optional[date] = Field(None, description="Without an interest start date: the day of the first stored price, when the coupons are listed from it")
     amounts_missing: List[str] = Field(default_factory=list, description="The voices whose absence leaves the amounts unknown (PF-D45)")
     rule: FACouponRule
 

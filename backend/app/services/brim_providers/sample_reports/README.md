@@ -122,6 +122,19 @@ Dutch 8-column CSV, the sample of the Export-To-Ghostfolio project (Apache-2.0, 
 |-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
 | `xtb-export.xlsx` | History report workbook (see above: derived from a real export; the plugin reads only this format since 2.0.0): an investment plan on three ETFs, monthly deposits moved from *My Trades* to *Investment Plans*, a partial fill, an ETF quoted in USD | 41 transactions (31 Buy, 10 Deposit) in EUR, the account currency of *Open Positions*; the 20 sub-account transfer rows paired and left out; no notice |
 
+### Rare rows (`broker_bitvavo`, `broker_cointracking`, `broker_delta`, `broker_rabobank`, `broker_saxo`)
+
+A second synthetic file for five beta plugins, on the header of their first sample: the rows a user meets once in a while. Every
+value is invented, instruments and ISINs included. What each row gives is written, line by line, in `test_brim_rare_rows.py`.
+
+| File                         | Description                                                                                                                              | Expected Result                                                                              |
+|------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| `bitvavo-rare-rows.csv`      | Staking units taken back, a sale whose fee is more than its proceeds, a fee in coins, a fiat withdrawal, a crypto deposit with a fee in euros, a row of empty cells | 10 transactions; a pending withdrawal and a rebate listed as not recognized                  |
+| `cointracking-rare-rows.csv` | A trade with a comment, a fee in coins, a staking reward in euros, a dotted date, blank rows                                             | 12 transactions; a crypto-to-crypto trade, a gift and a withdrawal without its amount listed |
+| `delta-rare-rows.csv`        | A sell and a withdrawal in euros with their fees, a crypto deposit with a fee in euros, a date without its time                          | 9 transactions; a transfer, an unknown way and a buy without its quote currency listed       |
+| `rabobank-rare-rows.csv`     | The short names `Storting`, `Opname`, `Koop`, `Verkoop`, a sale whose volume has no sign, thousands with a dot                           | 4 transactions; a fund switch (`Omwisseling`) listed as not recognized                       |
+| `saxo-rare-rows.csv`         | Dutch trades, a month in full, a decimal comma in the event, an instrument without an ISIN                                               | 4 transactions; five rows listed: a spin-off, two unreadable events, another currency, an internal transfer |
+
 ## File Format
 
 All CSV files should have headers in the first row. The plugin auto-detects

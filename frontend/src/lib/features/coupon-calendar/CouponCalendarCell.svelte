@@ -1,13 +1,14 @@
 <!--
   CouponCalendarCell — one cell of the coupon calendar's table (plan PF, PF-C4): the date with the «next» pill, the days
   from «a», the period, the amount per 100 (each part of the day with its own amount, never a sum: the frontend counts
-  nothing). Each publishes what it shows on a stable handle (`data-days`, `data-parts`,
-  `data-known`), so a test never reads the translated text.
+  nothing). The loyalty bonus explains who has the right to it (PF-C8); asking does not choose the row. Each publishes
+  what it shows on a stable handle (`data-days`, `data-parts`, `data-known`), so a test never reads the translated text.
 
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {formatDay, formatDayRange} from '$lib/utils/core/formatAxisDate';
     import {daysWords, type CouponRow} from './couponCalendar';
     import {formatPer100} from './couponFormat';
@@ -39,7 +40,15 @@
     <span class="inline-flex flex-col tabular-nums" data-testid="coupon-calendar-per100-{row.id}" data-known={row.known ? 'true' : 'false'} data-parts={row.parts.map((part) => part.kind).join(',')}>
         {#each row.parts as part (part.kind)}
             <span class="whitespace-nowrap">
-                {#if !single}<span class="text-lf-muted">{$t(`couponCalendar.parts.${part.kind}`)}</span>{/if}
+                {#if part.kind === 'loyalty_bonus'}
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- svelte-ignore a11y_no_static_element_interactions (the click stays here: the row would take it as its choice) -->
+                    <span class="text-lf-muted" onclick={(event) => event.stopPropagation()}>
+                        <ExplainLabel text={$t('couponCalendar.parts.loyalty_bonus')} help={$t('couponCalendar.loyaltyHint')} testId="coupon-calendar-loyalty-help-{row.id}" />
+                    </span>
+                {:else if !single}
+                    <span class="text-lf-muted">{$t(`couponCalendar.parts.${part.kind}`)}</span>
+                {/if}
                 {#if part.per100 === null}
                     <span class="italic text-lf-muted">{$t('couponCalendar.toBeFixed')}</span>
                 {:else}

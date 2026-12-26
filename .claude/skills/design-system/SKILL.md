@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, the button variants and their roles, tables that scroll inside their card on a phone, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
+description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, the idea behind the palette and how a colour value is judged, toasts and banners and how serious a problem is, the button variants and their roles, tables that scroll inside their card on a phone, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
 ---
 
 # LibreFolio design system: two themes, one palette, the rules
@@ -46,9 +46,40 @@ A component shows figures; it computes almost none of them.
   approved by the developer with the designer: the colours of the categories (the charts, and the asset types'
   badges on the roles `--lf-cat-*`), the toasts as tints, the chips inside a banner, how serious a problem is; and
   her confirmation of the state values of round 2.
+- **Round 5, 26/12/2026** (the journal's
+  [`33_designerRound5/`](../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1.5/33_designerRound5/consegna/note_designer.txt),
+  the answers in `consegna/`, the measures in `notes/studio.md`): how the palette thinks and how a value is judged,
+  the next section and «Judging a colour value».
+- **The values in force** are the ones of `tokens.css` and [`palette.md`](palette.md), and of the tables of
+  `lib/theme/`. A designer's package is never the source a component reads: its values enter there first.
 - **How a theme is applied:** the `dark` class on `<html>`, written by the anti-FOUC script of `src/app.html` and by
   `applyTheme()` in `src/lib/stores/app/themeStore.ts`. A subtree can force a theme with `.light` or `.dark`, and the
   roles recompute inside it. Read and watch the theme only through `themeMode.ts`.
+
+## The idea behind the palette
+
+What the designer's words and choices say, round after round. When no rule below covers your screen, decide with these.
+
+1. **Green calls for an action; it does not colour the interface.** Pages, cards and panels stay neutral, so the few
+   greens left (the sidebar, the focus, the primary button, a gain) are seen. Refused: warm ivory and beige themes,
+   green backgrounds, a forest-green dark theme.
+2. **Depth is a small step of lightness.** The page, the card, the panel are neighbours; a field is told by its
+   border, a floating surface by its raised border and a soft shadow. Never a saturated fill to separate two areas.
+3. **Never colour alone.** What a colour says is also said by a word, a symbol, a shape or a position. Two close
+   colours are acceptable only when their shapes differ (a dotted line with a pin beside a solid one).
+4. **One thing, one colour, everywhere.** A quantity, a type of event, a category keeps its colour in the card, the
+   chart, the legend, the badge and the tooltip. Two things that meet in one chart, table or form never share one.
+5. **How sure a thing is shows in how it is drawn, not in another hue.** It happened: a full mark. It is expected: the
+   same colour, lightly tinted, with a clear edge. It is not known yet: a dashed edge. Something is missing and the
+   user can fix it: amber. A small symbol inside (✓, a dot, ?, !) says the same without colour.
+6. **What is missing is not a category.** «Other» is a real amount, grouped: a quiet colour, as solid as its
+   neighbours. A sector nobody gave, a country without data: a neutral that steps back, never a hue, best with a fine
+   diagonal hatch, so nobody reads it as one more slice.
+7. **In dark, colours deepen; they do not fade.** A chalky pastel (an HSL lightness of 79 % and over) has a high
+   contrast and still looks washed out, and all pastels look alike. No neon either.
+8. **One figure leads.** A header has one large figure; the others are a step smaller, and what comes next (the next
+   coupon, the next step) stands apart in its own panel. A period is a band, a date is a mark on it, the chosen one
+   has the cursor and says so in words.
 
 ## The shared colour folder: `frontend/src/lib/theme/`
 
@@ -74,7 +105,7 @@ means a helper both halves read.
 |---|---|---|---|---|
 | `tokens.css` | The 142 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 134 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
 | `components/media.css`, `table.css` | The last component tokens `--lf-cmp-<component>-<role>` (with `-dark` twins) that workstream R moved out of the `<style>` blocks at pixel parity, all categorical and waiting for the categorical roles: the image icon of `FileUploader` (`media.css`, 2 tokens, one colour per file type, AF-11) and the portfolio and benchmark row tints of `RiskReturnLevel` (`table.css`, 4, the designer's point 2.5). The dialogs, the files, the rest of the media and the tables, `CompactCashCell` included, read the roles | it is `FileUploader` or `RiskReturnLevel`; it loads its file with a side-effect import (`import '$lib/theme/components/table.css'`) | T | **Never a new token**: a new colour is a role. Migrating such a component replaces its `var(--lf-cmp-…)` with roles, deletes the tokens nobody reads any more, and deletes the file once it holds none (`src/themeComponentTokens.gate.test.ts`: each token defined once, imported where read, read by someone; every area file defines tokens) |
-| `toneClasses.ts` | Whole class strings on the roles: signed figures (`SIGN_TEXT`, `SIGN_BAR`, `SIGN_BADGE`), diverging measures (`POLARITY_TONES`), states (`STATUS_TONES`: sync, PAC, toasts, the chips and buttons inside a banner (`bannerChip`), import report and file sets, risk chips, data quality, live updates; `DATA_QUALITY_TONE`, the state a data-quality severity is drawn in). The kinds told apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) are categorical, still palette classes | it colours a sign, a polarity, a state or a kind: it takes the entry by name; a signed figure's text goes through `signTone` (zero neutral); elsewhere the threshold (`>= 0`, `> 0`) stays with the caller | T | A new named entry, a whole literal string of role utilities (never assembled), in the table of its meaning. An entry keeps its own name even when its classes equal another's |
+| `toneClasses.ts` | Whole class strings on the roles: signed figures (`SIGN_TEXT`, `SIGN_BAR`, `SIGN_BADGE`), diverging measures (`POLARITY_TONES`), states (`STATUS_TONES`: sync, PAC, toasts, the chips and buttons inside a banner (`bannerChip`), import report and file sets, risk chips, data quality, live updates; `DATA_QUALITY_TONE`, the state a data-quality severity is drawn in). The kinds told apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the nearest category's roles | it colours a sign, a polarity, a state or a kind: it takes the entry by name; a signed figure's text goes through `signTone` (zero neutral); elsewhere the threshold (`>= 0`, `> 0`) stays with the caller | T | A new named entry, a whole literal string of role utilities (never assembled), in the table of its meaning. An entry keeps its own name even when its classes equal another's |
 | `chartCategories.ts` | The fixed colour of every sector and of «unclassified», in both themes (GR1–GR3), and the roles of the asset types and the cash (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `countryColors`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
 | `chartShades.ts` | The colour arithmetic of the category charts: `mixOklab`, `familyShade` (subtypes, GR4; rounds past a sequence, GR5), `shadePoles`, `scaleColor` | it draws a subtype, a sequence past its end, a value on a continuous scale | DV | A new mixing rule here, with its test. Never mix colours in a component |
 | `chartPalettes.ts` | Two lists read as they are: `SIGNAL_DEFAULT_PALETTE` (a new signal's line; one list for both themes) and `GEO_CHOROPLETH_SCALE` (the world maps, GR5.1); and `growthBrokerColor` (the broker lines of the Growth chart), which reads `categoryColor` of the first eight asset types at each draw (TD-1b), so it follows the Designer Lab | it is one of those charts | DV | Through DV. A palette that colours categories goes through `chartCategories.ts` instead |
@@ -308,9 +339,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   `assetTypeBadgeDotClass()`, `bg-lf-cat-<content>-on-soft`, 4.30:1 at least on the family's tint (`ETF_MONETARY`'s
   dot is the cash). The charts draw the same roles: since DV-11 a type colour lives once, in `tokens.css`, and
   `categoryColor` reads it («Charts»); the Designer Lab edits it as that role.
-- **Sectors, countries and the other kinds** have no roles yet: a chart takes `categoryColor`; the kinds a badge tells
-  apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) are still palette classes until their categorical
-  roles come: reuse them, never copy their classes.
+- **Sectors and countries** have no roles: a chart takes `categoryColor`. **The kinds a badge tells apart by hue alone**
+  (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the roles of the nearest category: reuse the entries, never copy
+  their classes.
 - **No green, teal, olive, lime or greenish cyan in a category** (round 3, §1.1): green is the brand's, a success's
   and a gain's, and the cash is slate blue. Violet, indigo, pink and fuchsia are categories, never states; the AI
   violet is not a category: it has the `ai` roles (Q11).
@@ -479,6 +510,10 @@ and colours written from scratch: then what is approved looks like what ships.
 - **The pieces look like ours:** the app's Tailwind classes do not exist in a page on its own, so each component is
   drawn with a little CSS on the roles, copying the structure and the measures of the real component (its markup,
   paddings, radius, states), not imitated by eye.
+- **A choice of colour is shown, never listed.** The options stand on the real piece of the screen, in both themes side
+  by side, never as a row of swatches or hex codes. Contrasts and distances are computed by the page from the values
+  drawn, never typed. An option not chosen is never dimmed (it would change the colour being judged): an edge and a
+  word mark the chosen one. A choice that shows in several places is shown in all of them together.
 - **What is compared stays in sight** (developer, 22/12/2026): the controls that switch between the options sit in a header
   that stays visible while the page scrolls, compact on a phone, so comparing never means going up and down. One question
   at a time: choosing it shows its options and scrolls to its example.
@@ -488,6 +523,27 @@ and colours written from scratch: then what is approved looks like what ships.
 - **Offline:** no CDN; what the mockup needs is inlined or read from the repository.
 - **A gap is said:** where the mockup cannot reuse a piece, a note beside it says so, so the gap is not mistaken for
   the design.
+
+## Judging a colour value
+
+For whoever proposes a value or checks the designer's; a component never needs it, it takes a role.
+
+- **Measure where colours meet, not all against all.** One matrix of the whole palette is full of false alarms: two
+  colours of two different charts never touch. The places that count: the asset types (pie, bars, badges); the
+  Dashboard's figures and its growth chart; the lots table with its states, LONG and SHORT; the price chart with its
+  signals; the sectors; the countries; the steps of a form that uses hues as steps. A new screen is a new place: list
+  what can be on it at once.
+- **The distance is ΔE00:** under 5 two colours are confused; from 5 to 9.9 they are near, acceptable only when the
+  shape differs too; from 10 they are distinct. The functions are in
+  `src/__tests__/colorDistance.ts`; the limits a test holds and its named exceptions in `chartCategories.test.ts`.
+- **A list used in order** (countries, new signals) is judged by its neighbours: each colour against the three before
+  and the three after, and against whatever is always on that chart, such as the price line.
+- **The contrast is measured on the real surface:** the card, the panel, the tint, the selected row, the inverted
+  tooltip (rule 5), in both themes.
+- **Rounding never helps a value pass:** a contrast is cut to two decimals (4.497 is 4.49), a ΔE00 is rounded to one.
+- **In dark, a colour of data** stays at an HSL lightness of about 55–75 % and a contrast of 5–11 on the card.
+- **A value of the designer that misses a minimum** gets the smallest change of OKLCH lightness that passes (D-T6),
+  computed, written beside the original and sent back for a confirmation. Never another hue.
 
 ## Asking for a new role
 
@@ -525,6 +581,9 @@ The sources:
   [`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md);
 - **the programme:**
   [`plan-phase00ColorSystemThemeLab.prompt.md`](../../../../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/10_colorSystem/plan-phase00ColorSystemThemeLab.prompt.md);
+- **the designer's round 5:**
+  [`33_designerRound5/consegna/colorimetria_e_regole.md`](../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1.5/33_designerRound5/consegna/colorimetria_e_regole.md)
+  (its numbered paragraphs) and `note_designer.txt` beside it (the answers D1–D20);
 - **DV:** [`DV-chartColors/plan-phase00ChartColors.prompt.md`](../../../../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/10_colorSystem/DV-chartColors/plan-phase00ChartColors.prompt.md).
 
 | Code | Decision | Source |
@@ -565,6 +624,8 @@ The sources:
 | R3 §1.9 | The asset types' badges on the roles `--lf-cat-*`: the family's colour (A1-a), a dot in the content's colour (column F), the dot in the content's `-on-soft` (≥ 3:1; the coordinator, 17/10); BOND's light badge text `#4f669a`, a D-T6 correction of her `#50679b` (4.49:1 on the exact tint), accepted by the coordinator (17/10) | round 3 |
 | R3 §2 | Toasts are tints; the chips and buttons inside a banner stand on the card (proposal a); the state values of round 2 confirmed | round 3 |
 | T3-b | The edge of a banner chip in the state colour `X`, over 3:1 (her `X-line` measured 1.1–1.6:1) | round 3, developer |
+| R5 §2, §5 | Colours are judged where they meet, on ΔE00 (5 and 10); a list used in order on its three neighbours each side («Judging a colour value») | round 5 |
+| R5 §6, D17, D18 | The missing datum is not «Other»; one colour for an event everywhere; how sure a coupon is shows in the drawing: full, tinted, dashed, amber («The idea behind the palette») | round 5 |
 | R3 §1.3 | How serious a problem is: red for real errors, amber for missing data, blue for notes, green for successes, decided condition by condition (17/10: the portfolio's missing price and the four codes that fail the lots' replay are errors, the risk lab's missing price a warning) | round 3, developer |
 
 ## Values the designer has not confirmed

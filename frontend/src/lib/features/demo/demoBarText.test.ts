@@ -15,12 +15,13 @@ import type {DemoNotice} from './demoNotice';
 const LOCALES = {en: 'en-GB', it: 'it', fr: 'fr', es: 'es'} as const;
 type Language = keyof typeof LOCALES;
 
-beforeAll(() => {
+beforeAll(async () => {
     addMessages('en', en);
     addMessages('it', itMessages);
     addMessages('fr', fr);
     addMessages('es', es);
-    void init({fallbackLocale: 'en', initialLocale: 'en'});
+    // It reads the app's own English messages too: left running, it would put English back after a test has chosen its language.
+    await init({fallbackLocale: 'en', initialLocale: 'en'});
 });
 
 async function written(language: Language, notice: DemoNotice | null, recordedOn: string | undefined): Promise<[string, string | null]> {
@@ -93,6 +94,15 @@ it.each<[Language, string, string]>([
     ['es', 'Esta moneda no está en la demo.', 'Puedes usar: EUR, USD, GBP.'],
 ])('%s: a currency that is not in the demo, with those that are', async (language, title, body) => {
     expect(await written(language, {kind: 'currency', currencies: ['EUR', 'USD', 'GBP']}, '2027-02-11')).toEqual([title, body]);
+});
+
+it.each<[Language, string, string]>([
+    ['it', 'La curva di questo confronto non è nella demo.', 'Puoi usare: MSCI World Index, S&P 500.'],
+    ['en', 'The curve of this comparison is not in the demo.', 'You can use: MSCI World Index, S&P 500.'],
+    ['fr', 'La courbe de cette comparaison n’est pas dans la démo.', 'Vous pouvez utiliser : MSCI World Index, S&P 500.'],
+    ['es', 'La curva de esta comparación no está en la demo.', 'Puedes usar: MSCI World Index, S&P 500.'],
+])('%s: the curve against an index that is not in the demo, with those that are', async (language, title, body) => {
+    expect(await written(language, {kind: 'curve', indexes: ['MSCI World Index', 'S&P 500']}, '2027-02-11')).toEqual([title, body]);
 });
 
 describe('what else the demo does not do', () => {

@@ -1,4 +1,4 @@
-import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const reportApi = vi.hoisted(() => vi.fn());
 
@@ -10,19 +10,25 @@ vi.mock('$lib/api', () => ({
 
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 
-let fetchReport: typeof import('./portfolioStore.svelte').fetchReport;
-let invalidate: typeof import('./portfolioStore.svelte').invalidate;
+Object.defineProperty(globalThis, '$state', {
+    configurable: true,
+    value: <T>(value: T): T => value,
+});
+
+// Loaded here, not in a hook: compiling the store may take longer than a hook's 10 s when this file runs first.
+const portfolioStore = await import('./portfolioStore.svelte');
+const {fetchReport, invalidate} = portfolioStore;
 /**
  * The module, read by name for what the page cache adds (`resetPortfolioCache`, `peekReport`): a
  * missing export fails the case that needs it, with the contract in the message, instead of the
  * import, and the type check of this file does not depend on the export landing first.
  */
-let store: Record<string, unknown>;
+const store = portfolioStore as unknown as Record<string, unknown>;
 /**
  * The portfolio bus, the same module instance the store registered its listener on, read by name
  * for the price catch-up signal of lot Z-13 (`notifyPricesCaughtUp`) for the same reason.
  */
-let mutation: Record<string, unknown>;
+const mutation = (await import('./portfolioMutation')) as unknown as Record<string, unknown>;
 
 type ReportOptions = {includeBrokerPnlHistory?: boolean; includePnlCandles?: boolean; includeIncomeHistory?: boolean; includeCostHistory?: boolean; includeDepositHistory?: boolean; includeAcquisitionFunding?: boolean; fullShare?: boolean; groupByAsset?: boolean};
 /** `fetchReport`'s arguments without `force`: the same key, read synchronously. */
@@ -51,17 +57,6 @@ function deferred<T>(): {promise: Promise<T>; resolve: (value: T) => void} {
     });
     return {promise, resolve};
 }
-
-beforeAll(async () => {
-    Object.defineProperty(globalThis, '$state', {
-        configurable: true,
-        value: <T>(value: T): T => value,
-    });
-    const module = await import('./portfolioStore.svelte');
-    ({fetchReport, invalidate} = module);
-    store = module as unknown as Record<string, unknown>;
-    mutation = (await import('./portfolioMutation')) as unknown as Record<string, unknown>;
-});
 
 describe('portfolioStore account isolation', () => {
     beforeEach(() => {
