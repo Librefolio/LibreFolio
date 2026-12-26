@@ -19,7 +19,8 @@ j. a matured bond: everything past;
 k. missing data: ``CalendarUnavailable``, no rate = date only, no type = fixed.
 
 Pinned, holder: l. ``holder_amount``; m. ``match_incomes`` (window 3 before / 15 after, linked incomes, ties, ignored
-amounts); n. ``coupon_status``; o. ``monthly_totals``; p. ``collected_between`` and ``expected_next_12_months``.
+amounts); n. ``coupon_status``; o. ``monthly_totals`` (GR-7a: a day not collected is split on its
+``status``, past = not recorded, today or later = expected); p. ``collected_between`` and ``expected_next_12_months``.
 
 All dates and amounts are invented. Red before PF-C1: every function raises ``NotImplementedError``; the module is
 imported in a fixture so each test fails on its own.
@@ -694,10 +695,24 @@ def test_status_future_not_owned_is_nothing(cc):
 # =============================================================================
 
 
+def _line(cc, pay_date, expected, collected, collected_net=None, *, status=None):
+    """A ``PaymentLine`` with its state: the one given, else collected when it has an income and expected when not."""
+    if status is None:
+        status = cc.CouponStatus.COLLECTED if collected is not None else cc.CouponStatus.EXPECTED
+    return cc.PaymentLine(pay_date, expected, collected, collected_net, status=status)
+
+
+def test_payment_line_status_is_required_and_by_name_only(cc):
+    with pytest.raises(TypeError):
+        cc.PaymentLine(date(2027, 3, 5), D(70), None)
+    with pytest.raises(TypeError):
+        cc.PaymentLine(date(2027, 3, 5), D(70), None, None, cc.CouponStatus.EXPECTED)
+
+
 def test_monthly_totals_expected_and_unknown(cc):
     lines = [
-        cc.PaymentLine(date(2027, 3, 5), D(70), None),
-        cc.PaymentLine(date(2027, 3, 20), None, None),
+        _line(cc, date(2027, 3, 5), D(70), None),
+        _line(cc, date(2027, 3, 20), None, None),
     ]
     (month,) = cc.monthly_totals(lines)
     assert (month.year, month.month) == (2027, 3)
@@ -705,14 +720,40 @@ def test_monthly_totals_expected_and_unknown(cc):
 
 
 def test_monthly_totals_collected_line_adds_only_collected(cc):
-    (month,) = cc.monthly_totals([cc.PaymentLine(date(2027, 3, 20), D(70), D(68))])
+    (month,) = cc.monthly_totals([_line(cc, date(2027, 3, 20), D(70), D(68))])
     assert (month.collected, month.expected, month.unknown) == (D(68), D(0), 0)
+
+
+def test_monthly_totals_split_the_days_not_collected_on_their_state(cc):
+    """GR-7a: one month with a past and a coming side, each with and without an amount; the two sums are the old figures."""
+    lines = [
+        _line(cc, date(2027, 3, 1), D(500), D(490)),
+        _line(cc, date(2027, 3, 5), D(70), None, status=cc.CouponStatus.NOT_RECORDED),
+        _line(cc, date(2027, 3, 6), None, None, status=cc.CouponStatus.NOT_RECORDED),
+        _line(cc, date(2027, 3, 25), D(8), None, status=cc.CouponStatus.EXPECTED),
+        _line(cc, date(2027, 3, 26), None, None, status=cc.CouponStatus.EXPECTED),
+        _line(cc, date(2027, 3, 27), None, None, status=cc.CouponStatus.EXPECTED),
+    ]
+    (month,) = cc.monthly_totals(lines)
+    assert month.collected == D(490)
+    assert (month.not_recorded, month.not_recorded_unknown) == (D(70), 1)
+    assert (month.expected, month.unknown) == (D(8), 2)
+    assert (month.expected + month.not_recorded, month.unknown + month.not_recorded_unknown) == (D(78), 3), "nothing lost: the figures before the split"
+
+
+def test_monthly_totals_a_payment_of_today_is_expected(cc):
+    """The state decides, and ``coupon_status`` calls a payment of today expected, the one of the day before not recorded."""
+    yesterday = date(2027, 3, 19)
+    states = {day: cc.coupon_status(day, today=TODAY, owned=True, collected=False) for day in (yesterday, TODAY)}
+    (month,) = cc.monthly_totals([_line(cc, yesterday, D(3), None, status=states[yesterday]), _line(cc, TODAY, D(40), None, status=states[TODAY])])
+    assert (month.expected, month.not_recorded) == (D(40), D(3))
+    assert (month.unknown, month.not_recorded_unknown) == (0, 0)
 
 
 def test_monthly_totals_calendar_order_across_year_end(cc):
     lines = [
-        cc.PaymentLine(date(2028, 1, 15), D(1), None),
-        cc.PaymentLine(date(2027, 12, 15), D(1), None),
+        _line(cc, date(2028, 1, 15), D(1), None),
+        _line(cc, date(2027, 12, 15), D(1), None),
     ]
     months = cc.monthly_totals(lines)
     assert [(m.year, m.month) for m in months] == [(2027, 12), (2028, 1)]
@@ -726,10 +767,10 @@ def test_monthly_totals_calendar_order_across_year_end(cc):
 def test_collected_between_is_inclusive_and_by_payment_day(cc):
     """Lines by payment day, never the credit day; both bounds are in."""
     lines = [
-        cc.PaymentLine(date(2027, 6, 29), None, D(70)),
-        cc.PaymentLine(date(2027, 7, 1), None, D(4)),
-        cc.PaymentLine(date(2027, 6, 1), None, D(2)),
-        cc.PaymentLine(date(2027, 5, 31), None, D(8)),
+        _line(cc, date(2027, 6, 29), None, D(70)),
+        _line(cc, date(2027, 7, 1), None, D(4)),
+        _line(cc, date(2027, 6, 1), None, D(2)),
+        _line(cc, date(2027, 5, 31), None, D(8)),
     ]
     result = cc.collected_between(lines, date(2027, 6, 1), date(2027, 6, 30))
     assert isinstance(result, cc.CollectedTotal)
@@ -738,15 +779,15 @@ def test_collected_between_is_inclusive_and_by_payment_day(cc):
 
 def test_collected_between_net_is_collected_net_else_the_gross(cc):
     lines = [
-        cc.PaymentLine(date(2027, 6, 10), D(70), D(70), D("61.25")),
-        cc.PaymentLine(date(2027, 6, 20), D(5), D(5)),
+        _line(cc, date(2027, 6, 10), D(70), D(70), D("61.25")),
+        _line(cc, date(2027, 6, 20), D(5), D(5)),
     ]
     result = cc.collected_between(lines, date(2027, 6, 1), date(2027, 6, 30))
     assert (result.gross, result.net) == (D(75), D("66.25"))
 
 
 def test_collected_between_ignores_lines_not_collected(cc):
-    lines = [cc.PaymentLine(date(2027, 6, 10), D(70), None), cc.PaymentLine(date(2027, 6, 20), None, None)]
+    lines = [_line(cc, date(2027, 6, 10), D(70), None), _line(cc, date(2027, 6, 20), None, None)]
     result = cc.collected_between(lines, date(2027, 6, 1), date(2027, 6, 30))
     assert (result.gross, result.net) == (D(0), D(0))
 
@@ -754,9 +795,9 @@ def test_collected_between_ignores_lines_not_collected(cc):
 def test_expected_next_12_months_window_excludes_reference(cc):
     """The window is (reference, reference + 12 months]: a payment on the reference day is out, one 12 months on is in."""
     lines = [
-        cc.PaymentLine(date(2027, 1, 10), D(1), None),
-        cc.PaymentLine(date(2028, 1, 10), D(2), None),
-        cc.PaymentLine(date(2028, 1, 11), D(4), None),
+        _line(cc, date(2027, 1, 10), D(1), None),
+        _line(cc, date(2028, 1, 10), D(2), None),
+        _line(cc, date(2028, 1, 11), D(4), None),
     ]
     result = cc.expected_next_12_months(lines, date(2027, 1, 10))
     assert isinstance(result, cc.NextTwelveMonths)
@@ -764,15 +805,33 @@ def test_expected_next_12_months_window_excludes_reference(cc):
 
 
 def test_expected_next_12_months_a_collected_line_counts_at_its_expected(cc):
-    result = cc.expected_next_12_months([cc.PaymentLine(date(2027, 3, 20), D(70), D(68))], date(2027, 1, 10))
+    result = cc.expected_next_12_months([_line(cc, date(2027, 3, 20), D(70), D(68))], date(2027, 1, 10))
     assert (result.expected, result.collected, result.unknown) == (D(70), D(68), 0)
 
 
 def test_expected_next_12_months_income_without_an_expected_amount(cc):
-    result = cc.expected_next_12_months([cc.PaymentLine(date(2027, 3, 20), None, D(3))], date(2027, 1, 10))
+    result = cc.expected_next_12_months([_line(cc, date(2027, 3, 20), None, D(3))], date(2027, 1, 10))
     assert (result.expected, result.collected, result.unknown) == (D(3), D(3), 0)
 
 
 def test_expected_next_12_months_nothing_known_is_unknown(cc):
-    result = cc.expected_next_12_months([cc.PaymentLine(date(2027, 6, 20), None, None)], date(2027, 1, 10))
+    result = cc.expected_next_12_months([_line(cc, date(2027, 6, 20), None, None)], date(2027, 1, 10))
     assert (result.expected, result.collected, result.unknown) == (D(0), D(0), 1)
+
+
+def test_the_two_headline_totals_do_not_depend_on_the_state(cc):
+    """GR-7a splits the months only: «Incassato nel periodo» and the next twelve months read the same days whatever their state."""
+
+    def headline(status):
+        lines = [
+            _line(cc, date(2027, 2, 10), D(70), None, status=status),
+            _line(cc, date(2027, 2, 20), None, None, status=status),
+            _line(cc, date(2027, 3, 10), D(5), D(4), D(3)),
+        ]
+        return cc.expected_next_12_months(lines, date(2027, 1, 10)), cc.collected_between(lines, date(2027, 2, 1), date(2027, 3, 31))
+
+    past, coming = headline(cc.CouponStatus.NOT_RECORDED), headline(cc.CouponStatus.EXPECTED)
+    assert past == coming
+    next_months, collected = past
+    assert (next_months.expected, next_months.collected, next_months.unknown) == (D(75), D(4), 1)
+    assert (collected.gross, collected.net) == (D(4), D(3))
