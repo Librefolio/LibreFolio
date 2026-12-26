@@ -142,7 +142,7 @@ describe('the summary rows', () => {
         expect(byId('lot-custody-modal-value-source')).toBeInTheDocument();
     });
 
-    it.each([
+    it.each<[string, string | null, (() => string) | null]>([
         ['an income of zero', '0', null],
         ['an income', '5', () => signed('5')],
         ['an income that is not known', null, () => MISSING],

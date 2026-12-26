@@ -352,7 +352,7 @@ describe('buildAxisTooltip — what the box of the pointed day lists', () => {
     });
 
     it('in percent mode writes the returns as percentages', () => {
-        const html = buildAxisTooltip([line('WAC', 12.5)], {...view(), displayMode: 'percent'});
+        const html = buildAxisTooltip([line('WAC', 12.5)], {...view(), displayMode: 'percentage'});
 
         expect(rowValue(html, 'WAC')).toBe(escapeHtml(formatPercent(12.5)));
     });
