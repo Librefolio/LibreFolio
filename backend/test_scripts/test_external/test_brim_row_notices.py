@@ -34,7 +34,8 @@ Two parts:
   name the wizard formats as money, a converted plugin has no bare-string warning left (but the ones its ``BARE_ALLOWED`` entry names; none
   since lane K3b removed Coinbase's dead «had quantity» note), no ``io.coded`` call uses a ``row_`` code other
   than ``row_discarded_quantity`` (a row left out goes through ``RowSkips``), and no ``io.coded`` call passes ``report_issue`` or ``beta``
-  (those two keys belong to ``RowSkips`` and to ``parse_file``). The gate is data driven: converting another plugin is a line in
+  (those two keys belong to ``RowSkips`` and to ``parse_file``). A notice several plugins raise is a helper of ``_brim_io.py`` that returns
+  ``coded(...)`` (``io.charge_unreadable``): a call of it counts as a site of its code in the plugin. The gate is data driven: converting another plugin is a line in
   ``CONVERTED`` (and, for a new code, in ``EXPECTED``).
 
 Every input is written in ``tmp_path`` with invented values. PURE: no server, no database.
@@ -45,7 +46,7 @@ from __future__ import annotations
 import ast
 import csv
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -1027,9 +1028,22 @@ def _template(node: ast.AST) -> Optional[str]:
     return None
 
 
-def scan_sites(source: str, plugin: str, filename: str) -> List[Site]:
+def shared_notices(source: str) -> Dict[str, Site]:
+    """The helpers of ``_brim_io.py`` that return one ``coded(...)`` notice, by name: what a plugin that calls one raises."""
+    helpers = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef) and any(isinstance(item, ast.Return) and item.value is not None and _is_coded_call(item.value) for item in node.body):
+            [helpers[node.name]] = scan_sites(ast.get_source_segment(source, node) or "", "", f"_brim_io.py::{node.name}")
+    return helpers
+
+
+def scan_sites(source: str, plugin: str, filename: str, shared: Optional[Dict[str, Site]] = None) -> List[Site]:
     sites = []
     for node in ast.walk(ast.parse(source)):
+        called = getattr(node.func, "attr", getattr(node.func, "id", None)) if isinstance(node, ast.Call) else None
+        if shared and called in shared:
+            sites.append(replace(shared[called], plugin=plugin, where=f"{filename}:{node.lineno}"))
+            continue
         if not _is_coded_call(node):
             continue
         problems: List[str] = []
@@ -1078,7 +1092,9 @@ def _read(path: Path) -> str:
 
 
 def _all_sites() -> List[Site]:
-    return [site for plugin, path in _plugin_files() for site in scan_sites(_read(path), plugin, str(path.relative_to(PROJECT_ROOT)))]
+    shared = shared_notices(_read(PROVIDERS_DIR / "_brim_io.py"))
+    assert "charge_unreadable" in shared, "presence barrier: the scan of _brim_io.py finds no shared notice"
+    return [site for plugin, path in _plugin_files() for site in scan_sites(_read(path), plugin, str(path.relative_to(PROJECT_ROOT)), shared)]
 
 
 def _normalised(text: str) -> str:

@@ -151,6 +151,7 @@ class BUXBrokerProvider(BRIMProvider):
         # 1.2.0 — a dividend withheld in full (net 0) is imported, gross and tax.
         # 1.1.0 — a dividend whose tax the file proves is gross, with a TAX linked to it.
         # 1.3.0, also — a fee or a tax that cannot be read stays inside the amount, with a ``charge_unreadable`` notice.
+        # 1.3.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.3.0"
 
     @property
@@ -222,6 +223,8 @@ class BUXBrokerProvider(BRIMProvider):
                     if not io.cash_sign_fits(tx_type, file_amount):
                         skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
                         continue
+                    if skips.invalid_currency(row_num, row, currency):
+                        continue
 
                     quantity = _parse_bux_number(row.get(COL_QUANTITY) or "") or Decimal("0")
                     if tx_type == TransactionType.SELL and quantity > 0:
@@ -274,7 +277,7 @@ class BUXBrokerProvider(BRIMProvider):
                         tags=["import", "bux"],
                     )
                     if tx_type == TransactionType.DIVIDEND and operation is not None and _tax_unreadable(row):
-                        warnings.append(io.coded("charge_unreadable", f"Row {row_num}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement", row=row_num))
+                        warnings.append(io.charge_unreadable(row_num))
                     if split:
                         tax_description = f"Dividend tax: {name}" if name else "Dividend tax"
                         self._create_charge_of(

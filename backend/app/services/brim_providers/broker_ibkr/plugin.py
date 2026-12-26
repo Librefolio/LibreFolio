@@ -168,9 +168,18 @@ class IBKRBrokerProvider(BRIMProvider):
                         skips.unknown(row_num, row, "no ISIN (likely a currency trade): not imported")
                         continue
 
+                    # Parse amount
+                    trade_money = _parse_ibkr_number(row.get(COL_TRADE_MONEY, ""))
+                    currency = row.get(COL_CURRENCY, "USD").strip().upper().replace('"', "")
+                    if not currency:
+                        currency = "USD"
+
                     # The commission is money beside TradeMoney: a row whose commission cannot be read is left out whole.
                     commission = _parse_ibkr_number(row.get(COL_COMMISSION, ""))
-                    if io.fee_is_unreadable(row.get(COL_COMMISSION), commission, row.get(COL_COMMISSION_CURRENCY)):
+                    comm_currency = row.get(COL_COMMISSION_CURRENCY, "").strip().upper().replace('"', "") or currency
+                    if trade_money and skips.invalid_currency(row_num, row, currency):
+                        continue
+                    if io.fee_is_unreadable(row.get(COL_COMMISSION), commission, comm_currency):
                         skips.unreadable(row_num, row, "invalid fee")
                         continue
 
@@ -188,12 +197,6 @@ class IBKRBrokerProvider(BRIMProvider):
                         }
 
                         next_fake_id -= 1
-
-                    # Parse amount
-                    trade_money = _parse_ibkr_number(row.get(COL_TRADE_MONEY, ""))
-                    currency = row.get(COL_CURRENCY, "USD").strip().upper().replace('"', "")
-                    if not currency:
-                        currency = "USD"
 
                     # Adjust signs
                     if tx_type == TransactionType.SELL and quantity > 0:
@@ -219,10 +222,6 @@ class IBKRBrokerProvider(BRIMProvider):
 
                     # Handle commission as separate FEE transaction
                     if commission and commission != 0:
-                        comm_currency = row.get(COL_COMMISSION_CURRENCY, currency).strip().upper().replace('"', "")
-                        if not comm_currency:
-                            comm_currency = currency
-
                         self._create_charge_of(
                             booking,  # project 66 P4: linked to the booking of its own row; free when that booking was refused
                             row_num=row_num,
@@ -277,6 +276,7 @@ class IBKRBrokerProvider(BRIMProvider):
         # 1.2.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
         # 1.2.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
         # 1.2.1, also — a row whose fee or tax cannot be read is left out whole, no longer imported without it.
+        # 1.2.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.2.1"
 
     @property

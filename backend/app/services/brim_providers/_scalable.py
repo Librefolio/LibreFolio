@@ -46,7 +46,7 @@ from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtra
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
-from backend.app.services.brim_providers._brim_io import RowSkips, coded, fee_is_unreadable, label_index, read_rows, to_date, to_decimal_it
+from backend.app.services.brim_providers._brim_io import RowSkips, charge_unreadable, fee_is_unreadable, label_index, read_rows, to_date, to_decimal_it
 
 logger = structlog.get_logger(__name__)
 
@@ -430,7 +430,7 @@ class _Reader:
         income = self._create(row, tx_type, Decimal("0"), amount + withheld, asset=dividend)
         if income is not None and fee_is_unreadable(row.get("tax"), tax, None):
             # The amount is net of the tax: the cash is right, only the split is missing.
-            self.notes.append(coded("charge_unreadable", f"Row {row.line}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement", row=row.line))
+            self.notes.append(charge_unreadable(row.line))
         if income is not None and withheld > 0:
             self._create(row, TransactionType.TAX, Decimal("0"), -withheld, asset=dividend, prefix="Tax", parent=income)
 

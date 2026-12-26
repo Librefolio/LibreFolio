@@ -120,6 +120,7 @@ class AvanzaBrokerProvider(BRIMProvider):
         # 1.2.0 — interest charged (a negative ``Ränta``) is a FEE, not an INTEREST received.
         # 1.1.0 — the courtage of a SEK row is a FEE linked to its operation, and the operation's cash is without it.
         # 1.4.0, also — a fee or a tax that cannot be read stays inside the amount, with a ``charge_unreadable`` notice.
+        # 1.4.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.4.0"
 
     @property
@@ -206,6 +207,8 @@ class AvanzaBrokerProvider(BRIMProvider):
                     if not io.cash_sign_fits(tx_type, belopp, courtage):
                         skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
                         continue
+                    if skips.invalid_currency(row_num, row, currency):
+                        continue
                     isin = (row.get(COL_ISIN) or "").strip()
                     name = (row.get(COL_NAME) or "").strip()
 
@@ -247,7 +250,7 @@ class AvanzaBrokerProvider(BRIMProvider):
                     if fee_refund and operation is not None:
                         fee_refunds.append((row_num, row))
                     if splits_courtage and operation is not None and io.fee_is_unreadable(row.get(COL_COURTAGE), courtage, None):
-                        warnings.append(io.coded("charge_unreadable", f"Row {row_num}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement", row=row_num))
+                        warnings.append(io.charge_unreadable(row_num))
                     if courtage:
                         fee_description = f"Courtage: {name}" if name else "Courtage"
                         self._create_charge_of(
