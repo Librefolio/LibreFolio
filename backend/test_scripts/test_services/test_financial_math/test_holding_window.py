@@ -79,6 +79,11 @@ units sold past the ones owned. Now:
   opposite one, a split rescales the units owed and keeps their dates;
 - ``TestExitsOfAShort`` — a purchase that buys back is an exit, the sale that opened the short is not.
 
+PF-C8 adds ``lowest_quantity_between(moves, start, end)``: the lowest quantity at the END of a day, on the days from
+``start`` to ``end``, both included — the nominal a holder kept without a break. ``TestLowestQuantityBetween``, red before
+it by absence (AttributeError): the seven cases of the plan's table, the two bounds, the moves of one day summed before
+the balance is read, never below zero, an ``end`` before ``start``.
+
 Pure: no database, no server, no network.
 """
 
@@ -1066,3 +1071,108 @@ class TestHoldingSpans:
         assert spans == [_span(D1, D2, "10"), _span(D2 + ONE_DAY, D3, "6"), _span(D4, D5, "7")]
         for before, after in zip(spans, spans[1:], strict=False):
             assert before.through is not None and before.through < after.start
+
+
+# =============================================================================
+# PF-C8: the lowest quantity held at the end of a day, between two days
+# =============================================================================
+#
+# ``lowest_quantity_between(moves, start, end)``: the balance after all the moves of a day, read on every day from
+# ``start`` to ``end``; the lowest of them. What was held before ``start`` and what moved on ``start`` are in the first
+# balance, so a purchase dated on the first day counts whole — ``quantity_at_start_of`` of that day would say zero. An
+# invented loan of 10 000, issued on ISSUE and seen on SEEN.
+
+ISSUE = date(2024, 3, 5)
+A_YEAR_ON = date(2025, 3, 5)
+SOLD_ON = date(2025, 9, 10)
+BOUGHT_AGAIN = date(2025, 11, 12)
+SEEN = date(2026, 6, 20)
+
+
+def _lowest(moves, start: date = ISSUE, end: date = SEEN) -> Decimal:
+    return _holding_window().lowest_quantity_between(moves, start, end)
+
+
+class TestLowestQuantityBetween:
+    """The nominal kept from the first day to the last without a break (PF-C8)."""
+
+    @pytest.mark.parametrize(
+        ("moves", "expected"),
+        [
+            pytest.param([(ISSUE, 1, "10000")], "10000", id="all_bought_on_the_first_day"),
+            pytest.param([(ISSUE, 1, "4000"), (A_YEAR_ON, 2, "6000")], "4000", id="part_bought_a_year_on"),
+            pytest.param([(ISSUE, 1, "10000"), (SOLD_ON, 2, "-3000")], "7000", id="part_sold"),
+            pytest.param([(ISSUE, 1, "4000"), (A_YEAR_ON, 2, "6000"), (SOLD_ON, 3, "-3000")], "4000", id="part_bought_later_then_part_sold"),
+            pytest.param([(ISSUE, 1, "10000"), (SOLD_ON, 2, "-10000"), (BOUGHT_AGAIN, 3, "10000")], "0", id="all_sold_and_bought_again"),
+            pytest.param([(ISSUE + ONE_DAY, 1, "10000")], "0", id="bought_the_day_after_the_first"),
+            pytest.param([(ISSUE, 1, "10000"), (SOLD_ON, 2, "-10000"), (SOLD_ON, 3, "10000")], "10000", id="moved_between_brokers_on_one_day"),
+        ],
+    )
+    def test_the_seven_cases_of_the_plan(self, moves, expected):
+        assert _lowest([_move(*move) for move in moves]) == Decimal(expected)
+
+    def test_what_was_bought_in_the_days_before_the_first_is_in_the_first_balance(self):
+        moves = [_move(ISSUE - timedelta(days=6), 1, "7000"), _move(ISSUE - ONE_DAY, 2, "3000")]
+
+        assert _lowest(moves) == Decimal("10000")
+
+    def test_a_move_on_the_first_day_is_in_the_first_balance(self):
+        """A purchase and a sale dated on the first day are both read at its end: its start, 4 000, is no balance."""
+        bought = [_move(ISSUE - ONE_DAY, 1, "4000"), _move(ISSUE, 2, "6000")]
+        sold = [_move(ISSUE - ONE_DAY, 1, "10000"), _move(ISSUE, 2, "-3000")]
+
+        assert _holding_window().quantity_at_start_of(bought, ISSUE) == Decimal("4000"), "precondition: the start of the day says another number"
+        assert _lowest(bought) == Decimal("10000")
+        assert _lowest(sold) == Decimal("7000")
+
+    def test_a_low_before_the_first_day_is_not_read(self):
+        """Sold in full and bought again before the first day: only the balances from the first day on count."""
+        moves = [_move(D1, 1, "5000"), _move(D2, 2, "-5000"), _move(D3, 3, "8000")]
+
+        assert _lowest(moves) == Decimal("8000")
+
+    def test_a_sale_on_the_last_day_counts_and_the_day_after_does_not(self):
+        moves = [_move(ISSUE, 1, "10000"), _move(SOLD_ON, 2, "-3000")]
+
+        assert _lowest(moves, end=SOLD_ON - ONE_DAY) == Decimal("10000")
+        assert _lowest(moves, end=SOLD_ON) == Decimal("7000")
+
+    @pytest.mark.parametrize("out_first", [True, False], ids=["out_then_in", "in_then_out"])
+    def test_the_order_of_the_moves_of_one_day_is_not_read(self, out_first):
+        """Half out and in again on one day, whichever is listed first: the day ends as it began."""
+        out, back = _move(SOLD_ON, 2, "-10000"), _move(SOLD_ON, 3, "10000")
+
+        assert _lowest([_move(ISSUE, 1, "10000"), *((out, back) if out_first else (back, out))]) == Decimal("10000")
+
+    def test_moves_of_one_day_that_do_not_cancel_leave_their_sum(self):
+        moves = [_move(ISSUE, 1, "10000"), _move(SOLD_ON, 2, "-10000"), _move(SOLD_ON, 3, "6000"), _move(BOUGHT_AGAIN, 4, "4000")]
+
+        assert _lowest(moves) == Decimal("6000")
+
+    def test_out_of_one_broker_a_day_and_into_another_the_next_is_a_break(self):
+        """The known limit of the rule: the end of the day between the two moves holds nothing."""
+        assert _lowest([_move(ISSUE, 1, "10000"), _move(SOLD_ON, 2, "-10000"), _move(SOLD_ON + ONE_DAY, 3, "10000")]) == Decimal("0")
+
+    def test_never_below_zero(self):
+        """Units sold and not owned: nothing was held, never a negative nominal."""
+        assert _lowest([_move(ISSUE, 1, "2000"), _move(SOLD_ON, 2, "-5000"), _move(BOUGHT_AGAIN, 3, "9000")]) == Decimal("0")
+
+    def test_an_end_before_the_start_reads_the_end_of_that_day(self):
+        """The first day still to come: what is held at the end of ``end``, that day's moves included, nothing after it."""
+        seen = ISSUE - timedelta(days=10)
+        moves = [_move(seen - ONE_DAY, 1, "4000"), _move(seen, 2, "6000"), _move(seen + ONE_DAY, 3, "-9000")]
+
+        assert _lowest(moves, end=seen) == Decimal("10000")
+
+    def test_one_day_only_reads_its_end(self):
+        assert _lowest([_move(ISSUE, 1, "10000"), _move(ISSUE + ONE_DAY, 2, "-10000")], end=ISSUE) == Decimal("10000")
+
+    def test_no_moves_is_zero(self):
+        assert _lowest([]) == Decimal("0")
+
+    def test_the_moves_may_come_from_an_iterator(self):
+        """``moves`` is read once: any iterable will do."""
+        assert _lowest(iter([_move(ISSUE, 1, "4000"), _move(A_YEAR_ON, 2, "6000")])) == Decimal("4000")
+
+    def test_a_split_adjustment_is_a_quantity_change_like_the_others(self):
+        assert _lowest([_move(ISSUE, 1, "10"), _move(A_YEAR_ON, 2, "10", split=True)]) == Decimal("10")

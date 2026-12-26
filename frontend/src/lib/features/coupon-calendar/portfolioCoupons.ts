@@ -43,6 +43,11 @@ export interface MineRow {
     per100Known: boolean;
     /** The nominal held for the day, as the route writes it; `null` when the quantity is not a nominal. */
     nominal: string | null;
+    /**
+     * The nominal the loyalty bonus is counted on (held without a break from the issue, PF-C8), as the route writes it, when
+     * it is not the day's nominal; `null` when it is, on a day with no bonus, and when the route cannot tell it.
+     */
+    loyaltyNominal: string | null;
     /** Expected for the holder, gross, in the bond's currency (the route's sum of the parts); `null` when not known. */
     expected: string | null;
     /** Collected, gross, in the bond's currency; `null` when nothing was collected. */
@@ -78,6 +83,13 @@ function rowState(day: PortfolioCouponPaymentDay): MineRowState | null {
     }
 }
 
+/** The bonus's own nominal, only when it differs from the day's: compared as numbers, the route may write one with decimals. */
+function loyaltyNominalOf(day: PortfolioCouponPaymentDay): string | null {
+    const nominal = one((day.parts ?? []).find((part) => part.kind === 'loyalty_bonus')?.nominal);
+    const dayNominal = one(day.nominal);
+    return nominal === null || (dayNominal !== null && Number(nominal) === Number(dayNominal)) ? null : nominal;
+}
+
 function rowOf(bond: PortfolioCouponBond, day: PortfolioCouponPaymentDay, state: MineRowState): MineRow {
     const parts = (day.parts ?? []).map((part) => ({kind: part.kind as CouponPartKind, per100: one(part.amount_per_100)}));
     return {
@@ -91,6 +103,7 @@ function rowOf(bond: PortfolioCouponBond, day: PortfolioCouponPaymentDay, state:
         parts,
         per100Known: parts.length > 0 && parts.every((part) => part.per100 !== null),
         nominal: one(day.nominal),
+        loyaltyNominal: loyaltyNominalOf(day),
         expected: one(day.expected),
         collected: one(day.collected),
         collectedNet: one(day.collected_net),
