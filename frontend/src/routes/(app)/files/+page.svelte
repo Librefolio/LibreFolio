@@ -366,7 +366,7 @@
                 brimFiles = (await zodiosApi.list_files_api_v1_brokers_import_files_get()) as BrimFile[];
             }
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to load files';
+            error = extractErrorMessage(e, $t('common.errorOccurred'));
         } finally {
             loading = false;
         }
@@ -396,7 +396,7 @@
             // The files sent before this one are in the list now.
             await reloadFiles('files-reload', {soft: true});
             uploadRefusal = storageLimitNumbersOfError(e);
-            const reason = e instanceof Error ? e.message : 'Upload failed';
+            const reason = extractErrorMessage(e, $t('uploads.uploadFailed'));
             // No toast: a refusal of the space limit is said in the uploader; any other error in the page.
             if (uploadRefusal === null) error = reason;
             notify({name: 'file.upload.failed', detail: {reason}});
@@ -600,7 +600,7 @@
             await reloadFiles('files-reload', {soft: true});
             notify({name: 'file.deleted', detail: {fileId, isBrim}});
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Delete failed';
+            error = extractErrorMessage(e, $t('uploads.deleteFailed'));
             notify({name: 'file.delete.failed', detail: {fileId, isBrim, reason: error}});
         }
     }
@@ -635,7 +635,7 @@
             await reloadFiles('files-reload', {soft: true});
             notify({name: 'file.deleted.bulk', detail: {count: deletedCount, isBrim}});
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Delete failed';
+            error = extractErrorMessage(e, $t('uploads.deleteFailed'));
             notify({name: 'file.delete.failed', detail: {isBrim, reason: error}});
         }
     }
