@@ -1093,6 +1093,8 @@ class TestPortfolioReportEndpoint:
         for month in months:  # GR-7a: «not recorded» apart from «expected»
             assert isinstance(month["not_recorded"], str) and isinstance(month["other_currencies_not_recorded"], str), month
             assert isinstance(month["not_recorded_unknown"], int), month
+            assert isinstance(month["total"], str), month  # GR-7b: written on every month, the empty ones too
+        assert {Decimal(month["total"]) for month in months} == {Decimal("0"), Decimal("400")}, "one coupon of 400 every six months, nothing in between"
         assert off_resp.status_code == 200, off_resp.text
         assert off_resp.json()["coupon_calendar"] is None
         print_success("coupon_calendar flag gates the section, decimals are strings")

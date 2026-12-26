@@ -21,7 +21,8 @@ did not value 10 000 of nominal at 98.50 as 9 850, a bond's quantity would not b
 designer.
 
 The months say «not recorded» apart (GR-7a, ``TestTheMonthsNotRecorded``): a day not collected is ``not_recorded`` when it is
-before the true today, ``expected`` from today on, and «a» decides nothing.
+before the true today, ``expected`` from today on, and «a» decides nothing. Each month's ``total`` (GR-7b, GR-D19) is its
+three amounts in one figure, 0 on an empty month.
 
 The loyalty bonus «per te» (PF-C8, ``TestTheLoyaltyBonus``): only on the nominal kept from the interest start, which its
 part carries (``nominal``); a late purchase has no right, and that is a zero, so the last coupon stays in the month's bar
@@ -732,6 +733,31 @@ class TestTheMonthsNotRecorded:
         september = _month(calendar, C_2026_09)
         assert (september.expected, september.other_currencies_expected) == (Decimal("520"), Decimal("320"))
         assert (september.not_recorded, september.other_currencies_not_recorded, september.not_recorded_unknown) == (ZERO, ZERO, 0)
+
+    @pytest.mark.asyncio
+    async def test_the_total_of_a_month_holds_its_three_amounts_and_an_empty_month_is_zero(self, tmp_path):
+        """GR-7b (GR-D19): June 2026, today the 20th, has 590 collected, 400 past not recorded, 200 to come and one past coupon
+        with no known amount: 1190. July has no coupon and still writes its total, 0."""
+        async with _world(tmp_path) as world:
+            collected = await _bond(world, maturity=date(2028, 6, 1))
+            past = await _bond(world, maturity=date(2028, 6, 10))
+            coming = await _bond(world, maturity=date(2028, 6, 25))
+            past_unknown = await _bond(world, maturity=date(2028, 6, 5), rate=None)
+            await _write(
+                world,
+                [
+                    buy("collected", collected, nominal=Decimal("30000")),
+                    interest("income", collected, date(2026, 6, 2), "590"),
+                    buy("past", past),
+                    buy("coming", coming, nominal=Decimal("10000")),
+                    buy("past_unknown", past_unknown),
+                ],
+            )
+            calendar = await _calendar(world, date_from=date(2026, 6, 1))
+        june, july = _month(calendar, TODAY), _month(calendar, date(2026, 7, 1))
+        assert (june.collected, june.not_recorded, june.expected, june.not_recorded_unknown) == (Decimal("590"), Decimal("400"), Decimal("200"), 1)
+        assert june.total == Decimal("1190")
+        assert july.total == ZERO
 
 
 # the world of the loyalty bonus: 1 % on a bond whose last coupon, on the maturity day, is within twelve months of today

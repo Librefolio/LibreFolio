@@ -20,7 +20,8 @@ k. missing data: ``CalendarUnavailable``, no rate = date only, no type = fixed.
 
 Pinned, holder: l. ``holder_amount``; m. ``match_incomes`` (window 3 before / 15 after, linked incomes, ties, ignored
 amounts); n. ``coupon_status``; o. ``monthly_totals`` (GR-7a: a day not collected is split on its
-``status``, past = not recorded, today or later = expected); p. ``collected_between`` and ``expected_next_12_months``.
+``status``, past = not recorded, today or later = expected; GR-7b: ``total``, the three amounts in one
+figure); p. ``collected_between`` and ``expected_next_12_months``.
 
 All dates and amounts are invented. Red before PF-C1: every function raises ``NotImplementedError``; the module is
 imported in a fixture so each test fails on its own.
@@ -739,6 +740,30 @@ def test_monthly_totals_split_the_days_not_collected_on_their_state(cc):
     assert (month.not_recorded, month.not_recorded_unknown) == (D(70), 1)
     assert (month.expected, month.unknown) == (D(8), 2)
     assert (month.expected + month.not_recorded, month.unknown + month.not_recorded_unknown) == (D(78), 3), "nothing lost: the figures before the split"
+
+
+def test_monthly_totals_total_is_collected_not_recorded_and_expected(cc):
+    """GR-7b (GR-D19): one month with all three amounts. The days with no known amount add nothing."""
+    lines = [
+        _line(cc, date(2027, 3, 1), D(500), D("490.25")),
+        _line(cc, date(2027, 3, 5), D(70), None, status=cc.CouponStatus.NOT_RECORDED),
+        _line(cc, date(2027, 3, 6), None, None, status=cc.CouponStatus.NOT_RECORDED),
+        _line(cc, date(2027, 3, 25), D(8), None, status=cc.CouponStatus.EXPECTED),
+        _line(cc, date(2027, 3, 26), None, None, status=cc.CouponStatus.EXPECTED),
+    ]
+    (month,) = cc.monthly_totals(lines)
+    assert month.total == D("568.25")
+
+
+def test_monthly_totals_total_of_a_month_with_only_unknown_amounts_is_zero(cc):
+    lines = [
+        _line(cc, date(2027, 3, 6), None, None, status=cc.CouponStatus.NOT_RECORDED),
+        _line(cc, date(2027, 3, 26), None, None, status=cc.CouponStatus.EXPECTED),
+    ]
+    (month,) = cc.monthly_totals(lines)
+    assert (month.not_recorded_unknown, month.unknown) == (1, 1), "the month is there, with its two days"
+    assert isinstance(month.total, D)
+    assert month.total == D(0)
 
 
 def test_monthly_totals_a_payment_of_today_is_expected(cc):
