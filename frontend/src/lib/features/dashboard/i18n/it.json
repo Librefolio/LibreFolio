@@ -186,6 +186,7 @@
     "barPeriod": "Periodo di ogni barra",
     "positionsMode": "Dati delle posizioni",
     "allocationShorts": "Scoperti: {amount}",
-    "allocationShortsSeries": "Scoperti"
+    "allocationShortsSeries": "Scoperti",
+    "reportLoadFailed": "Non è stato possibile caricare i dati."
   }
 }

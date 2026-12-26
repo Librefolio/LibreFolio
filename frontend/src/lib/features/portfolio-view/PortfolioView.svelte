@@ -26,6 +26,7 @@
     import {invalidate, portfolioError} from '$lib/stores/portfolio/portfolioStore.svelte';
     import {areBrokersLoaded, brokerStoreVersion, ensureBrokersLoaded, getAllBrokers, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
     import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
+    import RetryNotice from '$lib/components/ui/feedback/RetryNotice.svelte';
     import {registerPortfolioMutationListener, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {createScopeReloadDebounce} from './scopeReloadDebounce';
@@ -319,6 +320,9 @@
 
     // Read at init too, so a return to another tab does not first mount the overview and tear it down.
     let activeTab = $state<PortfolioTabId>(getResolvedTabParam($page.url.searchParams, TAB_IDS, DEFAULT_PORTFOLIO_TAB));
+    /** The tabs that draw the main report. The others ask their own, and stay when it cannot be loaded. */
+    const REPORT_TABS: ReadonlySet<PortfolioTabId> = new Set(['panoramica', 'posizioni', 'rischio']);
+    const reportMissing = $derived($data.reportFailed && REPORT_TABS.has(activeTab));
     const tabLabels: Record<PortfolioTabId, () => string> = {
         panoramica: () => $_('brokers.overview'),
         posizioni: () => $_('brokers.positions'),
@@ -584,10 +588,18 @@
             {actionsBefore}
         />
 
-        <!-- The banner is shown to every role, a viewer's included: its buttons sync shared prices and rates, not the broker. -->
+        <!-- The banner is shown to every role, a viewer's included: its buttons sync shared prices and rates, not the broker. It
+             stays without a report too: it holds the «add pair» dialog of the toolbar's currency selector. -->
         <PortfolioBanners issues={dataQualityIssues} actions={banners} />
 
-        {#if activeTab === 'panoramica'}
+        {#if reportMissing}
+            <!-- With no report these tabs would draw the figures of an empty account: the notice stands in their place. -->
+            <div data-testid="report-load-failed">
+                <RetryNotice onretry={() => pageBusy.track(busy('retry'), () => loadAll())} retryTestId="report-load-retry">
+                    <p>{$_('dashboard.reportLoadFailed')}</p>
+                </RetryNotice>
+            </div>
+        {:else if activeTab === 'panoramica'}
             <PortfolioOverviewTab snapshot={$data} displayCurrency={appliedCurrency} brokerIds={activeBrokerIds} {testIds} onRequestPnlCandles={() => void pageBusy.join(busy('pnl-candles'), loadPnlCandles)} onAnalyzeAllocation={() => handleTabChange('allocazione')} />
         {:else if activeTab === 'posizioni'}
             <PortfolioPositionsTab
