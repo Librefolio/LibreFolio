@@ -190,6 +190,9 @@ class PreparedAssetSeriesSet(StrictModel):
             raise ValueError("n_observations must match joint return dates")
         if any([point.valuation_date for point in item.valuations.points] != self.joint_valuation_dates or [point.date for point in item.returns.points] != self.joint_return_dates or item.valuations.target_currency != self.target_currency for item in self.series):
             raise ValueError("every asset series must use the same joint calendar and target currency")
+        # One common day alone gives a baseline and no return: the preparation builds it, so the check comes before the empty case.
+        if self.joint_valuation_dates and self.baseline_date not in (None, self.joint_valuation_dates[0]):
+            raise ValueError("baseline_date must be the first joint valuation date")
         if self.n_observations == 0:
             if self.calendar_days != 0 or self.annualization_factor is not None or self.effective_range is not None:
                 raise ValueError("empty prepared series cannot expose annualization metadata")
