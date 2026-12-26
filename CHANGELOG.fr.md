@@ -196,7 +196,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Là où une flèche indique si une valeur a monté ou baissé, le chiffre ne le répète plus avec + ou − ; les lecteurs d'écran disent « en hausse » ou « en baisse ».
 - Une variation trop faible pour s'afficher, comme `0,00 %`, n'a plus de flèche ni de couleur de gain ou de perte.
 - Les icônes hébergées sur d'autres sites (courtiers, actifs, sources de données, avatars) viennent désormais de votre instance ; quand l'une est introuvable, une icône générique la remplace.
-- Les lignes et les options sélectionnées ont un fond plus léger. Dans le thème sombre, les gains ont un vert plus doux, et le rouge des boutons qui confirment une suppression est désormais le même dans les deux thèmes.
+- Les lignes et les options sélectionnées ont un fond plus léger. Une opération réussie a désormais un vert à elle, proche du bleu-vert, différent du vert d'un gain. Dans le thème sombre, les gains ont un vert plus doux, et le rouge des boutons qui confirment une suppression est désormais le même dans les deux thèmes.
 
 #### 📈 Graphiques
 
@@ -204,7 +204,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les filtres par plage écrivent les valeurs sous le curseur dans la forme courte de votre langue à partir de mille (12,345 k), avec tous les chiffres ; l'axe en pourcentage de la comparaison des lots écrit le signe de pourcentage comme votre langue (12,5 % en français).
 - Bibliothèque des graphiques mise à jour (ECharts 6.1) : l'axe des dates de certains graphiques, dont ceux des lots, affiche désormais des jours un peu différents.
 - Les textes qu'un graphique écrit de lui-même — les noms des mois sur les axes des dates, la barre de zoom — suivent la langue de l'application au lieu de celle du navigateur.
-- **De nouvelles couleurs pour les types d'actifs et les pays**, dans les graphiques et les badges : plus soutenues, et plus faciles à distinguer dans les deux thèmes. Les liquidités sont désormais bleu-vert et les obligations vert olive. Dans le thème clair, les types d'ETF sont tous des nuances plus claires du bleu des ETF. La part sans données est un gris discret, tout comme une corrélation proche de zéro.
+- **De nouvelles couleurs pour les types d'actifs, les secteurs et les pays**, dans les graphiques et les badges : plus soutenues, et plus faciles à distinguer dans les deux thèmes. Les liquidités sont désormais bleu-vert ; les obligations et le secteur «Services publics» sont vert olive. Dans le thème clair, les types d'ETF sont tous des nuances plus claires du bleu des ETF. La part sans données est un gris discret, tout comme une corrélation proche de zéro.
 
 #### 🗂️ Fichiers et stockage
 

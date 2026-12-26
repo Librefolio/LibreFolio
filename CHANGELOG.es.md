@@ -196,7 +196,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Donde una flecha indica si un valor ha subido o bajado, la cifra ya no lo repite con + o −; los lectores de pantalla dicen «al alza» o «a la baja».
 - Una variación demasiado pequeña para verse, como `0,00 %`, ya no lleva flecha ni color de ganancia o pérdida.
 - Los iconos alojados en otros sitios (brókeres, activos, fuentes de datos, avatares) ahora llegan desde tu instancia; cuando uno no se puede obtener, lo sustituye un icono genérico.
-- Las filas y las opciones seleccionadas tienen un fondo más ligero. En el tema oscuro, las ganancias tienen un verde más suave, y el rojo de los botones que confirman una eliminación es ahora el mismo en los dos temas.
+- Las filas y las opciones seleccionadas tienen un fondo más ligero. Una operación realizada con éxito tiene ahora un verde propio, cercano al verde azulado, distinto del verde de una ganancia. En el tema oscuro, las ganancias tienen un verde más suave, y el rojo de los botones que confirman una eliminación es ahora el mismo en los dos temas.
 
 #### 📈 Gráficos
 
@@ -204,7 +204,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los filtros por rango escriben los valores bajo el control deslizante en la forma corta de tu idioma a partir de mil (12,345 mil), con todas las cifras; el eje porcentual de la comparación de lotes escribe el signo de porcentaje como lo hace tu idioma (12,5 % en francés).
 - Biblioteca de gráficos actualizada (ECharts 6.1): el eje de fechas de algunos gráficos, entre ellos los de lotes, muestra ahora días algo distintos.
 - Los textos que un gráfico escribe por sí mismo — los nombres de los meses en los ejes de fechas, la barra del zoom — siguen el idioma de la aplicación en lugar del del navegador.
-- **Nuevos colores para los tipos de activo y los países**, en los gráficos y en las insignias: más intensos y más fáciles de distinguir en los dos temas. La liquidez ahora es verde azulado y los bonos son verde oliva. En el tema claro, los tipos de ETF son todos tonos más claros del azul de los ETF. La parte sin datos es un gris discreto, igual que una correlación cercana a cero.
+- **Nuevos colores para los tipos de activo, los sectores y los países**, en los gráficos y en las insignias: más intensos y más fáciles de distinguir en los dos temas. La liquidez ahora es verde azulado; los bonos y el sector «Servicios públicos» son verde oliva. En el tema claro, los tipos de ETF son todos tonos más claros del azul de los ETF. La parte sin datos es un gris discreto, igual que una correlación cercana a cero.
 
 #### 🗂️ Archivos y almacenamiento
 
