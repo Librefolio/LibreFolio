@@ -183,6 +183,25 @@ test('a currency nobody recorded is offered only where an asset has it, and the 
     await expect(bar).toHaveAttribute('data-state', 'normal');
 });
 
+test('to sign out leaves the visitor inside: the bar says why, and the app shows no message of its own', async ({page}, info) => {
+    const wrong = await visit(page, 40);
+    const bar = page.getByTestId('demo-bar');
+    await page.goto('/files');
+    await expect(page.getByTestId('files-page')).toBeVisible();
+    await still(page);
+    await expect(bar, 'premise: nothing to say yet').toHaveAttribute('data-state', 'normal');
+    if (info.project.name === 'mobile') await page.getByTestId('mobile-menu-toggle').click();
+    await page.getByTestId('logout-button').click();
+    await expect(bar).toHaveAttribute('data-state', 'signed_in');
+    await expect(bar).toBeInViewport({ratio: 1});
+    await still(page);
+    await expect(page.getByTestId('toast-region').getByTestId('toast-error')).toHaveCount(0);
+    await expect(page.getByTestId('files-page')).toBeVisible();
+    // The app's message comes from an answer: with nothing asked, there is none to wait for.
+    expect((await logOf(page)).filter(({url}) => url.endsWith('/auth/logout'))).toEqual([]);
+    expect([...wrong, ...(await missing(page))]).toEqual([]);
+});
+
 test.describe('a first visit with a browser in Italian', () => {
     test.use({locale: 'it-IT'});
 
