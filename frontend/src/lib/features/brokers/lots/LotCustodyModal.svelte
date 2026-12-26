@@ -315,15 +315,15 @@
                 <dl class="grid gap-3 sm:grid-cols-2">
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.direction')}</dt>
-                        <dd class="mt-1 text-sm font-medium text-lf-primary">{directionLabel(lot.direction)}</dd>
+                        <dd class="mt-1 text-sm font-medium text-lf-primary" data-testid="lot-custody-modal-direction">{directionLabel(lot.direction)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.originalQuantity')}</dt>
-                        <dd class="mt-1 text-sm font-medium text-lf-primary">{formatQuantity(lot.original_quantity)}</dd>
+                        <dd class="mt-1 text-sm font-medium text-lf-primary" data-testid="lot-custody-modal-original-quantity">{formatQuantity(lot.original_quantity)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.openQuantity')}</dt>
-                        <dd class="mt-1 text-sm font-medium text-lf-primary">{formatQuantity(lot.open_quantity)}</dd>
+                        <dd class="mt-1 text-sm font-medium text-lf-primary" data-testid="lot-custody-modal-open-quantity">{formatQuantity(lot.open_quantity)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.openingPrice')}</dt>
@@ -335,7 +335,7 @@
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.currentValue')}</dt>
-                        <dd class="mt-1 text-sm font-medium tabular-nums text-lf-primary">{formatPrice(lotCurrentValue)}</dd>
+                        <dd class="mt-1 text-sm font-medium tabular-nums text-lf-primary" data-testid="lot-custody-modal-current-value">{formatPrice(lotCurrentValue)}</dd>
                         {#if lotIsEstimated}
                             <p class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-lf-warning" data-testid="lot-custody-modal-value-source">
                                 <Info size={12} />
@@ -345,7 +345,7 @@
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.cumulativeProceeds')}</dt>
-                        <dd class="mt-1 text-sm font-medium tabular-nums text-lf-primary">{formatPrice(lotCumulativeProceeds)}</dd>
+                        <dd class="mt-1 text-sm font-medium tabular-nums text-lf-primary" data-testid="lot-custody-modal-cumulative-proceeds">{formatPrice(lotCumulativeProceeds)}</dd>
                     </div>
                     {#if lotHasIncome}
                         <div class="rounded-xl bg-lf-panel px-4 py-3">
@@ -361,7 +361,7 @@
                     {/if}
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.fifoPnl', {values: {method: matchingMethod}})}</dt>
-                        <dd class={`mt-1 text-sm font-medium tabular-nums ${signedToneClass(lotPnl)}`}>{formatSignedCurrency(lotPnl)}</dd>
+                        <dd class={`mt-1 text-sm font-medium tabular-nums ${signedToneClass(lotPnl)}`} data-testid="lot-custody-modal-realized-pnl">{formatSignedCurrency(lotPnl)}</dd>
                     </div>
                     {#if lotTotalPnl != null}
                         <div class="rounded-xl bg-lf-panel px-4 py-3">
@@ -371,7 +371,7 @@
                     {/if}
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.openReturn')}</dt>
-                        <dd class={`mt-1 text-sm font-medium tabular-nums ${signedToneClass(lotRelativeReturn)}`}>{formatPercent(lotRelativeReturn)}</dd>
+                        <dd class={`mt-1 text-sm font-medium tabular-nums ${signedToneClass(lotRelativeReturn)}`} data-testid="lot-custody-modal-open-return">{formatPercent(lotRelativeReturn)}</dd>
                     </div>
                     {#if lotTotalReturn != null}
                         <div class="rounded-xl bg-lf-panel px-4 py-3">
