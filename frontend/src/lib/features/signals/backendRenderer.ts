@@ -14,6 +14,7 @@ import type {RenderedSignal, SignalConfig, SignalDefinition, SignalStyle, Signal
 import {defaultSignalVisualStyle, resolveVisualSignalStyle} from './signalVisualStyle';
 import {changePct} from '$lib/utils/core/changePct';
 import {translateOr} from '$lib/utils/core/translateOr';
+import {drawnSignalConfig} from './signalColour';
 
 export interface BackendSignalRenderOutcome {
     signals: RenderedSignal[];
@@ -352,7 +353,9 @@ function renderBandSeries(series: RenderBandSeries, component: SignalVisualCompo
     };
 }
 
-export function renderBackendSignalResult(result: BackendSignalResult, config: SignalConfig, options: BackendSignalRendererOptions): BackendSignalRenderOutcome {
+export function renderBackendSignalResult(result: BackendSignalResult, saved: SignalConfig, options: BackendSignalRendererOptions): BackendSignalRenderOutcome {
+    // The saved hexes in the theme in use, before any role colour is resolved (`signalColour.ts`).
+    const config = drawnSignalConfig(saved);
     const baseValue = options.baseData[0]?.value ?? null;
     const signals = (result.series ?? [])
         .flatMap((generatedSeries, seriesIndex) => {

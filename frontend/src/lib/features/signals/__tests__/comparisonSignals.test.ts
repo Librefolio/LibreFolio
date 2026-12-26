@@ -50,7 +50,7 @@ beforeAll(async () => {
 });
 
 const style: SignalStyle = {
-    color: '#3b82f6',
+    color: '#336699',
     lineWidth: 2,
     lineType: 'solid',
     markerStart: null,
