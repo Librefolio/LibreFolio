@@ -273,7 +273,8 @@
             if (typeof code === 'string' && Object.hasOwn(PASSWORD_REFUSALS, code)) return {code, text: $_(PASSWORD_REFUSALS[code])};
             return {code: null, text: $_('settings.updateFailed')};
         }
-        return {code: null, text: e instanceof Error ? e.message : $_('settings.updateFailed')};
+        // Only an Error carries a reason: anything else would be shown as it prints.
+        return {code: null, text: e instanceof Error ? extractErrorMessage(e, $_('settings.updateFailed')) : $_('settings.updateFailed')};
     }
 
     function clearError() {

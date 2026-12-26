@@ -387,20 +387,20 @@ describe('broker reports', () => {
         expect(screen.getByTestId('files-close-uploader-confirm')).toBeInTheDocument();
     });
 
-    it('a failure that is not the space limit is said in the dialog, not behind it, until the next try', async () => {
+    it('a failure that is not the space limit is said in the dialog, in the words of the server, until the next try', async () => {
         await openPage('brim');
         await pickTwo();
         server.refused = 'two.csv';
 
         await confirm();
 
-        const said = await within(dialog()).findByText('fake server 500');
-        expect(screen.getAllByText('fake server 500')).toEqual([said]);
+        const said = await within(dialog()).findByText('fake server');
+        expect(screen.getAllByText('fake server')).toEqual([said]);
 
         server.refused = null;
         const release = gate();
         await confirm();
-        expect(screen.queryByText('fake server 500')).toBeNull();
+        expect(screen.queryByText('fake server')).toBeNull();
         release();
         await waitFor(() => expect(screen.queryByTestId('brim-assign-modal')).toBeNull());
     });
@@ -410,12 +410,12 @@ describe('broker reports', () => {
         await pickTwo();
         server.refused = 'two.csv';
         await confirm();
-        await within(dialog()).findByText('fake server 500');
+        await within(dialog()).findByText('fake server');
 
         await fireEvent.click(within(dialog()).getByRole('button', {name: en.common.cancel}));
         await waitFor(() => expect(screen.queryByTestId('brim-assign-modal')).toBeNull());
         await pickTwo();
 
-        expect(screen.queryByText('fake server 500')).toBeNull();
+        expect(screen.queryByText('fake server')).toBeNull();
     });
 });

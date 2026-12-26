@@ -534,6 +534,17 @@ describe('ProfileTab — when a per-field save is refused', () => {
         expect(error()!).toHaveTextContent('Network Error');
     });
 
+    it('falls back to a translated failure when the error has no words of its own', async () => {
+        profilePut().mockRejectedValue(new Error(''));
+        await mountUnlocked();
+        await type(username(), 'bob');
+
+        await fireEvent.click(fieldButtons('profile-username', 'save')[0]);
+
+        await waitFor(() => expect(error()).not.toBeNull());
+        expect(error()!).toHaveTextContent('settings.updateFailed');
+    });
+
     it('falls back to a translated failure when the rejection is not an Error at all', async () => {
         profilePut().mockRejectedValue('just a string');
         await mountUnlocked();
