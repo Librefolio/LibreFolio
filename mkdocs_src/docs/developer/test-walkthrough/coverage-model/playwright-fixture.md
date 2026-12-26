@@ -9,8 +9,8 @@ how it sums, and what it costs.
 ## 🎬 What happens after each test
 
 `frontend/e2e/fixtures/playwright.ts` is a **barrel**: every spec imports `test` and `expect` from it instead of from
-`@playwright/test`. It adds an `auto` fixture, `jsCoverage`, that steps aside unless `COVERAGE_JS=1`. Even then
-nothing starts before the test — the instrumented build counts by itself — so the whole job happens in the teardown:
+`@playwright/test`. It adds an `auto` fixture, `jsCoverage`, that steps aside unless `COVERAGE_JS=1`. The instrumented
+build counts by itself, so most of the job happens in the teardown:
 
 1. **Read every page** of the test's browser context with `readCoverageInPage`; a page that has already closed is
    skipped. The fixture hands each page the files the worker already holds (`knownHashes()`: path → the build's
@@ -33,6 +33,20 @@ sequenceDiagram
     T->>S: addLight(...)
     S-->>S: write worker file every 20 tests
 ```
+
+### 🚪 Before a page leaves its document
+
+A full navigation throws the counters away with the document, so they are taken first. Each read sets them to zero, so
+no hit counts twice.
+
+| Who navigates | Who reads the counters |
+|---|---|
+| The test: `goto`, `reload`, `goBack`, `goForward`, `setContent`, `close` | The fixture, before the call goes on |
+| The app: `location.assign`, a plain link, a reload of its own | The page itself: a script of the fixture hands them over at `beforeunload` and `pagehide` |
+
+- **The read is not the test's time.** What a call waited is added to the test's limit.
+- **Nor a wait's.** A `waitForResponse`, `waitForRequest` or `waitForEvent` armed before the call, with a `timeout` of
+  its own, gets the same time back.
 
 ### 📦 What a page holds
 

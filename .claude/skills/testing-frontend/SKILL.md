@@ -273,7 +273,10 @@ under load, turned green tests red (V-28). A collection that overruns fails as Â
 exceeded during teardownÂ», never as a slow test.
 Every test also gets 90 s more than its limit (`COVERAGE_EXTRA_TIME_MS`), only when the flag is on, from the fixture
 `coverageTime`: the limit of the configuration and the ones a test sets itself alike. The `expect` timeout and the
-waits written in a helper stay as they are.
+waits written in a helper stay as they are, with one exception: a `waitForResponse`/`waitForRequest`/`waitForEvent`
+with a `timeout` of its own, armed before a `goto`, gets back the time the read of the counters held that call.
+A page that leaves its document, by the test's call or by the app's own `location.assign`, has its counters read first
+(module comment of `js-coverage-sink.ts`).
 
 Two switches for measuring the collection itself, never needed for a normal run:
 
