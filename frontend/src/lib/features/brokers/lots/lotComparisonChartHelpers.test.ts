@@ -32,6 +32,7 @@ import {mapDateToBucket} from '$lib/components/charts/timeSeriesAggregation';
 import {bucketSpanUpTo} from '$lib/components/charts/priceChartHelpers';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {formatAxisNumber} from '$lib/components/charts/valueAxisTicks';
+import {rolePair} from '$lib/theme/seriesRoles';
 import {
     safeValueSource,
     parseRequiredNumber,
@@ -131,17 +132,17 @@ describe('incomeEventColor', () => {
         // dividend is gold here as in the dashboard's Income bars, the same pair
         // (GrowthChart's COLORS.dividend). Since D-T28 (C2) the pair is the role --lf-cat-crypto,
         // which tokens.css keeps at 3:1 on the card (WCAG 1.4.11); interest is --lf-cat-stock.
-        expect(incomeEventColor('DIVIDEND', false)).toBe('#b87916');
-        expect(incomeEventColor('DIVIDEND', true)).toBe('#e8bd69');
-        expect(incomeEventColor('INTEREST', false)).toBe('#7041c6');
-        expect(incomeEventColor('INTEREST', true)).toBe('#b69af0');
+        expect(incomeEventColor('DIVIDEND', false)).toBe(rolePair('--lf-cat-crypto').light);
+        expect(incomeEventColor('DIVIDEND', true)).toBe(rolePair('--lf-cat-crypto').dark);
+        expect(incomeEventColor('INTEREST', false)).toBe(rolePair('--lf-cat-stock').light);
+        expect(incomeEventColor('INTEREST', true)).toBe(rolePair('--lf-cat-stock').dark);
     });
 
     it('uses the magenta of --lf-cat-index for a reward in kind (REWARD, project 79), per theme, apart from gold and violet', () => {
         // WHY: consultant Q-1 (23/11/2026) — one magenta for rewards in kind, the Growth chart's too
         // (INCOME_EVENT_COLORS.reward), the farthest from the dividend gold and the interest violet.
-        expect(incomeEventColor('REWARD', false)).toBe('#a33d79');
-        expect(incomeEventColor('REWARD', true)).toBe('#e58bb9');
+        expect(incomeEventColor('REWARD', false)).toBe(rolePair('--lf-cat-index').light);
+        expect(incomeEventColor('REWARD', true)).toBe(rolePair('--lf-cat-index').dark);
         for (const isDark of [false, true]) {
             expect(incomeEventColor('REWARD', isDark)).not.toBe(incomeEventColor('DIVIDEND', isDark));
             expect(incomeEventColor('REWARD', isDark)).not.toBe(incomeEventColor('INTEREST', isDark));
