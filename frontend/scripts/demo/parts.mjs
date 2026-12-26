@@ -7,11 +7,18 @@ import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {INDEX, isRecorded, readIndex} from './recording.mjs';
 
-/** @typedef {{pages: string[], everyCurrency?: boolean, tool?: string}} Kind `pages`: the app's routes it visits. `tool`: the one whose example plan it holds. */
+/** @typedef {{pages: string[], everyCurrency?: boolean, groups?: number[], tool?: string}} Kind `pages`: the app's routes it visits. `groups`: how many of the three brokers are chosen together. `tool`: the one whose example plan it holds. */
 /** @typedef {{name: string, kind: string, currency: string | null, tool?: string}} Part `kind`: which body of the spec records it. */
 
 export const HOME = 'EUR';
-export const CURRENCIES = [HOME, 'USD', 'GBP', 'CHF', 'JPY'];
+// What the demo is recorded for: the currencies and the periods here, the groups of brokers and the indexes in the parts below.
+// Each of them multiplies the recording, its time and its weight.
+export const CURRENCIES = [HOME, 'USD'];
+/**
+ * The ready periods. In the app's own order: where two recorded periods are as close, the first one answers. 3M is the one
+ * the pages open on. This is the only list: the recording, the visit of the site and the demo's own calendar read it.
+ */
+export const PERIODS = /** @type {const} */ (['3M', '1W', '1M', '6M', '1Y', '2Y', 'YTD', 'MAX', '3Y', '5Y', '10Y', 'MTD', 'QTD', 'WTD']);
 
 const DASHBOARD = ['/dashboard'];
 const BROKER = ['/brokers/[id]'];
@@ -28,12 +35,11 @@ export const CATEGORIES = {
         rebalancer: {pages: TOOL, tool: 'portfolio_rebalancer'},
     },
     dashboard: {
-        'all-brokers': {pages: DASHBOARD, everyCurrency: true},
-        'one-broker': {pages: DASHBOARD, everyCurrency: true},
-        'broker-pairs': {pages: DASHBOARD, everyCurrency: true},
-        // The other assets marked as an index, then any other asset chosen as one.
-        indexes: {pages: DASHBOARD, everyCurrency: true},
-        'other-indexes': {pages: DASHBOARD, everyCurrency: true},
+        'all-brokers': {pages: DASHBOARD, everyCurrency: true, groups: [3]},
+        'one-broker': {pages: DASHBOARD, everyCurrency: true, groups: [1]},
+        'broker-pairs': {pages: DASHBOARD, everyCurrency: true, groups: [2]},
+        // The other assets marked as an index.
+        indexes: {pages: DASHBOARD, everyCurrency: true, groups: [3, 2, 1]},
         'first-day': {pages: DASHBOARD},
     },
     brokers: {
@@ -48,6 +54,7 @@ export const CATEGORIES = {
     assets: {
         pages: {pages: ['/assets/[id]'], everyCurrency: true},
         laboratory: {pages: ['/assets'], everyCurrency: true},
+        // Any other asset chosen as an index.
         'other-indexes': {pages: ['/assets'], everyCurrency: true},
         indicators: {pages: ['/assets/[id]']},
         'first-day': {pages: ['/assets/[id]']},
@@ -56,6 +63,14 @@ export const CATEGORIES = {
         pages: {pages: ['/fx/[pair]']},
         indicators: {pages: ['/fx/[pair]']},
     },
+};
+
+/**
+ * The parts nobody records, by choice: neither asked nor missing. What a visitor finds in their place is told by the bar.
+ * @type {Record<string, string>}
+ */
+export const LEFT_OUT = {
+    'dashboard other-indexes': 'the curve of a portfolio against an asset that is not marked as an index would double the recording; the figures and the table are there, and the bar names the indexes it has',
 };
 
 /** @type {Record<string, string>} */
@@ -84,6 +99,7 @@ export const PARTS = Object.entries(CATEGORIES)
 export function pickParts({category, part = 'all', currency, filter = ''}) {
     if (category !== 'all' && !Object.hasOwn(CATEGORIES, category)) throw new Error(`There is no category «${category}»: all, ${Object.keys(CATEGORIES).join(', ')}`);
     if (part !== 'all' && category === 'all') throw new Error(`«${part}» needs its category before it, not «all»`);
+    if (Object.hasOwn(LEFT_OUT, `${category} ${part}`)) throw new Error(`«${category} ${part}» is left out of the demo by choice: ${LEFT_OUT[`${category} ${part}`]}`);
     if (part !== 'all' && !Object.hasOwn(CATEGORIES[category], part)) throw new Error(`There is no «${part}» in ${category}: all, ${Object.keys(CATEGORIES[category]).join(', ')}`);
     const kinds = (/** @type {Part} */ {kind}) => (category === 'all' || kind.startsWith(`${category} `)) && (part === 'all' || kind === `${category} ${part}`);
     const picked = PARTS.filter((one) => kinds(one) && (!currency || (one.currency ?? HOME) === currency) && one.name.includes(filter));

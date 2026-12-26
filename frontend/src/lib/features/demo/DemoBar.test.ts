@@ -77,7 +77,7 @@ describe('the notice it shows', () => {
 
     it('follows every change, and goes back to normal', async () => {
         await mount();
-        for (const notice of [{kind: 'period', start: '2027-01-11', end: '2027-02-11'}, {kind: 'filter'}, {kind: 'example'}, {kind: 'download'}, {kind: 'signed_in'}]) {
+        for (const notice of [{kind: 'period', start: '2027-01-11', end: '2027-02-11'}, {kind: 'filter'}, {kind: 'curve', indexes: ['World']}, {kind: 'example'}, {kind: 'download'}, {kind: 'signed_in'}]) {
             await announce(notice);
             expect(bar().getAttribute('data-state')).toBe(notice.kind);
             expect(bar().textContent).toContain(`demoBar.notice.${notice.kind === 'signed_in' ? 'signedIn' : notice.kind}.title`);

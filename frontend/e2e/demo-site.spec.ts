@@ -4,10 +4,10 @@
  */
 import {expect, test, type Locator, type Page} from '@playwright/test';
 import {refusalText} from '$lib/features/demo/demoWords';
+import {CURRENCIES, PERIODS} from '../scripts/demo/parts.mjs';
 
 /** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
 const DAYS_LATER = [0, 40, 200];
-const PRESETS = ['1w', '1m', '3m', '6m', '1y', '2y', 'ytd', 'max', '3y', '5y', '10y', 'mtd', 'qtd', 'wtd'];
 const PAGES: Array<[path: string, ready: string]> = [
     ['/dashboard', 'dashboard-page'],
     ['/dashboard?tab=posizioni', 'dashboard-page'],
@@ -130,7 +130,7 @@ test('each ready period is the one recorded, never the closest', async ({page}, 
     const wrong = await visit(page, 40);
     await page.goto('/dashboard');
     await still(page);
-    for (const preset of PRESETS) {
+    for (const preset of PERIODS.map((name: string) => name.toLowerCase())) {
         await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset}`).click();
         await still(page);
         for (const {outcome, method, url} of await logOf(page)) if (outcome === 'nearest' || outcome === 'unknown') wrong.push(`${preset}: ${outcome}: ${method} ${url}`);
@@ -173,9 +173,9 @@ test('a currency nobody recorded is offered only where an asset has it, and the 
         const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
         const listed = (await read<{items: Array<{code: string}>}>('/api/v1/utilities/currencies?language=en')).items.map(({code}) => code);
         const ofAssets = (await read<Array<{currency: string}>>('/api/v1/assets/query')).map(({currency}) => currency);
-        return {listed, foreign: ofAssets.filter((code) => !['EUR', 'USD', 'GBP', 'CHF', 'JPY'].includes(code))};
+        return {listed, foreign: ofAssets.filter((code) => !CURRENCIES.includes(code))};
     });
-    expect([...outside.listed].sort()).toEqual([...new Set(['EUR', 'USD', 'GBP', 'CHF', 'JPY', ...outside.foreign])].sort());
+    expect([...outside.listed].sort()).toEqual([...new Set([...CURRENCIES, ...outside.foreign])].sort());
     await choose(outside.foreign[0]);
     await expect(bar).toHaveAttribute('data-state', 'currency');
     // The app already has the report in euro: the bar makes it ask again, or its notice would stay.
@@ -202,6 +202,117 @@ test('to sign out leaves the visitor inside: the bar says why, and the app shows
     expect([...wrong, ...(await missing(page))]).toEqual([]);
 });
 
+test('in dollars, the other currency of the demo, every page has its figures', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone, with the menu in the way');
+    // A nightly records the euro alone and visits it; a release with a part missing is red before this (`--strict`).
+    const {missing: unrecorded} = (await (await page.request.get('/demo/recording.json')).json()) as {missing: string[]};
+    const dollars = unrecorded.filter((name) => name.endsWith(' USD'));
+    test.skip(dollars.length > 0, `not recorded in this site: ${dollars.join(', ')}`);
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const bar = page.getByTestId('demo-bar');
+    const check = async (where: string) => {
+        await still(page);
+        await expect(bar, where).toHaveAttribute('data-state', 'normal');
+        wrong.push(...(await missing(page)).map((line) => `${where}: ${line}`));
+    };
+    await page.goto('/settings/preferences');
+    await still(page);
+    const row = page.getByTestId('preference-currency');
+    await row.getByRole('combobox').click();
+    await page.getByTestId('search-select-option-USD').click();
+    await row.getByTestId('setting-save').click();
+    await expect.poll(async () => page.evaluate(async () => ((await (await fetch('/api/v1/settings/user')).json()) as {base_currency: string}).base_currency), {message: 'the dollar is kept'}).toBe('USD');
+    // Through the menu: what is kept lasts until the page is loaded again.
+    const open = async (path: string, ready: string) => {
+        await page.getByTestId(`nav-${path}`).click();
+        await page.waitForURL(`**/${path}**`);
+        await expect(page.getByTestId(ready).first()).toBeVisible();
+        await check(path);
+    };
+    const tabs = async (where: string, prefix: string) => {
+        const all = await page.locator(`[data-testid^="${prefix}"]`).evaluateAll((found) => found.map((one) => (one as HTMLElement).dataset.testid as string));
+        expect(all.length, where).toBeGreaterThan(0);
+        for (const tab of all) {
+            await page.getByTestId(tab).first().click();
+            await check(`${where}, ${tab}`);
+        }
+    };
+    const asked = () => page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.log.length);
+    const before = await asked();
+    await open('dashboard', 'dashboard-page');
+    await expect(page.getByTestId('dashboard-target-currency-trigger')).toContainText('USD');
+    expect(await asked(), 'premise: the figures are asked again').toBeGreaterThan(before);
+    await tabs('dashboard', 'dashboard-tab-');
+    await open('brokers', 'brokers-page');
+    await page.locator('[data-testid^="broker-card-body-"]').first().click();
+    await expect(page.getByTestId('broker-detail-page')).toBeVisible();
+    await check('a broker');
+    await tabs('a broker', 'broker-tab-');
+    for (const [path, ready] of [
+        ['transactions', 'transactions-page'],
+        ['assets', 'assets-page'],
+        ['fx', 'fx-page'],
+    ])
+        await open(path, ready);
+    // The one pair of the two currencies.
+    await expect(page.locator('[data-testid^="fx-card-"] canvas').first()).toBeVisible();
+    expect(wrong).toEqual([]);
+});
+
+test('compared with an asset that is not an index, the figures are there and the bar says why the curve is not', async ({page}) => {
+    await visit(page, 40);
+    const bar = page.getByTestId('demo-bar');
+    const lost = page.getByTestId('risk-l3-trajectory-unavailable');
+    const choose = async (id: number) => {
+        await page.getByTestId('risk-l3-benchmark-select-trigger').click();
+        const option = page.getByTestId(`search-select-option-${id}`);
+        await expect(option).toBeVisible();
+        // One that has no prices for the period cannot be chosen, as in the app.
+        if (await option.isDisabled()) {
+            await page.keyboard.press('Escape');
+            return false;
+        }
+        await option.click();
+        await expect(page.getByTestId('risk-l3-benchmark-select-control')).toHaveAttribute('data-benchmark-id', String(id));
+        await still(page);
+        return true;
+    };
+    await page.goto('/dashboard?tab=rischio');
+    await still(page);
+    const {indexes, others} = await page.evaluate(async () => {
+        const assets = (await (await fetch('/api/v1/assets/query')).json()) as Array<{id: number; display_name: string; is_benchmark?: boolean | null}>;
+        return {indexes: assets.filter(({is_benchmark}) => is_benchmark), others: assets.filter(({is_benchmark}) => !is_benchmark)};
+    });
+    expect(indexes.length, 'premise: the demo has its indexes').toBeGreaterThan(1);
+    const answers = async () => (await logOf(page)).filter(({url}) => url === '/api/v1/risk/query').length;
+
+    for (const {id} of indexes) {
+        expect(await choose(id)).toBe(true);
+        await expect(bar).toHaveAttribute('data-state', 'normal');
+        await expect(lost).toHaveCount(0);
+    }
+    const before = await answers();
+    let other: number | undefined;
+    for (const {id} of others) {
+        if (!(await choose(id))) continue;
+        other = id;
+        break;
+    }
+    expect(other, 'one of them has prices for the period').toBeDefined();
+    expect(await answers()).toBeGreaterThan(before);
+    await expect(bar).toHaveAttribute('data-state', 'curve');
+    for (const {display_name} of indexes) await expect(page.getByTestId('demo-bar-body')).toContainText(display_name);
+    await expect(lost).toBeVisible();
+    // The curve alone is left out: the figures and the table are recorded with every asset.
+    await expect(page.getByTestId('risk-l3-table')).toBeVisible();
+    expect(await missing(page)).toEqual([]);
+
+    expect(await choose(indexes[0].id)).toBe(true);
+    await expect(bar, 'back to an index').toHaveAttribute('data-state', 'normal');
+    await expect(lost).toHaveCount(0);
+});
+
 test.describe('a first visit with a browser in Italian', () => {
     test.use({locale: 'it-IT'});
 
@@ -216,7 +327,7 @@ test.describe('a first visit with a browser in Italian', () => {
             return {
                 kept: localStorage.getItem('librefolio-locale'),
                 preferred: (await read<{language: string}>('/api/v1/settings/user')).language,
-                unknown: assets.map(({currency}) => currency).find((code) => !['EUR', 'USD', 'GBP', 'CHF', 'JPY'].includes(code)),
+                unknown: assets.map(({currency}) => currency).find((code) => !CURRENCIES.includes(code)),
             };
         });
         expect([kept, preferred], 'premise: nothing kept from before').toEqual([null, 'it']);
@@ -347,6 +458,7 @@ test('the laboratory answers with any asset as the index, not only with those ma
         await still(page);
         chosen += 1;
         expect(await missing(page), `asset ${id} as the index`).toEqual([]);
+        await expect(page.getByTestId('demo-bar'), `asset ${id}: nothing is left out here`).toHaveAttribute('data-state', 'normal');
     }
     expect(chosen).toBeGreaterThan(0);
 });
