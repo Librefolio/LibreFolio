@@ -90,7 +90,7 @@ def _parse_saxo_date(value: str) -> Optional[date_type]:
 
 def _parse_saxo_number(value: str) -> Optional[Decimal]:
     """Parse Saxo decimal values with comma or dot decimal separators."""
-    return io.finite(io.read_decimal(value, comma="decimal", drop='" '))
+    return io.read_decimal(value, comma="decimal", drop='" ')
 
 
 def _parse_trade_event(event: str) -> Optional[tuple[TransactionType, Decimal, Decimal, str]]:

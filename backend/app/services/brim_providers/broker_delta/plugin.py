@@ -78,7 +78,7 @@ def _parse_delta_date(value: str) -> Optional[date_type]:
 
 def _parse_delta_number(value: str) -> Optional[Decimal]:
     """Parse Delta decimal numbers."""
-    return io.finite(io.read_decimal(value, comma="groups"))
+    return io.read_decimal(value, comma="groups")
 
 
 def _parse_delta_asset(value: str) -> Dict[str, Optional[str]]:

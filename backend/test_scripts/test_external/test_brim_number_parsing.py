@@ -108,10 +108,7 @@ def assert_reads(parser_id: str, value: object, expected: str | None) -> None:
         assert result is None
         return
     assert isinstance(result, Decimal), f"{parser_id}({value!r}) -> {result!r}"
-    if Decimal(expected).is_finite():
-        assert result == Decimal(expected), f"{parser_id}({value!r}) -> {result}"
-    else:
-        assert str(result) == expected
+    assert result == Decimal(expected), f"{parser_id}({value!r}) -> {result}"
 
 
 # ---------------------------------------------------------------------------
@@ -191,9 +188,6 @@ def test_read_by_every_parser(parser_id: str, text: str, expected: str | None) -
 
 _STRIPS_EURO_DOLLAR_POUND = {"bitvavo", "coinbase", "cryptocom", "relai", "etoro", "generic_csv", "investengine", "trading212", "io_italian", "io_plain"}
 
-#: The parsers for which «NaN» and «Infinity» are no numbers: the row that writes one is left out, the file is still read (``test_brim_broken_rows.py``).
-_ONLY_FINITE = {"bitvavo", "cointracking", "danske_bank", "delta", "rabobank", "saxo"}
-
 # name -> (text, what it reads as, the only parsers that read it). Every other parser finds it unreadable.
 DRESSED = {
     "euro_before": ("€12", "12", _STRIPS_EURO_DOLLAR_POUND | {"rabobank", "traderepublic", "revolut_amount", "revolut_money"}),
@@ -208,8 +202,11 @@ DRESSED = {
     "quoted": ('"12"', "12", {"ibkr", "saxo", "schwab", "swissquote", "trading212", "revolut_money"}),
     "parentheses": ("(12)", "-12", {"etoro", "generic_csv", "io_italian", "io_plain"}),
     "unicode_minus": ("−12", "-12", {"danske_bank"}),
-    "nan": ("NaN", "NaN", set(PARSERS) - _ONLY_FINITE),
-    "infinity": ("Infinity", "Infinity", set(PARSERS) - _ONLY_FINITE),
+    # ``Decimal`` reads these; no broker writes one as a number, and one of them used to make the whole file fail.
+    "nan": ("NaN", None, set()),
+    "signed_nan": ("-nan", None, set()),
+    "infinity": ("Infinity", None, set()),
+    "minus_inf": ("-inf", None, set()),
     "hyphen": ("-", None, set()),
     "en_dash": ("–", None, set()),
     "em_dash": ("—", None, set()),
@@ -222,6 +219,13 @@ DRESSED = {
 def test_dressed_number(parser_id: str, dressing: str) -> None:
     text, expected, readers = DRESSED[dressing]
     assert_reads(parser_id, text, expected if parser_id in readers else None)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf"), Decimal("NaN"), Decimal("Infinity")], ids=["nan", "inf", "minus_inf", "decimal_nan", "decimal_infinity"])
+@pytest.mark.parametrize("parser_id", ["directa", "xtb_cell", "io_italian", "io_plain"])
+def test_a_native_cell_that_is_no_number(parser_id: str, value: object) -> None:
+    """The readers that also take a workbook's own numbers."""
+    assert_reads(parser_id, value, None)
 
 
 # Behaviour of one body only.
