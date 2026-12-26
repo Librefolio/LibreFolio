@@ -405,6 +405,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Page Fichiers et fichiers importés d'un courtier : un aperçu qui échoue le dit désormais dans votre langue.
 - Dans l'aperçu des fichiers, une image agrandie se déplace désormais aussi avec les flèches du clavier, et plus seulement en la faisant glisser.
 - Quand l'aperçu d'un tableur ne parvient pas à dessiner sa grille, il affiche désormais le tableau simple au lieu de réessayer sans fin et de figer la page.
+- **Zones de téléversement** (page Fichiers et fenêtre « Fichiers d'Importation ») : après avoir renommé ou recadré un fichier, en retirer un autre de la liste pouvait placer « Restaurer l'original » sur la mauvaise ligne, et l'actionner remplaçait ce fichier par un autre. Chaque fichier garde désormais son propre « Restaurer l'original », et il n'en reste aucun une fois la liste effacée ou envoyée.
+- **Page Fichiers, téléversement de fichiers** : quand un téléversement échouait en cours de route, les fichiers non envoyés disparaissaient de la zone de téléversement et ceux déjà reçus ne s'affichaient pas dans la liste. Les fichiers non envoyés restent désormais, et « Téléverser » n'envoie qu'eux ; ceux reçus quittent la zone et apparaissent dans la liste. Après un changement d'onglet, « Fermer » ne demande plus confirmation pour des fichiers qui ne sont pas affichés.
+- **Page Fichiers, téléversement de rapports de courtier** : après un téléversement interrompu, appuyer de nouveau sur « Téléverser » renvoyait les rapports déjà reçus. Un rapport reçu quitte désormais la fenêtre, les autres gardent leur courtier, et leur nouvel envoi reste dans le même lot de rapports.
 
 #### ⚙️ Paramètres, plugins et comptes
 

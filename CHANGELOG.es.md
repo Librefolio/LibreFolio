@@ -405,6 +405,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Página Archivos y archivos importados de un bróker: una vista previa que falla ahora lo indica en su idioma.
 - En la vista previa de archivos, una imagen ampliada ahora se puede mover también con las flechas del teclado, no solo arrastrándola.
 - Si la vista previa de una hoja de cálculo no logra dibujar la cuadrícula, ahora muestra la tabla simple en lugar de reintentar sin fin y bloquear la página.
+- **Áreas de subida** (página Archivos y ventana «Archivos de Importación»): después de renombrar o recortar un archivo, quitar otro de la lista podía dejar «Restaurar original» en la fila equivocada, y al pulsarlo ese archivo se sobrescribía con otro distinto. Ahora cada archivo conserva su propio «Restaurar original», y no queda ninguno tras limpiar o enviar la lista.
+- **Página Archivos, subida de archivos**: cuando una subida fallaba a medias, los archivos sin enviar desaparecían del área de subida y los ya recibidos no aparecían en la lista. Ahora los que no se enviaron se quedan, y «Subir» envía solo esos; los recibidos salen del área y aparecen en la lista. Después de cambiar de pestaña, «Cerrar» ya no pide confirmación por archivos que no aparecen en la lista.
+- **Página Archivos, subida de informes de bróker**: tras una subida interrumpida, al pulsar «Subir» otra vez se volvían a enviar los informes ya recibidos. Ahora un informe recibido sale de la ventana, los demás conservan su bróker, y al enviarlos de nuevo siguen en el mismo conjunto de informes.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
