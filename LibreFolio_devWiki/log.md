@@ -4398,3 +4398,7 @@ Result: 0 missing paths, 0 broken links, 0 pages without a link, 0 duplicate ind
 ## [2026-12-25] file | Why the coverage run was slow, and red only when measured
 Created: [[problems/vitest-red-only-when-measured]]. Updated: [[problems/jscoverage-teardown-spends-the-test-budget]] (the counters as one
 string, 90 s more per measured browser test). Graph: update queued, not run.
+
+## [2026-12-26] update | Gallery WebP quality 75
+Updated: [[decisions/gallery-webp-with-png-fallback]] (quality 75 for the gallery, measure and why not 65),
+[[decisions/default-avatars-webp-in-image]] (the avatars keep 85, their own constant). Graph: update queued, not run.
