@@ -228,6 +228,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il backup di un database danneggiato non resta più sul server**: puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia. `backup create` senza `--output` termina con codice di uscita 1.
 - Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
 - Quando il database non può essere aggiornato, il log ora termina con poche righe chiare: LibreFolio non si è avviato, perché, che cosa digitare quando l'aggiornamento lo indica, e la pagina della guida. L'errore completo resta sopra.
+- L'immagine Docker completa è più leggera di circa 60 MB: gli screenshot della guida sono compressi di più, e a occhio sono uguali.
 
 #### 🛠️ Server, API e riga di comando
 
