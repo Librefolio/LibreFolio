@@ -107,6 +107,7 @@ class PortfolioCouponMonth(StrictModel):
     unknown: int = Field(..., description="How many of the days from today on have no known amount")
     not_recorded: SafeDecimal = Field(..., description="Expected on the past days with no income found")
     not_recorded_unknown: int = Field(..., description="How many of the past days with no income found have no known amount")
+    total: SafeDecimal = Field(..., description="Collected, expected and not recorded together: a part of the whole when a day has no known amount")
     other_currencies_collected: SafeDecimal = Field(..., description="The part of collected from bonds in another currency")
     other_currencies_expected: SafeDecimal = Field(..., description="The part of expected from bonds in another currency")
     other_currencies_not_recorded: SafeDecimal = Field(..., description="The part of not_recorded from bonds in another currency")
