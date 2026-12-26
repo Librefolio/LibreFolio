@@ -1,15 +1,14 @@
 /**
- * chartCategories — the fixed colour of every category the charts draw (the designer's round 5 for the asset types, the
- * two buckets and the countries, her round 3 for the sectors, on the rules of her round 2, GR1–GR5, D-T17), and the
- * contract with the Designer Lab (C1–C3).
+ * chartCategories — the fixed colour of every category the charts draw (the designer's round 5, on the
+ * rules of her round 2, GR1–GR5, D-T17), and the contract with the Designer Lab (C1–C3).
  *
  * What is pinned, one concern per block:
  *
  * 1. **The designer's values.** Every key of the three tables and the two buckets, both themes, read through
  *    `categoryColor`. The asset types and the buckets are roles: what is expected is tokens.css, read by the colour
  *    gate's own resolver. The sectors and the countries have no role, so her tables are transcribed below: the sectors
- *    from §1.3 of her round 3 (the journal's `2026-10-17-round3-grafici/decisioni.md`), the countries from GR-D9 of her
- *    round 5 (`33_designerRound5/plan-phase1.5DesignerRound5.prompt.md`). The lookup ignores case, spaces and
+ *    from §5 of her round 5 (the journal's `33_designerRound5/consegna/palette_definitiva_giro5.md`; by their place in
+ *    the list, not by its names, six of which are wrong: GR-D1), the countries from GR-D9 of the plan beside it. The lookup ignores case, spaces and
  *    underscores — `lookupKey`, exported so the Designer Lab keys its edits the same way; a key outside the tables — an
  *    unresolved subtype included — reads as unclassified.
  * 2. **C1, one read point.** The module exports exactly what its header documents, and no colour at any depth: the
@@ -34,8 +33,7 @@
  *    The colours in the OKLCH green band (115°–225° at a chroma over 0.03) are the ones {@link GREEN_EXCEPTIONS} names,
  *    no more and no fewer; every colour of a category, those included, is at least ΔE00 10 from the gain and from the
  *    success of its theme ({@link NEAR_SUCCESS} names the one exception), is never its danger red, and has at least 3:1
- *    on its card (WCAG 1.4.11). In the dark theme no
- *    asset type and no country is a pastel: an HSL lightness of 74 % at most, one exception named. The roles are
+ *    on its card (WCAG 1.4.11). In the dark theme no category is a pastel: an HSL lightness of 74 % at most, one exception named. The roles are
  *    tokens.css's, read with the colour gate's own resolver (`scripts/theme/theme-roles.mjs`).
  * 9. **Distinguishability (§1.8).** No two colours of one table under ΔE00 5, with no exception possible; under 8, only
  *    the pairs the designer kept, each named with its measure, so a pair that moves either way is seen. **The two
@@ -89,22 +87,22 @@ const roleRow = (key: string, role: string): Row => [key, tokenColour(role, fals
 /** The asset-type families, in her order: each the role of its key (the `Liquidity` row of her table is the bucket's, below). */
 const DESIGNER_TYPES: readonly Row[] = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'HOLD', 'CROWDFUND', 'COMMODITY', 'REAL_ESTATE', 'INDEX', 'OTHER'].map((key) => roleRow(key, `--lf-cat-${key.toLowerCase().replace(/_/g, '-')}`));
 
-/** §1.3, «Settori»: the sectors, in her order. Her last two rows, `Liquidity` and `Unknown`, are the buckets', below. */
+/** §5 of round 5, «Settori»: the sectors, in her order. Her last two rows, the cash and the unclassified, are the buckets', below. */
 const DESIGNER_SECTORS: readonly Row[] = [
-    ['Industrials', '#586579', '#ACC6DA'],
-    ['Technology', '#2459B8', '#82ACF8'],
-    ['Financials', '#6748A8', '#B9A0EB'],
-    ['Consumer Discretionary', '#8B4F9D', '#D2A0E0'],
-    ['Health Care', '#2878A8', '#7CC0E8'],
-    ['Real Estate', '#A45D2A', '#DDA16F'],
-    ['Basic Materials', '#A84C36', '#E18E7B'],
-    ['Energy', '#B27A16', '#E7BD69'],
-    ['Consumer Staples', '#8B647A', '#C6A2B6'],
-    ['Telecommunication', '#5147B8', '#9280FF'],
-    ['Utilities', '#526F9A', '#9CB8E3'],
-    ['Corporate Bonds', '#993D79', '#E58BB9'],
-    ['Government Bonds', '#263F78', '#7A93CB'],
-    ['Other', '#727B87', '#A9B0BB'],
+    ['Industrials', '#4A5C6E', '#92ACB8'],
+    ['Technology', '#1D56B8', '#669CF8'],
+    ['Financials', '#6E3CB8', '#BA88F0'],
+    ['Consumer Discretionary', '#A63FA3', '#E482DE'],
+    ['Health Care', '#127596', '#4EBEE6'],
+    ['Real Estate', '#A05518', '#E09753'],
+    ['Basic Materials', '#B53629', '#EB7266'],
+    ['Energy', '#8C6808', '#E0C152'],
+    ['Consumer Staples', '#7D4858', '#BA7D90'],
+    ['Telecommunication', '#2C35A8', '#8282F2'],
+    ['Utilities', '#566622', '#A9C260'],
+    ['Corporate Bonds', '#B52468', '#EB6FA8'],
+    ['Government Bonds', '#20395E', '#6186AD'],
+    ['Other', '#6A6559', '#ABA392'],
 ];
 
 /** The engine's two buckets: the cash and what has no category, each its role. */
@@ -916,7 +914,8 @@ const GREEN_EXCEPTIONS: ReadonlyArray<readonly [names: readonly string[], reason
     [['type HOLD, light'], 'the held asset in light, a slate the band counts and the eye does not read as a green (GR, 26/12/2026)'],
     [['type Liquidity, light', 'type Liquidity, dark', 'sector Liquidity, light', 'sector Liquidity, dark'], 'the cash, a teal'],
     [['country 6, light', 'country 6, dark'], 'the sixth country, the hue of the cash'],
-    [['country 11, light', 'country 11, dark'], 'the eleventh country, an olive'],
+    [['sector Utilities, light', 'sector Utilities, dark'], 'the utilities, an olive'],
+    [['country 11, light', 'country 11, dark'], 'the eleventh country, the hue of the utilities'],
 ];
 /** How far from the gain and from the success a category stays (§0: «Nessun colore vicino al verde di successo»). */
 const GREEN_APART = 10;
@@ -1051,10 +1050,9 @@ describe('§1.1, the rule of the greens — no category in a full green, near th
         expect(offenders.danger.map((line) => line.split(' #')[0])).toEqual(['the danger red, upper case']);
     });
 
-    it('dark: no asset type, no bucket and no country is a pastel — an HSL lightness of 74 % at most, the fund aside', () => {
-        // The sectors join when they take the values of round 5: several of round 3 are past it.
+    it('dark: no category is a pastel — an HSL lightness of 74 % at most, the fund aside', () => {
         const pastels = everyCategoryColour()
-            .filter(({what, dark, colour}) => dark && !(what.startsWith('sector ') && !what.startsWith('sector Liquidity') && !what.startsWith('sector Unknown')) && hslLightness(colour) > DARK_LIGHTNESS)
+            .filter(({dark, colour}) => dark && hslLightness(colour) > DARK_LIGHTNESS)
             .map(({what}) => what);
         expect(pastels).toEqual(PASTEL_EXCEPTIONS);
         expect(hslLightness('#ffffff'), 'positive control: the ruler reads white').toBe(100);
@@ -1097,22 +1095,15 @@ interface ListedPair {
 }
 
 /**
- * The pairs the designer kept between ΔE00 5 and 8 (§1.8), per table and theme, each with its measure: four, all among
- * the sectors of round 3. The types and the countries of round 5 have none, nor has a bucket beside them. The buckets are
- * beside the types and the sectors; «Unknown» alone is beside the countries. Shorten the list when a pair moves past 8;
- * add none under 5.
+ * The pairs the designer kept between ΔE00 5 and 8 (§1.8), per table and theme, each with its measure: none since round
+ * 5, whose tables have no pair under 10 where two of their colours can meet. The buckets are beside the types and the
+ * sectors; «Unknown» alone is beside the countries. A pair is added here only by the designer, and never one under 5.
  */
 const CLOSE_PAIRS: Readonly<Record<string, readonly ListedPair[]>> = {
     'type light': [],
     'type dark': [],
-    'sector light': [
-        {pair: ['Financials', 'Telecommunication'], measured: 5.21},
-        {pair: ['Industrials', 'Utilities'], measured: 7.91},
-    ],
-    'sector dark': [
-        {pair: ['Technology', 'Utilities'], measured: 5.76},
-        {pair: ['Financials', 'Consumer Discretionary'], measured: 7.26},
-    ],
+    'sector light': [],
+    'sector dark': [],
     'country light': [],
     'country dark': [],
 };
