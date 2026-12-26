@@ -232,6 +232,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
 - Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
+- Instancias gestionadas: antes de una restauración, LibreFolio dice que el nuevo titular entra con una contraseña nueva, elegida desde el enlace enviado por correo, y que su contraseña anterior y sus vínculos con un proveedor de acceso dejan de ser válidos.
 
 #### 🛠️ Servidor, API y línea de comandos
 
