@@ -39,7 +39,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency
+from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -79,6 +79,9 @@ SAXO_HEADER = [
     COL_CONVERSION_RATE,
 ]
 
+#: The columns the plugin reads: a row that ends before one of them cannot be read.
+READ_COLUMNS = (COL_TRADE_DATE, COL_TYPE, COL_INSTRUMENT, COL_ISIN, COL_CURRENCY, COL_SYMBOL, COL_EVENT, COL_AMOUNT)
+
 
 def _parse_saxo_date(value: str) -> Optional[date_type]:
     """Parse Saxo DD-Mon-YYYY dates."""
@@ -87,7 +90,7 @@ def _parse_saxo_date(value: str) -> Optional[date_type]:
 
 def _parse_saxo_number(value: str) -> Optional[Decimal]:
     """Parse Saxo decimal values with comma or dot decimal separators."""
-    return io.read_decimal(value, comma="decimal", drop='" ')
+    return io.finite(io.read_decimal(value, comma="decimal", drop='" '))
 
 
 def _parse_trade_event(event: str) -> Optional[tuple[TransactionType, Decimal, Decimal, str]]:
@@ -148,7 +151,8 @@ class SaxoBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.2.0 — the rows it leaves out are reported with the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   a trade whose event currency differs from the instrument currency is left out, no longer booked in the instrument currency (D2);
-        #   a sign the type does not explain is no longer turned round: the row is left out.
+        #   a sign the type does not explain is no longer turned round: the row is left out;
+        #   a short row, a «NaN» or a currency that is none leaves out its row, no longer refuses the file.
         return "1.2.0"
 
     @property
@@ -191,6 +195,9 @@ class SaxoBrokerProvider(BRIMProvider):
                 row_num = 1
                 for row in reader:
                     row_num += 1
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
+                        continue
                     row_type = row.get(COL_TYPE, "").strip()
                     event = row.get(COL_EVENT, "").strip()
                     context = f"{row_type}: {event}" if event else row_type
@@ -208,6 +215,9 @@ class SaxoBrokerProvider(BRIMProvider):
                     currency = row.get(COL_CURRENCY, "").strip().upper()
                     if not currency:
                         skips.unreadable(row_num, row, "missing instrument currency")
+                        continue
+                    if not is_fiat_currency(currency):
+                        skips.unreadable(row_num, row, f"invalid currency: '{currency}'")
                         continue
 
                     tx_type: Optional[TransactionType] = None

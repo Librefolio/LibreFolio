@@ -624,6 +624,16 @@ def external_brim_rare_rows(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "BRIM rare rows tests", verbose=verbose)
 
 
+def external_brim_broken_rows(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that one broken row never stops the rest of the file, in Bitvavo, CoinTracking, Delta, Rabobank and Saxo."""
+    print_section("External: BRIM Broken Rows Tests")
+    print_info("Testing: broker_bitvavo, broker_cointracking, broker_delta, broker_rabobank, broker_saxo on a file with one row they cannot read")
+    print_info("Tests: a row shorter than the header, a NaN in each cell the plugin reads, a currency that is none; the rows beside it imported")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_broken_rows.py", test_names or None)
+    return run_command(cmd, "BRIM broken rows tests", verbose=verbose)
+
+
 def external_all(verbose: bool = False, providers: list = None, exclude_providers: list = None) -> bool:
     """Run all external tests (network-dependent)."""
     return _run_test_suite(
@@ -1074,6 +1084,17 @@ These tests verify external API integrations:
         prereq="Sample files in test fixtures",
         tests="Each transaction, linked and free charges, rows left out with their reason, blank rows passed over in silence",
         # PURE: parses of repository samples; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-broken-rows",
+        external_brim_broken_rows,
+        name="BRIM Broken Rows",
+        desc="Test that one broken row never stops the rest of the file, in five beta plugins",
+        prereq="Sample files in test fixtures (their header)",
+        tests="A row shorter than the header, a NaN in each cell the plugin reads and in one it does not, a currency that is none: listed with the reason, the other rows imported",
+        # PURE: tmp_path files; no server, no database.
         isolation="pure",
     )
     add_test(cat, "all", external_all, test_names=False, name="All External Tests", desc="Run all external tests")

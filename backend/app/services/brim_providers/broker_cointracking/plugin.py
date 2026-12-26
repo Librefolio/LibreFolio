@@ -63,11 +63,7 @@ def _parse_cointracking_date(value: str) -> Optional[date_type]:
 
 def _parse_cointracking_number(value: str) -> Optional[Decimal]:
     """Parse CoinTracking decimal numbers."""
-    return io.read_decimal(value, comma="groups")
-
-
-def _normalise_symbol(value: str) -> str:
-    return value.strip().upper()
+    return io.finite(io.read_decimal(value, comma="groups"))
 
 
 @register_provider(BRIMProviderRegistry)
@@ -106,9 +102,10 @@ class CoinTrackingBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.0 — the fiat fee of a row is linked to that row's booking (project 66, P4).
         # 1.2.0 — a staking reward in crypto is a REWARD whose value the row asks for; its fee stays free (project 79, STK-4b).
-        # 1.2.1 — the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
-        #   the crypto fee note is coded; the «Summary» lines are gone.
-        return "1.2.1"
+        # 1.3.0 — the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
+        #   the crypto fee note is coded; the «Summary» lines are gone;
+        #   a «NaN» leaves out its row, no longer refuses the file.
+        return "1.3.0"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
@@ -145,7 +142,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
 
         def get_asset_id(symbol: str) -> int:
             nonlocal next_fake_id
-            symbol = _normalise_symbol(symbol)
+            symbol = io.read_code(symbol)
             if symbol in asset_to_fake_id:
                 return asset_to_fake_id[symbol]
             asset_id = next_fake_id
@@ -224,11 +221,14 @@ class CoinTrackingBrokerProvider(BRIMProvider):
 
                     tx_type_raw = row[COL_TYPE].strip()
                     buy_amount = _parse_cointracking_number(row[COL_BUY_AMOUNT])
-                    buy_cur = _normalise_symbol(row[COL_BUY_CUR])
+                    buy_cur = io.read_code(row[COL_BUY_CUR])
                     sell_amount = _parse_cointracking_number(row[COL_SELL_AMOUNT])
-                    sell_cur = _normalise_symbol(row[COL_SELL_CUR])
+                    sell_cur = io.read_code(row[COL_SELL_CUR])
                     fee_amount = _parse_cointracking_number(row[COL_FEE_AMOUNT])
-                    fee_cur = _normalise_symbol(row[COL_FEE_CUR])
+                    fee_cur = io.read_code(row[COL_FEE_CUR])
+                    if io.fee_is_unreadable(row[COL_FEE_AMOUNT], fee_amount, row[COL_FEE_CUR]):
+                        skips.unreadable(row_num, row, "invalid fee")
+                        continue
                     exchange = row[COL_EXCHANGE].strip()
                     comment = row[COL_COMMENT].strip()
                     context = f"{tx_type_raw}: {exchange}" if exchange else tx_type_raw
