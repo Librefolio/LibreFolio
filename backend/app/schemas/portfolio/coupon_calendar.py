@@ -96,15 +96,20 @@ class PortfolioCouponBond(StrictModel):
 
 
 class PortfolioCouponMonth(StrictModel):
-    """One month of the bars, in the report's currency: collected, expected not collected, and how many are to be fixed."""
+    """One month of the bars, in the report's currency: collected, still to come (expected, and how many are to be fixed),
+    and past with no income found (not recorded, and how many of those have no known amount). What is past is decided on
+    the true today, never on «a» (PF-D64)."""
 
     year: int
     month: int
     collected: SafeDecimal
-    expected: SafeDecimal
-    unknown: int
+    expected: SafeDecimal = Field(..., description="Expected on the days not collected from today on")
+    unknown: int = Field(..., description="How many of the days from today on have no known amount")
+    not_recorded: SafeDecimal = Field(..., description="Expected on the past days with no income found")
+    not_recorded_unknown: int = Field(..., description="How many of the past days with no income found have no known amount")
     other_currencies_collected: SafeDecimal = Field(..., description="The part of collected from bonds in another currency")
     other_currencies_expected: SafeDecimal = Field(..., description="The part of expected from bonds in another currency")
+    other_currencies_not_recorded: SafeDecimal = Field(..., description="The part of not_recorded from bonds in another currency")
 
 
 class PortfolioCouponCollected(StrictModel):

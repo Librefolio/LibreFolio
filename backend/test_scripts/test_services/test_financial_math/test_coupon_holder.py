@@ -16,7 +16,7 @@ f. incomes: matched to the coupon and bonus days only, ids on the day, a negativ
    unmatched, one linked to an event on the day nearest it;
 g. ``is_next`` and ``days_from_reference``;
 h. ``rate_periods``: equal neighbouring rates merge, a step changes the rate, an unknown rate ends a stretch;
-i. ``payment_lines``: one line per held day, sums of the day's incomes, gross and net, the days left out;
+i. ``payment_lines``: one line per held day with its state, sums of the day's incomes, gross and net, the days left out;
 j. the loyalty bonus «for the holder» (PF-C8): counted on ``HolderPart.nominal``, the lowest nominal held at the end of a
    day from the interest start to today (to the day before the maturity when it has come); no right is a zero, not an
    unknown, and the day is its coupon alone; without an interest start the bonus has no expected amount, the day's sum
@@ -538,6 +538,17 @@ class TestPaymentLines:
 
         assert [line.pay_date for line in lines] == COUPON_DAYS[1:]
         assert left_out == ()
+
+    def test_each_line_carries_the_state_of_its_day(self, cc):
+        """GR-7a: collected, not recorded, expected as on the holder's day; a reference before today does not move them."""
+        incomes = {1: cc.LineAmounts(gross=D("175"), net=D("175"))}
+        for reference in (None, date(2028, 8, 1)):
+            holder = _hold(cc, WHOLE, [_income(1, date(2028, 7, 16))], reference=reference)
+
+            lines, _left_out = cc.payment_lines(holder, expected=FULL, unconverted=(), incomes=incomes)
+
+            coming = cc.CouponStatus.EXPECTED
+            assert [line.status for line in lines] == [cc.CouponStatus.COLLECTED, cc.CouponStatus.NOT_RECORDED, coming, coming, coming], f"reference {reference}"
 
     def test_the_redemption_is_never_a_line(self, cc):
         holder = _hold(cc, WHOLE)
