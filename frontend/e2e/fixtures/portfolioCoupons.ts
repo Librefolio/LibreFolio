@@ -186,6 +186,7 @@ export function inventedCouponSection(options: InventedCouponOptions = {}) {
         not_recorded: money(total.notRecorded),
         unknown: total.unknown,
         not_recorded_unknown: total.notRecordedUnknown,
+        total: money(total.collected + total.notRecorded + total.expected),
         other_currencies_collected: money(0),
         other_currencies_expected: money(0),
         other_currencies_not_recorded: money(0),

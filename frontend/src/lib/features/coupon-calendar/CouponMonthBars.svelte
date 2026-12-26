@@ -1,12 +1,14 @@
 <!--
-  CouponMonthBars — the bars «per mese» of the holder's coupon calendar (plan PF, PF-C6, PF-D37): one bar a month, full for
-  what was collected, hollow with a border for what is expected, dashed for a month with a coupon still to be fixed.
+  CouponMonthBars — the bars «per mese» of the holder's coupon calendar (plan PF, PF-C6, PF-D37; lot GR-7b): one column a month,
+  made of pieces that stand apart: full = collected, amber with «!» = past and not recorded, tinted with an edge = expected,
+  hatched with «?» = still to be fixed. Where each piece, sign and total goes is `couponMonthBars.ts`' to say.
 
   - The caller owns the choice: `selected` (a month key) comes in, a click goes out through `onpick` (the month, or `null` on
     a second click or a click on nothing). The whole column of a month is its target.
   - It opens on `open` (two month keys), cut to the months that stay readable at its width (`openingWindow`), and zooms
     like the other charts (wheel, drag, two fingers). The user's zoom survives redraws and resizes.
-  - Amounts are personal: the axis and the tooltip are masked while privacy is on, and redrawn when it changes.
+  - Amounts are personal: the axis and the tooltip are masked while privacy is on, the totals above the months are not
+    written, and all is redrawn when it changes.
   - It publishes its state on the root, for the tests: `data-selected` (the month key), `data-zoom` (`first/last` month on
     screen), `data-chart-ready`.
 
@@ -22,12 +24,16 @@
     import {buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
     import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+    import {currentLanguage} from '$lib/stores/app/language';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {currencyStoreVersion, ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {chartNeutrals, COUPON_CALENDAR_COLORS} from '$lib/theme/chartTheme';
     import {themed} from '$lib/theme/themePair';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-    import {formatAxisAmount} from '$lib/components/charts/valueAxisTicks';
-    import {isLabelledMonth, monthLabelStep, nextMonthPick, openingWindow, PLOT_MARGIN_PX, type MonthBar} from './couponMonthBars';
+    import {hatchPattern, missingHatchOf} from '$lib/theme/missingHatch';
+    import {mixOklab} from '$lib/theme/chartShades';
+    import {formatAxisAmount, hideRawEdgeLabels} from '$lib/components/charts/valueAxisTicks';
+    import {ABOVE_LINE_PX, axisTop, isLabelledMonth, isTotalPartial, monthLabelStep, monthStack, monthTotalText, nextMonthPick, openingWindow, PLOT_MARGIN_PX, totalFits, type MonthBar, type MonthPieceKind} from './couponMonthBars';
 
     interface Props {
         bars: readonly MonthBar[];
@@ -42,7 +48,33 @@
         testId?: string;
     }
 
-    let {bars, currency, selected = null, open, reference, onpick, height = '220px', testId = 'coupon-month-bars'}: Props = $props();
+    let {bars, currency, selected = null, open, reference, onpick, height = '250px', testId = 'coupon-month-bars'}: Props = $props();
+
+    const GRID_TOP = 12;
+    const GRID_BOTTOM = 8;
+    /** The axis labels under the plot, as `containLabel` measures them, near enough to leave the totals their room. */
+    const AXIS_LABELS_PX = 20;
+    /** The height taken while the element is not laid out. */
+    const FALLBACK_HEIGHT = 250;
+    /** A column: its share of the month, and its bounds. */
+    const PIECE_SHARE = 0.72;
+    const PIECE_MIN_PX = 6;
+    const PIECE_MAX_PX = 30;
+    const PIECE_EDGE_PX = 1.8;
+    /** How much of the coupons' colour is in the tint of an expected amount, the rest the card: the share of the `-soft` roles, which the legend wears. */
+    const EXPECTED_TINT = 0.14;
+    const DISC_RADIUS_PX = 7;
+    const SIGN_FONT = '800 12px sans-serif';
+    const TOTAL_FONT = '600 11px sans-serif';
+
+    let ruler: CanvasRenderingContext2D | null = null;
+    /** The width of a total as it is written; a generous count of letters where there is no canvas. */
+    function textWidth(text: string): number {
+        ruler ??= document.createElement('canvas').getContext('2d');
+        if (!ruler) return text.length * 6.5;
+        ruler.font = TOTAL_FONT;
+        return ruler.measureText(text).width;
+    }
 
     let container: HTMLDivElement | undefined = $state(undefined);
     /** The window on screen, as indices of the bars; follows the user's zoom and pan. */
@@ -85,10 +117,16 @@
     });
     const zoomKeys = $derived(bars.length > 0 ? `${bars[win.first]?.key ?? ''}/${bars[win.last]?.key ?? ''}` : '');
 
+    // The totals on the canvas are written with the currency's symbol: asked for here, redrawn when it arrives.
+    $effect(() => {
+        void ensureCurrenciesLoaded($currentLanguage);
+    });
+
     $effect(() => {
         // Everything the drawing depends on, the privacy flag first: ECharts formatters run outside effect tracking.
         void [bars, currency, selected, win, width, host.dark, host.colorsRevision, container, isPrivacyEnabled()];
         void uiLocale();
+        void $currencyStoreVersion;
         void tick().then(render);
     });
 
@@ -108,9 +146,16 @@
 
     function tooltipHtml(bar: MonthBar, box: {mutedColor: string}): string {
         const title = new Intl.DateTimeFormat(uiLocale(), {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(bar.year, bar.month - 1, 1)));
-        const lines = [`<div style="font-weight:600">${title}</div>`, `<div>${$t('couponCalendar.mine.tip.collected')}: ${money(bar.collected)}</div>`, `<div>${$t('couponCalendar.mine.tip.expected')}: ${money(bar.expected)}</div>`];
-        if (bar.unknown > 0) lines.push(`<div>${$t('couponCalendar.mine.tip.toBeFixed')}: ${bar.unknown}</div>`);
-        if (bar.otherCollected > 0 || bar.otherExpected > 0) lines.push(`<div style="color:${box.mutedColor}">${$t('couponCalendar.mine.tip.otherCurrencies', {values: {collected: money(bar.otherCollected), expected: money(bar.otherExpected)}})}</div>`);
+        const row = (label: string, value: string | number) => `<div>${$t('couponCalendar.mine.tip.row', {values: {label: $t(`couponCalendar.mine.tip.${label}`), value}})}</div>`;
+        const lines = [`<div style="font-weight:600">${title}</div>`, row('collected', money(bar.collected))];
+        if (bar.notRecorded > 0) lines.push(row('notRecorded', money(bar.notRecorded)));
+        if (bar.notRecordedUnknown > 0) lines.push(row('notRecordedUnknown', bar.notRecordedUnknown));
+        lines.push(row('expected', money(bar.expected)));
+        if (bar.unknown > 0) lines.push(row('toBeFixed', bar.unknown));
+        if (bar.total > 0) lines.push(`<div style="font-weight:600">${row('total', `${money(bar.total)}${isTotalPartial(bar) ? ' +' : ''}`)}</div>`);
+        const other = {collected: money(bar.otherCollected), notRecorded: money(bar.otherNotRecorded), expected: money(bar.otherExpected)};
+        if (bar.otherNotRecorded > 0) lines.push(`<div style="color:${box.mutedColor}">${$t('couponCalendar.mine.tip.otherCurrenciesNotRecorded', {values: other})}</div>`);
+        else if (bar.otherCollected > 0 || bar.otherExpected > 0) lines.push(`<div style="color:${box.mutedColor}">${$t('couponCalendar.mine.tip.otherCurrencies', {values: other})}</div>`);
         return lines.join('');
     }
 
@@ -125,9 +170,17 @@
         const neutrals = chartNeutrals(dark, element);
         const coupon = themed(COUPON_CALENDAR_COLORS.coupon, dark);
         const box = buildTooltipTheme(dark, element);
-        const top = Math.max(...bars.map((bar) => bar.collected + bar.expected), 0);
-        // A month with a coupon still to be fixed and nothing else would have no height: a small dashed column shows it.
-        const placeholder = top > 0 ? top * 0.06 : 1;
+        const totals = bars.map((bar) => monthTotalText(bar, currency));
+        const totalWidths = totals.map((text) => (text === null ? null : textWidth(text)));
+        const plotHeight = Math.max((element.clientHeight || FALLBACK_HEIGHT) - GRID_TOP - GRID_BOTTOM - AXIS_LABELS_PX, 1);
+        const top = axisTop(
+            bars,
+            plotHeight,
+            totals.some((text) => text !== null),
+        );
+        const hasAmounts = bars.some((bar) => bar.total > 0);
+        const valueAxis = hideRawEdgeLabels({min: 0, max: top}, (value) => (hasAmounts ? formatAxisAmount(value) : ''));
+        const paint = pieceStyles(coupon, dark, neutrals.timeline.tickRing);
 
         // The labels are chosen here, not by ECharts: it would leave out a January, and with it the year.
         const shown = win.last - win.first + 1;
@@ -137,7 +190,7 @@
         chart.setOption(
             {
                 ...CHART_ANIMATION_CONFIG,
-                grid: {left: 8, right: 12, top: 12, bottom: 8, containLabel: true},
+                grid: {left: 8, right: 12, top: GRID_TOP, bottom: GRID_BOTTOM, containLabel: true},
                 xAxis: {
                     type: 'category',
                     data: bars.map((bar) => bar.key),
@@ -147,8 +200,10 @@
                 },
                 yAxis: {
                     type: 'value',
-                    splitLine: {lineStyle: {color: neutrals.dashboard.gridLine}},
-                    axisLabel: {color: neutrals.timeline.axisLabel, formatter: (value: number) => formatAxisAmount(value)},
+                    // Raised above the tallest month, for the signs and the totals: a bound that is no round tick has no label.
+                    ...valueAxis.bounds,
+                    splitLine: {showMaxLine: false, lineStyle: {color: neutrals.dashboard.gridLine}},
+                    axisLabel: {color: neutrals.timeline.axisLabel, formatter: valueAxis.formatter},
                 },
                 dataZoom: buildDataZoom([0]).map((zoom) => ({...zoom, filterMode: 'none', startValue: win.first, endValue: win.last})),
                 tooltip: {
@@ -172,24 +227,92 @@
                         silent: false,
                         z: 1,
                         // The whole column is the click target; the chosen month wears the selection's tint.
-                        data: bars.map((bar) => ({value: top > 0 ? top : placeholder, itemStyle: {color: bar.key === selected ? neutrals.timeline.textSegmentOn : neutrals.returnHistogram.hitArea}})),
+                        data: bars.map((bar) => ({value: top, itemStyle: {color: bar.key === selected ? neutrals.timeline.textSegmentOn : neutrals.returnHistogram.hitArea}})),
                         tooltip: {show: true},
                     },
-                    {id: 'collected', type: 'bar', stack: 'month', z: 2, barCategoryGap: '20%', data: bars.map((bar) => bar.collected), itemStyle: {color: coupon}},
                     {
-                        id: 'expected',
-                        type: 'bar',
-                        stack: 'month',
+                        id: 'months',
+                        type: 'custom',
                         z: 2,
-                        data: bars.map((bar) => ({
-                            value: bar.expected > 0 ? bar.expected : bar.unknown > 0 ? placeholder : 0,
-                            itemStyle: {color: neutrals.timeline.hollowTick, borderColor: coupon, borderWidth: 1.5, borderType: bar.unknown > 0 ? 'dashed' : 'solid'},
-                        })),
+                        // The column under it takes the click and the tooltip.
+                        silent: true,
+                        clip: true,
+                        encode: {x: 0, y: 1},
+                        data: bars.map((bar, index) => [index, bar.total]),
+                        renderItem: (params: RenderParams, api: RenderApi) => drawMonth(params, api, {paint, totals, totalWidths, totalColor: neutrals.timeline.laneLabel}),
                     },
                 ],
             },
             CHART_SET_OPTION_OPTS,
         );
+    }
+
+    /** What ECharts hands to `renderItem`, as far as it is read here. */
+    interface RenderParams {
+        dataIndex: number;
+        coordSys: {x: number; y: number; width: number; height: number};
+    }
+    interface RenderApi {
+        coord: (point: [number, number]) => number[];
+        size: (span: [number, number]) => number[];
+    }
+    interface PieceStyle {
+        fill: unknown;
+        stroke?: string;
+        lineWidth: number;
+        lineDash?: number[];
+        /** The colour of the sign inside or above. */
+        text: string;
+    }
+
+    /** Full = it happened, tinted with an edge = expected, hatched with a dashed edge = no amount; amber = past, not recorded. */
+    function pieceStyles(coupon: string, dark: boolean, card: string): Record<MonthPieceKind, PieceStyle> & {disc: string} {
+        const amber = themed(COUPON_CALENDAR_COLORS.notRecorded, dark);
+        const amberText = themed(COUPON_CALENDAR_COLORS.notRecordedText, dark);
+        const edge = {lineWidth: PIECE_EDGE_PX};
+        const dashed = {...edge, lineDash: [4, 3]};
+        return {
+            disc: card,
+            collected: {fill: coupon, lineWidth: 0, text: coupon},
+            notRecorded: {...edge, fill: themed(COUPON_CALENDAR_COLORS.notRecordedSoft, dark), stroke: amber, text: amberText},
+            notRecordedUnknown: {...dashed, fill: hatchPattern(missingHatchOf(amber, card)), stroke: amber, text: amberText},
+            expected: {...edge, fill: mixOklab(card, coupon, EXPECTED_TINT), stroke: coupon, text: coupon},
+            unknown: {...dashed, fill: hatchPattern(missingHatchOf(coupon, card)), stroke: coupon, text: coupon},
+        };
+    }
+
+    /** One month: its pieces, the signs that found no room in them, its total where it touches no other. */
+    function drawMonth(params: RenderParams, api: RenderApi, {paint, totals, totalWidths, totalColor}: {paint: ReturnType<typeof pieceStyles>; totals: (string | null)[]; totalWidths: (number | null)[]; totalColor: string}) {
+        const index = params.dataIndex;
+        const bar = bars[index];
+        if (!bar) return undefined;
+        const [centre, base] = api.coord([index, 0]);
+        const slot = api.size([1, 0])[0];
+        const width = Math.min(PIECE_MAX_PX, Math.max(PIECE_MIN_PX, slot * PIECE_SHARE));
+        const stack = monthStack(bar, (amount) => api.size([1, amount])[1], width);
+        const text = (y: number, content: string, fill: string, font: string) => ({type: 'text', silent: true, style: {x: centre, y, text: content, fill, font, align: 'center', verticalAlign: 'middle'}});
+        const children: object[] = [];
+        for (const piece of stack.pieces) {
+            const {text: signColor, ...style} = paint[piece.kind];
+            // The edge is drawn inside the piece, so the gap between two pieces stays whole.
+            const inset = style.lineWidth / 2;
+            const y = base - piece.bottom - piece.height;
+            const radius = Math.min(5, piece.height / 3, width / 3);
+            children.push({type: 'rect', silent: true, shape: {x: centre - width / 2 + inset, y: y + inset, width: width - 2 * inset, height: Math.max(piece.height - 2 * inset, 0.5), r: radius}, style});
+            if (piece.symbol === null) continue;
+            const middle = y + piece.height / 2;
+            if (piece.disc) children.push({type: 'circle', silent: true, shape: {cx: centre, cy: middle, r: DISC_RADIUS_PX}, style: {fill: paint.disc}});
+            children.push(text(middle, piece.symbol, signColor, SIGN_FONT));
+        }
+        let line = base - stack.top - ABOVE_LINE_PX / 2;
+        for (const sign of stack.above) {
+            children.push(text(line, sign, sign === '!' ? paint.notRecorded.text : paint.unknown.text, SIGN_FONT));
+            line -= ABOVE_LINE_PX;
+        }
+        const total = totals[index];
+        const edge = Math.min(centre - params.coordSys.x, params.coordSys.x + params.coordSys.width - centre);
+        if (total !== null && totalFits(totalWidths, index, slot, edge)) children.push(text(line, total, totalColor, TOTAL_FONT));
+        return {type: 'group', children};
     }
 
     function onChartClick(raw: unknown): void {
