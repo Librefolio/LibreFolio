@@ -40,7 +40,8 @@ illustrations), 90 % of the images in the light image. They also cost a second t
 **Two Docker stages** (lot 84-A):
 
 - `avatars-webp` copies the avatar folder and converts it with `scripts/docker/png_to_webp.py`, which reuses the
-  gallery's converter (`scripts/gallery_webp.py`, quality 85, temporary name then rename) and the runtime's Pillow; it
+  gallery's converter (`scripts/gallery_webp.py`, temporary name then rename) at the avatars' own quality, 85, and the
+  runtime's Pillow; it
   fails loudly when the folder is missing, holds no PNG, or a file cannot be converted.
 - `backend-src` is `backend/` with the avatar PNGs deleted. The final stage copies both.
 
