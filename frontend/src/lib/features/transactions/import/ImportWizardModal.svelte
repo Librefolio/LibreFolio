@@ -68,6 +68,7 @@
     import {createFilePreview} from '$lib/features/files/filePreview.svelte';
     import {createFxMarketLookup} from '$lib/features/fx/fxMarketLookup';
     import {createBrokerEditing} from './brokerEditing.svelte';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import UploadStep from './UploadStep.svelte';
     import SelectFilesStep from './SelectFilesStep.svelte';
     import AnalyzeStep from './AnalyzeStep.svelte';
@@ -355,6 +356,7 @@
     const {loadBrokers, openBrokerOpeningEditById, autoFixBrokerOpening, handleBrokerCreated, closeCreateBroker, recheckOpenings, closeEditBroker} = brokerEditing;
     const brokers = $derived(brokerEditing.brokers);
     const brokersLoading = $derived(brokerEditing.brokersLoading);
+    const canCreateBroker = $derived(brokerEditing.canCreateBroker);
     const recheckingOpenings = $derived(brokerEditing.recheckingOpenings);
     const autoFixingBrokerId = $derived(brokerEditing.autoFixingBrokerId);
     const compare = createCompareFlow({
@@ -594,6 +596,7 @@
         brokers: () => brokers,
         renamePendingFile,
         onFileBrokerChange,
+        canCreateBroker: () => canCreateBroker,
         requestCreateBroker: (rowId) => {
             brokerEditing.createBrokerContext = rowId;
             brokerEditing.createBrokerOpen = true;
@@ -677,6 +680,9 @@
     <!-- Content -->
     <!-- ================================================================== -->
     <div class="p-5 space-y-4 max-h-[65vh] overflow-y-auto" data-testid="import-wizard-content" data-guide-scroll-root aria-busy={candidatesRefreshing || duplicateRecheckRunning || handOver.importPreparing} data-busy={candidatesRefreshing || duplicateRecheckRunning || handOver.importPreparing}>
+        {#if brokerEditing.brokersUnread}
+            <BrokerListNotice onretry={loadBrokers} />
+        {/if}
         {#if candidatesError}
             <div role="alert" class="rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger" data-testid="import-wizard-candidates-error">
                 <p>{candidatesError}</p>
@@ -690,6 +696,7 @@
             <UploadStep
                 {brokers}
                 {brokersLoading}
+                {canCreateBroker}
                 bind:createBrokerContext={brokerEditing.createBrokerContext}
                 bind:createBrokerOpen={brokerEditing.createBrokerOpen}
                 bind:dropZoneContainerRef

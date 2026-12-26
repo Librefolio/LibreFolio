@@ -4,7 +4,8 @@
  */
 import {zodiosApi} from '$lib/api';
 import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
-import {ensureBrokersLoaded, getBrokerInfo, getEditableBrokers, refreshAllBrokers, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+import {getBrokerInfo, getEditableBrokers, refreshAllBrokers, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+import {createBrokerListRead} from '$lib/features/brokers/brokerListRead.svelte';
 import type {BrimPlugin} from '$lib/types';
 import {trySave} from '$lib/utils/trySave';
 import type {BrokerOpeningIssue} from './wizardTypes';
@@ -41,6 +42,8 @@ export function createBrokerEditing({t, ensureImportPlugins, onGlobalBrokerChang
     let editBrokerInitialData = $state<BrokerModalInitialData>({});
     let recheckingOpenings = $state(false);
     let autoFixingBrokerId = $state<number | null>(null);
+    /** BRK-2: whether the list arrived; until it does, no picker of the wizard offers a new Broker. */
+    const brokerList = createBrokerListRead();
 
     /**
      * Broker-list loads in flight; `brokersLoading` is the signal the template reads.
@@ -69,7 +72,7 @@ export function createBrokerEditing({t, ensureImportPlugins, onGlobalBrokerChang
         return trackBrokerLoad(async () => {
             // allSettled: a failed list must neither release Next while the others are still in
             // flight nor lock it once they have landed. Each loader logs its own failure.
-            await Promise.allSettled([ensureBrokersLoaded(), ensureTypesLoaded(), ensureImportPlugins()]);
+            await Promise.allSettled([brokerList.read(), ensureTypesLoaded(), ensureImportPlugins()]);
             brokers = getEditableBrokers();
         });
     }
@@ -165,6 +168,12 @@ export function createBrokerEditing({t, ensureImportPlugins, onGlobalBrokerChang
         },
         get brokersLoading() {
             return brokersLoading;
+        },
+        get brokersUnread() {
+            return brokerList.failed;
+        },
+        get canCreateBroker() {
+            return brokerList.ready;
         },
         get createBrokerOpen() {
             return createBrokerOpen;

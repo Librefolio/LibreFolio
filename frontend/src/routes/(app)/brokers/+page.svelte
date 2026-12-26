@@ -16,7 +16,8 @@
     import BrokerSharingModal from '$lib/features/brokers/BrokerSharingModal.svelte';
     import DeleteBrokerDialog from '$lib/features/brokers/DeleteBrokerDialog.svelte';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
-    import {refreshAllBrokers, getAllBrokers, getAccessibleBrokers, invalidateBroker} from '$lib/stores/reference/brokerStore';
+    import {refreshAllBrokers, areBrokersLoaded, getAllBrokers, getAccessibleBrokers, invalidateBroker} from '$lib/stores/reference/brokerStore';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
@@ -61,6 +62,10 @@
     let brokerAssetCountById = $state.raw<Record<number, number>>({});
     let loading = $state(true);
     let error = $state<string | null>(null);
+    /** BRK-2: the last read of the Broker list failed, and whether it ever arrived. An unread list is not an empty one:
+     *  the box stands in place of the contents, and no new Broker is offered before the list is read. */
+    let listFailed = $state(false);
+    let listRead = $state(false);
 
     let targetCurrency = $state(untrack(() => $defaultDisplayCurrency));
     let targetCurrencyManuallySet = false;
@@ -114,8 +119,18 @@
     onMount(async () => {
         // The first load holds the page's Refresh button (Y11).
         await pageBusy.track('brokers-first-load', loadBrokers);
-        onboardingGuide.maybeStartContextual('broker_page_guide');
+        startPageGuide();
     });
+
+    /** The page guide points at the contents and at «Add broker»: it starts once the list is read. */
+    function startPageGuide() {
+        if (listRead) onboardingGuide.maybeStartContextual('broker_page_guide');
+    }
+
+    async function retryList() {
+        await pageBusy.track('brokers-retry', () => loadBrokers());
+        startPageGuide();
+    }
 
     function asBrokerBreakdowns(value: unknown): BrokerBreakdownView[] {
         return Array.isArray(value) ? (value as BrokerBreakdownView[]) : [];
@@ -163,6 +178,10 @@
             // `brokers` and `inaccessibleBrokers` come from this ONE network call —
             // no separate `include_inaccessible` fetch needed here.
             await refreshAllBrokers();
+            // The refresh resolves also when its request failed, leaving the list empty.
+            listFailed = !areBrokersLoaded();
+            if (listFailed) return;
+            listRead = true;
             brokers = getAccessibleBrokers().map((broker) => normalizeBroker(broker as unknown as Broker));
             inaccessibleBrokers = getAllBrokers()
                 .filter((broker) => broker.user_role == null)
@@ -190,7 +209,7 @@
             }, {});
         } catch (e) {
             logLocalError('Failed to load brokers:', e);
-            error = 'Failed to load brokers';
+            error = $_('brokers.loadFailed');
         } finally {
             loading = false;
         }
@@ -395,12 +414,16 @@
             </div>
 
             <Button label={$_('dashboard.syncData')} icon={RefreshCw} display="icon" variant="ghost" busy={pageBusy.busy} onclick={handleRefresh} data-testid="brokers-refresh" data-busy={pageBusy.busy ? 'true' : 'false'} />
-            <Button label={$_('brokers.addBroker')} icon={Plus} display="auto" hideWordBelow="sm" variant="primary" bind:element={addBrokerButton} onclick={openCreateModal} data-testid="add-broker-button" />
+            {#if listRead && !listFailed}
+                <Button label={$_('brokers.addBroker')} icon={Plus} display="auto" hideWordBelow="sm" variant="primary" bind:element={addBrokerButton} onclick={openCreateModal} data-testid="add-broker-button" />
+            {/if}
             <DocsLink path="user/brokers/" label={$_('brokers.docsHelp.list')} icon="book" size={16} testId="brokers-docs" />
         </div>
     </div>
 
-    {#if loading && brokers.length === 0 && inaccessibleBrokers.length === 0}
+    {#if listFailed}
+        <BrokerListNotice layout="box" onretry={retryList} />
+    {:else if loading && brokers.length === 0 && inaccessibleBrokers.length === 0}
         <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card p-12 text-center border border-lf-subtle" use:guideAnchor={'broker.page.views'} data-testid="broker-page-views">
             <div class="inline-flex items-center justify-center w-16 h-16 bg-lf-selected rounded-full mb-4">
                 <RefreshCw class="text-lf-link animate-spin" size={32} />

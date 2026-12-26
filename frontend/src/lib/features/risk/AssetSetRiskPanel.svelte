@@ -84,7 +84,9 @@
     import {singleValue} from '$lib/features/risk/riskTypes';
     import {fetchReport} from '$lib/stores/portfolio/portfolioStore.svelte';
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
-    import {brokerStoreVersion, ensureBrokersLoaded, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
+    import {brokerStoreVersion, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
+    import {createBrokerListRead} from '$lib/features/brokers/brokerListRead.svelte';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import {ensureFxRoutesLoaded, fxRoutesVersion, getConfiguredPairSlugs} from '$lib/stores/reference/fxRoutesStore';
     import {invalidateRisk, queryEligibility, RISK_DISCARD_ATTEMPTS} from '$lib/features/risk/riskStore.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
@@ -460,8 +462,11 @@
         return icons;
     });
 
+    /** BRK-2: whether the Broker list arrived; without it the «by broker» choices are missing. */
+    const brokerList = createBrokerListRead();
+
     $effect(() => {
-        untrack(() => void ensureBrokersLoaded());
+        untrack(() => void brokerList.read());
     });
 
     /**
@@ -766,6 +771,10 @@
 {/snippet}
 
 <div class="space-y-4 text-lf-primary" data-testid="asset-global-risk-panel">
+    {#if brokerList.failed}
+        <!-- No figure here depends on the list, only the «by broker» choice: something is missing, nothing is in doubt. -->
+        <BrokerListNotice tone="warning" onretry={brokerList.read} />
+    {/if}
     <section class="rounded-xl border border-lf-subtle bg-lf-card p-4" data-testid="risk-asset-set-controls" data-selection-source={selectionSource}>
         {#if fitOffer}
             <!-- The developer's choice: a strip at the top of the card that says the chosen period
