@@ -23884,7 +23884,7 @@
     }
   },
   "user/assets/detail/profile/index.en.md": {
-    "md5": "141b1bb5de0e7755eb469f1874f34052",
+    "md5": "9dc778bdcda5e1e4853f9a52e0f60799",
     "langs_done": [
       "es",
       "fr",
@@ -23904,7 +23904,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 469.8,
-        "stamped_at": "2026-12-26T15:42:59.044874+00:00",
+        "stamped_at": "2026-12-26T16:22:51.421473+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23917,7 +23917,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 513.9,
-        "stamped_at": "2026-12-26T15:42:59.044874+00:00",
+        "stamped_at": "2026-12-26T16:22:51.421473+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23930,7 +23930,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.2,
-        "stamped_at": "2026-12-26T15:42:59.044874+00:00",
+        "stamped_at": "2026-12-26T16:22:51.421473+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25991,7 +25991,7 @@
     }
   },
   "user/dashboard/coupon-calendar.en.md": {
-    "md5": "ddd27140e012c7747a2e669d9e0a4be7",
+    "md5": "3778ea8d912ba3a103a51e15eb9dfc9c",
     "langs_done": [
       "es",
       "fr",
@@ -26000,15 +26000,15 @@
     "last_translated": "2026-12-24T00:25:41.115826+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_at": "2026-12-26T16:32:41.210830+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_at": "2026-12-26T16:32:41.210830+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_at": "2026-12-26T16:32:41.210830+00:00",
         "stamped_by": "translate-stamp"
       }
     }
