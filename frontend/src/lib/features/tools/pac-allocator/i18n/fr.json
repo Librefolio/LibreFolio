@@ -777,7 +777,7 @@
               "limitsBody": "Sans les limites, un plan existe : ce sont elles qui l’excluent. Revoyez-les :",
               "limitMinimum": "minimum {value}",
               "limitMaximum": "maximum {value}",
-              "trappedCash": "{amount} des liquidités choisies ne sont pas atteignables par le plan : aucune route ne les mène à un actif ou à des liquidités avec une cible supérieure à 0 %. Pour les utiliser, choisissez à l’étape Courtiers qui peut utiliser ces liquidités ou, à l’étape Routes, faites acheter un actif au courtier qui les détient."
+              "trappedCash": "{amount} des liquidités choisies ne sont pas atteignables par le plan : aucune route ne les mène à un actif ou à des liquidités avec une cible supérieure à 0 %. Pour les utiliser, choisissez à l’étape Courtiers qui peut utiliser ces liquidités ou, à l’étape Routes, faites acheter l’un de ces actifs au courtier qui les détient."
             },
             "limit": {
               "complete": "Le résultat ci-dessous reste complet et consultable.",
