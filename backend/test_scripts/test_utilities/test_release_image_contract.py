@@ -119,6 +119,10 @@ after steps that rewrite tracked files.
   logos, every icon is there and git ignores none of them, so a fresh checkout regenerates
   nothing.
 
+**The docs deploy replaces the site**: ``dev.py``'s ``cmd_mkdocs_deploy``, run in a child interpreter with ``run_pipenv``
+and ``copy_docs_assets`` replaced and every other spawn or connection refused, runs one ``mkdocs gh-deploy --force
+--no-history`` on ``mkdocs_src/mkdocs.yml`` (``gh-pages`` holds only the latest site) and returns its exit code.
+
 Red phase of batch 34, against c5c73f688 (HEAD): its 59 tests, run on ``git show HEAD:``
 copies of the workflow, ``dev.py``, ``vite.config.ts`` and the script, went 46 red and 13
 green. Red: every check of a real file (no ``LF_APP_VERSION`` export, no ``[CHECK]`` step,
@@ -137,7 +141,7 @@ PURE: reads ``.github/workflows/release.yml``, ``Dockerfile``, ``dev.py``,
 ``frontend/vite.config.ts``, the tree check script and the committed icons, and mutates
 copies in memory; the release-notes script runs in bash with the stand-in ``gh``, the tag
 guard's in bash alone, the tree check in sh, the version's function in node, and dev.py's
-icon generators in child interpreters (dev.py is never imported here: its import changes
+icon generators and its docs deploy in child interpreters (dev.py is never imported here: its import changes
 directory and ``sys.path``, in a pytest process other units share). No DB, no server, no
 network; writes only under ``tmp_path``.
 """
@@ -1802,6 +1806,81 @@ def not_rewritten(after: dict[str, tuple[str, int]], outputs: tuple[str, ...]) -
 
 
 # ---------------------------------------------------------------------------
+# dev.py: the docs deploy replaces the gh-pages site
+# ---------------------------------------------------------------------------
+
+# What the stand-in run_pipenv exits with: neither 0 nor 1, so only a passed-through code equals it.
+DEPLOY_EXIT = 7
+# A child's script: dev.py (argv[1]) loaded as a module; then every way to spawn a process or to connect is refused, and
+# only then are run_pipenv and copy_docs_assets replaced and cmd_mkdocs_deploy called. The report goes to argv[2].
+DEPLOY_DOCS = textwrap.dedent("""\
+    import argparse, importlib.util, json, os, socket, subprocess, sys
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("dev_under_test", sys.argv[1])
+    dev = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dev)
+    report = {"refused": [], "calls": [], "returned": None, "error": None}
+
+    class Refused(BaseException):  # not an Exception: a broad except in dev.py cannot swallow it
+        pass
+
+    def refuse(name):
+        def refused(*args, **kwargs):
+            report["refused"].append(name)
+            raise Refused(name)
+        return refused
+
+    subprocess.Popen = refuse("subprocess.Popen")  # run, call, check_output and os.popen all build one
+    for name in dir(os):
+        if name == "system" or name.startswith(("exec", "fork", "posix_spawn", "spawn")):
+            setattr(os, name, refuse(f"os.{name}"))
+    socket.socket.connect = socket.socket.connect_ex = refuse("socket.connect")
+
+    def run_pipenv(args, **kwargs):
+        report["calls"].append(list(args))
+        return int(sys.argv[3])
+
+    dev.run_pipenv = run_pipenv
+    dev.copy_docs_assets = lambda: None
+    try:
+        report["returned"] = dev.cmd_mkdocs_deploy(argparse.Namespace())
+    except BaseException as error:
+        report["error"] = repr(error)
+    Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
+    """)
+# The report of a deploy that keeps every rule: the broken ones of the tests differ from it in one point each.
+GOOD_DEPLOY = {"refused": [], "calls": [["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]], "returned": DEPLOY_EXIT, "error": None}
+
+
+def deploy_docs(dev_py: Path, workdir: Path) -> dict:
+    """``cmd_mkdocs_deploy`` of ``dev_py`` in a child interpreter, with an empty PATH: nothing is built, spawned or pushed. Its report."""
+    report = workdir / "deploy.json"
+    env = {name: value for name, value in os.environ.items() if not name.startswith("LIBREFOLIO_")} | {"PATH": str(workdir / "no-commands")}
+    child = subprocess.run([sys.executable, "-c", DEPLOY_DOCS, str(dev_py), str(report), str(DEPLOY_EXIT)], cwd=PROJECT_ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", timeout=CHILD_TIMEOUT, check=False)
+    assert child.returncode == 0, child.stdout
+    return json.loads(report.read_text(encoding="utf-8"))
+
+
+def docs_deploy_violations(report: dict) -> list[str]:
+    """One ``mkdocs gh-deploy --force --no-history`` on ``mkdocs_src/mkdocs.yml`` through run_pipenv, its exit code returned, and nothing else run."""
+    problems = [f"cmd_mkdocs_deploy went around run_pipenv: refused {report['refused']}"] if report["refused"] else []
+    if report["error"]:
+        problems.append(f"cmd_mkdocs_deploy raised {report['error']}")
+    if len(report["calls"]) != 1:
+        return [*problems, f"run_pipenv was called {len(report['calls'])} times, not once: {report['calls']}"]
+    argv = report["calls"][0]
+    if argv[:2] != ["mkdocs", "gh-deploy"]:
+        problems.append(f"the deploy runs {argv}, not mkdocs gh-deploy")
+    problems += [f"the deploy lacks {flag}: {argv}" for flag in ("--force", "--no-history") if flag not in argv]
+    if [value for option, value in zip(argv, argv[1:], strict=False) if option == "-f"] != ["mkdocs_src/mkdocs.yml"]:
+        problems.append(f"the deploy does not read mkdocs_src/mkdocs.yml: {argv}")
+    if report["returned"] != DEPLOY_EXIT:
+        problems.append(f"the deploy exits {DEPLOY_EXIT} but cmd_mkdocs_deploy returns {report['returned']!r}")
+    return problems
+
+
+# ---------------------------------------------------------------------------
 # Mutations: the same checks on copies that break one rule each
 # ---------------------------------------------------------------------------
 
@@ -2750,6 +2829,34 @@ class TestInstall:
     )
     def test_install_check_fails_on_a_broken_copy(self, dev_text, pattern, replacement, expected):
         assert_rejected(install_violations(mutate_text(dev_text, pattern, replacement, "dev.py")), *expected)
+
+
+class TestDocsDeploy:
+    """gh-pages holds only the latest site: dev.py mkdocs deploy, run in a child interpreter where it can push nothing."""
+
+    def test_the_deploy_replaces_the_site_without_history_and_passes_its_exit_code(self, tmp_path):
+        assert docs_deploy_violations(deploy_docs(DEV_PY, tmp_path)) == []
+
+    def test_a_deploy_that_spawns_by_itself_is_refused(self, tmp_path):
+        stand_in = tmp_path / "dev.py"  # spawns a harmless interpreter, never a real command
+        stand_in.write_text('import subprocess, sys\n\n\ndef cmd_mkdocs_deploy(args):\n    return subprocess.run([sys.executable, "-c", "pass"]).returncode\n', encoding="utf-8")
+
+        assert_rejected(docs_deploy_violations(deploy_docs(stand_in, tmp_path)), "refused ['subprocess.Popen']", "run_pipenv was called 0 times")
+
+    @pytest.mark.parametrize(
+        ("broken", "expected"),
+        [
+            ({"calls": [["mkdocs", "gh-deploy", "--force", "-f", "mkdocs_src/mkdocs.yml"]]}, "lacks --no-history"),
+            ({"calls": [["mkdocs", "gh-deploy", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]]}, "lacks --force"),
+            ({"calls": [["mkdocs", "build", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"]]}, "not mkdocs gh-deploy"),
+            ({"calls": [["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs.yml"]]}, "does not read mkdocs_src/mkdocs.yml"),
+            ({"returned": 0}, "returns 0"),
+        ],
+        ids=["history-kept", "not-forced", "not-a-deploy", "other-config", "exit-code-dropped"],
+    )
+    def test_the_deploy_check_fails_on_a_broken_report(self, broken, expected):
+        assert docs_deploy_violations(GOOD_DEPLOY) == []
+        assert_rejected(docs_deploy_violations(GOOD_DEPLOY | broken), expected)
 
 
 class TestIconRegeneration:
