@@ -64,6 +64,8 @@
     }
 
     const R = 'tools.portfolioRebalancer.planner.result.kpi';
+    /** The help of «Left in cash»: the taxes the user sets aside stay on the Broker and are not in it (plan §9.69). */
+    const finalCashHelp = (accounts: PlannerSolution['plan_accounts']) => (exactSign(accounts.money_lost.self_reserved_tax.value) === 1 ? `${$t(`${R}.finalCashHelp`)} ${$t(`${R}.finalCashHelpReservedTax`)}` : $t(`${R}.finalCashHelp`));
     /** The money lost, entry by entry (contract §6.1): each published part, never grouped. */
     const LOSS_PARTS = [
         {field: 'buy_fees', key: `${RESULT_KEY}.ledger.fields.buy_fees`, fallback: 'Purchase fees'},
@@ -131,7 +133,7 @@
             tile('value_after', 'valueAfter', money(accounts.final_wealth), [{id: 'held', label: $t(`${R}.valueAfterHeld`, {values: held}), tone: 'neutral'}]),
             tile('money_lost', 'moneyLost', money(score.wealth_loss), losses.length > 0 ? losses : [{id: 'none', label: $t(`${R}.noLoss`), tone: 'success'}]),
             tile('largest_deviation', 'largestDeviation', $t(`${R}.points`, {values: {value: formatExactPoints(score.largest_deviation_after)}}), deviationChips(rebalancer)),
-            {...tile('final_cash', 'finalCash', money(accounts.final_cash), []), cash: cashLines(accounts)},
+            {...tile('final_cash', 'finalCash', money(accounts.final_cash), []), help: finalCashHelp(accounts), cash: cashLines(accounts)},
             {
                 kpi: 'orders',
                 label: text('orders', 'Orders'),
@@ -183,7 +185,7 @@
             tile('final_invested', 'finalInvested', 'Invested after', 'The value of the chosen Assets at the end of the plan.', money(accounting.final_invested), invested),
             // The Rebalancer's tile (SLIP-D2b; the developer, 03/12: «uniforme al ribilanciatore»): all the cash at the end, and,
             // as there, no chips under it (the developer, 03/12).
-            {kpi: 'final_cash', label: $t(`${R}.finalCash`), help: $t(`${R}.finalCashHelp`), value: money(solution.plan_accounts.final_cash), chips: [], cash: cashLines(solution.plan_accounts)},
+            {kpi: 'final_cash', label: $t(`${R}.finalCash`), help: finalCashHelp(solution.plan_accounts), value: money(solution.plan_accounts.final_cash), chips: [], cash: cashLines(solution.plan_accounts)},
             tile(
                 'selected_funding',
                 'selectedFunding',

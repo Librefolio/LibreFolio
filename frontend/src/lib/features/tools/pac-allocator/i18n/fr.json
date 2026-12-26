@@ -648,7 +648,7 @@
               "self_reserved_tax": "Impôts provisionnés par vous",
               "sell_fees": "Frais de vente"
             },
-            "freeCash": "Liquidités restées libres à la fin du plan, au total : {amount}",
+            "freeCash": "Reste disponible à la fin du plan, au total : {amount}",
             "hideZero": "Afficher moins de colonnes",
             "item": "Courtier et devise",
             "showZero": "Afficher {count, plural, one {# colonne de plus} other {# colonnes de plus}}",
@@ -776,7 +776,8 @@
               "limitsTitle": "Aucune solution avec ces limites",
               "limitsBody": "Sans les limites, un plan existe : ce sont elles qui l’excluent. Revoyez-les :",
               "limitMinimum": "minimum {value}",
-              "limitMaximum": "maximum {value}"
+              "limitMaximum": "maximum {value}",
+              "trappedCash": "{amount} des liquidités choisies ne sont pas atteignables par le plan : aucune route ne les mène à un actif ou à des liquidités avec une cible supérieure à 0 %. Pour les utiliser, ajoutez une route à l’étape Liquidités."
             },
             "limit": {
               "complete": "Le résultat ci-dessous reste complet et consultable.",

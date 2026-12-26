@@ -192,7 +192,8 @@
             "finalCash": "Left in cash",
             "finalCashHelp": "All the cash at the end of the plan, in the valuation currency: the cash entries with and without a target and the contributions not used. Under it, currency by currency and each in its own: how much there was at the start and how much is left.",
             "sells": "{count, plural, one {# sale} other {# sales}}",
-            "buys": "{count, plural, one {# purchase} other {# purchases}}"
+            "buys": "{count, plural, one {# purchase} other {# purchases}}",
+            "finalCashHelpReservedTax": "The taxes you set aside are not counted here: they stay on the Broker, but are no longer available."
           },
           "header": {
             "score": "Score {value}",

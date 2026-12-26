@@ -648,7 +648,7 @@
               "self_reserved_tax": "Imposte accantonate da te",
               "sell_fees": "Commissioni di vendita"
             },
-            "freeCash": "Cassa rimasta libera a fine piano, in totale: {amount}",
+            "freeCash": "Resta disponibile a fine piano, in totale: {amount}",
             "hideZero": "Mostra meno colonne",
             "item": "Broker e valuta",
             "showZero": "Mostra {count, plural, one {# colonna in più} other {# colonne in più}}",
@@ -776,7 +776,8 @@
               "limitsTitle": "Nessuna soluzione con questi limiti",
               "limitsBody": "Senza i limiti un piano esiste: sono loro a escluderlo. Rivedili:",
               "limitMinimum": "minimo {value}",
-              "limitMaximum": "massimo {value}"
+              "limitMaximum": "massimo {value}",
+              "trappedCash": "{amount} della cassa scelta non sono raggiungibili dal piano: nessuna rotta li porta a un Asset o a una cassa con un obiettivo sopra lo 0 %. Per usarli, aggiungi una rotta nel passo Cassa."
             },
             "limit": {
               "complete": "Il risultato qui sotto resta completo e consultabile.",
