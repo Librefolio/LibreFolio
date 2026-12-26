@@ -846,7 +846,10 @@ def test_soft_deadline_does_not_stop_the_last_turn(monkeypatch) -> None:
     deadline, as the rule of limits sets it. The rule takes its numbers as arguments, so the turns are short here: searches
     of 1 s that each answer 0.25 s late (inside the runs' own grace), a grace of 1 s between turns, 1 s past the window.
     The third search starts at about 2.5 s with 2.5 s of the 5 s window left, so it keeps its whole limit; the last turn
-    ends at about 3.75 s, and the soft deadline is at 6 s. The planner's checkpoint stops nothing."""
+    ends at about 3.75 s, and the soft deadline is at 6 s. The planner's checkpoint stops nothing.
+
+    The settle is widened to the runs' own grace: it is not what this test is about, and its 0.5 s left a search 0.25 s
+    to spare, which a loaded machine misses (the coverage run of 25/12)."""
     monkeypatch.setattr(seed_runs, "usable_cpus", lambda: 1)
     policy = pac_plugin.plan_policy(3, run_limit_ms=1_000, grace_ms=1_000, past_window_ms=1_000)
     started = time.monotonic()
@@ -856,7 +859,7 @@ def test_soft_deadline_does_not_stop_the_last_turn(monkeypatch) -> None:
         time.sleep(1.25)
         return (seed, budget)
 
-    runs = seed_runs.run_seeds(a_little_late, seeds=(1, 2, 3), time_budget_seconds=1.0, window_seconds=policy.engine_timeout_ms / 1000, checkpoint=context.checkpoint)
+    runs = seed_runs.run_seeds(a_little_late, seeds=(1, 2, 3), time_budget_seconds=1.0, window_seconds=policy.engine_timeout_ms / 1000, checkpoint=context.checkpoint, settle_seconds=seed_runs.RUN_GRACE_SECONDS)
     assert [run.result for run in runs] == [(1, 1.0), (2, 1.0), (3, 1.0)], "every turn ran, each search with its whole limit"
 
 

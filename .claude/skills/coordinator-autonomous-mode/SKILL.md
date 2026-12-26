@@ -184,3 +184,5 @@ hygiene»; what a lot adds to the train in `release-coordinator`, «What a lot a
   the red's minute with `journalctl | grep -E "veth|new Veth device"`, and keep containers inside a lock turn.
 - 25/12/2026 — Two lanes give two numbers for the same thing (36 or 74 MB per currency): measure it yourself on the files before
   putting a question to the developer that stands on it.
+- 25/12/2026 — `dev.py test <category> a b c` runs only the action `a`, with `b` and `c` as filters on test names: a train that listed six
+  actions in one command ended in «No tests found». One command per action, and read the reds with grep over the whole log.
