@@ -492,6 +492,21 @@ describe('BrokerImportFilesModal — 66 TL-13b: several brokers', () => {
     });
 });
 
+describe('BrokerImportFilesModal — the columns of the one section', () => {
+    it('a column hidden from the window’s header leaves the table', async () => {
+        const modal = await openModal([listed(DELETABLE_1, true)]);
+        expect(within(modal).getByTestId('dt-header-size')).toBeInTheDocument();
+
+        await fireEvent.click(within(modal).getByTestId('column-visibility-toggle'));
+        await fireEvent.click(await screen.findByTestId('column-visibility-item-size'));
+
+        await waitFor(() => expect(within(modal).queryByTestId('dt-header-size')).toBeNull());
+
+        await fireEvent.click(screen.getByTestId('column-visibility-item-size'));
+        await waitFor(() => expect(within(modal).getByTestId('dt-header-size')).toBeInTheDocument());
+    });
+});
+
 describe('BrokerImportFilesModal preview (H2-5)', () => {
     it('a double click on a report asks for that report and opens its preview', async () => {
         fetchPreview.mockReset();
