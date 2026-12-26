@@ -62,6 +62,19 @@ La columna **Límites** contiene un **min** y un **max** del valor de cada activ
 
 A diferencia de un objetivo, un límite es una restricción estricta: el plan nunca termina por debajo de un mínimo ni por encima de un máximo.
 
+### 🚫 No comprar nunca un activo {: #never-buy }
+
+Un objetivo del 0 %, o un campo vacío, no deja un activo fuera del plan: el dinero que sobra cuenta como fuera de
+objetivo, así que el plan puede gastar parte de él ahí. **Para no comprarlo nunca, ponle un máximo de `0`.**
+
+!!! example "El dinero que sobra"
+
+    Aportas 500,00 EUR. El ETF A tiene un objetivo del 100 % y cuesta 300,00 por participación; el ETF B tiene un
+    objetivo del 0 % y cuesta 1,00. Con participaciones enteras y sin costes, el plan compra 300,00 de A y también
+    100,00 de B, y deja 100,00 en liquidez.
+
+    Con un máximo de `0` en B, compra solo A y deja 200,00.
+
 ### 💶 La liquidez en los objetivos {: #cash-as-a-target }
 
 Una fila de los objetivos también puede ser liquidez, de un bróker o dondequiera que esté:
