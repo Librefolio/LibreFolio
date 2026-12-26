@@ -79,9 +79,9 @@ vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => ({
 import {tick, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 import {_} from '$lib/i18n';
-import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import type {SignalDataSources} from '$lib/features/signals/chartSignalRendering';
-import type {RenderedSignal, SignalConfig, SignalStyle} from '$lib/features/signals';
+import type {RenderedSignal, SignalConfig, SignalDefinition, SignalStyle} from '$lib/features/signals';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {DEFAULT_CHART_SETTINGS, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
 import ChartSettingsModal from './ChartSettingsModal.svelte';
@@ -465,6 +465,62 @@ describe('ChartSettingsModal — the three views, and the rolling-return preview
 
         await fireEvent.click(screen.getByTestId('chart-settings-apply'));
         expect(onsave).toHaveBeenCalledWith(expect.objectContaining({calendarReturnWindow: expect.objectContaining({kind: 'preset', preset: '1y'}), calendarReturnWindowAuto: false}));
+    });
+
+    it('asks the return again when the theme switches under the open settings, and draws the new answer (GR-6)', async () => {
+        const line = (color: string): RenderedSignal => ({...PEER_RETURN, color});
+        const calendarPreviewResolver = vi
+            .fn()
+            .mockResolvedValueOnce({points: RETURNS, overlays: [line('#111111')]})
+            .mockResolvedValue({points: RETURNS, overlays: [line('#eeeeee')]});
+        try {
+            await open({calendarRangeDays: 120, calendarPreviewResolver}, {primaryView: 'calendar-return'} as Partial<ChartSettings>);
+            await flush();
+            expect(calendarPreviewResolver, 'precondition: asked once on opening').toHaveBeenCalledTimes(1);
+
+            document.documentElement.classList.add('dark');
+            await flush();
+
+            expect(calendarPreviewResolver, 'the colours of its lines are chosen when the answer is drawn: ask once more').toHaveBeenCalledTimes(2);
+            expect(previewMount().live.overlaySignals).toEqual([line('#eeeeee')]);
+        } finally {
+            document.documentElement.classList.remove('dark');
+        }
+    });
+
+    it('a theme switch in another view asks for no return', async () => {
+        try {
+            const {calendarPreviewResolver} = await open({calendarRangeDays: 120}, {primaryView: 'absolute'} as Partial<ChartSettings>);
+            await flush();
+
+            document.documentElement.classList.add('dark');
+            await flush();
+
+            expect(calendarPreviewResolver).not.toHaveBeenCalled();
+        } finally {
+            document.documentElement.classList.remove('dark');
+        }
+    });
+
+    it('computes the indicators of the global preview again when the theme switches (GR-6)', async () => {
+        const settings: ChartSettings = {...(JSON.parse(JSON.stringify(DEFAULT_CHART_SETTINGS)) as ChartSettings), signals: [{id: 'ema-1', signalType: 'EMA', params: {period: 20}, style: {...LINEAR.style}}]};
+        const definition = {type: 'EMA', displayName: 'EMA', icon: '📈', category: 'indicator', paramDescriptors: [], source: 'backend'} as SignalDefinition;
+        const line = (color: string): RenderedSignal => ({...PEER_RETURN, id: 'ema-1', color});
+        const backendPreviewLiveResolver = vi
+            .fn()
+            .mockResolvedValueOnce([line('#111111')])
+            .mockResolvedValue([line('#eeeeee')]);
+        try {
+            render(ChartSettingsModal, {open: true, settings, mode: 'global', signalDefinitions: [definition], backendPreviewLiveResolver} as unknown as ComponentProps<typeof ChartSettingsModal>);
+            await waitFor(() => expect(previewMount().live.overlaySignals, 'precondition: the first answer is drawn').toEqual([line('#111111')]));
+
+            document.documentElement.classList.add('dark');
+
+            await waitFor(() => expect(previewMount().live.overlaySignals, 'the colours of its lines are chosen when the answer is drawn').toEqual([line('#eeeeee')]));
+            expect(backendPreviewLiveResolver).toHaveBeenCalledTimes(2);
+        } finally {
+            document.documentElement.classList.remove('dark');
+        }
     });
 
     it('offers the rolling return to the FX settings too, once their page computes it (Y-40, FX)', async () => {

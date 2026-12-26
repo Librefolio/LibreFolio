@@ -994,6 +994,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/routes/(app)/welcome/page.userDirectory.test.ts",
             "src/routes/(app)/welcome/page.returnTo.test.ts",
             "src/routes/(app)/welcome/page.logout.test.ts",
+            "src/routes/(app)/files/page.errors.test.ts",
             "src/routes/(app)/fx/page.reloadFailure.test.ts",
             "src/routes/(app)/fx/page.creationSync.test.ts",
             "src/routes/(app)/fx/page.pairSwitch.test.ts",
