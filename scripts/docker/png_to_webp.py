@@ -8,7 +8,8 @@ Dockerfile copies the PNG folder in, runs this on the copy, and the final stage 
 the image, and the repository is not touched.
 
 Every PNG of the folder (no subfolder) is converted with the gallery's converter (``scripts/gallery_webp.py``: RGB or
-RGBA, written under a temporary name and renamed when complete). The PNG is deleted only after its WebP is in place.
+RGBA, written under a temporary name and renamed when complete), at the avatars' own quality, not the gallery's. The PNG
+is deleted only after its WebP is in place.
 The run fails, with exit status 1 and the reason on stderr, when the folder is missing, holds no PNG, or a PNG cannot be
 converted: a silent success would ship an image without avatars, or with the PNGs left in it.
 """
@@ -21,10 +22,13 @@ from pathlib import Path
 # The Docker stage copies this file and gallery_webp.py under the same layout as the repository.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from scripts.gallery_webp import WEBP_QUALITY, convert_one, webp_path  # noqa: E402
+from scripts.gallery_webp import convert_one, webp_path  # noqa: E402
+
+#: WebP quality of the default avatars: their own, apart from the gallery's, which is tuned on screenshots.
+AVATAR_WEBP_QUALITY = 85
 
 
-def convert_folder(folder: Path, quality: int = WEBP_QUALITY) -> list[str]:
+def convert_folder(folder: Path, quality: int = AVATAR_WEBP_QUALITY) -> list[str]:
     """Convert the PNGs directly inside ``folder`` and delete them. Returns the problems, empty on success."""
     if not folder.is_dir():
         return [f"{folder} is not a folder"]
@@ -48,7 +52,7 @@ def main(argv: list[str]) -> int:
     if len(argv) not in (2, 3):
         print(__doc__.split("\n\n")[0], file=sys.stderr)
         return 2
-    quality = int(argv[2]) if len(argv) == 3 else WEBP_QUALITY
+    quality = int(argv[2]) if len(argv) == 3 else AVATAR_WEBP_QUALITY
     problems = convert_folder(Path(argv[1]), quality)
     if problems:
         for problem in problems:

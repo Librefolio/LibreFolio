@@ -19,6 +19,8 @@ This plugin parses Saxo CSV exports with comma-separated columns.
 - Cash Transfer rows with Event ``Withdrawal`` → WITHDRAWAL
 - Cash amount rows (e.g. ``Custody Fee``) → FEE
 
+``Amount`` keeps the sign the file gives it: a row whose sign its type does not explain is left out with a warning.
+
 **Limitations:**
 - Localized trade verbs beyond the mapped set and unknown type/event
   combinations are skipped with warnings instead of emitting schema-invalid
@@ -37,7 +39,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency
+from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -77,6 +79,9 @@ SAXO_HEADER = [
     COL_CONVERSION_RATE,
 ]
 
+#: The columns the plugin reads: a row that ends before one of them cannot be read.
+READ_COLUMNS = (COL_TRADE_DATE, COL_TYPE, COL_INSTRUMENT, COL_ISIN, COL_CURRENCY, COL_SYMBOL, COL_EVENT, COL_AMOUNT)
+
 
 def _parse_saxo_date(value: str) -> Optional[date_type]:
     """Parse Saxo DD-Mon-YYYY dates."""
@@ -85,7 +90,7 @@ def _parse_saxo_date(value: str) -> Optional[date_type]:
 
 def _parse_saxo_number(value: str) -> Optional[Decimal]:
     """Parse Saxo decimal values with comma or dot decimal separators."""
-    return io.read_decimal(value, comma="decimal", drop='" ')
+    return io.finite(io.read_decimal(value, comma="decimal", drop='" '))
 
 
 def _parse_trade_event(event: str) -> Optional[tuple[TransactionType, Decimal, Decimal, str]]:
@@ -145,7 +150,10 @@ class SaxoBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.2.0 — the rows it leaves out are reported with the shared notices (``RowSkips``), with the invitation to open an issue (beta);
-        #   a trade whose event currency differs from the instrument currency is left out, no longer booked in the instrument currency (D2).
+        #   a trade whose event currency differs from the instrument currency is left out, no longer booked in the instrument currency (D2);
+        #   a sign the type does not explain is no longer turned round: the row is left out;
+        #   a short row, a «NaN» or a currency that is none leaves out its row, no longer refuses the file;
+        #   a space beside a column's name is forgiven.
         return "1.2.0"
 
     @property
@@ -162,7 +170,7 @@ class SaxoBrokerProvider(BRIMProvider):
             content = self._read_file_head(file_path, num_lines=3)
             first_line = content.split("\n")[0].strip()
             header = next(csv.reader([first_line], delimiter=","))
-            return header == SAXO_HEADER
+            return [name.strip() for name in header] == SAXO_HEADER
         except Exception:
             return False
 
@@ -181,13 +189,16 @@ class SaxoBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path, newline="") as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                reader.fieldnames = [name.strip() for name in reader.fieldnames or []]
                 skips.set_headers(reader.fieldnames)
                 if reader.fieldnames != SAXO_HEADER:
                     raise BRIMParseError("Unexpected Saxo CSV header", details={"code": "header_mismatch"})
 
-                row_num = 1
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
+                        continue
                     row_type = row.get(COL_TYPE, "").strip()
                     event = row.get(COL_EVENT, "").strip()
                     context = f"{row_type}: {event}" if event else row_type
@@ -206,6 +217,9 @@ class SaxoBrokerProvider(BRIMProvider):
                     if not currency:
                         skips.unreadable(row_num, row, "missing instrument currency")
                         continue
+                    if not is_fiat_currency(currency):
+                        skips.unreadable(row_num, row, f"invalid currency: '{currency}'")
+                        continue
 
                     tx_type: Optional[TransactionType] = None
                     quantity = Decimal("0")
@@ -223,33 +237,30 @@ class SaxoBrokerProvider(BRIMProvider):
                             # The price is written in one currency and the row would be booked in another: the currency is never guessed (D2, 15/12/2026)
                             skips.unknown(row_num, row, f"event currency '{event_currency}' differs from instrument currency '{currency}'")
                             continue
-                        if tx_type == TransactionType.BUY:
-                            quantity = abs(quantity)
-                            amount = -abs(amount)
-                        else:
-                            quantity = -abs(quantity)
-                            amount = abs(amount)
+                        if tx_type == TransactionType.SELL:
+                            quantity = -quantity
                     elif row_type == "Corporate action" and event.lower() == "dividend":
                         tx_type = TransactionType.DIVIDEND
                         asset_required = True
-                        amount = abs(amount)
                     elif row_type == "Cash Transfer":
                         event_lower = event.lower()
                         if event_lower == "deposit":
                             tx_type = TransactionType.DEPOSIT
-                            amount = abs(amount)
                         elif event_lower == "withdrawal":
                             tx_type = TransactionType.WITHDRAWAL
-                            amount = -abs(amount)
                         else:
                             skips.unknown(row_num, row, f"unknown cash transfer event: '{event}'")
                             continue
                     elif row_type == "Cash amount":
-                        # Cash-account charges such as 'Custody Fee' (always a debit).
+                        # Cash-account charges such as 'Custody Fee'.
                         tx_type = TransactionType.FEE
-                        amount = -abs(amount)
                     else:
                         skips.unknown(row_num, row, f"unknown type: '{context}'")
+                        continue
+
+                    # A sign the type does not explain is never turned round (question 8, 15/12/2026).
+                    if not io.cash_sign_fits(tx_type, amount):
+                        skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
                         continue
 
                     asset_id: Optional[int] = None

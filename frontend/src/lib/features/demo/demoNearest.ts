@@ -9,6 +9,10 @@
  * of assets of the laboratory that misses fewest of those asked, then the closest numbers, then the first recorded (the
  * recorder asks with the app's own defaults first). Pure: the same question has the same answer whatever was asked before.
  *
+ * A ready period is answered by itself: one missing is a hole in the recording, and stays one. Only those left out by
+ * choice for the brokers of a portfolio (`DemoFrame.portfolioPeriods`) get the closest of the kept ones, and no farther one:
+ * the questions of a page would have figures of different periods.
+ *
  * The changes of a price or a rate are never another period's: they stand beside a line that has the very days asked, and
  * would contradict it. The recorded answer gives them its shape, and what depends on the days is empty (`emptyChanges`).
  *
@@ -16,7 +20,7 @@
  */
 
 import {daysBetween} from '$lib/utils/dateOnly';
-import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
+import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoPeriod, type DemoRequest, type Json} from './demoKey';
 import type {DemoNotice} from './demoNotice';
 import {isSetCut, LOTS, PLANNER_SOURCE} from './demoParts';
 
@@ -107,8 +111,9 @@ function apart(a: unknown, b: unknown): number {
 const RISK_DISTANCE: Readonly<Record<string, (asked: Json, recorded: Json) => number>> = {
     'stress hypothetical': (asked, recorded) => apart(asked.bucket_shocks, recorded.bucket_shocks),
     'stress historical_replay': (asked, recorded) => {
-        const [a, b] = [asked, recorded].map(({replay_range}) => (replay_range as Partial<Days> | null)?.start);
-        return a && b ? Math.abs(daysBetween(a, b)) : 0;
+        const [a, b] = [asked, recorded].map(({replay_range}) => replay_range as Partial<PageDays> | null);
+        if (a?.ofPage) return b?.ofPage ? 0 : Number.MAX_SAFE_INTEGER;
+        return a?.start && b?.start ? Math.abs(daysBetween(a.start, b.start)) : 0;
     },
 };
 
@@ -165,11 +170,18 @@ function looseParts(route: string, body: unknown): Loose[] {
     return parts;
 }
 
+/** The days a replay opens on are the page's own (`L4Replay`): they follow its period, and nobody typed them. */
+type PageDays = Days & {ofPage: true};
+
 /** The fields of a part, as they are in a body. */
 const pick = ({within, fields}: Loose, body: unknown): Json => {
     const holder = within(body) ?? {};
-    return Object.fromEntries(fields.filter((name) => holder[name] !== undefined).map((name) => [name, holder[name]]));
+    const page = at(body, 'date_range');
+    const read = (name: string) => (name === 'replay_range' && page && JSON.stringify(holder[name]) === JSON.stringify(page) ? {...page, ofPage: true} : holder[name]);
+    return Object.fromEntries(fields.filter((name) => holder[name] !== undefined).map((name) => [name, read(name)]));
 };
+/** Two parts with the same text say the same: the page's days are one thing, whichever they are. */
+const textOf = (fields: Json): string => JSON.stringify(fields, (_name, value) => ((value as Partial<PageDays> | null)?.ofPage ? 'of the page' : value));
 
 /** The question without its loose fields, as text: two with the same one differ only there. */
 function strict(parts: readonly Loose[], question: [query: string[], body: unknown]): string {
@@ -192,6 +204,15 @@ export function familiesOf(key: string): string[] {
     return [path];
 }
 
+/** The asset a portfolio's curve is compared with, when that is what a question asks. */
+export function curveIndex(key: string): number | null {
+    const {route, body} = readKey(key);
+    if (route !== post(RISK) || at(body, 'scope')?.kind !== 'portfolio') return null;
+    const curves = (body as {analytics: Json[]}).analytics.filter(({analytic_code}) => String(analytic_code).startsWith('trajectory_'));
+    const index = curves.map((curve) => at(curve, 'parameters')?.comparison_asset_id).find((id) => typeof id === 'number');
+    return (index as number | undefined) ?? null;
+}
+
 /** How a recorded period stands to the days asked: null when it is no answer to them. */
 function periodDistance(asked: Days, recorded: Days, frame: DemoFrame): {days: number; length: number; notice: DemoNotice} | null {
     const {recordedOn, periods} = frame;
@@ -208,13 +229,59 @@ function periodDistance(asked: Days, recorded: Days, frame: DemoFrame): {days: n
     return {days: Math.abs(daysBetween(start, from)), length: daysBetween(start, recordedOn), notice: {kind: 'period', start, end: recordedOn}};
 }
 
-const isReady = ({start, end}: Days, {recordedOn, periods}: DemoFrame) => end === recordedOn && periods.some((period) => start === period.start || start === period.firstDay);
+/** The routes of a portfolio that answer over a period, and where each names its brokers. */
+const BROKERS_OF: Readonly<Record<string, (body: unknown) => unknown>> = {
+    ...Object.fromEntries(['/api/v1/portfolio/report', '/api/v1/portfolio/positions-series', ALLOCATION].map((path) => [post(path), (body: unknown) => at(body)?.broker_ids])),
+    [post(RISK)]: (body) => at(body, 'scope')?.broker_ids,
+};
+
+/** The ready periods recorded for as many brokers as the question names, when some were left out; null when none was. */
+function keptPeriods(route: string, body: unknown, {periods, portfolioPeriods}: DemoFrame): DemoPeriod[] | null {
+    const brokers = BROKERS_OF[route]?.(body);
+    const kept = Array.isArray(brokers) ? portfolioPeriods?.[brokers.length] : undefined;
+    return kept ? periods.filter(({name}) => kept.includes(name)) : null;
+}
+
+const isReady = ({start, end}: Days, recordedOn: string, periods: readonly DemoPeriod[]) => end === recordedOn && periods.some((period) => start === period.start || start === period.firstDay);
+
+interface Reach {
+    days: number;
+    length: number;
+}
+const THE_DAYS_ASKED: Reach = {days: 0, length: 0};
+/** The closest start first, then the longest period. */
+const byReach = (a: Reach, b: Reach) => a.days - b.days || b.length - a.length;
+
+/** How far the closest of the kept periods is: null when there is none. */
+function closestKept(asked: Days, kept: DemoPeriod[], frame: DemoFrame): Reach | null {
+    const all = kept.flatMap(({start}) => periodDistance(asked, {start, end: frame.recordedOn}, frame) ?? []);
+    return all.sort(byReach)[0] ?? null;
+}
 
 interface RecordedQuestion {
     key: string;
     /** Its loose fields, part by part. */
     loose: Json[];
 }
+
+const CURVE = /^trajectory_/;
+/** The layers of a curve, when nothing else is asked: a new rate asks again only those charged one (`trajectoryLayers.ts`). */
+function layersOf(route: string, body: unknown): Json[] | null {
+    const analytics = route === post(RISK) ? ((body as {analytics?: Json[]} | null)?.analytics ?? []) : [];
+    return analytics.length > 0 && analytics.every(({analytic_code}) => CURVE.test(String(analytic_code))) ? analytics : null;
+}
+
+/** A recorded curve as if only `layers` had been asked of it; null when it lacks one. The backend answers each on its own. */
+function onlyLayers(body: unknown, recorded: readonly Json[], layers: readonly Json[]): Json | null {
+    const analytics = layers.map(({analytic_code}) => recorded.find((one) => one.analytic_code === analytic_code));
+    return analytics.includes(undefined) ? null : {...(body as Json), analytics};
+}
+
+/** The rows of the layers asked, in their order. */
+const cutLayers = (recorded: unknown, layers: readonly Json[]): unknown => {
+    const answer = recorded as Json & {items: Json[]};
+    return {...answer, items: layers.map(({analytic_code}) => answer.items.find((item) => item.analytic_code === analytic_code))};
+};
 
 /** The recorded questions, found by what may not differ. Each route is read once, when it is first needed. */
 export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (ask: DemoRequest) => Near | null {
@@ -241,6 +308,20 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
         }
         return questions;
     };
+    let curves: Array<{key: string; query: string[]; body: unknown; layers: Json[]}> | undefined;
+    /** The recorded curves with more layers than those asked, and equal in the rest. */
+    const curvesWith = (route: string, layers: Json[], fixed: string): RecordedQuestion[] => {
+        curves ??= (byRoute.get(route) ?? []).flatMap((key) => {
+            const {query, body} = readKey(key);
+            const recorded = layersOf(route, body);
+            return recorded ? [{key, query, body, layers: recorded}] : [];
+        });
+        return curves.flatMap(({key, query, body, layers: recorded}) => {
+            const cut = onlyLayers(body, recorded, layers);
+            const parts = cut ? looseParts(route, cut) : [];
+            return cut && strict(parts, [query, cut]) === fixed ? [{key, loose: parts.map((part) => pick(part, cut))}] : [];
+        });
+    };
 
     return (ask) => {
         const key = questionKey(ask);
@@ -251,10 +332,14 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
         const days = DAYS[route];
         const askedDays = days?.read(asked[0]);
         // A ready period that was not recorded is a hole in the recording: another one must not hide it.
-        const ready = askedDays !== undefined && isReady(askedDays, frame);
+        const kept = keptPeriods(route, body, frame);
+        const ready = askedDays !== undefined && isReady(askedDays, frame.recordedOn, kept ?? frame.periods);
 
-        const near = (questionsOf(route).get(strict(parts, [query, body])) ?? []).flatMap(({key, loose}) => {
-            const differs = loose.map((fields, index) => JSON.stringify(fields) !== JSON.stringify(asked[index]));
+        const fixed = strict(parts, [query, body]);
+        const same = questionsOf(route).get(fixed);
+        const layers = same ? null : layersOf(route, body);
+        const near = (same ?? (layers ? curvesWith(route, layers, fixed) : [])).flatMap(({key, loose}) => {
+            const differs = loose.map((fields, index) => textOf(fields) !== textOf(asked[index]));
             const period = askedDays && differs[0] ? (ready ? null : periodDistance(askedDays, days.read(loose[0]), frame)) : undefined;
             const distances = parts.map(({distance}, index) => (distance ? distance(asked[index], loose[index]) : 0));
             if (period === null || distances.includes(null)) return [];
@@ -262,8 +347,11 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
             return [{key, differs, period, lacking, values: (distances as number[]).reduce((sum, one) => sum + one, 0)}];
         });
         // The sort is stable: what is equal in everything stays in the order of the recording.
-        const [best] = near.sort((a, b) => (a.period?.days ?? 0) - (b.period?.days ?? 0) || (b.period?.length ?? 0) - (a.period?.length ?? 0) || a.lacking - b.lacking || a.values - b.values);
+        const [best] = near.sort((a, b) => byReach(a.period ?? THE_DAYS_ASKED, b.period ?? THE_DAYS_ASKED) || a.lacking - b.lacking || a.values - b.values);
         if (!best) return null;
+        // The kept period that is closer was not recorded for this question: it is a hole too.
+        const expected = kept && askedDays && best.period ? closestKept(askedDays, kept, frame) : null;
+        if (expected && best.period && byReach(best.period, expected) > 0) return null;
 
         const notices = familiesOf(key).map((family) => {
             const told = parts.filter((part, index) => best.differs[index] && (part.family ?? family) === family).map(({kind}) => kind);
@@ -272,6 +360,7 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
             const days = best.period && BESIDE_A_LINE.has(route) ? ({kind: 'series'} as const) : best.period?.notice;
             return [family, kind ? {kind} : (days ?? null)] as const;
         });
+        if (layers) return {key: best.key, notices, trim: (recorded) => cutLayers(recorded, layers)};
         const trimmed = best.period && askedDays?.end && CHANGES.map(post).includes(route) ? {trim: (recorded: unknown) => emptyChanges(recorded, askedDays.end!, frame.recordedOn)} : {};
         return {key: best.key, notices, ...trimmed};
     };

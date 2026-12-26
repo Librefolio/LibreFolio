@@ -36,6 +36,11 @@
  *   - JCS-13 the extra time of a test under JS coverage (`giveMoreTime`) is on top of its limit and of each one it sets, once,
  *     whatever is added later; JCS-14 this very test has it in a run under `--coverage js`, and exactly its limits in any
  *     other run.
+ *   - JCS-15…16 a page that leaves on its own (`installHandOver`: the app's `location.assign`, a plain link): the document
+ *     hands its counters over as it goes, in full for a file the worker does not hold and as counters alone for one it does;
+ *     a document already read, or one that a navigation never leaves, is not counted twice.
+ *   - JCS-17…18 a wait armed before a `goto` (`page.waitForResponse(…, {timeout})`) gets back the time the read held the
+ *     `goto`, and not a moment more: without a read it ends at its own timeout, and one that nothing answers still ends.
  *   - JCP-01 `scripts/js-coverage-probe.mjs timing` reads the stopwatch lines: per field n, mean, p50, p95, total, max.
  *   - JCP-02 `scripts/js-coverage-probe.mjs compare` says whether two directories of worker files hold the same coverage:
  *     files on one side only, files whose maps or counters differ, and those that differ only by istanbul's fold.
@@ -47,7 +52,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {expect, test} from '../fixtures/playwright';
-import {WorkerCoverageSink, addToTimeout, collectBeforeLeaving, counterArrays, giveMoreTime, parsePageRead, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, TimingLog, type CoveragePayload, type PageRead} from '../fixtures/js-coverage-sink';
+import {WorkerCoverageSink, addToTimeout, collectBeforeLeaving, counterArrays, giveMoreTime, installHandOver, parsePageRead, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, TimingLog, type CoveragePayload, type PageRead} from '../fixtures/js-coverage-sink';
 
 /** istanbul-lib-coverage, from the same `node_modules` the sink and the report load it from: the reference of every case. */
 const libCoverage = createRequire(import.meta.url)('istanbul-lib-coverage') as {
@@ -523,6 +528,139 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
         expect(test.info().timeout, 'the limit of the configuration').toBe(test.info().project.timeout + extra);
         test.setTimeout(45_000);
         expect(test.info().timeout, 'a limit the test sets itself').toBe(45_000 + extra);
+    });
+});
+
+test.describe('JCS, a page that leaves on its own, and the waits a read holds', () => {
+    const ORIGIN = 'http://hand-over.test';
+    let dir: string;
+    let context: import('@playwright/test').BrowserContext;
+    let page: import('@playwright/test').Page;
+    /** What each document of ORIGIN counts before it leaves, by path: served as its `window.__coverage__`. */
+    let counted: Record<string, CoveragePayload>;
+
+    // A context of its own: in a run under `--coverage js` the test's context already has the fixture's hand-over. Every
+    // address is answered here, so nothing leaves the machine.
+    test.beforeEach(async ({browser}) => {
+        dir = await mkdtemp(join(tmpdir(), 'lf-js-coverage-leaving-'));
+        counted = {};
+        context = await browser.newContext();
+        await context.route(`${ORIGIN}/**`, (route) => {
+            const path = new URL(route.request().url()).pathname;
+            if (path === '/stays') return route.fulfill({status: 204});
+            const body = `<script>window.__coverage__ = ${JSON.stringify(counted[path] ?? null)} ?? undefined;</script>
+                <button data-testid="assign" onclick="location.assign('/second')">assign</button>
+                <button data-testid="stay" onclick="location.assign('/stays')">stay</button>
+                <a data-testid="link" href="/third">link</a>`;
+            return route.fulfill({contentType: 'text/html', body});
+        });
+        page = await context.newPage();
+    });
+
+    test.afterEach(async () => {
+        await context.close();
+        await rm(dir, {recursive: true, force: true});
+    });
+
+    /** The hand-over on the test's context, into a sink of its own; `handed` holds what each document said, parsed. */
+    async function handingOver(): Promise<{sink: WorkerCoverageSink; handed: CoveragePayload[]; added: () => Promise<unknown>}> {
+        const sink = new WorkerCoverageSink(join(dir, 'e2e-raw'), 0, process.pid, 100);
+        const handed: CoveragePayload[] = [];
+        const adding: Promise<unknown>[] = [];
+        await installHandOver(context, {
+            known: () => sink.knownHashes(),
+            take: (text) => {
+                const {light} = parsePageRead(text)!;
+                handed.push(light);
+                adding.push(sink.addLight(light));
+            },
+        });
+        return {sink, handed, added: () => Promise.all(adding)};
+    }
+
+    test('JCS-15 a document the app leaves by itself hands its counters over: in full the first time, then alone', async () => {
+        const {sink, handed, added} = await handingOver();
+        const untouched = module('/fake/b.ts', 'hb', {s: [0, 0, 0], f: [0], b: [[0, 0]]});
+        const first = {...module('/fake/a.ts', 'ha', {s: [1, 0, 2], f: [1], b: [[0, 1]]}), ...untouched};
+        const second = {...module('/fake/a.ts', 'ha', {s: [0, 3, 0], f: [2], b: [[1, 0]]}), ...untouched};
+        counted = {'/first': first, '/second': second};
+
+        await page.goto(`${ORIGIN}/first`);
+        await page.getByTestId('assign').click(); // location.assign, as the app does for a sign-in at the provider
+        await page.waitForURL(`${ORIGIN}/second`);
+        await expect.poll(() => handed.length, 'the first document handed its counters over').toBe(1);
+        expect(handed[0], 'a file the worker does not hold comes in full, an untouched one too').toEqual(first);
+
+        await page.getByTestId('link').click(); // a plain link to another document
+        await page.waitForURL(`${ORIGIN}/third`);
+        await expect.poll(() => handed.length, 'the second one too').toBe(2);
+        expect(handed[1], 'the files are held by now: the counters alone, of the touched one').toEqual({'/fake/a.ts': counterArrays(second['/fake/a.ts'] as Record<string, unknown>)});
+
+        await added();
+        expect(await written(sink), 'each document’s hits once').toEqual(oldPath(first, second));
+    });
+
+    test('JCS-16 a document already read, or one a navigation never leaves, is not counted twice', async () => {
+        const {sink, handed, added} = await handingOver();
+        const first = module('/fake/a.ts', 'ha', {s: [1, 0, 2], f: [1], b: [[0, 1]]});
+        counted = {'/first': first, '/second': first};
+
+        // Read before a goto, as the fixture does: the document that goes has nothing left to say
+        await page.goto(`${ORIGIN}/first`);
+        await sink.addLight(parsePageRead(await page.evaluate(readCoverageInPage, {known: sink.knownHashes(), compare: false, reset: true}))!.light);
+        await page.goto(`${ORIGIN}/second`);
+        expect(handed, 'the read before the goto took everything').toEqual([]);
+
+        // An answer without a document (204, a download): the page was about to leave, said its counters, and stayed
+        const refused = page.waitForResponse(`${ORIGIN}/stays`);
+        await page.getByTestId('stay').click();
+        await refused;
+        await expect.poll(() => handed.length, 'handed over when the page was about to leave').toBe(1);
+        expect(page.url(), 'precondition: the document stayed').toBe(`${ORIGIN}/second`);
+        const teardown = parsePageRead(await page.evaluate(readCoverageInPage, {known: sink.knownHashes(), compare: false}));
+        expect(teardown, 'the teardown read of the document that stayed adds nothing').toEqual({light: {}});
+
+        await added();
+        expect(await written(sink), 'the two documents, each once').toEqual(oldPath(first, first));
+    });
+
+    /** A read of the counters that takes `ms`: a slow first read of a worker. */
+    const readTaking = (ms: number) => () => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    test('JCS-17 a wait armed before a goto gets back the time the read held it', async () => {
+        await page.goto(`${ORIGIN}/first`);
+        const undo = collectBeforeLeaving(page, readTaking(1_500));
+        try {
+            const answer = page.waitForResponse(`${ORIGIN}/second`, {timeout: 1_000});
+            const [response] = await Promise.all([answer, page.goto(`${ORIGIN}/second`)]);
+            expect(response.status(), 'the read took longer than the wait’s own timeout, and the answer was still caught').toBe(200);
+        } finally {
+            undo();
+        }
+        expect(Object.hasOwn(page, 'waitForResponse'), 'the undo puts the wait back too').toBe(false);
+    });
+
+    test('JCS-18 a wait gets the held time and no more: without a read, and when nothing answers, it still ends', async () => {
+        await page.goto(`${ORIGIN}/first`);
+        const undo = collectBeforeLeaving(page, readTaking(600));
+        const failure = (wait: Promise<unknown>) =>
+            wait.then(
+                () => null,
+                (e: Error) => e,
+            );
+        try {
+            const alone = await failure(page.waitForRequest(`${ORIGIN}/never`, {timeout: 300}));
+            expect(alone?.name).toBe('TimeoutError');
+            expect(alone?.message, 'no call was held: its own timeout, untouched').toContain('Timeout 300ms');
+
+            const start = performance.now();
+            const never = failure(page.waitForResponse(`${ORIGIN}/never`, {timeout: 300}));
+            await page.goto(`${ORIGIN}/second`);
+            expect((await never)?.name, 'nothing answers: the wait ends').toBe('TimeoutError');
+            expect(performance.now() - start, 'after its own time and the time it was held').toBeGreaterThanOrEqual(850);
+        } finally {
+            undo();
+        }
     });
 });
 

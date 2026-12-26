@@ -125,6 +125,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_market_series_union_calendar.py",
     "backend/test_scripts/test_services/test_risk_metrics.py",
     "backend/test_scripts/test_services/test_risk_metrics_oracle.py",
+    "backend/test_scripts/test_services/test_risk_refusals.py",
     "backend/test_scripts/test_services/test_risk_rolling_windows.py",
     "backend/test_scripts/test_services/test_risk_trajectory.py",
     "backend/test_scripts/test_services/test_risk_trajectory_portfolio.py",
@@ -159,6 +160,7 @@ PAC_PLANNER_CORE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_pac_planner_exact.py",
     "backend/test_scripts/test_services/test_pac_planner_normalize.py",
     "backend/test_scripts/test_services/test_pac_planner_engine_boundaries.py",
+    "backend/test_scripts/test_services/test_pac_planner_model_refusals.py",
 )
 PAC_PLANNER_EVALUATOR_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_evaluator.py"
 PAC_PLANNER_ORACLE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_oracle.py"

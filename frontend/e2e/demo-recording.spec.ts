@@ -22,9 +22,9 @@ import {POSITIONS, REPORT, wholeReportBody} from '$lib/features/demo/demoQuestio
 import {todayIso} from '$lib/utils/dateOnly';
 import {requestProblem, schemaProblems} from '../scripts/demo/checks.mjs';
 import {checkPlans, toolFingerprints} from '../scripts/demo/plans.mjs';
-import {CURRENCIES, HOME, partFolder, PARTS} from '../scripts/demo/parts.mjs';
+import {CATEGORIES, CURRENCIES, groupsIn, HOME, partFolder, PARTS, PERIODS as READY} from '../scripts/demo/parts.mjs';
 import {apiFingerprint, isRecorded, openSection} from '../scripts/demo/recording.mjs';
-import {PENDING_START, periodQuestions, PRESETS, vary} from '../scripts/demo/vary.mjs';
+import {PENDING_START, periodQuestions, vary} from '../scripts/demo/vary.mjs';
 import {visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
 import {calculateExample, COMPUTE, PLAN_BROKER, PLAN_DRAFTS} from './fixtures/demoPlans';
 import {DemoRecorder, DemoVisit, ELIGIBILITY, openAs, type Seen} from './fixtures/demoRecorder';
@@ -34,7 +34,7 @@ import {SUPPORTED_LANGUAGES, TEST_DEMO} from './fixtures/test-users';
 const MODE = process.env.LF_DEMO_RECORDING;
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(FRONTEND, 'demo-recording');
-const PERIODS: Array<Parameters<typeof computeStartDate>[0]> = [...PRESETS];
+const PERIODS: Array<Parameters<typeof computeStartDate>[0]> = [...READY];
 const WINDOW_DAYS = [30, 7, 90, 365];
 
 interface Asset {
@@ -65,7 +65,7 @@ function writeReport(name: string, report: object): void {
 }
 
 /** «Demo» signed in, what the demo speaks of, and the part's folder to write in. */
-async function begin(browser: Browser, baseURL: string | undefined, {name, currency}: {name: string; currency: string | null}) {
+async function begin(browser: Browser, baseURL: string | undefined, {name, kind, currency}: {name: string; kind: string; currency: string | null}) {
     const started = Date.now();
     const seconds = () => Math.round((Date.now() - started) / 1000);
     const say = (text: string) => console.log(`[demo · ${name} · ${seconds()} s] ${text}`);
@@ -166,7 +166,9 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, curre
         recorder.section.close();
         await context.close();
     };
-    return {read, problem, brokers, brokerIds, assets, held, pairs, benchmarks, marked, today, groups, starts, firstDays, recorder, problems, visit, say, end};
+    const [category, part] = kind.split(' ');
+    const sizes = CATEGORIES[category][part].groups ?? [brokerIds.length];
+    return {kind, read, problem, brokers, brokerIds, assets, held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, recorder, problems, visit, say, end};
 }
 type Session = Awaited<ReturnType<typeof begin>>;
 
@@ -177,8 +179,8 @@ const VALUED = new Set([REPORT, POSITIONS, '/api/v1/portfolio/allocation', RISK]
 /** The lots are valued in their asset's currency, whatever the one of the page. The indexes to choose from follow the period, not the brokers. */
 const ofPortfolio = (requests: DemoRequest[], currency: string) => requests.filter(({url}) => VALUED.has(url) || url === ELIGIBILITY || (url === LOTS && currency === HOME));
 
-/** What the parts of the pages have in common: what was asked, then the same for every ready period. */
-function variations({marked, brokerIds, starts, firstDays, recorder, say, problem}: Session, currency: string) {
+/** What the parts of the pages have in common: what was asked, then the same for every ready period the part has. */
+function variations({kind, marked, brokerIds, starts, firstDays, recorder, say, problem}: Session, currency: string) {
     const [benchmark] = marked;
     if (benchmark === undefined) throw new Error('No asset is a benchmark: check backend/test_scripts/test_db/populate_mock_data.py');
     const everythingStarts = ['min', ...new Set([...firstDays, PENDING_START])];
@@ -192,7 +194,7 @@ function variations({marked, brokerIds, starts, firstDays, recorder, say, proble
         },
         async everyPeriod(choices: Array<{requests: DemoRequest[]; from?: number[]; groups?: number[][]; indexes?: number[]}>) {
             for (const preset of PERIODS) {
-                const whole = choices.map(({requests, from = brokerIds, groups = [from], indexes = [benchmark]}) => ({requests, from, groups, indexes}));
+                const whole = choices.map(({requests, from = brokerIds, groups = [from], indexes = [benchmark]}) => ({requests, from, groups: groupsIn(kind, preset, groups), indexes}));
                 const period = {starts: preset === 'MAX' ? everythingStarts : [starts[preset]], from: {currency: HOME, start: starts['3M'], benchmark}, currency, problem};
                 for (const request of periodQuestions(whole, period)) recorder.add(request);
                 await recorder.flush();
@@ -269,11 +271,14 @@ async function everyIndex(session: Session, currency: string, benchmark: number,
     await session.end([]);
 }
 
-const dashboardIndexes = (which: 'marked' | 'others') => async (session: Session, currency: string) => {
-    const {benchmark} = variations(session, currency);
-    const page = await session.visit('dashboard', {}, (one) => visitDashboard(one, benchmark));
-    await everyIndex(session, currency, benchmark, page, which, {from: session.brokerIds, groups: session.groups});
-};
+/** The Dashboard with only some of the brokers chosen: the groups are the part's own. */
+async function dashboardGroups(session: Session, currency: string) {
+    const {benchmark, everyPeriod} = variations(session, currency);
+    const page = await dashboardOf(session, benchmark, currency);
+    await everyPeriod([{requests: ofPortfolio(asked(page), currency), groups: session.groups}]);
+    await session.end([]);
+}
+
 /** Each indicator alone, in every period. */
 async function everyIndicator({read, starts, recorder, say, end}: Session, catalogue: string, more: Json[], ask: (start: string, signals: Json[]) => DemoRequest[]) {
     const signals: Json[] = (await read<{items: Signal[]}>(catalogue)).items.map(({signal_code, default_params}) => ({instance_id: signal_code, signal_code, params: default_params ?? {}}));
@@ -297,23 +302,16 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         const {benchmark, asAsked, everyPeriod} = variations(session, currency);
         const page = await dashboardOf(session, benchmark, currency);
         await asAsked(asked(page));
-        await everyPeriod([{requests: ofPortfolio(asked(page), currency)}]);
+        await everyPeriod([{requests: ofPortfolio(asked(page), currency), groups: session.groups}]);
         await session.end(seenIn(page));
     },
-    async 'dashboard one-broker'(session, currency) {
-        const {benchmark, everyPeriod} = variations(session, currency);
-        const page = await dashboardOf(session, benchmark, currency);
-        await everyPeriod([{requests: ofPortfolio(asked(page), currency), groups: session.brokerIds.map((id) => [id])}]);
-        await session.end([]);
+    'dashboard one-broker': dashboardGroups,
+    'dashboard broker-pairs': dashboardGroups,
+    async 'dashboard indexes'(session, currency) {
+        const {benchmark} = variations(session, currency);
+        const page = await session.visit('dashboard', {}, (one) => visitDashboard(one, benchmark));
+        await everyIndex(session, currency, benchmark, page, 'marked', {from: session.brokerIds, groups: session.groups});
     },
-    async 'dashboard broker-pairs'(session, currency) {
-        const {benchmark, everyPeriod} = variations(session, currency);
-        const page = await dashboardOf(session, benchmark, currency);
-        await everyPeriod([{requests: ofPortfolio(asked(page), currency), groups: session.groups.filter(({length}) => length === 2)}]);
-        await session.end([]);
-    },
-    'dashboard indexes': dashboardIndexes('marked'),
-    'dashboard other-indexes': dashboardIndexes('others'),
     'dashboard first-day': firstDayOf('dashboard', (one, _session, benchmark) => visitDashboard(one, benchmark)),
     /** The numbers of each broker's page are the Dashboard's on that broker, which are recorded for every choice: these prove it. */
     async 'brokers pages'(session, currency) {
@@ -357,13 +355,22 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
 /** Each pair of currencies, and its opposite. */
 const bothWays = (pairs: string[]) => pairs.flatMap((pair) => [pair.split('/'), pair.split('/').reverse()]);
 
+/** Three times the longest part on the CI server, 20 minutes (26/12/2026). */
+const LIMIT_MINUTES = 60;
+const RAN_OUT = `it ran out of its ${LIMIT_MINUTES} minutes`;
+/** Whether the try before this one ran out of its time: another one starts from nothing and would take as long. */
+const ranOut = (name: string) => existsSync(reportOf(name)) && (JSON.parse(readFileSync(reportOf(name), 'utf8')) as {problems?: string[]}).problems?.[0] === RAN_OUT;
+test.afterEach(({browserName: _browser}, info) => {
+    if (info.status === 'timedOut') writeReport(info.title, {problems: [RAN_OUT]});
+});
+
 type Part = {name: string; kind: string; currency: string | null; tool?: string};
 const record = ({name, kind, currency}: Part) =>
     test(name, async ({browser, baseURL}, info) => {
         test.skip(!MODE || info.project.name !== 'desktop', 'only the recording of the demo runs this (dev.py mkdocs demo)');
-        // Three times the longest part, measured: 19 minutes.
-        test.setTimeout(60 * 60_000);
-        const session = await begin(browser, baseURL, {name, currency});
+        test.setTimeout(LIMIT_MINUTES * 60_000);
+        if (info.retry > 0 && ranOut(name)) throw new Error(`${name}: ${RAN_OUT}, and is not tried again`);
+        const session = await begin(browser, baseURL, {name, kind, currency});
         try {
             await RECORD[kind](session, currency ?? HOME);
         } catch (error) {

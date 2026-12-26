@@ -1143,7 +1143,9 @@ def cmd_mkdocs_deploy(args):
     """Deploy MkDocs to GitHub Pages."""
     print_progress("Deploying MkDocs site to GitHub Pages...")
     copy_docs_assets()
-    return run_pipenv(["mkdocs", "gh-deploy", "--force", "-f", "mkdocs_src/mkdocs.yml"])
+    # --no-history: gh-pages is one commit, the site of this run. The screenshots make each deploy heavy, and the
+    # branch's past would weigh on every clone. A release's site is rebuilt from its tag, or read from its full image.
+    return run_pipenv(["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"])
 
 
 def cmd_mkdocs_normalize_dashboard_fixture(args):
@@ -1212,7 +1214,7 @@ DEMO_PARTIAL = 3
 
 def _wait_for_a_whole_day(now: datetime, currency: str | None = None) -> bool:
     """The parts of the demo are of one day, the database's: on CI, too late in the evening, wait for the next one; False when it is too far."""
-    wait = demo_day.wait_before(now, demo_day.WHOLE_S / 2 if currency else demo_day.WHOLE_S) if os.environ.get("CI") else 0
+    wait = demo_day.wait_before(now, demo_day.room(currency)) if os.environ.get("CI") else 0
     if wait is None:
         print_error("The demo was not recorded: midnight is too near for a recording of one day, and too far to wait for it")
         print("👉 Run this job again after midnight, server time")
@@ -1233,12 +1235,14 @@ def _make_demo(args, gallery_env: dict, playwright_options: list[str]) -> int:
     """The public demo: its parts recorded from the test backend, then the site of the parts there are, with no backend.
 
     A red part or check is an error. Parts nobody asked for leave a site to look at, and are an error only with ``--strict``.
-    The visit needs every page, in the currency they open in.
+    The visit needs every page, in the currency they open in. On CI a recording that goes on too long ends by itself, its
+    server with it: ended by the workflow, it would leave the server running and no site.
     """
     frontend = PROJECT_ROOT / "frontend"
     env = {**gallery_env, "LF_DEMO_RECORDING": "missing" if getattr(args, "missing", False) else "all"}
     print(f"\n{Colors.CYAN}🎬 Recording the public demo...{Colors.NC}", flush=True)
-    good = subprocess.run(["npm", "run", "test:e2e", "--", "demo-recording.spec.ts", "--project", "desktop", *playwright_options], cwd=frontend, env=env).returncode == 0
+    limit = ["--global-timeout", str(demo_day.room(getattr(args, "currency", None)) * 1000)] if os.environ.get("CI") else []
+    good = subprocess.run(["npm", "run", "test:e2e", "--", "demo-recording.spec.ts", "--project", "desktop", *limit, *playwright_options], cwd=frontend, env=env).returncode == 0
     if not good:
         subprocess.run(["node", "scripts/demo/make.mjs", "--outcome", *_demo_choice(args)], cwd=frontend)
         print_error("Some parts were not recorded: the reasons are above. The others are good.")

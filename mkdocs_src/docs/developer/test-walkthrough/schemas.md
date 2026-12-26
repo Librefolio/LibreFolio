@@ -15,6 +15,7 @@ publishes it.
 | `fx-routes` | Route requests, and the chain and provider metadata only responses carry |
 | `signals`, `risk` | Plugin, catalogue, output, status and data-quality contracts |
 | `pac-planner`, `tools`, `ai-export` | The strict request and result codecs of the planner, the Tools and AI Export |
+| `refusals` | What the risk, planner and AI Export validators refuse: each case edits an accepted payload and names the rule that refuses it (`refusal_tables.py`) |
 | `openapi-client-text` | Text the API client generator writes unescaped: `describe()`, endpoint descriptions, JSDoc |
 | `scheduled-investment-bounds` | Period dates 1900–2200, span, number of periods and grace days bounded |
 | `period-changes-bounds` | The dates of an asset or FX period-changes item: any calendar day |

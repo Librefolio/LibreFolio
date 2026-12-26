@@ -18,7 +18,7 @@
  *
  * Set up as `Sidebar.legal.test.ts` does (read it for what is replaced and why): the changelog modal and the connection
  * indicator are no-op components, `$app/stores` and `$app/environment` are the aliases of `vitest.config.ts`, and the
- * generated alias of `GET /system/instance` is spied and refuses. The sidebar is imported once in a `beforeAll`.
+ * generated alias of `GET /system/instance` is spied and refuses. The sidebar is imported once, at module level.
  *
  * Written red-first, before the cure.
  */
@@ -39,7 +39,8 @@ vi.mock('$lib/components/layout/ConnectionSecurityIndicator.svelte', () => ({def
 import {zodiosApi} from '$lib/api';
 import type {InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
-let Sidebar: typeof import('./Sidebar.svelte').default;
+// Loaded here, not in a hook: compiling the sidebar may take longer than a hook's 10 s when this file runs first.
+const {default: Sidebar} = await import('./Sidebar.svelte');
 
 const INSTANCE_ALIAS = 'get_instance_config_api_v1_system_instance_get';
 const instanceEndpoint = zodiosApi as unknown as Record<typeof INSTANCE_ALIAS, () => Promise<InstanceConfig>>;
@@ -63,9 +64,8 @@ function labelled(root: HTMLElement, label: string): HTMLElement[] {
     return controls(root).filter((element) => labelOf(element) === label);
 }
 
-beforeAll(async () => {
+beforeAll(() => {
     assertEffectsRun();
-    Sidebar = (await import('./Sidebar.svelte')).default;
 });
 
 beforeEach(() => {

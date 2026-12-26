@@ -64,13 +64,15 @@ the screenshots. The step's timeout is 120 minutes.
 3. Runs `frontend/e2e/gallery.spec.ts` for the `desktop` and `mobile` Playwright projects. The webServer's
    `dev.py server --test` finds its builds up to date and starts in seconds.
 4. Writes the PNGs under `mkdocs_src/docs/gallery/`, where they are gitignored.
-5. When the run ends, failed or not, converts the PNGs to WebP at quality 85, beside them (`scripts/gallery_webp.py`,
+5. When the run ends, failed or not, converts the PNGs to WebP at quality 75, beside them (`scripts/gallery_webp.py`,
    Pillow, in parallel on the CPUs).
 
 - **Only what needs work is converted**: a PNG with no WebP, or newer than it. A partial run (`-f`) converts its own
   shots, and a second run does nothing. A PNG that cannot be converted is listed and fails the command, after the
   others were converted.
-- **Why PNG first.** The WebP weighs a third of the PNG, but Playwright cannot write it, and `scripts/visual_review/`
+- **A change of quality does not redo existing WebP**: they stay newer than their PNG. To convert everything again,
+  delete the `.webp` files first. CI starts with none.
+- **Why PNG first.** The WebP weighs about a quarter of the PNG, but Playwright cannot write it, and `scripts/visual_review/`
   reads the PNGs.
 - **`--workers 4`** matches the 4 vCPUs of the `ubuntu-latest` runners for public repositories. More workers
   oversubscribe them, and the CPU contention makes a different test time out on each run.
@@ -88,11 +90,15 @@ minification, sourcemaps), the kind `dev.py server --test` serves. The images co
 - Like the first build, both rebuilds take the app's version from `LF_APP_VERSION`
   ([Version Stamps and a Clean Checkout](version-stamps.md#version-stamps)).
 
-**The site is rebuilt with the screenshots**, which the first build did not have. The site keeps both files of every
-screenshot, because the images already released and the `README.md` read the PNGs from GitHub Pages.
+**The site is rebuilt with the screenshots**, which the first build did not have. It publishes them as WebP alone:
+`exclude_docs` in `mkdocs.yml` leaves the gallery's PNGs out, except the four `README.md` shows from GitHub Pages.
 
-- The pages ask for the WebP (`javascripts/gallery-img-loader.js`), which falls back to the PNG, then to GitHub Pages.
-- The full image's docs stage deletes the gallery's PNGs and keeps the WebP.
+- The pages ask only for the WebP (`javascripts/gallery-img-loader.js`): in the chosen language, then in English, here
+  and then on GitHub Pages. A local gallery shows once it is converted.
+- A new gallery image in `README.md` needs its line in `exclude_docs`: `./dev.py test utils gallery-webp` fails without
+  it.
+- The PNGs stay in `mkdocs_src/docs/gallery/` and in the `playwright-screenshots` artefact.
+- The full image's docs stage deletes those four PNGs too.
 - The light image's docs stage deletes every image and video file under the site's `gallery/` folder.
 
 ---

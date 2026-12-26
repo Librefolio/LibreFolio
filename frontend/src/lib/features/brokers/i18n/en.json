@@ -378,6 +378,10 @@
       "sharing": "Who else can see or edit this broker, and with which role: owner, editor or viewer.",
       "lots": "The purchase lots behind this position, matched FIFO or LIFO: what each one cost, how long it has been held and what it returns."
     },
-    "iconAlt": "Broker icon"
+    "iconAlt": "Broker icon",
+    "listLoadFailed": "The broker list could not be loaded.",
+    "listDataIncomplete": "The data below may be incomplete.",
+    "statusActive": "Active",
+    "statusClosed": "Closed"
   }
 }

@@ -11,7 +11,7 @@ never makes a position look younger (T-B4) — the same rule the average cost ap
 
 A position sold short is the mirror: units going out open its lots, units coming in close the oldest first, and one move
 can close a position and open the opposite one. The stretches and quantities a coupon is paid on
-(:func:`quantity_at_start_of`, :func:`holding_spans`) know the owned units only.
+(:func:`quantity_at_start_of`, :func:`lowest_quantity_between`, :func:`holding_spans`) know the owned units only.
 """
 
 from __future__ import annotations
@@ -169,6 +169,26 @@ def quantity_at_start_of(moves: Iterable[QuantityMove], day: date_type) -> Decim
     each already at its owner's share (:func:`quantity_moves`); a split's ADJUSTMENT is a quantity change like the others.
     """
     return sum((move.quantity for move in moves if move.date < day), _ZERO)
+
+
+def lowest_quantity_between(moves: Iterable[QuantityMove], start: date_type, end: date_type) -> Decimal:
+    """The quantity held without a break from ``start`` to ``end``, both included (PF-C8): the lowest one at the end of
+    any of those days, never below zero.
+
+    A day counts for its closing balance: its moves, of every broker, are summed first, so a transfer between two brokers
+    on one day changes nothing, and a purchase dated ``start`` counts (:func:`quantity_at_start_of` would leave it out). A
+    sale takes first what was bought later. With ``end`` before ``start`` it is the quantity at the end of ``end``.
+    """
+    by_day: dict[date_type, Decimal] = {}
+    for move in moves:
+        if move.date <= end:
+            by_day[move.date] = by_day.get(move.date, _ZERO) + move.quantity
+    running = sum((quantity for day, quantity in by_day.items() if day <= start), _ZERO)
+    lowest = running
+    for day in sorted(day for day in by_day if day > start):
+        running += by_day[day]
+        lowest = min(lowest, running)
+    return max(lowest, _ZERO)
 
 
 @dataclass(frozen=True, slots=True)

@@ -110,7 +110,7 @@ mano](changes.md#edit-data). Para un bono cotizado, un [enriquecedor](enrichers.
 | **Cupón anual** o **Cupón por periodo** | El importe de un cupón **Fijo**. |
 | **Calendario de cupones** | Los importes de un cupón **Escalonado**, un tipo por cada tramo. |
 | **Cupón por periodo**, actualizado en cada periodo | El importe de un cupón **Variable**, **Ligado a la inflación** o **Estructurado**. Un periodo sin valor queda *por fijar*. |
-| **Prima de fidelidad** | Un segundo importe en el último día de pago. |
+| **Prima de fidelidad** | Un segundo importe en el último día de pago, solo para quien mantiene el título desde la emisión hasta el vencimiento. |
 
 Un bono **Cupón cero**, o uno que paga **Al vencimiento**, no tiene cupones que enumerar: el gráfico muestra solo su
 vencimiento.

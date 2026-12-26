@@ -10,7 +10,9 @@
 
     import type {ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {getAllAssets} from '$lib/stores/reference/assetStore';
-    import {ensureBrokersLoaded, getAccessibleBrokers, brokerStoreVersion} from '$lib/stores/reference/brokerStore';
+    import {getAccessibleBrokers, brokerStoreVersion} from '$lib/stores/reference/brokerStore';
+    import {createBrokerListRead} from '$lib/features/brokers/brokerListRead.svelte';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import {ensurePluginIconsLoaded, getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {currentLanguage} from '$lib/stores/app/language';
@@ -127,11 +129,14 @@
     // Data loading
     // =========================================================================
 
+    /** BRK-2: whether the Broker list arrived; without it the rows lose their Broker's name and actions. */
+    const brokerList = createBrokerListRead();
+
     async function loadBrokers(): Promise<void> {
-        // Sourced from the shared brokerStore cache. `ensureBrokersLoaded` is
-        // a no-op after the first successful load (until invalidated); the
-        // local `brokers` is a $derived snapshot reactive on $brokerStoreVersion.
-        await ensureBrokersLoaded();
+        // Sourced from the shared brokerStore cache: the read is a no-op after the
+        // first successful load (until invalidated); the local `brokers` is a
+        // $derived snapshot reactive on $brokerStoreVersion.
+        await brokerList.read();
         // Pre-load plugin icon cache so getBrokerIconUrl can resolve
         // brokers that only have default_import_plugin (no icon_url/portal_url).
         await ensurePluginIconsLoaded();
@@ -532,6 +537,10 @@
             <DocsLink path="user/transactions/" label={$_('transactions.docsHelp.list')} icon="book" size={16} testId="transactions-docs" />
         </div>
     </div>
+
+    {#if brokerList.failed}
+        <BrokerListNotice incomplete={!list.loading && !list.error && list.mainRows.length > 0} onretry={loadBrokers} />
+    {/if}
 
     {#if list.loading}
         <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card p-12 text-center border border-lf-subtle" data-testid="tx-loading">

@@ -2,15 +2,16 @@
 
 ``./dev.py mkdocs gallery`` keeps writing PNG: Playwright cannot write WebP, and
 ``scripts/visual_review/*`` read the PNGs. At the end of the run the PNGs are
-converted to WebP at quality 85, which is visually the same picture at about a third
-of the weight (518 MB of PNG became about 178 MB, measured on 40 shots). The
-documentation pages ask for the ``.webp`` (``javascripts/gallery-img-loader.js``); the
-site keeps both files, because the images already released, and the README, read the
-``.png`` from GitHub Pages.
+converted to WebP at quality 75, which by eye is the same picture at about a quarter
+of the weight (26.2 % of the PNG, against 33.8 % at quality 85, measured on 24 shots).
+The documentation pages ask for the ``.webp`` (``javascripts/gallery-img-loader.js``)
+and the site publishes it alone: ``exclude_docs`` in ``mkdocs_src/mkdocs.yml`` leaves the
+PNGs out, except the ones ``README.md`` shows from GitHub Pages.
 
 Only what needs work is converted: a PNG with no WebP, or newer than its WebP. A
 partial gallery run (``-f``) therefore converts just its own shots, and running the
-conversion again does nothing.
+conversion again does nothing. A change of quality therefore leaves the WebP already
+there: to convert everything again, delete the old ``.webp`` files first.
 
 A WebP is written under a temporary name and renamed when complete, so a crash never
 leaves a half-written file that looks up to date. A PNG that cannot be read is reported
@@ -28,8 +29,9 @@ from typing import Optional
 
 from PIL import Image
 
-#: WebP quality of the gallery: measured on 40 shots, indistinguishable from the PNG by eye.
-WEBP_QUALITY = 85
+#: WebP quality of the gallery. Measured on 24 shots: 26.2 % of the PNG weight (33.8 % at 85), and by eye at 2x the same
+#: as the PNG. Not lower: at 65 the small flags smear.
+WEBP_QUALITY = 75
 
 #: Suffix of the temporary file a WebP is written to before it takes its final name.
 _TMP_SUFFIX = ".webp.tmp"

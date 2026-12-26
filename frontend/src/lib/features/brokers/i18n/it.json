@@ -378,6 +378,10 @@
       "sharing": "Chi altro può vedere o modificare questo broker, e con quale ruolo: proprietario, editor o lettore.",
       "lots": "I lotti di acquisto dietro questa posizione, abbinati FIFO o LIFO: quanto è costato ciascuno, da quanto è detenuto e quanto rende."
     },
-    "iconAlt": "Icona del broker"
+    "iconAlt": "Icona del broker",
+    "listLoadFailed": "Non è stato possibile caricare l'elenco dei broker.",
+    "listDataIncomplete": "I dati qui sotto possono essere incompleti.",
+    "statusActive": "Attivo",
+    "statusClosed": "Chiuso"
   }
 }

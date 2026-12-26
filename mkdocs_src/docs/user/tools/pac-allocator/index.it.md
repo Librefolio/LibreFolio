@@ -79,7 +79,7 @@ non memorizza nulla.
 
 ## 📊 Leggere il risultato {: #reading-the-result }
 
-Gli esiti di un calcolo e come è strutturato un piano: [Leggere il risultato](result.md).
+Gli esiti di un calcolo e come è strutturato un piano: [Leggere il risultato](result.md), [Come è strutturato un piano](plan-layout.md).
 
 ## 🔗 Correlati
 

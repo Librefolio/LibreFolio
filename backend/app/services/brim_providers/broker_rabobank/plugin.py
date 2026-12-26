@@ -2,6 +2,9 @@
 Rabobank Broker Report Import Plugin.
 
 Parses semicolon-separated Dutch CSV exports from Rabobank.
+
+``Bedrag`` keeps the sign the file gives it: a row whose sign its type does not explain is left out with a warning. A negative
+``Rente`` is interest charged: a ``FEE``. ``Dividendbelasting`` is a ``TAX``, linked to the one dividend of its day and ISIN.
 """
 
 from __future__ import annotations
@@ -10,13 +13,13 @@ import csv
 from datetime import date as date_type
 from decimal import Decimal
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency
+from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -57,6 +60,9 @@ EXPECTED_HEADER = [
     COL_EXCHANGE,
 ]
 
+#: The columns the plugin reads: a row that ends before one of them cannot be read.
+READ_COLUMNS = (COL_NAME, COL_DATE, COL_TYPE, COL_MUTATION_CURRENCY, COL_VOLUME, COL_AMOUNT, COL_ISIN)
+
 
 def _parse_rabobank_date(value: str) -> Optional[date_type]:
     """Parse Rabobank date (DD-MM-YYYY)."""
@@ -65,7 +71,7 @@ def _parse_rabobank_date(value: str) -> Optional[date_type]:
 
 def _parse_rabobank_number(value: str) -> Optional[Decimal]:
     """Parse Rabobank Dutch decimal format."""
-    return io.read_decimal(value, comma="decimal", drop=r"€\s", dot_groups=True)
+    return io.finite(io.read_decimal(value, comma="decimal", drop=r"€\s", dot_groups=True))
 
 
 def _map_rabobank_type(value: str, amount: Decimal) -> Optional[TransactionType]:
@@ -75,6 +81,8 @@ def _map_rabobank_type(value: str, amount: Decimal) -> Optional[TransactionType]
         return TransactionType.SELL
     if "koop fondsen" in value_lower or value_lower == "koop":
         return TransactionType.BUY
+    if "dividendbelasting" in value_lower:  # before «dividend», which is inside it
+        return TransactionType.TAX
     if "dividend" in value_lower:
         return TransactionType.DIVIDEND
     if "storting" in value_lower and "opname" in value_lower:
@@ -86,7 +94,8 @@ def _map_rabobank_type(value: str, amount: Decimal) -> Optional[TransactionType]
     if "kosten" in value_lower or "tarieven" in value_lower or "services" in value_lower:
         return TransactionType.FEE
     if "rente" in value_lower:
-        return TransactionType.INTEREST
+        # Interest charged is a cost: an INTEREST can only be money in.
+        return TransactionType.FEE if amount < 0 else TransactionType.INTEREST
     return None
 
 
@@ -124,8 +133,10 @@ class RabobankBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
-        # 1.0.1 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``).
-        return "1.0.1"
+        # 1.1.0 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``);
+        #   a sign the type does not explain is no longer turned round: the row is left out; interest charged is a FEE; the dividend tax is a TAX, linked to its dividend;
+        #   a short row, a «NaN» or a currency that is none leaves out its row, no longer refuses the file.
+        return "1.1.0"
 
     @property
     def is_beta(self) -> bool:
@@ -152,18 +163,22 @@ class RabobankBrokerProvider(BRIMProvider):
         extracted_assets: Dict[int, Dict[str, Optional[str]]] = {}
         asset_to_fake_id: Dict[str, int] = {}
         next_fake_id = FAKE_ASSET_ID_BASE
+        dividends: Dict[Tuple[date_type, str], List[TXCreateItem]] = {}
+        dividend_taxes: List[Tuple[int, str, TXCreateItem]] = []  # (row, ISIN, TAX), linked once every row is read
 
         try:
             with self._open_text(file_path, newline="") as f:
                 reader = csv.DictReader(f, delimiter=";")
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
 
                 if reader.fieldnames != EXPECTED_HEADER:
                     raise BRIMParseError("Unexpected Rabobank CSV header", details={"code": "header_mismatch"})
 
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
+                        continue
 
                     amount = _parse_rabobank_number(row.get(COL_AMOUNT, ""))
                     if amount is None:
@@ -181,13 +196,26 @@ class RabobankBrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "invalid date")
                         continue
 
+                    # A sign the type does not explain is never turned round (question 8, 15/12/2026).
+                    if not io.cash_sign_fits(tx_type, amount):
+                        skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
+                        continue
+
                     name = row.get(COL_NAME, "").strip()
                     isin = row.get(COL_ISIN, "").strip()
-                    quantity = _parse_rabobank_number(row.get(COL_VOLUME, "")) or Decimal("0")
+                    quantity = _parse_rabobank_number(row.get(COL_VOLUME, ""))
+                    if quantity is None:
+                        if tx_type in (TransactionType.BUY, TransactionType.SELL):
+                            skips.unreadable(row_num, row, "invalid volume")
+                            continue
+                        quantity = Decimal("0")
                     currency = row.get(COL_MUTATION_CURRENCY, "EUR").strip().upper() or "EUR"
+                    if not is_fiat_currency(currency):
+                        skips.unreadable(row_num, row, f"invalid currency: '{currency}'")
+                        continue
 
                     asset_id = None
-                    if tx_type in (TransactionType.BUY, TransactionType.SELL, TransactionType.DIVIDEND):
+                    if io.requires_asset(tx_type) or (tx_type == TransactionType.TAX and isin):
                         if not isin:
                             skips.unreadable(row_num, row, f"{tx_type.value} requires ISIN")
                             continue
@@ -204,28 +232,13 @@ class RabobankBrokerProvider(BRIMProvider):
                             }
                             next_fake_id -= 1
 
-                    if tx_type == TransactionType.BUY and amount > 0:
-                        amount = -amount
-                    if tx_type == TransactionType.SELL:
-                        if quantity > 0:
-                            quantity = -quantity
-                        if amount < 0:
-                            amount = -amount
-                    if tx_type == TransactionType.DIVIDEND:
+                    if tx_type == TransactionType.SELL and quantity > 0:
+                        quantity = -quantity  # the word gives the direction
+                    if tx_type not in (TransactionType.BUY, TransactionType.SELL):
                         quantity = Decimal("0")
-                        if amount < 0:
-                            amount = -amount
-                    if tx_type in (TransactionType.DEPOSIT, TransactionType.WITHDRAWAL, TransactionType.FEE, TransactionType.INTEREST):
-                        quantity = Decimal("0")
-                    if tx_type == TransactionType.WITHDRAWAL and amount > 0:
-                        amount = -amount
-                    if tx_type == TransactionType.FEE and amount > 0:
-                        amount = -amount
-                    if tx_type == TransactionType.INTEREST and amount < 0:
-                        amount = -amount
 
                     description = f"{tx_type_raw}: {name}" if name else tx_type_raw
-                    self._create_transaction(
+                    created = self._create_transaction(
                         row_num=row_num,
                         transactions=transactions,
                         validation_issues=validation_issues,
@@ -239,6 +252,16 @@ class RabobankBrokerProvider(BRIMProvider):
                         description=description,
                         tags=["import", "rabobank"],
                     )
+                    if created is not None and tx_type == TransactionType.DIVIDEND:
+                        dividends.setdefault((tx_date, isin), []).append(created)
+                    if created is not None and tx_type == TransactionType.TAX:
+                        dividend_taxes.append((row_num, isin, created))
+
+                # The file names no order nor dividend on a tax: its day and ISIN prove it, and only with a single dividend.
+                for tax_row, isin, tax in dividend_taxes:
+                    candidates = dividends.get((tax.date, isin), [])
+                    if len(candidates) == 1:
+                        self._link_existing_charge(tax, candidates[0], transactions, row_num=tax_row)
 
         except FileNotFoundError:
             raise BRIMParseError(f"File not found: {file_path}", details={"code": "file_not_found", "context": {"file": file_path.name}}) from None

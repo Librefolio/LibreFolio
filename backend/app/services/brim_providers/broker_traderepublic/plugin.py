@@ -166,13 +166,11 @@ class TradeRepublicBrokerProvider(BRIMProvider):
             with self._open_text(file_path, newline="") as f:
                 reader = csv.DictReader(f, delimiter=";")
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
-
                 if reader.fieldnames != EXPECTED_HEADER:
                     raise BRIMParseError("Unexpected Trade Republic CSV header", details={"code": "header_mismatch"})
 
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     tx_type_raw = row.get(COL_TYPE, "").strip()
                     tx_type = TYPE_MAPPINGS.get(tx_type_raw.lower())
                     if not tx_type:

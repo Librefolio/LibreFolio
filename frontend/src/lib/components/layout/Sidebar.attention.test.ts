@@ -31,7 +31,8 @@ import {zodiosApi} from '$lib/api';
 import {auth} from '$lib/stores/app/auth';
 import type {InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
-let Sidebar: typeof import('./Sidebar.svelte').default;
+// Loaded here, not in a hook: compiling the sidebar may take longer than a hook's 10 s when this file runs first.
+const {default: Sidebar} = await import('./Sidebar.svelte');
 
 const INSTANCE_ALIAS = 'get_instance_config_api_v1_system_instance_get';
 const instanceEndpoint = zodiosApi as unknown as Record<typeof INSTANCE_ALIAS, () => Promise<InstanceConfig>>;
@@ -51,9 +52,8 @@ function settingsEntry(collapsed = false): HTMLElement {
     return link as HTMLElement;
 }
 
-beforeAll(async () => {
+beforeAll(() => {
     assertEffectsRun();
-    Sidebar = (await import('./Sidebar.svelte')).default;
 });
 
 beforeEach(() => {

@@ -25,11 +25,11 @@ const period = (start: string) => ({kind: 'period', start, end: END});
 const EXAMPLE = {kind: 'example'};
 
 /** Which of `recorded` answers `ask`, by its place, and what is told; null when none does. */
-async function answer(recorded: DemoRequest[], ask: DemoRequest) {
-    const kept = new Map(recorded.flatMap((one, index) => readQuestion(one, FRAME).pieces.map((piece) => [piece.key, {index}] as const)));
-    const {pieces} = readQuestion(ask, FRAME);
+async function answer(recorded: DemoRequest[], ask: DemoRequest, frame = FRAME) {
+    const kept = new Map(recorded.flatMap((one, index) => readQuestion(one, frame).pieces.map((piece) => [piece.key, {index}] as const)));
+    const {pieces} = readQuestion(ask, frame);
     const uncut = {pieces: pieces.map((piece) => ({...piece, cut: (one: unknown) => one})), join: (cuts: unknown[]) => ({status: 200, body: cuts.map((one) => (one as {index: number}).index)})};
-    const found = await answerQuestion(uncut, async (key) => kept.get(key), createNearest(kept.keys(), FRAME));
+    const found = await answerQuestion(uncut, async (key) => kept.get(key), createNearest(kept.keys(), frame));
     return 'missing' in found ? null : {from: found.body, told: Object.fromEntries(found.notices)};
 }
 
@@ -91,6 +91,51 @@ describe('free days', () => {
         const url = '/api/v1/portfolio/allocation-source';
         const source = (as_of: string) => post(url, {as_of, target_currency: 'EUR', requested_sections: ['assets'], broker_ids: [1], asset_ids: [1], fx_pairs: []});
         expect(await answer([source(END)], source('2026-12-24'))).toEqual({from: [0], told: {[url]: period(END)}});
+    });
+});
+
+describe('the periods left out for the brokers of a portfolio', () => {
+    /** As `PORTFOLIO_PERIODS` of `scripts/demo/parts.mjs`, by how many brokers are chosen: one or three keep the ends, two what the pages open on and everything. */
+    const CUT: DemoFrame = {
+        ...FRAME,
+        periods: [...FRAME.periods, {name: '6M', start: '2026-08-11'}, {name: '1Y', start: '2026-02-11'}, {name: '2Y', start: '2025-02-10'}],
+        portfolioPeriods: {1: ['1W', '1M', '3M', '1Y', 'MAX'], 2: ['3M', 'MAX'], 3: ['1W', '1M', '3M', '1Y', 'MAX']},
+    };
+    const ROUTES: Array<[string, string, (broker_ids: number[] | undefined, date_range: unknown) => unknown]> = [
+        [REPORT, REPORT, (broker_ids, date_range) => ({broker_ids, date_range, target_currency: 'EUR'})],
+        ['/api/v1/portfolio/positions-series', '/api/v1/portfolio/positions-series', (broker_ids, date_range) => ({broker_ids, date_range, positions: [{asset_id: 1, broker_id: 1}]})],
+        [ALLOCATION, ALLOCATION, (broker_ids, date_range) => ({broker_ids, date_range, dimension: 'sector'})],
+        [RISK, `${RISK} kpi`, (broker_ids, date_range) => ({scope: {kind: 'portfolio', broker_ids}, date_range, target_currency: 'EUR', mode: 'historical', analytics: [{instance_id: 'k', analytic_code: 'kpi', parameters: {}}]})],
+    ];
+    const KEPT = ['2027-02-04', '2027-01-11', '2026-11-11', '2026-02-11', '2025-02-11'];
+
+    it.each(ROUTES)('%s: the closest kept one answers, of the same brokers, and the bar is told', async (url, family, body) => {
+        const ask = (brokers: number[], start: string) => post(url, body(brokers, since(start)));
+        // Another pair and the whole come first: neither may answer for the pair asked.
+        const recorded = [ask([1, 3], '2026-11-11'), ...KEPT.map((start) => ask([1, 2, 3], start)), ask([1, 2], '2026-11-11'), ask([1, 2], '2025-02-11'), ...KEPT.map((start) => ask([2], start))];
+        const from = async (brokers: number[], start: string) => answer(recorded, ask(brokers, start), CUT);
+        expect(await from([1, 2, 3], '2026-08-11'), 'six months').toEqual({from: [3], told: {[family]: period('2026-11-11')}});
+        expect(await from([2], '2025-02-10'), 'two years').toEqual({from: [12], told: {[family]: period('2025-02-11')}});
+        expect(await from([2, 1], '2026-08-11'), 'six months of a pair').toEqual({from: [6], told: {[family]: period('2026-11-11')}});
+        expect(await from([1, 2], '2025-02-10'), 'two years of a pair').toEqual({from: [7], told: {[family]: period('2025-02-11')}});
+        expect(await from([1, 2], '2025-02-11'), '«everything» of a pair, by its first day').toEqual({from: [7], told: {[family]: null}});
+        expect(await from([1, 2, 3], '2026-02-11'), 'a kept one is exact').toEqual({from: [4], told: {[family]: null}});
+        expect(await from([2, 3], '2026-02-11'), 'a pair nobody recorded').toBeNull();
+    });
+
+    it.each(ROUTES)('%s: a kept period nobody recorded is a hole, and so is the closest one', async (url, _family, body) => {
+        const ask = (brokers: number[], start: string) => post(url, body(brokers, since(start)));
+        const recorded = KEPT.filter((start) => start !== '2026-11-11').map((start) => ask([1, 2, 3], start));
+        expect(await answer(recorded, ask([1, 2, 3], '2026-11-11'), CUT)).toBeNull();
+        // One year would answer here, beside figures of three months.
+        expect(await answer(recorded, ask([1, 2, 3], '2026-08-11'), CUT)).toBeNull();
+    });
+
+    it('a question that names no broker is recorded for every period: one missing is a hole', async () => {
+        const body = (start: string) => ({date_range: since(start), target_currency: 'EUR'});
+        expect(await answer([post(REPORT, body('2026-11-11'))], post(REPORT, body('2026-08-11')), CUT)).toBeNull();
+        const prices = (start: string) => post(PRICES, [{asset_id: 1, date_range: since(start), include_price: true, signals: [{instance_id: 'e', signal_code: 'EMA', params: {period: 20}}]}]);
+        expect(await answer([prices('2026-11-11')], prices('2026-08-11'), CUT)).toBeNull();
     });
 });
 
@@ -181,6 +226,19 @@ describe('the numbers typed by hand', () => {
         expect(await answer(recorded, shock('type', {STOCK: -0.9}))).toEqual({from: [2], told});
         expect(await answer(recorded, shock('geography', {USA: -0.2}))).toBeNull();
         expect(await answer(recorded, shock('type', {STOCK: -0.2}))).toEqual({from: [2], told: {[`${RISK} stress hypothetical`]: null}});
+    });
+
+    it('a replay of the page’s own days follows them: the bar speaks of the period, not of numbers typed', async () => {
+        const replay = (date_range: unknown, replay_range: unknown) =>
+            post(RISK, {scope: {kind: 'portfolio', broker_ids: [1]}, date_range, target_currency: 'EUR', mode: 'historical', analytics: [analytic('stress', {method: 'historical_replay', replay_range, missing_history_policy: 'proxy', proxy_assets: {}, excluded_assets: []})]});
+        const family = `${RISK} stress historical_replay`;
+        const quarter = since('2026-11-11');
+        // The crisis begins closer to the day asked than the quarter does.
+        const recorded = [replay(quarter, {start: '2020-02-19', end: '2020-03-23'}), replay(quarter, quarter)];
+        const years = since('2020-02-01');
+        expect(await answer(recorded, replay(years, years))).toEqual({from: [1], told: {[family]: period('2026-11-11')}});
+        expect(await answer(recorded, replay(years, since('2020-02-02'))), 'days typed are numbers typed').toEqual({from: [0], told: {[family]: EXAMPLE}});
+        expect(await answer(recorded.slice(0, 1), replay(years, years)), 'only a crisis is recorded').toEqual({from: [0], told: {[family]: EXAMPLE}});
     });
 
     it('a crisis: the ready one with the closest start', async () => {
@@ -338,4 +396,54 @@ it('the same question has the same answer whatever was asked before', () => {
     const once = starts.map((start) => nearest(ask(start)));
     expect(starts.toReversed().map((start) => nearest(ask(start)))).toEqual(once.toReversed());
     expect(once.map((near) => recorded.indexOf(near!.key))).toEqual([2, 0, 1, 0]);
+});
+
+describe('a curve with another rate: the page asks again only the layers that are charged one', () => {
+    const RATED = ['ratios', 'portfolio'];
+    const layers = (names: string[], {rate = 0, window_days, index = 5}: {rate?: number; window_days?: number; index?: number} = {}) =>
+        names.map((name) => ({
+            instance_id: name,
+            analytic_code: `trajectory_${name}`,
+            parameters: {...(window_days ? {window_days} : {}), comparison_asset_id: index, ...(RATED.includes(name) ? {risk_free_annual_rate: rate, target_annual_return: rate} : {})},
+        }));
+    const curve = (analytics: Json[], {scope = {kind: 'portfolio', broker_ids: [1]}, range = MONTH}: {scope?: Json; range?: unknown} = {}) => post(RISK, {scope, date_range: range, target_currency: 'EUR', mode: 'historical', analytics});
+    const ALL = ['positions', 'ratios', 'benchmark', 'portfolio'];
+    /** The answer of a recorded question: a row for each layer, with the place of the question. */
+    const rows = (ask: DemoRequest, index: number) => ({calendar: index, items: ((ask.body as Json).analytics as Json[]).map(({instance_id, analytic_code}) => ({instance_id, analytic_code, output: null, metadata: {scope_reference: 'asset_set:1,2'}}))});
+    async function given(recorded: DemoRequest[], ask: DemoRequest) {
+        const kept = new Map(recorded.map((one, index) => [readQuestion(one, FRAME).pieces[0].key, rows(one, index)]));
+        const found = await answerQuestion(readQuestion(ask, FRAME), async (key) => kept.get(key), createNearest(kept.keys(), FRAME));
+        if ('missing' in found) return null;
+        const {calendar, items} = found.body as ReturnType<typeof rows>;
+        return {from: calendar, layers: items.map(({instance_id}) => instance_id), told: Object.fromEntries(found.notices)};
+    }
+    const TOLD = {[`${RISK} trajectory_ratios`]: EXAMPLE, [`${RISK} trajectory_portfolio`]: EXAMPLE};
+
+    it('gets them from the whole recorded curve of the same window and index, and the bar says the numbers are an example', async () => {
+        const recorded = [curve(layers(ALL, {index: 6})), curve(layers(ALL, {window_days: 91})), curve(layers(ALL)), curve(layers(ALL), {scope: {kind: 'portfolio', broker_ids: [2]}})];
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03})))).toEqual({from: 2, layers: RATED, told: TOLD});
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03, window_days: 91})))).toEqual({from: 1, layers: RATED, told: TOLD});
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03, window_days: 182}))), 'a window nobody recorded').toBeNull();
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03, index: 7}))), 'an index nobody recorded').toBeNull();
+    });
+
+    it('at the recorded rate it is exact, and on other days the closest period', async () => {
+        const recorded = [curve(layers(ALL))];
+        expect(await given(recorded, curve(layers(RATED)))).toEqual({from: 0, layers: RATED, told: {[`${RISK} trajectory_ratios`]: null, [`${RISK} trajectory_portfolio`]: null}});
+        expect(await given(recorded, curve(layers(['positions']), {range: since('2027-01-20')}))).toEqual({from: 0, layers: ['positions'], told: {[`${RISK} trajectory_positions`]: period('2027-01-11')}});
+        expect(await given(recorded, curve(layers(RATED, {rate: 0.03}), {range: since('2026-11-11')})), 'a ready period is still a hole').toBeNull();
+    });
+
+    it('in the laboratory too, where only the ratios are charged', async () => {
+        const scope = {kind: 'asset_set', asset_ids: [1, 2]};
+        const recorded = [curve(layers(['positions', 'ratios', 'benchmark']), {scope})];
+        expect(await given(recorded, curve(layers(['ratios'], {rate: 0.03}), {scope}))).toEqual({from: 0, layers: ['ratios'], told: {[`${RISK} trajectory_ratios`]: EXAMPLE}});
+    });
+
+    it('a layer the recording does not have is a hole, and so is any other analysis asked in part', async () => {
+        expect(await given([curve(layers(['positions', 'ratios']))], curve(layers(RATED, {rate: 0.03})))).toBeNull();
+        const kpi = {instance_id: 'k', analytic_code: 'kpi', parameters: {}};
+        const risk = {instance_id: 'v', analytic_code: 'var', parameters: {}};
+        expect(await given([curve([kpi, risk])], curve([kpi]))).toBeNull();
+    });
 });

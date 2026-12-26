@@ -955,6 +955,45 @@ describe('BrokerSharingPanel — edit and remove', () => {
         expect(saveBtn()).toBeDisabled();
     });
 
+    it('Enter in the share field confirms the edit; another key leaves the dialog open', async () => {
+        await setupI18n();
+        await mountPanel({accesses: [access(1, 'alice', 'OWNER', 0.4), access(2, 'bob', 'VIEWER')]});
+        const dialog = await openEdit(2);
+        await pickRole(dialog, 'OWNER');
+        await typeShare(dialog, '30');
+
+        await fireEvent.keyDown(shareInput(dialog), {key: 'Tab'});
+        expect(columnOf(2)).toBe('VIEWER');
+        await fireEvent.keyDown(shareInput(dialog), {key: 'Enter'});
+
+        await waitFor(() => expect(columnOf(2)).toBe('OWNER'));
+        expect(slices()).toContainEqual({key: 2, name: 'bob', percentage: 30, avatarUrl: null});
+    });
+
+    it('the ✕ of «Add user» closes it and forgets the person chosen', async () => {
+        await mountPanel({accesses: [access(1, 'alice', 'OWNER', 1)], users: [{id: 3, username: 'carol', avatar_url: null}]});
+        await openAdd();
+        await pickUser(3);
+
+        await fireEvent.click(within(screen.getByTestId('sharing-add-user-modal')).getByRole('button', {name: get(translate)('common.close')}));
+        await waitFor(() => expect(screen.queryByTestId('sharing-add-form')).toBeNull());
+
+        await openAdd();
+        expect(screen.getByTestId('sharing-confirm-add')).toBeDisabled();
+    });
+
+    it('the ✕ of the edit window closes it and applies nothing', async () => {
+        await mountPanel({accesses: [access(1, 'alice', 'OWNER', 1), access(2, 'bob', 'VIEWER')]});
+        const dialog = await openEdit(2);
+        await pickRole(dialog, 'EDITOR');
+
+        await fireEvent.click(within(dialog).getByRole('button', {name: get(translate)('common.close')}));
+
+        await waitFor(() => expect(screen.queryByTestId('sharing-edit-user-modal')).toBeNull());
+        expect(columnOf(2)).toBe('VIEWER');
+        expect(screen.getByTestId('sharing-save-btn')).toBeDisabled();
+    });
+
     it('removing a user asks first, and the answer decides', async () => {
         await setupI18n();
         await mountPanel({accesses: [access(1, 'alice', 'OWNER', 1), access(2, 'bob', 'VIEWER')]});
@@ -1217,6 +1256,24 @@ describe('BrokerSharingPanel — self-service leave (F4, R3-F4, R5-F4)', () => {
         expect(onChanged).not.toHaveBeenCalled();
         // R5-F4: the failure path must not close the host modal either.
         expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it.each<['leave' | 'demote', Role, string]>([
+        ['leave', 'OWNER', DELETE_ME],
+        ['demote', 'EDITOR', PATCH_ME],
+    ])('%s: a second «yes» before the answer is back sends nothing more', async (command, role, endpoint) => {
+        await setupI18n();
+        authStore.set({user: {id: 1, username: 'alice'}});
+        await mountPanel({accesses: [access(1, 'alice', role, role === 'OWNER' ? 0.5 : 0), access(2, 'bob', 'OWNER', 0.5)]});
+        api[endpoint].mockReturnValue(new Promise(() => {}));
+
+        await fireEvent.click(screen.getByTestId(`sharing-self-${command}-btn`));
+        const yes = await screen.findByTestId('confirm-modal-confirm');
+        await fireEvent.click(yes);
+        await fireEvent.click(yes);
+
+        expect(api[endpoint]).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId(`sharing-self-${command}-btn`)).toBeDisabled();
     });
 
     // R4-F4 — the leave confirm carries the "what to do instead" hint ONLY for

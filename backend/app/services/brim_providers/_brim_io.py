@@ -45,6 +45,7 @@ from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequen
 from backend.app.db.models import Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
 from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
+from backend.app.schemas.common import is_fiat_currency
 from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
@@ -243,6 +244,21 @@ def is_blank_row(row: Sequence[Any]) -> bool:
 # ---------------------------------------------------------------------------
 
 
+def lacks_a_cell(row: Mapping[str, Any], columns: Sequence[str]) -> bool:
+    """Whether a ``csv.DictReader`` row ends before a cell of ``columns``, those the plugin reads (a «Total» line, a cut file).
+
+    The reader gives ``None`` for a cell that is not there; an empty cell is there, and so is nothing to miss in a column the
+    file does not have. A row that lacks only cells nobody reads is whole.
+    """
+    return any(column in row and row[column] is None for column in columns)
+
+
+def fee_is_unreadable(amount_cell: Optional[str], amount: Optional[Decimal], currency_cell: Optional[str]) -> bool:
+    """Whether the row writes a fee the plugin cannot read: an amount that is no number, or a «NaN» for its currency. Such a row is
+    left out: importing it without its fee would lose money in silence. A dash alone says «no fee», as an empty cell does."""
+    return (amount is None and bool(cell_str(amount_cell).strip("-–—"))) or (bool(amount) and bool(cell_str(currency_cell)) and not read_code(currency_cell))
+
+
 def first_line_has(file_path: Path, labels: Sequence[str]) -> bool:
     """A ``.csv`` whose first line holds every one of ``labels`` (lower case, found anywhere in the line).
 
@@ -291,6 +307,20 @@ def requires_asset(tx_type: TransactionType) -> bool:
 def may_link_asset(tx_type: TransactionType) -> bool:
     """Interest, a fee and a tax may be about an asset, and may stand alone."""
     return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
+
+
+#: Coin tickers that are also (historic) ISO 4217 codes: in a crypto report SOL is Solana, not the old Peruvian sol.
+_COINS_WITH_AN_ISO_CODE = frozenset({"SOL"})
+
+
+def is_money(code: str) -> bool:
+    """Whether a crypto report's ``code``, trimmed and in capitals, is a currency (or a metal: XAU, XAG… are ISO 4217 codes)."""
+    return code not in _COINS_WITH_AN_ISO_CODE and is_fiat_currency(code)
+
+
+def is_coin(code: str) -> bool:
+    """Whether a crypto report's ``code``, trimmed and in capitals, is a coin: any code that is no currency."""
+    return bool(code) and not is_money(code)
 
 
 def crypto_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:
@@ -394,6 +424,17 @@ def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: boo
         return Decimal(cleaned)
     except InvalidOperation:
         return None
+
+
+def finite(number: Optional[Decimal]) -> Optional[Decimal]:
+    """``number``, or ``None`` when it is «NaN» or infinite: ``Decimal`` reads both from a cell, and no broker writes one as an amount."""
+    return number if number is not None and number.is_finite() else None
+
+
+def read_code(text: Optional[str]) -> str:
+    """The code of a coin or a currency, trimmed and in capitals; empty for an empty cell and for «NaN», which names nothing."""
+    code = cell_str(text).upper()
+    return "" if code == "NAN" else code
 
 
 def cash_without_charge(cash: Decimal, charge: Decimal, file_cash: Optional[Decimal] = None) -> Optional[Decimal]:
