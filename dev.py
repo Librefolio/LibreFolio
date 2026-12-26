@@ -1143,7 +1143,9 @@ def cmd_mkdocs_deploy(args):
     """Deploy MkDocs to GitHub Pages."""
     print_progress("Deploying MkDocs site to GitHub Pages...")
     copy_docs_assets()
-    return run_pipenv(["mkdocs", "gh-deploy", "--force", "-f", "mkdocs_src/mkdocs.yml"])
+    # --no-history: gh-pages is one commit, the site of this run. The screenshots make each deploy heavy, and the
+    # branch's past would weigh on every clone. A release's site is rebuilt from its tag, or read from its full image.
+    return run_pipenv(["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"])
 
 
 def cmd_mkdocs_normalize_dashboard_fixture(args):
