@@ -235,11 +235,12 @@ jobs:
         id: demo
         # Before the gallery, whose pages write in the test database and whose Playwright empties the same
         # folders: a red demo stops a release before its images and its docs. A nightly records the euro alone, enough
-        # to notice a break: about 40 minutes. A candidate and a release record every currency: about an hour. Both come
-        # from the run of 26/12/2026, and are to be set again on the first one that records fewer periods. A run that starts late waits for midnight UTC, or stops when it is too far: the
-        # parts are of one day, and the whole job has six hours. A recording that goes on too long ends by itself, and the
-        # site is made with the parts that are good: the times are in scripts/demo_day.py. This one is for what hangs:
-        # the wait and the recording, 110 minutes at most, and half an hour for the database, the site and its visit.
+        # to notice a break: about 45 minutes. A candidate and a release record every currency: about 70. Both come from
+        # the run of 26/12/2026, and are to be set again on the first one that records fewer periods. A run that starts
+        # late waits for midnight UTC, or stops when it is too far: the parts are of one day, and the whole job has six
+        # hours. A recording that goes on too long ends by itself, and the site is made with the parts that are good: the
+        # times are in scripts/demo_day.py. This one is for what hangs: the wait and the recording, 110 minutes at most,
+        # and half an hour for the database, the site and its visit.
         timeout-minutes: 140
         env:
           # What the next step stops, when this one ran out of its time.

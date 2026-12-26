@@ -31,7 +31,7 @@ interface LogLine {
     url: string;
     notices?: Array<{kind: string; start?: string}>;
 }
-type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}; __LF_DEMO_MANIFEST__: {periods: Array<{name: string; start: string; firstDay?: string}>}};
+type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}; __LF_DEMO_MANIFEST__: {periods: Array<{name: string; start: string; firstDay?: string}>; answers: Record<string, string>}};
 
 test.skip(!process.env.LF_DEMO_ORIGIN, 'needs the demo made: playwright.demo.config.ts');
 
@@ -134,7 +134,11 @@ const closestSince = async (page: Page, from: number) => {
 /** Each ready period in turn, on the page that is open: exact when it was recorded, the closest one and the bar otherwise. */
 async function choosePeriods(page: Page, where: string, chosen: readonly string[], recorded: readonly string[]): Promise<string[]> {
     const wrong: string[] = [];
-    const starts = await page.evaluate(() => Object.fromEntries((globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__.periods.map(({name, start, firstDay}) => [name, firstDay ?? start])));
+    const {starts, reports} = await page.evaluate(() => {
+        const {periods, answers} = (globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__;
+        const reports = Object.keys(answers).filter((key) => key.includes('/portfolio/report '));
+        return {starts: Object.fromEntries(periods.map(({name, start, firstDay}) => [name, firstDay ?? start])), reports: reports.map((key) => /"start":"([^"]+)"/.exec(key)?.[1])};
+    });
     for (const preset of chosen) {
         const before = (await logOf(page)).length;
         await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset.toLowerCase()}`).click();
@@ -146,8 +150,8 @@ async function choosePeriods(page: Page, where: string, chosen: readonly string[
             wrong.push(...closest.map((one) => `${where}, ${preset}: the closest answered, ${one}`));
         } else {
             await expect(page.getByTestId('demo-bar'), `${where}, ${preset}: left out`).toHaveAttribute('data-state', 'period');
-            // One period for the whole page, and one of those recorded.
-            if (closest.length !== 1 || !recorded.some((name) => starts[name] === closest[0])) wrong.push(`${where}, ${preset}: answered by ${closest.join(' and ') || 'nothing'}`);
+            // One period for the whole page, and one of those recorded: «everything» begins on the first day of any broker.
+            if (closest.length !== 1 || !reports.includes(closest[0])) wrong.push(`${where}, ${preset}: answered by ${closest.join(' and ') || 'nothing'}`);
         }
     }
     return [...wrong, ...(await missing(page)).map((line) => `${where}: ${line}`)];
@@ -179,7 +183,7 @@ test('a ready period is the one recorded; one left out for the portfolio is the 
     expect([...new Set(wrong)]).toEqual([]);
 });
 
-test('with two brokers of three every period but one is the closest: of those two brokers, and the bar says so', async ({page}, info) => {
+test('with two brokers of three every period but two is the closest: of those two brokers, and the bar says so', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     const wrong = await visit(page, 40);
     await page.goto('/dashboard');
@@ -198,7 +202,7 @@ test('with two brokers of three every period but one is the closest: of those tw
     await still(page);
     await expect(page.getByTestId('demo-bar'), 'three months of the two').toHaveAttribute('data-state', 'normal');
     const [quarter] = PORTFOLIO_PERIODS[2];
-    wrong.push(...(await choosePeriods(page, 'two brokers', ['1Y', '1W', quarter], PORTFOLIO_PERIODS[2])));
+    wrong.push(...(await choosePeriods(page, 'two brokers', ['1Y', '1W', 'MAX', quarter], PORTFOLIO_PERIODS[2])));
     expect(wrong).toEqual([]);
 });
 
