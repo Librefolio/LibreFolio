@@ -20,6 +20,11 @@ Plan tests: 1, 3-9, 13-22 (service), 2, 10-12 (report). Test 2 is a STOP conditi
 did not value 10 000 of nominal at 98.50 as 9 850, a bond's quantity would not be its nominal and the lot returns to the
 designer.
 
+The loyalty bonus «per te» (PF-C8, ``TestTheLoyaltyBonus``): only on the nominal kept from the interest start, which its
+part carries (``nominal``); a late purchase has no right, and that is a zero, so the last coupon stays in the month's bar
+and in the next twelve months; without the interest start the day is its coupon and ``amounts_missing`` names
+``loyalty_interest_start``; the brokers chosen and the owner's share decide the moves read.
+
 Isolation: PURE with respect to the lane — no lane database, no server, no network; the L2, WAC and engine blob caches
 (process-global) are emptied before and after each test. No sleep, no wall-clock assertion.
 
@@ -48,8 +53,9 @@ import backend.app.services.financial_math.portfolio.engine as portfolio_engine_
 from backend.app.db.base import SQLModel  # every model, for create_all
 from backend.app.db.models import Asset, AssetEvent, AssetEventType, AssetProfileUpdate, AssetType, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User, UserRole
 from backend.app.schemas.common import OpenDateRangeModel
-from backend.app.schemas.portfolio.coupon_calendar import PortfolioCouponBond, PortfolioCouponCalendar, PortfolioCouponPaymentDay
+from backend.app.schemas.portfolio.coupon_calendar import PortfolioCouponBond, PortfolioCouponCalendar, PortfolioCouponMonth, PortfolioCouponPart, PortfolioCouponPaymentDay
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
+from backend.app.services.assets.coupons import coupon_calendars
 from backend.app.services.assets.profile.catalogue import normalize_value
 from backend.app.services.financial_math.coupon_calendar import CouponStatus, PaymentKind
 from backend.app.services.portfolio import report as report_module
@@ -640,7 +646,8 @@ class TestTheHolderFigures:
         maturity = date(2026, 9, 15)
         async with _world(tmp_path) as world:
             asset = await _bond(world, maturity=maturity, interest_start=date(2024, 9, 15), loyalty="0.01")
-            await _write(world, [buy("buy", asset), interest("last", asset, date(2026, 9, 16), "600")])
+            # Held from the interest start: the bonus is on the whole nominal (PF-C8)
+            await _write(world, [buy("buy", asset, date(2024, 9, 15)), interest("last", asset, date(2026, 9, 16), "600")])
             calendar = await _calendar(world, date_from=date(2026, 1, 1), date_to=date(2026, 12, 1), today=date(2026, 12, 1))
         bond = _bond_of(calendar, asset)
         day = _day(bond, maturity)
@@ -660,6 +667,179 @@ class TestTheHolderFigures:
             calendar = await _calendar(world, date_from=None)
         spans = [(span.start, span.through, span.nominal) for span in _bond_of(calendar, asset).held]
         assert spans == [(BUY_DAY, date(2025, 6, 10), NOMINAL), (date(2025, 6, 11), date(2025, 9, 10), Decimal("10000"))]
+
+
+# the world of the loyalty bonus: 1 % on a bond whose last coupon, on the maturity day, is within twelve months of today
+BONUS_START = date(2024, 9, 15)
+BONUS_MATURITY = date(2026, 9, 15)
+AFTER_MATURITY = date(2026, 12, 1)
+BONUS = Decimal("200")  # 1 per 100, on 20 000
+
+
+async def _bonus_bond(world: _World, *, interest_start: date | None = BONUS_START, currency: str = EUR) -> int:
+    return await _bond(world, maturity=BONUS_MATURITY, interest_start=interest_start, loyalty="0.01", currency=currency)
+
+
+def _parts(bond: PortfolioCouponBond) -> tuple[PortfolioCouponPart, PortfolioCouponPart]:
+    """The coupon and the bonus of the maturity day."""
+    by_kind = {part.kind: part for part in _day(bond, BONUS_MATURITY).parts}
+    assert set(by_kind) == {PaymentKind.COUPON, PaymentKind.LOYALTY_BONUS}, f"two parts: {by_kind}"
+    return by_kind[PaymentKind.COUPON], by_kind[PaymentKind.LOYALTY_BONUS]
+
+
+def _month(calendar: PortfolioCouponCalendar, day: date) -> PortfolioCouponMonth:
+    return next(month for month in calendar.months if (month.year, month.month) == (day.year, day.month))
+
+
+def transfer(key: str, asset_id: int, day: date, quantity: Decimal) -> Row:
+    return Row(key, asset_id, TransactionType.TRANSFER, day, quantity, ZERO)
+
+
+class TestTheLoyaltyBonus:
+    """The bonus «per te» is on the nominal kept without a break from the interest start (PF-C8)."""
+
+    @pytest.mark.asyncio
+    async def test_held_from_the_interest_start_the_bonus_is_on_the_whole_nominal(self, tmp_path):
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world)
+            await _write(world, [buy("buy", asset, BONUS_START)])
+            calendar = await _calendar(world)
+        bond = _bond_of(calendar, asset)
+        coupon, bonus = _parts(bond)
+        assert (bonus.nominal, bonus.expected, bonus.expected_report) == (NOMINAL, BONUS, BONUS)
+        assert (coupon.nominal, coupon.expected) == (None, COUPON), "a coupon has no nominal of its own: it is the day's"
+        assert _day(bond, BONUS_MATURITY).expected == COUPON + BONUS
+        assert bond.amounts_missing == []
+
+    @pytest.mark.asyncio
+    async def test_a_part_bought_later_leaves_the_bonus_on_the_first(self, tmp_path):
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world)
+            await _write(world, [buy("first", asset, BONUS_START, Decimal("8000")), buy("later", asset, BUY_DAY, Decimal("12000"))])
+            calendar = await _calendar(world)
+        day = _day(_bond_of(calendar, asset), BONUS_MATURITY)
+        _coupon, bonus = _parts(_bond_of(calendar, asset))
+        assert (day.nominal, bonus.nominal) == (NOMINAL, Decimal("8000"))
+        assert (day.expected, bonus.expected) == (Decimal("480"), Decimal("80"))
+
+    @pytest.mark.asyncio
+    async def test_a_late_purchase_expects_the_last_coupon_alone_and_stays_in_the_totals(self, tmp_path):
+        """No right is a zero, not an unknown: the last coupon keeps its place in the month's bar and in the next twelve months."""
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world)
+            await _write(world, [buy("late", asset, BUY_DAY)])
+            calendar = await _calendar(world)
+        bond = _bond_of(calendar, asset)
+        _coupon, bonus = _parts(bond)
+        assert bonus.expected is not None and bonus.expected_report is not None, "a zero, not an unknown"
+        assert (bonus.nominal, bonus.expected, bonus.expected_report) == (ZERO, ZERO, ZERO)
+        day = _day(bond, BONUS_MATURITY)
+        assert (day.status, day.expected, day.expected_report, day.nominal) == (CouponStatus.EXPECTED, COUPON, COUPON, NOMINAL)
+        september = _month(calendar, BONUS_MATURITY)
+        assert (september.expected, september.unknown) == (COUPON, 0)
+        assert (calendar.next_12_months.expected, calendar.next_12_months.unknown) == (COUPON, 0)
+        assert bond.amounts_missing == [], "nothing is missing: the right is known, and there is none"
+
+    @pytest.mark.asyncio
+    async def test_a_late_purchase_keeps_the_income_of_the_maturity_day(self, tmp_path):
+        """The matching does not read the right: 600 collected, whatever was expected (400)."""
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world)
+            await _write(world, [buy("late", asset, BUY_DAY), interest("last", asset, date(2026, 9, 16), "600")])
+            calendar = await _calendar(world, date_from=date(2026, 1, 1), date_to=AFTER_MATURITY, today=AFTER_MATURITY)
+        day = _day(_bond_of(calendar, asset), BONUS_MATURITY)
+        assert (day.status, day.collected, day.expected) == (CouponStatus.COLLECTED, Decimal("600"), COUPON)
+        assert calendar.unmatched_income == 0
+
+    @pytest.mark.asyncio
+    async def test_a_redemption_on_the_maturity_day_keeps_the_right(self, tmp_path):
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world)
+            await _write(world, [buy("buy", asset, BONUS_START), sell("redeemed", asset, BONUS_MATURITY)])
+            calendar = await _calendar(world, date_from=date(2026, 1, 1), date_to=AFTER_MATURITY, today=AFTER_MATURITY)
+        _coupon, bonus = _parts(_bond_of(calendar, asset))
+        assert (bonus.nominal, bonus.expected) == (NOMINAL, BONUS)
+        assert _day(_bond_of(calendar, asset), BONUS_MATURITY).expected == COUPON + BONUS
+
+    @pytest.mark.asyncio
+    async def test_without_the_interest_start_the_day_is_its_coupon_and_the_bond_says_what_is_missing(self, tmp_path):
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world, interest_start=None)
+            plain = await _bond(world, maturity=BONUS_MATURITY, interest_start=None)
+            await _write(world, [buy("buy", asset), buy("plain", plain)])
+            calendar = await _calendar(world)
+            async with AsyncSession(world.engine, expire_on_commit=False) as session:
+                (own,) = await coupon_calendars(session, [asset], today=TODAY)
+        bond = _bond_of(calendar, asset)
+        _coupon, bonus = _parts(bond)
+        assert (bonus.nominal, bonus.expected, bonus.expected_report) == (None, None, None)
+        assert bonus.amount_per_100 == ONE, "per 100 it is known, as in the profile"
+        assert (_day(bond, BONUS_MATURITY).expected, _day(bond, BONUS_MATURITY).expected_report) == (COUPON, COUPON)
+        assert bond.amounts_missing == ["loyalty_interest_start"]
+        assert _bond_of(calendar, plain).amounts_missing == [], "no bonus: the interest start is not needed"
+        september = _month(calendar, BONUS_MATURITY)
+        assert (september.expected, september.unknown) == (COUPON + COUPON, 0)
+        assert (calendar.next_12_months.expected, calendar.next_12_months.unknown) == (COUPON + COUPON, 0)
+        assert own.calendar is not None and own.calendar.amounts_missing == (), "the asset's own calendar, per 100, lacks nothing"
+
+    @pytest.mark.asyncio
+    async def test_sold_before_the_maturity_nothing_is_missing(self, tmp_path):
+        """Not the holder's on the maturity day: no amount to count, so no date to ask for."""
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world, interest_start=None)
+            await _write(world, [buy("buy", asset), sell("sold", asset, date(2026, 5, 11))])
+            calendar = await _calendar(world)
+        bond = _bond_of(calendar, asset)
+        _coupon, bonus = _parts(bond)
+        assert _day(bond, BONUS_MATURITY).status == CouponStatus.NOT_HELD
+        assert (bonus.nominal, bonus.expected) == (None, None)
+        assert bond.amounts_missing == []
+
+    @pytest.mark.asyncio
+    async def test_a_bond_moved_to_another_broker_keeps_the_right_only_with_both_brokers(self, tmp_path):
+        """The two moves on one day: with both brokers chosen the balance never falls; with the arrival broker alone the
+        bond begins there after the interest start, and has no right (a known limit of the rule)."""
+        moved = date(2025, 5, 12)
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world)
+            await _write(world, [buy("buy", asset, BONUS_START), transfer("out", asset, moved, -NOMINAL)])
+            await _write(world, [transfer("in", asset, moved, NOMINAL)], broker=world.broker_b)
+            both = await _calendar(world, brokers=[world.broker_a, world.broker_b])
+            arrival = await _calendar(world, brokers=[world.broker_b])
+        _coupon, whole = _parts(_bond_of(both, asset))
+        assert (whole.nominal, whole.expected) == (NOMINAL, BONUS)
+        coupon, bonus = _parts(_bond_of(arrival, asset))
+        assert (bonus.nominal, bonus.expected) == (ZERO, ZERO)
+        assert coupon.expected == _day(_bond_of(arrival, asset), BONUS_MATURITY).expected == COUPON
+
+    @pytest.mark.asyncio
+    async def test_the_owners_share_halves_the_nominal_with_the_right(self, tmp_path):
+        async with _world(tmp_path, share="0.5") as world:
+            asset = await _bonus_bond(world)
+            await _write(world, [buy("first", asset, BONUS_START, Decimal("8000")), buy("later", asset, BUY_DAY, Decimal("12000"))])
+            half = await _calendar(world, shares={world.broker_a: Decimal("0.5")})
+        day = _day(_bond_of(half, asset), BONUS_MATURITY)
+        _coupon, bonus = _parts(_bond_of(half, asset))
+        assert (day.nominal, bonus.nominal) == (Decimal("10000"), Decimal("4000"))
+        assert (day.expected, bonus.expected) == (Decimal("240"), Decimal("40"))
+
+    @pytest.mark.asyncio
+    async def test_a_dollar_bond_with_no_right_has_a_zero_in_the_reports_currency_too(self, tmp_path):
+        """1 EUR = 1.25 USD on «a»: the zero is converted like any amount, and the day stays in the totals."""
+        async with _world(tmp_path) as world:
+            asset = await _bonus_bond(world, currency="USD")
+            await _write(world, [buy("late", asset, BUY_DAY, currency="USD")])
+            await _rates(world, [(TODAY, "1.25")])
+            calendar = await _calendar(world)
+        bond = _bond_of(calendar, asset)
+        _coupon, bonus = _parts(bond)
+        assert bonus.expected_report is not None, "a zero, not a missing rate"
+        assert (bonus.expected, bonus.expected_report) == (ZERO, ZERO)
+        assert (_day(bond, BONUS_MATURITY).expected, _day(bond, BONUS_MATURITY).expected_report) == (COUPON, Decimal("320"))
+        september = _month(calendar, BONUS_MATURITY)
+        assert (september.expected, september.other_currencies_expected, september.unknown) == (Decimal("320"), Decimal("320"), 0)
+        assert (calendar.next_12_months.expected, calendar.next_12_months.unknown) == (Decimal("320"), 0)
+        assert calendar.missing_fx_pairs == []
 
 
 # =============================================================================
