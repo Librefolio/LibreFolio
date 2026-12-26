@@ -229,6 +229,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
 - Quando il database non può essere aggiornato, il log ora termina con poche righe chiare: LibreFolio non si è avviato, perché, che cosa digitare quando l'aggiornamento lo indica, e la pagina della guida. L'errore completo resta sopra.
 - L'immagine Docker completa è più leggera di circa 60 MB: gli screenshot della guida sono compressi di più, e a occhio sono uguali.
+- La guida online è molto più leggera: pubblica gli screenshot solo in WebP. Chi usa ancora un'immagine light 1.2.1 o precedente non vede più gli screenshot nella guida finché non aggiorna.
 
 #### 🛠️ Server, API e riga di comando
 
