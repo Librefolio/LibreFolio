@@ -254,6 +254,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rabobank, Saxo, Bitvavo, Delta and CoinTracking: one broken row (a «Total» line shorter than the others, a `NaN` instead of an amount, a fee that is not a number, a currency that is not one, such as a Bitvavo trade paid in USDC) no longer makes the import of the whole file fail, nor is it imported without its fee. The row is listed in a warning with a link to open an issue, and the others are imported.
 - Bitvavo, CoinTracking, Crypto.com and Delta: SOL is now read as Solana. It is also the code of an old Peruvian currency, so a deposit, a withdrawal, a reward or a fee in SOL was refused with an error, and CoinTracking and Crypto.com left out purchases and sales of Solana. To add those rows, import the file again and skip the ones you already have.
 - Saxo: a file whose column names have a space beside them is recognised. Bitvavo: a row without a type is listed in a warning, no longer left out in silence. In 23 CSV importers, the generic one included, a warning names the right line of the file also after a blank line.
+- Investimental (beta): an order with a quantity, an amount, a fee or a time that cannot be read is no longer imported from its other lines. Before, a sale filled in several parts could be saved with only some of its shares. The whole order is listed in a warning with a link to open an issue, and the other orders are imported.
 
 #### 🧾 Transactions and linked charges
 

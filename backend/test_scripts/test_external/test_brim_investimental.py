@@ -1276,6 +1276,89 @@ class TestInvestimentalOrdersLeftOut:
         assert sorted(_unreadable_rows(out)) == sorted((_line_of_time(written, case.listed_time), case.reason) for case in UNREADABLE_ORDERS.values())
 
 
+# ─── An order with a cell that cannot be read (release 1.5, lane pnv) ───────────────────────────────────────────────
+
+#: 100 sold in three fills (30, 20, 50) with a price change between the first two; every row says what is still open.
+_SPLIT_SALE = (
+    _order_row(95001, "Sell", "INVK", "10.000000", 100, "1000.000000", "5.00", 0, "Active", "New", "2024-10-07 10:00:00"),
+    _order_row(95001, "Sell", "INVK", "10.000000", 70, "700.000000", "3.50", 951, "Active", "Fil", "2024-10-07 10:05:00"),
+    _order_row(95001, "Sell", "INVK", "10.100000", 70, "707.000000", "3.50", 0, "Active", "Chg", "2024-10-07 10:10:00"),
+    _order_row(95001, "Sell", "INVK", "10.100000", 50, "505.000000", "2.50", 952, "Active", "Fil", "2024-10-07 10:15:00"),
+    _order_row(95001, "Sell", "INVK", "10.100000", 50, "0.000000", "0", 953, "Inactive", "Fil", "2024-10-07 10:20:00"),
+)
+
+
+def _with_cell(row: str, column: str, text: str) -> str:
+    cells = row.split(",")
+    cells[_HEADER.split(",").index(column)] = text
+    return ",".join(cells)
+
+
+class TestInvestimentalUnreadableFill:
+    """An order is the sum of its fills, each read against the row before it: with one of those cells unreadable the order is
+    listed whole, never rebuilt from the rows that are left. RED before: a smaller sale, or a larger one, entered in its place."""
+
+    def _parse_beside_a_good_order(self, tmp_path: Path, rows: Sequence[str]) -> BRIMParseOutput:
+        """The rows on lines 2-6, a complete purchase after them."""
+        return _parse_order(tmp_path, "unreadable-fill", [*rows, *_complete_order(95002, "INVL", "2024-10-08")])
+
+    def test_the_whole_order_is_imported_when_every_cell_is_read(self, tmp_path: Path):
+        """Presence barrier of the cases below."""
+        out = self._parse_beside_a_good_order(tmp_path, _SPLIT_SALE)
+
+        assert _the_trade(out, Trade("SELL", "2024-10-07", "INVK", "-100", "1007")).quantity == Decimal("-100")
+        assert _unreadable_rows(out) == []
+
+    @pytest.mark.parametrize("text", ["abc", ""], ids=["words", "empty"])
+    @pytest.mark.parametrize("column", ["Volume", "Value"])
+    @pytest.mark.parametrize("line", [2, 3, 4, 5, 6])
+    def test_an_unreadable_quantity_or_amount_lists_every_row_of_the_order(self, tmp_path: Path, line: int, column: str, text: str):
+        rows = [_with_cell(row, column, text) if number == line else row for number, row in enumerate(_SPLIT_SALE, start=2)]
+        out = self._parse_beside_a_good_order(tmp_path, rows)
+
+        assert [(tx.type.value, _identifier(out.extracted_assets, tx.asset_id)) for tx in out.transactions if tx.type.value != "FEE"] == [("BUY", "INVL")]
+        assert _unreadable_rows(out) == [(number, f"order 95001: unreadable {column} on line {line}") for number in range(2, 7)]
+        assert "95001" not in {(notice.context or {}).get("order") for notice in out.warnings}, "no note on an order that is not imported"
+
+    @pytest.mark.parametrize("line", [2, 3, 4, 5, 6])
+    def test_an_unreadable_fee_lists_every_row_of_the_order(self, tmp_path: Path, line: int):
+        """The amount does not hold the commission: a trade without it would leave the cash wrong."""
+        rows = [_with_cell(row, "Fee", "abc") if number == line else row for number, row in enumerate(_SPLIT_SALE, start=2)]
+        out = self._parse_beside_a_good_order(tmp_path, rows)
+
+        assert not [tx for tx in out.transactions if _identifier(out.extracted_assets, tx.asset_id) == "INVK"]
+        assert _unreadable_rows(out) == [(number, f"order 95001: unreadable Fee on line {line}") for number in range(2, 7)]
+
+    @pytest.mark.parametrize("line", [2, 3, 4, 5, 6])
+    def test_an_unreadable_time_lists_every_row_of_the_order(self, tmp_path: Path, line: int):
+        """The rows are read in time order: without a time, a row may stand before the wrong one."""
+        rows = [_with_cell(row, "Update Time", "abc") if number == line else row for number, row in enumerate(_SPLIT_SALE, start=2)]
+        out = self._parse_beside_a_good_order(tmp_path, rows)
+
+        assert not [tx for tx in out.transactions if _identifier(out.extracted_assets, tx.asset_id) == "INVK"]
+        assert _unreadable_rows(out) == [(number, f"order 95001: unreadable Update Time on line {line}") for number in range(2, 7)]
+
+    def test_a_cell_no_fill_needs_changes_nothing(self, tmp_path: Path):
+        """The first price of an order changed before any fill: nobody reads that row's quantity."""
+        changed = _order_row(95001, "Sell", "INVK", "9.900000", 100, "990.000000", "4.95", 0, "Active", "New", "2024-10-07 09:00:00")
+        first = _SPLIT_SALE[0].replace(",New,", ",Chg,")
+        out = self._parse_beside_a_good_order(tmp_path, [_with_cell(changed, "Volume", "abc"), first, *_SPLIT_SALE[1:]])
+
+        assert _the_trade(out, Trade("SELL", "2024-10-07", "INVK", "-100", "1007")).quantity == Decimal("-100")
+        assert _unreadable_rows(out) == []
+
+    def test_an_execution_shown_only_by_a_deleted_request_is_listed(self, tmp_path: Path):
+        """RED before: the whole file was refused («list index out of range»)."""
+        rows = [
+            _order_row(95003, "Buy", "INVM", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-10-09 10:00:00"),
+            _order_row(95003, "Buy", "INVM", "10.000000", 10, "100.000000", "0", 954, "Active", "Chg", "2024-10-09 10:05:00", request_status="Deleted"),
+        ]
+        out = self._parse_beside_a_good_order(tmp_path, rows)
+
+        assert [tx.type.value for tx in out.transactions if tx.type.value != "FEE"] == ["BUY"]
+        assert _unreadable_rows(out) == [(3, "execution marker on a deleted/rejected order")]
+
+
 def _plain_text(number: Decimal) -> str:
     """A decimal as the plugin writes it in a notice (INV-1c's form): no trailing zeros, no exponent."""
     return format(number.normalize(), "f")
