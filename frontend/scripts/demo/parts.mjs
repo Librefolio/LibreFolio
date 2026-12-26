@@ -23,11 +23,12 @@ export const PERIODS = /** @type {const} */ (['3M', '1W', '1M', '6M', '1Y', '2Y'
 const ENDS_AND_MIDDLE = ['1W', '1M', '3M', '1Y', 'MAX'];
 /**
  * The periods of a portfolio, by how many of the three brokers are chosen: each one is a portfolio to calculate again, and
- * the heaviest of the demo. Another ready period is answered by the closest of these, and the bar says so. To add one, write
+ * the heaviest of the demo. Another ready period is answered by the closest of these, and the bar says so. «Everything» is
+ * always kept: the app takes its first day from the answer, so the bar would be silent over another period. To add one, write
  * it here and record the parts that have `groups` again: the recording, the demo and the visit of the site read this list.
  * @type {Readonly<Record<number, string[]>>}
  */
-export const PORTFOLIO_PERIODS = {1: ENDS_AND_MIDDLE, 2: ['3M'], 3: ENDS_AND_MIDDLE};
+export const PORTFOLIO_PERIODS = {1: ENDS_AND_MIDDLE, 2: ['3M', 'MAX'], 3: ENDS_AND_MIDDLE};
 
 const DASHBOARD = ['/dashboard'];
 const BROKER = ['/brokers/[id]'];
