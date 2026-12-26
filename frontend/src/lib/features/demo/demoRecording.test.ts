@@ -288,14 +288,15 @@ describe('the parts of the demo', () => {
         const asked = (kind: string) => PERIODS.map((period) => groupsIn(kind, period, groups).length).reduce((sum, one) => sum + one, 0);
         expect(kinds.filter((kind) => asked(kind) < PERIODS.length * groups.length)).toEqual(['dashboard all-brokers', 'dashboard one-broker', 'dashboard broker-pairs', 'dashboard indexes']);
         expect(groupsIn('dashboard indexes', '3M', groups)).toEqual(groups);
-        expect(groupsIn('dashboard indexes', 'MAX', groups)).toEqual([[1, 2, 3], [2]]);
+        expect(groupsIn('dashboard indexes', '1Y', groups)).toEqual([[1, 2, 3], [2]]);
         expect(groupsIn('dashboard indexes', '6M', groups)).toEqual([]);
         for (const [brokers, names] of Object.entries(PORTFOLIO_PERIODS)) {
             expect(
                 names.filter((name) => !(PERIODS as readonly string[]).includes(name)),
                 `${brokers}: a period of the app`,
             ).toEqual([]);
-            expect(names, `${brokers}: the one the pages open on`).toContain('3M');
+            // «Everything» moves the page to the first day of its answer: with another one, the bar would tell it once and no more.
+            expect(names, `${brokers}: the one the pages open on, and everything`).toEqual(expect.arrayContaining(['3M', 'MAX']));
         }
     });
 
