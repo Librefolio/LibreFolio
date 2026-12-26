@@ -25,6 +25,7 @@ import pytest
 
 from backend.app.services.brim_providers import _brim_io
 from backend.app.services.brim_providers.broker_avanza import plugin as avanza
+from backend.app.services.brim_providers.broker_bitvavo import plugin as bitvavo
 from backend.app.services.brim_providers.broker_bux import plugin as bux
 from backend.app.services.brim_providers.broker_coinbase import plugin as coinbase
 from backend.app.services.brim_providers.broker_cointracking import plugin as cointracking
@@ -56,7 +57,7 @@ from backend.app.services.brim_providers.broker_xtb import plugin as xtb
 # currency is pinned by the tuple tables below.
 PARSERS = {
     "avanza": avanza._parse_avanza_number,
-    "bitvavo": _brim_io.to_decimal_symbols,
+    "bitvavo": bitvavo._parse_bitvavo_number,
     "bux": bux._parse_bux_number,
     "coinbase": coinbase._parse_coinbase_amount,
     "cointracking": cointracking._parse_cointracking_number,
@@ -190,6 +191,9 @@ def test_read_by_every_parser(parser_id: str, text: str, expected: str | None) -
 
 _STRIPS_EURO_DOLLAR_POUND = {"bitvavo", "coinbase", "cryptocom", "relai", "etoro", "generic_csv", "investengine", "trading212", "io_italian", "io_plain"}
 
+#: The parsers for which «NaN» and «Infinity» are no numbers: the row that writes one is left out, the file is still read (``test_brim_broken_rows.py``).
+_ONLY_FINITE = {"bitvavo", "cointracking", "danske_bank", "delta", "rabobank", "saxo"}
+
 # name -> (text, what it reads as, the only parsers that read it). Every other parser finds it unreadable.
 DRESSED = {
     "euro_before": ("€12", "12", _STRIPS_EURO_DOLLAR_POUND | {"rabobank", "traderepublic", "revolut_amount", "revolut_money"}),
@@ -204,8 +208,8 @@ DRESSED = {
     "quoted": ('"12"', "12", {"ibkr", "saxo", "schwab", "swissquote", "trading212", "revolut_money"}),
     "parentheses": ("(12)", "-12", {"etoro", "generic_csv", "io_italian", "io_plain"}),
     "unicode_minus": ("−12", "-12", {"danske_bank"}),
-    "nan": ("NaN", "NaN", set(PARSERS) - {"danske_bank"}),
-    "infinity": ("Infinity", "Infinity", set(PARSERS) - {"danske_bank"}),
+    "nan": ("NaN", "NaN", set(PARSERS) - _ONLY_FINITE),
+    "infinity": ("Infinity", "Infinity", set(PARSERS) - _ONLY_FINITE),
     "hyphen": ("-", None, set()),
     "en_dash": ("–", None, set()),
     "em_dash": ("—", None, set()),
