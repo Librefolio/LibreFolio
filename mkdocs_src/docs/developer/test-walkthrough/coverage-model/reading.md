@@ -20,18 +20,18 @@ cannot tell you, and how `coverage-report` ranks the untested code worth a test.
 - **Only what runs while the test runs.** The fixture reads the page at the end of the test. Work the page goes on
   doing in the background after that — such as the second wave of the Assets page or the price processing pool — is
   not counted. The number stays close to what the tests exercise.
-- **Counts before a full navigation are lost.** `window.__coverage__` lives in the document: a full navigation
-  (`page.goto`; `login()` itself navigates) starts the counters again, and the fixture reads them once, at the end.
-  The hits of a page before its last full navigation are never counted twice, but sometimes not at all; another test
-  often covers the same lines.
+- **Every document of the test counts, once.** `window.__coverage__` lives in the document, so a full navigation
+  starts the counters again. The fixture takes them before that happens
+  ([how](playwright-fixture.md#before-a-page-leaves-its-document)).
+- **Only the test's own browser context.** The pages of a second user, in a context the spec opens with
+  `browser.newContext()`, are not counted.
 
-The second limit is accepted: without a floor the number is a note, and «a little below the truth» does no harm. It
-is the first thing to fix the day the frontend's percentage becomes a target.
+These limits are accepted: without a floor the number is a note, and «a little below the truth» does no harm.
 
 !!! example "A test that navigates twice"
 
     A test opens the FX page, which runs 100 lines, then calls `page.goto` to the Assets page, which runs 60 lines.
-    The fixture reads 60 lines: the FX page's 100 are counted only if another test ends on that page.
+    Both count: 160 lines.
 
 !!! tip "Running under coverage doubles as a slow-environment stress test"
 
