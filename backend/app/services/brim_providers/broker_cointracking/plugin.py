@@ -227,7 +227,7 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                     sell_cur = io.read_code(row[COL_SELL_CUR])
                     fee_amount = _parse_cointracking_number(row[COL_FEE_AMOUNT])
                     fee_cur = io.read_code(row[COL_FEE_CUR])
-                    if io.fee_is_unreadable(row[COL_FEE_AMOUNT], fee_amount, row[COL_FEE_CUR]):
+                    if io.fee_is_unreadable(row[COL_FEE_AMOUNT], fee_amount, row[COL_FEE_CUR], coins=True):
                         skips.unreadable(row_num, row, "invalid fee")
                         continue
                     exchange = row[COL_EXCHANGE].strip()

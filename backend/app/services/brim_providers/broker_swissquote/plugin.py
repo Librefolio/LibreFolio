@@ -105,8 +105,8 @@ def _forex_pair(order: str, legs: List[Tuple[int, Dict[str, str]]]) -> Optional[
     """The two legs of a currency conversion, each with its (date, currency, signed Net Amount); ``None`` when they are not a clean pair.
 
     A clean pair is an order number that names exactly two legs: one ``Forex credit`` (money in, positive) and one ``Forex debit``
-    (money out, negative), in two different currencies, each with a date, an amount and no costs, a cost that cannot be read
-    included: a cost on a leg would be inside or outside its Net Amount, which the file does not say.
+    (money out, negative), in two different currencies, each with a date, an amount, a currency that exists and no costs, a cost
+    that cannot be read included: a cost on a leg would be inside or outside its Net Amount, which the file does not say.
     """
     if not order or len(legs) != 2:
         return None
@@ -117,7 +117,7 @@ def _forex_pair(order: str, legs: List[Tuple[int, Dict[str, str]]]) -> Optional[
         amount = _parse_swissquote_number(row.get(COL_NET_AMOUNT, ""))
         currency = row.get(COL_CURRENCY, "").strip().upper()
         costs = _parse_swissquote_number(row.get(COL_COSTS, ""))
-        if tx_date is None or amount is None or amount == 0 or not currency or costs or io.fee_is_unreadable(row.get(COL_COSTS), costs, None):
+        if tx_date is None or amount is None or amount == 0 or not currency or io.unknown_currency(currency) or costs or io.fee_is_unreadable(row.get(COL_COSTS), costs, None):
             return None
         is_credit = row.get(COL_TRANSACTION, "").strip().lower() == "forex credit"
         if (amount > 0) != is_credit:
@@ -189,6 +189,7 @@ class SwissquoteBrokerProvider(BRIMProvider):
         # 1.2.0 — the two forex legs of an order are imported as one linked FX_CONVERSION pair (W-B87).
         # 1.1.0 — the rows left out (forex legs, unknown or unreadable rows) are listed in shared notices with the link to open an issue (W-B87).
         # 1.5.0, also — a fee or a tax that cannot be read stays inside the amount, with a ``charge_unreadable`` notice.
+        # 1.5.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.5.0"
 
     @property
@@ -302,6 +303,8 @@ class SwissquoteBrokerProvider(BRIMProvider):
                     # A sign that neither the type nor the costs explain is never turned round (question 8, 15/12/2026).
                     if not io.cash_sign_fits(tx_type, net_amount, fee):
                         skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
+                        continue
+                    if skips.invalid_currency(row_num, row, currency):
                         continue
                     quantity = _parse_swissquote_number(row.get(COL_QUANTITY, ""))
                     if quantity is None:

@@ -146,6 +146,7 @@ class FreetradeBrokerProvider(BRIMProvider):
         # 1.2.0 — a dividend in the account currency with tax withheld is gross, with a TAX linked to it.
         # 1.1.0 — a free share is a REWARD at its price per share, with no cash (project 79, STK-4a).
         # 1.4.0, also — a fee or a tax that cannot be read stays inside the amount, with a ``charge_unreadable`` notice.
+        # 1.4.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.4.0"
 
     @property
@@ -218,6 +219,13 @@ class FreetradeBrokerProvider(BRIMProvider):
                     isin = row.get(COL_ISIN, "").strip()
                     title = row.get(COL_TITLE, "").strip()
 
+                    # Parse amount
+                    amount = _parse_freetrade_number(row.get(COL_AMOUNT, ""))
+                    currency = row.get(COL_CURRENCY, "").strip().upper()
+                    # A free share's Total Amount is no figure (it moves no cash), its price is; a dividend of 0 is one withheld in full.
+                    figure = _parse_freetrade_number(row.get(COL_PRICE_ACCOUNT, "")) if tx_type == TransactionType.REWARD else amount
+                    has_money = figure is not None and (bool(figure) or tx_type in (TransactionType.REWARD, TransactionType.DIVIDEND))
+
                     # Asset required for some types
                     asset_id = None
                     asset_required = tx_type in [
@@ -231,7 +239,9 @@ class FreetradeBrokerProvider(BRIMProvider):
                         if not isin and not ticker:
                             skips.unreadable(row_num, row, f"{tx_type.value} requires asset identifier")
                             continue
-
+                    if has_money and skips.invalid_currency(row_num, row, currency):
+                        continue
+                    if asset_required:
                         asset_key = isin if isin else ticker
 
                         if asset_key in asset_to_fake_id:
@@ -248,9 +258,6 @@ class FreetradeBrokerProvider(BRIMProvider):
 
                             next_fake_id -= 1
 
-                    # Parse amount
-                    amount = _parse_freetrade_number(row.get(COL_AMOUNT, ""))
-                    currency = row.get(COL_CURRENCY, "").strip().upper()
                     if not currency and (amount is not None or (tx_type == TransactionType.REWARD and _parse_freetrade_number(row.get(COL_PRICE_ACCOUNT, "")) is not None)):
                         skips.unreadable(row_num, row, "missing currency")  # a money figure without its currency: the account's is never guessed
                         continue
@@ -285,6 +292,9 @@ class FreetradeBrokerProvider(BRIMProvider):
                         if gross is not None and tax is not None and tax > 0 and charge_adds_up(gross, tax, amount):
                             amount, withheld = gross, tax
                         charge_unreadable = io.fee_is_unreadable(row.get(COL_DIVIDEND_TAX), tax, None) or (bool(tax) and io.fee_is_unreadable(row.get(COL_DIVIDEND_GROSS), gross, None))
+                    elif tx_type == TransactionType.DIVIDEND and io.unknown_currency(row.get(COL_INSTRUMENT_CURRENCY)):
+                        # Whether the tax is in the account's currency cannot be known: a tax the file writes stays inside the cash.
+                        charge_unreadable = io.fee_is_unreadable(row.get(COL_DIVIDEND_TAX), _parse_freetrade_number(row.get(COL_DIVIDEND_TAX, "")), row.get(COL_INSTRUMENT_CURRENCY))
 
                     # A buy or sell: «Total Amount» holds the stamp duty and the FX fee (shares + both = total). Each one above zero
                     # is a row of its own, in the account currency; the trade keeps the rest. A figure that cannot hold them

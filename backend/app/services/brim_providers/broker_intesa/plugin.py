@@ -143,6 +143,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
         # 1.1.1 — the notes of the movements list and of the snapshot carry a code, with an English fallback instead of
         #   the Italian text: the wizard words them in the user's language (D6, 15/12/2026).
         # 1.1.1, also — a holding whose number of shares cannot be read is listed, no longer dropped in silence.
+        # 1.1.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.1.1"
 
     @property
@@ -230,6 +231,8 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
                 continue
 
             currency = io.cell_str(io.row_get(row, col, "ccy")) or "EUR"
+            if amount and skips.invalid_currency(offset, row, currency):
+                continue
             dettagli = io.cell_str(io.row_get(row, col, "dettagli"))
 
             # Sign conventions: INTEREST/DIVIDEND cash > 0; FEE/TAX cash < 0.

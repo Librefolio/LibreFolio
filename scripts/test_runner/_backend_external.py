@@ -634,6 +634,16 @@ def external_brim_broken_rows(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "BRIM broken rows tests", verbose=verbose)
 
 
+def external_brim_unknown_currencies(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a row in a currency code that does not exist never refuses the whole file, in seventeen BRIM plugins."""
+    print_section("External: BRIM Unknown Currencies Tests")
+    print_info("Testing: Avanza, BUX, Coinbase, Crypto.com, Directa, Disnat, eToro, Fineco, Freetrade, IBKR, Intesa, Parqet, Relai, Revolut, Swissquote, Trade Republic, Trading 212")
+    print_info("Tests: the row is listed whole with the code, the rows beside it are imported; a code no money of the row uses changes nothing")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_unknown_currencies.py", test_names or None)
+    return run_command(cmd, "BRIM unknown currencies tests", verbose=verbose)
+
+
 def external_brim_unreadable_charges(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a fee or a tax the importer cannot read is never lost in silence, in sixteen BRIM plugins."""
     print_section("External: BRIM Unreadable Charges Tests")
@@ -1114,6 +1124,17 @@ These tests verify external API integrations:
         desc="Test that one broken row never stops the rest of the file, in five beta plugins",
         prereq="Sample files in test fixtures (their header)",
         tests="A row shorter than the header, a NaN in each cell the plugin reads and in one it does not, a currency that is none: listed with the reason, the other rows imported",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-unknown-currencies",
+        external_brim_unknown_currencies,
+        name="BRIM Unknown Currencies",
+        desc="Test that a row in a currency code that does not exist never refuses the whole file, in seventeen BRIM plugins",
+        prereq="Sample files in test fixtures (their header)",
+        tests="ZZZ and NaN in the currency of an amount, a fee or a tax: the row is listed whole with the code, the rows beside it are imported",
         # PURE: tmp_path files; no server, no database.
         isolation="pure",
     )

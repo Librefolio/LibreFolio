@@ -55,6 +55,7 @@ from backend.app.services.brim_providers.broker_credit_agricole._classify import
     trade_asset_name,
 )
 from backend.app.services.brim_providers.broker_credit_agricole._rows import (
+    KLASS_INVALID,
     ROLE_ACCOUNT,
     ROLE_SECURITIES,
     AccountFile,
@@ -100,13 +101,14 @@ ZONE_GAP = "gap"
 
 
 def classify_securities(row: SecuritiesRow) -> str:
-    return SECURITIES_CLASSES.get(row.causale, "unknown")
+    klass = SECURITIES_CLASSES.get(row.causale, "unknown")
+    return KLASS_INVALID if klass != "unknown" and row.currency_unknown else klass
 
 
 def classify_account(row: AccountRow) -> Tuple[str, str]:
     """``(class, tier)`` of an account row: the class decides the pairing, the tier says whether its causale is known."""
-    if row.amount is None:
-        return "invalid", ""
+    if row.amount is None or row.currency_unknown:
+        return KLASS_INVALID, ""
     tier = classify_account_row(row.causale, row.description, row.amount, row.currency)[2]
     if row.causale in ACCT_MATURITY_CAUSALI and row.amount > 0:
         return "maturity", tier
@@ -243,7 +245,7 @@ def explained_by_rows(start: Statement, end: Statement, rows: Sequence[AccountRo
       that does not add up. Warn; never correct (a correction could hide a missing row inside a covered stretch).
     """
     inside = [row for row in rows if start.as_of < row.op <= end.as_of]
-    if any(row.amount is None for row in inside):
+    if not all(row.can_be_summed for row in inside):
         return Interval(start, end, len(inside), ZERO, "broken")
     residual = (end.amount - start.amount) - sum((row.amount for row in inside if row.amount is not None), ZERO)
     if abs(residual) <= CENT:
@@ -408,7 +410,7 @@ class Analysis:
         if first > statement.as_of:
             return None
         eve = first - timedelta(days=1)
-        if any(row.amount is None for row in self.account if eve < row.op <= statement.as_of):
+        if not all(row.can_be_summed for row in self.account if eve < row.op <= statement.as_of):
             return None
         if any(eve <= other.as_of < statement.as_of for other in self.statements):
             return None  # a balance the bank states inside the stretch (a file that does not add up): never replace it with a computed one
@@ -463,7 +465,9 @@ class Analysis:
         zone = self.zone(row.op)
         outcome = row.outcome
         outcome.zone = zone
-        if row.klass == "transfer_in":
+        if row.klass == KLASS_INVALID:
+            outcome.kind, outcome.reason = "excluded", "invalid"
+        elif row.klass == "transfer_in":
             outcome.kind = "standalone"
         elif row.klass in PAIRED_SECURITIES:
             reason = self._unpaired_securities_reason(row)
@@ -526,7 +530,7 @@ class Analysis:
         outcome = row.outcome
         outcome.zone = self.zone(row.op)
         # An account row is cash the bank really moved: it is never dropped for lack of a pair, only for being unreadable.
-        if row.klass == "invalid":
+        if row.klass == KLASS_INVALID:
             outcome.kind, outcome.reason = "excluded", "invalid"
         elif id(row) in self.ambiguous:
             outcome.kind, outcome.reason = "standalone", "ambiguous"
