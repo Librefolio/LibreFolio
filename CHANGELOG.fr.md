@@ -380,6 +380,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tailles dans les tableaux.** Après un changement de langue, l'unité de la colonne des tailles (« MB », « Mo ») change elle aussi.
 - Sur téléphone, un tableau large sans ligne affiche désormais son message : le message, comme l'indicateur de chargement, reste dans la carte au lieu d'être centré hors de l'écran.
 - Sur téléphone, le profil d'un actif se lit désormais en entier : les noms des données passent à la ligne dans leur carte, les noms sous « Enrichisseurs de l'actif » ne sont plus tronqués et « Dernières modifications » n'affiche son sélecteur de page que s'il y a plusieurs pages : il ne couvre donc plus les lignes.
+- **Si la liste des courtiers ne se charge pas, l'écran le dit désormais**, avec **Réessayer**. Le Tableau de bord et la page des courtiers ne ressemblent plus à un compte vide, et les pages qui affichent encore des données préviennent qu'elles peuvent être incomplètes.
 
 #### 📈 Graphiques
 

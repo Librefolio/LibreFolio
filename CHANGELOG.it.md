@@ -380,6 +380,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dimensioni nelle tabelle.** Cambiando lingua, l'unità della colonna delle dimensioni («MB», «Mo») cambia insieme.
 - Sul telefono, una tabella larga senza righe ora mostra il suo messaggio: il messaggio, e l'indicatore di caricamento, restano dentro la scheda invece di finire centrati fuori dallo schermo.
 - Sul telefono, il profilo di un asset ora si legge per intero: i nomi dei dati vanno a capo dentro la loro scheda, i nomi in «Arricchitori dell'asset» non sono più troncati e «Ultime variazioni» mostra il selettore di pagina solo quando le pagine sono più di una, così non copre più le righe.
+- **Se l'elenco dei broker non si carica, ora lo schermo lo dice**, con **Riprova**. La Dashboard e la pagina dei broker non sembrano più un account vuoto, e le pagine che mostrano ancora dati avvisano che possono essere incompleti.
 
 #### 📈 Grafici
 
