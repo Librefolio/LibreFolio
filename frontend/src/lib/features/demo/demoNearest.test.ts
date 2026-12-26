@@ -183,6 +183,19 @@ describe('the numbers typed by hand', () => {
         expect(await answer(recorded, shock('type', {STOCK: -0.2}))).toEqual({from: [2], told: {[`${RISK} stress hypothetical`]: null}});
     });
 
+    it('a replay of the page’s own days follows them: the bar speaks of the period, not of numbers typed', async () => {
+        const replay = (date_range: unknown, replay_range: unknown) =>
+            post(RISK, {scope: {kind: 'portfolio', broker_ids: [1]}, date_range, target_currency: 'EUR', mode: 'historical', analytics: [analytic('stress', {method: 'historical_replay', replay_range, missing_history_policy: 'proxy', proxy_assets: {}, excluded_assets: []})]});
+        const family = `${RISK} stress historical_replay`;
+        const quarter = since('2026-11-11');
+        // The crisis begins closer to the day asked than the quarter does.
+        const recorded = [replay(quarter, {start: '2020-02-19', end: '2020-03-23'}), replay(quarter, quarter)];
+        const years = since('2020-02-01');
+        expect(await answer(recorded, replay(years, years))).toEqual({from: [1], told: {[family]: period('2026-11-11')}});
+        expect(await answer(recorded, replay(years, since('2020-02-02'))), 'days typed are numbers typed').toEqual({from: [0], told: {[family]: EXAMPLE}});
+        expect(await answer(recorded.slice(0, 1), replay(years, years)), 'only a crisis is recorded').toEqual({from: [0], told: {[family]: EXAMPLE}});
+    });
+
     it('a crisis: the ready one with the closest start', async () => {
         const crisis = (start: string, end: string, more: Json = {}) => risk([analytic('stress', {method: 'historical_replay', replay_range: {start, end}, missing_history_policy: 'proxy', proxy_assets: {}, excluded_assets: [], ...more})]);
         const recorded = [crisis('2020-02-19', '2020-03-23'), crisis('2008-09-15', '2009-03-09')];

@@ -107,8 +107,9 @@ function apart(a: unknown, b: unknown): number {
 const RISK_DISTANCE: Readonly<Record<string, (asked: Json, recorded: Json) => number>> = {
     'stress hypothetical': (asked, recorded) => apart(asked.bucket_shocks, recorded.bucket_shocks),
     'stress historical_replay': (asked, recorded) => {
-        const [a, b] = [asked, recorded].map(({replay_range}) => (replay_range as Partial<Days> | null)?.start);
-        return a && b ? Math.abs(daysBetween(a, b)) : 0;
+        const [a, b] = [asked, recorded].map(({replay_range}) => replay_range as Partial<PageDays> | null);
+        if (a?.ofPage) return b?.ofPage ? 0 : Number.MAX_SAFE_INTEGER;
+        return a?.start && b?.start ? Math.abs(daysBetween(a.start, b.start)) : 0;
     },
 };
 
@@ -165,11 +166,18 @@ function looseParts(route: string, body: unknown): Loose[] {
     return parts;
 }
 
+/** The days a replay opens on are the page's own (`L4Replay`): they follow its period, and nobody typed them. */
+type PageDays = Days & {ofPage: true};
+
 /** The fields of a part, as they are in a body. */
 const pick = ({within, fields}: Loose, body: unknown): Json => {
     const holder = within(body) ?? {};
-    return Object.fromEntries(fields.filter((name) => holder[name] !== undefined).map((name) => [name, holder[name]]));
+    const page = at(body, 'date_range');
+    const read = (name: string) => (name === 'replay_range' && page && JSON.stringify(holder[name]) === JSON.stringify(page) ? {...page, ofPage: true} : holder[name]);
+    return Object.fromEntries(fields.filter((name) => holder[name] !== undefined).map((name) => [name, read(name)]));
 };
+/** Two parts with the same text say the same: the page's days are one thing, whichever they are. */
+const textOf = (fields: Json): string => JSON.stringify(fields, (_name, value) => ((value as Partial<PageDays> | null)?.ofPage ? 'of the page' : value));
 
 /** The question without its loose fields, as text: two with the same one differ only there. */
 function strict(parts: readonly Loose[], question: [query: string[], body: unknown]): string {
@@ -263,7 +271,7 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
         const ready = askedDays !== undefined && isReady(askedDays, frame);
 
         const near = (questionsOf(route).get(strict(parts, [query, body])) ?? []).flatMap(({key, loose}) => {
-            const differs = loose.map((fields, index) => JSON.stringify(fields) !== JSON.stringify(asked[index]));
+            const differs = loose.map((fields, index) => textOf(fields) !== textOf(asked[index]));
             const period = askedDays && differs[0] ? (ready ? null : periodDistance(askedDays, days.read(loose[0]), frame)) : undefined;
             const distances = parts.map(({distance}, index) => (distance ? distance(asked[index], loose[index]) : 0));
             if (period === null || distances.includes(null)) return [];
