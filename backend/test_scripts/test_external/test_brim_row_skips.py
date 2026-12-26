@@ -937,6 +937,25 @@ ONLY_ROW_CASES: Tuple[OnlyRowCase, ...] = (
 )
 
 
+#: The first text-file case of each (plugin, sample): a report-set plugin (``marker``) names lines of its combined file.
+LINE_CASES = list({(case.plugin, case.sample): case for case in reversed(SKIP_CASES) if case.marker is None}.values())
+
+
+#: Left out of the header-only guard: four samples have lines above their header, Trading 212 refuses a file with no row,
+#: and the two Scalable plugins say nothing about one.
+NO_HEADER_ONLY_CASE = frozenset(
+    {
+        "broker_degiro",
+        "broker_directa",
+        "broker_fineco",
+        "broker_intesa",
+        "broker_trading212",
+        "broker_scalable",
+        "broker_scalable_deposit",
+    }
+)
+
+
 def _case_ids(cases: Sequence[Any]) -> List[str]:
     return [case.id for case in cases]
 
@@ -987,6 +1006,28 @@ class TestRowsLeftOut:
         assert all(len(row) == len(evidence.headers) for row in evidence.rows), f"{case.id}: a row is not as wide as its headers"
         assert all(row[-1].strip() for row in evidence.rows), f"{case.id}: a row without a reason"
         assert evidence.comment and evidence.comment.strip()
+
+    @pytest.mark.parametrize("case", LINE_CASES, ids=_case_ids(LINE_CASES))
+    def test_the_line_named_counts_the_blank_lines_above_it(self, case: SkipCase, tmp_path: Path):
+        """The line of the notice is the line of the file: a reader that skips a blank line must not move the numbers after it.
+
+        The two blank lines stand just above the row, one row per plugin and code."""
+        path, line = _write_with_row(tmp_path, case.sample, case.row, case.delimiter)
+        lines = path.read_bytes().splitlines(keepends=True)
+        path.write_bytes(b"".join([*lines[:-1], b"\n\n", lines[-1]]))
+        out = _plugin(case.plugin).parse(path, broker_id=BROKER_ID)
+
+        assert len(_listing(out, case.code, line + 2)) == 1, f"{case.id}: the row stands at line {line + 2}; the parse names {_lines_of(out, case.code)}"
+
+    @pytest.mark.parametrize("case", [case for case in LINE_CASES if case.plugin not in NO_HEADER_ONLY_CASE], ids=lambda case: case.id)
+    def test_a_file_with_only_its_header_is_read(self, case: SkipCase, tmp_path: Path):
+        """Guard: no row at all is an empty import with a notice, not a file refused."""
+        path = tmp_path / case.sample
+        path.write_bytes((SAMPLE_DIR / case.sample).read_bytes().splitlines(keepends=True)[0])
+        out = _plugin(case.plugin).parse(path, broker_id=BROKER_ID)
+
+        assert (out.transactions, out.validation_issues) == ([], [])
+        assert out.warnings, f"{case.id}: an empty import says nothing"
 
     @pytest.mark.parametrize("case", SILENT_CASES, ids=_case_ids(SILENT_CASES))
     def test_a_row_the_plugin_knows_it_may_drop_is_dropped_without_a_word(self, case: SilentCase, tmp_path: Path):

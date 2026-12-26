@@ -146,10 +146,8 @@ class CryptoComBrokerProvider(BRIMProvider):
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
-
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     kind = row.get(COL_KIND, "").strip().lower()
                     if not kind:
                         continue
