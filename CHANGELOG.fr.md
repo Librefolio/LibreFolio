@@ -252,6 +252,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : la vérification affiche les étiquettes d'une ligne exactement comme elles sont écrites dans le fichier.
 - **Fenêtre « Fichiers d'Importation »** (page du courtier et Tableau de bord) : renommer un rapport avant de le téléverser fonctionne désormais. Auparavant, le fichier était téléversé sous son ancien nom.
 - **Fenêtre « Fichiers d'Importation »** (page du courtier et Tableau de bord) : fermer la fenêtre après avoir refermé la zone de téléversement ne demande plus s'il faut abandonner des fichiers qui ne sont plus affichés. Les fichiers qui y étaient choisis sont écartés avec la zone.
+- **Fenêtre « Fichiers d'Importation »** : quand un téléversement échoue en cours de route, les fichiers non envoyés restent choisis : vous pouvez retirer ou renommer celui qui pose problème et renvoyer les autres. Ceux déjà reçus quittent la sélection et apparaissent dans la liste des fichiers.
 
 #### 🧾 Transactions et frais liés
 

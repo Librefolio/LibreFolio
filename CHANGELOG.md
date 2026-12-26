@@ -252,6 +252,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import wizard: the review shows a row's tags exactly as written in the file.
 - **Import files window** (broker page and Dashboard): renaming a report before uploading it now works. Before, the file was uploaded under its old name.
 - **Import files window** (broker page and Dashboard): closing the window after closing its upload area no longer asks whether to discard files you can no longer see. The files picked there are dropped with the area.
+- **Import files window**: when an upload fails half way, the files not sent stay picked, so you can remove or rename the one at fault and send the rest again. Those already received leave the picked list and appear in the files list.
 
 #### 🧾 Transactions and linked charges
 
