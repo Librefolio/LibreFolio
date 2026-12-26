@@ -50,7 +50,15 @@ const OPAQUE = 1 - 1e-9;
  * them as read until then. The list only shrinks — once production code reads a role, the check of the pending roles
  * goes red until the reading batch removes its line.
  */
-const PENDING_READERS: Readonly<Record<string, string>> = {};
+const PENDING_READERS: Readonly<Record<string, string>> = {
+    '--lf-chart-grid': 'GR-4, the axes and grids of the charts',
+    '--lf-map-empty': 'GR-5, the countries with no data',
+    '--lf-track': 'GR-7c, the coupons’ timeline',
+    '--lf-track-line': 'GR-7c, the coupons’ timeline',
+    '--lf-track-outer': 'GR-7c, the coupons’ timeline',
+    '--lf-period': 'GR-7c, the coupons’ timeline',
+    '--lf-period-line': 'GR-7c, the coupons’ timeline',
+};
 const PENDING = new Set(Object.keys(PENDING_READERS));
 
 afterEach(() => {
@@ -248,7 +256,7 @@ describe('the parity gate — every stand-in is tokens.css, theme by theme', () 
     });
 
     it('positive control: the translucent comparison takes the rgba() tokens.css resolves, and refuses a wrong channel, a wrong alpha and a #rrggbb', () => {
-        // The light --lf-selected as the resolver gives it: #236b4d at 12 %.
+        // A translucent role as the resolver gives it: #236b4d at 12 %, whatever --lf-selected is today.
         const selected: ResolvedColour = {r: 35 / 255, g: 107 / 255, b: 77 / 255, alpha: 0.12};
         expect(rgbaText(selected), 'the red message names the rgba() to write').toBe('rgba(35,107,77,0.12)');
         expect(translucentMismatch('rgba(35,107,77,0.12)', selected), 'the stand-in as roleColors.ts writes it').toBeNull();
