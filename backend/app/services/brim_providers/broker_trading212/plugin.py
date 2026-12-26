@@ -231,6 +231,12 @@ class Trading212BrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "invalid date")
                         continue
 
+                    # The withholding tax is booked beside the total: a row whose tax cannot be read is left out whole.
+                    tax_amount = _parse_trading212_number(row.get(COL_TAX, ""))
+                    if io.fee_is_unreadable(row.get(COL_TAX), tax_amount, row.get(COL_TAX_CURRENCY)):
+                        skips.unreadable(row_num, row, "invalid tax")
+                        continue
+
                     # Get asset info
                     isin = row.get(COL_ISIN, "").strip()
                     ticker = row.get(COL_TICKER, "").strip()
@@ -314,7 +320,6 @@ class Trading212BrokerProvider(BRIMProvider):
                     )
 
                     # Handle withholding tax as separate transaction
-                    tax_amount = _parse_trading212_number(row.get(COL_TAX, ""))
                     if tax_amount and tax_amount != 0:
                         tax_currency = row.get(COL_TAX_CURRENCY, currency).strip().upper()
                         if not tax_currency:
@@ -476,6 +481,7 @@ class Trading212BrokerProvider(BRIMProvider):
         # 1.1.0 — a split, a share distribution or a currency conversion is listed in a notice with the link to open an issue (W-B87).
         # 1.3.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
         # 1.3.1 — every row it leaves out (unknown action, unreadable date, missing asset) is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
+        # 1.3.1, also — a row whose fee or tax cannot be read is left out whole, no longer imported without it.
         return "1.3.1"
 
     @property

@@ -93,6 +93,8 @@ what each status gets), and so is a row without a readable `date`, `amount` or `
   `extracted_name` (`description`) and no symbol. Only the assets of written transactions are returned; the user
   matches them to LibreFolio's assets in the wizard's Review step.
 - A trade or a dividend with neither ISIN nor description is unreadable.
+- **A fee or a tax that cannot be read**: a trade is left out whole (`rows_unreadable`); a dividend or an interest,
+  whose `amount` is already net, is imported with the shared warning `charge_unreadable`.
 - **Descriptions** (`_description`): an optional leg prefix — `Order fee`, `Tax`, `Tax refund` —
   then the row's `description` (its `type` when empty, `Scalable Capital` when both are) cut to
   350 characters (`_TEXT_LIMIT`), then `id <lf_id>` in exporter files and `ref <reference>` when the row has one,
@@ -147,7 +149,7 @@ The two warnings marked `report_issue` carry `context.report_issue = True`: the 
 move shares or cash.
 
 Besides these ten, `_Reader.skips` (a `RowSkips`, built on the file's header) collects the rows with an unknown or
-empty `status` into the two **shared** notices `rows_not_recognized` and `rows_unreadable`, appended after the ten.
+empty `status`, and the trades with an unreadable fee or tax, into the two **shared** notices `rows_not_recognized` and `rows_unreadable`, appended after the ten.
 Their texts are written once for every plugin ([BRIM Architecture → Rows left out](architecture/parse_contract.md#brim-row-skips)).
 
 ---

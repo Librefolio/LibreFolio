@@ -634,6 +634,16 @@ def external_brim_broken_rows(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "BRIM broken rows tests", verbose=verbose)
 
 
+def external_brim_unreadable_charges(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a fee or a tax the importer cannot read is never lost in silence, in sixteen BRIM plugins."""
+    print_section("External: BRIM Unreadable Charges Tests")
+    print_info("Testing: Avanza, BUX, Coinbase, eToro, Fineco, Freetrade, IBKR, Intesa, Parqet, Relai, Revolut, Scalable (both), Schwab, Swissquote, Trade Republic, Trading 212")
+    print_info("Tests: the row is listed whole when the charge is money of its own, imported with a charge_unreadable notice when the amount holds it")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_unreadable_charges.py", test_names or None)
+    return run_command(cmd, "BRIM unreadable charges tests", verbose=verbose)
+
+
 def external_brim_solana(verbose: bool = False, test_names: list = None) -> bool:
     """Test that SOL is Solana, not the old Peruvian sol, in Bitvavo, CoinTracking, Crypto.com and Delta."""
     print_section("External: BRIM Solana Tests")
@@ -1104,6 +1114,17 @@ These tests verify external API integrations:
         desc="Test that one broken row never stops the rest of the file, in five beta plugins",
         prereq="Sample files in test fixtures (their header)",
         tests="A row shorter than the header, a NaN in each cell the plugin reads and in one it does not, a currency that is none: listed with the reason, the other rows imported",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-unreadable-charges",
+        external_brim_unreadable_charges,
+        name="BRIM Unreadable Charges",
+        desc="Test that a fee or a tax the importer cannot read is never lost in silence, in sixteen BRIM plugins",
+        prereq="Sample files in test fixtures (their header)",
+        tests="A row whose charge is money of its own is listed whole, a row whose amount holds the charge keeps its cash and gives a charge_unreadable notice; a dash, a zero and an empty cell give neither",
         # PURE: tmp_path files; no server, no database.
         isolation="pure",
     )

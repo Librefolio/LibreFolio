@@ -109,6 +109,7 @@ class ParqetBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
         # 1.1.1 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``).
+        # 1.1.1, also — a row whose fee or tax cannot be read is left out whole, no longer imported without it.
         return "1.1.1"
 
     @property
@@ -173,8 +174,15 @@ class ParqetBrokerProvider(BRIMProvider):
 
                     shares = _parse_parqet_number(row.get(COL_SHARES, "")) or Decimal("0")
                     price = _parse_parqet_number(row.get(COL_PRICE, ""))
-                    tax = _parse_parqet_number(row.get(COL_TAX, "")) or Decimal("0")
-                    fee = _parse_parqet_number(row.get(COL_FEE, "")) or Decimal("0")
+                    tax = _parse_parqet_number(row.get(COL_TAX, ""))
+                    fee = _parse_parqet_number(row.get(COL_FEE, ""))
+                    # Both are money beside the amount: a row whose tax or fee cannot be read is left out whole.
+                    if io.fee_is_unreadable(row.get(COL_TAX), tax, None):
+                        skips.unreadable(row_num, row, "invalid tax")
+                        continue
+                    if io.fee_is_unreadable(row.get(COL_FEE), fee, None):
+                        skips.unreadable(row_num, row, "invalid fee")
+                        continue
                     currency = row.get(COL_CURRENCY, "").strip().upper() or "EUR"
                     identifier = row.get(COL_IDENTIFIER, "").strip()
                     wkn = row.get(COL_WKN, "").strip()
@@ -243,7 +251,7 @@ class ParqetBrokerProvider(BRIMProvider):
                         tags=["import", "parqet"],
                     )
 
-                    if tax != Decimal("0"):
+                    if tax:
                         self._create_charge_of(
                             booking,  # project 66 P4: linked to the booking of its own row; free when that booking was refused
                             row_num=row_num,
@@ -260,7 +268,7 @@ class ParqetBrokerProvider(BRIMProvider):
                             tags=["import", "parqet", "tax"],
                         )
 
-                    if fee != Decimal("0"):
+                    if fee:
                         self._create_charge_of(
                             booking,  # project 66 P4: linked to the booking of its own row; free when that booking was refused
                             row_num=row_num,
