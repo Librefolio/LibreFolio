@@ -449,6 +449,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Swissquote et Avanza (🧪 Bêta)** : des intérêts débités enregistrés comme intérêts reçus, et une vente qui a coûté plus qu'elle n'a rapporté, restent tels quels ; réimporter le fichier ajoute les bonnes lignes à côté. Supprimez d'abord ces transactions, puis importez de nouveau.
 - **Freetrade** : dans les nouveaux imports, le Stamp Duty et les FX Fee d'un achat ou d'une vente deviennent une TAX et une FEE liées à l'opération, et le montant de l'opération ne les inclut plus. Les transactions importées avant ne changent pas.
 - **Crédit Agricole 2.2.0** : pour obtenir l'historique antérieur à votre export de compte, supprimez les transactions Crédit Agricole du courtier et importez de nouveau.
+- **Rabobank et Saxo (🧪 Bêta)** : un montant importé avec son signe inversé reste tel quel. Pour Rabobank : des intérêts débités enregistrés comme intérêts reçus, un impôt sur dividende enregistré comme dividende. Pour Saxo : un dividende extourné enregistré comme dividende reçu, un crédit enregistré comme frais. Supprimez d'abord ces transactions, puis importez le fichier de nouveau : les lignes de Rabobank sont importées correctement, celles de Saxo sont listées dans un avertissement, à ajouter à la main.
 
 #### ⚙️ Paramètres, plugins et comptes
 
