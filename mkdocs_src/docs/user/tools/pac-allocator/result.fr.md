@@ -73,8 +73,8 @@ Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **
   ne choisit pas ce qu'il faut assouplir.
 - Dans le PAC, quand le plan ne peut pas atteindre une partie des liquidités choisies, **Infaisable avec ces
   contraintes**, avec ou sans limites, indique combien. Pour les utiliser, faites-les prendre par un courtier qui peut
-  acheter (étape **Courtiers**, **Liquidités utilisables**), ou faites acheter un Actif au courtier qui les détient
-  (étape **Routes**).
+  acheter (étape **Courtiers**, **Liquidités utilisables**), ou faites acheter un Actif dont la cible
+  dépasse 0 % au courtier qui les détient (étape **Routes**).
 - **Aucun plan dans les limites** : essayez une recherche plus légère, avec moins d'Actifs ou de routes, un
   **Achat maximum** plus bas, ou un **Incrément** plus grand.
 - Un dépassement de délai, une file d'attente pleine ou un worker en panne est une erreur de plateforme, pas une
