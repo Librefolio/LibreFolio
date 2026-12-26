@@ -353,6 +353,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Exchange rates that do match:** the planner could refuse rates saved by LibreFolio as inconsistent with one another, above all with currencies such as the yen, the won or the rupiah. The cause was only the last decimal of a saved rate. It now accepts them.
 - With money or assets in another currency, the Targets step said an exchange rate already saved was missing: it now reads it at once.
 - PAC allocator and Portfolio rebalancer: a list of your Brokers that cannot be loaded is no longer read as «you own no Broker». The copy windows, the Assets and FX steps and «Calculate plan» now say that it could not be loaded.
+- **Copied distribution, «Use as target»:** the plan now also asks before replacing a target you typed that is not a readable number. Before, it replaced it without a word.
 
 #### 🤖 AI Export
 

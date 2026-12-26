@@ -353,6 +353,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Tipos de cambio que sí son coherentes:** el planificador podía rechazar como no coherentes entre sí unos tipos guardados por LibreFolio, sobre todo con divisas como el yen, el won o la rupia indonesia. La causa era solo el último decimal de un tipo guardado. Ahora los acepta.
 - Con dinero o activos en otra divisa, el paso Objetivos decía que faltaba un tipo de cambio ya guardado: ahora lo lee de inmediato.
 - Asignador PAC y Reequilibrador de cartera: una lista de tus brókeres que no se carga ya no se lee como «no eres propietario de ningún bróker». Las ventanas de copia, los pasos Activos y Cambio y «Calcular plan» ahora dicen que no se ha podido cargar.
+- **Distribución copiada, «Usar como objetivo»:** el plan ahora pide confirmación también antes de reemplazar un objetivo que has escrito y que no es un número legible. Antes lo reemplazaba sin avisar.
 
 #### 🤖 Exportación IA
 
