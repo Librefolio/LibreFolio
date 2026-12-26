@@ -8,13 +8,13 @@ sample.
 
 What is pinned, per file: every transaction the plugin makes (type, day, asset, quantity, cash), in the order of the file;
 which charge names which operation; every row left out, with its line and its reason; the other notices. A row that is in none
-of these is a row the plugin passes over in silence: ``SILENT`` names them, and only a row without a single value may be there.
+of these is a row the plugin passes over in silence: ``silent`` names them, and only a row without a single value may be there.
 
 The tests over every sample (``test_brim_providers.py``: detection, valid rows, links, idempotence; ``test_brim_detection.py``;
 ``test_brim_values_rounded.py``) read these files too.
 
-Not here: a cash figure whose sign its type does not explain. Rabobank and Saxo turn it round, Bitvavo leaves the row out
-(question 8, 15/12/2026, ``test_brim_bitvavo.py``); these samples hold no such row.
+Not here: a cash figure whose sign its type does not explain. The plugins leave the row out (question 8, 15/12/2026:
+``test_brim_bitvavo.py``, ``test_brim_rabobank.py``, ``test_brim_saxo.py``); these samples hold no such row.
 
 No server, no database, no network.
 """

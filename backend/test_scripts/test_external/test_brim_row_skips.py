@@ -92,13 +92,13 @@ NEW_VERSIONS = {
     "broker_disnat": "1.0.2",  # lane K3 L10: the same
     "broker_finpension": "1.1.1",  # lane K3c G2: the rows it leaves out are RowSkips notices, the whole-file warning is the coded no_valid_transactions
     "broker_investengine": "1.0.1",  # lane K3c G2: the same
-    "broker_rabobank": "1.0.1",  # lane K3c G2: the same
+    "broker_rabobank": "1.1.0",  # lane K3c G2: the same; then a MINOR bump, a row stops being imported (a sign its type does not explain)
     "broker_relai": "1.1.1",  # lane K3c G3: the rows it leaves out are RowSkips notices, the whole-file warning is the coded no_valid_transactions
     "broker_parqet": "1.1.1",  # lane K3c G3: the same
     "broker_saxo": "1.2.0",  # lane K3c G4: a MINOR bump, a row stops being imported (a trade whose event currency differs from the instrument currency, D2); the rows it leaves out are RowSkips notices
     "broker_schwab": "1.2.0",  # lane K3c G3: the same; not bumped again: one bump per release, P5a (it was bumped to 1.2.0 for the linked fee)
     "broker_cryptocom": "1.1.1",  # lane K3c G5: RowSkips for the rows it leaves out; internal transfers and lockups silent (D3); the reward without units is coded (D5)
-    "broker_cointracking": "1.2.1",  # lane K3c G5: RowSkips for the rows it leaves out, the crypto fee note coded, the «Summary» lines gone
+    "broker_cointracking": "1.3.0",  # a MINOR bump since a row stops being imported or is read as another thing (a fee it cannot read, SOL as a coin); lane K3c G5: RowSkips for the rows it leaves out, the crypto fee note coded, the «Summary» lines gone
     "broker_delta": "1.2.0",  # lane K3c G5: a MINOR bump, a row stops being imported (a crypto-to-crypto BUY/SELL, D1); RowSkips, the crypto fee note coded, no «Summary» lines
     "broker_investimental": "1.3.1",  # lane K3c G6: cancelled, expired and never executed orders silent; an unreadable row or order is RowSkips; the notes on imported orders coded; no «Summary» lines
 }
