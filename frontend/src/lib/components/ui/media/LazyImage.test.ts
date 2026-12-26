@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
  * PV-I4: an image that cannot load keeps its placeholder drawing (the silhouette of an avatar), instead of leaving an
- * empty circle.
+ * empty circle. A thumbnail is asked for at low priority, so the preview a user opens passes before a folder of them.
  */
-import {describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {fireEvent, render} from '$test/component';
 import LazyImage from './LazyImage.svelte';
 
@@ -37,5 +37,25 @@ describe('LazyImage', () => {
         await fireEvent.load(actual(container));
 
         expect(placeholder(container)).toBeNull();
+    });
+});
+
+describe('LazyImage thumbnails', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const FILE = '3f2b8c1e-5d4a-4e6f-9a7b-0c1d2e3f4a5b';
+    const address = `/api/v1/uploads/file/${FILE}?img_preview=240x240`;
+
+    it.each([
+        ['given as a file and its preview', {fileId: FILE, previewUrl: address}],
+        ['recognised in a plain address', {src: address}],
+    ])('asks for a thumbnail at low priority, %s', async (_name, props) => {
+        const asked = vi.fn((_url: string, _init?: RequestInit) => new Promise<Response>(() => {}));
+        vi.stubGlobal('fetch', asked);
+
+        render(LazyImage, props);
+
+        await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+        expect(asked.mock.calls[0]).toEqual([address, expect.objectContaining({priority: 'low'})]);
     });
 });

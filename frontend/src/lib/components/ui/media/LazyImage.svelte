@@ -105,7 +105,7 @@
             }
 
             const controller = new AbortController();
-            fetch(src, {signal: controller.signal})
+            fetch(src, {signal: controller.signal, priority: 'low'})
                 .then((r) => {
                     if (!r.ok) throw new Error(`HTTP ${r.status}`);
                     return r.blob();
@@ -148,9 +148,10 @@
             return;
         }
 
-        // Fetch from backend as blob
+        // Fetch from backend as blob, at low priority: a folder asks for all its thumbnails at once and the browser runs
+        // six requests at a time, so the preview the user opens would wait behind every one of them.
         const controller = new AbortController();
-        fetch(currentPreviewUrl, {signal: controller.signal})
+        fetch(currentPreviewUrl, {signal: controller.signal, priority: 'low'})
             .then((r) => {
                 if (!r.ok) throw new Error(`HTTP ${r.status}`);
                 return r.blob();
