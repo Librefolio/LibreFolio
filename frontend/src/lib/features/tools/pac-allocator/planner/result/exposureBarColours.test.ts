@@ -243,14 +243,14 @@ const COUNTRY_SHADES_UNDER_FLOOR: Record<Theme, {ranks: number[]; closest: numbe
 };
 
 /**
- * The three recorded exceptions, all in the light theme. «Unknown» and the sector «Other» were accepted with the grey
- * (§1.7), «Unknown» at 8.05 before round 5 moved it away. The third is a finding of round 5 the designer has not judged
- * yet: the third subtype of the ETF, whose light shade goes toward white (GR-D4) from a darker blue, comes to 7.92. The
- * dark theme has none.
+ * The two recorded exceptions, both in the light theme. «Unknown» was accepted with the grey (§1.7), at 8.05 before round
+ * 5 moved it away; the sector «Other», accepted with it, is a warm grey since round 5, well past the floor. The second is
+ * the third subtype of the ETF (GR-D25, 26/12/2026): the ideal is always the upper bar of the pair, one grey in every
+ * row, named by the legend; colour is not the only cue. The distance comes from the ETF's round 5 blue at the designer's
+ * 45 % step, not from GR-D4. The dark theme has none.
  */
 const EXCEPTIONS: readonly Exception[] = [
     {theme: 'light', categories: ['bucket Unknown'], recorded: 9.74},
-    {theme: 'light', categories: ['sector Other'], recorded: 8.7},
     {theme: 'light', categories: ['ETF shade 3'], recorded: 7.92},
 ];
 
@@ -346,8 +346,8 @@ describe('the rule of the 10s — the ideal stays apart from every colour a row 
         expect(Math.min(...under.map(({distance}) => distance)), 'the closest is no closer than recorded').toBeGreaterThanOrEqual(recorded.closest - TOLERANCE);
     });
 
-    it('records exactly three exceptions, all in the light theme: «Unknown», the sector «Other», the third subtype of the ETF, each one colour', () => {
-        expect(EXCEPTIONS.map(({theme, categories}) => `${theme}: ${categories.join(' + ')}`)).toEqual(['light: bucket Unknown', 'light: sector Other', 'light: ETF shade 3']);
+    it('records exactly two exceptions, both in the light theme: «Unknown» and the third subtype of the ETF, each one colour', () => {
+        expect(EXCEPTIONS.map(({theme, categories}) => `${theme}: ${categories.join(' + ')}`)).toEqual(['light: bucket Unknown', 'light: ETF shade 3']);
         const colours = rowColours(false);
         for (const {categories} of EXCEPTIONS) {
             const excepted = colours.filter(({category}) => categories.includes(category));
@@ -367,8 +367,8 @@ describe('the rule of the 10s — the ideal stays apart from every colour a row 
             rowColours(dark)
                 .map(({category, colour}) => ({category, distance: deltaE00(idealColour(dark), colour)}))
                 .sort((a, b) => a.distance - b.distance);
-        // Light: the three closest colours are the excepted ones, each between its record and the floor.
-        const light = closest(false).slice(0, 3);
+        // Light: the closest colours are the excepted ones, each between its record and the floor.
+        const light = closest(false).slice(0, EXCEPTIONS.length);
         expect(light.map(({category}) => category).sort()).toEqual(EXCEPTIONS.flatMap(({categories}) => categories).sort());
         for (const {category, distance} of light) {
             expect(distance, category).toBeGreaterThanOrEqual(EXCEPTIONS.find(({categories}) => categories.includes(category))!.recorded - TOLERANCE);

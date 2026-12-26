@@ -1,17 +1,17 @@
 /**
  * The fixed colour of every category the charts draw — asset types and sectors — and the two sequences for the charts
  * whose categories have no key of their own. The rules are of the designer's round 2 (GR1–GR5, D-T17) and round 3
- * (`designer-feedback/2026-10-17-round3-grafici`, §1); the asset types, the cash, «Unknown» and the countries have the
- * values of her round 5 (26/12/2026, the journal's `33_designerRound5`).
+ * (`designer-feedback/2026-10-17-round3-grafici`, §1); the values are those of her round 5 (26/12/2026, the journal's
+ * `33_designerRound5`).
  *
  * - **GR1, a colour per key, never per rank.** A category keeps its colour between the pie («Ora») and the history, in
  *   every portfolio, broker and period: `ETF` is the same blue wherever it is drawn.
  * - **The full green is no category's (§1.1, rewritten in round 5).** It stays the brand's, a gain's and a success's, as
  *   red stays the losses' and the errors'. Three hues come near it, each at least CIEDE2000 10 from the gain and from the
- *   success: the teal of the cash and of the sixth country, the olive of the bonds and of the eleventh country, the
- *   slate of the held asset in the light theme.
- * - **The values are the designer's, as she wrote them.** No two colours of one table are under CIEDE2000 5; the pairs
- *   between 5 and 8 (§1.8) are told apart by the legend and the tooltip, and the distinguishability test names them.
+ *   success: the teal of the cash and of the sixth country (9.5 from the success in dark, GR-D18), the olive of the
+ *   bonds, of the utilities and of the eleventh country, the slate of the held asset in the light theme.
+ * - **The values are the designer's, as she wrote them.** No two colours that meet are under CIEDE2000 10
+ *   (`colourContexts.test.ts`); a pair she would keep nearer is named in the distinguishability test (§1.8).
  *
  * The contract with the Designer Lab (C1–C3):
  * - **C1, one read point.** Every chart reads a category colour through {@link categoryColor}: the pie, the history,
@@ -62,77 +62,77 @@ const ASSET_TYPE_ROLES = {
     OTHER: '--lf-cat-other', // warm grey
 } as const satisfies Readonly<Record<string, ChartRole>>;
 
-/** The sectors, in the designer's table order (§1.3). */
+/** The sectors, in the designer's table order (round 5, §5). */
 const SECTOR_COLORS: Readonly<Record<string, ThemePair>> = {
-    // steel, slate (G3-da)
+    // slate
     Industrials: {
-        light: '#586579',
-        dark: '#ACC6DA',
+        light: '#4A5C6E',
+        dark: '#92ACB8',
     },
     // cobalt blue
     Technology: {
-        light: '#2459B8',
-        dark: '#82ACF8',
+        light: '#1D56B8',
+        dark: '#669CF8',
     },
     // violet
     Financials: {
-        light: '#6748A8',
-        dark: '#B9A0EB',
+        light: '#6E3CB8',
+        dark: '#BA88F0',
     },
-    // orchid, purple
+    // orchid
     'Consumer Discretionary': {
-        light: '#8B4F9D',
-        dark: '#D2A0E0',
+        light: '#A63FA3',
+        dark: '#E482DE',
     },
     // cerulean
     'Health Care': {
-        light: '#2878A8',
-        dark: '#7CC0E8',
+        light: '#127596',
+        dark: '#4EBEE6',
     },
-    // ochre, rust
+    // ochre
     'Real Estate': {
-        light: '#A45D2A',
-        dark: '#DDA16F',
+        light: '#A05518',
+        dark: '#E09753',
     },
-    // brick, terracotta
+    // brick red
     'Basic Materials': {
-        light: '#A84C36',
-        dark: '#E18E7B',
+        light: '#B53629',
+        dark: '#EB7266',
     },
-    // amber, gold
+    // gold
     Energy: {
-        light: '#B27A16',
-        dark: '#E7BD69',
+        light: '#8C6808',
+        dark: '#E0C152',
     },
-    // dusty mauve
+    // mauve
     'Consumer Staples': {
-        light: '#8B647A',
-        dark: '#C6A2B6',
+        light: '#7D4858',
+        dark: '#BA7D90',
     },
-    // indigo (V1-dc)
+    // indigo
     Telecommunication: {
-        light: '#5147B8',
-        dark: '#9280FF',
+        light: '#2C35A8',
+        dark: '#8282F2',
     },
-    // denim blue
+    // olive
     Utilities: {
-        light: '#526F9A',
-        dark: '#9CB8E3',
+        light: '#566622',
+        dark: '#A9C260',
     },
-    // plum, raspberry
+    // raspberry
     'Corporate Bonds': {
-        light: '#993D79',
-        dark: '#E58BB9',
+        light: '#B52468',
+        dark: '#EB6FA8',
     },
-    // navy (B2-db)
+    // navy
     'Government Bonds': {
-        light: '#263F78',
-        dark: '#7A93CB',
+        light: '#20395E',
+        dark: '#6186AD',
     },
-    // cool grey
+    // warm grey: an amount that is there, grouped
     Other: {
-        light: '#727B87',
-        dark: '#A9B0BB',
+        light: '#6A6559',
+        dark: '#ABA392',
     },
 };
 
