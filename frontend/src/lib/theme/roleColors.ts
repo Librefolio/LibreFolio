@@ -8,9 +8,9 @@
  * tooltip boxes, pointers — take the texts, the borders, the card, the neutral surface and the text on a state fill
  * (`chartNeutrals` in `./chartTheme`, B4, DV). The colours drawn outside the charts, on a canvas or in an SVG data URL
  * (`drawnColors.ts`, AF), read the field and the hover surfaces, the focus, the selection, the checked control, the
- * primary button and its text, the warning and the mark. The category colours of the asset types and the cash are the
- * roles `--lf-cat-*` since DV-11, read by `categoryColor` (`./chartCategories`) through {@link pageRoles}. The parity
- * gate below keeps the stand-ins equal to tokens.css.
+ * primary button and its text, the warning and the mark. The category colours of the asset types, the cash
+ * and what has no category are the roles `--lf-cat-*` (DV-11, round 5), read by `categoryColor` (`./chartCategories`)
+ * through {@link pageRoles}. The parity gate below keeps the stand-ins equal to tokens.css.
  *
  * - **Where it reads: the chart's own element.** tokens.css recomputes the roles in the `.light`/`.dark` subtrees, so a
  *   chart inside a forced subtree, or in the Lab's preview, reads its roles from its own element, not from `<html>`.
@@ -75,7 +75,15 @@ export type ChartRole =
     | '--lf-cat-real-estate'
     | '--lf-cat-index'
     | '--lf-cat-other'
-    | '--lf-cat-liquidity';
+    | '--lf-cat-liquidity'
+    | '--lf-cat-unclassified'
+    | '--lf-chart-grid'
+    | '--lf-map-empty'
+    | '--lf-track'
+    | '--lf-track-line'
+    | '--lf-track-outer'
+    | '--lf-period'
+    | '--lf-period-line';
 
 /** tokens.css, resolved per theme: what a role reads where the stylesheet is not loaded. Kept equal by the parity gate. */
 const STAND_INS: Readonly<Record<ChartRole, ThemePair>> = {
@@ -92,8 +100,8 @@ const STAND_INS: Readonly<Record<ChartRole, ThemePair>> = {
     '--lf-border-raised': {light: '#d8e0dc', dark: '#2e3b36'},
     '--lf-border-input': {light: '#7e8984', dark: '#606f6a'},
     '--lf-focus': {light: '#236b4d', dark: '#429e79'},
-    /** The focus green at 12 % (`color-mix(in oklab, var(--lf-focus) 12%, transparent)`): translucent, so an rgba(). */
-    '--lf-selected': {light: 'rgba(35,107,77,0.12)', dark: 'rgba(66,158,121,0.12)'},
+    /** The focus green at 10 % (`color-mix(in oklab, var(--lf-focus) 10%, transparent)`): translucent, so an rgba(). */
+    '--lf-selected': {light: 'rgba(35,107,77,0.1)', dark: 'rgba(66,158,121,0.1)'},
     '--lf-checked': {light: '#236b4d', dark: '#429e79'},
     '--lf-action': {light: '#1b4334', dark: '#215240'},
     '--lf-on-action': {light: '#fafbfa', dark: '#edf2f0'},
@@ -107,19 +115,28 @@ const STAND_INS: Readonly<Record<ChartRole, ThemePair>> = {
     '--lf-quadrant-volatile': {light: 'rgba(254,243,199,0.55)', dark: 'rgba(92,68,16,0.55)'},
     '--lf-quadrant-defensive': {light: 'rgba(222,237,255,0.55)', dark: 'rgba(29,63,120,0.55)'},
     '--lf-quadrant-stress': {light: 'rgba(255,229,229,0.55)', dark: 'rgba(100,38,49,0.55)'},
-    /** The asset types' colours and the cash's (round 3, §1.2 and §1.9), the charts' one source since DV-11. */
-    '--lf-cat-stock': {light: '#7041c6', dark: '#b69af0'},
-    '--lf-cat-etf': {light: '#2459b8', dark: '#82acf8'},
-    '--lf-cat-bond': {light: '#536a9e', dark: '#9baed8'},
-    '--lf-cat-crypto': {light: '#b87916', dark: '#e8bd69'},
-    '--lf-cat-fund': {light: '#5147b8', dark: '#9280ff'},
-    '--lf-cat-hold': {light: '#5d687b', dark: '#c6d0e0'},
-    '--lf-cat-crowdfund': {light: '#8b547d', dark: '#d5a0c7'},
-    '--lf-cat-commodity': {light: '#b85e45', dark: '#e99a82'},
-    '--lf-cat-real-estate': {light: '#96602c', dark: '#d6a36c'},
-    '--lf-cat-index': {light: '#a33d79', dark: '#e58bb9'},
-    '--lf-cat-other': {light: '#727b87', dark: '#a9b0bb'},
-    '--lf-cat-liquidity': {light: '#3f628c', dark: '#639bc0'},
+    /** The asset types' colours, the cash's and what has no category's (the values of round 5), the charts' one source since DV-11. */
+    '--lf-cat-stock': {light: '#79269c', dark: '#c579e7'},
+    '--lf-cat-etf': {light: '#164577', dark: '#62aef2'},
+    '--lf-cat-bond': {light: '#53683b', dark: '#9db880'},
+    '--lf-cat-crypto': {light: '#756313', dark: '#e4cc62'},
+    '--lf-cat-fund': {light: '#312b85', dark: '#9280ff'},
+    '--lf-cat-hold': {light: '#466772', dark: '#9cb2ba'},
+    '--lf-cat-crowdfund': {light: '#533553', dark: '#ba98c4'},
+    '--lf-cat-commodity': {light: '#97271d', dark: '#f07f73'},
+    '--lf-cat-real-estate': {light: '#573a2e', dark: '#c99068'},
+    '--lf-cat-index': {light: '#b3226f', dark: '#e870a6'},
+    '--lf-cat-other': {light: '#6a6559', dark: '#ada594'},
+    '--lf-cat-liquidity': {light: '#047f71', dark: '#56c3c2'},
+    '--lf-cat-unclassified': {light: '#8a948f', dark: '#5e6b66'},
+    /** The neutrals of the drawings (round 5): the grid of a chart, a country with no data, the coupons' track and period. */
+    '--lf-chart-grid': {light: '#bac7c0', dark: '#35443e'},
+    '--lf-map-empty': {light: '#e4e9e6', dark: '#161e1b'},
+    '--lf-track': {light: '#e5efea', dark: '#1d2c27'},
+    '--lf-track-line': {light: '#6d877b', dark: '#5b786c'},
+    '--lf-track-outer': {light: '#aebbb4', dark: '#3a4943'},
+    '--lf-period': {light: '#f1f4f2', dark: '#1b2320'},
+    '--lf-period-line': {light: '#d2dcd7', dark: '#2c3a34'},
 };
 
 /** How a role is read for an element, for tests: by default its computed style. `''` when it has no value. */
