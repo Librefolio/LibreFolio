@@ -22,7 +22,7 @@
     const TABS: Tab[] = ['overview', 'element', 'palette', 'vars', 'sheets', 'charts', 'categories', 'proposals', 'changes', 'contrast', 'notes'];
     const SEARCHABLE: Tab[] = ['palette', 'vars', 'sheets', 'charts', 'categories', 'proposals'];
     /** The groups of the Categories tab, in the order of the tables of `chartCategories.ts`. */
-    const CATEGORY_GROUPS = ['type', 'sector', 'bucket'] as const;
+    const CATEGORY_GROUPS = ['type', 'sector', 'country', 'bucket'] as const;
     const SCOPES: Scope[] = ['light', 'dark', 'both'];
     const CVD: CvdMode[] = ['none', 'protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'];
     const LAYERS: Layer[] = ['css-literal', 'chart-color', 'script', 'markup', 'static'];

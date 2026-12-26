@@ -196,6 +196,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Dove una freccia dice se un valore è salito o sceso, la cifra non lo ripete più con + o −; gli screen reader dicono «in aumento» o «in calo».
 - Una variazione troppo piccola per vedersi, come `0,00%`, non ha più la freccia né il colore di guadagno o perdita.
 - Le icone che stanno su altri siti (broker, asset, fonti dei dati, avatar) ora arrivano dalla tua istanza; quando una non si può avere, al suo posto compare un'icona generica.
+- Le righe e le opzioni selezionate hanno uno sfondo più leggero. Nel tema scuro i guadagni hanno un verde più morbido, e il rosso dei pulsanti che confermano un'eliminazione ora è lo stesso nei due temi.
 
 #### 📈 Grafici
 
@@ -203,6 +204,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I filtri a intervallo scrivono i valori sotto il cursore nella forma corta della tua lingua da mille in su (12,345K), con tutte le cifre; l'asse percentuale del confronto dei lotti scrive il segno di percentuale come lo scrive la tua lingua (12,5 % in francese).
 - Aggiornata la libreria dei grafici (ECharts 6.1): l'asse delle date di alcuni grafici, tra cui quelli dei lotti, ora mostra date leggermente diverse.
 - I testi che un grafico scrive da sé — i nomi dei mesi sugli assi delle date, la barra dello zoom — seguono la lingua dell'app invece di quella del browser.
+- **Nuovi colori per i tipi di asset e per i paesi**, nei grafici e nei badge: più intensi, e più facili da distinguere nei due temi. La liquidità ora è verde acqua e le obbligazioni sono verde oliva. Nel tema chiaro i tipi di ETF sono tutti sfumature più chiare del blu degli ETF. La parte senza dati è un grigio discreto, e così una correlazione vicina a zero.
 
 #### 🗂️ File e spazio di archiviazione
 
