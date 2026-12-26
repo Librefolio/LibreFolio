@@ -1358,6 +1358,44 @@ class TestInvestimentalUnreadableFill:
         assert [tx.type.value for tx in out.transactions if tx.type.value != "FEE"] == ["BUY"]
         assert _unreadable_rows(out) == [(3, "execution marker on a deleted/rejected order")]
 
+    @pytest.mark.parametrize("text", ["abc", "NaN", "#REF!"])
+    @pytest.mark.parametrize("line", [2, 3, 4, 5, 6])
+    def test_an_unreadable_trade_number_lists_every_row_of_the_order(self, tmp_path: Path, line: int, text: str):
+        """Nobody can tell whether that row executed something. RED before: read as an execution."""
+        rows = [_with_cell(row, "Last Trade ID", text) if number == line else row for number, row in enumerate(_SPLIT_SALE, start=2)]
+        out = self._parse_beside_a_good_order(tmp_path, rows)
+
+        assert [(tx.type.value, _identifier(out.extracted_assets, tx.asset_id)) for tx in out.transactions if tx.type.value != "FEE"] == [("BUY", "INVL")]
+        assert _unreadable_rows(out) == [(number, f"order 95001: unreadable Last Trade ID on line {line}") for number in range(2, 7)]
+
+    @pytest.mark.parametrize("request_status", ["", "Deleted"])
+    def test_an_order_that_seems_never_executed_is_listed_too(self, tmp_path: Path, request_status: str):
+        """No other row says it executed, and that one cannot be read: it is no order to leave out in silence."""
+        rows = [
+            _order_row(95004, "Buy", "INVN", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-10-10 10:00:00"),
+            _with_cell(_order_row(95004, "Buy", "INVN", "10.000000", 10, "100.000000", "0", 0, "Inactive", "Can", "2024-10-10 10:05:00", request_status=request_status), "Last Trade ID", "abc"),
+        ]
+        out = self._parse_beside_a_good_order(tmp_path, rows)
+
+        assert _unreadable_rows(out) == [(number, "order 95004: unreadable Last Trade ID on line 3") for number in (2, 3)]
+
+    @pytest.mark.parametrize("text", ["", "0", "-", " - "])
+    def test_a_trade_number_that_says_none_is_no_execution(self, tmp_path: Path, text: str):
+        """RED before for a dash: read as an execution."""
+        silent = [
+            _with_cell(row, "Last Trade ID", text)
+            for row in (
+                _order_row(95005, "Buy", "INVO", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-10-11 10:00:00"),
+                _order_row(95005, "Buy", "INVO", "10.000000", 10, "100.000000", "0", 0, "Inactive", "Can", "2024-10-11 10:05:00"),
+            )
+        ]
+        sale = [_with_cell(row, "Last Trade ID", text) if number in (0, 2) else row for number, row in enumerate(_SPLIT_SALE)]
+        out = self._parse_beside_a_good_order(tmp_path, [*sale, *silent])
+
+        assert _the_trade(out, Trade("SELL", "2024-10-07", "INVK", "-100", "1007")).quantity == Decimal("-100")
+        assert _unreadable_rows(out) == []
+        assert not [tx for tx in out.transactions if _identifier(out.extracted_assets, tx.asset_id) == "INVO"]
+
 
 def _plain_text(number: Decimal) -> str:
     """A decimal as the plugin writes it in a notice (INV-1c's form): no trailing zeros, no exponent."""
