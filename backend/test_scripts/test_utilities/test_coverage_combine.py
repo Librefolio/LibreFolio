@@ -56,13 +56,14 @@ The contract
    directories alike — and leaves the junit reports alone.
 7. A leftover with coverage's final name (``.H`` + 10 word characters + ``h``) whose database
    holds coverage's schema and an empty ``file`` table has nothing to combine: it is removed,
-   named with a warning, and the combine does not fail. Every other part no round could fold
+   named, and the combine does not fail. Every other part no round could fold
    in stays red, kept and named; a part with a transient name is never judged empty, since it
    may still be filling up — with one exception: a part of 0 bytes whose writer, named in it
    (``.pid<N>.``, on this host), no longer exists. Coverage run of 11/12/2026: SQLite had
    created ``….pid350000.XsbaznYx`` and its writer was killed before a page was written; no
    process will ever fill it. It is removed and named too. A live writer, or another host's
-   part, is never judged.
+   part, is never judged. What is said of a removed part tells the two kinds apart, and a part
+   of a server the run started (the ledger's pids) is said to be lost, with a warning.
 8. (Project 71, after the C3 run of 13/11/2026.) A backend server started under coverage — the runner's shared backend, or
    Playwright's own webServer — writes its parts into their own folder, ``.coverage_data/parts/server/``
    (``COVERAGE_FILE``, set by ``_common.apply_server_coverage_env``), never into the project root. pytest-cov's
@@ -696,6 +697,80 @@ class TestEmptyFinishedParts:
         assert _parts_left(server, ".coverage.*") == [], f"a part was left in the server's folder:\n{printed}"
         assert coveragerc.is_file(), ".coveragerc was taken for a coverage part"
         assert SERVER_EMPTY in printed, f"the removed part must be named:\n{printed}"
+
+
+class TestWhatIsSaidOfAnEmptyPart:
+    """The runner says why a part is empty as far as the part tells it, and never lets a real loss pass for a killed child."""
+
+    @pytest.fixture
+    def ledger(self, monkeypatch):
+        ledger = _coverage.CoverageLedger()
+        monkeypatch.setattr(_coverage, "LEDGER", ledger)
+        return ledger
+
+    @staticmethod
+    def _killed_before_saving(directory: Path) -> Path:
+        """The 0-byte part of a process that no longer exists, on this host."""
+        writer = subprocess.Popen(["true"])
+        writer.wait()
+        path = directory / f".coverage.{_this_host()}.pid{writer.pid}.XsbaznYx"
+        path.touch()
+        return path
+
+    def test_a_child_killed_before_it_saved_is_not_said_to_be_stopped_while_saving(self, tmp_path, ledger, capsys):
+        """0 bytes: its writer never wrote. Tests that stop a worker leave it on purpose: a note, not a warning."""
+        killed = self._killed_before_saving(tmp_path)
+
+        assert _coverage._drop_empty_parts([killed]) == []
+        printed = capsys.readouterr().out
+
+        assert not killed.exists()
+        assert killed.name in printed
+        assert "1 killed before saving" in printed and "on purpose" in printed, printed
+        assert "while saving" not in printed, printed
+        assert "⚠️" not in printed, f"a part nobody expected is not a warning:\n{printed}"
+
+    def test_the_two_kinds_of_empty_part_are_counted_apart(self, tmp_path, ledger, capsys):
+        """A schema without a row is what a second SIGTERM during the save leaves: that one was stopped while saving."""
+        killed = self._killed_before_saving(tmp_path)
+        stopped = _write_empty_part(tmp_path, P1_W0_EMPTY)
+        good = _write_part(tmp_path, P1_W0)
+
+        assert _coverage._drop_empty_parts([killed, stopped, good]) == [good]
+        printed = capsys.readouterr().out
+
+        assert "2 empty coverage part(s)" in printed, printed
+        assert "1 killed before saving" in printed and "1 stopped while saving" in printed, printed
+        assert killed.name in printed and stopped.name in printed
+
+    @pytest.mark.parametrize("kind", ["killed", "stopped"])
+    def test_an_empty_part_of_a_server_the_run_started_is_a_loss(self, tmp_path, ledger, capsys, kind):
+        """The ledger holds the pid of every shared backend whose part the run needs: its part empty is a measure lost, said
+        apart from the children and as a warning. (The table of the pieces then turns the run red, CC-12.)"""
+        lost = self._killed_before_saving(tmp_path) if kind == "killed" else _write_empty_part(tmp_path, SERVER_EMPTY)
+        child = _write_empty_part(tmp_path, P1_W0_EMPTY)
+        (pid,) = (int(part.split("pid")[1]) for part in lost.name.split(".") if part.startswith("pid"))
+        ledger.note_server_start(pid, workers=1)
+
+        assert _coverage._drop_empty_parts([lost, child]) == []
+        lines = capsys.readouterr().out.splitlines()
+
+        (warning,) = [line for line in lines if lost.name in line]
+        assert "⚠️" in warning and "lost" in warning and str(pid) in warning, warning
+        assert child.name not in warning and "on purpose" not in warning, warning
+        (note,) = [line for line in lines if child.name in line]
+        assert "1 empty coverage part(s)" in note and "⚠️" not in note, note
+
+    def test_a_server_that_left_its_data_too_lost_nothing(self, tmp_path, ledger, capsys):
+        """The same process may leave an empty part beside the one with its data: nothing is lost, so nothing is said to be."""
+        empty = _write_empty_part(tmp_path, SERVER_EMPTY)
+        good = _write_part(tmp_path, SERVER)
+        good = good.rename(tmp_path / f".coverage.{HOST}.pid333.Xgggggg.Hggggggggggh")
+        ledger.note_server_start(333, workers=1)
+
+        assert _coverage._drop_empty_parts([empty, good]) == [good]
+        printed = capsys.readouterr().out
+        assert empty.name in printed and "lost" not in printed, printed
 
 
 class TestServerPartsInTheirOwnFolder:
