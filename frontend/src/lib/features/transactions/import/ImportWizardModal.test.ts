@@ -23,7 +23,7 @@ import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
 import type {AssetGroup} from '$lib/features/assets/assetGrouping';
 import type {TransactionCreateItem} from '$lib/types';
 import {zodiosApi} from '$lib/api';
-import {ensureBrokersLoaded, getBrokerInfo, getEditableBrokers, refreshAllBrokers} from '$lib/stores/reference/brokerStore';
+import {areBrokersLoaded, ensureBrokersLoaded, getBrokerInfo, getEditableBrokers, refreshAllBrokers} from '$lib/stores/reference/brokerStore';
 import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
 import {txStoreInvalidate, txStoreSetAll} from '$lib/features/transactions/txStore.svelte';
 import type {TXReadItem} from '../types';
@@ -121,6 +121,8 @@ vi.mock('../form/TransactionFormModal.svelte', () => ({
 vi.mock('$lib/stores/reference/brokerStore', async (importOriginal) => ({
     ...(await importOriginal<typeof import('$lib/stores/reference/brokerStore')>()),
     ensureBrokersLoaded: vi.fn().mockResolvedValue(undefined),
+    // The stubbed load above «reads» the list: a case about an unread one says so here.
+    areBrokersLoaded: vi.fn(() => true),
     refreshAllBrokers: vi.fn().mockResolvedValue(undefined),
     getEditableBrokers: vi.fn(() => []),
     getBrokerInfo: vi.fn(() => null),
@@ -1662,5 +1664,26 @@ describe('ImportWizardModal — step 3 «View detail» (77 SEL-M part 2, D3)', (
         const detail = await screen.findByTestId('context-menu-action-viewDetail');
         expect(detail).toHaveAttribute('aria-disabled', 'true');
         expect(detail).toHaveAttribute('data-disabled-reason', 'reading');
+    });
+});
+
+describe('ImportWizardModal — a Broker list that could not be read (BRK-2)', () => {
+    beforeEach(async () => {
+        await setupI18n();
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.mocked(areBrokersLoaded).mockReturnValue(true);
+    });
+
+    it('says so, and «Retry» reads the list again', async () => {
+        vi.mocked(areBrokersLoaded).mockReturnValue(false);
+        mount();
+        expect(await screen.findByTestId('broker-list-failed')).toHaveAttribute('data-incomplete', 'false');
+
+        vi.mocked(areBrokersLoaded).mockReturnValue(true);
+        await fireEvent.click(screen.getByTestId('broker-list-retry'));
+        await waitFor(() => expect(screen.queryByTestId('broker-list-failed')).toBeNull());
     });
 });

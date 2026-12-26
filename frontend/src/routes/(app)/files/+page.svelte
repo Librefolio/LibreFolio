@@ -34,7 +34,9 @@
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import {globalSettings} from '$lib/stores/app/globalSettings';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {ensureBrokersLoaded, getEditableBrokers, brokerStoreVersion, type BrokerInfo as StoreBrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {getEditableBrokers, brokerStoreVersion, type BrokerInfo as StoreBrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {createBrokerListRead} from '$lib/features/brokers/brokerListRead.svelte';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import {ensurePluginIconsLoaded} from '$lib/utils/broker/brokerHelpers';
     import FileUploader from '$lib/components/ui/media/FileUploader.svelte';
     import {FileEditModal, ImageEditModal} from '$lib/components/ui/media';
@@ -312,16 +314,12 @@
         maxUploadSizeMB = settings.max_file_upload_mb || 10;
     }
 
+    /** BRK-2: whether the Broker list arrived; without it there is no «Upload» and no Broker column on the reports. */
+    const brokerList = createBrokerListRead();
+
+    /** `brokers` and `brokerMap` follow through the store's version (below). */
     async function loadBrokers() {
-        try {
-            await ensureBrokersLoaded();
-            // brokers/brokerMap are kept in sync via the brokerStoreVersion
-            // subscription (see below). Default-select-all runs only on the
-            // first hydration when no filter is active.
-            const list = getEditableBrokers();
-        } catch (e) {
-            console.error('Failed to load brokers:', e);
-        }
+        await brokerList.read();
     }
 
     /** Keep `brokers` + `brokerMap` reactive on the shared store: any cache
@@ -724,6 +722,11 @@
         <div class="upload-area brim-upload-area">
             <FileUploader onchange={handleBrimFileSelect} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} maxSizeMB={maxUploadSizeMB} accept=".csv,.xlsx,.xls" />
         </div>
+    {/if}
+
+    <!-- BRK-2: the Broker list matters to the broker reports only. -->
+    {#if activeTab === 'brim' && brokerList.failed}
+        <BrokerListNotice incomplete={!loading && brimFiles.length > 0} onretry={loadBrokers} class="mb-4" />
     {/if}
 
     <!-- Error message -->

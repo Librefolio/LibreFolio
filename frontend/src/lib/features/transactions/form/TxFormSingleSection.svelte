@@ -36,6 +36,8 @@
         costBasisMode: 'auto' | 'manual';
         createAssetOpen: boolean;
         createBrokerOpen: boolean;
+        /** BRK-2: false until the Broker list is read, so no picker offers a new Broker over an unread list. */
+        canCreateBroker: boolean;
         draft: FormDraft;
         wacCurrencyHint: string | null;
         allowedTypes: TransactionTypeCode[] | undefined;
@@ -102,6 +104,7 @@
         costBasisMode = $bindable(),
         createAssetOpen = $bindable(),
         createBrokerOpen = $bindable(),
+        canCreateBroker,
         draft = $bindable(),
         wacCurrencyHint,
         allowedTypes,
@@ -380,7 +383,9 @@
             </div>
         {:else}
             {#key revertSeq}
-                <TxCellMark cell="broker" marks={markedCells}><BrokerSearchSelect brokers={brokersForSelect} value={brokerIdValue} onchange={(id) => setBroker(id ?? 0)} createLabel={$t('common.createNew') || 'Create new'} onCreateNew={() => (createBrokerOpen = true)} /></TxCellMark>
+                <TxCellMark cell="broker" marks={markedCells}
+                    ><BrokerSearchSelect brokers={brokersForSelect} value={brokerIdValue} onchange={(id) => setBroker(id ?? 0)} createLabel={$t('common.createNew') || 'Create new'} onCreateNew={canCreateBroker ? () => (createBrokerOpen = true) : undefined} /></TxCellMark
+                >
             {/key}
         {/if}
         {#if groupSync}

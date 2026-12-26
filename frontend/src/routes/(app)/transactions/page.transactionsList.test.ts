@@ -158,6 +158,7 @@ import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {notifyPortfolioMutation, notifyPricesCaughtUp, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
 import {txStoreCanEdit, txStoreGet, txStoreGetAll, txStoreSetAll} from '$lib/features/transactions/txStore.svelte';
 import type {TXReadItem} from '$lib/features/transactions/types';
+import {zodiosApi} from '$lib/api';
 import TransactionsPage from './+page.svelte';
 
 // ---------------------------------------------------------------------------
@@ -1371,5 +1372,42 @@ describe('ten minutes from the request', () => {
         await returnToOldList();
 
         expectOld();
+    });
+});
+
+// ---------------------------------------------------------------------------
+// BRK-2: a Broker list that could not be read
+// ---------------------------------------------------------------------------
+
+describe('a Broker list that could not be read', () => {
+    const brokerList = () => vi.mocked(zodiosApi.list_brokers_api_v1_brokers_get);
+    let answered: ReturnType<ReturnType<typeof brokerList>['getMockImplementation']>;
+
+    beforeEach(() => {
+        answered = brokerList().getMockImplementation();
+        brokerList().mockImplementation(async () => {
+            throw new Error('server-down');
+        });
+    });
+
+    afterEach(() => {
+        brokerList().mockImplementation(answered!);
+    });
+
+    const notice = () => screen.findByTestId('broker-list-failed', undefined, {timeout: 3_000});
+
+    it('is said above the rows, which may be incomplete', async () => {
+        await openWith(BEFORE);
+        const box = await notice();
+        expect(box).toHaveAttribute('data-incomplete', 'true');
+        expect(screen.getByTestId('tx-list')).not.toContainElement(box);
+    });
+
+    it('«Retry» reads the list again and the notice goes', async () => {
+        await openWith(BEFORE);
+        await notice();
+        brokerList().mockImplementation(answered!);
+        await fireEvent.click(screen.getByTestId('broker-list-retry'));
+        await eventually(() => expect(screen.queryByTestId('broker-list-failed')).toBeNull());
     });
 });

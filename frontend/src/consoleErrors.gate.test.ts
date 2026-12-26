@@ -44,7 +44,6 @@ const ALLOWED: {file: string; fn: string; why: string}[] = [
     {file: 'lib/stores/core/entityStore.ts', fn: 'fetchEntries', why: 'guarded by isApiError: the message of a local failure only'},
     {file: 'lib/stores/portfolio/portfolioMutation.ts', fn: 'dispatch', why: 'a listener that throws; its requests are its own'},
     {file: 'lib/utils/katexLoader.svelte.ts', fn: 'loadKatex', why: 'a chunk that does not load'},
-    {file: 'routes/(app)/files/+page.svelte', fn: 'loadBrokers', why: 'the broker store: it catches its own API errors'},
     {file: 'routes/(app)/fx/[pair]/+page.svelte', fn: 'initializePage', why: 'every request inside has its own catch'},
 ];
 
