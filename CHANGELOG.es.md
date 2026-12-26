@@ -425,6 +425,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El límite de contraseñas erróneas vale también para los intentos enviados en el mismo momento.** Muchas contraseñas erróneas enviadas a la vez podían comprobarse todas, más allá del límite de 10. Ahora cada una cuenta antes de comprobarse, en el inicio de sesión, el cambio de contraseña y de correo y el reenvío del enlace.
 - En el teléfono, el correo y la fecha de una cuenta se quedan dentro de su fila en la pestaña **Usuarios**, y una lista de la configuración al final de la página se abre hacia arriba.
 - **Preferencias**: cuando el servidor rechaza el guardado, la página dice el motivo, en vez de «Request failed with status code 403».
+- **Configuración Global**: también aquí, cuando el servidor rechaza, la página dice por qué, en lugar de un mensaje técnico como «Request failed with status code 400».
 
 #### 🐳 Docker, copias de seguridad y documentación
 
