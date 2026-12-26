@@ -492,6 +492,17 @@ describe('BrokerCard — what the card offers, broker by broker', () => {
         expect(screen.queryByTestId(`broker-portal-${BROKER.id}`)).toBeNull();
     });
 
+    it('counts an amount that cannot be read as zero', () => {
+        mount({}, {summary: {...structuredClone(SUMMARY), cash_balances: [{code: 'USD', amount: 'unreadable'}]}});
+        expect(moneyIn(screen.getByTestId(`broker-card-cash-${BROKER.id}`).parentElement!)).toEqual([formatted(0, 'USD')]);
+    });
+
+    it('counts the assets and the currencies held in its footer', () => {
+        mount({}, {assetCount: 7});
+        // Numbers only: the words around them are the catalogue's.
+        expect(screen.getByTestId(`broker-card-footer-${BROKER.id}`).textContent!.match(/\d+/g)).toEqual(['7', String(SUMMARY.cash_balances.length)]);
+    });
+
     it('lists the cash from the largest balance to the smallest, in any order it arrives', () => {
         const balances = [
             {code: 'USD', amount: '10'},
