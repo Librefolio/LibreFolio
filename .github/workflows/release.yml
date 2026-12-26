@@ -70,6 +70,12 @@ jobs:
         with:
           python-version: '3.13'
           
+      # The demo below is recorded within one day: a run that would get there too late stops here, before the builds,
+      # and says when to start it again. A nightly records less, and does not stop for the demo.
+      - name: Time left for the public demo
+        if: github.ref_name != 'dev'
+        run: python3 scripts/demo_day.py
+
       - name: Install Pipenv
         run: pip install pipenv
 
@@ -225,6 +231,43 @@ jobs:
       - name: "[CHECK] Checkout after the docs build"
         run: sh scripts/ci/warn_if_tree_changed.sh "the docs build"
 
+      - name: Record the public demo
+        id: demo
+        # Before the gallery, whose pages write in the test database and whose Playwright empties the same
+        # folders: a red demo stops a release before its images and its docs. A nightly records the euro alone, an hour
+        # at most, enough to notice a break; a candidate and a release record every currency, two hours at most. A run
+        # that starts late waits for midnight UTC, or stops when it is too far (scripts/demo_day.py): the parts are of
+        # one day, and the whole job has six hours.
+        timeout-minutes: 140
+        # As the gallery: a nightly goes on with the parts that were recorded, and the report below lists it.
+        continue-on-error: ${{ github.ref_name == 'dev' }}
+        run: pipenv run ./dev.py mkdocs demo all --workers 4 ${{ github.ref_name == 'dev' && '--currency EUR' || '--strict' }}
+
+      # To look at, also when parts are missing: the site says which (demo/recording.json).
+      - name: Archive the public demo
+        if: ${{ !cancelled() && steps.demo.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: public-demo
+          path: frontend/demo-site/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Archive what the red parts of the demo left
+        if: ${{ !cancelled() && steps.demo.outcome == 'failure' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: public-demo-failures
+          path: |
+            frontend/test-results/
+            frontend/demo-recording/reports/
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: "[CHECK] Checkout after the public demo"
+        run: sh scripts/ci/warn_if_tree_changed.sh "the public demo"
+
       - name: Generate Screenshots with Playwright
         id: gallery
         # 352 tests took ~130 min on the runner at 1.4 (12/12/2026: 328 done at 120 min, all green); the gallery
@@ -243,7 +286,8 @@ jobs:
         # or broken screenshots. On dev it stays tolerant: the nightly continues
         # with the screenshots that succeeded, and the report below lists it.
         continue-on-error: ${{ github.ref_name == 'dev' }}
-        run: pipenv run ./dev.py mkdocs gallery --workers 4
+        # --no-demo: the step above has made it.
+        run: pipenv run ./dev.py mkdocs gallery --workers 4 --no-demo
 
       - name: "[CHECK] Checkout after the gallery"
         run: sh scripts/ci/warn_if_tree_changed.sh "the gallery"
@@ -279,6 +323,7 @@ jobs:
               ("CHANGELOG translations ready for the release (preview)", "${{ steps.check-changelog-release.outcome }}"),
               ("Validate cross-boundary links", "${{ steps.check-cross-links.outcome }}"),
               ("Build MkDocs Documentation", "${{ steps.build-mkdocs.outcome }}"),
+              ("Record the public demo", "${{ steps.demo.outcome }}"),
               ("Generate Screenshots with Playwright", "${{ steps.gallery.outcome }}"),
               ("Rebuild MkDocs Documentation (with the gallery screenshots)", "${{ steps.rebuild-mkdocs.outcome }}"),
           ]
@@ -502,6 +547,27 @@ jobs:
       - name: Deploy to gh-pages branch
         if: github.ref_name == 'main' || (github.event_name == 'release' && !github.event.release.prerelease)
         run: pipenv run ./dev.py mkdocs deploy
+
+      # A stable release only, like the docs; the command refuses a demo with parts missing or of two versions.
+      # DEMO_REPOSITORY (owner/name) and DEMO_CLOUD_URL (optional) are repository variables, DEMO_DEPLOY_KEY is a
+      # deploy key of that repository with write access. If only this step fails, the site of «Archive the public demo»
+      # can be published from a computer: ./dev.py mkdocs demo-publish.
+      - name: Publish the public demo
+        if: github.event_name == 'release' && !github.event.release.prerelease
+        env:
+          DEMO_DEPLOY_KEY: ${{ secrets.DEMO_DEPLOY_KEY }}
+          DEMO_REPOSITORY: ${{ vars.DEMO_REPOSITORY }}
+          DEMO_CLOUD_URL: ${{ vars.DEMO_CLOUD_URL }}
+        run: |
+          if [ -z "$DEMO_DEPLOY_KEY" ] || [ -z "$DEMO_REPOSITORY" ]; then
+            echo "::notice title=Public demo::Demo not configured: recorded and checked, not published"
+            exit 0
+          fi
+          key="$RUNNER_TEMP/demo_deploy_key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$DEMO_DEPLOY_KEY" > "$key")
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          pipenv run ./dev.py mkdocs demo-publish --to "git@github.com:$DEMO_REPOSITORY.git" ${DEMO_CLOUD_URL:+--cloud "$DEMO_CLOUD_URL"}
 
 
       # ==========================================

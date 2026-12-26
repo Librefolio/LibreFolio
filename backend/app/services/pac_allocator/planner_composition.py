@@ -9,9 +9,10 @@ imports go one way: ``planner`` imports this module, never the reverse.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from fractions import Fraction
+from typing import Literal
 
 from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, NotProvenProof, RebalancerOptimalProvenProof, SolverStatusWitness
 from backend.app.schemas.pac_allocator.issues import PlannerIssue
@@ -32,7 +33,7 @@ from backend.app.schemas.pac_allocator.results import (
     RebalancerPlannerReadyNoOpResult,
     RebalancerPlannerUnsupportedResult,
 )
-from backend.app.schemas.pac_allocator.solutions import DeploymentUnavailable, PacIncumbentSolution, PacNoOpSolution, RebalancerIncumbentSolution, RebalancerNoOpSolution
+from backend.app.schemas.pac_allocator.solutions import PacIncumbentSolution, PacNoOpSolution, RebalancerIncumbentSolution, RebalancerNoOpSolution
 from backend.app.services.pac_allocator import plan_sequence, rebalancer_report, tax_report
 from backend.app.services.pac_allocator import planner_report as report
 from backend.app.services.pac_allocator.compiler import CompiledProgram
@@ -44,14 +45,6 @@ from backend.app.services.pac_allocator.models import CandidateActionVector, Exa
 from backend.app.services.pac_allocator.progress import ProgressReporter, report_phase
 from backend.app.services.pac_allocator.proof import InfeasibilityProvenConclusion, OptimalProvenConclusion, PlanConclusion, SolverStatusWitnessFacts, UnprovenConclusion, conclude_with_solver
 from backend.app.services.pac_allocator.solver import SolverRunResult
-
-_PRIMARY_SOLUTION_ID = "solution:primary"
-
-# Phase-1 deployment answer. `deployment_omitted` states "we did not compute
-# this", which is true: no second deploy-the-remainder optimization runs here.
-# `primary_is_deployment` would assert an equivalence never established, which
-# would be a claim rather than a report.
-_DEPLOYMENT = DeploymentUnavailable(kind="unavailable", reason_code="allocation.deployment_omitted")
 
 
 class SolverInfeasibilityContradictedError(ExactEvaluatorError):
@@ -77,6 +70,11 @@ class _Search:
     program: CompiledProgram | None = None
     #: ``candidate`` is not the solver's own plan but that one finished, with the score the solver proved (``planner._finished``).
     same_score: bool = False
+    #: The search this one was made after, all it held being a plan the replay refuses (``planner._searched_again``).
+    refused: _Search | None = None
+    #: Why a closed search is not proven yet, or not at all (``wide_question``): the wide model has still to be asked for a better
+    #: plan, or it answered with one the replay refuses.
+    doubt: Literal["unasked", "refused"] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,7 +107,7 @@ def _conclude(view: ExactPolicyView, search: _Search, *, published: CandidateAct
     ``published`` is the candidate this result publishes — SCIP's, after the
     Decimal replay accepted it — or ``None`` when nothing is published.
     """
-    return conclude_with_solver(search.solver, objective_codes=_objective_codes(view), published=published, outer_model=search.program is not None and search.program.outer, same_score=search.same_score)
+    return conclude_with_solver(search.solver, objective_codes=_objective_codes(view), published=published, outer_model=search.program is not None and search.program.outer and not search.program.strict, same_score=search.same_score, doubted=search.doubt is not None)
 
 
 def _ready_result(
@@ -132,8 +130,8 @@ def _ready_result(
     # mutually exclusive shapes over the same projected rows rather than one
     # being convertible into the other.
     if product.is_no_op(evaluation):
-        return product.no_op(result_state="ready_no_op", outcome="no_op", proof=proof, primary_solution=product.no_op_solution(**parts), deployment=_DEPLOYMENT, **common)
-    return product.incumbent(result_state="ready_incumbent", outcome="incumbent_found", proof=proof, primary_solution=product.incumbent_solution(**parts), deployment=_DEPLOYMENT, **common)
+        return product.no_op(result_state="ready_no_op", outcome="no_op", proof=proof, primary_solution=product.no_op_solution(**parts), **common)
+    return product.incumbent(result_state="ready_incumbent", outcome="incumbent_found", proof=proof, primary_solution=product.incumbent_solution(**parts), **common)
 
 
 def _no_incumbent_result(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search, issues: list[PlannerIssue], product: _Product, progress: ProgressReporter | None = None):
@@ -155,6 +153,9 @@ def _no_incumbent_result(scenario: ExactPlannerScenario, view: ExactPolicyView, 
     when the solver held it for want of another (R1-A, ``_refused_plan``);
     otherwise it is published with its rounding top-ups, or the run raises
     ``ExactReplayRejectedError`` (a failed run, on the seeded path).
+
+    With no plan there is no score to say how the fixed order ended, or which tie-break the exact comparison refused: the
+    stop reason is read from the published stages alone (``_told_by_its_stages``).
     """
     evaluation = evaluate_do_nothing(scenario, view)
     conclusion = _conclude(view, search, published=None)
@@ -163,13 +164,20 @@ def _no_incumbent_result(scenario: ExactPlannerScenario, view: ExactPolicyView, 
 
     if isinstance(conclusion, InfeasibilityProvenConclusion):
         # M20: a proven «no solution» with limits in the request names every entry that carries one; no second search says which is the cause.
-        issues = [*issues, *(bounds_unsatisfiable_issue(entry.kind, entry.asset_id if entry.kind == "asset" else f"{entry.broker_id}:{entry.currency}") for entry in limited_entries(scenario))]
+        issues = [*issues, *(bounds_unsatisfiable_issue(entry.kind, entry.entity_id) for entry in limited_entries(scenario))]
     report_phase(progress, "report")
-    common = _common_ready_fields(scenario, view, search, evaluation, issues, product)
+    common = _common_ready_fields(scenario, view, replace(search, solver=_told_by_its_stages(view, search.solver)), evaluation, issues, product)
     if isinstance(conclusion, InfeasibilityProvenConclusion):
         return product.infeasible(result_state="ready_infeasible", outcome="infeasible_proven", proof=_wire_infeasibility(conclusion), **common)
 
     return product.no_incumbent(result_state="ready_no_incumbent", outcome="no_incumbent", proof=NotProvenProof(kind="not_proven", reason_code=UnprovenConclusion().reason_code), **common)
+
+
+def _told_by_its_stages(view: ExactPolicyView, run: SolverRunResult) -> SolverRunResult:
+    """``run`` as a result with no plan can tell it (plan §9.67 of release 1.5): without the stages of the fixed order, which
+    are not published, and with a refused tie-break ``finished``, since SCIP closed it and no limit stopped it."""
+    published = {objective.code for objective in view.objectives}
+    return replace(run, stages=tuple(replace(stage, status="finished", rejected=False) if stage.rejected else stage for stage in run.stages if stage.objective_code in published))
 
 
 def _common_ready_fields(scenario, view, search: _Search, evaluation: ExactEvaluation, issues: list[PlannerIssue], product: _Product) -> dict:
@@ -221,7 +229,7 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
     PAC the cash items on ``R``, the rows of the cash with limits alone, and the invested value (SLIP-0 §5.2.1, §5.2.2)."""
     sequence = report._SequenceAllocator()
     ledger_rows = report.build_ledger_rows(evaluation)
-    top_up_rows = report.build_rounding_top_ups(scenario, top_ups)
+    top_up_rows = report.build_rounding_top_ups(top_ups)
     funding_actions = report.build_funding_actions(scenario, evaluation, sequence)
     transfers = rebalancer_report.build_transfers(evaluation, sequence)
     conversions = report.build_conversions(scenario, evaluation, sequence)
@@ -230,11 +238,10 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
     order_rows = report.build_order_rows(scenario, evaluation, sequence, orders=orders, sale_keys=sale_keys)
     funding_actions, transfers, conversions, order_rows = _executable_steps(scenario, ledger_rows, top_up_rows, funding_actions, transfers, conversions, order_rows)
     return {
-        "solution_id": _PRIMARY_SOLUTION_ID,
-        "solution_kind": "primary",
         "validation": "decimal_verified",
         "asset_rows": rebalancer_report.build_rebalancer_asset_rows(scenario, evaluation),
         "cash_rows": cash_rows,
+        "other_cash_row": rebalancer_report.build_other_cash_row(scenario, evaluation),
         "uninvested_row": rebalancer_report.build_uninvested_row(scenario, evaluation),
         "funding_actions": funding_actions,
         "conversions": conversions,

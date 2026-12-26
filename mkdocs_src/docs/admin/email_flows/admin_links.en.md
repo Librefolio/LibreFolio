@@ -64,5 +64,6 @@ LIBREFOLIO_DEFAULT_LANGUAGE=it
 See [Environment Variables](../configuration_accounts/sign_ups.md#accounts).
 
 - **The link in the email starts with `LIBREFOLIO_PUBLIC_URL`**, whatever **Server address** the dialog shows: only the secret part of the link travels from the dialog. The dialog says so above the button.
+- With a sign-in provider, the page of the password-reset link can also link the person's user there ([A Link to Get Back In](../users/reset_links.md#way-back)).
 - Why an email did not go out: [Sending Errors](../email_troubleshooting/sending.md#sending-errors).
 - Each email counts against the hourly limit.

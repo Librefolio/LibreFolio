@@ -38,7 +38,8 @@ Modules:
 * ``returns`` — simple ROI, TWRR and MWRR, as point values and daily series (the
   Dashboard's MWRR rule, one for the card and every point of the line, in
   ``period_mwrr`` and ``period_mwrr_series``, its TWRR rule in ``period_twrr`` and
-  ``period_twrr_series``, and the flows its simple ROI counts as capital), the conversion between cumulative and annualized returns, a period's start (rebasing), the
+  ``period_twrr_series``, the days whose value is not known and the chain across them in
+  ``is_observation`` and ``observations``, and the flows its simple ROI counts as capital), the conversion between cumulative and annualized returns, a period's start (rebasing), the
   net return of a holding, a gain or loss as a fraction of its base (of one holding or a
   group), a change as a fraction of its base (and a holding's one-day change in percent), the timing effect (MWRR −
   TWRR), the gain or loss a
@@ -74,23 +75,27 @@ Modules:
 * ``series_steps`` — series as steps: one point per stretch of days with no change, the value of a day and the steps
   of a list of changes, for the report, lots and positions series and every backend reader of them; the mean over
   days of a series (``daily_mean``).
+* ``significant_digits`` — the 15 significant digits a stored decimal keeps, the half-even rounding of a computed or an
+  imported value to them, and how the digits of a value are counted: standard library only, read by the database's
+  columns and input limits too.
 * ``splits`` — the ADJUSTMENT rows linked to a SPLIT asset event, loaded with one query, the ids
   an average-cost replay marks as a rescale, and the rule for a usable split ratio.
 * ``weights`` — a sum of parts that may be unknown (none as soon as one is), the sum of the parts there, an absent
   one counting as zero (a group's realized result, income and fees; a group of holdings as the NAV counts it), a
   part's share of a total (none on a total at or below zero, generic on the number type), the slices of an allocation
-  (none on a sum at or below zero), gross weights, concentration
+  (none on a sum at or below zero, or on the base given), the base of parts of either sign, gross weights, concentration
   (largest weight, Herfindahl index), and the effective number of positions (10 000 over the index of the weights
   renormalized on their own sum).
 * ``holding_window`` — how long a position has been held at its broker: the oldest lot still
-  open and a closed position's flight time, from its quantity stream (a split rescales the lots); the quantity held
+  open and a closed position's flight time, owned or sold short, from its quantity stream (a split rescales the lots); the quantity held
   at the start of a day and the stretches it is held.
 * ``fifo`` — FIFO lots: custody fragments, closures, transfers, and the allocation of
   income and costs to lots (``models``, ``eligibility``, ``engine``, ``events``, ``economics``).
 * ``portfolio`` — the daily portfolio state (NAV, capital, P&L, per-broker contributions)
   and the views derived from it (``models``, ``classifier``, ``daily_state`` — the replay, its valuation
   and internal transfers in ``daily_state_valuation`` and ``daily_state_transfers`` —, ``marks`` — the price of an
-  asset on a day as the replay values it, ``AssetMarks`` on the engine's result —, ``allocation_parts``, ``cash_pools``,
+  asset on a day as the replay values it, ``AssetMarks`` on the engine's result —, ``short_positions`` — owned or sold short, and
+  what each reader takes from it —, ``allocation_parts``, ``cash_pools``,
   ``derived_views``, ``data_quality``, ``period``, ``contributions``, ``asset_groups``, ``allocation_view`` — the
   «Allocazione» tab's filtered allocation —, ``weights_on_dates`` — each asset's weight and the share of cash on a
   list of dates —, ``purchase_gain`` — what the purchases of a day gained from the price paid, for the TWRR —,

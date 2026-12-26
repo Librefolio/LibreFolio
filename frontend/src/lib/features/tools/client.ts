@@ -1,6 +1,7 @@
 import {isAxiosError} from 'axios';
 import {axiosInstance} from '$lib/api';
 import {toolTransportSchemas} from '$lib/api/generated-tools';
+import {isRecord} from '$lib/utils/core/guards';
 import {
     ToolClientError,
     assertToolAccount,
@@ -92,6 +93,12 @@ function assertResponseCurrent(accountGeneration: number, signal: AbortSignal): 
     if (signal.aborted) throw new ToolClientError('aborted', 'waiting_stopped');
 }
 
+/** The server's 503 for a request that did not arrive in time (`ToolRoute`, `api/v1/tools.py`): only its closed code is read. */
+function uploadTimedOut(status: number, data: unknown): boolean {
+    const detail = status === 503 && isRecord(data) ? data.detail : null;
+    return isRecord(detail) && detail.code === 'request_not_received';
+}
+
 export function safeToolTransportError(error: unknown, accountGeneration: number): ToolClientError {
     assertToolAccount(accountGeneration);
     if (error instanceof ToolClientError) return error;
@@ -103,6 +110,7 @@ export function safeToolTransportError(error: unknown, accountGeneration: number
         const status = error.response?.status;
         if (status === 401) return new ToolClientError('authentication', 'authentication_required', {httpStatus: status});
         if (status === 403) return new ToolClientError('authentication', 'access_denied', {httpStatus: status});
+        if (status !== undefined && uploadTimedOut(status, error.response?.data)) return new ToolClientError('timeout', 'upload_timeout', {httpStatus: status});
         if (status !== undefined && Number.isInteger(status) && status >= 100 && status <= 599) {
             return new ToolClientError('http', 'request_rejected', {httpStatus: status});
         }

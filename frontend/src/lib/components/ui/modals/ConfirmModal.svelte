@@ -198,7 +198,7 @@
                     {#if items.length > 1}
                         <!-- The panel strip stays on a wrapper: a Button takes no colour in `class` (85 BTN). -->
                         <div class="bg-lf-panel">
-                            <Button label={itemsLabel || `${items.length} ${$t('table.items')}`} variant="ghost" spread class="w-full" expanded={shouldShowItems} onclick={() => (showItems = !showItems)} />
+                            <Button label={itemsLabel || `${items.length} ${$t('table.items', {values: {count: items.length}})}`} variant="ghost" spread class="w-full" expanded={shouldShowItems} onclick={() => (showItems = !showItems)} />
                         </div>
                     {/if}
 

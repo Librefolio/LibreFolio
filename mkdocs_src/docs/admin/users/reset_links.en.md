@@ -25,6 +25,20 @@ When someone has forgotten their password, send them a link to choose a new one 
 
 ---
 
+## 🚪 A Link to Get Back In {: #way-back }
+
+With a [sign-in provider](../configuration_accounts/sso.md#sso) set up, the link you create in the app also brings back someone who has lost their way in: their user at the provider is gone, or is a new one, or the password is closed to them. What its page offers:
+
+| The account | On the page |
+|---|---|
+| May use a password here | Choose a password, or link their user of the provider |
+| May not ([Password Sign-in](../configuration_accounts/password_login.md#password-login)) | Link their user of the provider |
+
+- 🔁 The new link with the provider takes the place of the earlier one, signs the account out of every device and leaves the password as it is.
+- 🏷️ For an account that has no password it may use, the button reads **Link to get back in**.
+
+---
+
 ## 📌 Good to Know {: #reset-link-rules }
 
 - ⏱️ The link works once, for 30 minutes; only the newest link of an account is valid.

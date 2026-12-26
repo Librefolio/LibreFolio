@@ -5604,7 +5604,6 @@ class TestCreditAgricoleCanonicalCharacterization:
                         {
                             "kind": "maturity_suspected",
                             "reason": "Rilevata almeno una transazione di scadenza/rimborso (es. «TITOLI SCADUTI» o «FONDI: RIMBORSO»).",
-                            "transaction_indexes": [0],
                             "reason_code": "maturity_detected",
                         },
                     ],
@@ -5740,6 +5739,9 @@ class TestCreditAgricoleCanonicalCharacterization:
         """Match every CSV value, order, fake ID, message, context and reason."""
         expected = self.EXPECTED_OUTPUTS[layout]
         csv_out = self._parse(csv_path)
+        # The literal holds what is on the wire; which rows a notice points at stays in process (CF-1).
+        if layout == "account":
+            assert [notice.transaction_indexes for info in csv_out.extracted_assets.values() for notice in info.notices] == [[0]]
 
         assert set(BRIMParseOutput.model_fields) == {
             "transactions",

@@ -39,6 +39,7 @@ import sys
 import threading
 import urllib.parse
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -56,6 +57,8 @@ from backend.test_scripts import test_server_helper as test_server_helper_module
 from scripts.test_runner import _backend_db as test_runner_backend_db
 from scripts.test_runner import _cli as test_runner_cli
 from scripts.test_runner import _common as test_runner_common
+from scripts.test_runner import _frontend_utility as test_runner_utility
+from scripts.test_runner import _inventory as test_runner_inventory
 from scripts.test_runner import _registry as test_runner_registry
 from scripts.test_runner import _server as test_runner_server
 
@@ -1401,7 +1404,10 @@ class TestRunnerDbCreateSafety:
         assert (calls["setup"], calls["reset"], calls["unlinked"]) == ([True], [True], [test_db_path])
         assert calls["server_checks"] == [("creating a clean test database", 6199)]
         assert dict(os.environ) == environment_before
-        assert tree_snapshot(tmp_path) == tree_before
+        tree_after = tree_snapshot(tmp_path)
+        # The migration lock the runner deletes under leaves its empty file beside the database, and nothing else
+        assert tree_after.pop(test_db_path.with_name("app.db.migrate.lock").relative_to(tmp_path), b"") == b""
+        assert tree_after == tree_before
 
 
 # ── Contract 5 — lane-authenticated readiness probes (runner and helper).
@@ -2364,6 +2370,158 @@ class TestGalleryHandsTheSetupToPlaywright:
         # a refused reuse never turns into a populate after all.
         assert launch == {}
         assert gallery_lane.events == ([] if cause == "missing-db" else ["ensure-users"])
+
+
+class TestDemoIsMadeWithTheGallerysLane:
+    """``mkdocs demo``: the gallery's database, port and build, then the parts, the site and its visit, in this order."""
+
+    STEPS = {"--list": "list", "--outcome": "outcome", "demo-recording.spec.ts": "record", "build": "build", "scripts/demo/make.mjs": "make", "playwright.demo.config.ts": "visit"}
+    PICKED = " (lists pages EUR)$"
+    PARTIAL = 3
+    """The exit code of ``make.mjs`` when parts are missing."""
+
+    def run(self, runtime_env, lane, *argv: str, **codes: int) -> tuple[int, dict]:
+        """``./dev.py mkdocs <argv>`` on a database already there; every step is recorded, not run, and exits with its code of ``codes``."""
+        seed_lane_db(lane.db)
+        launched: dict = {}
+
+        def fake_run(command, **kwargs):
+            if "--pick" in command:
+                launched["pick"] = SimpleNamespace(command=command)
+                return subprocess.CompletedProcess(command, codes.get("pick", 0), stdout=f"{self.PICKED}\n")
+            step = next(name for word, name in self.STEPS.items() if word in command)
+            lane.events.append(step)
+            launched[step] = SimpleNamespace(command=command, env=kwargs.get("env"))
+            return subprocess.CompletedProcess(command, codes.get(step, 0))
+
+        def screenshots(command, **_kwargs):
+            lane.events.append("screenshots")
+            return SimpleNamespace(stdout=iter(()), wait=lambda: 0, returncode=0)
+
+        runtime_env.setattr(subprocess, "run", fake_run)
+        runtime_env.setattr(subprocess, "Popen", screenshots)
+        runtime_env.setattr(dev, "HAS_ARGCOMPLETE", False)
+        runtime_env.setattr(dev, "check_port_in_use", lambda _port: [])
+        runtime_env.setattr(test_runner_server, "build_server_prerequisites", lambda *_args, **_kwargs: True, raising=False)
+        runtime_env.setattr(sys, "argv", ["dev.py", "mkdocs", *argv, "--no-populate", "--workers", "2", "--test-port", "6196"])
+        return dev.main(), launched
+
+    @pytest.mark.parametrize(("flags", "asked"), [((), "all"), (("--missing",), "missing")], ids=["every-part", "only-missing"])
+    def test_the_parts_the_site_and_its_visit_run_in_order_on_the_lane(self, gallery_lane, runtime_env, flags, asked):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "lists", "pages", "--currency", "EUR", *flags)
+
+        assert exit_code == 0
+        assert gallery_lane.events == ["ensure-users", "record", "build", "make", "visit"]
+        assert launched["pick"].command[2:] == ["--pick", "lists", "pages", "--currency", "EUR"]
+        command, env = launched["record"].command, launched["record"].env
+        assert command[command.index("-g") + 1] == self.PICKED
+        assert command[command.index("--workers") + 1] == "2"
+        assert "gallery.spec.ts" not in command
+        assert env["LF_DEMO_RECORDING"] == asked
+        assert env["LF_SETUP_DONE"] == global_setup_stand_down_value()
+        assert env["LIBREFOLIO_TEST_DATA_DIR"] == str(gallery_lane.root)
+
+    @pytest.mark.parametrize("strict", [False, True], ids=["tolerant", "strict"])
+    def test_parts_nobody_asked_for_fail_only_a_strict_run_and_the_site_is_not_visited(self, gallery_lane, runtime_env, capsys, strict):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "lists", *(("--strict",) if strict else ()), make=self.PARTIAL)
+
+        assert exit_code == int(strict)
+        assert list(launched) == ["pick", "record", "build", "make"]
+        assert "./dev.py mkdocs demo all --missing --no-populate" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(("record", "visited"), [(0, True), (1, False)], ids=["green", "red-part"])
+    def test_every_part_of_the_home_currency_is_enough_for_the_visit(self, gallery_lane, runtime_env, record, visited):
+        """What a nightly records."""
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "all", "--currency", "EUR", record=record, make=self.PARTIAL)
+
+        assert exit_code == record
+        assert ("visit" in launched) is visited
+
+    def test_a_red_part_is_an_error_and_the_site_of_the_others_is_made(self, gallery_lane, runtime_env, capsys):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "dashboard", record=1, make=self.PARTIAL)
+
+        assert exit_code == 1
+        assert list(launched) == ["pick", "record", "outcome", "build", "make"]
+        assert "./dev.py mkdocs demo dashboard --missing --no-populate" in capsys.readouterr().out
+
+    def test_without_a_category_or_with_one_that_is_not_there_nothing_is_touched(self, gallery_lane, runtime_env):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo")
+        assert (exit_code, list(launched)) == (0, ["list"])
+
+        gallery_lane.events.clear()
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "risk", pick=1)
+        assert (exit_code, list(launched), gallery_lane.events) == (1, ["pick"], [])
+
+    @pytest.mark.parametrize("red", ["build", "make", "visit"])
+    def test_no_site_or_a_red_visit_is_an_error(self, gallery_lane, runtime_env, red):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "all", **{red: 1})
+
+        assert exit_code == 1
+        assert list(launched)[-1] == red
+
+    @pytest.mark.parametrize(
+        ("flags", "events"),
+        [((), ["record", "build", "make", "visit", "screenshots"]), (("--no-demo",), ["screenshots"]), (("-f", "assets"), ["screenshots"])],
+        ids=["whole", "no-demo", "a-retry"],
+    )
+    def test_the_whole_gallery_records_the_demo_before_its_own_screenshots_touch_the_database(self, gallery_lane, runtime_env, flags, events):
+        self.run(runtime_env, gallery_lane, "gallery", *flags)
+
+        assert gallery_lane.events == ["ensure-users", *events]
+
+    def test_a_red_demo_does_not_stop_the_screenshots_and_is_in_the_exit_code(self, gallery_lane, runtime_env):
+        exit_code, _launched = self.run(runtime_env, gallery_lane, "gallery", record=1, make=self.PARTIAL)
+
+        assert exit_code == 1
+        assert gallery_lane.events[-1] == "screenshots"
+
+    @pytest.mark.parametrize(("argv", "asked"), [(("demo", "all"), ["--new"]), (("demo", "lists"), ["--new", "--some"]), (("demo", "all", "--missing"), ["--new", "--some"]), (("gallery",), ["--new"])])
+    def test_a_new_database_voids_the_parts_and_is_not_made_when_that_is_refused(self, gallery_lane, runtime_env, argv, asked):
+        launched: list[list[str]] = []
+        runtime_env.setattr(subprocess, "run", lambda command, **_kwargs: subprocess.CompletedProcess(command, 0, stdout="x") if "--pick" in command else (launched.append(command), subprocess.CompletedProcess(command, 1))[1])
+        runtime_env.setattr(dev, "HAS_ARGCOMPLETE", False)
+        runtime_env.setattr(sys, "argv", ["dev.py", "mkdocs", *argv, "--test-port", "6196"])
+
+        assert dev.main() == 1
+        assert launched == [["node", "scripts/demo/make.mjs", *asked]]
+        assert gallery_lane.events == []
+
+    @pytest.mark.parametrize(
+        ("clock", "ci", "currency", "waited", "goes_on"),
+        [
+            ("23:55:00", True, None, 300, True),
+            ("23:30:00", True, None, None, False),
+            ("23:30:00", True, "EUR", 1800, True),
+            ("22:30:00", True, "EUR", None, True),
+            ("21:30:00", True, None, None, True),
+            ("23:30:00", False, None, None, True),
+        ],
+        ids=["ci-late", "ci-too-far-to-wait", "nightly-late", "nightly-early", "ci-early", "computer-late"],
+    )
+    def test_ci_waits_for_midnight_or_stops_rather_than_record_two_days(self, runtime_env, clock, ci, currency, waited, goes_on):
+        slept: list[float] = []
+        runtime_env.setattr(dev.time, "sleep", slept.append)
+        if ci:
+            runtime_env.setenv("CI", "true")
+        else:
+            runtime_env.delenv("CI", raising=False)
+
+        assert dev._wait_for_a_whole_day(datetime.fromisoformat(f"2027-02-11T{clock}"), currency) is goes_on
+
+        assert slept == ([] if waited is None else [waited])
+
+    @pytest.mark.parametrize(
+        ("clock", "again"),
+        [("21:30:00", None), ("21:50:00", "23:45 UTC on 2027-02-11"), ("23:30:00", "23:45 UTC on 2027-02-11"), ("23:40:00", None), ("23:50:00", None)],
+        ids=["in-time", "late-once-there", "late", "waits-there", "there-tomorrow"],
+    )
+    def test_a_release_published_too_late_stops_before_the_builds_and_says_when_to_run_again(self, capsys, clock, again):
+        exit_code = dev.demo_day.main(datetime.fromisoformat(f"2027-02-11T{clock}+00:00"))
+
+        printed = capsys.readouterr().out
+        assert exit_code == (0 if again is None else 1)
+        assert ("::error" in printed) is (again is not None)
+        assert again is None or again in printed
 
 
 # ── Frontend build staleness — the root CHANGELOG files are inputs of the build (lot CL) ──
@@ -3384,7 +3542,8 @@ class TestFrontendInputsRecorded:
 # shared backend. So no lane could run as a managed instance, and no E2E saw the headers the managed profile turns on.
 # H-43 lets a lane ask for those settings, and for nothing else:
 #   - `--lane-setting NAME=VALUE`, repeatable, on both test entry points and on `dev.py server --test` (an error without
-#     `--test`), for the names of TEST_LANE_SETTABLE alone: the profile, the frame protection, the report-only CSP;
+#     `--test`), for the names of TEST_LANE_SETTABLE alone: the profile, the frame protection, the report-only CSP, the origins
+#     that may frame the app, and the sign-in provider (release 1.5);
 #   - configure_test_runtime(..., lane_settings=[...]) writes them to LIBREFOLIO_TEST_LANE_SETTINGS, NAME=VALUE sorted by
 #     name and joined by ';' (none given removes it), which every process of the lane inherits through the kept
 #     LIBREFOLIO_TEST_ prefix; given no list, it reads the inherited variable. Either way it sets each pair after the
@@ -3407,15 +3566,18 @@ class TestFrontendInputsRecorded:
 #: The variable a lane's settings travel in, to every process of the lane: spelled here, pinned to
 #: ``cli_base.TEST_LANE_SETTINGS`` by a test below.
 LANE_SETTINGS_ENV = "LIBREFOLIO_TEST_LANE_SETTINGS"
-#: The only names a lane may set: the managed profile, the two protections it turns on and the origins that may frame
-#: the app (PV-F1). Pinned to
+#: The only names a lane may set: the managed profile, the two protections it turns on, the origins that may frame
+#: the app (PV-F1), and the sign-in provider with the address it sends people back to (release 1.5): its issuer and its
+#: client id, both public in every sign-in address, never its secret. Pinned to
 #: ``cli_base.TEST_LANE_SETTABLE`` by a test below.
-LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS"})
+LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS", "LIBREFOLIO_PUBLIC_URL", "LIBREFOLIO_OIDC_ISSUER", "LIBREFOLIO_OIDC_CLIENT_ID"})
+#: A developer's own sign-in provider: no lane may ever sign in through it.
+DEVELOPER_PROVIDER = {"LIBREFOLIO_PUBLIC_URL": "https://folio.example.test", "LIBREFOLIO_OIDC_ISSUER": "https://id.example.test", "LIBREFOLIO_OIDC_CLIENT_ID": "developer-client"}
 #: A developer's own managed configuration of those names, in the shell or the dotenv file.
-DEVELOPER_MANAGED = {"LIBREFOLIO_PROFILE": "managed", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://ha.example.test:8123"}
+DEVELOPER_MANAGED = {"LIBREFOLIO_PROFILE": "managed", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://ha.example.test:8123", **DEVELOPER_PROVIDER}
 #: A developer's configuration of those names with values no lane below asks for, so that a lane's value and a
 #: developer's can be told apart.
-DEVELOPER_SELFHOSTED = {"LIBREFOLIO_PROFILE": "selfhosted", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://dev.example.test"}
+DEVELOPER_SELFHOSTED = {"LIBREFOLIO_PROFILE": "selfhosted", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://dev.example.test", **DEVELOPER_PROVIDER}
 LANE_SETTINGS_PORT = 6175
 #: Not a LIBREFOLIO_* name, which a lane drops: hydrated from the dotenv file and left there, proof the file was read.
 LANE_SETTINGS_PROBE = "RUNTIME_ISOLATION_LANE_SETTINGS_PROBE"
@@ -3682,6 +3844,7 @@ class TestParseLaneSettings:
         "a-blank-value": "LIBREFOLIO_PROFILE=   ",
         "a-production-data-dir": "LIBREFOLIO_DATA_DIR=/tmp/elsewhere",
         "an-instance-secret": "JWT_SECRET=chosen-by-the-lane",
+        "the-secret-of-the-sign-in-provider": "LIBREFOLIO_OIDC_CLIENT_SECRET=chosen-by-the-lane",
         "a-port": "TEST_PORT=6041",
         "the-test-mode": "LIBREFOLIO_TEST_MODE=0",
         "the-variable-of-the-lane-settings": "LIBREFOLIO_TEST_LANE_SETTINGS=LIBREFOLIO_PROFILE=managed",
@@ -3982,3 +4145,90 @@ def test_the_cloud_smoke_runs_only_when_named_and_the_collector_spec_does_not(ac
 
     assert entry is not None, f"H-43: front-utility {action} is not registered: `dev.py test front-utility {action}` cannot run it"
     assert entry.get("named_only", False) is named_only, f"H-43: front-utility {action} is registered with named_only={entry.get('named_only', False)}, not {named_only}: {why}"
+
+
+# The round through a sign-in provider (release 1.5, lot OD-4): `front-utility auth-oidc-round` signs in through the
+# lane's own fake provider, so it needs three lane settings, and refuses to start without them or with any other
+# address: a spec that skipped itself would read as green, and an issuer elsewhere would send a test to a real provider.
+
+ROUND_ACTION = "auth-oidc-round"
+ROUND_LANE = "http://localhost:6175"
+ROUND_SETTINGS = {"LIBREFOLIO_PUBLIC_URL": ROUND_LANE, "LIBREFOLIO_OIDC_ISSUER": f"{ROUND_LANE}/test-lane/oidc", "LIBREFOLIO_OIDC_CLIENT_ID": "librefolio"}
+
+
+@pytest.fixture
+def round_runs(monkeypatch) -> list:
+    """The specs the action launches on a lane of port 6175, nothing built or started; the settings are the test's."""
+    launched: list = []
+    monkeypatch.setenv("TEST_PORT", "6175")
+    for name in ROUND_SETTINGS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(test_runner_common, "_E2E_WORKERS", 1)
+    monkeypatch.setattr(test_runner_utility, "_ensure_frontend_build", lambda: True)
+    monkeypatch.setattr(test_runner_utility, "_ensure_test_users", lambda: True)
+    monkeypatch.setattr(test_runner_utility, "_run_playwright", lambda spec, **_options: launched.append(spec) or True)
+    return launched
+
+
+def run_round(monkeypatch, settings: dict[str, str]) -> bool:
+    for name, value in settings.items():
+        monkeypatch.setenv(name, value)
+    return test_runner_registry.TEST_REGISTRY["front-utility"][ROUND_ACTION]["func"]()
+
+
+def test_the_round_runs_on_the_lane_of_its_own_provider_only_when_named(round_runs, monkeypatch):
+    entry = test_runner_registry.TEST_REGISTRY["front-utility"][ROUND_ACTION]
+
+    assert run_round(monkeypatch, ROUND_SETTINGS) is True
+    assert round_runs == ["auth-oidc-round.spec.ts"]
+    assert (entry["in_all"], entry.get("named_only")) == (False, True)
+
+
+@pytest.mark.parametrize("missing", list(ROUND_SETTINGS))
+def test_the_round_refuses_a_lane_without_one_of_its_settings_and_names_it(round_runs, monkeypatch, capsys, missing):
+    accepted = run_round(monkeypatch, {name: value for name, value in ROUND_SETTINGS.items() if name != missing})
+
+    output = capsys.readouterr().out
+    assert (accepted, round_runs) == (False, [])
+    assert f"--lane-setting {missing}=" in output, f"the refusal must give the missing setting: {output!r}"
+    assert not [name for name in ROUND_SETTINGS if name != missing and f"--lane-setting {name}=" in output], f"and no other: {output!r}"
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("LIBREFOLIO_OIDC_ISSUER", "https://id.example.test"),
+        ("LIBREFOLIO_OIDC_ISSUER", "http://localhost:6176/test-lane/oidc"),
+        ("LIBREFOLIO_OIDC_ISSUER", "http://localhost:6175.example.test/test-lane/oidc"),
+        ("LIBREFOLIO_PUBLIC_URL", "https://folio.example.test"),
+    ],
+    ids=["a-real-provider", "another-lane", "a-host-that-begins-alike", "another-public-address"],
+)
+def test_the_round_refuses_every_address_but_the_lanes_own(round_runs, monkeypatch, capsys, name, value):
+    accepted = run_round(monkeypatch, {**ROUND_SETTINGS, name: value})
+
+    assert (accepted, round_runs) == (False, [])
+    assert f"--lane-setting {name}={ROUND_SETTINGS[name]}" in capsys.readouterr().out
+
+
+def test_the_round_refuses_more_than_one_browser_worker(round_runs, monkeypatch, capsys):
+    # The fake provider's key lives in one server process: with several, its own tickets fail now and then.
+    monkeypatch.setattr(test_runner_common, "_E2E_WORKERS", 4)
+
+    assert (run_round(monkeypatch, ROUND_SETTINGS), round_runs) == (False, [])
+    assert "--workers 1" in capsys.readouterr().out
+
+
+def test_a_spec_only_a_named_action_runs_is_told_apart_from_one_nothing_runs(monkeypatch, capsys):
+    # `check-orphans` fails on a spec no `all` reaches. The round's cannot be in an `all`: it is listed, never silently
+    # passed, and a spec no action launches at all still fails.
+    disk = {"playwright": ["auth.spec.ts", "auth-oidc-round.spec.ts"], "vitest": [], "pytest": []}
+    monkeypatch.setattr(test_runner_inventory, "reachable_paths", lambda: ({"playwright": {"auth.spec.ts"}, "vitest": set(), "pytest": set()}, {}))
+    monkeypatch.setattr(test_runner_inventory, "on_disk", lambda: disk)
+
+    assert test_runner_cli._check_unreachable_tests() == 0
+    assert "auth-oidc-round.spec.ts" in capsys.readouterr().out
+
+    disk["playwright"].append("nobody.spec.ts")
+    assert test_runner_cli._check_unreachable_tests() == 1
+    assert "nobody.spec.ts" in capsys.readouterr().out

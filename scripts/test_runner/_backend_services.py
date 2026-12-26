@@ -41,6 +41,8 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_drawdown_broker_scope.py",
     "backend/test_scripts/test_services/test_ai_export_export_scope.py",
     "backend/test_scripts/test_services/test_ai_export_fifo_failed_reconstruction.py",
+    "backend/test_scripts/test_services/test_ai_export_fx_missing_rates.py",
+    "backend/test_scripts/test_services/test_ai_export_fx_unvalued_positions.py",
     "backend/test_scripts/test_services/test_ai_export_linked_charges.py",
     "backend/test_scripts/test_services/test_ai_export_lot_methods.py",
     "backend/test_scripts/test_services/test_ai_export_lots_ownership_share.py",
@@ -51,6 +53,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_cash_share.py",
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_real_history.py",
     "backend/test_scripts/test_services/test_ai_export_runtime_service.py",
+    "backend/test_scripts/test_services/test_ai_export_short_positions.py",
     "backend/test_scripts/test_services/test_ai_export_structural_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_telemetry.py",
     "backend/test_scripts/test_services/test_ai_export_temporal.py",
@@ -126,6 +129,9 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_trajectory.py",
     "backend/test_scripts/test_services/test_risk_trajectory_portfolio.py",
     "backend/test_scripts/test_services/test_risk_trajectory_service.py",
+    "backend/test_scripts/test_services/test_risk_yearly_returns.py",
+    "backend/test_scripts/test_services/test_risk_closing_move.py",
+    "backend/test_scripts/test_services/test_risk_benchmark_days.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -179,6 +185,14 @@ PAC_PLANNER_CASH_RULE_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_SEEDS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_seeds.py"
 PAC_PLANNER_CENTS_OUTSIDE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_cents_outside.py"
 PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_soundness.py"
+PAC_PLANNER_SECOND_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_second_proof.py"
+PAC_PLANNER_WASTED_FEE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wasted_fee.py"
+PAC_PLANNER_OTHER_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_other_cash.py"
+PAC_PLANNER_IDLE_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_idle_cash.py"
+PAC_PLANNER_LIMIT_MARGIN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_limit_margin.py"
+PAC_PLANNER_REFUSED_PLAN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_refused_plan.py"
+PAC_PLANNER_KEPT_CENT_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_kept_cent.py"
+PAC_PLANNER_WIDE_QUESTION_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wide_question.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -273,6 +287,62 @@ def services_pac_planner_soundness(verbose: bool = False, test_names: list = Non
     print_section("Services: Rebalancer Distance Soundness")
     cmd = _build_pytest_cmd(PAC_PLANNER_SOUNDNESS_TEST_PATH, test_names)
     return run_command(cmd, "Rebalancer distance soundness tests", verbose=verbose)
+
+
+def services_pac_planner_second_proof(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the PAC's «Target first»: a closed distance is proven again before a plan is called the best."""
+    print_section("Services: PAC Second Proof")
+    cmd = _build_pytest_cmd(PAC_PLANNER_SECOND_PROOF_TEST_PATH, test_names)
+    return run_command(cmd, "PAC second proof tests", verbose=verbose)
+
+
+def services_pac_planner_wasted_fee(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the distance with a cash that has a target: paying a cost never brings a plan nearer."""
+    print_section("Services: Planner Wasted Fee")
+    cmd = _build_pytest_cmd(PAC_PLANNER_WASTED_FEE_TEST_PATH, test_names)
+    return run_command(cmd, "Planner wasted fee tests", verbose=verbose)
+
+
+def services_pac_planner_idle_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the cash of a PAC that reaches no target: the plan never buys with it."""
+    print_section("Services: Planner Idle Cash")
+    cmd = _build_pytest_cmd(PAC_PLANNER_IDLE_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "Planner idle cash tests", verbose=verbose)
+
+
+def services_pac_planner_limit_margin(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a plan exactly on a limit can win, whatever the amounts."""
+    print_section("Services: Planner Limit Margin")
+    cmd = _build_pytest_cmd(PAC_PLANNER_LIMIT_MARGIN_TEST_PATH, test_names)
+    return run_command(cmd, "Planner limit margin tests", verbose=verbose)
+
+
+def services_pac_planner_refused_plan(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a search ending on a plan the exact replay refuses runs once more, finer."""
+    print_section("Services: Planner Refused Plan")
+    cmd = _build_pytest_cmd(PAC_PLANNER_REFUSED_PLAN_TEST_PATH, test_names)
+    return run_command(cmd, "Planner refused plan tests", verbose=verbose)
+
+
+def services_pac_planner_kept_cent(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the plans whose money is enough to the cent: found, and proven."""
+    print_section("Services: Planner Kept Cent")
+    cmd = _build_pytest_cmd(PAC_PLANNER_KEPT_CENT_TEST_PATH, test_names)
+    return run_command(cmd, "Planner kept cent tests", verbose=verbose)
+
+
+def services_pac_planner_wide_question(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the question asked of the wide model before a plan is called proven: when it is asked, and how it ends."""
+    print_section("Services: Planner Wide Question")
+    cmd = _build_pytest_cmd(PAC_PLANNER_WIDE_QUESTION_TEST_PATH, test_names)
+    return run_command(cmd, "Planner wide question tests", verbose=verbose)
+
+
+def services_pac_planner_other_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test «all the cash» as a target: the cash with no target of its own, wherever it is."""
+    print_section("Services: Planner Other Cash")
+    cmd = _build_pytest_cmd(PAC_PLANNER_OTHER_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "Planner other cash tests", verbose=verbose)
 
 
 def services_pac_planner_sequence(verbose: bool = False, test_names: list = None) -> bool:
@@ -539,11 +609,11 @@ def services_risk_rolling_windows(verbose: bool = False, test_names: list = None
 
 
 def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the trajectory: its instants and tracks, its four layers, and what they read through the risk service."""
+    """Test the trajectory, its instants, tracks and four layers, the returns by calendar year, the day that closes a period, and the benchmark beside it, through the risk service."""
     print_section("Services: Risk Trajectory")
-    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py; closing_move of risk/level_chain.py; risk/benchmark_days.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
-    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py"):
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py", "test_risk_closing_move.py", "test_risk_benchmark_days.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
 
@@ -1068,10 +1138,20 @@ def services_login_throttle(verbose: bool = False, test_names: list = None) -> b
     """Test the limit on failed sign-ins (F15): per identifier and per address, its switch."""
     print_section("Services: Login Throttle")
     print_info("Testing: backend/app/services/accounts/login_throttle.py")
-    print_info("Tests: 10 failures per identifier and 50 per address in 15 minutes, a refusal not counted, a success forgets the identifier, LIBREFOLIO_LOGIN_LIMIT=off")
+    print_info("Tests: 10 failures per identifier and 50 per address in 15 minutes, a refusal not counted, an attempt counted before its check and given back unless wrong, a success forgets the identifier, LIBREFOLIO_LOGIN_LIMIT=off")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_login_throttle.py", test_names)
     return run_command(cmd, "Login throttle service tests", verbose=verbose)
+
+
+def services_attempt_store(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the limits on attempts that outlive the process: their file, its fallback, one count for every process."""
+    print_section("Services: Attempt Store")
+    print_info("Testing: backend/app/services/platform/attempt_store.py")
+    print_info("Tests: the time asleep or off counts, a restart keeps a wait, a date set back, one count over processes, an unusable or damaged file")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_attempt_store.py", test_names)
+    return run_command(cmd, "Attempt store service tests", verbose=verbose)
 
 
 def services_accounts_checks(verbose: bool = False, test_names: list = None) -> bool:
@@ -1394,7 +1474,9 @@ def services_shutdown_budget(verbose: bool = False, test_names: list = None) -> 
     """Test the shutdown time budget: the server exits within about 8 s of SIGTERM or SIGINT (decision 35)."""
     print_section("Services: Shutdown Budget")
     print_info("Testing: backend/app/services/platform/shutdown_budget.py, backend/app/config/sleep_wake.py, entrypoint.sh, the shutdown grace of the runner and of Playwright")
-    print_info("Tests: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS, its 3/8 drain, entrypoint.sh, graces >= budget + 2 s, the watchdog (once, exit 1 on fakes) only under uvicorn's handle_exit, its wrappers, deadlines that never arm it, the child step idle without it, children terminated then killed")
+    print_info(
+        "Tests: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS, its 3/8 drain, entrypoint.sh, graces >= budget + 2 s, the watchdog (once, exit 75 on fakes) only under uvicorn's handle_exit, its wrappers, the call a signal queues on the event loop (budget 0 too), deadlines that never arm it, the child step idle without it, children terminated then killed"
+    )
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_shutdown_budget.py", test_names)
     return run_command(cmd, "Shutdown budget tests", verbose=verbose)
@@ -1405,6 +1487,7 @@ def services_shutdown_process(verbose: bool = False, test_names: list = None) ->
     print_section("Services: Shutdown Budget in a Server Process")
     print_info("Testing: backend/app/services/platform/lifecycle.py and shutdown_budget.py under uvicorn, the wiring of backend/app/services/platform/app_lifespan.py")
     print_info("Tests: budget 2 s, drain 1 s: a request in flight cancelled, a step that never ends cut, SIGINT with a blocked thread ended by the watchdog, a child ignoring SIGTERM killed, budget 0 runs a 4 s step to its end, nothing pending exits at once; first and last steps")
+    print_info("Tests, with the Tools on their real wiring (budget 8 s, and 0): an open stream, paused or searching, ends whole with its result line at SIGTERM or SIGINT, and after two SIGTERM; a plain compute answers the item's error; no traceback, no process left")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_shutdown_budget_process.py", test_names)
     return run_command(cmd, "Shutdown budget process tests", verbose=verbose)
@@ -1440,6 +1523,70 @@ def services_session_version(verbose: bool = False, test_names: list = None) -> 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_session_version.py", test_names)
     return run_command(cmd, "Session version tests", verbose=verbose)
+
+
+def services_password_login_policy(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-1: accounts without a password, and who may sign in with one (LIBREFOLIO_PASSWORD_LOGIN, password_login)."""
+    print_section("Services: Password Sign-in Policy")
+    print_info("Testing: auth_service.py (NO_PASSWORD, has_password), password_login.py, the gates of api/v1/auth.py, registration and resend, the password_login setting")
+    print_info("Tests: one bcrypt check and the same 401 for a closed password, PASSWORD_LOGIN_CLOSED elsewhere with nothing spent, the mode in force and why, the three refused choices, who each choice leaves out")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_password_login_policy.py", test_names)
+    return run_command(cmd, "Password sign-in policy tests", verbose=verbose)
+
+
+def services_config_oidc(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-1: the configuration of the sign-in provider and what the start makes of it."""
+    print_section("Services: Sign-in Provider Configuration")
+    print_info("Testing: config/oidc.py, password_login_override (config/accounts.py), log_configuration_audit")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_config_oidc.py", test_names)
+    return run_command(cmd, "Sign-in provider configuration tests", verbose=verbose)
+
+
+def services_oidc_client(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: the conversation with the sign-in provider and what is believed of its ticket."""
+    print_section("Services: Sign-in Provider Client")
+    print_info("Testing: oidc_client.py against an httpx.MockTransport with keys of its own")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_client.py", test_names)
+    return run_command(cmd, "Sign-in provider client tests", verbose=verbose)
+
+
+def services_oidc_identity(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: who comes in from the sign-in provider, and the cookie of a round."""
+    print_section("Services: Sign-in Provider Identity")
+    print_info("Testing: oidc_identity.py, oidc_flow.py, open_account (registration_service.py), confirm_by_provider and resend_to_waiting (email/verification.py)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_identity.py", test_names)
+    return run_command(cmd, "Sign-in provider identity tests", verbose=verbose)
+
+
+def services_oidc_login(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: whole rounds through the routes, with the fake provider of the test lanes."""
+    print_section("Services: Sign-in through a Provider")
+    print_info("Testing: api/v1/auth_oidc.py, api/fake_oidc_provider.py, the provider in GET /system/instance")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_login.py", test_names)
+    return run_command(cmd, "Sign-in through a provider tests", verbose=verbose)
+
+
+def services_oidc_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-3: an account linked to the sign-in provider, unlinked, synchronised, and brought back by an administrator's link."""
+    print_section("Services: Link to a Sign-in Provider")
+    print_info("Testing: services/accounts/oidc_linking.py, api/v1/auth_oidc.py, the ways in of GET /users, forgot password")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_link.py", test_names)
+    return run_command(cmd, "Link to a sign-in provider tests", verbose=verbose)
+
+
+def services_session_limits(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-S: how long a session lasts, and the cookie renewed by a change."""
+    print_section("Services: Session Limits")
+    print_info("Testing: auth_service.py (origin, expiry, session_length), api/v1/auth.py (get_current_user, renew_session_cookie, /auth/me)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_session_limits.py", test_names)
+    return run_command(cmd, "Session limits tests", verbose=verbose)
 
 
 def services_address_probe(verbose: bool = False, test_names: list = None) -> bool:
@@ -1705,9 +1852,9 @@ def services_financial_math(verbose: bool = False, test_names: list = None) -> b
     print_section("Services: Financial Math (average cost, native cash, returns, periods, ledger totals, layer boundaries)")
     print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, portfolio/perimeter_returns.py, ledger_totals.py, fees.py, taxes.py; imports and packages of every module)")
     print_info(
-        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, the daily returns of a perimeter (the whole scope or a slice of assets), layer boundaries"
+        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, the daily returns of a perimeter (the whole scope or a slice of assets), the returns across days of unknown value, layer boundaries"
     )
-    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals and the perimeter returns read private SQLite files under tmp_path)")
+    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals, the perimeter returns and the books with days of unknown value read private SQLite files under tmp_path)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial_math/", test_names)
     return run_command(cmd, "Financial math tests", verbose=verbose)
@@ -1891,6 +2038,16 @@ def services_portfolio_twrr_new_money(verbose: bool = False, test_names: list = 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_new_money.py", test_names)
     return run_command(cmd, "Portfolio TWRR and new money tests", verbose=verbose)
+
+
+def services_portfolio_short_rows(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the positions sold short in the rows, the pies, the allocation history, the filtered allocation and the chart."""
+    print_section("Services: Positions Sold Short In Rows And Pies")
+    print_info("Testing: PortfolioService (get_report, get_allocation, get_positions_series), AssetCRUDService.list_assets, AiExportSnapshotService.build_snapshot")
+    print_info("Tests: the row of a short, groups of owned units with the shorts apart, the filters, one asset owned and short, the period, transfers, unknown values, the asset list, the AI Exports (private SQLite files)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_short_rows.py", test_names)
+    return run_command(cmd, "Positions sold short in rows and pies tests", verbose=verbose)
 
 
 def services_portfolio_twrr_zero_start(verbose: bool = False, test_names: list = None) -> bool:
@@ -3050,6 +3207,14 @@ def services_storage_usage(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Storage usage tests", verbose=verbose)
 
 
+def services_admin_notices(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the administrator's notices beside the security checks (lot CF-7d)."""
+    print_section("Services: the administrator's notices")
+    print_info("Testing: backend/app/services/platform/admin_notices.py and the notices of GET /security/checks")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_admin_notices.py", test_names)
+    return run_command(cmd, "Admin notices tests", verbose=verbose)
+
+
 def services_storage_limit(verbose: bool = False, test_names: list = None) -> bool:
     """Test the space limit applied: judge, the problems over a data directory, the estimate of a backup, the manual backup (lot C8)."""
     print_section("Services: the storage limit applied")
@@ -3074,6 +3239,14 @@ def services_launcher(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Launcher tests", verbose=verbose)
 
 
+def services_backup_restart_request(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the restart a restore confirmed on the command line asks of the running server."""
+    print_section("Services: the restart the command line asks for")
+    print_info("Testing: backend/app/services/platform/instance_backup/restart_request.py, apply.py (serving_now, restart_refusal), the lifespan's step, the idle monitor's check")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_restart_request.py", test_names)
+    return run_command(cmd, "Restart request tests", verbose=verbose)
+
+
 def services_backup_replace(verbose: bool = False, test_names: list = None) -> bool:
     """Test a restore applied in place behind a safety backup (lot CLD-3c)."""
     print_section("Services: a restore applied in place")
@@ -3088,6 +3261,38 @@ def services_backup_space_needed(verbose: bool = False, test_names: list = None)
     print_info("Testing: backend/app/services/platform/instance_backup/space_needed.py, jobs.py, restore_jobs.py (no_space)")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_space_needed.py", test_names)
     return run_command(cmd, "Backup space needed tests", verbose=verbose)
+
+
+def services_backup_restore_room(verbose: bool = False, test_names: list = None) -> bool:
+    """Test which kept backups may go for the safety backup of a restore, and who decides."""
+    print_section("Services: the room of a restore's safety backup")
+    print_info("Testing: backend/app/services/platform/instance_backup/restore_room.py, apply.py (confirm_restore, _swap), retention.py (policy_of_data_dir), backup_reminder.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_restore_room.py", test_names)
+    return run_command(cmd, "Restore room tests", verbose=verbose)
+
+
+def services_backup_last_backup(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the date of the last sound backup, kept after the backup is gone."""
+    print_section("Services: the date of the last backup")
+    print_info("Testing: backend/app/services/platform/instance_backup/last_backup.py, jobs.py (_run), the startup step last-backup")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_last_backup.py", test_names)
+    return run_command(cmd, "Last backup date tests", verbose=verbose)
+
+
+def services_backup_earlier_restore(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a restore an earlier version left half way stops the start before anything is touched."""
+    print_section("Services: a restore an earlier version left half way")
+    print_info("Testing: backend/app/services/platform/instance_backup/earlier_restore.py, launcher.py (exit status 78), apply.py (apply_pending_restore, recover_unreadable_restore)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_earlier_restore.py", test_names)
+    return run_command(cmd, "Earlier version's restore tests", verbose=verbose)
+
+
+def services_backup_confirmation_expiry(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a confirmed restore is valid for 24 hours."""
+    print_section("Services: a confirmed restore is valid for 24 hours")
+    print_info("Testing: backend/app/services/platform/instance_backup/apply.py (CONFIRMATION_LIFETIME, stage_expired)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_confirmation_expiry.py", test_names)
+    return run_command(cmd, "Restore confirmation expiry tests", verbose=verbose)
 
 
 def services_restore_waiting(verbose: bool = False, test_names: list = None) -> bool:
@@ -3379,6 +3584,15 @@ def services_tools_lifecycle(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Tool lifecycle tests", verbose=verbose)
 
 
+def services_tools_worker_startup(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what a Tool worker loads and builds before it answers: no database module, its own Tool only, no snapshot."""
+    print_section("Services: Tool Worker Start-up")
+    print_info("Testing: tools/worker.py (_execute) and tools/registry.py (load_definition), each job in a fresh interpreter")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_tools_worker_startup.py", test_names)
+    return run_command(cmd, "Tool worker start-up tests", verbose=verbose)
+
+
 def services_tool_settings_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the settings of the Tool family: rules, quarantine, tool-code keys, worker binding, refusal of an unconfigured Tool."""
     print_section("Services: Tool Settings Contract")
@@ -3575,6 +3789,70 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "pac-planner-second-proof",
+        services_pac_planner_second_proof,
+        name="PAC Second Proof",
+        desc="The PAC's «Target first» never calls a plan proven while a better one exists: the known false seeds, plans made worse on purpose, the time that ends first, a search that pauses",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-wasted-fee",
+        services_pac_planner_wasted_fee,
+        name="Planner Wasted Fee",
+        desc="Paying a cost never brings a plan nearer its target: the smallest cases seen, every plan of small cases of both Tools, the model against the exact replay, the cash with no road",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-other-cash",
+        services_pac_planner_other_cash,
+        name="Planner Other Cash",
+        desc="«All the cash» as a target of both Tools: the PAC's base, the checks before the calculation, the row, the preview, every plan of small cases, the limits in two currencies",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-idle-cash",
+        services_pac_planner_idle_cash,
+        name="Planner Idle Cash",
+        desc="A PAC's cash that reaches no target buys nothing: the limits it alone could honour, the roads and the deposits, a fee, every plan of small cases against the replay and both models; a Rebalancer all in cash",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-limit-margin",
+        services_pac_planner_limit_margin,
+        name="Planner Limit Margin",
+        desc="A plan exactly on a limit wins at any amount: an ETF on two Brokers, a cash and an idle cash above 10 000 €, two currencies, every plan of small cases of both Tools",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-refused-plan",
+        services_pac_planner_refused_plan,
+        name="Planner Refused Plan",
+        desc="A search that ends on a plan the exact replay refuses runs once more with a finer tolerance: large deposits, both Tools, the wide model, a pause, no time left",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-kept-cent",
+        services_pac_planner_kept_cent,
+        name="Planner Kept Cent",
+        desc="A plan the money pays to the cent is found and proven: purchases, exchanges, fees and sales of both Tools, one cent short, the wide model at the end of the time",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-wide-question",
+        services_pac_planner_wide_question,
+        name="Planner Wide Question",
+        desc="The question to the wide model before a plan is called proven: when it is asked, a better plan, a refusal, an error, the time, the rounds, a process killed",
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "pac-planner-sequence",
         services_pac_planner_sequence,
         name="PAC/Rebalancer Step Counter",
@@ -3731,7 +4009,13 @@ Note: No backend server required.
     add_test(cat, "risk-workers", services_risk_workers, name="Risk Workers", desc="Spawn lifecycle, queue bounds, timeout, recycle and cancellation")
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
     add_test(cat, "risk-rolling-windows", services_risk_rolling_windows, name="Risk Rolling Windows", desc="Windows counted in calendar days against the scalar metrics on each slice: positions, ratios, comparisons, flat stretches, young series and the same period prepared alone", isolation="pure")
-    add_test(cat, "risk-trajectory", services_risk_trajectory, name="Risk Trajectory", desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget, on a private database")
+    add_test(
+        cat,
+        "risk-trajectory",
+        services_risk_trajectory,
+        name="Risk Trajectory",
+        desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget; the returns by calendar year over the whole life, beside benchmarks; on a private database",
+    )
     add_test(
         cat,
         "risk-sliced-portfolio",
@@ -4067,8 +4351,17 @@ Note: No backend server required.
         "login-throttle",
         services_login_throttle,
         name="Login Throttle",
-        desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) from one address and 50 per address (IPv6 by /64) in 15 minutes, no address one count of its own; a refusal is not counted, a success forgets its own pair only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
+        desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) from one address and 50 per address (IPv6 by /64) in 15 minutes, no address one count of its own; a refusal is not counted, an attempt counts before its password is checked and only a wrong one keeps it, a success forgets its own pair only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
         # PURE: module limiters replaced by fresh ones on an injected clock; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "attempt-store",
+        services_attempt_store,
+        name="Attempt Store",
+        desc="attempt_limits.sqlite3: the time asleep or off counts, a restart in the middle of a wait keeps it, a date set back refuses for one window at most (on refusals alone, in the file too), one count over spawned processes that create the file together, one_decision leaves no room between a look and a count, a link/folder/read-only folder in its place counts in memory with one warning and a new try after 60 s, a damaged file is replaced, no name/email/address in the file, eviction of the lightest keys, the same answers as the limiter in memory; the app's sign-in and email limiters on it",
+        # PURE: a data directory of its own in tmp_path per test, its own spawned processes; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
@@ -4177,7 +4470,7 @@ Note: No backend server required.
         "owner-assignment",
         services_owner_assignment,
         name="Owner Assignment after a Restore (A5-2)",
-        desc="assign_owner_and_send_reset: nothing in a restored database is trusted, so every call gives the full treatment: the account the owner chose gets the address of LIBREFOLIO_ADMIN_EMAIL, becomes an active administrator and the one instance owner (the flag of the others cleared), its password becomes an unusable bcrypt hash, its sessions end, its password_reset rows are deleted (planted consumed/revoked/expired/live/future-dated ones included) and its other live tokens revoked, one new reset link is emailed; if the email cannot go the outcome is link_only and a warning says why (OD-C6: the link is in no log line, never in the result or its repr); NOT_MANAGED / OWNER_EMAIL_NOT_SET / USER_NOT_FOUND / EMAIL_TAKEN change nothing; a second call kills the first link; two calls at once leave one live link; A5-4: `user reassign-owner <username>` runs the same treatment from the command line (managed only; ✅ and one link emailed, or link_only with the link neither logged nor printed and user owner-link named; refusals for not managed / no variable / unknown user / address taken change nothing; registered in both parsers and the dispatch) and a new address in update_profile also revokes the account's live email_change links",
+        desc="assign_owner_and_send_reset: nothing in a restored database is trusted, so every call gives the full treatment: the account the owner chose gets the address of LIBREFOLIO_ADMIN_EMAIL, becomes an active administrator and the one instance owner (the flag of the others cleared), its password becomes an unusable bcrypt hash, its links to a sign-in provider are deleted, its sessions end, its password_reset rows are deleted (planted consumed/revoked/expired/live/future-dated ones included) and its other live tokens revoked, one new reset link is emailed; if the email cannot go the outcome is link_only and a warning says why (OD-C6: the link is in no log line, never in the result or its repr); NOT_MANAGED / OWNER_EMAIL_NOT_SET / USER_NOT_FOUND / EMAIL_TAKEN change nothing; a second call kills the first link; two calls at once leave one live link; A5-4: `user reassign-owner <username>` runs the same treatment from the command line (managed only; ✅ and one link emailed, or link_only with the link neither logged nor printed and user owner-link named; refusals for not managed / no variable / unknown user / address taken change nothing; registered in both parsers and the dispatch) and a new address in update_profile also revokes the account's live email_change links",
         # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
         # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
         isolation="pure",
@@ -4386,7 +4679,7 @@ Note: No backend server required.
         "shutdown-budget",
         services_shutdown_budget,
         name="Shutdown Budget",
-        desc="config.sleep_wake: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS (0 = no limit, ASCII digits 2–600, default 8) read at call time, the drain max(1, budget*3//8), uvicorn_drain_env (a value set by hand wins, never raises); entrypoint.sh exports UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN under sh and dash; the runner's and Playwright's plain grace >= budget + 2 s; shutdown_budget: shutdown_budget_seconds never raises and logs once per process, ShutdownWatchdog arms once (re-entrant, one daemon thread) and fires once (ERROR log of step, threads and children, terminate_children(0.5), coverage saved only if measuring, flush, exit 1 even after a failing step), install_shutdown_watchdog only under uvicorn's Server.handle_exit on SIGTERM (a subclass's too; SIGINT wrapped only when uvicorn's; budget 0, another thread or any other SIGTERM handler, pytest's main thread included: nothing), the wrappers arm then call uvicorn's handler with (signum, frame), shutdown_deadline (an armed watchdog's less 0.75 s; otherwise clock + budget - drain at each call, never arming), the child-processes step terminates nothing without a watchdog, terminate_child_processes (terminate, timeout, kill, recursive, keep)",
+        desc="config.sleep_wake: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS (0 = no limit, ASCII digits 2–600, default 8) read at call time, the drain max(1, budget*3//8), uvicorn_drain_env (a value set by hand wins, never raises); entrypoint.sh exports UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN under sh and dash; the runner's and Playwright's plain grace >= budget + 2 s; shutdown_budget: shutdown_budget_seconds never raises and logs once per process, ShutdownWatchdog arms once (re-entrant, one daemon thread) and fires once (ERROR log of step, threads and children, terminate_children(0.5), coverage saved only if measuring, flush, exit 75 even after a failing step), install_shutdown_watchdog only under uvicorn's Server.handle_exit on SIGTERM (a subclass's too; SIGINT wrapped only when uvicorn's; budget 0, another thread or any other SIGTERM handler, pytest's main thread included: nothing), the wrappers arm, call uvicorn's handler with (signum, frame), then only queue on_signal on the event loop (with a budget of 0 too, without a watchdog; a closed loop is no error), shutdown_deadline (an armed watchdog's less 0.75 s; otherwise clock + budget - drain at each call, never arming), the child-processes step terminates nothing without a watchdog, terminate_child_processes (terminate, timeout, kill, recursive, keep)",
         # PURE: no DB, no server, no lane port; environment only through monkeypatch; SIGTERM/SIGINT handlers saved and
         # restored around each test, never delivered (the wrappers are called directly); os._exit and the default
         # terminate_children replaced by recorders. Its subprocesses are `sh entrypoint.sh` runs and short-lived python
@@ -4398,10 +4691,20 @@ Note: No backend server required.
         "shutdown-process",
         services_shutdown_process,
         name="Shutdown Budget in a Server Process",
-        desc="A fixture app with the real lifecycle and shutdown_budget under the uvicorn CLI, LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS=2 and UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN=1: SIGTERM cancels a request in flight after the drain, cuts a shutdown step that never ends, kills a child that ignores SIGTERM, each within 6 s; SIGINT with a blocked non-daemon thread ends by the watchdog (status 1, 'Shutdown budget exhausted'); budget 0 runs a 4 s step to its end (status -SIGTERM, no watchdog); nothing pending exits within 3 s; app_lifespan: shutdown-watchdog first, child-processes last, shutdown_deadline from shutdown_budget",
+        desc="A fixture app with the real lifecycle and shutdown_budget under the uvicorn CLI, LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS=2 and UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN=1: SIGTERM cancels a request in flight after the drain, cuts a shutdown step that never ends, kills a child that ignores SIGTERM, each within 6 s; SIGINT with a blocked non-daemon thread ends by the watchdog (status 75, 'Shutdown budget exhausted'), and so do a stop and a restart in place under the launcher with a step that holds the event loop; budget 0 runs a 4 s step to its end (status -SIGTERM, no watchdog); nothing pending exits within 3 s; app_lifespan: shutdown-watchdog first, child-processes last, shutdown_deadline from shutdown_budget; with the Tools on their real wiring, a budget of 8 s and of 0: a stream open at SIGTERM or SIGINT, or at two SIGTERM, ends whole with its result line last (the plan shown last, else service_unavailable) and a plain compute answers that error, whether the calculation is paused, inside a native call or has child processes; nothing cut by the drain, no traceback, no process left; two SIGINT exit with status 0",
         # PURE: its own server processes on a Unix socket of their own (in a short directory under /tmp: an AF_UNIX path
         # holds 104 bytes on macOS), data and logs in tmp_path; no lane port, no DB. Every process it starts — each server,
-        # in a session of its own, with its process group — is killed if still running and reaped.
+        # in a session of its own, with its process group — is killed if still running and reaped; the Tool workers of its
+        # servers lead sessions of their own, so they are recorded by identity and killed one by one. About 70 s.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-restart-request",
+        services_backup_restart_request,
+        name="Backup Restart Request",
+        desc="instance_backup/restart_request.py: taken once and answered before the restart; refused for a restore of the panel or the app, another one, an expired one, one left waiting, a copy not seen, another data directory, a blocked instance; older than a minute, not one of ours or a link → removed, nothing restarts. apply.serving_now asks under the restore's lock; the lifespan's step; no suspension while a request waits",
+        # Data directories under tmp_path; restart.request_restart records instead of signalling: no lane DB, no server.
         isolation="pure",
     )
     add_test(
@@ -4436,6 +4739,70 @@ Note: No backend server required.
         desc="sv claim: SessionClaims round trip, no sv = version 0, untrusted tokens are None, get_current_user refuses another version, end_sessions, +1 by reset/deactivate/demote only, refusals change nothing; A-27: reset_password and a real address change revoke the live reset links, nothing else",
         # PURE: every database is a private file under tmp_path built with create_all; no session on the lane DB, no
         # server. The JWT secret and hash_password are replaced with monkeypatch, in this process only.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "password-login-policy",
+        services_password_login_policy,
+        name="Password Sign-in Policy (OD-1)",
+        desc="An account without a password (marker !oidc) costs one bcrypt check and answers as any other; password_login_state: the variable wins, no provider = on, a saved off stays off but in the managed profile (admins); a closed password is a wrong one at the sign-in and in the resend, PASSWORD_LOGIN_CLOSED for change, reset and registration without spending link or invitation; the setting hidden without a provider, PASSWORD_LOGIN_NO_ADMIN / NOT_PROVEN / OFF_MANAGED, GET /settings/global/password-login",
+        # PURE: a private database under tmp_path and the app in process, its session dependency overridden; no lane DB,
+        # no server. Every variable is set with monkeypatch.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "config-oidc",
+        services_config_oidc,
+        name="Sign-in Provider Configuration (OD-1)",
+        desc="LIBREFOLIO_OIDC_*: the issuer kept character by character, https but in a test lane, defaults, openid always asked for, secret from its file and never in a message; LIBREFOLIO_PASSWORD_LOGIN; the start stops on what cannot be used, on off without a provider and in the managed profile, and warns about likely slips",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-client",
+        services_oidc_client,
+        name="Sign-in Provider Client (OD-2)",
+        desc="Discovery (exact issuer, https, no redirect, 5 s, 512 KB, kept 30 s and a failure 5 s), PKCE S256, state and nonce, the code exchanged with the client's own way, the ID token's signature, algorithm, iss, aud, azp, times, nonce and sub, keys re-read once, userinfo of the same person only, groups, email_verified; no claim in an error",
+        # PURE: an httpx.MockTransport, no database, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-identity",
+        services_oidc_identity,
+        name="Sign-in Provider Identity (OD-2)",
+        desc="Group, linked account, new account under registration mode, invitation, limit and first administrator, address taken (verified: told first; not verified: only to who may register), email verification, username, address that follows the provider, two first sign-ins at once, the round's cookie, the page to land on",
+        # PURE: a private database under tmp_path; no lane DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-login",
+        services_oidc_login,
+        name="Sign-in through a Provider (OD-2)",
+        desc="Whole rounds on the app in process with the fake provider: session cookie and landing page, one code per refusal in /?auth_error=, a return used once and by its own browser, the limit per address, the invitation by POST, OIDC_WRONG_ADDRESS, the public configuration, no fake provider outside a test lane; a blocked or over-limit instance lets a linked and active account in and nobody else, writes nothing for a round begun before",
+        # PURE: a private database under tmp_path and the app in process, its session dependency overridden; the fake
+        # provider answers through httpx.ASGITransport. Every variable is set with monkeypatch.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-link",
+        services_oidc_link,
+        name="Link to a Sign-in Provider (OD-3)",
+        desc="Whole rounds with the fake provider: link with the current password (a closed one too), the session that began is the one that ends, one person one account, unlink never the last way in, synchronise the address and nothing else, an administrator's link that replaces every link and is spent only when it works, no forgot-password link for a password that cannot be used but an email that says the way in, the mailbox an address leaves is told, what Profile and the Users tab read, where a round ends",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "session-limits",
+        services_session_limits,
+        name="Session Limits (OD-S)",
+        desc="A session from the sign-in provider lasts 24 hours at most, whatever the instance's duration; one from a password lasts until its token ends, even once the password is closed to its account, a cookie without a mark included; a change of password or of address keeps the origin of the sign-in, and the expiry too unless a password opened the session and still opens the account; GET /auth/me says the origin",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
         isolation="pure",
     )
     add_test(
@@ -4600,10 +4967,10 @@ Note: No backend server required.
         "financial-math",
         services_financial_math,
         name="Financial Math",
-        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns)",
+        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns), the TWRR and the MWRR across days of unknown value",
         # PURE: each module's only I/O is convert_bulk, which every test replaces on its
         # module with a double; the session handed to it is None or a sentinel, or, for the
-        # ledger control totals and the perimeter returns, one on a private SQLite file under tmp_path that no other
+        # ledger control totals, the perimeter returns and the books with days of unknown value, one on a private SQLite file under tmp_path that no other
         # test reads. The layer guard only parses source files.
         isolation="pure",
     )
@@ -4789,6 +5156,15 @@ Note: No backend server required.
         services_portfolio_twrr_new_money,
         name="Portfolio TWRR And New Money",
         desc="TJ-P0b: on a day with a net inflow the return is split at the purchase, its gain from the price paid to the close less its linked FEE and TAX (same-day sale, split, FX conversion, ownership share); idle deposits, withdrawals, transfers and a first day from zero keep the old rule; the risk page reads the series on the quote days of what was held that day, cash days on those of what was held in the period, with one replay per request; a TWRR at or below -100 % makes only its readers undefined_metric",
+        # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-short-rows",
+        services_portfolio_short_rows,
+        name="Positions Sold Short In Rows And Pies",
+        desc="A position sold short has a row below zero whose percentages are over the size of what its sale brought in; every slice, group and matrix cell counts owned units only, the shorts apart in short_positions and as one last history component, and the shares divide by the slices plus the shorts; base, outside and excluded always add up to the net worth under every filter; an asset owned at one broker and short at another is two rows, or one net row over both bases; the chart ends on the Performance row, bought back, crossed past zero, closed by a reward, opened or closed by a transfer; a value nobody knows is None, never 0; the asset list says a short is held; every AI Export builds with a short open",
         # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
@@ -5757,7 +6133,7 @@ Note: No backend server required.
         "backup-jobs",
         services_backup_jobs,
         name="Instance Backup Jobs",
-        desc="start_backup to done in the background, job_archive, delete_job; run_backup in the calling thread; busy for both while the run lock is held; a running state with a free lock read as backup_interrupted and written down; a failed build (backup_failed) and no space (backup_no_space) end with the work files removed and the lock free, the final state on disk before the lock is released; one-hour retention of finished, dead and unreadable jobs, never links or other entries, a running job holding the lock kept; job ids never paths; state round trip, unknown keys ignored, 50 left-out entries kept; the process-local lock without fcntl; a full disk or quota during the build (ENOSPC, EDQUOT, SQLITE_FULL, through causes and contexts) ends as backup_no_space, any other failure as backup_failed; backup_in_progress (the run lock or the restore checks' lock held by anyone, read only, without fcntl the process's locks); FB-24: a backup that ends done moves to backups/<kept name> before the lock is released (same job id, run_backup answers that folder), the three readers find a job in .jobs/ or in backups/ (by the 8 digits and the state's job id, one retry if the move lands meanwhile), a kept job never expires, a failed one or keep=False stays in .jobs/ and expires after an hour, a move that fails is logged and leaves the job valid, apply_cleanup runs after each kept backup and its errors change nothing",
+        desc="start_backup to done in the background, job_archive, delete_job; run_backup in the calling thread; busy for both while the run lock is held; a running state with a free lock read as backup_interrupted and written down; a failed build (backup_failed) and no space (backup_no_space) end with the work files removed and the lock free, the final state on disk before the lock is released; one-hour retention of finished, dead and unreadable jobs, never links or other entries, a running job holding the lock kept; job ids never paths; state round trip, unknown keys ignored, 50 left-out entries kept; the process-local lock without fcntl; a full disk or quota during the build (ENOSPC, EDQUOT, SQLITE_FULL, through causes and contexts) ends as backup_no_space, a live database SQLite says is damaged (SQLITE_CORRUPT, SQLITE_NOTADB, and nothing else) as backup_database_damaged, any other failure as backup_failed; backup_in_progress (the run lock or the restore checks' lock held by anyone, read only, without fcntl the process's locks); FB-24: a backup that ends done moves to backups/<kept name> before the lock is released (same job id, run_backup answers that folder), the three readers find a job in .jobs/ or in backups/ (by the 8 digits and the state's job id, one retry if the move lands meanwhile), a kept job never expires, a failed one or keep=False stays in .jobs/ and expires after an hour, a move that fails is logged and leaves the job valid, apply_cleanup runs after each kept backup and its errors change nothing",
         # PURE: data directories under tmp_path, every call given its data_dir (jobs.get_data_dir is a guard that fails
         # the test); every background run ends, joined, inside its test. No lane DB, no server, no network.
         isolation="pure",
@@ -5838,10 +6214,50 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "backup-earlier-restore",
+        services_backup_earlier_restore,
+        name="Instance Backup Earlier Version's Restore",
+        desc="A restore LibreFolio 1.3 or 1.4 left half way (its state applying, applied or rolling_back; an unreadable state with data in .restore/previous/, or with a previous/ that cannot be listed) stops the start before anything of the data directory is touched: the launcher answers 78 and never runs the server, with one process or several, the startup step stops too, backup pending --recover previous refuses; a restore those versions only confirmed is applied, and leftovers of an ended one stop nothing",
+        # PURE: every data directory under tmp_path; child processes only run the launcher, which stops before it opens a
+        # port. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-restore-room",
+        services_backup_restore_room,
+        name="Instance Backup Restore Room",
+        desc="L10, the room of a restore's safety backup: the forecast on the kept backups (room: nothing named; the clean-up's rules enough: nothing asked; else a yes for exactly the backups needed, those with a damaged database first, then the oldest, rules off included; not even all enough), never a safety backup; the check's report names them instead of the blocker storage_limit, but for the instance's own limit and a hosting panel's restore; the yes saved with its time, refused for what is not a kept backup or from the panel, and when the disk filled up since the list and another would have to go; the start removes on the archive's real weight, the restored data's growth counted, only as many as needed and only when enough, never one made after the yes nor the backup the restore started from; on one disk for the work folder and the data the archive is tried first, then the backups go by the estimate and it is tried once more; not enough: rolled back allowed_backups_not_enough with a yes, waiting no_space without, nothing removed and the data as before; an approved one already gone, a start killed after the removal, one that cannot be removed (named in stuck_backups, and nothing removed when without it the others are not enough), a full work folder; the reminder on at once when no sound backup is left, until the next one",
+        # PURE: every data directory, work folder, database and archive under tmp_path; alembic processes make the
+        # databases; the disks are replaced in the module. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-last-backup",
+        services_backup_last_backup,
+        name="Instance Backup Last Date",
+        desc="When the last sound backup was completed (backups/last-backup.json): recorded for the app, the hosting panel and the command line (--output too, whose job is deleted at once), never for a failed or interrupted run, a restore's safety backup or a damaged one (database_integrity); it survives the job's deletion and expiry, the clean-up of the kept backups and the start's sweep; not in the archive, and a restore on the same machine does not take it back; the first start without a file writes now as the start of the count, the later ones leave it; a missing or unreadable file is unknown, left by the start and written again by the next sound backup; a failed write is logged and changes nothing in the backup nor in the start",
+        # PURE: every data directory, work folder, database and archive under tmp_path; alembic processes make the
+        # databases of the restore's case. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-confirmation-expiry",
+        services_backup_confirmation_expiry,
+        name="Instance Backup Confirmation Expiry",
+        desc="A confirmed restore is valid 24 hours: applied until the last second; from then on a start replaces nothing and writes rolled_back, stage_expired, finished 24 hours after the confirmation, once, before the block of the hosting provider and whatever the restore waited for; read between the starts it is the same state, nothing written, with one event for the administrators' notice; a new confirmation accepted, a cancel and a restart find nothing waiting, no room asked for it any more; a restore a start took is read and undone as before, however old; its copy and the safety backups protected one hour more",
+        # PURE: every data directory, database and archive under tmp_path; alembic processes make the module's databases.
+        # No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "backup-outcome",
         services_backup_outcome,
         name="Instance Backup Restore Outcome",
-        desc="The outcome of a restart's restore read with a one-time ticket, without a session (lot B5c): .restore/outcome-ticket.json (OUTCOME_TICKET_FILE, outcome_ticket_path), OUTCOME_TICKET_TTL one hour, OutcomeTicket frozen with its five fields only, RestoreOutcome state/reason/waiting only; issue_ticket: 43 URL-safe characters, a new one at each call, its file holding its SHA-256 and never the ticket, the stage, issued_at, expires_at an hour later, 0600, written beside then renamed, a link in its place replaced and never written through, .restore a link or a file BackupPathError, a stage id only, a second ticket replacing the first; read_outcome: the outcome of the restore of its stage (applying, applied, rolling_back in_progress; reason and waiting as recorded) until expires_at excluded, None alike for every other case (no, empty or malformed ticket, no file, a file unreadable or not a ticket, an extra key, a folder, a link never followed, another ticket compared in constant time, expired and its file removed, no restore, another stage), a wrong ticket never removing it, an expired one removed only by its own ticket; N53, one restore one ticket: every outcome, committed and rolled_back included, read again with the same answer and its file kept until expires_at; drop_ticket removes it, does nothing without one, never raises (logged), never through a link; neither a ticket nor its hash ever logged (structlog and stdlib); data_dir and now default to the configured data directory and the clock; B-41: the state may be a reader, called once and only for the ticket that opens, never for any other; B-42: a broken ticket file logged as an error once while the same failure lasts, again after it is written, removed or read, or fails otherwise, per data directory",
+        desc="The outcome of a restart's restore read with a one-time ticket, without a session (lot B5c): .restore/outcome-ticket.json (OUTCOME_TICKET_FILE, outcome_ticket_path), OUTCOME_TICKET_TTL one hour, OutcomeTicket frozen with its five fields only, RestoreOutcome state/reason/waiting and, when there is something to say, the room (L10), never which backups; issue_ticket: 43 URL-safe characters, a new one at each call, its file holding its SHA-256 and never the ticket, the stage, issued_at, expires_at an hour later, 0600, written beside then renamed, a link in its place replaced and never written through, .restore a link or a file BackupPathError, a stage id only, a second ticket replacing the first; read_outcome: the outcome of the restore of its stage (applying, applied, rolling_back in_progress; reason and waiting as recorded) until expires_at excluded, None alike for every other case (no, empty or malformed ticket, no file, a file unreadable or not a ticket, an extra key, a folder, a link never followed, another ticket compared in constant time, expired and its file removed, no restore, another stage), a wrong ticket never removing it, an expired one removed only by its own ticket; N53, one restore one ticket: every outcome, committed and rolled_back included, read again with the same answer and its file kept until expires_at; drop_ticket removes it, does nothing without one, never raises (logged), never through a link; neither a ticket nor its hash ever logged (structlog and stdlib); data_dir and now default to the configured data directory and the clock; B-41: the state may be a reader, called once and only for the ticket that opens, never for any other; B-42: a broken ticket file logged as an error once while the same failure lasts, again after it is written, removed or read, or fails otherwise, per data directory",
         # PURE: every data directory under tmp_path, with a production data directory of the test configured (which must
         # stay absent) but in the one case that configures the test's own instance; the restore's state is a model built
         # in the test. No lane DB, no server, no network.
@@ -5942,7 +6358,7 @@ Note: No backend server required.
         "backup-retention",
         services_backup_retention,
         name="Backup Retention",
-        desc="FB-24 (contract B6r-fb24-backend-interface §1, §3): kept_folder_name (UTC date, origin, 8 digits of the job id), is_kept_name (the whole name, every origin) and kept_dir (ValueError otherwise); list_kept: the kept backups of backups/ most recent first with their folder and archive size, never what is in .jobs/, the .decrypt-* folders, loose command-line archives, files or links with a kept name, unreadable, failed or running states, a job id the name does not end with, a missing or linked archive, backups/ a link; plan_cleanup: age (older than the days, exactly the days stays), then space (strictly over the MiB, the oldest until it fits), never the most recent, one backup never removed, 0 and 0 nothing, whatever the order; apply_cleanup: rmtree of the planned kept folders only, the job ids answered as a tuple, never raising (policy, listing or one rmtree failing), the policy of the settings when none is given, nothing else touched, one INFO line per removal (job_id, reason, size_bytes, origin) without a file name or a path",
+        desc="FB-24 (contract B6r-fb24-backend-interface §1, §3): kept_folder_name (UTC date, origin, 8 digits of the job id), is_kept_name (the whole name, every origin) and kept_dir (ValueError otherwise); list_kept: the kept backups of backups/ most recent first with their folder and archive size, never what is in .jobs/, the .decrypt-* folders, loose command-line archives, files or links with a kept name, unreadable, failed or running states, a job id the name does not end with, a missing or linked archive, backups/ a link; plan_cleanup: age (older than the days, exactly the days stays), then space (strictly over the MiB, the oldest until it fits), never the most recent nor the most recent sound one, one backup never removed, 0 and 0 nothing, whatever the order; apply_cleanup: rmtree of the planned kept folders only, the job ids answered as a tuple, never raising (policy, listing or one rmtree failing), the policy of the settings when none is given, nothing else touched, one INFO line per removal (job_id, reason, size_bytes, origin) without a file name or a path",
         # PURE: every data directory is under tmp_path, every call is given its data_dir, its policy and its now; the archives
         # are sparse files. No lane DB, no server, no network.
         isolation="pure",
@@ -5970,10 +6386,19 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "admin-notices",
+        services_admin_notices,
+        name="Admin Notices",
+        desc="CF-7d: a scheduler job with three failures in a row or more is one notice per job (two are not), none with the scheduler off; the space is a notice above 90 % of the limit, the data directory not measured without a limit; a rolled back restore is a notice; a source that fails leaves the others; GET /security/checks answers them beside the checks",
+        # PURE: the state of every source replaced in the module; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "storage-limit",
         services_storage_limit,
         name="Storage Limit",
-        desc="Lot C8: judge (no limit or 0 never refuses, the limit inclusive, required_mb rounded up and at least 1, disk_missing_bytes the growth less the free space and never negative), problem_for_added and problem_for_total over a data directory (no or unreadable limit never a problem, the space used now in the problem, a total not summed with it), backup_estimate_bytes (the database, the uploads and the reports only), storage_limit_detail (the 507 body), and the backup started by hand (fits: starts; past the limit: the clean-up first, then it starts if it made room; still past: 507 and nothing starts; panel and cli never asked)",
+        desc="Lot C8: judge (no limit or 0 never refuses, the limit inclusive, required_mb rounded up and at least 1, disk_missing_bytes the growth less the free space and never negative), problem_for_added and problem_for_total over a data directory (no or unreadable limit never a problem, the space used now in the problem, a total not summed with it), backup_estimate_bytes (the database, the uploads, the reports and the risk scenarios, and a margin that keeps it above a real archive of many small, long-named or incompressible files), storage_limit_detail (the 507 body), and the backup started by hand (fits: starts; past the limit: the clean-up first, then it starts if it made room; still past: 507 and nothing starts; panel and cli never asked)",
         # PURE: data directories under tmp_path, read_limit and shutil.disk_usage replaced; jobs.start_backup and the clean-up
         # replaced by recorders. No lane DB, no server, no network.
         isolation="pure",
@@ -5993,7 +6418,7 @@ Note: No backend server required.
         "restore-stage-peek",
         services_restore_stage_peek,
         name="Restore Stage Peek",
-        desc="Lot C9-8/9/10: verify_admin_password matches only the password of an active administrator of the backup (another, a plain user, an inactive or unknown one refused as not found), a check without its copy is gone, the copy's database opened immutable with nothing written beside it; admin_avatar serves the copy's upload its avatar URL names, never a picture elsewhere nor a link; upload_from_kept links a kept backup into the uploads (no byte copied, the kept backup untouched), refuses an unknown or a sealed one",
+        desc="Lot C9-8/9/10: verify_admin_password matches only the password of an active administrator of the backup (another, a plain user, an inactive or unknown one refused as not found), with the reason when it will let nobody in (OD-R: no_password; password_login_off from this instance's variable, profile and provider and the copy's setting), a check without its copy is gone, the copy's database opened immutable with nothing written beside it; admin_avatar serves the copy's upload its avatar URL names, never a picture elsewhere nor a link; upload_from_kept links a kept backup into the uploads (no byte copied, the kept backup untouched), refuses an unknown or a sealed one",
         # PURE: a copy and a kept backup built under tmp_path; retention.list_kept replaced. No lane DB, no server, no network.
         isolation="pure",
     )
@@ -6184,10 +6609,19 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "tools-worker-startup",
+        services_tools_worker_startup,
+        name="Tool Worker Start-up",
+        desc="PN-AVVIO: every shipped Tool, a preview and a plan each in a fresh interpreter through the worker's _execute: it answers, no sqlalchemy, sqlmodel, aiosqlite or backend.app.db module is loaded, only its own Tool is built, once, and no snapshot is published; a Tool loaded alone is the published one, byte for byte",
+        # PURE: short-lived interpreters on the shipped registry; no DB, no server, no network, no process group signalled.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "tools-lifecycle",
         services_tools_lifecycle,
         name="Tool Lifecycle",
-        desc="Owned spawn workers, quotas, ready/ACK, cancellation, PID identity and full-tree cleanup",
+        desc="Owned spawn workers, quotas, ready/ACK, cancellation, the signal of a server that stops (every open item answers), PID identity and full-tree cleanup",
         exclusive_because=("owns native POSIX process groups and exercises forceful teardown and executor quarantine; requires an explicitly leased lifecycle run rather than concurrent shared-backend manual review"),
     )
     add_test(

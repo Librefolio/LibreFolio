@@ -37,6 +37,7 @@ LibreFolio is a **self-hosted** application. The primary assumption is that the 
 | Page | What it covers |
 |---|---|
 | 🔑 [Sign-in and the Session Cookie](sign-in.md)<span id="authentication-jwt-cookies"></span><span id="sign-in-identifier"></span><span id="username-refusal-codes"></span><span id="jwt-secret"></span><span id="token-expiration"></span> | The login flow, which account an identifier names, the JWT secret, expiry, logout, `curl` |
+| 🪪 [Sign-in through an External Provider](sign-in-provider.md) | A round with an OpenID Connect provider, what is believed of its ticket, who comes in |
 | 🔁 [Sessions and the Email Address](sessions.md)<span id="session-revocation"></span><span id="email-change"></span> | Ending every session of an account; changing the email address |
 | 🔏 [Passwords and the Sign-in Limit](passwords.md)<span id="password-rules"></span><span id="login-limit"></span> | The password rules; the limit on failed sign-ins |
 | 🎟️ [Single-use Account Tokens](account-tokens.md)<span id="account-tokens"></span><span id="account-token-revocation"></span> | How a token is made, stored, checked, spent and revoked |

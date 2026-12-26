@@ -28,7 +28,7 @@ import pytest
 from backend.app.services.fx.base import FXRateLimitedError, FXServiceError
 from backend.app.services.fx_providers.bcra import plugin as bcra_mod
 from backend.app.services.fx_providers.bcra.plugin import BCRAProvider
-from backend.test_scripts.test_services.test_rate_limit_http_providers import _route
+from backend.test_scripts.test_services.test_rate_limit_http_providers import _pauses, _route
 
 BASE_URL = "https://api.bcra.gob.ar/estadisticascambiarias/v1.0"
 RANGE = (date(2026, 11, 16), date(2026, 11, 19))
@@ -424,12 +424,7 @@ async def test_bcra_count_of_records_not_dates_is_what_is_compared(monkeypatch: 
 async def test_bcra_pauses_before_every_request_but_the_first(monkeypatch: pytest.MonkeyPatch):
     """Two currencies by two windows: four requests, three pauses of 0.3."""
     monkeypatch.setattr(BCRAProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(bcra_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, bcra_mod)
     asked = _route(monkeypatch, bcra_mod, lambda request: _json(EMPTY))
     start = date(2026, 1, 1)
 
@@ -442,12 +437,7 @@ async def test_bcra_pauses_before_every_request_but_the_first(monkeypatch: pytes
 @pytest.mark.asyncio
 async def test_bcra_one_request_needs_no_pause(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(BCRAProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(bcra_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, bcra_mod)
     _route(monkeypatch, bcra_mod, _by_code({"REF": USD_BODY}))
 
     await BCRAProvider().fetch_rates(RANGE, ["USD"])

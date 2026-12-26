@@ -17,6 +17,9 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {get} from 'svelte/store';
+import {waitLocale} from 'svelte-i18n';
+import {locale, t} from '$lib/i18n';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {toolContractMap} from '$lib/api/tool-contract-map.generated';
@@ -99,7 +102,7 @@ describe('the Rebalancer result header', () => {
     it('a plan not proven shows its margin in the proof badge, masked and unmasked in place (lot MG)', async () => {
         // The G5 answer made not proven, with the margin the backend publishes (the fixture file untouched).
         const variant = structuredClone(browser) as {result: Record<string, unknown>};
-        variant.result.proof = {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed', margin: {amount: '0.14', currency: 'EUR'}};
+        variant.result.proof = {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed', margin: {amount: '0.14', scale_end: '14.85', currency: 'EUR'}};
         mounted(variant);
         const badge = () => document.querySelector('[data-badge="proof"]')?.textContent ?? '';
         const digits = catalogCurrencyDigits((browser.result as {catalogs: {currencies: Parameters<typeof catalogCurrencyDigits>[0]}}).catalogs.currencies);
@@ -236,5 +239,171 @@ describe('the PAC distance help (SLIP-D3b2)', () => {
         const catalogue = en as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         expect(tip).toContain(catalogue.tools.pacAllocator.planner.result.header.distanceHelp);
         expect(tip).not.toContain(catalogue.tools.portfolioRebalancer.planner.result.header.distanceHelp);
+    });
+});
+
+/**
+ * PN-R2B of release 1.5 (points 1–3 and 7, approved by the developer on 24/12/2026): above the badges two tiles,
+ * «How good it is» and «Score». The first says what the proof says and, with a published margin, by how much the plan
+ * could be bettered, on a green-to-yellow colour (`planMarginScale`); the badge of the proof takes the same colour.
+ * The second has the score and what it is; under «Target first» the distance and the money lost. Every figure shown is
+ * a published one, the end of the scale included (`scale_end`, §9.61). The score's tooltip opens from the tile's
+ * title and from the badge, with the same text, three paragraphs, in the four languages.
+ */
+const BASE = 'tools.pacAllocator.planner.result.quality';
+
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+function show(result: Json, profile = REBALANCER_PLANNER_PROFILE): PlannerReadyResult {
+    render(ProfileHarness, {
+        props: {
+            profile,
+            child: OutcomeHeader,
+            childProps: {result: result as unknown as PlannerReadyResult, revision: 1, apiVersion: '2.1.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+        },
+    });
+    flushSync();
+    return result as unknown as PlannerReadyResult;
+}
+
+function variant(proof: Json): Json {
+    const result = structuredClone(browser.result) as Json;
+    result.proof = proof;
+    return result;
+}
+
+/** The end of the colour's scale, as the backend publishes it beside the margin: there the colour is full yellow. */
+const SCALE_END = '14.85';
+const notProven = (amount: string | null) => ({kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed', margin: amount === null ? null : {amount, scale_end: SCALE_END, currency: 'EUR'}});
+
+const tile = () => screen.queryByTestId(`${P}-outcome-quality`);
+const badge = () => document.querySelector<HTMLElement>('[data-badge="proof"] span');
+const money = (amount: string) => formatPlannerMoneyPlain(amount, 'EUR', {digits: catalogCurrencyDigits((browser.result as Json).catalogs.currencies)});
+
+describe('the header says how good the plan is (PN-R2B)', () => {
+    it('proven: the tile says so, with no colour scale, and the badge keeps its green', () => {
+        show(structuredClone(browser.result) as Json);
+        expect(tile()?.getAttribute('data-state')).toBe('proven');
+        expect(tile()?.textContent).toContain(get(t)(`${BASE}.provenText`));
+        expect(tile()?.hasAttribute('data-margin-level')).toBe(false);
+        expect(screen.queryByTestId(`${P}-outcome-quality-scale`)).toBeNull();
+        expect(badge()?.hasAttribute('data-margin-level')).toBe(false);
+    });
+
+    it('with a margin: the tile says it, and tile and badge share the colour and the scale', () => {
+        show(variant(notProven('0.14')));
+        const level = ((0.14 / Number(SCALE_END)) * 100).toFixed(1);
+        expect(tile()?.getAttribute('data-state')).toBe('within');
+        expect(tile()?.textContent).toContain(money('0.14'));
+        expect(tile()?.textContent).toContain(get(t)(`${BASE}.within`, {values: {margin: money('0.14')}}));
+        expect(tile()?.getAttribute('data-margin-level')).toBe(level);
+        expect(badge()?.getAttribute('data-margin-level')).toBe(level);
+        const scale = screen.getByTestId(`${P}-outcome-quality-scale`);
+        expect(scale.textContent).toContain(money('0'));
+        expect(scale.textContent).toContain(get(t)(`${BASE}.scaleEnd`, {values: {amount: money(SCALE_END)}}));
+    });
+
+    it('a margin past the end of the scale is full yellow', () => {
+        show(variant(notProven('500')));
+        expect(tile()?.getAttribute('data-margin-level')).toBe('100.0');
+    });
+
+    it('not proven with no margin: yellow, and it does not know by how much', () => {
+        show(variant(notProven(null)));
+        expect(tile()?.getAttribute('data-state')).toBe('unknown');
+        expect(tile()?.textContent).toContain(get(t)(`${BASE}.unknownText`));
+        expect(screen.queryByTestId(`${P}-outcome-quality-scale`)).toBeNull();
+        expect(badge()?.hasAttribute('data-margin-level')).toBe(false);
+        expect(badge()?.textContent?.trim()).toBeTruthy();
+    });
+
+    it('the margin and the end of the scale are personal money: masked in privacy mode, both ways', async () => {
+        show(variant(notProven('0.14')));
+        const end = money(SCALE_END);
+        setPrivacyEnabled(true);
+        flushSync();
+        await tick();
+        expect(tile()?.textContent).toContain(PRIVACY_PLACEHOLDER);
+        expect(tile()?.textContent).not.toContain(end);
+        expect(screen.getByTestId(`${P}-outcome-score`).textContent).toContain(PRIVACY_PLACEHOLDER);
+        setPrivacyEnabled(false);
+        flushSync();
+        await tick();
+        expect(tile()?.textContent).toContain(end);
+    });
+
+    it('a result with no plan has no tiles', () => {
+        const result = structuredClone(browser.result) as Json;
+        delete result.primary_solution;
+        result.result_state = 'ready_no_incumbent';
+        result.outcome = 'no_incumbent';
+        show(result);
+        expect(tile()).toBeNull();
+        expect(screen.queryByTestId(`${P}-outcome-score`)).toBeNull();
+    });
+});
+
+describe('the score tile (PN-R2B)', () => {
+    it('a weighted fidelity: the score, and the costs inside it', () => {
+        const result = show(structuredClone(browser.result) as Json);
+        const score = (result as unknown as {primary_solution: RebalancerSolution}).primary_solution.score;
+        const box = screen.getByTestId(`${P}-outcome-score`);
+        expect(box.getAttribute('data-kind')).toBe('score');
+        expect(box.textContent).toContain(formatExactMoneyPlain(score.plan_score!));
+        expect(box.textContent).toContain(formatExactMoneyPlain(score.wealth_loss));
+        expect(screen.getByTestId(`${P}-outcome-score-title`)).toBeTruthy();
+    });
+
+    it('«Target first»: the distance and the money lost, no score and no score title', () => {
+        const result = show(contract.output.parse(targetFirst.result) as unknown as Json);
+        const score = (result as unknown as {primary_solution: RebalancerSolution}).primary_solution.score;
+        const box = screen.getByTestId(`${P}-outcome-score`);
+        expect(box.getAttribute('data-kind')).toBe('target_first');
+        expect(box.textContent).toContain(formatExactMoneyPlain(score.distance_per_wealth));
+        expect(box.textContent).toContain(formatExactMoneyPlain(score.wealth_loss));
+        expect(screen.queryByTestId(`${P}-outcome-score-title`)).toBeNull();
+    });
+});
+
+describe('the «Score» tooltip (PN-R2B, point 7)', () => {
+    afterEach(async () => {
+        locale.set('en');
+        await waitLocale('en');
+    });
+
+    async function tooltip(open: () => Promise<void>): Promise<string> {
+        await open();
+        vi.advanceTimersByTime(700);
+        flushSync();
+        await tick();
+        return screen.getByTestId('tooltip-content').textContent ?? '';
+    }
+
+    it.each(['en', 'it', 'fr', 'es'])('%s: the badge and the title of the tile open the same three paragraphs', async (language) => {
+        locale.set(language);
+        await waitLocale(language);
+        vi.useFakeTimers();
+        const open = async (from: 'badge' | 'title') => {
+            const result = show(variant({kind: 'optimal_proven', proof_source: 'solver_status', witness: {kind: 'solver_status', objective_codes: ['plan_score']}}));
+            const score = (result as unknown as {primary_solution: RebalancerSolution}).primary_solution.score;
+            const tip = await tooltip(async () => {
+                if (from === 'badge') {
+                    const element = document.querySelector(`[data-testid="${P}-outcome-objective"][data-objective="plan_score"] span`) as HTMLElement;
+                    await fireEvent.mouseEnter(element.parentElement as HTMLElement);
+                } else await fireEvent.click(screen.getByTestId(`${P}-outcome-score-title`));
+            });
+            cleanup();
+            return {tip, score};
+        };
+        const fromBadge = await open('badge');
+        const fromTitle = await open('title');
+        expect(fromTitle.tip).toBe(fromBadge.tip);
+        const paragraphs = fromBadge.tip.split('\n\n');
+        expect(paragraphs, 'three paragraphs, a blank line between them').toHaveLength(3);
+        expect(paragraphs[1]).toContain('EUR');
+        expect(paragraphs[2]).toContain(formatExactMoneyPlain(fromBadge.score.distance_per_wealth));
+        expect(paragraphs[2]).toContain(formatExactMoneyPlain(fromBadge.score.wealth_loss));
+        expect(paragraphs[2]).toContain('1');
+        expect(fromBadge.tip).not.toMatch(/[{}]/);
     });
 });

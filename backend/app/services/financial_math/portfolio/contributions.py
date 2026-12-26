@@ -5,6 +5,10 @@ end): the same valuation as the portfolio — trade marks, split adjustment, est
 so the rows' unrealized changes add up to the period's ``ugl_delta``. This module holds the rules that turn them into a
 row: the return on the start value, the annualized return over the position's window, the annualized return of a
 position closed in the period, and how an internal transfer splits the result between the two brokers (P22).
+
+A position sold short is the mirror of one owned: its base is what its sale brought in instead of what a purchase cost,
+always as a size. It can lose more than that base; the annualized return of such a loss does not exist
+(:func:`returns.cumulative_to_annualized`).
 """
 
 from __future__ import annotations
@@ -64,24 +68,48 @@ def transfer_tract_adjustments(transfers: Iterable[InternalAssetTransfer], date_
 
 
 def transfer_costs_moved_out(transfers: Iterable[InternalAssetTransfer], date_from: date_type | None, end: date_type) -> dict[tuple[int, int], tuple[Decimal, int]]:
-    """For each sender ``(broker_id, asset_id)``, the cost its counted tracts moved out of it and how many (MF-A5)."""
+    """For each sender ``(broker_id, asset_id)``, the cost its counted tracts moved out of it and how many (MF-A5). Units the
+    sender did not own are not among them: they opened a short there (:func:`short_tract_gains`)."""
     moved: dict[tuple[int, int], tuple[Decimal, int]] = {}
     for transfer in transfers:
-        if counted_tract(transfer, date_from, end):
+        if counted_tract(transfer, date_from, end) and transfer.shorted_share != 1:
             key = (transfer.sender_broker_id, transfer.asset_id)
             cost, count = moved.get(key, (_ZERO, 0))
-            moved[key] = (cost + transfer.cost_moved, count + 1)
+            moved[key] = (cost + transfer.cost_moved - transfer.shorted_cost, count + 1)
     return moved
+
+
+def short_tract_gains(transfers: Iterable[InternalAssetTransfer], date_from: date_type | None, end: date_type) -> dict[tuple[int, int], Decimal]:
+    """For each sender ``(broker_id, asset_id)`` whose counted tracts opened a short, Σ(value on arrival − the short's basis) of
+    those units: the mirror of :func:`transfer_tracts_moved_in`. The row's result measures the short from the value on
+    arrival, and this puts its base at that value too."""
+    gains: dict[tuple[int, int], Decimal] = {}
+    for transfer in transfers:
+        if transfer.shorted_share and counted_tract(transfer, date_from, end):
+            key = (transfer.sender_broker_id, transfer.asset_id)
+            gains[key] = gains.get(key, _ZERO) + shorted_value(transfer) - transfer.shorted_cost
+    return gains
+
+
+def shorted_value(transfer: InternalAssetTransfer) -> Decimal:
+    """The value on arrival of the units of a counted tract the sender did not own."""
+    return transfer.value_at_arrival if transfer.shorted_share == 1 else transfer.value_at_arrival * transfer.shorted_share
+
+
+def kept_by_receiver(transfer: InternalAssetTransfer, amount: Decimal) -> Decimal:
+    """The part of ``amount`` of the units the receiver keeps, those that buy back a short of its aside."""
+    return amount if not transfer.covering_share else amount * (1 - transfer.covering_share)
 
 
 def transfer_tracts_moved_in(transfers: Iterable[InternalAssetTransfer], date_from: date_type | None, end: date_type) -> dict[tuple[int, int], Decimal]:
     """For each receiver ``(broker_id, asset_id)``, what its counted tracts' units gained before they arrived: Σ(value on
-    arrival − cost moved), the amount its row's result leaves out (MF-A8)."""
+    arrival − cost moved), the amount its row's result leaves out (MF-A8). Units that buy back a short of the receiver
+    are not among them: the base of a short bought back is what its sale brought in."""
     moved_in: dict[tuple[int, int], Decimal] = {}
     for transfer in transfers:
-        if counted_tract(transfer, date_from, end):
+        if counted_tract(transfer, date_from, end) and transfer.covering_share != 1:
             key = (transfer.receiver_broker_id, transfer.asset_id)
-            moved_in[key] = moved_in.get(key, _ZERO) + (transfer.value_at_arrival - transfer.cost_moved)
+            moved_in[key] = moved_in.get(key, _ZERO) + kept_by_receiver(transfer, transfer.value_at_arrival - transfer.cost_moved)
     return moved_in
 
 
@@ -99,6 +127,9 @@ def closed_position_base(cost_sold: Decimal, sales: int, moved_out: tuple[Decima
     arrival (the tract adjustment takes back what they gained before), while its sales' and moves' costs are their
     historical cost; adding what they gained before arriving puts them in the base at that value too. A unit bought
     for 500, moved when worth 600, sold for 660: +60 on 600, not on 500. None for a base that is not positive.
+
+    Short units bought back count like units sold: ``cost_sold`` holds what their sale had brought in, ``sales`` one for
+    each buy-back, and ``moved_in`` the :func:`short_tract_gains` of a short a transfer opened.
     """
     moved_cost, moved_count = moved_out or (_ZERO, 0)
     if exits != sales + moved_count:
@@ -168,8 +199,8 @@ def annualized_period_return(
 ) -> Decimal | None:
     """The period's return annualized over the position's window (``window_from`` → ``end``).
 
-    The base is the size of the start value; a position opened inside the period (no start value) falls back to its
-    cost at the end. None without a base, a window, or the days :func:`returns.cumulative_to_annualized` needs.
+    The base is the size of the start value; a position opened inside the period (no start value) falls back to the size of
+    its cost at the end, what the sale brought in for a short. None without a base, a window, or the days :func:`returns.cumulative_to_annualized` needs.
 
     ``moved_in`` (MF-A9), for a position opened inside the period that received units by counted tracts and from which
     no unit left in the period: what they gained before arriving (:func:`transfer_tracts_moved_in`). Its result counts
@@ -182,9 +213,9 @@ def annualized_period_return(
     ratio = period_return_on_start(period_pnl, start_value)
     if ratio is None and period_pnl is not None and end_cost is not None:
         if moved_in is None:
-            base = end_cost if end_cost != 0 else None
+            base = abs(end_cost) if end_cost != 0 else None
         else:
-            base = end_cost + moved_in
+            base = abs(end_cost) + moved_in
             base = base if base > 0 else None
         if base is not None:
             ratio = (period_pnl / base).quantize(_RATIO_QUANTUM)

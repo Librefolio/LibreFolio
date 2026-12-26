@@ -160,7 +160,7 @@ for (const deposits of [0, 1]) {
         const deleted = schemas.BRBulkDeleteResponse.parse(await jsonFrom(response, 'real owned deletion'));
         const result = deleted.results.find((item) => item.id === broker.id);
         if (result?.success) broker.deleted = true;
-        expect(result).toMatchObject({id: broker.id, success: true, deleted_count: 1, transactions_deleted: deposits});
+        expect(result).toMatchObject({id: broker.id, success: true, transactions_deleted: deposits});
         const event = await waitForEvent(page, 'broker.deleted', {since, timeout: UI_TIMEOUT});
         // Success DTO uses transactions_deleted; transaction_count is the blocker.
         expect(event.detail).toEqual({brokerId: broker.id, transactionCount: deposits});
@@ -202,7 +202,6 @@ for (const failure of ['false-result', 'missing-result', 'http-error'] as const)
                                         {
                                             id: broker.id,
                                             success: false,
-                                            deleted_count: 0,
                                             transaction_count: 0,
                                             transactions_deleted: 0,
                                             message: 'Synthetic deletion refused',

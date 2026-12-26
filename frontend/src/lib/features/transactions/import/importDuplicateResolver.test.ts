@@ -134,11 +134,7 @@ type CollisionVerdicts = {
 function dbMatch(existingTxId: number, description: string, verdict: 'likely' | 'possible'): MergedTx['dupMatches'][number] {
     return {
         existing_tx_id: existingTxId,
-        tx_date: '2024-01-03',
         tx_type: 'BUY',
-        tx_quantity: '3',
-        tx_cash_amount: '-30',
-        tx_cash_currency: 'EUR',
         tx_description: description,
         match_level: verdict === 'likely' ? 'likely_with_asset' : 'possible_with_asset',
     };

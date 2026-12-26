@@ -74,8 +74,9 @@ export type PlannerLedgerRow = PlannerSolution['ledger_rows'][number];
 export type PlannerRoundingTopUp = PlannerSolution['rounding_top_ups'][number];
 /** The PAC's cash entry row (`PacCashEntryRow`): its value and limits, no share (SLIP-0 §5.2.2). */
 export type PlannerCashRow = PlannerSolution['cash_rows'][number];
+/** «All the cash» (release 1.5): with a weight an item as the others, with limits alone its value and limits. */
+export type PlannerOtherCashRow = NonNullable<PlannerSolution['other_cash_row']>;
 export type PlannerExposureRow = PlannerSolution['exposure_rows'][number];
-export type PlannerAccounting = PlannerSolution['accounting'];
 export type PlannerCosts = PlannerSolution['costs'];
 export type PlannerObjectiveStage = PlannerSolution['objectives']['stages'][number];
 
@@ -93,7 +94,6 @@ export type PlannerScenarioBasis = PlannerReadyResult['scenario_basis'];
 export type PlannerProof = PlannerReadyResult['proof'];
 export type PlannerSolverEvidence = PlannerReadyResult['solver_evidence'];
 export type PlannerSolverStage = PlannerSolverEvidence['stages'][number];
-export type PlannerDeployment = PlannerPlanResult['deployment'];
 
 export type PlannerRequestAsset = PlannerRequest['assets'][number];
 export type PlannerRequestBroker = PlannerRequest['brokers'][number];
@@ -104,7 +104,10 @@ export type PlannerRequestContribution = NonNullable<PlannerRequest['contributio
 export type PlannerRequestFundingRoute = NonNullable<PlannerRequest['funding_routes']>[number];
 export type PlannerRequestOrderRoute = PlannerRequest['order_routes'][number];
 export type PlannerRequestProvenance = PlannerRequest['provenance'][number];
+/** The categories one Asset declares in one dimension from one source; `weights[i]` goes with `category_ids[i]`. */
 export type PlannerRequestExposure = NonNullable<PlannerRequestAsset['exposures']>[number];
+/** The name of a category, written once for the whole request. */
+export type PlannerRequestExposureLabel = NonNullable<PlannerRequest['exposure_labels']>[number];
 export type PlannerRequestPolicy = PlannerRequest['policy'];
 
 export type PlannerResolvedAsset = PlannerResolvedRequest['assets'][number];

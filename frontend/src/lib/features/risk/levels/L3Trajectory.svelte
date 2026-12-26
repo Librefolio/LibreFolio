@@ -29,8 +29,6 @@
 
     interface Props {
         trajectory: L3TrajectoryState;
-        /** The benchmark confirmed by the picker; null without one. */
-        benchmarkId: number | null;
         assetNames?: Record<number, string>;
         assetIcons?: ReadonlyMap<number, string>;
         tableRef?: DataTable<RiskReturnRow>;
@@ -50,13 +48,15 @@
         note?: string;
     }
 
-    let {trajectory, benchmarkId, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), afterTable: bars, testIdPrefix = 'risk-l3', cellTestIdPrefix = 'risk-l3-row', returnAxis, relative = false, order, note}: Props = $props();
+    let {trajectory, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), afterTable: bars, testIdPrefix = 'risk-l3', cellTestIdPrefix = 'risk-l3-row', returnAxis, relative = false, order, note}: Props = $props();
 
     /** A short window: the dots' vertical movement is mostly chance. */
     const A_YEAR = 365;
     const SPAN_KEYS: Record<number, string> = {91: 'months3', 182: 'months6', 365: 'year1'};
 
     let tracks = $derived(trajectory.tracks);
+    /** The benchmark of the answer on screen, not the picker's: a new pick shows when its figures do (B29). */
+    let benchmarkId = $derived(trajectory.benchmarkId);
     let instants = $derived(tracks?.instants ?? []);
     /** The time bar's position, fractional between two instants. */
     let position = $state(0);
@@ -174,6 +174,8 @@
 
     {#if !tracks}
         <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="{testIdPrefix}-loading"></div>
+        <!-- The yearly bars ask on their own: they do not wait for the tracks (TJ-F7). -->
+        {@render bars?.()}
     {:else}
         <div class={trajectory.busy ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             <RiskReturnLevel

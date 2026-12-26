@@ -37,11 +37,18 @@
     /** Why the search stopped: a numerical error inside SCIP (lot SE) names itself; otherwise the limit reached. */
     // Read as a list that may be absent: the notice's own tests build minimal results without notes.
     const cause = $derived((result.issues ?? []).some((issue) => issue.code === 'allocation.solver_numerical_error') ? 'solver_error' : result.stop_reason);
+    /** PN-R2B: a search the time limit stopped needs no notice: the header says how good the plan is, the pause asks what
+     * to do, and «Proof and solver» lists the stages. */
+    const limitNotice = $derived(limited && !(cause === 'time_limit' && scope === 'search'));
     // Cash the plan still needs per pool because every posting rounds against the plan (QX1-b): computed by the backend.
     const topUps: PlannerRoundingTopUp[] = $derived('primary_solution' in result ? result.primary_solution.rounding_top_ups : []);
     /** An amount limit is wealth (masked with privacy on); a share is a percentage, public. */
     const limitValue = (limit: PlannerResolvedLimit) => (limit.kind === 'amount' ? formatPlannerMoneyPlain(limit.amount.amount, limit.amount.currency, {digits}) : formatPlannerPercent(limit.share));
-    const entryName = (entry: LimitedEntry) => (entry.kind === 'asset' ? names.asset(entry.id) : `${names.broker(entry.brokerId ?? '')} · ${entry.currency ?? ''}`);
+    const entryName = (entry: LimitedEntry) => {
+        if (entry.kind === 'asset') return names.asset(entry.id);
+        if (entry.kind === 'other_cash') return entry.rest ? $t('tools.portfolioRebalancer.planner.targets.otherCashRest') : $t('tools.portfolioRebalancer.planner.targets.otherCash');
+        return `${names.broker(entry.brokerId ?? '')} · ${entry.currency ?? ''}`;
+    };
     const goToLabel = (step: PlannerStep, fallback: string) => $t(`${PLANNER_KEY}.actions.goTo`, {default: 'Go to {step}', values: {step: $t(`${PLANNER_KEY}.steps.${step}`, {default: fallback})}});
 </script>
 
@@ -57,7 +64,7 @@
         <p>{$t(`${KEY}.noOp.empty`, {default: 'No order, no FX, no funding.'})}</p>
         <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('state-edit', profile)} onclick={onedit} />
     </div>
-{:else if limited}
+{:else if limitNotice}
     <div class="{NOTICE.warning} space-y-2" role="status" data-testid={testId('state', profile)} data-state="limit" data-stop={result.stop_reason} data-scope={scope} data-cause={cause}>
         <p>
             {#if cause === 'solver_error'}
@@ -65,7 +72,7 @@
             {:else if scope === 'tie_break'}
                 {$t(`tools.portfolioRebalancer.planner.result.states.limit.tieBreak`, {default: 'The plan is proven the best on its objective; the limit stopped a tie-break, so an equally good plan may exist.'})}
             {:else}
-                {result.stop_reason === 'time_limit' ? $t(`${KEY}.limit.time`, {default: 'The solver stopped at the time limit with a valid plan. A better one may exist.'}) : $t(`${KEY}.limit.node`, {default: 'The solver stopped at the node limit with a valid plan. A better one may exist.'})}
+                {$t(`${KEY}.limit.node`, {default: 'The solver stopped at the node limit with a valid plan. A better one may exist.'})}
             {/if}
         </p>
         {#if scope === 'search'}

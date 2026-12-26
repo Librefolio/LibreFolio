@@ -35,6 +35,16 @@ describe('differences', () => {
     });
 });
 
+it.each([
+    ['POST /api/v1/portfolio/allocation-source', (at: string) => ({snapshot: {generated_at: at}, provenance: [{captured_at: at}]})],
+    ['GET /api/v1/settings/plugins', (at: string) => ({plugins: [{call_usage: {windows: [{resets_at: at}]}}]})],
+])('%s: when it was read may differ, and only there', (route, answer) => {
+    const [one, two] = [answer('2027-02-11T10:00:00Z'), answer('2027-02-11T10:01:00Z')];
+    expect(differences(one, two, {route})).toEqual([]);
+    expect(differences(one, two, {route: 'GET /api/v1/assets/query'})).not.toEqual([]);
+    expect(differences({as_of: '2027-02-11'}, {as_of: '2027-02-12'}, {route})).toHaveLength(1);
+});
+
 describe('countValues', () => {
     it('counts the leaves, a null included', () => {
         expect(countValues({a: 1, b: [null, 'x'], c: {}})).toBe(3);
@@ -101,5 +111,71 @@ describe('the figures of two answers, however they are written', () => {
         [null, '0'],
     ])('%j is not %j', (a, b) => {
         expect(differences({v: a}, {v: b}, {asNumbers: true})).toHaveLength(1);
+    });
+});
+
+it('the bars by year: one index without prices makes the whole recording partial, and only there', () => {
+    const answer = (analytic_code: string, status: string) => ({items: [{analytic_code, status}]});
+    const route = 'POST /api/v1/risk/query';
+    expect(differences(answer('yearly_returns', 'partial'), answer('yearly_returns', 'ok'), {route})).toEqual([]);
+    expect(differences(answer('yearly_returns', 'ok'), answer('yearly_returns', 'partial'), {route})).toHaveLength(1);
+    expect(differences(answer('yearly_returns', 'partial'), answer('yearly_returns', 'unavailable'), {route})).toHaveLength(1);
+    expect(differences(answer('kpi', 'partial'), answer('kpi', 'ok'), {route})).toHaveLength(1);
+});
+
+describe('a series the page received by the week', () => {
+    const PRICES = 'POST /api/v1/assets/prices/query';
+    const RATES = 'POST /api/v1/fx/currencies/convert';
+    const DAYS = ['2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09'];
+    const WEEKS = ['2027-02-07', '2027-02-09'];
+    const close = (date: string) => ({date, close: String(100 + DAYS.indexOf(date))});
+    const signals = (dates: string[]) => [{instance_id: 'x', series: [{key: 'x', points: dates.map((date) => ({date, value: DAYS.indexOf(date)}))}]}];
+    const prices = (dates: string[], resolution: string, sample_bounds: unknown = null) => ({items: [{asset_id: 1, prices: dates.map(close), signals: signals(dates), resolution, sample_bounds}]});
+    const daily = prices(DAYS, 'daily');
+    const ends = {first: close(DAYS[0]), last: close(DAYS[4])};
+
+    it('is the daily one, on the days the page received', () => {
+        expect(differences(daily, prices(WEEKS, 'weekly', ends), {route: PRICES})).toEqual([]);
+    });
+
+    it('has no first and last point where no price was asked', () => {
+        const without = (answer: typeof daily) => ({items: [{...answer.items[0], prices: []}]});
+        expect(differences(without(daily), without(prices(WEEKS, 'weekly')), {route: PRICES})).toEqual([]);
+    });
+
+    it.each([
+        ['a price', {...prices(WEEKS, 'weekly', ends).items[0], prices: [close(WEEKS[0]), {...close(WEEKS[1]), close: '99'}]}, '.prices.1.close'],
+        ['its first point', prices(WEEKS, 'weekly', {...ends, first: close(DAYS[1])}).items[0], '.sample_bounds.first'],
+        ['a day the recording lacks', prices([...WEEKS, '2027-02-10'], 'weekly', ends).items[0], '.prices: 2 ≠ 3'],
+        ["an indicator's value", {...prices(WEEKS, 'weekly', ends).items[0], signals: [{instance_id: 'x', series: [{key: 'x', points: WEEKS.map((date) => ({date, value: 9}))}]}]}, '.points.0.value'],
+    ])('may not differ in %s', (_case, live, field) => {
+        expect(differences(daily, {items: [live]}, {route: PRICES}).join()).toContain(field);
+    });
+
+    it('is not made of days when it was recorded by the week, and only these two routes sample', () => {
+        expect(differences(prices(WEEKS, 'weekly', ends), daily, {route: PRICES})).not.toEqual([]);
+        expect(differences(daily, prices(WEEKS, 'weekly', ends), {route: PROFILE})).not.toEqual([]);
+    });
+
+    it('is read the same in the rates, one conversion at a time', () => {
+        const rate = (request_index: number) => (conversion_date: string) => ({request_index, conversion_date, rate: String(1 + DAYS.indexOf(conversion_date))});
+        const answer = (dates: string[], resolution: string, sample_bounds: unknown = null) => {
+            const results = [...dates.map(rate(0)), ...DAYS.map(rate(1))];
+            return {
+                results,
+                success_count: results.length,
+                samples: [
+                    {request_index: 0, resolution, sample_bounds},
+                    {request_index: 1, resolution: 'daily', sample_bounds: null},
+                ],
+                signal_results: [
+                    {request_index: 0, signals: signals(dates)},
+                    {request_index: 1, signals: signals(DAYS)},
+                ],
+            };
+        };
+        const bounds = (first: string) => ({first: rate(0)(first), last: rate(0)(DAYS[4])});
+        expect(differences(answer(DAYS, 'daily'), answer(WEEKS, 'weekly', bounds(DAYS[0])), {route: RATES})).toEqual([]);
+        expect(differences(answer(DAYS, 'daily'), answer(WEEKS, 'weekly', bounds(DAYS[1])), {route: RATES}).join()).toContain('.samples.0.sample_bounds.first');
     });
 });

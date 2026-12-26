@@ -38,6 +38,8 @@ import {savePluginSettings} from '$lib/features/plugin-settings/pluginSettingsAp
 import FilesTable from './FilesTable.svelte';
 import {initialAvatarDataUrl, SYSTEM_AVATAR_SEED} from '$lib/utils/files/initialAvatar';
 import en from '$lib/i18n/en.json';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 
 const boundary = vi.hoisted(() => ({
     searchUsers: vi.fn(),
@@ -889,5 +891,48 @@ describe.each(['static', 'brim'] as const)('FilesTable %s: the bulk download ask
         await new Promise((resolve) => setTimeout(resolve, 450));
         expect(downloads).not.toHaveBeenCalled();
         expect(screen.getByTestId('dt-row-checkbox-zephyr')).toHaveAttribute('data-state', 'checked');
+    });
+});
+
+// CF-1 (developer, 23/12): a failed file says why, in the user's language, from the refusal's code and context the
+// server saved; a file that failed before has no code and says the plugin's own sentence, as the import wizard does.
+describe('FilesTable BRIM: why a file failed (CF-1)', () => {
+    const failed = (id: string, extra: Partial<BrimFile>): BrimFile => ({...brimFile(id), status: 'failed', ...extra});
+
+    /** The status cell of a row, and the bubble its badge opens. */
+    function statusCell(table: HTMLElement, id: string): HTMLElement {
+        const cell = rowOf(table, id).querySelector<HTMLElement>('td[data-column-id="status"]');
+        if (!cell) throw new Error(`Row ${id} has no status cell`);
+        return cell;
+    }
+
+    async function explanation(table: HTMLElement, id: string): Promise<string> {
+        await fireEvent.click(within(statusCell(table, id)).getByTestId('file-status-reason'));
+        const bubble = await screen.findByTestId('tooltip-content');
+        return bubble.textContent ?? '';
+    }
+
+    it('translates the refusal by its code, with its context', async () => {
+        mountScoped('brim', [failed('brim-coded', {error_message: "Plugin 'Generic CSV' cannot parse file 'x.csv': required column 'date' not found in the CSV header", error_code: 'missing_columns', error_context: {columns: 'date', count: 1}})]);
+        const table = await settled('brim');
+        const reason = get(_)('importWizard.parseRefusal.missing_columns', {values: {columns: 'date', count: 1}});
+        expect(reason).toContain('date');
+        expect(within(statusCell(table, 'brim-coded')).getByTestId('file-status-reason')).toHaveTextContent(get(_)('fileStatus.failed'));
+        expect(await explanation(table, 'brim-coded')).toBe(reason);
+    });
+
+    it("says the plugin's own sentence for a file that failed without a code", async () => {
+        mountScoped('brim', [failed('brim-old', {error_message: 'the header row was not found'})]);
+        const table = await settled('brim');
+        expect(await explanation(table, 'brim-old')).toBe('The header row was not found.');
+    });
+
+    it('keeps a plain badge when there is nothing to say, and on a file that did not fail', async () => {
+        mountScoped('brim', [failed('brim-silent', {}), {...brimFile('brim-parsed'), status: 'parsed'}]);
+        const table = await settled('brim');
+        for (const id of ['brim-silent', 'brim-parsed']) {
+            expect(statusCell(table, id).querySelector('[data-badge-variant]')).not.toBeNull();
+            expect(within(statusCell(table, id)).queryByTestId('file-status-reason')).toBeNull();
+        }
     });
 });

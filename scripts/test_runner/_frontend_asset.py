@@ -48,11 +48,13 @@ def front_asset_unit(verbose: bool = False, ui: bool = False, headed: bool = Fal
         "src/lib/features/assets/list/assetListLive.svelte.test.ts",
         "src/routes/(app)/assets/page.filters.test.ts",
         "src/routes/(app)/assets/[id]/page.assetSwitch.test.ts",
+        "src/routes/(app)/assets/[id]/page.priceCurrency.test.ts",
         "src/routes/(app)/assets/[id]/page.editorWiden.test.ts",
         "src/lib/features/signals/fxIssue.test.ts",
         "src/lib/features/assets/assetSimilarity.test.ts",
         "src/lib/features/assets/assetGrouping.test.ts",
         "src/lib/features/assets/identifierQuestions.test.ts",
+        "src/lib/features/assets/detail/assetDetailChartLoad.test.ts",
         "src/lib/features/assets/detail/assetDetailChartRequest.test.ts",
         "src/lib/features/assets/detail/assetDetailOverlays.test.ts",
         "src/lib/features/assets/detail/assetDetailRollingReturn.test.ts",
@@ -317,6 +319,18 @@ def front_asset_live_pause(verbose: bool = False, ui: bool = False, headed: bool
     return _run_playwright("assets/asset-live-pause.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_asset_detail_load_failure(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the asset detail load failure E2E tests: a server error on the prices of a new period or currency leaves no old chart."""
+    print_section("Frontend Asset Detail Load Failure Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("assets/asset-detail-load-failure.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_asset_provider_not_configured(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the «Search online» not-configured provider E2E (project 76, N3a), on both projects."""
     print_section("Frontend Asset Search — Provider Not Configured Tests")
@@ -450,7 +464,7 @@ def populate_registry(registry: dict) -> None:
         front_asset_unit,
         test_names=False,
         name="Asset Unit Tests (Vitest)",
-        desc="Unit tests: price store, derived-state, the whole-range Δ read from the backend (X-R59), chart aggregation (incl. the pre-refactor golden corpus pinning the four groupPointsByBucket consumers), local signals, worker pool, asset identity engine, an explicit emoji for every asset type in the historical allocation chart, the GrowthChart ladder-axis planner (labels, month separators, sparse anchor) against an independent oracle, and the GrowthChart ladder's calendar periods (Monday weeks, months from the 1st, quarters, halves and years, fixed 3D and 2W blocks that never move), a period that is over and cut by the series marked partial and the one still running left whole, and the chart card of the two detail pages in the asset page's shape (DetailChartSection: its ids, the empty state and the lines under the chart, what reaches the chart, its guide anchors)",
+        desc="Unit tests: price store, derived-state, the whole-range Δ read from the backend (X-R59), chart aggregation (incl. the pre-refactor golden corpus pinning the four groupPointsByBucket consumers), local signals, worker pool, asset identity engine, an explicit emoji for every asset type in the historical allocation chart, the GrowthChart ladder-axis planner (labels, month separators, sparse anchor) against an independent oracle, and the GrowthChart ladder's calendar periods (Monday weeks, months from the 1st, quarters, halves and years, fixed 3D and 2W blocks that never move), a period that is over and cut by the series marked partial and the one still running left whole, and the chart card of the two detail pages in the asset page's shape (DetailChartSection: its ids, the empty state and the lines under the chart, what reaches the chart, its guide anchors), and the asset detail page's chart load (assetDetailChartLoad: prices, events, signals, rolling return and compared FX pairs, on a server error, a late answer, a price catch-up and «All»), and the price in that page's header with its own currency and no change in another one (page.priceCurrency)",
         tests="vitest",
     )
     add_test(
@@ -495,6 +509,14 @@ def populate_registry(registry: dict) -> None:
         tests="assets/asset-card-comparison-preview.spec.ts",
     )
     add_test(cat, "asset-detail", front_asset_detail, name="Asset Detail Page", desc="Detail chart, panels, sync, edit, page sync overwrite warning counting this asset (C-66)", tests="assets/asset-detail.spec.ts")
+    add_test(
+        cat,
+        "detail-load-failure",
+        front_asset_detail_load_failure,
+        name="Asset Detail Load Failure",
+        desc="A server error on the prices of another currency or period: no price and no line of the chart before, the page says so, the part already held of a wider period stays on screen under the same banner, and the chart comes back when the server answers; each test on an asset of its own",
+        tests="assets/asset-detail-load-failure.spec.ts",
+    )
     add_test(cat, "asset-merge", front_asset_merge, name="Asset Merge", desc="Merge duplicate assets: dry-run preview counts, confirm, ISIN inheritance", tests="assets/asset-merge.spec.ts")
     add_test(cat, "asset-modal", front_asset_modal, name="Asset Modal", desc="Create/edit modal, provider, distributions", tests="assets/asset-modal.spec.ts")
     add_test(cat, "asset-data-editor", front_asset_data_editor, name="Asset Data Editor", desc="Prices/Events tabs, CSV import", tests="assets/asset-data-editor.spec.ts")
@@ -504,7 +526,7 @@ def populate_registry(registry: dict) -> None:
         "asset-profile-changes",
         front_asset_profile_changes,
         name="Asset Profile Changes",
-        desc="Plan 68 E6a: «Ultime variazioni» of the Profilo tab, folded and closed; the changes by hand with their author; «Dimentica» after a confirmation puts «now» back to the value before",
+        desc="Plan 68 E6a: «Ultime variazioni» of the Profilo tab, folded and closed; the changes by hand with their author; «Dimentica» after a confirmation puts «now» back to the value before; on a phone no page selector for one page, and the figures' labels and the enrichers' names are read in full",
         tests="assets/asset-profile-changes.spec.ts",
     )
     add_test(
@@ -537,7 +559,7 @@ def populate_registry(registry: dict) -> None:
         "asset-profile-coupons",
         front_asset_profile_coupons,
         name="Asset Profile Coupons",
-        desc="Plan PF PF-C4: the «Cedole» card of a bond's profile: rows, «next» pill, one selection for table and chart, loyalty bonus written by hand, missing frequency opens «Modifica i dati», zero coupon",
+        desc="Plan PF PF-C4: the «Cedole» card of a bond's profile: rows, «next» pill, one selection for table and chart, loyalty bonus written by hand, missing frequency opens «Modifica i dati», zero coupon, no table cell cut on a phone and the table scrolls inside its card",
         tests="assets/asset-profile-coupons.spec.ts",
     )
     add_test(cat, "asset-enrichers", front_asset_enrichers, name="Asset Enrichers", desc="Plan 68 E8a: the «Arricchitori» button of the asset window opens the enrichers' window; mockenrich added there is saved with the asset (the lane serves only mockenrich)", tests="assets/asset-enrichers.spec.ts")

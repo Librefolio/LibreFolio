@@ -26,6 +26,7 @@ const ACCOUNT_PASSWORD_FILES: ReadonlyMap<string, string> = new Map([
     ['lib/features/auth/RegisterCard.svelte', 'sign up'],
     ['lib/features/auth/ResetPasswordCard.svelte', 'reset by link'],
     ['lib/features/auth/SetupCard.svelte', 'the first administrator'],
+    ['lib/features/settings/LinkSsoModal.svelte', 'the account password asked before a link to the sign-in provider'],
     ['lib/features/settings/PasswordChangeModal.svelte', 'change of the account password'],
     ['lib/features/settings/tabs/ProfileTab.svelte', 'the account password asked before a change of address'],
 ]);

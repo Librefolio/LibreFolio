@@ -7,9 +7,9 @@ What it promises, pinned here with no network:
 1. **Declarations**: ``code`` ``borsa_italiana``, ``name`` ``Borsa Italiana``, ``terms`` ``PRICE_SOURCE``, identifier
    types ``ISIN`` and ``BI_FUND_CODE`` (the site's internal fund code, C2b), not test-only. ``BOND`` and ``FUND`` at
    degree 10, ``STOCK`` at degree 20 (Yahoo, a later lot, leads stocks), every other type ``None`` (``CRYPTO`` among
-   them: the recognize API test without ``codes`` relies on it). Twenty-one bond voices (``description`` among them
-   since C2d), never ``inception_date`` (correction C2-fix-1); ``sector``, ``legal_form`` and ``market_cap`` for a
-   stock, plus ``description``, ``issuer_country``, ``website``, ``revenue`` and ``net_income`` when the library has
+   them: the recognize API test without ``codes`` relies on it). Twenty-four bond voices (``description`` among them
+   since C2d; ``interest_start_date``, ``coupon_schedule`` and ``loyalty_bonus`` since PF-C3), never
+   ``inception_date`` (correction C2-fix-1); ``sector``, ``legal_form`` and ``market_cap`` for a stock, plus ``description``, ``issuer_country``, ``website``, ``revenue`` and ``net_income`` when the library has
    ``ottieni_profilo_societa`` (lot BI-PROF: declared at import, from the plugin's own ``try``/``except ImportError``;
    eight stock voices with it, written out as a literal, three without); ``fund_currency`` and ``inception_date`` for a fund. Binding params ``language`` (select ``en``/``it``, default
    ``en``, not required), ``mic``, ``platform`` and ``codice_fondo`` (strings, not required), each with an
@@ -32,8 +32,8 @@ What it promises, pinned here with no network:
      «Corporate Bonds» for a corporate one. ``legal_form`` ``bond``. Never the page's advertising ``descrizione``.
      A ``description`` composed from stable facts only (C2d, plan I19), in the binding's language: kind (from the
      issuer type), issuer (for a state the country's name from pycountry, EN or IT; else the page's issuer as written),
-     coupon type (structured or inflation-linked only), frequency, then «; » and the maturity, month in words from a
-     fixed table, day without a leading zero (Italian: «il 1º», «l'8», «l'11», else «il D»; English: the plain day);
+     coupon type (step-up, structured or inflation-linked only), frequency, then «; » and the maturity, month in words
+     from a fixed table, day without a leading zero (Italian: «il 1º», «l'8», «l'11», else «il D»; English: the plain day);
      never a price, a yield, the annual coupon or the first day of trading. Composed only when at least one fact beyond
      the kind is known (issuer, frequency, coupon type or maturity): otherwise no ``description`` at all, never «Bond.»
      or «Obbligazione.» (a source with nothing to say must not replace the ``legacy`` text).
@@ -42,7 +42,20 @@ What it promises, pinned here with no network:
      trading, not a launch date (BTP 6 % 2031 shows 2008-11-03 on an ISIN of the late-90s series). The outstanding
      amount is in ``valuta_denominazione`` when the page gives it, else in ``valuta`` (correction C2-fix-2); both given
      and different: no outstanding amount, one log line naming both currencies. No bond recording gives
-     ``valuta_denominazione`` (only the ETF ``swda`` does), so their stored forms are unchanged by it;
+     ``valuta_denominazione`` (only the ETF ``swda`` does), so their stored forms are unchanged by it.
+     The coupon's steps (lot PF-C3, section 2c): ``interest_start_date`` ← ``data_godimento`` (read with ``getattr``: an
+     older library's sheet has no such attribute), absent when missing or not before the maturity. ``coupon_type`` is
+     ``step_up`` for a ``tipo_bond`` «Step Coupon» (any case, stripped) whose structure says «structured» or nothing,
+     and for a structured bond with no ``tipo_bond`` whose payout text gives steps that fit it;
+     «Inflation Linked» wins over it; any other ``tipo_bond`` («Fixed Rate», «Titolo Con Cedole Tf») fills nothing.
+     ``coupon_schedule``, for a step-up coupon only, is read from ``descrizione_payout`` in either language: a row per
+     step, each ``from`` an anniversary of the maturity, each ``to`` the day before the next, the maturity for the last.
+     All or nothing: a text whose «(3-2)» path is not the years read, whose years are not those from the interest start to
+     the maturity, whose rate in force on the reference price date is not the sheet's annual coupon (skipped when either
+     is missing), or of another shape, gives no schedule and one warning naming the ISIN; no text, or no interest start,
+     no schedule and no log line. ``loyalty_bonus``, whatever the coupon type and the schedule: the one fixed percentage
+     of the nominal capital the bonus sentences give; two of them (a range, a bonus paid in two steps) or one tied to an
+     index: no bonus and one warning naming the ISIN; a text that names no bonus: absent, no log line;
    - a stock (``tipo == "azione"``), from its sheet: ``sector`` (one sector at 100 %) when the sheet gives one the
      generic helper (``utils/asset/sector.py``) knows, passed on as it is; a name it does not know leaves ``sector`` out
      with one log line, never «Other» at 100 % (correction C2b-2); ``legal_form`` ``share``; ``market_cap`` ←
@@ -127,6 +140,10 @@ What it promises, pinned here with no network:
    the declaration is pinned by executing the plugin's source again, with and without the library's function, under
    another module name and with the registration neutralised (the registered module is never reloaded).
 
+The sheets are rebuilt with the library's ``SchedaStrumento`` when it has ``data_godimento``, else with a stand-in made of
+that class and the one field (``_SHEET_CLASS``, PF-C3), so this file runs with either library and the recordings are
+always compared field by field.
+
 No network, by construction: the plugin module is imported in a fixture, which replaces ``ottieni_scheda``, ``cerca``,
 ``Sessione`` and ``ottieni_profilo_societa`` (BI-PROF, ``raising=False``) on it (``raising=True``: the names must be imported at module level into the plugin) with fakes. The fake
 library answers only the ``(isin, lingua)`` pairs a test offered and fails the test (``pytest.fail``, a
@@ -188,6 +205,7 @@ from backend.app.services.enrichers.base import (
     EnricherTerms,
 )
 from backend.app.services.enrichers.registry import EnricherRegistry
+from backend.app.services.financial_math.coupon_calendar import CouponCertainty, CouponRule, PaymentKind, RateStep, coupon_calendar
 from backend.app.services.plugin_settings.call_limits import CALL_LIMIT_KEYS
 from backend.app.utils.asset.geo import normalize_country_to_iso3
 from backend.app.utils.asset.sector import validate_sector
@@ -223,6 +241,9 @@ BOND_VOICES = frozenset(
         "sector",
         "legal_form",
         "description",
+        "interest_start_date",
+        "coupon_schedule",
+        "loyalty_bonus",
     }
 )
 STOCK_VOICES = frozenset({"sector", "legal_form", "market_cap"})
@@ -246,10 +267,11 @@ FUND_RECORDING = "mutual_fund"
 EXPECTED_FUND = {"fund_currency": "EUR", "inception_date": "2022-03-14", "management_fee": "0.004"}
 #: The voices «as of» the reference price date.
 AS_OF_VOICES = frozenset({"yield_gross", "yield_net", "modified_duration", "accrued_interest"})
-#: The reference price date of every bond recording (2026-11-09).
+#: The reference price date of the bond recordings (2026-11-09), but for the three step-up ones recorded for PF-C3.
 REFERENCE_DATE = date(2026, 11, 9)
+REFERENCE_DATES = dict.fromkeys(("btp_valore_2032", "btp_piu_2033", "btp_futura_2030"), date(2026, 12, 23))
 #: The MOT bonds: English and Italian pages agree on every stored value but the payout text.
-MOT_BONDS = ("btp_valore", "btp_ord", "btp_italia", "btp_2072", "austria_2117")
+MOT_BONDS = ("btp_valore", "btp_ord", "btp_italia", "btp_2072", "austria_2117", "btp_valore_2032", "btp_piu_2033", "btp_futura_2030")
 BONDS = (*MOT_BONDS, "bond_corp")
 LANGUAGES = ("en", "it")
 #: The library's own refusal for too many requests: an HTTP 403 from the site's firewall (``sessione.py``), no «429».
@@ -260,11 +282,14 @@ WAF_MESSAGE = "HTTP 403 — accesso bloccato dal WAF (url=https://www.borsaitali
 # Expected stored forms (written out from the catalogue, never recomputed with the plugin's own logic)
 # =============================================================================
 
+#: PF-C3: how the composed description says a step-up coupon.
+STEP_UP_PART = {"en": "step-up coupon", "it": "a tasso crescente"}
+
 #: C2d: the composed description of every recorded bond, per page language (the consultant's four sentences, the
 #: others derived by the same rule from the recordings). Literal: never rebuilt with pycountry or a month table.
 DESCRIPTIONS: dict[tuple[str, str], str] = {
-    ("btp_valore", "en"): "Government bond, issuer Italy, structured interest rate, paying quarterly; matures on 10 October 2028.",
-    ("btp_valore", "it"): "Titolo di Stato, emittente Italia, a tasso strutturato, con cedola trimestrale; scade il 10 ottobre 2028.",
+    ("btp_valore", "en"): f"Government bond, issuer Italy, {STEP_UP_PART['en']}, paying quarterly; matures on 10 October 2028.",
+    ("btp_valore", "it"): f"Titolo di Stato, emittente Italia, {STEP_UP_PART['it']}, con cedola trimestrale; scade il 10 ottobre 2028.",
     ("btp_ord", "en"): "Government bond, issuer Italy, paying semiannually; matures on 1 May 2031.",
     # day 1 in Italian: «1º» (U+00BA, the masculine ordinal indicator)
     ("btp_ord", "it"): "Titolo di Stato, emittente Italia, con cedola semestrale; scade il 1\u00ba maggio 2031.",
@@ -274,6 +299,12 @@ DESCRIPTIONS: dict[tuple[str, str], str] = {
     ("btp_2072", "it"): "Titolo di Stato, emittente Italia, con cedola semestrale; scade il 1\u00ba marzo 2072.",
     ("austria_2117", "en"): "Government bond, issuer Austria, paying annually; matures on 20 September 2117.",
     ("austria_2117", "it"): "Titolo di Stato, emittente Austria, con cedola annuale; scade il 20 settembre 2117.",
+    ("btp_valore_2032", "en"): f"Government bond, issuer Italy, {STEP_UP_PART['en']}, paying quarterly; matures on 28 October 2032.",
+    ("btp_valore_2032", "it"): f"Titolo di Stato, emittente Italia, {STEP_UP_PART['it']}, con cedola trimestrale; scade il 28 ottobre 2032.",
+    ("btp_piu_2033", "en"): f"Government bond, issuer Italy, {STEP_UP_PART['en']}, paying quarterly; matures on 25 February 2033.",
+    ("btp_piu_2033", "it"): f"Titolo di Stato, emittente Italia, {STEP_UP_PART['it']}, con cedola trimestrale; scade il 25 febbraio 2033.",
+    ("btp_futura_2030", "en"): f"Government bond, issuer Italy, {STEP_UP_PART['en']}, paying semiannually; matures on 14 July 2030.",
+    ("btp_futura_2030", "it"): f"Titolo di Stato, emittente Italia, {STEP_UP_PART['it']}, con cedola semestrale; scade il 14 luglio 2030.",
     # EuroTLX: the English page has no tipologia (kind «Bond») but «12 Months»; the Italian one the reverse
     ("bond_corp", "en"): "Bond, issuer Anima Holding S.P.A., paying annually; matures on 22 April 2028.",
     ("bond_corp", "it"): "Obbligazione societaria, emittente Anima Holding S.P.A.; scade il 22 aprile 2028.",
@@ -291,17 +322,24 @@ def _listed(**fields: Any) -> dict[str, Any]:
     return {"legal_form": "bond", "min_lot": "1000", "reference_price_date": "2026-11-09", "day_count": "act_act_icma", **fields}
 
 
+def _steps(*rows: tuple[str, str, str]) -> list[dict[str, str]]:
+    return [{"from": start, "to": end, "rate": rate} for start, end, rate in rows]
+
+
 #: Per bond recording, the English page: every voice in stored form but ``payout_description`` (compared with the
 #: recording's own text when it has one).
 EXPECTED_BONDS_EN: dict[str, dict[str, Any]] = {
-    # step-up: «Structured Interest Rate»; quarterly 1.125 and annual 4.50 both given
+    # step-up: «Step Coupon», «Structured Interest Rate»; quarterly 1.125 and annual 4.50 both given
     "btp_valore": _italian_bond(
         description=DESCRIPTIONS[("btp_valore", "en")],
         maturity_date="2028-10-10",
         coupon_rate="0.045",
         coupon_period_rate="0.01125",
         coupon_frequency="quarterly",
-        coupon_type="structured",
+        coupon_type="step_up",
+        interest_start_date="2023-10-10",
+        coupon_schedule=_steps(("2023-10-10", "2026-10-09", "0.041"), ("2026-10-10", "2028-10-10", "0.045")),
+        loyalty_bonus="0.005",
         yield_gross="0.0361",
         yield_net="0.0304",
         modified_duration="1.78",
@@ -315,6 +353,7 @@ EXPECTED_BONDS_EN: dict[str, dict[str, Any]] = {
         coupon_rate="0.06",
         coupon_period_rate="0.03",
         coupon_frequency="semiannual",
+        interest_start_date="1999-11-01",
         yield_gross="0.0369",
         yield_net="0.0297",
         modified_duration="3.87",
@@ -327,7 +366,9 @@ EXPECTED_BONDS_EN: dict[str, dict[str, Any]] = {
         coupon_rate="0.0185",
         coupon_period_rate="0.00925",
         coupon_frequency="semiannual",
-        coupon_type="inflation_linked",
+        coupon_type="inflation_linked",  # «Fixed Rate» too: the structure wins
+        interest_start_date="2025-06-04",
+        loyalty_bonus="0.01",
         yield_gross="0.0524",
         yield_net="0.0445",
         modified_duration="3.35",
@@ -341,6 +382,7 @@ EXPECTED_BONDS_EN: dict[str, dict[str, Any]] = {
         coupon_rate="0.0215",
         coupon_period_rate="0.01075",
         coupon_frequency="semiannual",
+        interest_start_date="2021-03-01",
         yield_gross="0.045",
         yield_net="0.0407",
         modified_duration="21.94",
@@ -359,6 +401,7 @@ EXPECTED_BONDS_EN: dict[str, dict[str, Any]] = {
             coupon_rate="0.021",
             coupon_period_rate="0.021",
             coupon_frequency="annual",
+            interest_start_date="2017-09-20",
             yield_gross="0.0365",
             yield_net="0.0324",
             modified_duration="27.9",
@@ -366,6 +409,57 @@ EXPECTED_BONDS_EN: dict[str, dict[str, Any]] = {
             outstanding_amount={"amount": "3500000000", "currency": "EUR"},
         ),
     },
+    # step-up in three steps (3-2-2)
+    "btp_valore_2032": _italian_bond(
+        description=DESCRIPTIONS[("btp_valore_2032", "en")],
+        reference_price_date="2026-12-23",
+        maturity_date="2032-10-28",
+        coupon_rate="0.026",
+        coupon_period_rate="0.0065",
+        coupon_frequency="quarterly",
+        coupon_type="step_up",
+        interest_start_date="2025-10-28",
+        coupon_schedule=_steps(("2025-10-28", "2028-10-27", "0.026"), ("2028-10-28", "2030-10-27", "0.031"), ("2030-10-28", "2032-10-28", "0.04")),
+        loyalty_bonus="0.008",
+        yield_gross="0.0401",
+        yield_net="0.036",
+        modified_duration="5.15",
+        accrued_interest="0.43804",
+        outstanding_amount={"amount": "16572074000", "currency": "EUR"},
+    ),
+    # step-up with a put option at the fourth year, and no loyalty bonus
+    "btp_piu_2033": _italian_bond(
+        description=DESCRIPTIONS[("btp_piu_2033", "en")],
+        reference_price_date="2026-12-23",
+        maturity_date="2033-02-25",
+        coupon_rate="0.0285",
+        coupon_period_rate="0.007125",
+        coupon_frequency="quarterly",
+        coupon_type="step_up",
+        interest_start_date="2025-02-25",
+        coupon_schedule=_steps(("2025-02-25", "2029-02-24", "0.0285"), ("2029-02-25", "2033-02-25", "0.037")),
+        yield_gross="0.0415",
+        yield_net="0.0371",
+        modified_duration="5.37",
+        accrued_interest="0.26332",
+        outstanding_amount={"amount": "14905670000", "currency": "EUR"},
+    ),
+    # step-up with no payout text: no schedule, no bonus; no annual coupon, 0.65 semiannual → 1.3 %
+    "btp_futura_2030": _italian_bond(
+        description=DESCRIPTIONS[("btp_futura_2030", "en")],
+        reference_price_date="2026-12-23",
+        maturity_date="2030-07-14",
+        coupon_rate="0.013",
+        coupon_period_rate="0.0065",
+        coupon_frequency="semiannual",
+        coupon_type="step_up",
+        interest_start_date="2020-07-14",
+        yield_gross="0.0377",
+        yield_net="0.0358",
+        modified_duration="3.32",
+        accrued_interest="0.59348",
+        outstanding_amount={"amount": "6132260000", "currency": "EUR"},
+    ),
     # EuroTLX, English page: «12 Months» (annual), no period coupon, no structure, no day count, no tipologia (so no
     # issuer type and no sector), a company issuer (no country), no outstanding amount
     "bond_corp": {
@@ -416,8 +510,13 @@ EXPECTED_OTHERS: dict[str, dict[str, Any]] = {
 # The recordings, rebuilt as the library returns them
 # =============================================================================
 
-_FIELDS = tuple(field.name for field in dataclasses.fields(bis.SchedaStrumento))
-_HINTS = typing.get_type_hints(bis.SchedaStrumento)
+#: PF-C3: read once at collection: the installed library's sheet has the interest start date.
+LIBRARY_HAS_INTEREST_START = "data_godimento" in {field.name for field in dataclasses.fields(bis.SchedaStrumento)}
+#: The class every recorded sheet is rebuilt with: the library's own, else (a library without ``data_godimento``) a
+#: stand-in made of the library's class and that one field.
+_SHEET_CLASS: Any = bis.SchedaStrumento if LIBRARY_HAS_INTEREST_START else dataclasses.make_dataclass("SchedaStrumentoStandIn", [("data_godimento", date | None, dataclasses.field(default=None))], bases=(bis.SchedaStrumento,))
+_FIELDS = tuple(field.name for field in dataclasses.fields(_SHEET_CLASS))
+_HINTS = typing.get_type_hints(_SHEET_CLASS)
 _FUND_FIELDS = tuple(field.name for field in dataclasses.fields(bis.DatiFondo))
 _FUND_HINTS = typing.get_type_hints(bis.DatiFondo)
 
@@ -458,11 +557,11 @@ def _typed(field: str, value: Any, hints: dict[str, Any] = _HINTS) -> Any:
 
 
 def _sheet(name: str, language: str = "en") -> bis.SchedaStrumento:
-    """The recorded ``SchedaStrumento`` of ``name`` in ``language``, with the library's real types."""
+    """The recorded ``SchedaStrumento`` of ``name`` in ``language``, with the library's real types (``_SHEET_CLASS``)."""
     response = _call(name, language)["response"]
     assert response is not None, f"barrier: {name} {language} recorded a sheet"
-    assert set(response) == set(_FIELDS), f"{name}: the recording does not match the installed library: {sorted(set(response) ^ set(_FIELDS))}"
-    return bis.SchedaStrumento(**{field: _typed(field, response[field]) for field in _FIELDS})
+    assert set(response) == set(_FIELDS), f"{name}: the recording does not match the library's sheet: {sorted(set(response) ^ set(_FIELDS))}"
+    return _SHEET_CLASS(**{field: _typed(field, response[field]) for field in _FIELDS})
 
 
 def _fund(name: str = FUND_RECORDING) -> bis.DatiFondo:
@@ -750,6 +849,13 @@ def test_expected_tables_are_stored_forms():
     assert set(DESCRIPTIONS) == {(name, language) for name in BONDS for language in LANGUAGES}, "a sentence per bond page"
 
 
+def test_the_sheet_class_adds_only_the_interest_start_date():
+    """The stand-in is the library's sheet and ``data_godimento``; a library that has the field is used as it is."""
+    library_fields = {field.name for field in dataclasses.fields(bis.SchedaStrumento)}
+    assert issubclass(_SHEET_CLASS, bis.SchedaStrumento) and set(_FIELDS) == library_fields | {"data_godimento"}
+    assert (_SHEET_CLASS is bis.SchedaStrumento) is LIBRARY_HAS_INTEREST_START
+
+
 # =============================================================================
 # 1. Declarations
 # =============================================================================
@@ -781,7 +887,7 @@ def test_coverage_and_voices(bi):
     assert cls.voices[AssetType.BOND] == BOND_VOICES, f"bond voices: {sorted(cls.voices[AssetType.BOND] ^ BOND_VOICES)}"
     stock = STOCK_VOICES | (PROFILE_VOICES if LIBRARY_HAS_PROFILE else frozenset())
     assert cls.voices[AssetType.STOCK] == stock, f"BI-PROF: the profile's voices only with a library that reads it (has it: {LIBRARY_HAS_PROFILE}): {sorted(cls.voices[AssetType.STOCK])}"
-    assert BOND_VOICES <= set(CATALOGUE) and len(BOND_VOICES) == 21, "barrier: 21 catalogue voices"
+    assert BOND_VOICES <= set(CATALOGUE) and len(BOND_VOICES) == 24, "barrier: 24 catalogue voices"
     assert "description" in cls.voices[AssetType.BOND], "C2d: the composed description is a bond voice"
     assert ("description" in cls.voices[AssetType.STOCK]) is LIBRARY_HAS_PROFILE, "C2d: no composed description for a share; BI-PROF: the profile page's, with a library that reads it"
     if LIBRARY_HAS_PROFILE:
@@ -884,15 +990,16 @@ def test_bond_recording_dates_the_as_of_voices(plugin, library, name):
     """Yields, duration and accrued interest are «as of» the reference price date; nothing else is dated."""
     item = _read_recording(plugin, library, name)
     assert item.status == EnricherReadStatus.OK, item
-    assert _sheet(name).data_prezzo_riferimento == REFERENCE_DATE, "barrier: the recording's reference price date"
-    assert dict(item.source_dates) == dict.fromkeys(AS_OF_VOICES, REFERENCE_DATE), f"{name}: {dict(item.source_dates)}"
+    day = REFERENCE_DATES.get(name, REFERENCE_DATE)
+    assert _sheet(name).data_prezzo_riferimento == day, "barrier: the recording's reference price date"
+    assert dict(item.source_dates) == dict.fromkeys(AS_OF_VOICES, day), f"{name}: {dict(item.source_dates)}"
     assert AS_OF_VOICES <= set(item.values)
 
 
-@pytest.mark.parametrize("name", ["btp_ord", "btp_2072"])
+@pytest.mark.parametrize("name", ["btp_ord", "btp_2072", "btp_futura_2030"])
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_missing_annual_coupon_is_period_times_coupons_per_year(plugin, library, name, language):
-    """The ordinary BTPs give only the period coupon: 3.00 → 6 %, 1.075 → 2.15 %, semiannual."""
+    """These BTPs give only the period coupon: 3.00 → 6 %, 1.075 → 2.15 %, 0.65 → 1.3 %, semiannual."""
     sheet = _sheet(name, language)
     assert sheet.cedola_annua is None and sheet.cedola_periodale is not None, "barrier: only the period coupon is given"
     stored = _stored(_read_recording(plugin, library, name, language).values)
@@ -900,7 +1007,7 @@ def test_missing_annual_coupon_is_period_times_coupons_per_year(plugin, library,
     assert stored["coupon_period_rate"] == EXPECTED_BONDS_EN[name]["coupon_period_rate"]
 
 
-@pytest.mark.parametrize("name", ["btp_valore", "btp_italia", "austria_2117"])
+@pytest.mark.parametrize("name", ["btp_valore", "btp_italia", "austria_2117", "btp_valore_2032", "btp_piu_2033"])
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_given_annual_coupon_agrees_with_period_times_coupons(plugin, library, name, language):
     """Where the page gives both, the period coupon times the coupons per year is the annual coupon: on the sheet
@@ -1173,15 +1280,16 @@ def test_unknown_coupon_frequency_is_absent_and_logged_once(plugin, library):
     ],
 )
 def test_coupon_type_texts(plugin, library, language, text, code):
-    stored = _read_synthetic(plugin, library, "IT00TESTCT001", language=language, struttura_bond=text)
+    """The structure alone, no ``tipo_bond`` and no payout text (with them: section 2c)."""
+    stored = _read_synthetic(plugin, library, "IT00TESTCT001", language=language, tipo_bond=None, descrizione_payout=None, struttura_bond=text)
     assert stored.get("coupon_type") == code
 
 
 def test_plain_vanilla_is_silent_an_unknown_structure_is_logged(plugin, library):
     """«Plain Vanilla» says no special structure — not fixed, not floating: absent, with no log line. An unknown text, read
     in the same call, is absent with exactly one."""
-    plain = _synthetic(library, "IT00TESTCT002", struttura_bond="Plain Vanilla")
-    unknown = _synthetic(library, "IT00TESTCT003", struttura_bond="Lab Exotic Structure")
+    plain = _synthetic(library, "IT00TESTCT002", tipo_bond=None, struttura_bond="Plain Vanilla")
+    unknown = _synthetic(library, "IT00TESTCT003", tipo_bond=None, struttura_bond="Lab Exotic Structure")
     with capture_logs() as events:
         items = _by_index(list(plugin.read([plain, unknown])), 2)
     assert all(item.status == EnricherReadStatus.OK and "coupon_type" not in item.values for item in items.values()), items
@@ -1374,12 +1482,262 @@ def test_the_page_description_is_never_read(plugin, library):
 
 
 # =============================================================================
+# 2c. Mapping: the interest start, the step-up schedule and the loyalty bonus (lot PF-C3)
+# =============================================================================
+#
+# The recordings carry the good cases (``EXPECTED_BONDS_EN``, both languages in section 3). The synthetic payout texts
+# below are the recorded ones with a phrase replaced; the English bonus phrases that give no bonus are this file's own.
+
+
+def _payout_with(name: str, language: str, *replacements: tuple[str, str]) -> str:
+    """The recorded payout text of ``name`` with each ``(old, new)`` phrase replaced (each ``old`` is there, once)."""
+    text = _sheet(name, language).descrizione_payout
+    for old, new in replacements:
+        assert text.count(old) == 1, f"barrier: {old!r} once in {text!r}"
+        text = text.replace(old, new)
+    return text
+
+
+def _read_logged(plugin, library: FakeLibrary, isin: str, base: str, language: str = "en", **overrides: Any) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The stored voices of a synthetic bond and every log line of its read."""
+    binding = _synthetic(library, isin, base, language, **overrides)
+    with capture_logs() as events:
+        item = _read_one(plugin, binding)
+    assert item.status == EnricherReadStatus.OK, f"a synthetic sheet is found: {item}"
+    return _stored(item.values), events
+
+
+def _without(name: str, *voices: str) -> dict[str, Any]:
+    """The expected English voices of the recording ``name`` but ``voices``, its payout text among them."""
+    return {key: value for key, value in {**EXPECTED_BONDS_EN[name], **_payout(name, "en")}.items() if key not in voices}
+
+
+def _one_warning(events: list[dict[str, Any]], isin: str) -> None:
+    assert len(events) == 1 and _warnings_naming(events, isin) == events, f"exactly one log line, a warning naming {isin}: {events}"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("name", BONDS)
+def test_no_bond_recording_writes_a_log_line(plugin, library, name, language):
+    """Every recorded page is fully understood, or silent about what it lacks: ``btp_futura_2030`` has no payout text,
+    ``bond_corp`` none of the voices of this section."""
+    with capture_logs() as events:
+        item = _read_recording(plugin, library, name, language)
+    assert item.status == EnricherReadStatus.OK, item
+    assert events == [], f"{name} {language}: {events}"
+
+
+@pytest.mark.parametrize(
+    ("kind", "structure", "code"),
+    [
+        ("Step Coupon", "Structured Interest Rate", "step_up"),
+        ("  STEP coupon ", "Stuctured Interest Rate", "step_up"),
+        ("Step Coupon", "Plain Vanilla", "step_up"),
+        ("Step Coupon", None, "step_up"),
+        ("Step Coupon", "Inflation Linked", "inflation_linked"),
+        ("Fixed Rate", "Inflation Linked", "inflation_linked"),
+        ("Fixed Rate", "Structured Interest Rate", "structured"),
+        ("Fixed Rate", "Plain Vanilla", None),
+        ("Titolo Con Cedole Tf", None, None),
+    ],
+)
+def test_coupon_type_from_the_bond_type_and_the_structure(plugin, library, kind, structure, code):
+    """«Step Coupon» makes a step-up of a coupon the structure calls structured, or nothing; any other type of bond fills
+    nothing. The schedule goes with the step-up alone, the bonus with any type; nothing to log."""
+    stored, events = _read_logged(plugin, library, "IT00TESTSU001", "btp_valore", tipo_bond=kind, struttura_bond=structure)
+    assert stored.get("coupon_type") == code
+    assert stored.get("coupon_schedule") == (EXPECTED_BONDS_EN["btp_valore"]["coupon_schedule"] if code == "step_up" else None)
+    assert stored.get("loyalty_bonus") == "0.005"
+    assert events == [], events
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_steps_of_the_text_make_a_step_up_when_the_bond_type_is_missing(plugin, library, language):
+    """The bond type is on the «dati completi» page alone, which the library does without when it does not answer: the
+    type of a structured bond must not change with that, so steps that fit the bond say it too."""
+    recorded = _stored(_read_recording(plugin, library, "btp_valore", language).values)
+    stored, events = _read_logged(plugin, library, "IT00TESTSU008", "btp_valore", language, tipo_bond=None)
+    assert stored == recorded
+    assert stored["coupon_type"] == "step_up", "barrier: the recording is a step-up"
+    assert events == [], events
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("case", ["years", "path", "no-rates"])
+def test_a_structured_bond_without_a_bond_type_stays_so_when_its_text_gives_no_schedule(plugin, library, language, case):
+    """Two rates or more that do not fit the bond: one warning. A text with no steps (``btp_italia``'s) is no failure: silent."""
+    overrides = {
+        "years": {"data_godimento": date(2022, 10, 10)},
+        "path": {"descrizione_payout": _payout_with("btp_valore", language, {"en": ("(3 -2)", "(2-3)"), "it": ("(3-2)", "(2-3)")}[language])},
+        "no-rates": {"descrizione_payout": _payout_with("btp_italia", language)},
+    }[case]
+    stored, events = _read_logged(plugin, library, "IT00TESTSU009", "btp_valore", language, tipo_bond=None, **overrides)
+    assert (stored.get("coupon_type"), stored.get("coupon_schedule")) == ("structured", None)
+    if case == "no-rates":
+        assert events == [], events
+    else:
+        _one_warning(events, "IT00TESTSU009")
+
+
+@pytest.mark.parametrize("has_attribute", [True, False], ids=["none", "no-attribute"])
+def test_no_interest_start_no_schedule_and_no_log_line(plugin, library, has_attribute):
+    """A page without the date, or a library whose sheet has no such attribute: neither the date nor the schedule (its
+    first step has no start), silently; every other voice as recorded, the bonus among them."""
+    sheet = _sheet("btp_valore")
+    fields = {name: getattr(sheet, name) for name in _FIELDS if name != "data_godimento"}
+    library.give(sheet.isin, SimpleNamespace(**fields, **({"data_godimento": None} if has_attribute else {})))
+    assert hasattr(library.sheets[(sheet.isin, "en")], "data_godimento") is has_attribute, "barrier: the sheet's attribute"
+    with capture_logs() as events:
+        item = _read_one(plugin, _isin(sheet.isin))
+    assert item.status == EnricherReadStatus.OK, item
+    assert _stored(item.values) == _without("btp_valore", "interest_start_date", "coupon_schedule")
+    assert events == [], f"nothing to log: {events}"
+
+
+@pytest.mark.parametrize(("start", "stored_start"), [(date(2031, 4, 30), "2031-04-30"), (date(2031, 5, 1), None), (date(2031, 5, 2), None)], ids=["day-before", "same-day", "day-after"])
+def test_an_interest_start_is_before_the_maturity(plugin, library, start, stored_start):
+    stored = _read_synthetic(plugin, library, "IT00TESTSU002", base="btp_ord", data_godimento=start)
+    assert stored["maturity_date"] == "2031-05-01", "barrier: the maturity"
+    assert stored.get("interest_start_date") == stored_start
+
+
+@pytest.mark.parametrize("text", [None, "  "], ids=["none", "blank"])
+def test_a_step_up_without_a_payout_text_is_silent(plugin, library, text):
+    stored, events = _read_logged(plugin, library, "IT00TESTSU003", "btp_valore", descrizione_payout=text)
+    assert stored == _without("btp_valore", "coupon_schedule", "loyalty_bonus", "payout_description")
+    assert events == [], f"nothing to log: {events}"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"data_prezzo_riferimento": date(2026, 10, 9), "cedola_annua": Decimal("4.10")},
+        {"data_prezzo_riferimento": date(2026, 10, 10), "cedola_annua": Decimal("4.50")},
+        # one of the two missing: no check
+        {"data_prezzo_riferimento": None, "cedola_annua": Decimal("4.10")},
+        {"cedola_annua": None, "cedola_periodale": None},
+    ],
+    ids=["last-day-of-a-step", "first-day-of-a-step", "no-reference-date", "no-annual-coupon"],
+)
+def test_a_schedule_whose_rate_in_force_agrees_or_cannot_be_checked(plugin, library, overrides):
+    stored, events = _read_logged(plugin, library, "IT00TESTSU004", "btp_valore", **overrides)
+    assert stored.get("coupon_schedule") == EXPECTED_BONDS_EN["btp_valore"]["coupon_schedule"]
+    assert events == [], f"nothing to log: {events}"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize(
+    ("phrases", "overrides"),
+    [
+        ({"en": ("(3 -2)", "(2-3)"), "it": ("(3-2)", "(2-3)")}, {}),
+        ({"en": ("a rate equal to 4.50%", "a rate to be set"), "it": ("un tasso pari al 4,50%", "un tasso da definire")}, {}),
+        # six years from the interest start to the maturity, five in the text
+        ({}, {"data_godimento": date(2022, 10, 10)}),
+        # the other step's rate, on each side of the change
+        ({}, {"data_prezzo_riferimento": date(2026, 10, 9), "cedola_annua": Decimal("4.50")}),
+        ({}, {"data_prezzo_riferimento": date(2026, 10, 10), "cedola_annua": Decimal("4.10")}),
+    ],
+    ids=["path", "a-step-without-a-rate", "years", "rate-before-the-change", "rate-after-the-change"],
+)
+def test_a_schedule_that_does_not_add_up_is_absent_with_one_warning(plugin, library, language, phrases, overrides):
+    """All or nothing, one check broken at a time; the same text still gives its loyalty bonus."""
+    text = _payout_with("btp_valore", language, *([phrases[language]] if phrases else []))
+    stored, events = _read_logged(plugin, library, "IT00TESTSU005", "btp_valore", language, descrizione_payout=text, **overrides)
+    assert stored.get("coupon_type") == "step_up"
+    assert "coupon_schedule" not in stored, stored["coupon_schedule"]
+    assert stored.get("loyalty_bonus") == "0.005", "the bonus does not depend on the steps"
+    _one_warning(events, "IT00TESTSU005")
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_step_up_with_a_text_of_another_shape_has_no_schedule_and_one_warning(plugin, library, language):
+    """``btp_italia``'s text: percentages and a loyalty bonus (1 %), no steps."""
+    stored, events = _read_logged(plugin, library, "IT00TESTSU006", "btp_valore", language, descrizione_payout=_payout_with("btp_italia", language))
+    assert (stored.get("coupon_type"), stored.get("coupon_schedule"), stored.get("loyalty_bonus")) == ("step_up", None, "0.01")
+    _one_warning(events, "IT00TESTSU006")
+
+
+#: The bonus phrase of ``btp_valore`` and ``btp_italia``, per language: what the cases below replace.
+BONUS_PHRASES = {
+    ("btp_valore", "en"): "equal to a 0.5 per cent",
+    ("btp_valore", "it"): "pari al 0,5 per cento",
+    ("btp_italia", "en"): "equal to 1%",
+    ("btp_italia", "it"): "pari a 1%",
+}
+
+
+@pytest.mark.parametrize("name", ["btp_valore", "btp_italia"])
+@pytest.mark.parametrize(
+    ("language", "phrase", "more"),
+    [
+        ("en", "between 1% and 3%", ""),
+        ("it", "compreso tra 1% e 3%", ""),
+        ("en", "equal to 100% of the average growth rate of GDP", ""),
+        ("it", "pari al 100% del tasso medio di crescita del PIL", ""),
+        ("en", "equal to 0.4% at the end of the fourth year and equal to 0.6% at maturity", ""),
+        ("it", "pari a 0,4% al termine del quarto anno e pari a 0,6% alla scadenza", ""),
+        ("en", "equal to 0.4%", " At maturity they will receive a further premium equal to 0.6% on a pre-tax basis on the principal nominal amount."),
+        ("it", "pari a 0,4%", ' Alla scadenza avranno diritto a un ulteriore "Premio Fedeltà" pari a 0,6% lordo sul capitale nominale investito.'),
+    ],
+    ids=["en-range", "it-range", "en-gdp", "it-gdp", "en-two-in-a-sentence", "it-two-in-a-sentence", "en-two-sentences", "it-two-sentences"],
+)
+def test_a_loyalty_bonus_that_is_not_one_fixed_percentage_is_absent_with_one_warning(plugin, library, name, language, phrase, more):
+    """A range, a bonus tied to the GDP, one paid in two steps: no bonus, never one of its figures; the rest of the sheet,
+    ``btp_valore``'s schedule included, as recorded."""
+    text = _payout_with(name, language, (BONUS_PHRASES[(name, language)], phrase)) + more
+    stored, events = _read_logged(plugin, library, "IT00TESTSU007", name, language, descrizione_payout=text)
+    assert "loyalty_bonus" not in stored, stored["loyalty_bonus"]
+    assert stored == {**_without(name, "loyalty_bonus"), "payout_description": text, "description": DESCRIPTIONS[(name, language)]}
+    _one_warning(events, "IT00TESTSU007")
+
+
+def _calendar(stored: dict[str, Any]) -> Any:
+    """The coupon calendar of a bond's stored voices, seen on its reference price date."""
+    rule = CouponRule(
+        maturity=date.fromisoformat(stored["maturity_date"]),
+        frequency=stored["coupon_frequency"],
+        coupon_type=stored.get("coupon_type"),
+        annual_rate=Decimal(stored["coupon_rate"]),
+        period_rate=Decimal(stored["coupon_period_rate"]),
+        interest_start=date.fromisoformat(stored["interest_start_date"]) if "interest_start_date" in stored else None,
+        day_count=stored["day_count"],
+        schedule=tuple(RateStep(date.fromisoformat(row["from"]), date.fromisoformat(row["to"]), Decimal(row["rate"])) for row in stored.get("coupon_schedule", ())),
+        loyalty_bonus=Decimal(stored["loyalty_bonus"]) if "loyalty_bonus" in stored else None,
+    )
+    return coupon_calendar(rule, today=date.fromisoformat(stored["reference_price_date"]))
+
+
+def test_the_stored_schedule_gives_the_coupons_of_the_calendar(plugin, library):
+    """``btp_valore`` from the page to its payments: 20 quarterly coupons, 1.025 up to the one paid on the day the rate
+    changes (it accrued before), 1.125 after it; at maturity the bonus and the capital."""
+    calendar = _calendar(_stored(_read_recording(plugin, library, "btp_valore").values))
+    assert calendar.amounts_missing == (), f"no voice is missing: {calendar.amounts_missing}"
+    coupons = [payment for payment in calendar.occurrences if payment.kind is PaymentKind.COUPON]
+    assert len(coupons) == 20
+    assert {payment.pay_date: payment.amount_per_100 for payment in coupons} == {payment.pay_date: Decimal("1.025") if payment.pay_date <= date(2026, 10, 10) else Decimal("1.125") for payment in coupons}
+    assert {date(2024, 1, 10), date(2026, 10, 10), date(2027, 1, 10), date(2028, 10, 10)} <= {payment.pay_date for payment in coupons}, "barrier: coupons on both sides"
+    others = [(payment.kind, payment.pay_date, payment.amount_per_100) for payment in calendar.occurrences if payment.kind is not PaymentKind.COUPON]
+    assert others == [(PaymentKind.LOYALTY_BONUS, date(2028, 10, 10), Decimal("0.5")), (PaymentKind.REDEMPTION, date(2028, 10, 10), Decimal(100))]
+
+
+def test_a_step_up_without_a_schedule_gives_the_dates_of_the_calendar(plugin, library):
+    """``btp_futura_2030``: 20 semiannual dates with no amount, the schedule named as missing, the capital certain."""
+    calendar = _calendar(_stored(_read_recording(plugin, library, "btp_futura_2030").values))
+    assert calendar.amounts_missing == ("coupon_schedule",)
+    coupons = [payment for payment in calendar.occurrences if payment.kind is PaymentKind.COUPON]
+    assert (len(coupons), coupons[0].pay_date, coupons[-1].pay_date) == (20, date(2021, 1, 14), date(2030, 7, 14))
+    assert {(payment.amount_per_100, payment.certainty) for payment in coupons} == {(None, CouponCertainty.DATE_ONLY)}
+    others = [(payment.kind, payment.amount_per_100, payment.certainty) for payment in calendar.occurrences if payment.kind is not PaymentKind.COUPON]
+    assert others == [(PaymentKind.REDEMPTION, Decimal(100), CouponCertainty.CERTAIN)]
+
+
+# =============================================================================
 # 2. Mapping: the composed description (C2d, plan I19)
 # =============================================================================
 #
 # A bond page has no prose about the instrument (its ``descrizione`` is an advertisement), so the plugin composes one
-# sentence from stable facts only, in the binding's language: kind, issuer, coupon type (structured or inflation-linked
-# only), frequency — joined by «, » — then «; » and the maturity, ending with «.». Never a price, a yield, the annual
+# sentence from stable facts only, in the binding's language: kind, issuer, coupon type (step-up, structured or
+# inflation-linked only), frequency — joined by «, » — then «; » and the maturity, ending with «.». Never a price, a yield, the annual
 # coupon or the first day of trading. Every expected sentence below is a literal.
 #
 # The Italian day (consultant's answer): day 1 is «1º» (U+00BA), days 8 and 11 elide the article («l'8», «l'11», ASCII
@@ -1459,7 +1817,7 @@ def test_no_description_for_a_share_with_bond_fields(plugin, library):
 )
 def test_description_without_a_maturity(plugin, library, language, expected):
     """No maturity: no «; …» part, the sentence ends after the last of the first four parts."""
-    item = _read_one(plugin, _synthetic(library, "IT00TESTDE002", "btp_valore", language, scadenza=None))
+    item = _read_one(plugin, _synthetic(library, "IT00TESTDE002", "btp_valore", language, tipo_bond=None, scadenza=None))
     assert "maturity_date" not in item.values, "barrier: no maturity"
     assert _description(item) == expected
 
@@ -1475,7 +1833,7 @@ def test_description_without_a_maturity(plugin, library, language, expected):
 )
 def test_description_without_an_issuer(plugin, library, language, issuer, expected):
     """No issuer: the issuer part is omitted, the kind still comes from the issuer type."""
-    item = _read_one(plugin, _synthetic(library, "IT00TESTDE003", "btp_valore", language, emittente=issuer))
+    item = _read_one(plugin, _synthetic(library, "IT00TESTDE003", "btp_valore", language, tipo_bond=None, descrizione_payout=None, emittente=issuer))
     assert "issuer_name" not in item.values and item.values.get("issuer_type") == "sovereign", "barrier: a sovereign sheet with no issuer"
     assert _description(item) == expected
 
@@ -1539,7 +1897,8 @@ def test_description_state_issuer_is_the_country_name(plugin, library, issuer, e
     ],
 )
 def test_description_coupon_type(plugin, library, language, text, part):
-    """Only a structured or an inflation-linked coupon is said; anything else leaves the part out."""
+    """Only a structured or an inflation-linked structure is said; anything else leaves the part out (``btp_ord`` is
+    «Fixed Rate»; a step-up coupon: the recordings of ``DESCRIPTIONS``)."""
     start = {"en": "Government bond, issuer Italy", "it": "Titolo di Stato, emittente Italia"}[language]
     frequency = {"en": ", paying semiannually", "it": ", con cedola semestrale"}[language]
     description = _synthetic_description(plugin, library, "IT00TESTDE006", language=language, struttura_bond=text)

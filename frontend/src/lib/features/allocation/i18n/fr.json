@@ -67,7 +67,8 @@
       "ofSlice": "{share} de la tranche",
       "hint": "Cliquez sur une ligne pour voir les actifs qui la composent. La première colonne % totalise 100, la seconde {share}.",
       "hintNoShare": "Cliquez sur une ligne pour voir les actifs qui la composent.",
-      "empty": "Rien dans la sélection."
+      "empty": "Rien dans la sélection.",
+      "hintShorts": "Cliquez sur une ligne pour voir les actifs qui la composent. Avec les positions à découvert, la première colonne % totalise 100, la seconde {share}."
     },
     "map": {
       "captionBefore": "Couleurs sur la sélection : 100 % =",

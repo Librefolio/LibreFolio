@@ -322,6 +322,15 @@ def utils_docs_mermaid_colours(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Docs Mermaid colours tests", verbose=verbose)
 
 
+def utils_docs_browser_storage_names(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the privacy page for hosts lists every name the app keeps in a browser."""
+    print_section("Utils: Docs browser storage names")
+    print_info("Testing: the storage writes of frontend/src and frontend/static, the cookies of backend/app, mkdocs_src/docs/admin/privacy_for_hosts.en.md")
+    print_info("Tests: every write has a readable name (or a declared one), the scan finds the known names, a table of the page lists each of them")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_browser_storage_names.py", test_names)
+    return run_command(cmd, "Docs browser storage names tests", verbose=verbose)
+
+
 def utils_release_image_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the release.yml / Dockerfile contract that keeps the gallery's debug build out of the images."""
     print_section("Utils: Release Image Contract")
@@ -533,6 +542,15 @@ def utils_dev_port_check(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "dev.py port check tests", verbose=verbose)
 
 
+def utils_cli_output(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how the commands write: colours only on a terminal, no green for work just begun, what did not happen first."""
+    print_section("Utils: CLI output")
+    print_info("Testing: scripts/cli_base.py (Colors, print_*, check_server_running), the messages of dev.py and scripts/*.py")
+    print_info("Tests: terminal, file or pipe, NO_COLOR, text_to_stderr; no emoji twice; a running server named, no advice to kill it")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_cli_output.py", test_names)
+    return run_command(cmd, "CLI output tests", verbose=verbose)
+
+
 def utils_dev_server_interrupt(verbose: bool = False, test_names: list = None) -> bool:
     """Test that Ctrl+C on dev.py server waits for the server's own shutdown instead of killing it after 0.25 s, and that a SIGTERM to dev.py reaches the server (Z-10)."""
     print_section("Utils: dev.py server interrupt")
@@ -562,6 +580,15 @@ def utils_coverage_combine(verbose: bool = False, test_names: list = None) -> bo
     print_info("Tests: part renamed while coverage starts, part landing after coverage's listing, shared-backend parts in the cwd, failed combine turns the pass red, run directories, --cov-clean-backend on parts/, empty finished parts, abandoned 0-byte parts")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_coverage_combine.py", test_names)
     return run_command(cmd, "Coverage combine tests", verbose=verbose)
+
+
+def utils_parallel_groups(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how the parallel pass cuts the units into groups and runs a group the system killed once more."""
+    print_section("Utils: Parallel Groups")
+    print_info("Testing: scripts/test_runner/_scheduler.py (group_count, plan), _executor.py (run_groups)")
+    print_info("Tests: never more processes than workers, a killed group runs once more, killed twice is red and named, a red group never runs again")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_parallel_groups.py", test_names)
+    return run_command(cmd, "Parallel groups tests", verbose=verbose)
 
 
 def utils_coverage_quotable(verbose: bool = False, test_names: list = None) -> bool:
@@ -679,6 +706,24 @@ def utils_backup_cli_restore(verbose: bool = False, test_names: list = None) -> 
     print_info("Tests: --yes, the word typed on a pty, a pipe refused, declined, blocked, already pending, confirm errors; pending and --cancel")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_backup_cli_restore.py", test_names)
     return run_command(cmd, "Backup CLI restore tests", verbose=verbose)
+
+
+def utils_backup_cli_restart(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a restore from the command line restarts LibreFolio at once, waits for the outcome, and what it says and exits with."""
+    print_section("Utils: Backup CLI restart")
+    print_info("Testing: scripts/backup_restart.py, scripts/backup_cli.py (cmd_restore, _apply_now)")
+    print_info("Tests: no server; applied, rolled back, left waiting, nobody starts it again, five minutes; refused; not answered; Ctrl+C; pending never asks")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_backup_cli_restart.py", test_names)
+    return run_command(cmd, "Backup CLI restart tests", verbose=verbose)
+
+
+def utils_backup_cli_room(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what the command line says and asks about the kept backups a restore may delete for its safety backup (L10)."""
+    print_section("Utils: Backup CLI room")
+    print_info("Testing: scripts/backup_room.py, scripts/backup_cli.py (cmd_restore, cmd_pending, backup pending --json), restore_room.waiting_room")
+    print_info("Tests: the list and the word delete; --yes with and without --allow-removing-backups; pending in each case; the permission and its restart; space")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_backup_cli_room.py", test_names)
+    return run_command(cmd, "Backup CLI room tests", verbose=verbose)
 
 
 def utils_backup_cli_users_limit(verbose: bool = False, test_names: list = None) -> bool:
@@ -817,7 +862,7 @@ Tests for utility modules and helper functions:
         "rate-window",
         utils_rate_window,
         name="Rate Window",
-        desc="SlidingWindowLimiter: a hit counts until exactly window_seconds later, peek never counts, a refused hit records nothing, retry_after waits for enough hits to leave (per-call limit too), independent keys with None among them, reset/clear, len = the keys with a hit still in the window, eviction at max_keys of the key with the fewest hits still in the window, the one used or regrouped longest ago among them (E-14: exact expiry, so expired hits protect nothing even on a key read since; no limit enters the choice; no search, no eviction_scan; a spray of fresh keys never frees a heavier key, locked or a hit short of its limit; never refused, never unbounded, the private expiry heap at most 2·len+64 entries), exactly N allowed under concurrent threads",
+        desc="SlidingWindowLimiter: a hit counts until exactly window_seconds later by the date, a date set back waits one window at most, peek never counts, a refused hit records nothing, retry_after waits for enough hits to leave (per-call limit too), independent keys with None among them, reset/clear, len = the keys with a hit still in the window, eviction at max_keys of the key with the fewest hits still in the window, the one used or regrouped longest ago among them (E-14: exact expiry, so expired hits protect nothing even on a key read since; no limit enters the choice; no search, no eviction_scan; a spray of fresh keys never frees a heavier key, locked or a hit short of its limit; never refused, never unbounded, the private expiry heap at most 2·len+64 entries), exactly N allowed under concurrent threads",
         # PURE: no lane DB, no server, no environment read; an injected fake clock, threads of its own, no sleeps.
         isolation="pure",
     )
@@ -954,6 +999,15 @@ Tests for utility modules and helper functions:
         name="Docs Mermaid Colours",
         desc="every Mermaid style or classDef line of the documentation that sets a fill also sets the text colour, and the early script appends the rule that lets a node's <p> inherit it (Material colours .nodeLabel p with the theme's light label colour in the dark theme: a pale box showed white text)",
         # Reads Markdown under mkdocs_src/docs: no DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-browser-storage-names",
+        utils_docs_browser_storage_names,
+        name="Docs browser storage names",
+        desc="every name the app keeps in a browser is in a table of admin/privacy_for_hosts.en.md: the storage writes of frontend/src (labs left out) and frontend/static, the names components save under from a prop, and the cookies of backend/app; a write whose name cannot be read from the code fails with its file and line unless declared in the test, and a declaration that matches no write fails too",
+        # Reads sources and one Markdown page: no DB, no server, no network, no writes.
         isolation="pure",
     )
     add_test(
@@ -1209,6 +1263,15 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "cli-output",
+        utils_cli_output,
+        name="CLI Output",
+        desc="How the commands write (skill cli-output): colours only on a terminal, on the stream the text really goes to, none in a file or a pipe nor with NO_COLOR; work just begun has no green and no ✅; no message repeats the emoji of its helper; check_server_running says first that nothing was done and never advises to kill a process",
+        # Streams of the test, the sources of dev.py and scripts/*.py read, one child `dev.py info version`: no DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "dev-port-check",
         utils_dev_port_check,
         name="Dev port check",
@@ -1251,6 +1314,15 @@ Tests for utility modules and helper functions:
         name="Coverage Combine",
         desc="Coverage parts are combined as a directory: a part coverage renames while the combine starts and one landing after coverage's own listing are both folded in with nothing left behind, the shared backend's parts in the cwd too (.coveragerc is never a part), and a failed combine turns the parallel pass red; a run's parts/run-* directory goes once combined and stays, named with the unreadable part, when not; --cov-clean-backend empties parts/ of coverage data and keeps the junit reports; a finished part holding coverage's schema and no rows is removed and named without failing the combine (worker parts and the shared backend's alike), one with a transient name is never judged empty",
         # Temporary files and coverage subprocesses on them, cwd moved into tmp_path: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "parallel-groups",
+        utils_parallel_groups,
+        name="Parallel Groups",
+        desc="The parallel pass of --workers N: a large category is cut into more groups than workers (group_count, up to four each, at least twenty units), the plan loses no unit, never more than N processes run together; a group killed by the system (SIGKILL, out of memory) runs once more, killed twice it is red and its units are named without a junit report, a red group never runs again and stops nothing",
+        # Each group is a real process running a few lines of Python in tmp_path: no DB, no server, no network, no repo writes.
         isolation="pure",
     )
     add_test(
@@ -1415,6 +1487,25 @@ Tests for utility modules and helper functions:
         # a database at the head made once by alembic in its own process, a pty or a pipe for stdin; restart.send_signal
         # and os.kill as restart sees them record and must stay unused: no lane DB, no server, no network, no writes
         # outside tmp_path.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-cli-restart",
+        utils_backup_cli_restart,
+        name="Backup CLI Restart",
+        desc="scripts/backup_restart.py: a restore confirmed on the command line, --yes included, asks the running server to restart and waits for the outcome, five minutes at most. No server → waits for the next start, 0; applied 0; rolled back, cancelled, refused, a first start that died 1; confirmed and not applied yet (left waiting, nobody starts it again, not answered, five minutes in all) 6; Ctrl+C 130, nothing undone. backup pending never asks, but with --allow-removing-backups; the private copy of a sealed backup goes before the wait",
+        # Data directories under tmp_path, the server played by the test between two looks of the command (its lock, its
+        # answers, the restore's state) on a clock of the test: no server process, no signal, no lane DB, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-cli-room",
+        utils_backup_cli_room,
+        name="Backup CLI Room",
+        desc="scripts/backup_room.py: the kept backups a restore may delete for its safety backup. The whole list, then the word delete; anything else, or --yes without --allow-removing-backups, confirms nothing, exit 1, the checked copy removed; the permission given holds the ids listed. backup pending says which case a waiting restore is in and what to do; --allow-removing-backups saves the permission and restarts at once, never a restore of the hosting panel, and the reason left by an earlier start is no outcome; space in --json, null when nothing waits for room",
+        # As backup-cli-restart: data directories under tmp_path, the server and the free room played by the test.
         isolation="pure",
     )
     add_test(

@@ -28,7 +28,7 @@ import pytest
 from backend.app.services.fx.base import FXRateLimitedError, FXServiceError
 from backend.app.services.fx_providers.bnr import plugin as bnr_mod
 from backend.app.services.fx_providers.bnr.plugin import BNRProvider
-from backend.test_scripts.test_services.test_rate_limit_http_providers import _route
+from backend.test_scripts.test_services.test_rate_limit_http_providers import _pauses, _route
 
 RECENT_URL = "https://curs.bnr.ro/nbrfxrates10days.xml"
 YEAR_URL = "https://curs.bnr.ro/files/xml/years/nbrfxrates{year}.xml"
@@ -399,12 +399,7 @@ async def test_bnr_other_base_currency_is_refused(monkeypatch: pytest.MonkeyPatc
 async def test_bnr_pauses_before_every_request_but_the_first(monkeypatch: pytest.MonkeyPatch):
     """The recent file plus two year files: three requests, two pauses of ``PAUSE_SECONDS``."""
     monkeypatch.setattr(BNRProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(bnr_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, bnr_mod)
     asked = _route(monkeypatch, bnr_mod, _by_url(recent=RECENT_FILE, years={2025: _xml(), 2026: _xml()}))
 
     await BNRProvider().fetch_rates((date(2025, 12, 31), date(2026, 1, 3)), ["USD"])
@@ -416,12 +411,7 @@ async def test_bnr_pauses_before_every_request_but_the_first(monkeypatch: pytest
 @pytest.mark.asyncio
 async def test_bnr_one_request_needs_no_pause(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(BNRProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(bnr_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, bnr_mod)
     _route(monkeypatch, bnr_mod, _by_url(recent=RECENT_FILE))
 
     await BNRProvider().fetch_rates(SHORT_RANGE, ["USD"])

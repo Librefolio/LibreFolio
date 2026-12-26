@@ -7,10 +7,10 @@ ordered objective cascade (``objectives.build_objective_cascade``), ready for
 ``solver.py``'s lexicographic re-optimization loop. This module never calls ``model.optimize()`` itself — building and
 solving are deliberately separate responsibilities.
 
-Scope: PAC ``proportional`` and the Rebalancer (B2 of project 67), ``primary``
-purpose only. ``compile_policy_program`` raises ``PolicyProgramScopeError`` for
-``min_fragmentation`` and ``deployment`` rather than silently building an
-incomplete or wrong model.
+Scope: PAC ``proportional`` and the Rebalancer (B2 of project 67).
+``compile_policy_program`` raises ``PolicyProgramScopeError`` for
+``min_fragmentation`` rather than silently building an incomplete or wrong
+model.
 
 ``ObjectiveInputs`` (``fixed_reference``/per-Asset ``target_value``) are
 obtained by one probe call to the public ``evaluate_exact_candidate`` rather
@@ -77,6 +77,7 @@ from backend.app.services.pac_allocator.objectives import (
     build_objective_cascade,
     compute_objective_inputs,
 )
+from backend.app.services.pac_allocator.stuck_cash import stuck_cash
 
 __all__ = [
     "CompiledProgram",
@@ -88,9 +89,8 @@ __all__ = [
 
 class PolicyProgramScopeError(ValueError):
     """Raised when ``compile_policy_program`` is asked to build a model for a
-    ``(product, policy, purpose)`` combination this build does not implement
-    (in scope: PAC ``proportional`` and the Rebalancer, ``primary`` purpose
-    only).
+    ``(product, policy)`` combination this build does not implement
+    (in scope: PAC ``proportional`` and the Rebalancer).
     """
 
 
@@ -120,14 +120,20 @@ class CompiledProgram:
     # Lot ZB of project 67: the wide model, which holds every plan the replay could accept, solved only when the prudent
     # one closed infeasible (``planner.plan_exact_scenario``).
     outer: bool = False
+    # Release 1.5: the model that proves the distance of the PAC's «Target first» again (``solver._prove_again``).
+    second_proof: bool = False
+    # Release 1.5: solved with a finer tolerance, after a search that ended on a plan the replay refuses
+    # (``planner._searched_again``). The model is the same; every other model of that search is compiled as fine.
+    fine: bool = False
+    # Release 1.5: a wide model whose plans count only when they can be paid as they are, with no top-up and no cash limit
+    # missed by their rounding (``wide_question``). The model is the same; unlike the other wide ones, its plans may be proven.
+    strict: bool = False
 
 
-def _require_supported_scope(scenario: ExactPlannerScenario, view: ExactPolicyView) -> None:
-    # The PAC proportional, and the Rebalancer (B2 of project 67); min_fragmentation and deployment stay out of SCIP.
+def _require_supported_scope(scenario: ExactPlannerScenario) -> None:
+    # The PAC proportional, and the Rebalancer (B2 of project 67); min_fragmentation stays out of SCIP.
     if scenario.product == "pac" and scenario.policy != "proportional":
         raise PolicyProgramScopeError(f"compiler.py only supports PAC proportional and the Rebalancer for now; got product={scenario.product!r} policy={scenario.policy!r}")
-    if view.purpose != "primary":
-        raise PolicyProgramScopeError(f"compiler.py only supports the primary purpose for now; got purpose={view.purpose!r}")
 
 
 def _probe_quanta(access: DecisionAccess) -> int:
@@ -157,6 +163,8 @@ def _probe_objective_inputs(scenario: ExactPlannerScenario, view: ExactPolicyVie
             reference=Fraction(reference.numerator, reference.denominator),
             cash_target_by_cell={(row.broker_id, row.currency): as_float(row.target_value) for row in evaluation.cash_targets},
             fidelity=scenario.target_fidelity,
+            other_cash_target=None if scenario.other_cash_weight == ExactRatio(0) else as_float(evaluation.other_cash.target_value),
+            stuck=stuck_cash(scenario, evaluation.accounting, frozenset((row.broker_id, row.currency) for row in evaluation.ledgers)),
         ),
         reference,
     )
@@ -187,14 +195,16 @@ def _create_variables(model: Model, scenario: ExactPlannerScenario, view: ExactP
     return CompiledVariables(quanta=quanta, buy_active=buy_active, funding_active=funding_active, buy_fee=buy_fee, fx_active=fx_active, pool=pool, sell_active=sell_active, sell_fee=sell_fee, asset_side=asset_side)
 
 
-def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False) -> CompiledProgram:
+def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False, second_proof: bool = False, fine: bool = False, strict: bool = False) -> CompiledProgram:
     """Build one complete SCIP model for ``scenario``/``view``: variables,
     hard constraints, and the ordered objective cascade. Never solves.
 
     The default model is prudent: the replay accepts every plan it holds. ``outer`` builds the one that holds every plan
-    the replay could accept (lot ZB of project 67), whose «infeasible» alone is a proof.
+    the replay could accept (lot ZB of project 67), whose «infeasible» alone is a proof. ``second_proof`` builds the default
+    model with its distance in finer units, for ``solver._prove_again``. ``fine`` changes nothing here: it tells the solver
+    which tolerance to run with, as ``strict`` tells it which plans to take.
     """
-    _require_supported_scope(scenario, view)
+    _require_supported_scope(scenario)
     facts = build_scenario_facts(scenario)
     model = Model(f"pac_allocator:{view.view_id}")
     model.hideOutput()
@@ -202,7 +212,7 @@ def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView
     # The probe first: V5 resolves shares of the reference, which only the exact do-nothing replay gives (specification §15 n. 17).
     objective_inputs, reference = _probe_objective_inputs(scenario, view)
     cells = compile_hard_constraints(model, scenario, facts, variables, resolve_scenario_limits(scenario, reference), outer=outer)
-    objective_stages = tuple(build_objective_cascade(model, scenario, facts, variables, objective_inputs, view, cells))
+    objective_stages = tuple(build_objective_cascade(model, scenario, facts, variables, objective_inputs, view, cells, second_proof=second_proof))
     return CompiledProgram(
         model=model,
         scenario=scenario,
@@ -212,4 +222,7 @@ def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView
         objective_stages=objective_stages,
         objective_inputs=objective_inputs,
         outer=outer,
+        second_proof=second_proof,
+        fine=fine,
+        strict=strict,
     )

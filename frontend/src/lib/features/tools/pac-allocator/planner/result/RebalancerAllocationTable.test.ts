@@ -143,8 +143,9 @@ describe('the PAC’s cash rows (PN-CASSA of release 1.5)', () => {
      * No engine answer with a weighted PAC cash is among the fixtures: a row with a weight has the Rebalancer's form (the
      * contract's union), so one is put, in memory, on the first cash cell of a PAC answer.
      */
-    function pacMounted(weighted: number): RebalancerSolution {
-        const answer = structuredClone(pacNoroad.result) as unknown as {primary_solution: {cash_rows: Array<{broker_id: string; currency: string}>}};
+    function pacMounted(weighted: number, allTheCash: object | null = null): RebalancerSolution {
+        const answer = structuredClone(pacNoroad.result) as unknown as {primary_solution: {cash_rows: Array<{broker_id: string; currency: string}>; other_cash_row: object | null}};
+        answer.primary_solution.other_cash_row = allTheCash;
         const rows = answer.primary_solution.cash_rows;
         for (let index = 0; index < weighted; index += 1) {
             rows[index] = {...structuredClone(browser.result.primary_solution.cash_rows[0]), broker_id: rows[index].broker_id, currency: rows[index].currency};
@@ -172,5 +173,50 @@ describe('the PAC’s cash rows (PN-CASSA of release 1.5)', () => {
     it('no note when every cash row has a weight: each is a part of the 100 %', () => {
         pacMounted(2);
         expect(screen.queryByTestId('pac-planner-allocation-cash-note')).toBeNull();
+    });
+
+    it('«All the cash» with limits alone brings the note too, one only (§9.68)', () => {
+        pacMounted(2, {final_value: browser.result.primary_solution.cash_rows[0].final_value, minimum: null, maximum: null});
+        expect(screen.getAllByTestId('pac-planner-allocation-cash-note')).toHaveLength(1);
+        expect(screen.queryByTestId('pac-planner-allocation-other-cash-note')).toBeNull();
+    });
+});
+
+describe('the row of «All the cash» (release 1.5)', () => {
+    /** The G5 answer with «All the cash»: its first cash row's figures, or its final value and a minimum alone. */
+    function withAllTheCash(weighted: boolean) {
+        const result = structuredClone(browser.result) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        const solution = result.primary_solution;
+        const {broker_id, currency, ...row} = solution.cash_rows[0];
+        solution.other_cash_row = weighted ? row : {final_value: row.final_value, minimum: row.final_value, maximum: null};
+        return {result};
+    }
+    const ids = () => [...document.querySelectorAll('tbody tr[data-row-id]')].map((item) => item.getAttribute('data-row-id'));
+    const notes = () => [...document.querySelectorAll('[data-testid="rebalancer-planner-allocation-uninvested-note"]')].map((note) => note.getAttribute('data-kind'));
+
+    it('with a target it takes the place of the cash with no target, its row and its note', () => {
+        const solution = mounted(withAllTheCash(true));
+        const row = solution.other_cash_row as Extract<NonNullable<RebalancerSolution['other_cash_row']>, {target_weight: unknown}>;
+        expect(ids()).toEqual([...solution.asset_rows.map((item) => item.asset_id), ...solution.cash_rows.map((item) => `cash:${item.broker_id}:${item.currency}`), 'other_cash', 'costs']);
+        expect(notes()).toEqual(['costs']);
+        expect(cellText('other_cash', 'item')).toContain(get(t)('tools.portfolioRebalancer.planner.targets.otherCashRest'));
+        expect(cellText('other_cash', 'target')).toBe(formatExactPercent(row.target_weight));
+        expect(cellText('other_cash', 'finalValue')).toBe(formatExactMoneyPlain(row.final_value));
+        // It is a part of the 100 % here: no line says otherwise.
+        expect(screen.queryByTestId('rebalancer-planner-allocation-other-cash-note')).toBeNull();
+    });
+
+    it('with limits alone it shows its value and limits, «—» elsewhere, beside the cash with no target', () => {
+        const solution = mounted(withAllTheCash(false));
+        const value = formatExactMoneyPlain(solution.other_cash_row!.final_value);
+        expect(ids().slice(-3)).toEqual(['other_cash', 'untargeted_cash', 'costs']);
+        expect(cellText('other_cash', 'finalValue')).toBe(value);
+        expect(cellText('other_cash', 'minimum')).toBe(value);
+        expect(cellText('other_cash', 'maximum')).toBe('');
+        for (const column of ['beforeShare', 'target', 'final', 'beforeValue', 'targetValue', 'residual']) expect(cellText('other_cash', column), column).toBe('—');
+        // §9.68: one line under the table says it repeats the cash with no target, naming both as the table does.
+        const values = {name: get(t)('tools.portfolioRebalancer.planner.targets.otherCashRest'), untargeted: get(t)('tools.portfolioRebalancer.planner.result.allocation.untargetedCash')};
+        expect(screen.getByTestId('rebalancer-planner-allocation-other-cash-note').textContent?.trim()).toBe(get(t)('tools.portfolioRebalancer.planner.result.allocation.otherCashNote', {values}));
+        expect(screen.queryByTestId('rebalancer-planner-allocation-cash-note'), 'the PAC’s line is the PAC’s').toBeNull();
     });
 });

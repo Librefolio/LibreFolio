@@ -12,6 +12,48 @@ axis, its text and its tooltips.
 | Detail pages: `LineChart`, `CandlestickChart`, `PriceChartFull` | **Instant rendering** (`animation: false`), the old data kept on screen until the new arrives |
 | `AllocationPieChart` | **Segment morph**: ECharts matches the slices by `name` and animates the arcs |
 
+## 🧱 Two modules every chart goes through {: #chart-modules }
+
+Under `lib/components/charts/`:
+
+- **`echarts.ts`** is the only module that imports ECharts' values. It registers the series types and the components the
+  charts use, and gives ECharts the interface language. A chart imports `echarts` and its types from here; the gate
+  `src/echartsImport.gate.test.ts` refuses a value import from `'echarts'` anywhere else.
+- **`echartHost.svelte.ts`** exports `createEChartHost`, the life of one chart: its creation, the ready signal for the
+  E2E tests, the resize, the theme and colour changes, the pin of the details box, and the disposal. The component
+  only builds its options.
+
+```svelte
+<script lang="ts">
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+
+    let {values}: {values: number[]} = $props();
+    let container = $state<HTMLDivElement>();
+
+    // While the component initialises: the host registers its own `onMount`.
+    const host = createEChartHost({name: 'MyChart'});
+
+    $effect(() => {
+        // `host.dark` and `host.colorsRevision` are reactive: read in the option, they redraw the chart.
+        const option = buildOption(values, host.dark, host.colorsRevision);
+        host.draw(container, (chart) => chart.setOption(option));
+    });
+</script>
+
+<div bind:this={container} class="h-64 w-full"></div>
+```
+
+- `draw()` creates the chart the first time. Its callback returns `false` when it drew nothing, such as an empty state.
+- A chart whose element may have no size yet, in a hidden tab or a modal still opening, calls `watch()` and draws from
+  `onResizeBeforeChart`.
+- `setup` runs once per chart, for its `chart.on(…)` handlers; the function it returns runs when the chart goes away.
+- A new chart is added to the list in `tooltipPinCharts.gate.test.ts`, which fails until it is there.
+
+!!! warning "A series type or component missing from `echarts.ts` draws an empty chart"
+
+    Nothing fails: Vitest runs on the whole library. Add the new part to the list in `echarts.ts`, then look at the
+    chart in the gallery or in an E2E test.
+
 ## 📚 Pages
 
 - 🎞️ **[Animation basics](animation.md)** — the shared animation config, DOM persistence, stale-while-revalidate,

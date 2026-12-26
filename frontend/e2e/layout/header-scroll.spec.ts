@@ -74,6 +74,8 @@ const test = base.extend<{reviewHeader: Page}>({
             ['/api/v1/system/connection', {client_class: 'loopback', cookie_secure: false}],
             // The instance configuration, read by the (app) layout on every page load (instanceConfig.load()): a plain one.
             [INSTANCE_CONFIG_PATH, plainInstanceConfig()],
+            // The account's link to a sign-in provider, read by the Profile tab of the settings: an account with its password only.
+            ['/api/v1/auth/oidc/link', {linked: false, linked_at: null, last_login_at: null, has_password: true, password_allowed: true, can_unlink: false, can_sync: false}],
             [
                 '/api/v1/settings/onboarding',
                 {

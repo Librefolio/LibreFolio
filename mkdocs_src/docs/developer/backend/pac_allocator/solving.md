@@ -30,6 +30,91 @@ from the remaining budget. Behaviours that matter:
 - `DEFAULT_SOLVER_TIME_BUDGET_SECONDS = 3.5` holds only for callers with no window to claim (tests, probes); the Tool
   always passes its run limit.
 
+### 🔁 The second proof {: #second-proof }
+
+SCIP can close the distance of the PAC's «Target first» on a plan that is not the best: one of its float relaxations comes
+back a hair too high and becomes a false bound. So, when the largest order counts 10 000 steps or more
+(`objectives.FINE_DISTANCE_STEPS`: 100 EUR in cents), a search that closed both objectives proves its distance again
+(`solver._prove_again`).
+
+```mermaid
+flowchart TD
+    C["both objectives closed,<br/>exact check passed"] --> N["named tie-breaks:<br/>fewer operations, reserve,<br/>route priority"]
+    N --> Q["second model:<br/>is any plan nearer<br/>to the targets?"]
+    Q -- "none" --> P["the fixed order,<br/>the plan is proven"]
+    Q -- "one is" --> B["the nearer plan is taken:<br/>lost money and tie-breaks again,<br/>not proven"]
+    Q -- "time over" --> T["the best plan held,<br/>not proven"]
+```
+
+- **A model of its own**, with the same seed. It counts the distance in finer units (`objectives._SECOND_PROOF_UNITS`) and runs
+  without SCIP's convex handler. SCIP gets the plan's exact distance as its limit, so «infeasible» means that no plan is
+  nearer.
+- **Only as a check.** The thousandths alone still closed on a worse plan with ordinary amounts. The second model's settings, on
+  the whole search, lose many good proofs, and are not free of errors either.
+- **Between the two kinds of tie-break.** The named ones are fast and save the reader orders to place; the fixed order (`tie:*`)
+  only gives the same answer every time, and may take many seconds. So a plan whose second proof the time cut has no order
+  too many.
+- **The time left, all of it.** A nearer plan found as the time ends is published too.
+- **The bound follows.** When the second proof does not confirm the first, the stage reports the second one's bound, or none:
+  the first one's is the bound in doubt, and the [margin](#seeded-runs) would inherit it.
+- **Published.** Its settings stand beside the search's, as `second_proof/…`.
+- **Two locks.** A run that owes a second proof and has none is `unconfirmed`, and `proof.py` never calls it proven.
+
+It is a check, not a guarantee: both models are solved in floating point. The Rebalancer, a PAC with a fidelity level or with
+small orders, the wide model and the [finishing pass](#finishing) have none.
+
+### 🔎 The question before «proven» {: #wide-question }
+
+The [prudent model](pipeline.md#prudent-and-wide) keeps one minor unit for every posting that could round against the plan. With
+exactly the money for 200 shares it holds 199 at most. So, once a search has closed, the run asks the wide model, which holds
+every plan the replay could accept: is any plan better (`wide_question.WideQuestion`)?
+
+```mermaid
+flowchart TD
+    C["the search closed"] --> Q["wide model:<br/>is any plan better?"]
+    Q -- "none" --> P["proven"]
+    Q -- "one, and it can be paid" --> S["that is the plan now"]
+    S --> Q
+    Q -- "one the replay refuses,<br/>or worth no more" --> F["asked once more, finer"]
+    F -- "none, or worth no more<br/>for SCIP too" --> P
+    F -- "still refused,<br/>or valued too well" --> N["the plan stays,<br/>not proven"]
+    Q -- "time over" --> T["the plan stays, not proven:<br/>the next round goes on"]
+```
+
+- **Better by a thousandth**: at least `WIDE_QUESTION_THRESHOLD = 1/1000` of the first stage, the score or the distance of «Target
+  first». Below it the wide model mostly moves a cent from one account to another. The threshold comes first: a plan a hair
+  above it is not better, even when the replay refuses it.
+- **What the thousandth leaves out.** A share weighs less as the total grows. Left out, it moves both its Asset and the cash
+  away from their targets by its price `p`, so it can be missing from a proven plan when `2 × weight × p² / total` is below the
+  thousandth. The weight is 1 with «Target first» and the balanced level: a share of about 7 EUR on 100,000 EUR, 22 EUR on
+  1,000,000 EUR. It is half that price with the faithful level (weight 4) and double with the cost-aware one (1/4).
+- **In the engine's own account**, where percentage fees are not yet rounded to the cent: in the exact score two plans may
+  differ by a few cents more.
+- **SCIP's word is not enough**: it may stop on a plan it values too well, worth no more than the one held in exact arithmetic,
+  with a really better one behind it. Unless the two values differ by a hair, the finer question settles it, and one more answer
+  of that kind confirms nothing.
+- **Payable as it is**: a plan of the question counts only with no top-up and no cash limit missed (`CompiledProgram.strict`).
+  Such a plan may be proven, unlike the other plans of the wide model.
+- **After a change of plan** the stages that follow the first run again on the wide model, so the money lost and the tie-breaks
+  choose among the best plans. They hold the first stage as closely as a search does, never by the thousandth: «Target first»
+  must not trade a step away from the targets for money. If the money lost stays open or ends on a plan the replay refuses,
+  the new plan stays, not proven.
+- **Not asked when the two models are the same**: no posting can round and no tax is shared by several cells
+  (`wide_model_holds_more`).
+- **The plan first.** The run answers its plan, not proven, before it asks. If its process dies in the question, that plan and
+  its vote stand.
+- **The time left, no more.** The closed search frees its model first. A question the time cuts stays open for the next
+  [round](#rounds).
+- **The bound is the wide model's**, or none, once the question is asked: the prudent one's says nothing about the plans it
+  leaves out. A search that never closes is not asked about, and still shows the prudent bound.
+- **In the log**, one line for each run: how the question ended, whether it changed the plan, how long it took.
+
+!!! example "One cent"
+
+    30.00 EUR, a share of A at 9.995 and one of B at 19.995: their debits round up to 10.00 and 20.00. The prudent model keeps a
+    cent for each rounding and buys one share only; the question finds the plan with both. With 29.99 EUR the wide model still names it, the
+    replay refuses it twice, and the plan with one share is published, not proven.
+
 ---
 
 ## 6️⃣ Seeded runs {: #seeded-runs }
@@ -57,9 +142,24 @@ The merge may only downgrade a run's own verdict, never upgrade it (`merge_seede
 3. Else «infeasible, proven» when at least two runs say so; else «no plan» from a run that found none. A single
    «impossible» with nothing else is inconclusive and, like every run failing, raises `SeededRunsFailedError`.
 
+!!! note "A cash with a target makes the proof rarer"
+
+    Counting the [money lost](pipeline.md#lost-money) in the distance needs more squares in the model, and SCIP closes later.
+    The hardest case of the tests, a Rebalancer with 7 Assets, 7 Brokers and 2 weighted cash entries (`g5-browser`), was
+    measured on 13 seeds with 27 s a run, then read as every group of three runs, which is what a user gets:
+
+    | | Proven, without → with | Median wait |
+    |---|---|---|
+    | balanced | 89 % → 69 % | 15 → 26 s |
+    | «Target first» | 56 % → 31 % | 27 → 27 s |
+
+    The published plan stays as good. One run alone takes 1.98 times as long in the median (balanced), a figure that moves
+    much with the seeds.
+
 A plan not proven but bounded by two runs carries a **margin** (`proof.seeded_margin`, `NotProvenProof.margin`): how
 far below the published plan the best plan can still be. It is the published value less the second-highest usable
-lower bound of the runs, posted up to the currency's minor unit.
+lower bound of the runs, posted up to the currency's minor unit. Beside it, `scale_end` says where the scale the page draws
+it on ends: 0.00025 of the plan's base `R`, to the nearest minor unit and never below one (`planner._margin_scale_end`).
 
 !!! example "A margin"
 
@@ -91,7 +191,8 @@ Every way out, an exception included, ends all the processes.
 **Tie-breaks on a copy.** A search pauses at the first objective stage its limit cut. The stages after it would free the
 model and lose the search, so the plan to show gets them on a second model of the same problem, with the same pins and
 the plans found so far. Once the objective stages close, the rest of the cascade runs on the search's own model. A
-tie-break cut by a limit does not keep a search open: it does not touch the proof.
+tie-break cut by a limit does not keep a search open: it does not touch the proof. A [second proof](#second-proof) cut by one
+does, and so does a [question to the wide model](#wide-question): the next round goes on with it.
 
 **The shown plan never gets worse.** A paused search keeps the plan it already showed unless the new one is at least as
 good, stage by stage, in exact arithmetic. SCIP's lower bound never falls either. The merge publishes the lowest of the
@@ -162,7 +263,34 @@ One deficit is tolerated. `evaluator.rounding_top_ups` classifies a non-feasible
 Anything else raises `ExactReplayRejectedError`, which fails the run (see
 [Failures and the log](tool_envelope.md#failures)); messages name rules and pools, never amounts. Two refusals are
 answered «no plan» instead (`ready_no_incumbent`): the plan the solver held only for want of another (`_refused_plan`,
-logged), and a plan of the wide model the replay refuses.
+logged), and a plan of the wide model the replay refuses. Before either answer, the search is made once more, finer.
+
+### 🔁 Searching again after a refusal {: #search-again }
+
+SCIP lets a row be broken by a millionth. On 60 000 EUR that is 6 cents: its best plan can spend 60 000.03 EUR, and the
+replay refuses it, though good plans exist. So `planner._searched_again` runs the same model with the same seed once more,
+with `numerics/feastol` at 1e-7 instead of 1e-6, in the time the run has left.
+
+```mermaid
+flowchart TD
+    A[The search ends on a plan] --> B{Does the replay accept it?}
+    B -- yes --> C[Published]
+    B -- no --> D[Same model, same seed, finer tolerance, in the time left]
+    D --> E{Does the replay accept it?}
+    E -- yes --> C
+    E -- no --> F[No plan]
+```
+
+- **Only after a refusal**: a request whose plan is accepted pays nothing. The finer tolerance is never the default, because
+  SCIP meets more numerical errors with it.
+- **Once**: with less than 0.2 s left, or when the second search fails or finds nothing, the answer is «no plan», as before.
+  With [rounds](#rounds), a round that ended that way for lack of time is followed by one that starts with the finer search.
+- **The whole search is as fine**: its second proof and its pause too (`CompiledProgram.fine`). A plan it proves is proven like
+  any other, and `numerics/feastol` is among its published settings.
+- **The wide model** is searched again too. It gets at most three seconds past the run's limit, build included
+  (`planner._LATE_WIDE_MODEL_SECONDS`), when the prudent one closes as the time ends. A run that held a plan, though refused, never answers «impossible, proven»: it
+  stays «no plan».
+- **In the log**, the second search is a warning. An error is left for a plan refused twice.
 
 !!! example "A top-up"
 
@@ -178,7 +306,8 @@ read on the cell's cash once its rounding top-ups are added (`evaluator.cash_lim
 - A miss of at most one minor unit per rounded posting of the cell is published, not proven
   (`allocation.limits_leave_no_rounding_room`).
 - That cell carries the warning `allocation.cash_limit_exceeded_by_rounding`
-  (`issues.cash_limit_exceeded_by_rounding_issue`), naming the miss in the cell's currency.
+  (`issues.cash_limit_exceeded_by_rounding_issue`), naming the miss in the cell's currency. On
+  [all the cash](pipeline.md#all-the-cash) the warning is on `other_cash`, in the valuation currency.
 - A larger miss, or an Asset limit missed, is a replay refusal.
 
 ---
@@ -189,18 +318,18 @@ read on the cell's cash once its rounding top-ups are added (`evaluator.cash_lim
 
 | Conclusion | When |
 |---|---|
-| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, and the published candidate is SCIP's own, or that one [finished](#finishing) at the same score; a tie-break left open does not downgrade it, and the witness names the stages that closed |
+| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, the [second proof](#second-proof) confirmed where one is due, the [wide model](#wide-question) has no better plan, and the published candidate is SCIP's own, or that one [finished](#finishing) at the same score; a tie-break left open does not downgrade it, and the witness names the stages that closed |
 | `infeasibility_proven` | the first, still-global stage closed `infeasible`, and nothing is published; a prudent model's «infeasible» is never published as such, only the wide model's |
-| `not_proven` | everything else: a limit, an anomaly, a candidate that is not SCIP's, or any plan of the wide model |
+| `not_proven` | everything else: a limit, an anomaly, a second proof that did not confirm, a better plan the replay refuses, a candidate that is not SCIP's, or a plan of the wide model after an «infeasible» |
 
-A `solver_status` proof means what SCIP means by `optimal` and `infeasible`, within the tolerances the evidence
-publishes (`numerics/feastol`, `limits/gap`). The merge then applies the rule of two ([Seeded runs](#seeded-runs)).
+A `solver_status` proof means what SCIP means by `optimal` and `infeasible`, within the tolerances SCIP
+ran with (`numerics/feastol`, `limits/gap`). The merge then applies the rule of two ([Seeded runs](#seeded-runs)).
 
 `not_proven` carries one of three reason codes:
 
 - `allocation.exact_proof_not_established`: a limit or an anomaly;
 - `allocation.limits_leave_no_rounding_room`: a plan of the wide model;
-- `allocation.proof_not_confirmed`: a run that proved its plan alone.
+- `allocation.proof_not_confirmed`: a run that proved its plan alone, or a better plan of the wide model that the replay refuses.
 
 ### 🚫 Doing nothing is a plan too
 

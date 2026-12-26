@@ -1,0 +1,353 @@
+/**
+ * The static demo, visited as anyone would: no backend, no network, on the day of the recording and months later
+ * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
+ */
+import {expect, test, type Locator, type Page} from '@playwright/test';
+import {refusalText} from '$lib/features/demo/demoWords';
+
+/** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
+const DAYS_LATER = [0, 40, 200];
+const PRESETS = ['1w', '1m', '3m', '6m', '1y', '2y', 'ytd', 'max', '3y', '5y', '10y', 'mtd', 'qtd', 'wtd'];
+const PAGES: Array<[path: string, ready: string]> = [
+    ['/dashboard', 'dashboard-page'],
+    ['/dashboard?tab=posizioni', 'dashboard-page'],
+    ['/dashboard?tab=allocazione', 'dashboard-page'],
+    ['/dashboard?tab=rischio', 'risk-levels-panel'],
+    ['/brokers', 'brokers-page'],
+    ['/transactions', 'transactions-page'],
+    ['/assets', 'assets-page'],
+    ['/assets?tab=correlation', 'assets-page'],
+    ['/fx', 'fx-page'],
+    ['/files', 'files-page'],
+    ['/settings/profile', 'settings-page'],
+];
+
+/** A pair of currencies with no rate at all: the app's own backend refuses it in the same words, and the page says so. */
+const NO_RATE = '[API] 404 POST /api/v1/fx/currencies/convert {}';
+
+interface LogLine {
+    outcome: string;
+    method: string;
+    url: string;
+}
+type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}};
+
+test.skip(!process.env.LF_DEMO_ORIGIN, 'needs the demo made: playwright.demo.config.ts');
+
+/** The demo open on a day, cut off from everything that is not its own site. What went wrong comes back in the list. */
+async function visit(page: Page, daysLater: number): Promise<string[]> {
+    const wrong: string[] = [];
+    const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+    const today = new Date(`${recordedOn}T10:00:00`);
+    today.setDate(today.getDate() + daysLater);
+    await page.clock.install({time: today});
+    const origin = process.env.LF_DEMO_ORIGIN!;
+    await page.route(
+        (url) => url.origin !== origin && url.protocol.startsWith('http'),
+        (route) => {
+            wrong.push(`outside: ${route.request().url()}`);
+            return route.abort();
+        },
+    );
+    page.on('request', (request) => {
+        if (new URL(request.url()).pathname.startsWith('/api/')) wrong.push(`backend: ${request.method()} ${request.url()}`);
+    });
+    page.on('response', (answer) => {
+        if (answer.status() >= 400 && answer.url().startsWith(origin)) wrong.push(`${answer.status()}: ${answer.url()}`);
+    });
+    page.on('pageerror', (error) => wrong.push(`error: ${String(error).split('\n')[0]}`));
+    page.on('console', (line) => {
+        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE) wrong.push(`console: ${line.text().slice(0, 300)}`);
+    });
+    return wrong;
+}
+
+const logOf = (page: Page) => page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.log.map(({outcome, method, url}) => ({outcome, method, url})));
+const still = async (page: Page) => {
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll('#app-splash, [data-busy="true"]').length), {message: 'the page comes to rest', timeout: 60_000}).toBe(0);
+    // What a page left behind was still reading is cut off, and the app calls it a network error: a visitor's click does the same.
+    await page.waitForLoadState('networkidle');
+};
+/** At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops. */
+const askedAtRest = async (page: Page) => {
+    const before = (await logOf(page)).length;
+    await page.clock.runFor(5_000);
+    await still(page);
+    return (await logOf(page))
+        .slice(before)
+        .filter(({outcome}) => outcome !== 'quiet')
+        .map(({method, url}) => `${method} ${url}`);
+};
+const missing = async (page: Page) => (await logOf(page)).filter(({outcome}) => outcome === 'unknown').map(({method, url}) => `not recorded: ${method} ${url}`);
+
+for (const daysLater of DAYS_LATER) {
+    test(`every page opens, ${daysLater} days after the recording`, async ({page}) => {
+        const wrong = await visit(page, daysLater);
+        for (const [path, ready] of PAGES) {
+            await page.goto(path);
+            await expect(page.getByTestId(ready).first()).toBeVisible();
+            await expect(page.getByTestId('demo-bar')).toBeVisible();
+            await still(page);
+            wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+        }
+        expect(await page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.clockLagDays)).toBe(daysLater);
+        expect(wrong).toEqual([]);
+    });
+}
+
+test('each asset, broker and pair opens, and asks nothing that is not recorded', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    await page.goto('/brokers');
+    await still(page);
+    const {assets, brokers, pairs} = await page.evaluate(async () => {
+        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+        return {
+            assets: (await read<Array<{id: number}>>('/api/v1/assets/query')).map(({id}) => id),
+            brokers: (await read<{items: Array<{id: number}>}>('/api/v1/brokers?include_inaccessible=true')).items.map(({id}) => id),
+            pairs: (await read<{items: Array<{base: string; quote: string}>}>('/api/v1/fx/providers/routes')).items.map(({base, quote}) => `${base}-${quote}`),
+        };
+    });
+    const pages = [...assets.map((id) => [`/assets/${id}`, 'asset-detail-page']), ...brokers.map((id) => [`/brokers/${id}`, 'broker-detail-page']), ...[...new Set(pairs)].map((slug) => [`/fx/${slug}`, 'fx-detail-page'])];
+    for (const [path, ready] of pages) {
+        await page.goto(path);
+        await expect(page.getByTestId(ready).first(), path).toBeVisible();
+        await still(page);
+        const tabs = await page.locator('[data-testid^="broker-tab-"]').evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.testid as string));
+        if (path.startsWith('/brokers/')) expect(tabs.length, path).toBeGreaterThan(0);
+        for (const tab of tabs) {
+            await page.getByTestId(tab).first().click();
+            await still(page);
+        }
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+    }
+    expect(wrong).toEqual([]);
+});
+
+test('each ready period is the one recorded, never the closest', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    await page.goto('/dashboard');
+    await still(page);
+    for (const preset of PRESETS) {
+        await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset}`).click();
+        await still(page);
+        for (const {outcome, method, url} of await logOf(page)) if (outcome === 'nearest' || outcome === 'unknown') wrong.push(`${preset}: ${outcome}: ${method} ${url}`);
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('the brokers wear their own drawings, and each file listed shows its picture', async ({page}) => {
+    const wrong = await visit(page, 40);
+    const loaded = (images: Locator) => images.evaluateAll((all) => all.map((one) => (one as HTMLImageElement).naturalWidth > 0));
+    await page.goto('/brokers');
+    await still(page);
+    for (const name of ['harbourlane', 'blockvale', 'brickvale']) {
+        const icon = page.locator(`img[src="/demo/icons/${name}.png"]:visible`);
+        await expect(icon.first(), `${name}: its drawing`).toBeVisible();
+        await expect.poll(() => loaded(icon), {message: `${name}: the drawing loads`}).not.toContain(false);
+    }
+    await page.goto('/files');
+    await page.getByTestId('files-tab-static').click();
+    await still(page);
+    const pictures = page.getByTestId('files-table-static').locator('img');
+    await expect(pictures.first()).toBeVisible();
+    // The table reads a picture when it comes into view.
+    for (const picture of await pictures.all()) await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => loaded(pictures), {message: 'every picture of the list loads'}).not.toContain(false);
+    expect([...wrong, ...(await missing(page))]).toEqual([]);
+});
+
+test('a currency nobody recorded is offered only where an asset has it, and the bar says which there are', async ({page}) => {
+    await visit(page, 40);
+    const bar = page.getByTestId('demo-bar');
+    const choose = async (code: string) => {
+        await page.getByTestId('broker-page-target-currency-trigger').click();
+        await page.getByTestId(`search-select-option-${code}`).click();
+        await still(page);
+    };
+    await page.goto('/brokers');
+    await still(page);
+    const outside = await page.evaluate(async () => {
+        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+        const listed = (await read<{items: Array<{code: string}>}>('/api/v1/utilities/currencies?language=en')).items.map(({code}) => code);
+        const ofAssets = (await read<Array<{currency: string}>>('/api/v1/assets/query')).map(({currency}) => currency);
+        return {listed, foreign: ofAssets.filter((code) => !['EUR', 'USD', 'GBP', 'CHF', 'JPY'].includes(code))};
+    });
+    expect([...outside.listed].sort()).toEqual([...new Set(['EUR', 'USD', 'GBP', 'CHF', 'JPY', ...outside.foreign])].sort());
+    await choose(outside.foreign[0]);
+    await expect(bar).toHaveAttribute('data-state', 'currency');
+    // The app already has the report in euro: the bar makes it ask again, or its notice would stay.
+    await choose('EUR');
+    await expect(bar).toHaveAttribute('data-state', 'normal');
+});
+
+test.describe('a first visit with a browser in Italian', () => {
+    test.use({locale: 'it-IT'});
+
+    test('the preferences say Italian, and a save that is refused says why in Italian', async ({page}) => {
+        await visit(page, 40);
+        await page.goto('/settings/preferences');
+        await expect(page.getByTestId('settings-page')).toBeVisible();
+        await still(page);
+        const {kept, preferred, unknown} = await page.evaluate(async () => {
+            const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+            const assets = await read<Array<{currency: string}>>('/api/v1/assets/query');
+            return {
+                kept: localStorage.getItem('librefolio-locale'),
+                preferred: (await read<{language: string}>('/api/v1/settings/user')).language,
+                unknown: assets.map(({currency}) => currency).find((code) => !['EUR', 'USD', 'GBP', 'CHF', 'JPY'].includes(code)),
+            };
+        });
+        expect([kept, preferred], 'premise: nothing kept from before').toEqual([null, 'it']);
+        const row = page.getByTestId('preference-currency');
+        await row.getByRole('combobox').click();
+        await page.getByTestId(`search-select-option-${unknown}`).click();
+        await row.getByTestId('setting-save').click();
+        await expect(page.getByTestId('info-banner-error')).toContainText(refusalText('save', 'it'));
+        expect(await missing(page)).toEqual([]);
+    });
+});
+
+test('on free days a line follows them, and no change of another period stands beside it', async ({page}) => {
+    const wrong = await visit(page, 40);
+    const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+    const day = (before: number) => new Date(Date.parse(recordedOn) - before * 86_400_000).toISOString().slice(0, 10);
+    // The period chosen on the Dashboard is the one of the lists opened next.
+    await page.goto(`/dashboard?start=${day(135)}&end=${day(51)}`);
+    await still(page);
+    for (const [path, card] of [
+        ['/fx', 'fx-card-'],
+        ['/assets', 'asset-card-'],
+    ]) {
+        await page.goto(path);
+        await expect(page.locator(`[data-testid^="${card}"]`).first()).toBeVisible();
+        await still(page);
+        const changes = await page.evaluate(async () => (globalThis as unknown as DemoPage).__lfDemo.log.filter(({url}) => url.endsWith('/period-changes')).map(({outcome}) => outcome));
+        expect(changes, `${path}: the changes are asked on free days`).toContain('nearest');
+        await expect(page.locator(`[data-testid^="${card}"] [data-direction]`), `${path}: no change is written`).toHaveCount(0);
+        await expect(page.getByTestId('demo-bar'), path).toHaveAttribute('data-state', 'series');
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+    }
+    expect(wrong).toEqual([]);
+});
+
+test('a notice goes and comes back with the choice it is about, and no page asks for ever', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone, with the menu in the way');
+    const wrong = await visit(page, 0);
+    const bar = page.getByTestId('demo-bar');
+    const picker = page.getByTestId('date-range-picker-root').first();
+    const oneYear = async () => {
+        await picker.getByTestId('date-preset-1y').click();
+        await still(page);
+        await expect(bar, 'a recorded period').toHaveAttribute('data-state', 'normal');
+    };
+    const freeDays = async () => {
+        const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+        const start = picker.getByTestId('date-range-input-start');
+        await start.fill(new Date(Date.parse(recordedOn) - 200 * 86_400_000).toISOString().slice(0, 10));
+        await start.press('Enter');
+        await still(page);
+        await expect(bar, 'days nobody recorded').toHaveAttribute('data-state', 'period');
+    };
+    await page.goto('/dashboard');
+    await still(page);
+    await oneYear();
+    await freeDays();
+    await oneYear();
+    await freeDays();
+    // Through the menu: opened by its address, a page would start with an empty memory.
+    await page.getByTestId('nav-files').click();
+    await page.waitForURL('**/files');
+    await still(page);
+    await expect(bar, 'another page').toHaveAttribute('data-state', 'normal');
+    await page.getByTestId('nav-dashboard').click();
+    await page.waitForURL('**/dashboard**');
+    await still(page);
+    await expect(bar, 'back on the same days').toHaveAttribute('data-state', 'period');
+
+    expect(await askedAtRest(page), 'asked by a page nobody touched').toEqual([]);
+    expect(wrong).toEqual([]);
+});
+
+test('an index chosen on the Dashboard is the one of the broker opened next, and an asset opens without one', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    const index = page.getByTestId('risk-l3-benchmark-select-control');
+    await page.goto('/dashboard?tab=rischio');
+    await still(page);
+    await page.getByTestId('risk-l3-benchmark-select-trigger').click();
+    // The first one offered can be measured: those that cannot are listed apart, after the others.
+    const option = page.locator('[data-testid^="search-select-option-"]').first();
+    const chosen = Number((await option.getAttribute('data-testid'))!.replace('search-select-option-', ''));
+    await option.click();
+    await expect(index).toHaveAttribute('data-benchmark-state', 'set');
+    await still(page);
+    wrong.push(...(await missing(page)));
+    const {broker, asset} = await page.evaluate(async () => {
+        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+        return {broker: (await read<{items: Array<{id: number}>}>('/api/v1/brokers?include_inaccessible=true')).items[0].id, asset: (await read<Array<{id: number}>>('/api/v1/assets/query'))[0].id};
+    });
+    await page.goto(`/brokers/${broker}`);
+    await page.getByTestId('broker-tab-risk').click();
+    await expect(index).toHaveAttribute('data-benchmark-id', String(chosen));
+    await still(page);
+    wrong.push(...(await missing(page)).map((line) => `broker: ${line}`));
+    // One asset is measured alone, the index itself too: nothing is asked with the choice.
+    for (const id of new Set([asset, chosen])) {
+        await page.goto(`/assets/${id}`);
+        await page.getByTestId('asset-detail-tab-risk').click();
+        await expect(page.getByTestId('risk-levels-panel')).toHaveAttribute('data-busy', 'false');
+        await still(page);
+        wrong.push(...(await missing(page)).map((line) => `asset ${id}: ${line}`));
+    }
+    expect(wrong).toEqual([]);
+});
+
+test('the laboratory answers with any asset as the index, not only with those marked as one', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    await visit(page, 40);
+    await page.goto('/assets?tab=correlation');
+    await still(page);
+    const others = await page.evaluate(async () => {
+        const assets = (await (await fetch('/api/v1/assets/query')).json()) as Array<{id: number; is_benchmark?: boolean | null}>;
+        return assets.filter(({is_benchmark}) => !is_benchmark).map(({id}) => id);
+    });
+    let chosen = 0;
+    for (const id of others) {
+        await page.getByTestId('risk-asset-set-benchmark-trigger').click();
+        const option = page.getByTestId(`search-select-option-${id}`);
+        await expect(option).toBeVisible();
+        // One that has no prices for the period cannot be chosen, as in the app.
+        if (await option.isDisabled()) {
+            await page.keyboard.press('Escape');
+            continue;
+        }
+        await option.click();
+        await still(page);
+        chosen += 1;
+        expect(await missing(page), `asset ${id} as the index`).toEqual([]);
+    }
+    expect(chosen).toBeGreaterThan(0);
+});
+
+test('the lists on everything receive each day, draw it, and ask no more', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    await page.goto('/dashboard');
+    await still(page);
+    await page.getByTestId('date-range-picker-root').first().getByTestId('date-preset-max').click();
+    await still(page);
+    for (const [path, card] of [
+        ['/assets', 'asset-card-'],
+        ['/fx', 'fx-card-'],
+    ]) {
+        await page.goto(path);
+        await expect(page.locator(`[data-testid^="${card}"] canvas`).first()).toBeVisible();
+        await still(page);
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+        wrong.push(...(await askedAtRest(page)).map((line) => `${path}, asked by a page nobody touched: ${line}`));
+    }
+    expect(wrong).toEqual([]);
+});

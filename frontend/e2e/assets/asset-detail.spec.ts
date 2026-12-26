@@ -617,6 +617,13 @@ test.describe('Asset Detail Page', () => {
         await expect(chart).toHaveAttribute('data-view-mode', 'percentage');
     });
 
+    /**
+     * How long the test below waits for a response. It holds many of them back on purpose and starts waiting before the
+     * steps it does meanwhile, so this measures those steps too, and with them the machine: 10 s ran out in the measured
+     * run of 25/12/2026. A response that never comes still fails here, by name, before the test's own limit.
+     */
+    const HELD_RESPONSE_MS = 60_000;
+
     test('calendar-return primary mode queries exact windows and restores price controls', async ({page}) => {
         test.setTimeout(180_000);
         const assetId = 920_060;
@@ -1594,10 +1601,10 @@ test.describe('Asset Detail Page', () => {
                     if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/assets/prices/query') return false;
                     return findCalendarSignal(request.postDataJSON())?.params?.window_days === windowDays;
                 },
-                {timeout: 10_000},
+                {timeout: HELD_RESPONSE_MS},
             );
         const waitForCalendarResponseForRange = (windowDays: CalendarWindow, range: Pick<SyntheticRange, 'start' | 'end'>) =>
-            page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/query' && calendarRequestMatchesRange(response.request().postDataJSON(), windowDays, range), {timeout: 10_000});
+            page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/query' && calendarRequestMatchesRange(response.request().postDataJSON(), windowDays, range), {timeout: HELD_RESPONSE_MS});
         const waitForCalendarRequest = (windowDays: CalendarWindow) =>
             waitForCountedRequest(
                 (request) => {
@@ -1666,7 +1673,7 @@ test.describe('Asset Detail Page', () => {
                     if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/assets/prices/query') return false;
                     return matchesPriceComparisonRequest(request.postDataJSON(), expectedPeerIds, expectedRange, expectedTargetCurrency);
                 },
-                {timeout: 10_000},
+                {timeout: HELD_RESPONSE_MS},
             );
         const waitForMainRangeResponse = (range: Pick<SyntheticRange, 'start' | 'end'>) =>
             page.waitForResponse(
@@ -1676,7 +1683,7 @@ test.describe('Asset Detail Page', () => {
                     const mainQuery = parseQueries(request.postDataJSON()).find((query) => query.asset_id === assetId);
                     return mainQuery?.date_range?.start === range.start && mainQuery.date_range.end === range.end;
                 },
-                {timeout: 10_000},
+                {timeout: HELD_RESPONSE_MS},
             );
         const waitForMainPriceRequest = (range: Pick<SyntheticRange, 'start' | 'end'>) =>
             waitForCountedRequest(
@@ -1697,7 +1704,7 @@ test.describe('Asset Detail Page', () => {
                     const mainQuery = queries.find((query) => query.asset_id === assetId);
                     return findCalendarSignal(queries) === undefined && mainQuery?.date_range?.start === range.start && mainQuery.date_range.end === range.end && (expectedTargetCurrency === undefined || (mainQuery.target_currency ?? '') === expectedTargetCurrency);
                 },
-                {timeout: 10_000},
+                {timeout: HELD_RESPONSE_MS},
             );
         const waitForBackendSignalRequest = (range?: Pick<SyntheticRange, 'start' | 'end'>) =>
             waitForCountedRequest(
@@ -1716,7 +1723,7 @@ test.describe('Asset Detail Page', () => {
                     const query = parseQueries(request.postDataJSON()).find((candidate) => candidate.asset_id === assetId);
                     return query?.signals?.some((signal) => signal.signal_code === backendSignalCode) === true && (!range || (query.date_range?.start === range.start && query.date_range.end === range.end));
                 },
-                {timeout: 10_000},
+                {timeout: HELD_RESPONSE_MS},
             );
         const assertBackendSignalRequest = (raw: unknown, expectedInstanceId: string, expectedRange: Pick<SyntheticRange, 'start' | 'end'>) => {
             const query = parseQueries(raw).find((candidate) => candidate.asset_id === assetId);
@@ -2570,9 +2577,9 @@ test.describe('Asset Detail Page', () => {
         const firstLoadPriceQueriesBeforeSync = priceQueryRequestCount;
         const firstLoadFxConversionsBeforeSync = fxConvertRequestCount;
         const firstLoadAssetSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const firstLoadAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const firstLoadAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const firstLoadFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const firstLoadFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const firstLoadFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         await firstLoadReadySync.click();
 
         const firstLoadAssetSyncRequest = await firstLoadAssetSyncRequestPromise;
@@ -3637,11 +3644,11 @@ test.describe('Asset Detail Page', () => {
         const pageSyncCalendarRequestsBefore = calendarRequestCount;
         const pageSyncRouteMutationsBefore = fxRouteMutationRequestCount;
         const pageSyncAssetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const pageSyncAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const pageSyncAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const pageSyncFxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const pageSyncFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const pageSyncFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         const pageSyncCalendarResponsePromise = waitForCalendarResponse(30);
-        const pageSyncMetadataResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/assets/provider/assignments', {timeout: 10_000});
+        const pageSyncMetadataResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/assets/provider/assignments', {timeout: HELD_RESPONSE_MS});
         const pageSyncButton = page.getByTestId('asset-detail-sync-btn');
         await expect(pageSyncButton).toBeEnabled();
         await pageSyncButton.click();
@@ -3803,11 +3810,11 @@ test.describe('Asset Detail Page', () => {
         const unacceptedCalendarRequestsBefore = calendarRequestCount;
         const unacceptedRouteMutationsBefore = fxRouteMutationRequestCount;
         const unacceptedAssetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const unacceptedAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const unacceptedAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const unacceptedFxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const unacceptedFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const unacceptedFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         const unacceptedCalendarResponsePromise = waitForCalendarResponse(30);
-        const unacceptedMetadataResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/assets/provider/assignments', {timeout: 10_000});
+        const unacceptedMetadataResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/assets/provider/assignments', {timeout: HELD_RESPONSE_MS});
         await expect(pageSyncButton).toBeEnabled();
         await pageSyncButton.click();
         await expect(pageSyncModal).toBeVisible();
@@ -3921,7 +3928,7 @@ test.describe('Asset Detail Page', () => {
                 const request = response.request();
                 return request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/query' && isPresetMainRequest(request.postDataJSON());
             },
-            {timeout: 10_000},
+            {timeout: HELD_RESPONSE_MS},
         );
         const threeMonthPreset = page.getByTestId('date-preset-3m');
         await expect(threeMonthPreset).toBeVisible();
@@ -4261,7 +4268,7 @@ test.describe('Asset Detail Page', () => {
         const skippedFxComparisonResponsesBefore = correctedPriceComparisonResponseCount;
         const skippedFxConvertRequestsBefore = fxConvertRequestCount;
         const skippedFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const skippedFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const skippedFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         await readyFxSyncAction.focus();
         await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe(`signal-fx-sync-${readySignalId}`);
         await page.keyboard.press('Enter');
@@ -4314,7 +4321,7 @@ test.describe('Asset Detail Page', () => {
         const failedFxConvertRequestsBefore = fxConvertRequestCount;
         nextFxSyncStatus = 'failed';
         const failedFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const failedFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const failedFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         await readyFxSyncAction.focus();
         await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe(`signal-fx-sync-${readySignalId}`);
         await page.keyboard.press('Enter');
@@ -4355,7 +4362,7 @@ test.describe('Asset Detail Page', () => {
         const staleContextFxPairGate = deferNextFxSyncResponse();
         nextFxSyncStatus = 'partial';
         const staleContextFxPairRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const staleContextFxPairResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const staleContextFxPairResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         const staleContextFxPairConversionsBefore = fxConvertRequestCount;
         await readyFxSyncAction.focus();
         await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe(`signal-fx-sync-${readySignalId}`);
@@ -4453,7 +4460,7 @@ test.describe('Asset Detail Page', () => {
         const acceptedFxRefillGate = deferFxRefillResponse(readyPeerFxSlug);
         nextFxSyncStatus = 'partial';
         const fxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const fxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const fxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         await readyFxSyncAction.focus();
         await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe(`signal-fx-sync-${readySignalId}`);
         await page.keyboard.press('Enter');
@@ -4582,9 +4589,9 @@ test.describe('Asset Detail Page', () => {
         const staleContextAssetSyncRequestsBefore = assetSyncRequestCount;
         const staleContextFxSyncRequestsBefore = fxSyncRequestCount;
         const staleContextAssetRequestPromise = waitForCountedRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const staleContextAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const staleContextAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const staleContextFxRequestPromise = waitForCountedRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const staleContextFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const staleContextFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         await activateComparisonAssetSync(readySignalId);
 
         const staleContextAssetRequest = await staleContextAssetRequestPromise;
@@ -4732,9 +4739,9 @@ test.describe('Asset Detail Page', () => {
         const assetOnlySuccessorComparisonRequestPromise = waitForPriceComparisonRequest(comparisonPeerIds, ninetyDayRange, asset.currency);
         const assetOnlySuccessorComparisonResponsePromise = waitForPriceComparisonResponse(comparisonPeerIds, ninetyDayRange, asset.currency);
         const assetSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const assetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const assetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const assetFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const assetFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const assetFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         await activateComparisonAssetSync(readySignalId);
 
         const assetSyncRequest = await assetSyncRequestPromise;
@@ -4901,9 +4908,9 @@ test.describe('Asset Detail Page', () => {
         const fxOnlyReadyRefillsBefore = fxRefillCounts.get(readyPeerFxSlug) ?? 0;
         const fxOnlyFirstRefillGate = deferFxRefillResponse(readyPeerFxSlug);
         const fxOnlyAssetSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const fxOnlyAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const fxOnlyAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const fxOnlyFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const fxOnlyFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const fxOnlyFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         await activateComparisonAssetSync(readySignalId);
 
         const fxOnlyAssetSyncRequest = await fxOnlyAssetSyncRequestPromise;
@@ -5059,8 +5066,8 @@ test.describe('Asset Detail Page', () => {
         const errorSlugSyncGate = deferFxSyncResponse(errorPeerFxSlug, 'ok');
         const readySlugSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync' && matchesSingleFxSyncRequest(request.postDataJSON(), readyPeerFxSlug), {timeout: 10_000});
         const errorSlugSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync' && matchesSingleFxSyncRequest(request.postDataJSON(), errorPeerFxSlug), {timeout: 10_000});
-        const readySlugSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync' && matchesSingleFxSyncRequest(response.request().postDataJSON(), readyPeerFxSlug), {timeout: 10_000});
-        const errorSlugSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync' && matchesSingleFxSyncRequest(response.request().postDataJSON(), errorPeerFxSlug), {timeout: 10_000});
+        const readySlugSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync' && matchesSingleFxSyncRequest(response.request().postDataJSON(), readyPeerFxSlug), {timeout: HELD_RESPONSE_MS});
+        const errorSlugSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync' && matchesSingleFxSyncRequest(response.request().postDataJSON(), errorPeerFxSlug), {timeout: HELD_RESPONSE_MS});
         await readyFxSyncAction.focus();
         await expect(readyFxSyncAction).toBeFocused();
         await readyFxSyncAction.press('Enter');
@@ -5371,7 +5378,7 @@ test.describe('Asset Detail Page', () => {
                 },
                 {timeout: 10_000},
             );
-            const responsePromise = page.waitForResponse(async (response) => response.request() === (await requestPromise), {timeout: 10_000});
+            const responsePromise = page.waitForResponse(async (response) => response.request() === (await requestPromise), {timeout: HELD_RESPONSE_MS});
             return Promise.all([requestPromise, responsePromise]).then(([request, response]) => ({request, response}));
         };
         const selectOwnedI60HCalendarPeer = async (targetPeerId: number, expectedPeerIds: readonly number[]): Promise<void> => {
@@ -5483,9 +5490,9 @@ test.describe('Asset Detail Page', () => {
             clearCalendarConversionGapOnAcceptedReadyRoutes = true;
 
             const assetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-            const assetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+            const assetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
             const fxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-            const fxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+            const fxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
             const calendarRequestPromise = waitForCalendarRequestForRange(30, ninetyDayRange);
             const calendarResponsePromise = waitForCalendarResponseForRange(30, ninetyDayRange);
             await activateComparisonAssetSync(readySignalId);
@@ -5773,9 +5780,9 @@ test.describe('Asset Detail Page', () => {
                     return request.from_amount.amount === '1' && lifecycleRequiredFxSlugs.has(slug) && request.date_range.start === ninetyDayCalendarSyncRange.start && request.date_range.end === ninetyDayCalendarSyncRange.end;
                 });
             const lifecycleAssetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-            const lifecycleAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+            const lifecycleAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
             const lifecycleFxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-            const lifecycleFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+            const lifecycleFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
             await activateComparisonAssetSync(readySignalId);
 
             const lifecycleAssetRequest = await lifecycleAssetRequestPromise;
@@ -5878,9 +5885,9 @@ test.describe('Asset Detail Page', () => {
             const failedRouteFxConversionsBefore = fxConvertRequestCount;
             const failedRouteMutationsBefore = fxRouteMutationRequestCount;
             const failedRouteAssetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-            const failedRouteAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+            const failedRouteAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
             const failedRouteFxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-            const failedRouteFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+            const failedRouteFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
             const failedRouteMainReloadPromise = waitForMainPriceResponse(ninetyDayRange);
             const failedRouteComparisonReloadPromise = waitForPriceComparisonResponse(comparisonPeerIds, ninetyDayRange, asset.currency);
             await activateComparisonAssetSync(readySignalId);
@@ -5930,9 +5937,9 @@ test.describe('Asset Detail Page', () => {
                 [readyPeerEventFxSlug, 'partial'],
             ]);
             const staleLifecycleAssetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-            const staleLifecycleAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+            const staleLifecycleAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
             const staleLifecycleFxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-            const staleLifecycleFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+            const staleLifecycleFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
             await activateComparisonAssetSync(readySignalId);
 
             const staleLifecycleAssetRequest = await staleLifecycleAssetRequestPromise;
@@ -6045,9 +6052,9 @@ test.describe('Asset Detail Page', () => {
         const sharedRouteMainGate = deferNextMainPriceResponse();
         const sharedRouteComparisonGate = deferNextPriceComparisonResponse();
         const sharedRouteAssetSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const sharedRouteAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const sharedRouteAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const sharedRouteFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const sharedRouteFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const sharedRouteFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         const sharedRouteMainRequestPromise = waitForMainPriceRequest(ninetyDayRange);
         const sharedRouteMainResponsePromise = waitForMainPriceResponse(ninetyDayRange, 'GBP');
         const sharedRouteComparisonRequestPromise = waitForPriceComparisonRequest(sharedRoutePeerIds, ninetyDayRange, 'GBP');
@@ -6142,11 +6149,11 @@ test.describe('Asset Detail Page', () => {
         const sharedRoutePageSyncFxConversionsBefore = fxConvertRequestCount;
         const sharedRoutePageSyncMutationsBefore = fxRouteMutationRequestCount;
         const sharedRoutePageSyncAssetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const sharedRoutePageSyncAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const sharedRoutePageSyncAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const sharedRoutePageSyncFxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const sharedRoutePageSyncFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const sharedRoutePageSyncFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         const sharedRoutePageSyncCalendarResponsePromise = waitForCalendarResponseForRange(30, ninetyDayRange);
-        const sharedRoutePageSyncMetadataResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/assets/provider/assignments', {timeout: 10_000});
+        const sharedRoutePageSyncMetadataResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/assets/provider/assignments', {timeout: HELD_RESPONSE_MS});
         await expect(pageSyncButton).toBeEnabled();
         await pageSyncButton.click();
         await expect(pageSyncModal).toBeVisible();
@@ -6248,9 +6255,9 @@ test.describe('Asset Detail Page', () => {
         const bothFailedCorrectedResponsesBefore = correctedPriceComparisonResponseCount;
         const bothFailedConvertRequestsBefore = fxConvertRequestCount;
         const bothFailedAssetSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const bothFailedAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const bothFailedAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const bothFailedFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const bothFailedFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const bothFailedFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         await activateComparisonAssetSync(readySignalId);
 
         const bothFailedAssetSyncRequest = await bothFailedAssetSyncRequestPromise;
@@ -6497,7 +6504,7 @@ test.describe('Asset Detail Page', () => {
         const missingPairPriceQueryRequestsBefore = priceQueryRequestCount;
         const missingPairCalendarRequestsBefore = calendarRequestCount;
         const missingPairAssetSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const missingPairAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const missingPairAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         await activateComparisonAssetSync(readySignalId);
 
         const missingPairAssetSyncRequest = await missingPairAssetSyncRequestPromise;
@@ -6542,11 +6549,11 @@ test.describe('Asset Detail Page', () => {
         const replacementPageSyncFxConversionsBefore = fxConvertRequestCount;
         const replacementPageSyncRouteMutationsBefore = fxRouteMutationRequestCount;
         const replacementPageSyncAssetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const replacementPageSyncAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const replacementPageSyncAssetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const replacementPageSyncFxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const replacementPageSyncFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const replacementPageSyncFxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         const replacementPageSyncCalendarResponsePromise = waitForCalendarResponseForRange(30, longRange);
-        const replacementPageSyncMetadataResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/assets/provider/assignments', {timeout: 10_000});
+        const replacementPageSyncMetadataResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/v1/assets/provider/assignments', {timeout: HELD_RESPONSE_MS});
         await expect(pageSyncButton).toBeEnabled();
         await pageSyncButton.click();
         await expect(pageSyncModal).toBeVisible();
@@ -6623,9 +6630,9 @@ test.describe('Asset Detail Page', () => {
             nextAssetSyncStatus = 'ok';
             nextFxSyncStatus = 'partial';
             const assetRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-            const assetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+            const assetResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
             const fxRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-            const fxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+            const fxResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
             await activateComparisonAssetSync(readySignalId);
 
             const assetRequest = await assetRequestPromise;
@@ -7525,7 +7532,7 @@ test.describe('Asset Detail Page', () => {
                 const mainQuery = queries.find((query) => query.asset_id === assetId);
                 return findCalendarSignal(queries) === undefined && mainQuery?.include_price !== false && mainQuery?.date_range?.start === 'min';
             },
-            {timeout: 10_000},
+            {timeout: HELD_RESPONSE_MS},
         );
         provisionalMaxPriceGate.release();
         const provisionalMaxPriceResponse = await provisionalMaxPriceResponsePromise;
@@ -7593,7 +7600,7 @@ test.describe('Asset Detail Page', () => {
                 const mainQuery = queries.find((query) => query.asset_id === assetId);
                 return findCalendarSignal(queries) === undefined && mainQuery?.date_range?.start === 'min' && mainQuery.date_range.end === concreteMaxRange.end;
             },
-            {timeout: 10_000},
+            {timeout: HELD_RESPONSE_MS},
         );
         const maxRefreshComparisonGate = deferNextPriceComparisonResponse();
         const maxRefreshComparisonRequestPromise = waitForPriceComparisonRequest(comparisonPeerIds, {start: 'min', end: concreteMaxRange.end}, asset.currency);
@@ -7739,9 +7746,9 @@ test.describe('Asset Detail Page', () => {
         const maxFxConvertRequestsBefore = fxConvertRequests.length;
         const maxCalendarRequestsBeforeSync = calendarRequestCount;
         const maxAssetSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
-        const maxAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: 10_000});
+        const maxAssetSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/assets/prices/sync', {timeout: HELD_RESPONSE_MS});
         const maxFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const maxFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const maxFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         const maxCalendarReloadResponsePromise = waitForCalendarResponse(365);
         await activateComparisonAssetSync(readySignalId);
 
@@ -7837,7 +7844,7 @@ test.describe('Asset Detail Page', () => {
         const maxStandaloneFxConversionsBefore = fxConvertRequests.length;
         const maxStandaloneCalendarRequestsBefore = calendarRequestCount;
         const maxStandaloneFxSyncRequestPromise = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
-        const maxStandaloneFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: 10_000});
+        const maxStandaloneFxSyncResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/fx/currencies/sync', {timeout: HELD_RESPONSE_MS});
         const maxStandaloneMainReloadPromise = waitForMainRangeResponse(concreteMaxRange);
         const maxStandaloneComparisonReloadPromise = waitForPriceComparisonResponse(comparisonPeerIds, maxComparisonRange, asset.currency);
         await readyFxSyncAction.focus();

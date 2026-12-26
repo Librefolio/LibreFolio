@@ -1,20 +1,25 @@
 // @vitest-environment jsdom
 /**
- * L3BenchmarkBars — the yearly bars of risk level 3 (CF-6c). Invented names and figures.
+ * L3BenchmarkBars — the yearly bars of risk level 3 over the whole life of the portfolio (TJ-F7). Invented names and
+ * figures.
  *
- * The chart opens with the chosen benchmark and the next two lit; each benchmark that is not the chosen one is asked
- * in a request of its own, all at once. A badge turned off while its answer is in flight draws nothing when it lands;
- * a new base epoch (period, scope, rate) asks the lit ones again. The canvas has no DOM: the section publishes what it
- * draws (`data-years`, `data-incomplete`, `data-series`) and `echarts` is a recorder, as in `CorrelationHeatmap.test.ts`.
+ * The bars are always on screen, with or without a benchmark chosen above, and do not follow the page's period. The first
+ * three benchmarks are lit when the chart opens, the chosen one first. Each is asked once; the portfolio travels only
+ * with the first question and after a write. The canvas has no DOM: the section publishes what it draws (`data-years`,
+ * `data-incomplete`, `data-series`, `data-window`) and `echarts` is a recorder, as in `CorrelationHeatmap.test.ts`.
  */
-import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const {chartInstances, echartsModule} = vi.hoisted(() => {
     interface FakeChart {
         options: Record<string, unknown>[];
+        handlers: Record<string, () => void>;
+        /** What the reader's gesture left in the zoom: `getOption` answers it. */
+        zoom: {startValue: number; endValue: number} | null;
         setOption: (option: Record<string, unknown>) => void;
+        getOption: () => Record<string, unknown>;
         getDom: () => unknown;
-        on: () => void;
+        on: (event: string, handler: () => void) => void;
         off: () => void;
         dispatchAction: () => void;
         clear: () => void;
@@ -27,11 +32,16 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
         let disposed = false;
         const chart: FakeChart = {
             options: [],
+            handlers: {},
+            zoom: null,
             setOption(option) {
                 chart.options.push(option);
             },
+            getOption: () => ({dataZoom: [chart.zoom ?? {}]}),
             getDom: () => dom,
-            on: () => {},
+            on: (event, handler) => {
+                chart.handlers[event] = handler;
+            },
             off: () => {},
             dispatchAction: () => {},
             clear: () => {},
@@ -48,6 +58,13 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
 });
 
 vi.mock('echarts', () => echartsModule);
+
+const queryApi = vi.hoisted(() => vi.fn<(request: RiskQueryRequest) => Promise<unknown>>());
+
+vi.mock('$lib/api', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('$lib/api')>();
+    return {...actual, zodiosApi: {...(actual.zodiosApi as unknown as Record<string, unknown>), query_risk_api_v1_risk_query_post: queryApi}};
+});
 
 const assets = vi.hoisted(() => [
     {id: 7, display_name: 'World Equity Index', active: true, is_benchmark: true},
@@ -68,249 +85,334 @@ vi.mock('$lib/stores/reference/assetStore', async () => {
 });
 
 import {flushSync, tick} from 'svelte';
+import {get} from 'svelte/store';
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
-import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
-import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
-import type {BarsOutcome} from './benchmarkBarsRequests.svelte';
+import {_} from '$lib/i18n';
+import type {RiskQueryRequest} from '$lib/features/risk/riskRequest';
+import type {RiskCatalogResponse} from '$lib/features/risk/riskStore.svelte';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
+import {resolveDateSentinel} from '$lib/stores/dateRangeStore.svelte';
+import {todayIso} from '$lib/utils/dateOnly';
 import L3BenchmarkBars from './L3BenchmarkBars.svelte';
+import {createYearlyBarsState, type YearlyBarsInputs, type YearlyBarsState} from './l3YearlyBarsState.svelte';
 
-function comparison(assetId: number, years: [number, number, number, boolean][]): RiskAnalyticResult {
-    return {
-        analytic_code: 'comparison',
-        instance_id: `comparison-${assetId}`,
-        status: 'ok',
-        output: {
-            kind: 'comparison',
-            comparison_asset_id: assetId,
-            calendar_years: years.map(([year, primary, other, complete]) => ({year, start_date: `${year - 1}-12-31`, end_date: `${year}-12-${complete ? 31 : 14}`, primary_return: primary, comparison_return: other, complete})),
-        },
-    } as unknown as RiskAnalyticResult;
+const year = (value: number, periodReturn: number, complete = true) => ({year: value, start_date: `${value}-${complete ? '01-01' : '03-05'}`, end_date: `${value}-12-31`, period_return: periodReturn, complete});
+
+/** 2022 entered in March, 2026 not over. */
+const PORTFOLIO_YEARS = [year(2022, 0.03, false), year(2023, 0.12), year(2024, -0.02), year(2025, 0.11), year(2026, 0.04, false)];
+
+/** Benchmark 11 has no price inside the portfolio's life; 9 starts in 2024. */
+const BENCHMARK_YEARS: Record<number, ReturnType<typeof year>[]> = {
+    7: PORTFOLIO_YEARS.map((item) => ({...item, period_return: item.period_return + 0.01})),
+    9: [year(2024, 0.04, false), year(2025, 0.02), year(2026, 0.01, false)],
+    12: [year(2023, 0.2), year(2024, 0.07), year(2025, 0.05), year(2026, 0.03, false)],
+};
+
+function answerTo(request: RiskQueryRequest) {
+    const [{instance_id, analytic_code, parameters = {}}] = request.analytics;
+    const sent = parameters as {benchmark_asset_ids: number[]; include_portfolio: boolean};
+    const benchmarks = sent.benchmark_asset_ids.map((assetId) => ({asset_id: assetId, years: BENCHMARK_YEARS[assetId] ?? [], unavailable_reason: BENCHMARK_YEARS[assetId] ? null : 'missing_price'}));
+    return {items: [{instance_id, analytic_code, status: 'ok', output: {kind: 'yearly_returns', portfolio_years: sent.include_portfolio ? PORTFOLIO_YEARS : [], benchmarks}, warnings: []}]};
 }
 
-const CHOSEN = comparison(7, [
-    [2024, 0.081, 0.175, true],
-    [2025, 0.054, 0.042, true],
-    [2026, 0.04, 0.015, false],
-]);
+const CATALOG = {items: [{analytic_code: 'yearly_returns', supported_scopes: ['portfolio'], supported_modes: ['historical']}]} as unknown as RiskCatalogResponse;
 
-/** The controller's surface the chart reads, reactive, with `runSingle` answered by hand. */
-function fakeController() {
-    const state = $state({comparisonResult: CHOSEN as RiskAnalyticResult | null, baseEpoch: 1, catalogState: 'ready'});
-    const calls: {assetId: number; mode: string; resolve: (outcome: BarsOutcome) => void}[] = [];
-    const controller = {
-        get comparisonResult() {
-            return state.comparisonResult;
-        },
-        get baseEpoch() {
-            return state.baseEpoch;
-        },
-        get catalogState() {
-            return state.catalogState;
-        },
-        runSingle: (_code: string, mode: string, parameters: {comparison_asset_id: number}) => new Promise<BarsOutcome>((resolve) => calls.push({assetId: parameters.comparison_asset_id, mode, resolve})),
-    } as unknown as RiskPanelController;
-    return {controller, state, calls};
+function asked() {
+    return queryApi.mock.calls.map(([request]) => {
+        const sent = request.analytics[0].parameters as {benchmark_asset_ids: number[]; include_portfolio: boolean};
+        return {portfolio: sent.include_portfolio, ids: sent.benchmark_asset_ids, start: request.date_range.start, end: request.date_range.end};
+    });
+}
+
+let user = 0;
+let stop: (() => void) | null = null;
+
+/** The state as the panel makes it, and the component over it. */
+function open(changes: Partial<YearlyBarsInputs> = {}) {
+    const inputs = $state<YearlyBarsInputs>({
+        scope: {kind: 'portfolio'},
+        dateStart: '2026-01-01',
+        currency: 'EUR',
+        catalog: CATALOG,
+        chosenId: 7,
+        flagged: [9, 12, 11, 7].map((id) => ({id, name: assets.find((asset) => asset.id === id)?.display_name ?? ''})),
+        reloadMark: 0,
+        ...changes,
+    });
+    const onrefreshfailed = vi.fn();
+    let bars!: YearlyBarsState;
+    stop = $effect.root(() => {
+        bars = createYearlyBarsState(() => inputs, {onrefreshfailed});
+    });
+    const view = render(L3BenchmarkBars, {props: {bars}});
+    return {inputs, bars, onrefreshfailed, view};
 }
 
 async function settle(): Promise<void> {
-    flushSync();
-    await tick();
-    flushSync();
+    for (let round = 0; round < 3; round += 1) {
+        flushSync();
+        await tick();
+    }
 }
 
-describe('L3BenchmarkBars', () => {
-    beforeAll(async () => {
-        await setupI18n();
-    });
+const section = () => screen.getByTestId('risk-l3-bars');
+const badge = (id: number) => screen.getByTestId(`risk-l3-bars-legend-${id}`);
+const series = () => section().dataset.series;
+const lastOption = () =>
+    chartInstances.at(-1)?.options.at(-1) as {
+        dataZoom: {startValue: number; endValue: number}[];
+        series: {id: string; data: (number | string)[]; label: {show: boolean; formatter: (item: {value: unknown; dataIndex: number}) => string}}[];
+    };
 
-    afterEach(() => {
-        chartInstances.length = 0;
-    });
-
-    it("lights the chosen benchmark and the next two in the picker's order, asking the two others at once", async () => {
-        const {controller, calls} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-
-        // The picker's order: the chosen one first, then by name — Bond (9), Emerging (12), Gold (11).
-        expect(
-            calls.map((call) => call.assetId).sort((a, b) => a - b),
-            'the chosen one is never asked: its comparison is L3',
-        ).toEqual([9, 12]);
-        expect(screen.getByTestId('risk-l3-bars-legend-7').dataset.state).toBe('ready');
-        expect(screen.getByTestId('risk-l3-bars-legend-11').dataset.state, 'the fourth stays off').toBe('off');
-        expect(screen.getByTestId('risk-l3-bars').dataset.series).toBe('portfolio,benchmark-7');
-
-        calls
-            .find((call) => call.assetId === 9)
-            ?.resolve({
-                kind: 'answered',
-                result: comparison(9, [
-                    [2025, 0.05, 0.019, false],
-                    [2026, 0.041, 0.031, false],
-                ]),
-            });
-        calls
-            .find((call) => call.assetId === 12)
-            ?.resolve({
-                kind: 'answered',
-                result: comparison(12, [
-                    [2024, 0.07, 0.2, true],
-                    [2025, 0.05, 0.12, true],
-                    [2026, 0.04, 0.3, false],
-                ]),
-            });
-        await waitFor(() => expect(screen.getByTestId('risk-l3-bars').dataset.series).toBe('portfolio,benchmark-7,benchmark-9,benchmark-12'));
-        expect(screen.getByTestId('risk-l3-bars').dataset.years).toBe('2024,2025,2026');
-        expect(screen.getByTestId('risk-l3-bars').dataset.incomplete, '2025 is starred by the benchmark quoted from March').toBe('2025,2026');
-    });
-
-    it("asks each benchmark against the portfolio's own series, not today's composition", async () => {
-        const {controller, calls} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-
-        expect(calls.map((call) => call.mode)).toEqual(['historical', 'historical']);
-    });
-
-    it('draws nothing of a benchmark turned off while its answer was in flight', async () => {
-        const {controller, calls} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-
-        await fireEvent.click(screen.getByTestId('risk-l3-bars-legend-9'));
-        await settle();
-        calls.find((call) => call.assetId === 9)?.resolve({kind: 'answered', result: comparison(9, [[2025, 0.05, 0.019, true]])});
-        await settle();
-
-        expect(screen.getByTestId('risk-l3-bars-legend-9').dataset.state).toBe('off');
-        expect(screen.getByTestId('risk-l3-bars').dataset.series).not.toContain('benchmark-9');
-        expect(
-            calls.filter((call) => call.assetId === 9),
-            'turned off, it is not asked again',
-        ).toHaveLength(1);
-    });
-
-    it('lets the reader turn the chosen benchmark off, keeping the portfolio', async () => {
-        const {controller} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-
-        await fireEvent.click(screen.getByTestId('risk-l3-bars-legend-7'));
-        await settle();
-
-        expect(screen.getByTestId('risk-l3-bars-legend-7').dataset.state).toBe('off');
-        expect(screen.getByTestId('risk-l3-bars').dataset.series).toBe('portfolio');
-    });
-
-    it('marks a benchmark the engine could not measure, and asks one turned on', async () => {
-        const {controller, calls} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-
-        calls.find((call) => call.assetId === 9)?.resolve({kind: 'answered', result: {analytic_code: 'comparison', instance_id: 'x', status: 'unavailable', output: null} as unknown as RiskAnalyticResult});
-        await waitFor(() => expect(screen.getByTestId('risk-l3-bars-legend-9').dataset.state).toBe('unavailable'));
-
-        await fireEvent.click(screen.getByTestId('risk-l3-bars-legend-11'));
-        await settle();
-        expect(calls.map((call) => call.assetId)).toContain(11);
-    });
-
-    it('asks the others again once the chosen comparison comes back after being forgotten (a sync, a new period)', async () => {
-        const {controller, state, calls} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-        const first = calls.slice();
-        // The controller forgets the chosen comparison (`discardOnDemand`) while one answer is still in flight.
-        first.find((call) => call.assetId === 12)?.resolve({kind: 'answered', result: comparison(12, [[2025, 0.05, 0.01, true]])});
-        await settle();
-        state.comparisonResult = null;
-        await settle();
-        first.find((call) => call.assetId === 9)?.resolve({kind: 'answered', result: comparison(9, [[2025, 0.05, 0.01, true]])});
-        await settle();
-        expect(calls, 'nothing is asked while the chosen comparison is missing').toHaveLength(2);
-
-        state.comparisonResult = CHOSEN;
-        await settle();
-
-        expect(calls.map((call) => call.assetId).sort((a, b) => a - b)).toEqual([9, 9, 12, 12]);
-        expect(screen.getByTestId('risk-l3-bars-legend-9').dataset.state, 'the answer to the forgotten question is not drawn').toBe('loading');
-    });
-
-    it('keeps the others when only the risk-free rate moved: the chosen comparison stays, and no bar reads the rate', async () => {
-        const {controller, state, calls} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-        for (const call of calls) call.resolve({kind: 'answered', result: comparison(call.assetId, [[2025, 0.05, 0.01, true]])});
-        await settle();
-
-        state.baseEpoch = 2;
-        await settle();
-
-        expect(calls).toHaveLength(2);
-        expect(screen.getByTestId('risk-l3-bars-legend-9').dataset.state).toBe('ready');
-    });
-
-    it('stars the year in course on the axis, and draws nothing without the chosen comparison', async () => {
-        const {controller, state} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-        await waitFor(() => expect(chartInstances.at(-1)?.options.length ?? 0).toBeGreaterThan(0));
-        const option = chartInstances.at(-1)?.options.at(-1) as {xAxis: {data: string[]}; series: {id: string; label: {formatter: (item: {value: number; dataIndex: number}) => string}}[]};
-        expect(option.xAxis.data).toEqual(['2024', '2025', '2026*']);
-        // The bar of a year that is not whole says so in its own label too (CF, 15/12); a whole one does not.
-        const portfolio = option.series.find((series) => series.id === 'portfolio');
-        expect(portfolio?.label.formatter({value: 0.04, dataIndex: 2}).endsWith('*')).toBe(true);
-        expect(portfolio?.label.formatter({value: 0.054, dataIndex: 1}).endsWith('*')).toBe(false);
-
-        state.comparisonResult = null;
-        await settle();
-        expect(screen.queryByTestId('risk-l3-bars')).toBeNull();
-    });
+beforeAll(async () => {
+    await setupI18n();
 });
 
-describe('L3BenchmarkBars — the chart host (FS-C6)', () => {
-    beforeAll(async () => {
-        await setupI18n();
-    });
+beforeEach(() => {
+    queryApi.mockReset();
+    queryApi.mockImplementation(async (request: RiskQueryRequest) => answerTo(request));
+    user += 1;
+    transitionClientSession(user);
+});
 
-    afterEach(() => {
-        document.documentElement.classList.remove('dark');
-        chartInstances.length = 0;
-    });
+afterEach(() => {
+    stop?.();
+    stop = null;
+    chartInstances.length = 0;
+});
 
-    /** Mounts the bars and waits for their first option; the chart that drew it. */
-    async function drawn() {
-        const {controller} = fakeController();
-        render(L3BenchmarkBars, {props: {controller}});
-        await settle();
-        await waitFor(() => expect(chartInstances.at(-1)?.options.length ?? 0).toBeGreaterThan(0));
-        return chartInstances.at(-1)!;
-    }
+describe('L3BenchmarkBars over the whole life', () => {
+    it('draws the portfolio and the first three benchmarks without any benchmark chosen above', async () => {
+        open({chosenId: null});
 
-    it('builds the option again on the same chart when the page turns dark, and when a chart colour changes', async () => {
-        const chart = await drawn();
-        const beforeDark = chart.options.length;
-        document.documentElement.classList.add('dark');
-        await waitFor(() => expect(chart.options.length, 'a new option after the switch to dark').toBeGreaterThan(beforeDark));
-
-        const {notifyChartColorsChange} = await import('$lib/theme/themeMode');
-        const beforeColours = chart.options.length;
-        notifyChartColorsChange();
-        await waitFor(() => expect(chart.options.length, 'a new option after a chart colour change').toBeGreaterThan(beforeColours));
-        expect(chartInstances.at(-1), 'the same instance throughout').toBe(chart);
-    });
-
-    it('makes no chart that outlives it when unmounted before its first drawing', async () => {
-        const {controller} = fakeController();
-        const view = render(L3BenchmarkBars, {props: {controller}});
-        flushSync();
-        view.unmount();
-        await tick();
-        await tick();
+        await waitFor(() => expect(series()).toBe('portfolio,benchmark-9,benchmark-12'));
+        expect(section().dataset.years).toBe('2022,2023,2024,2025,2026');
+        expect(badge(11).dataset.state, 'lit, and the engine had no price for it').toBe('unavailable');
+        expect(badge(7).dataset.state).toBe('off');
+        expect(asked().filter((request) => request.portfolio)).toHaveLength(1);
         expect(
-            chartInstances.filter((chart) => !chart.isDisposed()),
-            'no live chart is left behind',
-        ).toHaveLength(0);
+            asked()
+                .flatMap((request) => request.ids)
+                .sort((a, b) => a - b),
+        ).toEqual([9, 11, 12]);
+        expect(asked()[0]).toMatchObject({start: '2026-01-01', end: todayIso()});
+    });
+
+    it('puts the benchmark chosen above first', async () => {
+        open();
+
+        await waitFor(() => expect(series()).toBe('portfolio,benchmark-7,benchmark-9,benchmark-12'));
+        expect(badge(11).dataset.state).toBe('off');
+    });
+
+    it('asks nothing when the period, the page’s figures or the choice among lit benchmarks change', async () => {
+        const {inputs} = open();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+        const before = queryApi.mock.calls.length;
+
+        inputs.dateStart = '2020-01-01';
+        inputs.reloadMark = 1;
+        inputs.chosenId = 9;
+        await settle();
+
+        expect(queryApi.mock.calls).toHaveLength(before);
+        expect(section().dataset.years).toBe('2022,2023,2024,2025,2026');
+    });
+
+    it('asks a benchmark lit later alone, and nothing for one turned off and on again', async () => {
+        open();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+        const before = queryApi.mock.calls.length;
+
+        await fireEvent.click(badge(9));
+        await fireEvent.click(badge(9));
+        await settle();
+        expect(queryApi.mock.calls).toHaveLength(before);
+
+        await fireEvent.click(badge(11));
+        await waitFor(() => expect(badge(11).dataset.state).toBe('unavailable'));
+        expect(asked().slice(before)).toMatchObject([{portfolio: false, ids: [11]}]);
+    });
+
+    it('says why a lit benchmark has no bars, and the generic words for a reason it does not know', async () => {
+        const reasons: Record<number, string> = {9: 'no_price_source', 12: 'missing_fx', 11: 'a_reason_from_tomorrow'};
+        queryApi.mockImplementation(async (request: RiskQueryRequest) => {
+            const answer = answerTo(request);
+            answer.items[0].output.benchmarks = answer.items[0].output.benchmarks.map((item) => ({asset_id: item.asset_id, years: [], unavailable_reason: reasons[item.asset_id] ?? null}));
+            return answer;
+        });
+        open({chosenId: null});
+        await waitFor(() => expect(badge(11).dataset.state).toBe('unavailable'));
+
+        expect(badge(9)).toHaveAccessibleDescription(get(_)('risk.levels.l3.bars.reason.no_price_source'));
+        expect(badge(12)).toHaveAccessibleDescription(get(_)('risk.levels.l3.bars.reason.missing_fx'));
+        expect(badge(11)).toHaveAccessibleDescription(get(_)('risk.levels.l3.bars.unavailable'));
+    });
+
+    it('draws no bar, never a zero, for a year a benchmark has no prices', async () => {
+        open();
+        await waitFor(() => expect(series()).toContain('benchmark-9'));
+        await settle();
+
+        expect(lastOption().series.find((item) => item.id === 'benchmark-9')?.data).toEqual(['-', '-', 0.04, 0.02, 0.01]);
+    });
+
+    it('stars the axis for the portfolio’s partial years, and a benchmark’s partial bar even with the values hidden', async () => {
+        open();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+        await settle();
+
+        expect(section().dataset.incomplete).toBe('2022,2026');
+        const nine = lastOption().series.find((item) => item.id === 'benchmark-9');
+        expect(nine?.label.show).toBe(true);
+        expect(nine?.label.formatter({value: 0.04, dataIndex: 2}), 'four series: no values, only the star').toBe('*');
+        expect(nine?.label.formatter({value: 0.02, dataIndex: 3})).toBe('');
+        expect(lastOption().series.find((item) => item.id === 'portfolio')?.label.show).toBe(false);
+    });
+
+    it('opens on the last years that fit, says so, and stops saying it once the reader has moved', async () => {
+        open();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+        await settle();
+
+        // jsdom gives no width: the floor of three years.
+        expect(section().dataset.window).toBe('2024-2026');
+        expect(lastOption().dataZoom[0]).toMatchObject({startValue: 2, endValue: 4});
+        expect(screen.getByTestId('risk-l3-bars-hidden')).toHaveTextContent(get(_)('risk.levels.l3.bars.hidden', {values: {count: 3, total: 5}}));
+
+        const chart = chartInstances.at(-1)!;
+        chart.zoom = {startValue: 0, endValue: 2};
+        chart.handlers.datazoom?.();
+        await settle();
+
+        expect(section().dataset.window).toBe('2022-2024');
+        expect(screen.queryByTestId('risk-l3-bars-hidden')).toBeNull();
+
+        await fireEvent.click(badge(9));
+        await settle();
+        expect(lastOption().dataZoom[0], 'the reader’s window stays through a redraw').toMatchObject({startValue: 0, endValue: 2});
+    });
+
+    it('draws and asks nothing when the engine does not offer the analysis', async () => {
+        open({catalog: {items: []} as unknown as RiskCatalogResponse});
+        await settle();
+
+        expect(screen.queryByTestId('risk-l3-bars')).toBeNull();
+        expect(queryApi).not.toHaveBeenCalled();
+    });
+
+    it('waits for the real start of «All» before asking', async () => {
+        const {inputs} = open({dateStart: resolveDateSentinel('min')});
+        await settle();
+        expect(queryApi).not.toHaveBeenCalled();
+        expect(screen.getByTestId('risk-l3-bars-loading')).toBeInTheDocument();
+
+        inputs.dateStart = '2019-05-06';
+        await waitFor(() => expect(section()).toBeInTheDocument());
+        expect(asked()[0].start).toBe('2019-05-06');
+    });
+
+    it('keeps the bars, faded, while they are asked again after a write', async () => {
+        const {inputs} = open();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+
+        let land!: () => void;
+        const gate = new Promise<void>((resolve) => (land = resolve));
+        queryApi.mockImplementationOnce(async (request: RiskQueryRequest) => {
+            await gate;
+            return answerTo(request);
+        });
+        const before = queryApi.mock.calls.length;
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        inputs.reloadMark = 1;
+        await settle();
+
+        expect(section().dataset.state).toBe('refreshing');
+        expect(series()).toContain('portfolio');
+        expect(asked().slice(before)).toMatchObject([{portfolio: true, ids: [7, 9, 12]}]);
+        land();
+        await waitFor(() => expect(section().dataset.state).toBe('ready'));
+    });
+
+    it('is busy while a question it has no bars for is on its way, and not while they are asked again after a write', async () => {
+        let land: () => void = () => {};
+        const held = () => async (request: RiskQueryRequest) => {
+            await new Promise<void>((resolve) => (land = resolve));
+            return answerTo(request);
+        };
+        queryApi.mockImplementationOnce(held());
+        const {inputs, bars} = open();
+        await settle();
+        expect(bars.busy).toBe(true);
+        land();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+        await waitFor(() => expect(bars.busy).toBe(false));
+
+        // The reload after a write is the page's own: the bars stay, faded, and the panel does not say busy (Z-15).
+        queryApi.mockImplementationOnce(held());
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        inputs.reloadMark = 1;
+        await settle();
+        expect(section().dataset.state).toBe('refreshing');
+        expect(bars.busy).toBe(false);
+        land();
+        await waitFor(() => expect(section().dataset.state).toBe('ready'));
+
+        // A benchmark the reader lights has no bars yet: a question of theirs.
+        queryApi.mockImplementationOnce(held());
+        await fireEvent.click(badge(11));
+        await settle();
+        expect(bars.busy).toBe(true);
+        land();
+        await waitFor(() => expect(bars.busy).toBe(false));
+
+        // Another currency is another question, with no bars of its own yet, even with the same benchmarks lit.
+        queryApi.mockImplementationOnce(held());
+        inputs.currency = 'USD';
+        await settle();
+        expect(bars.busy).toBe(true);
+        land();
+        await waitFor(() => expect(bars.busy).toBe(false));
+    });
+
+    it('keeps the bars and tells the panel when a refresh fails', async () => {
+        const {inputs, onrefreshfailed} = open();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+
+        queryApi.mockRejectedValueOnce(new Error('down'));
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        inputs.reloadMark = 1;
+
+        await waitFor(() => expect(onrefreshfailed).toHaveBeenCalledOnce());
+        expect(series()).toContain('portfolio');
+    });
+
+    it('asks a failed refresh once, whatever else changes afterwards', async () => {
+        const {inputs, onrefreshfailed} = open();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+
+        queryApi.mockRejectedValue(new Error('down'));
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        inputs.reloadMark = 1;
+        await waitFor(() => expect(onrefreshfailed).toHaveBeenCalledOnce());
+        const before = queryApi.mock.calls.length;
+
+        inputs.chosenName = 'another name';
+        inputs.flagged = [...(inputs.flagged ?? [])];
+        inputs.catalog = {...CATALOG};
+        inputs.chosenId = 9;
+        await settle();
+
+        expect(queryApi.mock.calls).toHaveLength(before);
+        expect(onrefreshfailed).toHaveBeenCalledOnce();
+    });
+
+    it('says the risk data could not be loaded when the first question fails', async () => {
+        queryApi.mockRejectedValue(new Error('down'));
+        open();
+
+        await waitFor(() => expect(screen.getByTestId('risk-l3-bars-failed')).toHaveTextContent(get(_)('risk.states.loadFailed')));
+        expect(screen.queryByTestId('risk-l3-bars')).toBeNull();
     });
 });

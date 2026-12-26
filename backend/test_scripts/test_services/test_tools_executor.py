@@ -734,8 +734,8 @@ async def test_mixed_policy_batch_uses_longest_outer_budget_and_keeps_item_deadl
         job_timeout_ms=45_000,
         soft_timeout_ms=44_000,
         cleanup_timeout_ms=5_000,
-        request_timeout_ms=59_000,
-        client_timeout_ms=65_000,
+        request_timeout_ms=60_000,
+        client_timeout_ms=66_000,
     )
     executor = _PolicyExecutor(
         ToolPlatformPolicy(),
@@ -752,9 +752,9 @@ async def test_mixed_policy_batch_uses_longest_outer_budget_and_keeps_item_deadl
     task = None
     try:
         snapshot = FixtureRegistry.get_snapshot()
-        assert executor.batch_request_timeout_ms(batch, snapshot) == 59_000
+        assert executor.batch_request_timeout_ms(batch, snapshot) == 60_000
         effective_by_operation = {item.parameters["operation"]: executor._operation(item, snapshot) for item in batch.items}
-        assert max(policy.client_timeout_ms for policy in effective_by_operation.values()) == 65_000
+        assert max(policy.client_timeout_ms for policy in effective_by_operation.values()) == 66_000
         assert effective_by_operation["short"].queue_timeout_ms == 1_000
         assert effective_by_operation["long"].queue_timeout_ms == 5_000
 
@@ -773,6 +773,8 @@ async def test_mixed_policy_batch_uses_longest_outer_budget_and_keeps_item_deadl
         assert by_operation["long"].spec.soft_deadline == 144.0
         assert by_operation["short"].spec.engine_timeout_ms == 4_000
         assert by_operation["long"].spec.engine_timeout_ms == 30_000
+        assert by_operation["short"].spec.soft_timeout_ms == 4_000
+        assert by_operation["long"].spec.soft_timeout_ms == 44_000
 
         owner.release_all()
         response = await asyncio.wait_for(task, timeout=_WAIT)
@@ -801,8 +803,8 @@ async def test_four_long_items_on_two_lanes_timeout_the_second_wave_without_cloc
         job_timeout_ms=45_000,
         soft_timeout_ms=44_000,
         cleanup_timeout_ms=5_000,
-        request_timeout_ms=59_000,
-        client_timeout_ms=65_000,
+        request_timeout_ms=60_000,
+        client_timeout_ms=66_000,
     )
     executor = _PolicyExecutor(
         ToolPlatformPolicy(),
@@ -882,6 +884,17 @@ async def test_independent_lanes_run_identical_items_without_coalescing(runtime)
     await _until(lambda: executor.snapshot().pending == 0, "all physical job credits returned")
     assert executor.snapshot().active == 0
     assert executor.snapshot().degraded_lanes == 0
+
+
+@pytest.mark.asyncio
+async def test_parameters_over_the_operation_limit_answer_an_item_error_and_start_nothing(runtime):
+    """The planner's preview words a refused scenario by this code (PN §9.30): the batch answers it, it does not fail."""
+    executor = runtime.executor(max_parameter_bytes=1_024)
+
+    response = await asyncio.wait_for(runtime.compute(executor, _batch(_item("owned-oversize", text="x" * 1_024))), timeout=_WAIT)
+
+    [result] = response.results
+    assert (result.status, result.error.code, result.execution_id) == ("error", "input_limit_exceeded", None)
 
 
 @pytest.mark.asyncio
@@ -1027,7 +1040,13 @@ async def test_queued_items_keep_the_common_admission_deadline(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_request_origin_caps_job_deadlines_before_startup(monkeypatch):
+@pytest.mark.parametrize(
+    ("request_started", "hard", "soft"),
+    [pytest.param(98.0, 102.0, 101.5, id="the-job-s-own-time"), pytest.param(97.0, 101.0, 100.5, id="less-than-the-job-s-time")],
+)
+async def test_request_origin_caps_job_deadlines_before_startup(monkeypatch, request_started, hard, soft):
+    """What is left of the request caps both deadlines. The soft one is the latest moment, the hard one less the output's
+    reserve, whatever the start takes; the calculation's own time goes beside it, for the worker to count."""
     clock = _Clock(100.0)
     monkeypatch.setattr(executor_module, "time", clock)
     policy = _policy(
@@ -1044,12 +1063,13 @@ async def test_request_origin_caps_job_deadlines_before_startup(monkeypatch):
         client_timeout_ms=7_000,
     )
     async with _accounting_executor(monkeypatch, policy=policy) as (executor, owner):
-        task = asyncio.create_task(executor.compute(_batch(_item("owned")), principal_key="owned-principal", request_started=98.0))
+        task = asyncio.create_task(executor.compute(_batch(_item("owned")), principal_key="owned-principal", request_started=request_started))
         try:
             (job,) = await asyncio.to_thread(owner.wait_for_jobs, 1)
             assert job.admitted_at == job.granted_at == 100.0
-            assert job.spec.hard_deadline == 102.0
-            assert job.spec.soft_deadline == 101.0
+            assert job.spec.hard_deadline == hard
+            assert job.spec.soft_deadline == soft
+            assert job.spec.soft_timeout_ms == 1_000
             owner.release.set()
             response = await asyncio.wait_for(task, timeout=_WAIT)
             assert response.success_count == 1
@@ -1888,6 +1908,8 @@ def test_worker_serializes_aliases_and_revalidates_the_exact_wire_payload():
         def get_definition(cls, code):
             return definition if code == definition.descriptor.tool_code else None
 
+        load_definition = get_definition
+
     class NeverCancelled:
         @staticmethod
         def is_set():
@@ -1942,6 +1964,8 @@ def test_worker_dispatches_requested_sibling_service_and_validates_matching_outp
         @classmethod
         def get_definition(cls, code):
             return definitions.get(code)
+
+        load_definition = get_definition
 
     class NeverCancelled:
         @staticmethod
@@ -3418,6 +3442,141 @@ async def test_worker_does_not_log_again_in_a_child_a_failure_the_plugin_logged(
 
 
 # ---------------------------------------------------------------------------
+# The soft time is the calculation's (release 1.5): it counts from the start of ``compute``, and the worker's start has a cap
+# of its own, the latest moment the job's time allows
+# ---------------------------------------------------------------------------
+
+
+async def _granted_spec(monkeypatch, clock: _Clock, *, job_timeout_ms: int = 15_000) -> ToolWorkerJob:
+    """What the executor sends to a worker it grants now: 4 s of calculation and 1 s for the output. The rest of the job's
+    time is the start's: 10 s in the 15 s of a preview, none in 5 s."""
+    monkeypatch.setattr(executor_module, "time", clock)
+    policy = _policy(workers=1, engine_timeout_ms=4_000, soft_timeout_ms=4_000, output_reserve_ms=1_000, job_timeout_ms=job_timeout_ms)
+    async with _accounting_executor(monkeypatch, policy=policy) as (executor, owner):
+        task = asyncio.create_task(executor.compute(_batch(_item("owned")), principal_key="owned-principal", request_started=clock.now))
+        (job,) = await asyncio.to_thread(owner.wait_for_jobs, 1)
+        owner.release.set()
+        await asyncio.wait_for(task, timeout=_WAIT)
+        return job.spec
+
+
+#: The parts of a worker's start, in order: the process and its imports, then the steps of its own execution.
+_START_STEPS = ("spawn", "definition", "input", "construction")
+
+
+def _work_after_a_start(monkeypatch, clock: _ChildClock, spec: ToolWorkerJob, compute: Callable[[ToolExecutionContext], None], *, step: str, seconds: float) -> dict:
+    """The worker's own execution of ``spec`` in this process, on ``clock``: ``step`` of its start takes ``seconds``, then the
+    plugin runs ``compute``. Returns the result frame."""
+    monkeypatch.setattr(base_module, "time", clock)
+    monkeypatch.setattr(worker_module, "time", clock)
+    definition = FixtureRegistry.get_definition(FIXTURE_TOOL_CODE)
+
+    def spend(current: str) -> None:
+        if current == step:
+            clock.now += seconds
+
+    class _InputAdapter:
+        def validate_json(self, payload, **options):
+            spend("input")
+            return definition.input_adapter.validate_json(payload, **options)
+
+    class _Plugin:
+        def __init__(self) -> None:
+            spend("construction")
+
+        def compute(self, tool_code, parameters, context) -> FixtureOutput:
+            compute(context)
+            return FixtureOutput(status="ready", text=parameters.text, pid=1, execution_id=context.execution_id)
+
+    class _Registry:
+        @staticmethod
+        def get_definition(tool_code):
+            spend("definition")
+            return replace(definition, input_adapter=_InputAdapter(), plugin_class=_Plugin)
+
+        load_definition = get_definition
+
+    spend("spawn")
+    return worker_module._execute(spec, SimpleNamespace(is_set=lambda: False), _Registry)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("step", _START_STEPS)
+async def test_a_slow_start_leaves_the_calculation_its_whole_soft_time(monkeypatch, step):
+    """On a busy machine the start alone may take more than the calculation's 4 s: 6 s here, whichever step they go to. A
+    calculation of 3 s still answers."""
+    clock = _ChildClock(100.0)
+    spec = await _granted_spec(monkeypatch, clock)
+
+    def compute(context: ToolExecutionContext) -> None:
+        clock.now += 3.0
+        context.checkpoint()
+
+    frame = _work_after_a_start(monkeypatch, clock, spec, compute, step=step, seconds=6.0)
+
+    assert frame["status"] == "success", frame["error"]["code"]
+
+
+@pytest.mark.asyncio
+async def test_the_calculation_ends_at_its_soft_time_from_its_own_start(monkeypatch):
+    """A slow start gives the calculation no more than its own time: after 6 s of start it goes on just before 4 s and stops at
+    4 s, although the job has 5 s left."""
+    clock = _ChildClock(100.0)
+    spec = await _granted_spec(monkeypatch, clock)
+    went_on: list[float] = []
+
+    def compute(context: ToolExecutionContext) -> None:
+        started = clock.now
+        for elapsed in (3.999, 4.0):
+            clock.now = started + elapsed
+            context.checkpoint()
+            went_on.append(elapsed)
+
+    frame = _work_after_a_start(monkeypatch, clock, spec, compute, step="spawn", seconds=6.0)
+
+    assert went_on == [3.999]
+    assert (frame["error"]["code"], frame["error"]["retryable"]) == ("execution_limit", True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("step", _START_STEPS)
+async def test_a_stuck_start_ends_before_the_calculation(monkeypatch, step):
+    """The start's own cap: past the job's latest soft moment, 14 s of 15 here, the worker stops and nothing is calculated."""
+    clock = _ChildClock(100.0)
+    spec = await _granted_spec(monkeypatch, clock)
+    calculated: list[float] = []
+
+    frame = _work_after_a_start(monkeypatch, clock, spec, lambda context: calculated.append(clock.now), step=step, seconds=14.0)
+
+    assert (frame["error"]["code"], frame["error"]["retryable"]) == ("execution_limit", True)
+    assert calculated == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("job_timeout_ms", "start_s", "soft_deadline"),
+    [
+        pytest.param(15_000, 0.0, 104.0, id="at-once"),
+        pytest.param(15_000, 6.0, 110.0, id="slow"),
+        pytest.param(15_000, 10.0, 114.0, id="the-whole-allowance"),
+        pytest.param(15_000, 12.0, 114.0, id="late"),
+        pytest.param(5_000, 2.0, 104.0, id="no-allowance"),
+    ],
+)
+async def test_the_calculation_s_deadline_is_its_soft_time_inside_the_job_s(monkeypatch, job_timeout_ms, start_s, soft_deadline):
+    """The deadline the plugin reads: 4 s from its start, never past the job's own latest moment, so a late start eats into the
+    calculation and not into the output's reserve. A job with no time for the start, as every «plan», keeps the deadline
+    counted from its grant."""
+    clock = _ChildClock(100.0)
+    spec = await _granted_spec(monkeypatch, clock, job_timeout_ms=job_timeout_ms)
+    read: list[tuple[float, float]] = []
+
+    _work_after_a_start(monkeypatch, clock, spec, lambda context: read.append((context.soft_deadline, context.hard_deadline)), step="spawn", seconds=start_s)
+
+    assert read == [(soft_deadline, 100.0 + job_timeout_ms / 1000)]
+
+
+# ---------------------------------------------------------------------------
 # The pause between two rounds (lot PN-P2 of release 1.5)
 #
 # The fixture's operation «search» is resumable, «exercise» is not; the scenario «rounds» delivers its rounds and then ends
@@ -3598,6 +3757,221 @@ async def test_a_pause_nobody_waits_for_leaves_nothing(runtime, way):
         assert caught.value.code == "service_unavailable"
 
 
+# -- The server was asked to stop (``begin_shutdown``): what runs ends now, and its item lives to answer.
+
+
+async def _refuses_new_work(executor: ToolExecutor) -> None:
+    with pytest.raises(ToolExecutionError) as caught:
+        await executor.compute(_batch(_item("after-the-signal")), principal_key="somebody-new")
+    assert (caught.value.code, caught.value.retryable) == ("service_unavailable", True)
+
+
+async def _shut_down_after_all(executor: ToolExecutor, *handles: SpawnHandle) -> None:
+    """The items have answered: nothing is left, and the lifespan's ``shutdown``, later, finds nothing to do."""
+    await _assert_nothing_left(executor, *handles)
+    await executor.shutdown()
+    snapshot = executor.snapshot()
+    assert (snapshot.pending, snapshot.active, snapshot.degraded_lanes, snapshot.available) == (0, 0, 0, False)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("running", ["search", "plain"])
+async def test_the_signal_ends_a_running_item_and_a_waiting_one_with_an_answer(runtime, running):
+    """One lane: a calculation runs in it — a search with no plan yet, or one that has no rounds — and somebody else's item
+    waits for it. Both answer ``service_unavailable``, retryable, in tasks nobody cancelled; the one that waited never got a
+    worker. New work is refused at once, before either has ended."""
+    executor = runtime.executor(workers=1)
+    if running == "search":
+        search = await _search(runtime, executor, hold_round=1)
+        task, handle = search.task, search.handle
+    else:
+        task = runtime.compute(executor, _batch(_item("plain", "hold")))
+        handle = await _begin_worker(runtime.harness)
+    waiting = runtime.compute(executor, _batch(_item("waiting")), principal="who-waits")
+    await _until(lambda: executor.snapshot().queued == 1, "the second item waits for the lane")
+    items = tuple(executor._items)
+    assert len(items) == 2 and executor.snapshot().pending == 2
+
+    executor.begin_shutdown()
+    await _refuses_new_work(executor)
+    results = [(await asyncio.wait_for(asked, timeout=_WAIT)).results[0] for asked in (task, waiting)]
+
+    assert [(result.status, result.error.code, result.error.retryable) for result in results] == [("error", "service_unavailable", True)] * 2
+    assert (results[0].execution_id, results[1].execution_id) == (handle.execution_id, None)
+    assert [item.cancelled() for item in items] == [False, False], "the items' tasks lived to answer"
+    if running == "search":
+        assert (search.rounds, search.closed) == ([], []), "no plan was shown: there is nothing to close"
+    assert len(runtime.harness.handles) == 1
+    await _shut_down_after_all(executor, handle)
+
+
+@pytest.mark.asyncio
+async def test_the_signal_closes_a_pause_with_the_shown_result(runtime):
+    """Paused: the answer is the result shown, as a success, after «closed: server_stopping»: the page tells the user that the
+    server is stopping, not that the search broke. Two signals are as one. It ends as after an answer, not as a calculation
+    that broke: the log has no failed round."""
+    executor = runtime.executor(workers=1)
+    search = await _paused(runtime, executor)
+    shown = search.rounds[0].result.result
+
+    with capture_logs() as logs:
+        executor.begin_shutdown()
+        executor.begin_shutdown()
+        await _refuses_new_work(executor)
+        result = await search.result()
+
+    assert [entry["event"] for entry in logs if entry["log_level"] != "info"] == []
+    assert (result.status, result.result, result.execution_id) == ("success", shown, search.handle.execution_id)
+    assert search.closed == ["server_stopping"] and search.lines[-1].kind == "closed"
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("answer", "reason"), [("enough", "accepted"), ("continue", "server_stopping")])
+async def test_the_signal_does_not_take_back_an_answer_given_just_before(runtime, answer, reason):
+    """The user answered in the same step of the event loop, an instant before the signal. «Enough» stands: the plan was
+    accepted, and that is what the page reads. «Continue» stands too, so the next search is under way and is cancelled by the
+    stop: its plan is the one shown before it. That search would wait for a command which never comes."""
+    executor = runtime.executor(workers=1)
+    search = await _paused(runtime, executor, rounds=2, hold_round=2)
+    job = search.job
+
+    assert search.answer(answer) is True
+    executor.begin_shutdown()
+    result = await search.result()
+
+    assert (result.status, result.result["text"]) == ("success", "round 1")
+    assert search.closed == [reason] and _texts(search) == ["round 1"]
+    if answer == "continue":
+        assert job.rounds.count == 1 and job.cancel.is_set(), "the search that went on was cancelled"
+    await _shut_down_after_all(executor, search.handle)
+
+
+def _signal(executor: ToolExecutor) -> Callable[[], None]:
+    """The server's stop as a step of a job's own thread: the event loop carries it out, as at the signal, while the thread
+    stands where it called this."""
+    loop = asyncio.get_running_loop()
+
+    def signal_and_wait() -> None:
+        done = threading.Event()
+
+        def stop() -> None:
+            executor.begin_shutdown()
+            done.set()
+
+        loop.call_soon_threadsafe(stop)
+        assert done.wait(_WAIT)
+
+    return signal_and_wait
+
+
+@pytest.mark.asyncio
+async def test_the_signal_between_a_shown_round_and_its_pause_is_the_server_s_too(runtime, monkeypatch):
+    """The plan is kept and its pause not open yet: the signal finds no pause to close and cancels the job, which sees it in the
+    pause it opens next. The plan is the answer, and the reason is the stop."""
+    executor = runtime.executor(workers=1)
+    signalled = _signal(executor)
+    found = []
+    open_pause = JobRounds.open_pause
+
+    def signal_then_open(rounds, now):
+        found.append((rounds.count, rounds.paused))
+        signalled()
+        found.append((rounds.count, rounds.paused, rounds.closed))
+        return open_pause(rounds, now)
+
+    monkeypatch.setattr(JobRounds, "open_pause", signal_then_open)
+    search = await _search(runtime, executor, rounds=2)
+    result = await search.result()
+
+    assert found == [(1, False), (1, False, None)], "PREMISE: a round was shown, and there was no pause to close"
+    assert (result.status, result.result["text"], _texts(search)) == ("success", "round 1", ["round 1"])
+    assert search.closed == ["server_stopping"] and search.lines[-1].kind == "closed"
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+async def test_a_memory_limit_met_while_the_server_stops_is_still_the_memory(runtime, monkeypatch):
+    """The next search passes its memory limit in the instant of the signal: the job ended for the memory, and says so."""
+    executor = runtime.executor(workers=1)
+    signalled = _signal(executor)
+    search = await _paused(runtime, executor, rounds=2, hold_round=2)
+    job = search.job
+
+    def over_the_limit():
+        signalled()
+        job.tree.memory_limit_exceeded = True
+        raise ToolExecutionError("memory_limit")
+
+    assert search.answer("continue") is True
+    monkeypatch.setattr(job.tree, "observe_memory_limit", over_the_limit)
+    result = await search.result()
+
+    assert job.cancel.is_set() and job.cancel_code == "service_unavailable", "PREMISE: the stop found the job running"
+    assert (result.status, result.result["text"], search.closed) == ("success", "round 1", ["memory"])
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+async def test_a_result_that_had_arrived_before_the_signal_is_the_answer(runtime, monkeypatch):
+    """The last round ended by itself and its result was accepted; the signal comes while its process is put away. The answer is
+    that result, not the plan shown before it, and nothing says «closed»."""
+    executor = runtime.executor(workers=1)
+    signalled = _signal(executor)
+    search = await _paused(runtime, executor, rounds=1, hold_round=2)
+    job = search.job
+    cleanup = job.tree.cleanup
+
+    def signal_then_clean(deadline):
+        signalled()
+        return cleanup(deadline)
+
+    monkeypatch.setattr(job.tree, "cleanup", signal_then_clean)
+    assert search.answer("continue") is True
+    await asyncio.to_thread(search.handle.send, "release")
+    result = await search.result()
+
+    assert job.cancel.is_set() and job.cancel_code == "service_unavailable", "PREMISE: the stop found the job still there"
+    assert (result.status, result.result["text"]) == ("success", "round 2")
+    assert (search.closed, _texts(search)) == ([], ["round 1"])
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("plan", [False, True], ids=["no-plan-yet", "plan-shown"])
+async def test_the_signal_leaves_the_reason_of_a_job_already_cancelled(runtime, plan):
+    """A job cancelled for a reason of its own an instant before the signal answers as it would have: ``execution_limit``, or
+    the plan it showed, closed as «failed»: it is not the stop that ended it."""
+    executor = runtime.executor(workers=1)
+    search = await (_paused(runtime, executor) if plan else _search(runtime, executor, hold_round=1))
+
+    search.job.cancel.set()
+    executor.begin_shutdown()
+    result = await search.result()
+
+    if plan:
+        assert (result.status, result.result["text"], search.closed) == ("success", "round 1", ["failed"])
+    else:
+        assert (result.status, result.error.code, result.error.retryable) == ("error", "execution_limit", True)
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+async def test_the_signal_before_the_first_calculation_leaves_a_closed_executor(monkeypatch):
+    """No calculation was ever asked, so the process has no executor: the signal leaves one that refuses, which a request
+    still being read finds. The lifespan's step then clears it. A second signal keeps the one there is."""
+    monkeypatch.setattr(executor_module, "_executor", None)
+    executor_module.begin_tool_shutdown()
+    built = executor_module._executor
+    assert built is not None and executor_module.get_tool_executor() is built
+    executor_module.begin_tool_shutdown()
+    assert executor_module._executor is built and built.snapshot().available is False
+    await _refuses_new_work(built)
+
+    await executor_module.shutdown_tool_executor()
+    assert executor_module._executor is None
+
+
 @pytest.mark.asyncio
 async def test_a_newcomer_takes_the_lane_of_the_longest_paused_and_only_that(runtime):
     """Two paused calculations hold both lanes; somebody else asks: the one paused first is closed, the other waits on."""
@@ -3741,6 +4115,31 @@ async def test_a_round_that_fails_leaves_the_shown_result(runtime, monkeypatch, 
     assert (failure["code"], failure["round"], failure["execution_id"]) == (code, 1, search.handle.execution_id)
     assert [event["execution_id"] for event in _crash_events(logs)] == ([search.handle.execution_id] if how == "crash" else [])
     assert "PRIVATE" not in repr(logs)
+    await _assert_nothing_left(executor, search.handle)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("where", ["in-the-pause", "in-the-next-round"])
+async def test_a_memory_that_cannot_be_read_is_not_the_server_stopping(runtime, monkeypatch, where):
+    """Reading the memory fails with the very code a stop gives, ``service_unavailable``, and nobody stopped the server: the
+    search failed. The reason goes by who ended the calculation, not by its code."""
+    monkeypatch.setattr(executor_module, "_PAUSE_WATCH_SECONDS", 0.05)
+    executor = runtime.executor(workers=1)
+
+    def unreadable():
+        raise ToolExecutionError("service_unavailable", retryable=True)
+
+    with capture_logs() as logs:
+        search = await _paused(runtime, executor, rounds=2, hold_round=2)
+        job = search.job
+        if where == "in-the-next-round":
+            assert search.answer("continue") is True
+        monkeypatch.setattr(job.tree, "observe_memory_limit", unreadable)
+        result = await search.result()
+
+    (failure,) = [entry for entry in logs if entry["event"] == "Tool round failed after a shown result"]
+    assert (failure["code"], job.cancel.is_set(), executor.snapshot().available) == ("service_unavailable", False, True)
+    assert (result.status, result.result["text"], search.closed) == ("success", "round 1", ["failed"])
     await _assert_nothing_left(executor, search.handle)
 
 

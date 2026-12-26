@@ -60,6 +60,15 @@ export async function listInstanceBackups(): Promise<InstanceBackupEntry[]> {
     return answer.items as unknown as InstanceBackupEntry[];
 }
 
+/** How old the last sound backup is (L7), one no longer kept included: the server's days and verdict. */
+export type BackupReminder = {last_backup_at: string | null; days_ago: number | null; overdue: boolean; removed_by_restore?: 'all' | 'unsound_left' | null};
+
+/** `null` while the server cannot read the date of the last backup. */
+export async function getBackupReminder(): Promise<BackupReminder | null> {
+    const answer = await zodiosApi.list_instance_backups_api_v1_backup_instance_jobs_get();
+    return (answer.backup_reminder ?? null) as BackupReminder | null;
+}
+
 /** How a backup is protected: sealed for a hosting panel, with its maker's password, or not at all. */
 export function backupKind(entry: {encrypted?: boolean; sealed?: boolean}): BackupKind {
     if (entry.sealed) return 'sealed';
@@ -198,17 +207,23 @@ export function backupBusyJob(error: unknown): {jobId: string; origin: string} |
 // The restore (lot B5b): upload an archive, check it on a copy, confirm, restart
 // =============================================================================
 
-export type RestoreStatus = z.infer<typeof schemas.RestoreStatus>;
-
 /**
- * The client's explicit types of a check (`RestoreStage`, which embeds `RestoreStageReport`) widen every nullable field
+ * The client's explicit types of a check (`RestoreStage`, which embeds `RestoreStageReport`) and of a restore
+ * (`RestoreStatus`, which embeds `RestoreSpace`) widen every nullable field
  * to `T | null | (T | null)[]`, a branch their zod schemas never let through (the quirk `safeScalar` of
  * `$lib/types/common` unwraps at run time elsewhere). These types drop it, so the card reads each field as the server
- * sends it; the two functions that return a check cast once, after the schema has checked the answer. A field that is
- * only an array stays one: no field of either schema is an array that may also be null.
+ * sends it; the functions that return one cast once, after the schema has checked the answer. A field that is
+ * only an array, optional or not, stays one: no field of either schema is an array that may also be null.
  */
-type WithoutArrayBranch<T> = [Exclude<T, readonly unknown[]>] extends [never] ? T : Exclude<T, readonly unknown[]>;
+type WithoutArrayBranch<T> = [Exclude<T, readonly unknown[] | undefined>] extends [never] ? T : Exclude<T, readonly unknown[]>;
 type Unwidened<T> = T extends readonly (infer E)[] ? Unwidened<E>[] : T extends object ? {[K in keyof T]: Unwidened<WithoutArrayBranch<T[K]>>} : T;
+
+/**
+ * What a restore that waits for the room of its safety backup needs now (L10). The outcome of a restart, read without a
+ * session, has neither whether the yes was given (`allowed`) nor for which backups (`backup_ids`).
+ */
+export type RestoreSpace = Pick<z.infer<typeof schemas.RestoreSpace>, 'remedy' | 'missing_bytes'> & {allowed?: boolean; backup_ids?: string[]};
+export type RestoreStatus = Omit<Unwidened<z.infer<typeof schemas.RestoreStatus>>, 'space'> & {space?: RestoreSpace | null};
 
 /** The rows of one table before and after the check's update. */
 type RestoreTableRows = Unwidened<z.infer<typeof schemas.RestoreTableRows>>;
@@ -217,11 +232,11 @@ export type RestoreStageReport = Omit<Unwidened<z.infer<typeof schemas.RestoreSt
 export type RestoreStage = Omit<Unwidened<z.infer<typeof schemas.RestoreStage>>, 'report'> & {report?: RestoreStageReport | null};
 export type RestoreUpload = z.infer<typeof schemas.RestoreUpload>;
 /** The restart accepted: the restore waiting, and the one-time ticket of its outcome (lot B5c). */
-export type RestoreRestartAccepted = z.infer<typeof schemas.RestoreRestartAccepted>;
+export type RestoreRestartAccepted = RestoreStatus & {outcome_ticket: string};
 export type RestorePhase = NonNullable<RestoreStage['phase']>;
 
 export function getRestoreStatus(): Promise<RestoreStatus> {
-    return zodiosApi.get_restore_status_api_v1_backup_restore_status_get();
+    return zodiosApi.get_restore_status_api_v1_backup_restore_status_get() as Promise<RestoreStatus>;
 }
 
 export interface RestoreUploadOptions {
@@ -259,10 +274,12 @@ export function restoreFromKeptBackup(jobId: string): Promise<RestoreUpload> {
     return zodiosApi.restore_from_kept_backup_api_v1_backup_restore_upload_from_backup_post({job_id: jobId});
 }
 
+/** Whether a password is an administrator's, and the `reason` why it will not let them in after the restore. */
+export type RestorePasswordCheck = z.infer<typeof schemas.RestoreVerifyPasswordAnswer>;
+
 /** Whether `password` is the one the administrator `username` of the checked backup signs in with after it (C9-8). */
-export async function verifyRestorePassword(stageId: string, username: string, password: string): Promise<boolean> {
-    const answer = await zodiosApi.verify_restore_password_api_v1_backup_restore_stage__stage_id__verify_password_post({username, password}, {params: {stage_id: stageId}});
-    return answer.matches;
+export function verifyRestorePassword(stageId: string, username: string, password: string): Promise<RestorePasswordCheck> {
+    return zodiosApi.verify_restore_password_api_v1_backup_restore_stage__stage_id__verify_password_post({username, password}, {params: {stage_id: stageId}});
 }
 
 /** The URL of the avatar of an administrator of the checked backup, read from its opened copy (C9-10). */
@@ -286,17 +303,24 @@ export async function deleteRestoreCheck(stageId: string): Promise<void> {
     await zodiosApi.delete_restore_check_api_v1_backup_restore_stage__stage_id__delete(undefined, {params: {stage_id: stageId}});
 }
 
-/** `ownerUserId`: the account of the backup that becomes the owner's, required on a managed instance (B5-1). */
-export function confirmRestore(stageId: string, ownerUserId: number | null = null): Promise<RestoreStatus> {
-    return zodiosApi.confirm_restore_check_api_v1_backup_restore_stage__stage_id__confirm_post({owner_user_id: ownerUserId}, {params: {stage_id: stageId}});
+/**
+ * `ownerUserId`: the account of the backup that becomes the owner's, required on a managed instance (B5-1).
+ * `removableBackups`: the kept backups the administrator lets the restore delete to make room (L10), those they saw listed.
+ */
+export function confirmRestore(stageId: string, ownerUserId: number | null = null, removableBackups: string[] = []): Promise<RestoreStatus> {
+    const body = {owner_user_id: ownerUserId, ...(removableBackups.length > 0 ? {allow_removing_backups: removableBackups} : {})};
+    return zodiosApi.confirm_restore_check_api_v1_backup_restore_stage__stage_id__confirm_post(body, {params: {stage_id: stageId}}) as Promise<RestoreStatus>;
 }
 
 export async function cancelPendingRestore(): Promise<void> {
     await zodiosApi.cancel_pending_restore_api_v1_backup_restore_pending_delete(undefined);
 }
 
-export function requestRestart(): Promise<RestoreRestartAccepted> {
-    return zodiosApi.restart_for_restore_api_v1_backup_restore_restart_post(undefined);
+/** `removableBackups`: the kept backups the administrator lets a restore that waits for room delete (L10), those they saw listed. */
+export function requestRestart(removableBackups: string[] = []): Promise<RestoreRestartAccepted> {
+    // No body (`null`, as the generated client types an optional body): a restart as ever.
+    const body = removableBackups.length > 0 ? {allow_removing_backups: removableBackups} : null;
+    return zodiosApi.restart_for_restore_api_v1_backup_restore_restart_post(body) as Promise<RestoreRestartAccepted>;
 }
 
 /** The limit a `backup_too_large` refusal carries (`detail.limit_mb`), in megabytes; `null` without one. */
@@ -376,8 +400,9 @@ export async function restoreOutcome(ticket: string | null = null): Promise<Rest
             if (response.status === 200) {
                 const parsed = schemas.RestoreOutcome.safeParse(await response.json());
                 if (!parsed.success) return {kind: 'down'};
-                const {state, reason, waiting, safety_backup_restored} = parsed.data;
-                return {kind: 'status', status: {state, reason: reason ?? null, waiting: waiting ?? null, safety_backup_restored: safety_backup_restored ?? false}};
+                // `room`: what the safety backup's room needs, or the numbers of a restore that cancelled itself (L10).
+                const {state, reason, waiting, safety_backup_restored, ...room} = parsed.data as RestoreStatus;
+                return {kind: 'status', status: {state, reason: reason ?? null, waiting: waiting ?? null, safety_backup_restored: safety_backup_restored ?? false, ...room}};
             }
             if (response.status !== 404 && response.status !== 401 && response.status !== 423) return {kind: 'down'};
         } catch {
@@ -399,7 +424,7 @@ async function readStatusWithSession(): Promise<RestoreOutcomeRead> {
         }
         if (response.status !== 200) return {kind: 'down'};
         const parsed = schemas.RestoreStatus.safeParse(await response.json());
-        return parsed.success ? {kind: 'status', status: parsed.data} : {kind: 'down'};
+        return parsed.success ? {kind: 'status', status: parsed.data as RestoreStatus} : {kind: 'down'};
     } catch {
         return {kind: 'down'};
     }

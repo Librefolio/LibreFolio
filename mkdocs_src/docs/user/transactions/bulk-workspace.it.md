@@ -85,7 +85,7 @@ Dopo un'importazione, i banner sopra la griglia elencano ciò che va controllato
 |---|---|---|
 | **Rosso** | Righe che l'importatore non ha compreso completamente | Rimane disabilitato finché non le completi |
 | **Ambra** | Campi derivati automaticamente, da verificare | Chiede: **Rivedi** o **Salva comunque** |
-| **Ambra, date** | Righe con data precedente al 1° gennaio 1900, di solito un errore di battitura | Chiede una volta sola per tutte le righe (*Sì, le date sono giuste*) |
+| **Ambra, date** | Righe con data precedente al 1° gennaio 1900, di solito un errore di battitura. Elenca anche le righe scritte a mano | Chiede una volta sola per tutte le righe (*Sì, le date sono giuste*) |
 | **Ambra, split** | Righe che potrebbero essere split azionari (Revolut e Trading212) | Collega un evento split a ciascuna, oppure crealo dal banner ([Revolut](import/revolut.md#stock-splits)) |
 
 Fai clic su un banner per espandere il suo elenco, poi su una voce: la griglia passa alla pagina di quella riga e la evidenzia. Se i filtri delle colonne nascondono la riga, un messaggio te lo segnala.

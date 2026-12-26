@@ -30,6 +30,8 @@ does not delete anybody: it asks an administrator to choose.
 - **What everybody else sees** until the choice is made: a message that an administrator has to choose who
   keeps the access. Nobody but an administrator enters, and the administrators see nothing but this
   choice.
+- **With a [sign-in provider](sso.md#sso)**, its button works for who already has a linked account, under the same
+  rule; nobody gets a new account or a new link until the choice is made ([On a Blocked or Full Instance](sso_people.md#closed)).
 - **A limit LibreFolio cannot read** (`LIBREFOLIO_MAX_USERS=abc`, `0`) never starts this state: the server
   does not start until you fix the value, so a typo cannot lock everybody out.
 

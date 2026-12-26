@@ -7,6 +7,7 @@
 import {canonicalDecimal, compareDecimal, decimalSign} from '$lib/utils/core/exactDecimal';
 import {exactDisplay, formatPlannerMoneyPlain, type CurrencyDigits} from '../format';
 import type {
+    PlannerOtherCashRow,
     PlannerAnyOrderRow,
     PlannerConversion,
     PlannerExactMoney,
@@ -51,6 +52,8 @@ export interface ResultBadge {
     help: BadgeHelp;
     /** The badge's own values (lot MG: the margin, formatted as personal money). */
     values?: Record<string, string>;
+    /** PN-R2B: where the margin sits on the green-to-yellow scale (`planMarginScale`), for the badge's colour. */
+    marginLevel?: number;
 }
 
 const NO_INCUMBENT_HELP: BadgeHelp = {key: 'tools.pacAllocator.planner.result.states.noIncumbent.body', fallback: 'The solver found no plan before the limit. This is not a proof that no plan exists.'};
@@ -104,6 +107,20 @@ export function planMargin(result: PlannerReadyResult, digits?: CurrencyDigits):
     if (result.outcome === 'no_incumbent') return null;
     const published = (result.proof as {margin?: {amount: string; currency: string} | null}).margin;
     return published ? formatPlannerMoneyPlain(published.amount, published.currency, {digits}) : null;
+}
+
+/**
+ * Where the published margin sits on the colour scale, 0 (green) to 1 (full yellow), and the amount the scale ends at
+ * (PN-R2B; the end is the backend's `scale_end`, §9.61). The ratio of the two published amounts draws the colour and the
+ * mark on the bar, as a bar's width does: it is never written. The end is the only figure, and its formatter masks it
+ * like every money of the plan. `null` without a published margin.
+ */
+export function planMarginScale(result: PlannerReadyResult): {level: number; end: {amount: string; currency: string}} | null {
+    if (result.outcome === 'no_incumbent') return null;
+    const margin = (result.proof as {margin?: {amount: string; scale_end: string; currency: string} | null}).margin;
+    if (!margin) return null;
+    const level = Number(margin.amount) / Number(margin.scale_end);
+    return {level: Math.min(1, Math.max(0, level)), end: {amount: margin.scale_end, currency: margin.currency}};
 }
 
 /** How long a pause waits for an answer, in whole minutes. */
@@ -207,6 +224,8 @@ export function resultBadges(result: PlannerReadyResult, digits?: CurrencyDigits
             if (margin) {
                 const badge = badges[badges.length - 1];
                 badge.help = {...badge.help, extra: {key: 'tools.pacAllocator.planner.result.badges.help.margin', fallback: MARGIN_HELP, values: margin}};
+                const scale = planMarginScale(result);
+                if (scale) badge.marginLevel = scale.level;
             }
             break;
         }
@@ -290,10 +309,6 @@ export function compareExact(left: PlannerExactNumber, right: PlannerExactNumber
     const x = a.numerator * b.denominator;
     const y = b.numerator * a.denominator;
     return x === y ? 0 : x < y ? -1 : 1;
-}
-
-export function availableNumber(value: PlannerNumberAvailability): PlannerExactNumber | null {
-    return value.kind === 'available' ? value.value : null;
 }
 
 /** Why a published weight is unavailable (`UnavailableExactNumber.reason`). */
@@ -404,9 +419,13 @@ export function planLookup(result: PlannerReadyResult, request: PlannerResolvedR
 type PlannerResolvedTargetEntry = PlannerResolvedRequest['target_weights'][number];
 export type PlannerResolvedLimit = NonNullable<PlannerResolvedTargetEntry['minimum']>;
 
-/** A target entry with at least one limit: an Asset (`id` = its id) or a Broker's cash in one currency (`id` = `broker:currency`). */
+/**
+ * A target entry with at least one limit: an Asset (`id` = its id), a Broker's cash in one currency (`id` =
+ * `broker:currency`) or «All the cash» (release 1.5), with `rest` when another cash of the request has a target of its own.
+ */
 export interface LimitedEntry {
-    kind: 'asset' | 'cash';
+    kind: 'asset' | 'cash' | 'other_cash';
+    rest?: boolean;
     id: string;
     brokerId: string | null;
     currency: string | null;
@@ -420,6 +439,10 @@ export function limitedEntries(request: PlannerResolvedRequest): LimitedEntry[] 
         const minimum = entry.minimum ?? null;
         const maximum = entry.maximum ?? null;
         if (minimum === null && maximum === null) return [];
+        if (entry.kind === 'other_cash') {
+            const rest = request.target_weights.some((other) => other.kind === 'cash' && decimalSign(other.weight ?? '0') === 1);
+            return [{kind: 'other_cash', id: 'other_cash', brokerId: null, currency: null, rest, minimum, maximum}];
+        }
         return entry.kind === 'asset' ? [{kind: 'asset', id: entry.asset_id, brokerId: null, currency: null, minimum, maximum}] : [{kind: 'cash', id: `${entry.broker_id}:${entry.currency}`, brokerId: entry.broker_id, currency: entry.currency, minimum, maximum}];
     });
 }
@@ -553,7 +576,16 @@ export type UninvestedPartKind = (typeof UNINVESTED_PARTS)[number];
 /** One row of the allocation: an Asset, a cash entry with a target (the Rebalancer's), or a part of the uninvested row. */
 /** A cash row: the Rebalancer's, with its shares; the PAC's (SLIP-D3c of project 67), its value and limits only. */
 export type AllocationCashRow = RebalancerCashRow | PlannerCashRow;
-export type AllocationRow<A extends {asset_id: string} = RebalancerAssetRow> = {kind: 'asset'; id: string; row: A} | {kind: 'cash'; id: string; row: AllocationCashRow} | {kind: UninvestedPartKind; id: UninvestedPartKind; row: RebalancerUninvestedPart};
+export type AllocationRow<A extends {asset_id: string} = RebalancerAssetRow> =
+    | {kind: 'asset'; id: string; row: A}
+    | {kind: 'cash'; id: string; row: AllocationCashRow}
+    | {kind: 'other_cash'; id: 'other_cash'; row: PlannerOtherCashRow}
+    | {kind: UninvestedPartKind; id: UninvestedPartKind; row: RebalancerUninvestedPart};
+
+/** A cash with a target of its own is among these: «All the cash» is then what is left of it, and is named so. */
+export function hasOwnCashRowTarget(rows: readonly AllocationCashRow[]): boolean {
+    return rows.some((row) => 'target_weight' in row && exactSign(row.target_weight) === 1);
+}
 
 /** Whether a row is a part of the uninvested row: no target, no gap, no limits. */
 export function isUninvestedPart(entry: AllocationRow<{asset_id: string}>): entry is Extract<AllocationRow<{asset_id: string}>, {kind: UninvestedPartKind}> {
@@ -561,16 +593,20 @@ export function isUninvestedPart(entry: AllocationRow<{asset_id: string}>): entr
 }
 
 /**
- * The allocation's rows, as published: every Asset, then every cash entry, then the two parts of the uninvested row
- * (contract §6.2; TL-5 of project 67, the developer's answer of 24/11: «Cassa senza obiettivo» and «Costi e commissioni»,
- * the same words as everywhere). The PAC's solution has its Assets only. Nothing is computed: each row is the backend's.
+ * The allocation's rows, as published: every Asset, every cash entry, «All the cash», then the two parts of the uninvested
+ * row (contract §6.2; TL-5 of project 67, the developer's answer of 24/11: «Cassa senza obiettivo» and «Costi e
+ * commissioni», the same words as everywhere). With a target, «All the cash» is the same money as the cash with no target,
+ * so that part has no row of its own (release 1.5). Nothing is computed: each row is the backend's.
  */
-export function allocationRows<A extends {asset_id: string}>(solution: {asset_rows: readonly A[]; cash_rows?: readonly AllocationCashRow[]; uninvested_row?: RebalancerUninvestedRow}): AllocationRow<A>[] {
+export function allocationRows<A extends {asset_id: string}>(solution: {asset_rows: readonly A[]; cash_rows?: readonly AllocationCashRow[]; other_cash_row?: PlannerOtherCashRow | null; uninvested_row?: RebalancerUninvestedRow}): AllocationRow<A>[] {
     const uninvested = solution.uninvested_row;
+    const other = solution.other_cash_row ?? null;
+    const parts = other && 'target_weight' in other ? UNINVESTED_PARTS.filter((kind) => kind !== 'untargeted_cash') : UNINVESTED_PARTS;
     return [
         ...solution.asset_rows.map((row): AllocationRow<A> => ({kind: 'asset', id: row.asset_id, row})),
         ...(solution.cash_rows ?? []).map((row): AllocationRow<A> => ({kind: 'cash', id: `cash:${row.broker_id}:${row.currency}`, row})),
-        ...(uninvested ? UNINVESTED_PARTS.map((kind): AllocationRow<A> => ({kind, id: kind, row: uninvested[kind]})) : []),
+        ...(other ? [{kind: 'other_cash', id: 'other_cash', row: other} as const] : []),
+        ...(uninvested ? parts.map((kind): AllocationRow<A> => ({kind, id: kind, row: uninvested[kind]})) : []),
     ];
 }
 
@@ -699,8 +735,4 @@ export function exposureGroups(rows: readonly PlannerExposureRow[]): ExposureGro
         const group = rows.filter((row) => row.dimension === dimension);
         return {dimension, rows: group, onlyUncategorised: group.length > 0 && group.every((row) => row.category_id === UNCATEGORISED_CATEGORY_ID)};
     });
-}
-
-export function objectiveStage<T extends {objective_code: string}>(stages: readonly T[], code: string): T | null {
-    return stages.find((stage) => stage.objective_code === code) ?? null;
 }

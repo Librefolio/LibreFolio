@@ -223,6 +223,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/risk/warningTranslatorSites.test.ts",
             "src/nativeDateInput.gate.test.ts",
             "src/currencyField.gate.test.ts",
+            # CF-12: the contract-fields check (a warning, never a red), on a small tree of its own.
+            "src/contractFields.test.ts",
             "src/lib/components/ui/select/currencyChoice.test.ts",
             "src/lib/features/risk/syncTargets.test.ts",
             "src/lib/features/risk/stressBucketLabel.test.ts",
@@ -332,11 +334,13 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/caseOnlyNames.gate.test.ts",
             "src/consoleErrors.gate.test.ts",
             "src/coverageDataAsJson.test.ts",
+            "src/jsCoverageReport.test.ts",
             "src/vitestLucideIcons.test.ts",
             "src/lib/components/ui/button/buttonClasses.test.ts",
             "src/lib/components/ui/contextMenuPlacement.test.ts",
             "src/lib/api/dashboardReportFixture.test.ts",
             "src/lib/api/openapiDescriptions.test.ts",
+            "src/lib/api/openapiDiscriminators.test.ts",
             "src/lib/api/clientDescriptions.test.ts",
             "src/lib/theme/colorAlpha.test.ts",
             "src/lib/theme/toneClasses.test.ts",
@@ -445,6 +449,9 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/settings/security/securityFindings.test.ts",
             "src/lib/features/settings/security/securityChecks.test.ts",
             "src/lib/features/settings/registrationMode.test.ts",
+            "src/lib/features/settings/passwordLoginMode.test.ts",
+            "src/lib/features/settings/ssoAccount.test.ts",
+            "src/lib/features/settings/users/accountDoor.test.ts",
             "src/lib/features/plugin-settings/pluginSettingsForm.test.ts",
             "src/lib/features/plugin-settings/pluginSettingsApi.test.ts",
             "src/lib/features/plugin-settings/pluginSettingsApi.callLimits.test.ts",
@@ -465,6 +472,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/auth/authFlash.test.ts",
             "src/lib/features/auth/linkToken.test.ts",
             "src/lib/features/auth/registrationErrors.test.ts",
+            "src/lib/features/auth/oidcErrors.test.ts",
             "src/lib/features/auth/passwordRules.test.ts",
             "src/lib/features/auth/emailCase.test.ts",
             "src/lib/features/auth/localHost.test.ts",
@@ -505,6 +513,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/backup/restoreI18n.test.ts",
             "src/lib/features/backup/restoreText.nonIso.test.ts",
             "src/lib/features/backup/restoreText.usersOverLimit.test.ts",
+            "src/lib/features/backup/restoreText.backupsToAllow.test.ts",
             "src/lib/features/signals/__tests__/registry.test.ts",
             "src/lib/features/signals/__tests__/syntheticSignals.test.ts",
             "src/lib/features/signals/__tests__/syntheticSignals.languageSwitch.test.ts",
@@ -634,6 +643,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/DocsLink.test.ts",
             "src/lib/components/ui/OrderableList.test.ts",
             "src/__tests__/disabledMatchers.test.ts",
+            "src/__tests__/noNetwork.test.ts",
             "src/lib/components/ui/ContextMenu.test.ts",
             "src/lib/components/ui/ContextMenu.placement.test.ts",
             "src/lib/components/ui/feedback/DataQualityBanner.nonIso.test.ts",
@@ -645,6 +655,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/tablePopoverPlacement.test.ts",
             "src/lib/components/table/DataTable.test.ts",
             "src/lib/components/table/DataTable.dateAmountCells.test.ts",
+            "src/lib/components/table/DataTable.sizeCells.test.ts",
             "src/lib/components/table/DataTableToolbar.test.ts",
             "src/lib/components/table/DataTable.rowOrder.test.ts",
             "src/lib/components/table/DataTable.rowDetail.test.ts",
@@ -821,6 +832,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/risk/CorrelationHeatmap.test.ts",
             "src/lib/features/risk/CorrelationHeatmap.orderings.test.ts",
             "src/lib/features/risk/levels/RiskLevelsPanel.asset.test.ts",
+            "src/lib/features/risk/levels/RiskLevelsPanel.trajectory.test.ts",
             "src/lib/features/risk/AssetRiskTab.test.ts",
             "src/lib/features/risk/AssetSetRiskPanel.eligibility.test.ts",
             "src/lib/features/risk/assetRiskTabRules.test.ts",
@@ -838,7 +850,11 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/auth/ResetPasswordCard.test.ts",
             "src/lib/features/auth/SetupCard.test.ts",
             "src/routes/page.authFlash.test.ts",
+            "src/routes/page.provider.test.ts",
+            "src/lib/stores/app/providerSession.test.ts",
             "src/routes/invite/page.test.ts",
+            "src/routes/invite/page.provider.test.ts",
+            "src/routes/reset-password/page.provider.test.ts",
             "src/routes/errorPage.test.ts",
             "src/routes/reset-password/page.test.ts",
             "src/routes/setup/page.test.ts",
@@ -909,6 +925,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/layout/HelpMenu.managed.test.ts",
             "src/lib/components/layout/Sidebar.legal.test.ts",
             "src/lib/components/layout/Sidebar.changelog.test.ts",
+            "src/lib/components/layout/Sidebar.attention.test.ts",
             "src/lib/components/layout/Sidebar.names.test.ts",
             "src/lib/components/layout/Sidebar.scroll.test.ts",
             "src/lib/components/layout/ConnectionSecurityIndicator.test.ts",
@@ -923,6 +940,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/settings/AccountDeletionDialog.test.ts",
             "src/lib/features/settings/tabs/PreferencesTab.test.ts",
             "src/lib/features/settings/tabs/ProfileTab.test.ts",
+            "src/lib/features/settings/tabs/ProfileTab.sso.test.ts",
             "src/lib/features/settings/PendingEmailChangeBox.test.ts",
             "src/lib/features/settings/PersonalDataExport.test.ts",
             "src/lib/features/settings/ProtectedEmailModal.test.ts",
@@ -952,10 +970,12 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/auth/LoginCard.verification.test.ts",
             "src/lib/features/auth/RegisterCard.verification.test.ts",
             "src/lib/features/settings/tabs/GlobalSettingsTab.verification.test.ts",
+            "src/lib/features/settings/tabs/GlobalSettingsTab.passwordLogin.test.ts",
             "src/lib/features/settings/users/UserRow.verification.test.ts",
             "src/lib/features/settings/users/UserRow.pendingSetup.test.ts",
             "src/lib/features/settings/users/UserRow.pendingEmailChange.test.ts",
             "src/lib/features/settings/users/UserRow.avatar.test.ts",
+            "src/lib/features/settings/users/UserRow.signIn.test.ts",
             "src/lib/features/settings/users/UserRow.selfHint.test.ts",
             "src/routes/(app)/settings/[...path]/page.tabs.test.ts",
             "src/routes/(app)/welcome/page.userDirectory.test.ts",
@@ -994,6 +1014,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/steps/Funding.rebalancer.test.ts",
             "src/lib/features/tools/pac-allocator/planner/assetRead.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/cashEntries.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/otherCash.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.cash.test.ts",
             "src/lib/features/tools/pac-allocator/planner/request.rebalancer.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/RoutingStep.sales.test.ts",
@@ -1002,6 +1023,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/steps/BrokersStep.positionsOnly.test.ts",
             "src/lib/features/tools/pac-allocator/planner/preview.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.preview.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.rates.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.selection.test.ts",
             "src/lib/features/tools/pac-allocator/planner/issues.rebalancer.test.ts",
             "src/lib/features/tools/pac-allocator/planner/issues.solverError.test.ts",
@@ -1032,11 +1054,12 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/shared/HelpTip.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/LimitInputCell.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/LimitProblems.test.ts",
-            "src/lib/features/tools/pac-allocator/planner/shared/MarqueeName.test.ts",
+            "src/lib/components/ui/display/MarqueeName.test.ts",
             "src/lib/features/brokers/profile/ChoiceCards.test.ts",
             "src/lib/features/brokers/profile/BrokerOperatingProfileBox.test.ts",
             "src/lib/features/tools/pac-allocator/planner/fxRead.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/FxStep.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/brokerListFailure.test.ts",
             "src/lib/features/tools/pac-allocator/planner/request.test.ts",
             "src/lib/components/ui/display/BrokerBadge.test.ts",
             "src/lib/components/ui/display/BrokerBadgeStack.test.ts",
@@ -1051,6 +1074,8 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/instance/components/CheckHelp.test.ts",
             "src/lib/features/live-updates/LiveUpdatesStatus.test.ts",
             "src/lib/features/backup/BackupDownloadCard.test.ts",
+            "src/lib/features/backup/BackupTab.test.ts",
+            "src/lib/features/backup/BackupReminderLine.test.ts",
             "src/lib/features/backup/backupListSignal.test.ts",
             "src/lib/features/backup/BackupList.test.ts",
             "src/lib/features/backup/BackupCleanupPanel.test.ts",
@@ -1058,8 +1083,10 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/files/StorageBar.test.ts",
             "src/lib/components/ui/feedback/StorageLimitRefusal.test.ts",
             "src/lib/features/backup/RestoreCard.test.ts",
+            "src/lib/features/backup/RestoreCard.room.test.ts",
             "src/lib/features/backup/RestoreKeptModal.test.ts",
             "src/lib/features/backup/RestoreReportModal.test.ts",
+            "src/lib/features/backup/RestoreReportModal.removal.test.ts",
             "src/lib/features/backup/OwnerChoiceModal.test.ts",
             "src/lib/features/backup/RestartOverlay.test.ts",
             "src/lib/components/ui/PreferenceSourceBadge.test.ts",
@@ -1090,21 +1117,35 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
 
 
 STATIC_DEMO_UNIT_TEST_PATHS = (
+    "src/lib/features/demo/DemoBar.test.ts",
+    "src/lib/features/demo/demoBarText.test.ts",
+    "src/lib/features/demo/demoAsked.test.ts",
     "src/lib/features/demo/demoBackend.test.ts",
     "src/lib/features/demo/demoBatch.test.ts",
     "src/lib/features/demo/demoBoot.test.ts",
     "src/lib/features/demo/demoBuild.test.ts",
-    "src/lib/features/demo/demoCalendar.test.ts",
     "src/lib/features/demo/demoChoices.test.ts",
     "src/lib/features/demo/demoClock.test.ts",
     "src/lib/features/demo/demoCompare.test.ts",
+    "src/lib/features/demo/demoIcons.test.ts",
+    "src/lib/features/demo/demoLab.test.ts",
+    "src/lib/features/demo/demoLinks.test.ts",
+    "src/lib/features/demo/demoNearest.test.ts",
+    "src/lib/features/demo/demoNotice.test.ts",
+    "src/lib/features/demo/demoParts.test.ts",
+    "src/lib/features/demo/demoPieces.test.ts",
+    "src/lib/features/demo/demoPlans.test.ts",
     "src/lib/features/demo/demoQuestion.test.ts",
+    "src/lib/features/demo/demoRecording.test.ts",
     "src/lib/features/demo/demoScrub.test.ts",
+    "src/lib/features/demo/demoSite.test.ts",
+    "src/lib/features/demo/demoTools.test.ts",
+    "src/lib/features/demo/demoVary.test.ts",
 )
 
 
 def front_static_demo_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
-    """Run the static demo's Vitest files: its clock, its stand-in backend, its build and the recorder's comparison."""
+    """Run the static demo's Vitest files: its clock, its stand-in backend, the pages that read it, its build and the recorder's comparison."""
     print(f"\n{Colors.BLUE}Running: Static demo unit tests{Colors.NC}")
     if test_names:
         print(f"{Colors.YELLOW}Filter: {' | '.join(test_names)}{Colors.NC}")
@@ -1190,6 +1231,53 @@ def front_auth_links(verbose: bool = False, ui: bool = False, headed: bool = Fal
     if not _ensure_test_users():
         return False
     return _run_playwright("auth-links.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_auth_oidc(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the login page of an instance with a sign-in provider (release 1.5, lot OD-4)."""
+    print_section("Frontend Sign-in Provider Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("auth-oidc.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def _provider_round_refusal() -> str | None:
+    """Why this lane cannot run the round through the fake provider, or None: its own address, its own provider, one server process."""
+    lane = f"http://localhost:{os.environ.get('TEST_PORT', '6041')}"
+    issuer = f"{lane}/test-lane/oidc"
+    wrong = [f"--lane-setting {name}={value}" for name, value in (("LIBREFOLIO_PUBLIC_URL", lane), ("LIBREFOLIO_OIDC_ISSUER", issuer)) if os.environ.get(name) != value]
+    if not os.environ.get("LIBREFOLIO_OIDC_CLIENT_ID"):
+        wrong.append("--lane-setting LIBREFOLIO_OIDC_CLIENT_ID=librefolio")
+    if wrong:
+        return f"auth-oidc-round signs in through this lane's own fake provider, and no other: run it with {' '.join(wrong)}"
+    if getattr(_common, "_E2E_WORKERS", 1) > 1:
+        return "auth-oidc-round needs --workers 1: the fake provider keeps its key in one server process"
+    return None
+
+
+def front_auth_oidc_round(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run whole sign-ins through the lane's fake provider (release 1.5, lot OD-4), on a lane started with its three settings."""
+    print_section("Frontend Sign-in Round Tests (lane with a provider)")
+    if refusal := _provider_round_refusal():
+        print_error(refusal)
+        return False
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("auth-oidc-round.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_sso_account(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run Profile, Users and Global Settings on an instance with a sign-in provider (release 1.5, lot OD-5)."""
+    print_section("Frontend Settings with a Sign-in Provider Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("settings/sso-account.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_admin_users(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -1967,25 +2055,40 @@ def front_plugin_call_limits(verbose: bool = False, ui: bool = False, headed: bo
     return _run_playwright("settings/plugin-call-limits.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_contract_fields(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Warn about response fields that nothing in the frontend reads (CF-12). Red only when the check itself breaks."""
+    print_section("Frontend Contract Fields Check")
+    script = _common.PROJECT_ROOT / "frontend" / "scripts" / "contract" / "contract-fields.mjs"
+    cmd = ["node", str(script), "--warnings-file", str(_common.CONTRACT_FIELDS_WARNINGS_FILE), "--action-name", _common.CONTRACT_FIELDS_ACTION_NAME]
+    return _common.run_command(cmd, _common.CONTRACT_FIELDS_ACTION_NAME, verbose=verbose)
+
+
 def front_utility_all(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, coverage: bool = False) -> bool:
     """Run all frontend utility/component E2E tests."""
     print_header("Frontend Utility Tests (Playwright)")
     if _common.nothing_left_to_run("front-utility"):
         return _common.consolidated_verdict("front-utility")
     reset_setup_scope()
-    if not _ensure_frontend_build():
-        return False
-    if not _ensure_test_users():
-        return False
-    return _run_test_suite(
+    # After a consolidated pass, what is left of this category may be the contract-fields check alone: it reads files,
+    # so it needs no build and no test users, and the verdict still has to carry the reds of the consolidated pass.
+    consolidated_ok = True
+    if any(category == "front-utility" for category, _ in _common._SKIP_ACTIONS):
+        consolidated_ok = _common.consolidated_verdict("front-utility")
+    if _common.actions_left_to_run("front-utility") != ["contract-fields"]:
+        if not _ensure_frontend_build():
+            return False
+        if not _ensure_test_users():
+            return False
+    suite_ok = _run_test_suite(
         suite_name="Frontend Utility Tests",
         tests=_get_category_tests_for_all("front-utility", verbose, ui=ui, headed=headed, debug=debug, coverage=coverage),
         verbose=verbose,
         header_msg=None,
         summary_title="Frontend Utility Test Summary",
-        success_msg="All frontend utility tests passed! 🎉",
+        success_msg="All frontend utility tests passed! 🎉" if consolidated_ok else "What ran here passed; the consolidated pass did not.",
         resume=_common._RESUME_MODE,
     )
+    return suite_ok and consolidated_ok
 
 
 def populate_registry(registry: dict) -> None:
@@ -2000,6 +2103,34 @@ def populate_registry(registry: dict) -> None:
         desc="The account link pages (accounts lot A5b), on invitations and reset links an administrator issues over the API: the token, in the fragment, leaves the address bar on load; an invitation with an address prefills it (editable), its registration carries the token, ends on the login page with login-success and signs in as an ordinary member, and the same link then reads consumed; an admin invitation shows its notice; revoked and unknown tokens say so; a page without a token reads missing and sends no inspection; a reset link names its account and takes a new password, after which only the new one signs in; link-status-goto-login leads to /; served registration_mode invite (page only) a valid invitation still opens the registration, served disabled it reads closed; every pending invitation revoked and every account self-deleted after each test. The setup page of the initial administrator (A7b), /setup, with a link it cannot use: an unknown token leaves the address bar, is inspected for admin_setup, reads unknown with its own hint and stays on /setup (no-referrer); no token, or a token in the query, reads missing and sends no inspection",
         prereq="Test users created (e2e_test_admin an administrator); registration_mode open on the lane",
         tests="auth-links.spec.ts",
+    )
+    add_test(
+        cat,
+        "auth-oidc",
+        front_auth_oidc,
+        name="Sign-in Provider Tests",
+        desc="The login page where a sign-in provider is configured (release 1.5), each page served its own instance: for the three rules on passwords the button leaves the app for the real server, and the page that comes back explains its code once, out of the address; the administrators' form opens by keyboard; nothing overflows a phone",
+        prereq="Test users created; the lane has no provider",
+        tests="auth-oidc.spec.ts",
+    )
+    add_test(
+        cat,
+        "auth-oidc-round",
+        front_auth_oidc_round,
+        name="Sign-in Round (lane with a provider)",
+        desc="Whole sign-ins through the lane's own fake provider (release 1.5): an invitation opens an account and is spent, the ended session says why and the button brings the same person back; an administrator's link joins an existing account to the provider, which then signs it in; a refusal at the provider is explained; Profile links an account after its password and unlinks it; an account without a password takes its new email address from the provider. Refused on a lane whose public address and issuer are not its own",
+        prereq="--lane-setting LIBREFOLIO_PUBLIC_URL, LIBREFOLIO_OIDC_ISSUER and LIBREFOLIO_OIDC_CLIENT_ID (the refusal writes them out); --workers 1; test users",
+        tests="auth-oidc-round.spec.ts",
+        named_only=True,  # refused on the default lane, which has no provider
+    )
+    add_test(
+        cat,
+        "sso-account",
+        front_sso_account,
+        name="Settings with a Sign-in Provider Tests",
+        desc="Settings where a sign-in provider is configured (release 1.5), each page served its own instance and its own answers about accounts, on a phone: Profile offers the link after the password, and the real server's refusal stays in the dialog; the end of a round is said once, out of the address; an account without a password has its email from the provider and cannot unlink; the Users tab marks who has no way in, keeps a long address inside its row, and its link says what it does; Global Settings asks before a narrower rule on passwords, naming who stays out, and the last list of the page opens on the screen with the rule in force read whole. Nothing is written",
+        prereq="Test users created (e2e_test_admin an administrator, e2e_test_user an ordinary member); the lane has no provider",
+        tests="settings/sso-account.spec.ts",
     )
     add_test(
         cat,
@@ -2071,8 +2202,19 @@ def populate_registry(registry: dict) -> None:
         front_utility_unit,
         test_names=True,
         name="Core Store Unit Tests",
-        desc="entityStore, option filter, date/decimal parsing, request concurrency, bulk request batches (Z-27: planned under the caps, sent in sequence, split after a bulk_too_many_days 422), HTML escaping for hand-built markup, the clipboard gate (only the shared helper reaches navigator.clipboard or execCommand('copy'), so every copy button keeps working over plain HTTP), safe accessors for widened API unions, import-wizard dedup/merge/compare pure logic, URL filter round trip for DataTable deep links, an instance-served icon address read back to the one it stands for, trySave error seam (FastAPI detail ladder, pydantic issue unpacking and formatting, toast/prefix/pre-handler), comparison-overlay loader (query shape, resolved series injected back into the signal, currency filter, refused conversions), the comparison loader both detail pages share, with the asset page's dependencies (a view that draws no comparisons asks and keeps nothing, the target currency keys and loads, events that no longer answer the applied request, a failure told to a caller that asks to hear of it, cancel / forget / invalidate / written events, a late answer dropped on a changed subject or orientation, the rates of the fx-pair signals over the period on screen) and their one-sync-per-compared-asset guard, sync toast variants for asset/FX results, the sync dialogs' shared requests (syncRequests: one asset and one FX request and result mapping, the busy pair said as a plain Error, the busy reason and the stored-price warning), the stored prices kept current for a sync dialog (storedPriceCountsLoader: asked on open and on a new range or assets, a late answer dropped, emptied on close, no warning when the count fails), the stored-row question behind the sync dialog's overwrite warning (C-66: hasStoredPointInRange, a point inside [start, end] with both bounds included, a 'min' start unbounded, a point filled backward never a stored row), chart helpers (echarts tooltip/animation/zoom-pan, geography map, the world file fetched and registered once per visit (a failure asked again), two presses on one thing as a double click or tap, price-chart & candlestick series/scale arithmetic and event markers (a partial last week or month keeps its markers on its bar), signal-problem formatting), chart-settings store (per-account hydration, scoped global vs per-item overrides, sanitising, debounced persistence, SSR silence, the storage-version-3 migration that turns a saved observation Rolling Return into the calendar one), signal registry (palette assignment, config creation, round trip), local signal maths (linear/compound/sine benchmarks, measure ruler, asset & FX comparison overlays), signal catalog partition rules and backend renderer slice capping, onboarding tour surface contracts and the tour/guide copy gate (no step names a guide or a tour unless its key is registered with a reason), transaction form-item resolution (paired orientation, hidden-broker sentinel, injected lookups) and image-crop presets/MIME/file-naming with the cropper contract faked, FX tooltip data assembly where a zero rate is the absence sentinel and not a quote, brokerStore.getOwnedBrokers roles×shares matrix (F2 dashboard scope), changelog chapter parsing incl. the canonical-Unreleased known gap, and the update-check probe (version compare, 24h throttle, dismissal memory, never-throw fetch), plus the Asset Global laboratory pure layer (F): correlation banding/symmetric lookup/average-linkage clustering/lower-triangle points where every pair keeps its square even when the payload never mentioned it, and the D19 initial-selection ladder (persisted ∩ existing → owned → a readable handful) with its storage seam, filter composition and mass actions, plus the per-asset comparison arithmetic behind L1° and L3°: a row survives for an asset that could not be measured because a missing row reads as an unselected one, and the scatter can hold no portfolio point at all since the contract has no field to carry one, plus the laboratory's eligibility wording read off the generated reason enum (a reason the engine adds, such as no_price_history, stays red until reasonText words it and all four catalogues carry its sentence, naming only the values reasonText supplies), and the warning-translator gate: every component call of warningSentence, resultReasons or partialNotice, found through the Svelte compiler's AST with aliases and member calls followed, passes a translator as its second argument, and the colour gates of workstream T: the ratchet on the legacy colour classes and literals (no total and no file rises above src/themeRoles.baseline.tsv, a swapped colour is a rise, a move keeps its record and a split is declared), the grammar of the role utilities (no dark: on a role, no unknown role, no element mixing roles with legacy classes, no arbitrary colour value), and the contract of tokens.css (the same base roles in both themes, every utility a declared role, the WCAG contrast pairs in both themes) with the legacy dark remap of app.css exempting migrated elements and losing each rule with its class's last use, and the Settings tab registry (plan A3): today's tabs with unique URL-safe ids and unique orders, their labels in all four catalogues, their icons and tab modules, admin (with canEdit), users (order 110), backup and email for administrators only (N69-2), and visibleSettingsTabs keeping what visible(ctx) allows, sorted by order, without touching its input, and the Email tab's words, colours and API seam (workstream E, lot E2): problem, SMTP and API codes to whole i18n keys present in the four catalogues with exactly the placeholders they are filled with (own entries only: constructor or __proto__ fall back to the unknown key), the minutes of a rate limit rounded up, class maps of declared colour roles only (a positive control proves the detectors), GET /email/status normalized to its five keys (an empty string or an array where the schema allows none dropped to null), and readTestFailure on each refusal of POST /email/test, carried by an AxiosError or an ApiError, also as the generated client really raises it through the real Zodios and axios stack with only the transport faked; the Users tab's pure helpers (lot A6b): linkShare (the prefilled base from url/path or the origin, the link composed) and addressProbe (normalizeBase, probeImageUrl, checkAddress: one image of <base>/api/v1/auth/address-probe.png with no referrer and no CORS, 1x1 match, 2x1 mismatch, anything else, an error or the timeout unverifiable, never throws, H-55 v2); the Content-Security-Policy notice (cspNotice: app.html's early buffer, the live listener, a buffered ReportingObserver, cheetah-grid's probe never reported, one console line per page load, the sources noted in sessionStorage, no request) and the gates of app.html's early listener and of inline event-handler attributes (none in the source); and the rune-free gate (Z-20): from src/lib/api/index.ts and from scripts/ai-export-render-prompt-probe.ts (the graph the AI Export probe bridge loads without Svelte's compiler) no static import reaches a .svelte.ts module or a .svelte component, and zodios-client.ts imports none directly, with synthetic and real-site controls; and the Security tab's data (lot A8b): fetchSecurityChecks (the items of GET /security/checks through the generated client, a failure propagated), securityFindings (the checks not ok sorted error → warning → info in the server's order, the browser's open-registration warning from openRegistrationNoticeFor after the server's warnings, the links to Settings › Administration › Email and Settings › Plugins, the ok checks passed without a link, its inputs untouched) with attentionCount (errors and warnings, never info), and the createSecurityChecks store (idle → loading → ready or error, overlapping ensureLoaded() sharing one request, reload() keeping the last checks, nothing listed before the first answer, the browser's state read from instanceConfig only once it has answered and from the page's host), and the FX route picker's currency graph a multigraph (X-R75: two providers on the same direction are two routes, not a crash; its path search guarded on opposite directions, no edge for MANUAL or a self-loop, unknown currencies, a two-step chain walked either way and a provider on at most two legs of a path), the documentation's search by language (DOC-2: search-language.js, a classic script run as a page runs it — the index request of any base, a URL object or a Request goes to search_index.<lang>.json of <html lang>'s primary subtag, any other request and any other argument untouched, «all languages» in localStorage leaves it alone, a storage that throws means the current language; the toggle is one labelled checkbox first in Material's result area, stored once, its change stores or removes the preference and the query then reloads, a stored query reopens the search), and the restore check's warning users_over_limit (B5-1k2: its own i18n key, shown apart and never a line of the warnings box, accepted by the generated client with the three numbers users_active, users_limit and users_over_limit), and the standard-button ratchet (project 85: no file gains a hand-written <button> over src/button.baseline.tsv, a drop is tightened and never widened, no colour in the class of a Button) with the button recipe on colour roles only, and where a finger's context menu goes (fingerMenuPosition: left of the finger and above it, else centred or below, clamped to the viewport)",
+        desc="entityStore, option filter, date/decimal parsing, request concurrency, bulk request batches (Z-27: planned under the caps, sent in sequence, split after a bulk_too_many_days 422), HTML escaping for hand-built markup, the clipboard gate (only the shared helper reaches navigator.clipboard or execCommand('copy'), so every copy button keeps working over plain HTTP), safe accessors for widened API unions, the discriminated unions of the generated client repaired from the OpenAPI document with no list of names (every member bare with a required tag, else api sync stops naming it), import-wizard dedup/merge/compare pure logic, URL filter round trip for DataTable deep links, an instance-served icon address read back to the one it stands for, trySave error seam (FastAPI detail ladder, pydantic issue unpacking and formatting, toast/prefix/pre-handler), comparison-overlay loader (query shape, resolved series injected back into the signal, currency filter, refused conversions), the comparison loader both detail pages share, with the asset page's dependencies (a view that draws no comparisons asks and keeps nothing, the target currency keys and loads, events that no longer answer the applied request, a failure told to a caller that asks to hear of it, cancel / forget / invalidate / written events, a late answer dropped on a changed subject or orientation, the rates of the fx-pair signals over the period on screen) and their one-sync-per-compared-asset guard, sync toast variants for asset/FX results, the sync dialogs' shared requests (syncRequests: one asset and one FX request and result mapping, the busy pair said as a plain Error, the busy reason and the stored-price warning), the stored prices kept current for a sync dialog (storedPriceCountsLoader: asked on open and on a new range or assets, a late answer dropped, emptied on close, no warning when the count fails), the stored-row question behind the sync dialog's overwrite warning (C-66: hasStoredPointInRange, a point inside [start, end] with both bounds included, a 'min' start unbounded, a point filled backward never a stored row), chart helpers (echarts tooltip/animation/zoom-pan, geography map, the world file fetched and registered once per visit (a failure asked again), two presses on one thing as a double click or tap, price-chart & candlestick series/scale arithmetic and event markers (a partial last week or month keeps its markers on its bar), signal-problem formatting), chart-settings store (per-account hydration, scoped global vs per-item overrides, sanitising, debounced persistence, SSR silence, the storage-version-3 migration that turns a saved observation Rolling Return into the calendar one), signal registry (palette assignment, config creation, round trip), local signal maths (linear/compound/sine benchmarks, measure ruler, asset & FX comparison overlays), signal catalog partition rules and backend renderer slice capping, onboarding tour surface contracts and the tour/guide copy gate (no step names a guide or a tour unless its key is registered with a reason), transaction form-item resolution (paired orientation, hidden-broker sentinel, injected lookups) and image-crop presets/MIME/file-naming with the cropper contract faked, FX tooltip data assembly where a zero rate is the absence sentinel and not a quote, brokerStore.getOwnedBrokers roles×shares matrix (F2 dashboard scope), changelog chapter parsing incl. the canonical-Unreleased known gap, and the update-check probe (version compare, 24h throttle, dismissal memory, never-throw fetch), plus the Asset Global laboratory pure layer (F): correlation banding/symmetric lookup/average-linkage clustering/lower-triangle points where every pair keeps its square even when the payload never mentioned it, and the D19 initial-selection ladder (persisted ∩ existing → owned → a readable handful) with its storage seam, filter composition and mass actions, plus the per-asset comparison arithmetic behind L1° and L3°: a row survives for an asset that could not be measured because a missing row reads as an unselected one, and the scatter can hold no portfolio point at all since the contract has no field to carry one, plus the laboratory's eligibility wording read off the generated reason enum (a reason the engine adds, such as no_price_history, stays red until reasonText words it and all four catalogues carry its sentence, naming only the values reasonText supplies), and the warning-translator gate: every component call of warningSentence, resultReasons or partialNotice, found through the Svelte compiler's AST with aliases and member calls followed, passes a translator as its second argument, and the colour gates of workstream T: the ratchet on the legacy colour classes and literals (no total and no file rises above src/themeRoles.baseline.tsv, a swapped colour is a rise, a move keeps its record and a split is declared), the grammar of the role utilities (no dark: on a role, no unknown role, no element mixing roles with legacy classes, no arbitrary colour value), and the contract of tokens.css (the same base roles in both themes, every utility a declared role, the WCAG contrast pairs in both themes) with the legacy dark remap of app.css exempting migrated elements and losing each rule with its class's last use, and the Settings tab registry (plan A3): today's tabs with unique URL-safe ids and unique orders, their labels in all four catalogues, their icons and tab modules, admin (with canEdit), users (order 110), backup and email for administrators only (N69-2), and visibleSettingsTabs keeping what visible(ctx) allows, sorted by order, without touching its input, and the Email tab's words, colours and API seam (workstream E, lot E2): problem, SMTP and API codes to whole i18n keys present in the four catalogues with exactly the placeholders they are filled with (own entries only: constructor or __proto__ fall back to the unknown key), the minutes of a rate limit rounded up, class maps of declared colour roles only (a positive control proves the detectors), GET /email/status normalized to its five keys (an empty string or an array where the schema allows none dropped to null), and readTestFailure on each refusal of POST /email/test, carried by an AxiosError or an ApiError, also as the generated client really raises it through the real Zodios and axios stack with only the transport faked; the Users tab's pure helpers (lot A6b): linkShare (the prefilled base from url/path or the origin, the link composed) and addressProbe (normalizeBase, probeImageUrl, checkAddress: one image of <base>/api/v1/auth/address-probe.png with no referrer and no CORS, 1x1 match, 2x1 mismatch, anything else, an error or the timeout unverifiable, never throws, H-55 v2); the Content-Security-Policy notice (cspNotice: app.html's early buffer, the live listener, a buffered ReportingObserver, cheetah-grid's probe never reported, one console line per page load, the sources noted in sessionStorage, no request) and the gates of app.html's early listener and of inline event-handler attributes (none in the source); and the rune-free gate (Z-20): from src/lib/api/index.ts and from scripts/ai-export-render-prompt-probe.ts (the graph the AI Export probe bridge loads without Svelte's compiler) no static import reaches a .svelte.ts module or a .svelte component, and zodios-client.ts imports none directly, with synthetic and real-site controls; and the Security tab's data (lot A8b): fetchSecurityChecks (the items of GET /security/checks through the generated client, a failure propagated), securityFindings (the checks not ok sorted error → warning → info in the server's order, the browser's open-registration warning from openRegistrationNoticeFor after the server's warnings, the links to Settings › Administration › Email and Settings › Plugins, the ok checks passed without a link, its inputs untouched) with attentionCount (errors and warnings, never info), and the createSecurityChecks store (idle → loading → ready or error, overlapping ensureLoaded() sharing one request, reload() keeping the last checks, nothing listed before the first answer, the browser's state read from instanceConfig only once it has answered and from the page's host), and the FX route picker's currency graph a multigraph (X-R75: two providers on the same direction are two routes, not a crash; its path search guarded on opposite directions, no edge for MANUAL or a self-loop, unknown currencies, a two-step chain walked either way and a provider on at most two legs of a path), the documentation's search by language (DOC-2: search-language.js, a classic script run as a page runs it — the index request of any base, a URL object or a Request goes to search_index.<lang>.json of <html lang>'s primary subtag, any other request and any other argument untouched, «all languages» in localStorage leaves it alone, a storage that throws means the current language; the toggle is one labelled checkbox first in Material's result area, stored once, its change stores or removes the preference and the query then reloads, a stored query reopens the search), and the restore check's warning users_over_limit (B5-1k2: its own i18n key, shown apart and never a line of the warnings box, accepted by the generated client with the three numbers users_active, users_limit and users_over_limit), and the standard-button ratchet (project 85: no file gains a hand-written <button> over src/button.baseline.tsv, a drop is tightened and never widened, no colour in the class of a Button) with the button recipe on colour roles only, and where a finger's context menu goes (fingerMenuPosition: left of the finger and above it, else centred or below, clamped to the viewport)",
         tests=("src/lib/stores/core/entityStore.test.ts", "src/lib/features/onboarding/onboardingTourSurfaces.test.ts"),
+    )
+    add_test(
+        cat,
+        "contract-fields",
+        front_contract_fields,
+        test_names=False,
+        name=_common.CONTRACT_FIELDS_ACTION_NAME,
+        desc="A warning, never a red (CF-12): the response fields of the API and of the Tool contracts that nothing in frontend/src reads by name and that have no row in scripts/contract/contract-fields.list.tsv, and the rows that no longer match. The warnings close every suite summary that ran it",
+        prereq="openapi.json and tool-contracts.openapi.json (./dev.py api sync)",
+        tests="scripts/contract/contract-fields.mjs",
+        isolation="pure",
     )
     add_test(
         cat,
@@ -2124,7 +2266,7 @@ def populate_registry(registry: dict) -> None:
         "files-backup",
         front_files_backup,
         name="Files Backups Tab E2E",
-        desc="Files page Backups tab (lot FB-24), desktop: an administrator has files-tab-backup and ?tab=backup opens files-backup-panel (the section open without a fold button, the list read, the clean-up settings, none of the static tab's controls; the tab is remembered), a regular user has no tab and ?tab=backup (or a remembered backup tab) opens the static tab; a backup made through the API appears in backup-list as the row of its job id with the first twelve characters of its SHA-256 after the page's refresh, its download hands the browser that job's archive (backup.download.started) and its delete removes the row (backup.deleted, the job gone from the server); the clean-up settings are read, changed to a value that deletes nothing, saved (backup.cleanup.saved) and put back. Serial (one backup at a time per instance, two global settings written)",
+        desc="Files page Backups tab (lot FB-24), desktop: an administrator has files-tab-backup and ?tab=backup opens files-backup-panel (the section open without a fold button, the list read, the clean-up settings, none of the static tab's controls; the tab is remembered), a regular user has no tab and ?tab=backup (or a remembered backup tab) opens the static tab; a backup made through the API appears in backup-list as the row of its job id with the first twelve characters of its SHA-256 after the page's refresh, its download hands the browser that job's archive (backup.download.started) and its delete removes the row (backup.deleted, the job gone from the server); the clean-up settings are read, changed to a value that deletes nothing, saved (backup.cleanup.saved) and put back; at 375 px in French the kept backups' header (Settings, Backup tab) and the Files page header keep their title and hold every button inside them (FBKF-006). Serial (one backup at a time per instance, two global settings written)",
         prereq="Admin and regular test users created",
         tests="files-backup.spec.ts",
     )
@@ -2431,7 +2573,7 @@ def populate_registry(registry: dict) -> None:
         "datatable-mobile",
         front_datatable_mobile,
         name="DataTable Mobile Pinned Columns",
-        desc="At 390 px, read-only on seeded data, on Transactions (stickyActions false) and the Files static list (sticky actions): scrolled half an actions cell short of the far right, the actions header sits over its row's actions cell and both end with the table; the selection header and cell have scrolled out past the scroll area's left edge; and, the scroll area bounded to the header and two rows and scrolled down, every header cell stays on its top while the body passes under (Y7, D-Y17; needs the dt-scroll / dt-select-* / dt-actions-* test ids)",
+        desc="At 390 px, read-only on seeded data, on Transactions (stickyActions false) and the Files static list (sticky actions): scrolled half an actions cell short of the far right, the actions header sits over its row's actions cell and both end with the table; the selection header and cell have scrolled out past the scroll area's left edge; and, the scroll area bounded to the header and two rows and scrolled down, every header cell stays on its top while the body passes under (Y7, D-Y17; needs the dt-scroll / dt-select-* / dt-actions-* test ids); and the message of an empty Transactions table lies inside the scroll area at both ends of its sideways scroll",
         prereq="Populated DB + test users",
         tests="layout/datatable-mobile.spec.ts",
     )

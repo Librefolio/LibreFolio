@@ -11,11 +11,11 @@ Ajoutez un instrument que vous détenez ou suivez, connectez-le à un fournisseu
 
 === "Depuis la page Actifs"
 
-    1. Sur la page **Actifs**, cliquez sur **+ Ajouter un actif**.
-    2. Dans **Recherche en ligne**, saisissez un nom, un ticker ou un ISIN et choisissez un résultat : LibreFolio remplit le
+    1. Sur la page **Actifs**, cliquez sur **+ Ajouter un Actif**.
+    2. Dans **Rechercher en Ligne**, saisissez un nom, un ticker ou un ISIN et choisissez un résultat : LibreFolio remplit le
        formulaire, connecte ce fournisseur et [vérifie ses données](provider.md#provider-data-comparison).
     3. Aucun résultat ? Remplissez le formulaire vous-même et signalez la recherche avec [**Signalez-le-nous**](#let-us-know).
-    4. Vérifiez les champs ci-dessous, puis cliquez sur **Créer l'actif**.
+    4. Vérifiez les champs ci-dessous, puis cliquez sur **Créer l'Actif**.
 
 === "Depuis un import de courtier"
 
@@ -23,8 +23,8 @@ Ajoutez un instrument que vous détenez ou suivez, connectez-le à un fournisseu
        sélecteur du titre.
     2. Le formulaire s'ouvre avec les codes et les noms du rapport. Si le rapport n'a pas de nom, **Nom**
        commence par l'ISIN (ou le ticker).
-    3. Cliquez sur l'une des **Suggestions** sous **Recherche en ligne**, ou remplissez le formulaire vous-même.
-    4. Cliquez sur **Créer l'actif**.
+    3. Cliquez sur l'une des **Suggestions** sous **Rechercher en Ligne**, ou remplissez le formulaire vous-même.
+    4. Cliquez sur **Créer l'Actif**.
 
     Si le résultat que vous choisissez porte le même nom que l'un de vos actifs, LibreFolio propose d'utiliser cet
     actif à la place ; **L'utiliser et ajouter la clé** enregistre aussi les codes du rapport sur cet actif.
@@ -43,19 +43,19 @@ fournisseur, l'historique de ses prix commence à se télécharger immédiatemen
 
 ??? info "Comment Unités par prix unitaire est renseigné"
 
-    Choisir un résultat de **Recherche en ligne** définit cette valeur : selon la suggestion du fournisseur s'il en
+    Choisir un résultat de **Rechercher en Ligne** définit cette valeur : selon la suggestion du fournisseur s'il en
     fait une, avec une note sous le champ en expliquant la raison, sinon à 100 pour une **Obligation** et à 1 pour tout
     autre type. [Yahoo Finance](../providers/yahoo-finance.md), par exemple, suggère 100 pour une ligne londonienne
     cotée en pence.
 
-    - Dans **Modifier l'actif**, il fait de même par-dessus la valeur enregistrée, qui ne change qu'à l'enregistrement.
+    - Dans **Modifier l'Actif**, il fait de même par-dessus la valeur enregistrée, qui ne change qu'à l'enregistrement.
     - La saisie dans le champ supprime la note. Choisir vous-même le **Type** laisse le champ tel quel.
 
 ---
 
 ## 🔎 Résultats de la recherche en ligne {: #search-online-results }
 
-**Recherche en ligne** interroge les fournisseurs tous à la fois et trie leurs résultats à mesure qu'ils arrivent :
+**Rechercher en Ligne** interroge les fournisseurs tous à la fois et trie leurs résultats à mesure qu'ils arrivent :
 d'abord les sources **premium** (celles dont votre instance garantit la qualité, comme des données sous licence), puis
 les sources **communautaires**.
 
@@ -66,7 +66,7 @@ l'ordre](../../../admin/configuration_accounts/providers.md#provider-order).
 Lorsque la recherche a inclus une source premium, la liste comporte deux parties :
 
 - **Premium** : les résultats des sources premium, ou *Aucun résultat des sources premium.*
-- **Sources non premium (communautaires) · N résultats**, repliées. L'ouvrir affiche d'abord un avertissement :
+- **Sources non premium (communauté) · N résultats**, repliées. L'ouvrir affiche d'abord un avertissement :
   LibreFolio ne garantit ni leurs prix ni leurs données, et en choisir une ne s'applique qu'à cet actif.
 
 ### 📨 Vous ne le trouvez pas ? Signalez-le-nous {: #let-us-know }
@@ -111,7 +111,7 @@ comme **ETF actions** ou **Crowdfunding immobilier**. Saisissez quelques lettres
     <img class="gallery-img" data-category="assets" data-name="type-picker-open" alt="Menu des types avec la famille ETF dépliée, chaque type d'ETF spécifique affichant son icône composite">
 </div>
 
-**Recherche en ligne** définit généralement un type général tel que **ETF**. Si vous savez ce que détient le fonds,
+**Rechercher en Ligne** définit généralement un type général tel que **ETF**. Si vous savez ce que détient le fonds,
 affinez-le, par exemple vers **ETF actions** : son badge et son icône l'indiquent alors. Une
 [vérification ultérieure des données du fournisseur](provider.md#provider-data-comparison) conserve votre choix.
 

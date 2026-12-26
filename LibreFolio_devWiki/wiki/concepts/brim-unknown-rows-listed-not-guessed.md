@@ -12,6 +12,8 @@ related:
   - concepts/import-todo-signals
   - features/F-013
   - sources/release14-broker-imports
+  - sources/release15-imports-and-transactions
+  - problems/broker-number-with-two-separators-misread
 ---
 
 # Concept: unknown rows are listed, not guessed
@@ -67,7 +69,26 @@ flowchart TD
   wrong amount on a row that looks right is not» (the consultant's choice (a), lane 66 INV-1) —
   [[problems/investimental-only-last-fill-imported]].
 
+## Since 1.5: the beta importers too
+
+In October the rule had been limited to the stable importers. On 15/12/2026 the developer extended it: a beta importer
+leaves out a row it cannot import safely, imports the others, and **invites the user to open an issue**, because that is
+how it stops being beta.
+
+- `BRIMProvider.is_beta` marks 21 plugins, the same the user guide labels 🧪 Beta (a test reads both).
+- A beta plugin writes its notices like a stable one. `parsing._mark_beta` adds `beta: True` to those that ask for a
+  report, in one place, and the wizard then links a form of its own (`beta_importer_problem.yml`). The link carries the
+  importer and the notice code, nothing of the file.
+- Three guesses became unknown rows: **an amount with no currency** (the broker's home currency used to be assumed); **an
+  amount whose sign its type cannot have**, once fees are ruled out as the reason (`cash_sign_fits`); **one coin swapped
+  for another** (Coinbase's *Convert*, Delta's crypto trades), which had been imported as a buy paid with cash
+  that never moved, or as half an adjustment.
+- In `test_brim_row_skips.py` only the Generic CSV is still outside `RowSkips`: it writes coded notices of its own
+  (`generic_*`), since its rows come from the user and not from a broker.
+
 ## Gaps seen on 10/12/2026
+
+> *2026-12-24:* both closed in 1.5. Revolut's crypto branch uses `RowSkips` since 1.5.1, Investimental since 1.3.1.
 
 - Revolut has no label since 01/12/2026, but its **crypto branch** (where Revolut X lives) still writes
   `unsupported crypto type '…', skipping` as a plain string for Send, Receive and other types; only the invest branch
@@ -81,6 +102,9 @@ flowchart TD
 | Shared helper `RowSkips` | `backend/app/services/brim_providers/_brim_io.py` |
 | Contract over every plugin | `backend/test_scripts/test_external/test_brim_row_skips.py` |
 | Rule 10 (plugin authors) | `.claude/skills/brim-plugin/SKILL.md` |
+| Beta mark on the notices | `backend/app/services/brim/parsing.py` |
+| The wizard's links | `frontend/src/lib/features/transactions/import/BrimNoticeList.svelte` |
+| Beta importers' tests | `backend/test_scripts/test_external/test_brim_beta_importers.py` |
 | Developer guide, import rules | `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide/import_rules.md` |
 | Trade Republic | `backend/app/services/brim_providers/broker_traderepublic/_transactions_export.py` |
 | XTB (`CASH_SIGN`, `_pair_transfers`) | `backend/app/services/brim_providers/broker_xtb/plugin.py` |

@@ -414,3 +414,47 @@ describe('AllocationPanel — the negative cash note under the pie (decision 49)
         expect(screen.queryByTestId(NOTE_TESTID)).toBeNull();
     });
 });
+
+// =============================================================================
+// SH-5 — what is sold short has no slice: one line under the pie says it
+// =============================================================================
+
+/** `summary.short_positions` as the backend sends it: the total and every item below zero, `null` when not known. */
+const SHORTS = {total: '-500.00', items: [{asset_id: 7, name: 'Short X', value: '-500.00'}]};
+
+const SHORTS_TESTID = 'allocation-shorts-note';
+
+describe('AllocationPanel — the line of what is sold short (SH-5)', () => {
+    const owned = funded([item('ETF', '50.00', '2000.00'), item('STOCK', '25.00', '1000.00'), item('Liquidity', '37.50', '1500.00')]);
+    const withShorts = (shorts: unknown): Allocation => ({...owned, short_positions: shorts}) as Allocation;
+
+    it.each(['type', 'sector', 'geo'] as const)('%s: the backend’s total and each asset by name, under the pie', async (tab) => {
+        mountPanel(withShorts(SHORTS), tab as Tab);
+
+        const note = await screen.findByTestId(SHORTS_TESTID);
+        expect(readable(note.textContent)).toContain(readable(formatCurrencyAmountPlain(-500, EUR_INFO.code)));
+        expect(note.querySelector('[data-asset-id="7"]')?.textContent).toContain('Short X');
+    });
+
+    it('says «—» for a total that is not known, never zero', async () => {
+        mountPanel(withShorts({total: null, items: [{asset_id: 7, name: 'Short X', value: null}]}));
+
+        expect(readable((await screen.findByTestId(SHORTS_TESTID)).textContent)).toContain('—');
+    });
+
+    it('masks the total with privacy on', async () => {
+        await setPrivacy(true);
+        mountPanel(withShorts(SHORTS));
+
+        const text = readable((await screen.findByTestId(SHORTS_TESTID)).textContent);
+        expect(text).toContain(PRIVACY_PLACEHOLDER);
+        expect(text).not.toContain('500');
+    });
+
+    it('is absent without shorts', async () => {
+        mountPanel(withShorts(null));
+
+        await pieDrawn();
+        expect(screen.queryByTestId(SHORTS_TESTID)).toBeNull();
+    });
+});

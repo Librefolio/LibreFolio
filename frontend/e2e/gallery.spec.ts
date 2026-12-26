@@ -141,6 +141,7 @@ import {serveGalleryCoupons} from './fixtures/galleryCoupons';
 import {inventedCouponSection} from './fixtures/portfolioCoupons';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {GALLERY_PENDING_EMAIL, GALLERY_WAITING_SIGN_IN, galleryDeletionPreview, serveGalleryDeletionPreview, serveGalleryPendingEmailChange, serveGalleryWaitingSignIn} from './fixtures/galleryAccount';
+import {GALLERY_PASSWORD_MODES, serveGalleryLinkedAccount, serveGalleryPasswordRule, serveGalleryProvider} from './fixtures/gallerySignInProvider';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
 import {openAiExportPanel, selectAiExportSelection} from './ai-export/helpers';
 import {serveGalleryBackupList, serveGalleryStorage} from './fixtures/galleryFilesBackups';
@@ -148,7 +149,7 @@ import {GALLERY_PREMIUM_QUERY, serveGalleryPremiumSearch} from './fixtures/galle
 import {COINGECKO, GALLERY_COINGECKO_IDS, GALLERY_COINGECKO_QUERY, serveGalleryCoinGeckoSearch} from './fixtures/galleryCoinGecko';
 import {serveGalleryWhatsNew} from './fixtures/galleryWhatsNew';
 import {backToRestoreCard, rollBackRestoreOverlay, serveGalleryRestore} from './fixtures/galleryRestore';
-import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
+import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, GALLERY_RESTORE_TO_ALLOW, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
 import {GALLERY_RESET_LINK_PATH, GALLERY_USERS_SETUP, GALLERY_USERS_TARGET, GALLERY_USERS_UNVERIFIED, serveGalleryUsers} from './fixtures/galleryUsers';
 import {serveGalleryCacheStatus} from './fixtures/galleryCache';
 import {expectGallerySecurityServed, GALLERY_SECURITY_ATTENTION_COUNT, GALLERY_SECURITY_FINDING_IDS, gallerySecurityReads, serveGallerySecurityChecks, serveGallerySecurityFindings} from './fixtures/gallerySecurity';
@@ -159,7 +160,7 @@ import {expectDrawnUnder, setBrowserLocale, stampDocumentLocale} from './fixture
 import {collectPhoneOverflow} from './fixtures/phone-overflow';
 import {completeWelcome, prepareOnboardingAccount} from './fixtures/onboarding-accounts';
 import {openSettingsTab} from './fixtures/settings-tabs';
-import {type Language, SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_EMPTY, TEST_USER} from './fixtures/test-users';
+import {type Language, SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_DEMO, TEST_EMPTY, TEST_USER} from './fixtures/test-users';
 import {goToFxDetailPage, goToFxPage, openAddPairModal} from './fx/fx-helpers';
 import {goToAssetsPage, openProfilePanels} from './assets/assets-helpers';
 import {schemas} from '../src/lib/api/generated';
@@ -182,6 +183,22 @@ async function clickRowAction(page: Page, scope: Page | Locator, actionId: strin
     await actionsButton.click();
     await page.getByTestId(`context-menu-action-${actionId}`).click();
 }
+
+/**
+ * Sign in as «Demo» (demo_year.py) in a page a `beforeEach` signed in as the admin: the shots of a portfolio a person could
+ * have written. The cookie is dropped first — `login()` alone would stay where the admin's session arrived — and who the
+ * page runs as is read back.
+ */
+async function signInAsDemo(page: Page): Promise<void> {
+    await page.context().clearCookies();
+    await login(page, TEST_DEMO);
+    const me = await page.request.get('/api/v1/auth/me');
+    expect(((await me.json()) as {user?: {username?: string}}).user?.username, 'the shots below are Demo’s').toBe(TEST_DEMO.username);
+}
+
+/** The broker of «Demo» with shares, funds and cash, and its fund with several lots and a partial sale (demo_year.py). */
+const DEMO_BROKER = 'Harbourlane Savings';
+const DEMO_LOTS_ASSET = 'Semiconductors';
 
 /**
  * The indicator menu at one instant, read in one pass through the combobox's own contract — the trigger's `aria-expanded` and
@@ -474,6 +491,37 @@ async function headerAsScrolledDown(page: Page, shot: string): Promise<void> {
     expect(await page.evaluate(() => window.scrollY), `${shot}: the frame is where it was`).toBe(frame.y);
 }
 
+/**
+ * Settings › Backup, then «Resume» on the finished check of galleryRestoreReport.ts: its report is open. The word to type is the
+ * language's list picked at random (RestoreReportModal, `seed`): Math.random answers 0 while the window opens, so every run
+ * shows the same word.
+ */
+async function openWaitingRestoreReport(page: Page): Promise<{card: Locator; report: Locator}> {
+    await navigateTo(page, '/settings?tab=backup');
+    await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+    const card = page.getByTestId('restore-card');
+    await waitForSettled(card, 15_000);
+    await expect(card, 'the check waits for a decision: the card is idle').toHaveAttribute('data-state', 'idle');
+    const held = card.locator(`[data-testid="restore-waiting-check"][data-stage-id="${GALLERY_RESTORE_CHECK_ID}"]`);
+    await expect(held, 'the finished check is listed').toHaveAttribute('data-status', 'done');
+    await freezeAnimations(page);
+    await page.evaluate(() => {
+        const own = window as unknown as {__galleryRandom?: () => number};
+        own.__galleryRandom = Math.random;
+        Math.random = () => 0;
+    });
+    await held.getByTestId('restore-waiting-resume').click();
+    const report = page.getByTestId('restore-report');
+    await expect(report).toBeVisible({timeout: 10_000});
+    await expect(card, 'the report is open').toHaveAttribute('data-state', 'report');
+    await page.evaluate(() => {
+        const own = window as unknown as {__galleryRandom?: () => number};
+        if (own.__galleryRandom) Math.random = own.__galleryRandom;
+        delete own.__galleryRandom;
+    });
+    return {card, report};
+}
+
 // Helper to run for all languages and themes
 async function forEachLanguageAndTheme(page: Page, callback: (lang: Language, theme: Theme) => Promise<void>) {
     for (const lang of SUPPORTED_LANGUAGES) {
@@ -619,6 +667,33 @@ test.describe('Gallery Screenshots', () => {
                 await page.waitForTimeout(100);
                 await screenshot(page, viewport, lang, theme, 'auth', '01-login');
             });
+        });
+
+        // The sign-in card of an instance with a sign-in provider: its button under Login. The lane has none, so this page is
+        // served one (gallerySignInProvider.ts). The button is shown, never pressed.
+        test('login with a provider - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryProvider(page, baseURL);
+            try {
+                // The page the first switch is made on; each language then loads its own.
+                await openLoginPage(page);
+                const cardIn = perLanguage(async (lang) => {
+                    await openLoginPage(page, lang);
+                    const card = page.getByTestId('login-modal');
+                    await expect(card, 'the instance has said which ways in it has').toHaveAttribute('data-instance', 'ready', {timeout: 15_000});
+                    return card;
+                });
+
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const card = await cardIn(lang);
+                    await expect(card.getByTestId('login-submit'), 'a password still opens the account').toBeVisible();
+                    await expect(card.getByTestId('login-provider'), 'the provider’s button').toBeInViewport({ratio: 1});
+                    await screenshot(page, viewport, lang, theme, 'auth', 'login-sso', {subject: card});
+                });
+                expect(server.problems, 'every answer was served as designed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
         });
 
         // The sign-in of an account that waits for its verification link (EVE-E-03's scene): the notice and its «send the
@@ -1035,7 +1110,7 @@ test.describe('Gallery Screenshots', () => {
     }
 
     /**
-     * The served snapshot reached the page — asserted before every dashboard shot. From 09-11 the
+     * The report reached the page — asserted before every dashboard shot. From 09-11 the
      * mocked report failed Zod, the dashboard drew nothing, and these shots stayed green. Settled
      * alone proves nothing (a rejected report settles too); the % toggle does: GrowthChart enables
      * it only when the history carries performance data. Overview tab only — it holds the chart.
@@ -1043,7 +1118,7 @@ test.describe('Gallery Screenshots', () => {
     async function expectDashboardReportLoaded(page: Page): Promise<void> {
         await waitForSettled(page.getByTestId('dashboard-page'), 20_000);
         await expect(page.getByTestId('growth-chart')).toBeVisible();
-        await expect(page.getByTestId('growth-toggle-pct'), 'no performance history on the dashboard — was the served dashboard-report.json rejected by Zod?').toBeEnabled({timeout: 10_000});
+        await expect(page.getByTestId('growth-toggle-pct'), 'no performance history on the dashboard — was the report rejected by Zod? (the snapshot, for the shots that serve it)').toBeEnabled({timeout: 10_000});
         await expect(page.getByTestId('kpi-period-pnl').getByTestId('kpi-value')).toBeVisible();
         await expect(page.getByTestId('kpi-net-worth').getByTestId('kpi-value')).toBeVisible();
     }
@@ -1442,13 +1517,14 @@ test.describe('Gallery Screenshots', () => {
 
     test.describe('Dashboard', () => {
         test.beforeEach(async ({page}) => {
-            // Use TEST_ADMIN since db populate assigns brokers to admin
+            // The admin, for what «Demo» does not have (the coupon card, the exchange result on cash, the data-quality banners,
+            // all on the snapshot); the other shots sign in as «Demo» (signInAsDemo) and read the live report.
             await login(page, TEST_ADMIN);
         });
 
         test('main dashboard - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1457,7 +1533,7 @@ test.describe('Gallery Screenshots', () => {
                 await freezeAnimations(page);
                 await expectDashboardReportLoaded(page);
 
-                // Top-of-dashboard screenshot (scroll=0): KPI cards with the snapshot's figures.
+                // Top-of-dashboard screenshot (scroll=0): KPI cards.
                 // The svelte/motion `tweened()` count-up (TweenedValue, 900 ms, JS-driven — not a
                 // CSS animation, so freezeAnimations() cannot stop it) publishes no settled state,
                 // so this wait stays until the component exposes one.
@@ -1499,7 +1575,7 @@ test.describe('Gallery Screenshots', () => {
 
                 const card = page.getByTestId('portfolio-coupons');
                 await expect(card, 'the coupon card from the served section').toBeVisible({timeout: 15_000});
-                await expect(card.locator('[data-testid^="portfolio-coupons-next-pill-"]'), 'the table opened on the next coupon').toBeVisible({timeout: 10_000});
+                await expect(card.locator('[data-testid^="portfolio-coupons-next-pill-"]').first(), 'the table opened on the next coupon').toBeVisible({timeout: 10_000});
                 for (const [form, shot] of [
                     ['months', 'coupons-months'],
                     ['bonds', 'coupons-bonds'],
@@ -1516,11 +1592,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard growth P&L submodes - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // Per combination one full load, the 1 s count-up and three views, each with its render pass and its shot, ~11 s,
             // twice that under parallel load: 8 × 22 s + 60 s.
             test.setTimeout(240_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
             const candleOpenings = new Set<string>();
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -1551,7 +1627,7 @@ test.describe('Gallery Screenshots', () => {
                 // phone the plot is a few pixels from the 3D/1W edge, where the host's scrollbar gutter decides.
                 await switchPnlSubmode(page, 'candles');
                 await expect(pressedWidth, 'one candle width is pressed: the one the opening picked').toHaveCount(1);
-                await expect.poll(() => growthItems(page, 'candlestick'), {message: "the snapshot's pnl_candles reached the chart"}).toBeGreaterThan(0);
+                await expect.poll(() => growthItems(page, 'candlestick'), {message: "the report's pnl_candles reached the chart"}).toBeGreaterThan(0);
                 await expect.poll(() => paintedAxisLabels(page), {message: 'the axis names the periods under the candles'}).toBeGreaterThanOrEqual(2);
                 await parkPointer(page);
                 await expectGrowthChartAt(page, top);
@@ -1567,7 +1643,7 @@ test.describe('Gallery Screenshots', () => {
                 await switchPnlSubmode(page, 'income');
                 await expect(growthChart.getByTestId('growth-candle-width-1m'), 'Income opens on 1M').toHaveAttribute('aria-pressed', 'true');
                 await expect(pressedWidth).toHaveCount(1);
-                await expect.poll(() => growthItems(page, 'bar'), {message: "the snapshot's income, costs, deposits and purchases reached the chart"}).toBeGreaterThan(0);
+                await expect.poll(() => growthItems(page, 'bar'), {message: "the report's income, costs, deposits and purchases reached the chart"}).toBeGreaterThan(0);
                 await expect.poll(() => paintedAxisLabels(page), {message: 'the axis names the months under the bars'}).toBeGreaterThanOrEqual(2);
                 await parkPointer(page);
                 await expectGrowthChartAt(page, top);
@@ -1588,11 +1664,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard privacy mode - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // Per combination one full load, the 1 s count-up, the eye button both ways with the chart's redraw and one shot,
             // ~7 s, twice that under parallel load: 8 × 14 s + 50 s.
             test.setTimeout(180_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1670,7 +1746,7 @@ test.describe('Gallery Screenshots', () => {
                 test.skip();
                 return;
             }
-            await setupDashboardMockReport(page);
+            await signInAsDemo(page);
 
             const menuToggle = page.getByTestId('mobile-menu-toggle');
 
@@ -1702,8 +1778,8 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard allocation charts - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1736,12 +1812,12 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard allocation tab - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // The «Allocazione» tab (lane 80, #89): the top of the tab (the three boxes, the filters, the chart, the table), the filter
             // panel (a column on a wide screen, the popover of the «Filters» button on a phone) and the Class × dimension matrix. The
-            // report is the snapshot's; the tab asks the allocation of the test user's own (populated) portfolio, and nothing is written.
+            // report and the tab's allocation are Demo's own portfolio, and nothing is written.
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1789,11 +1865,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard positions tab - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // Four variants a combination; on the desktop each on a screen as tall as the panel (the map and the chart need a
             // few resizes, they grow with the screen) and back: above the 4-minute default.
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1812,9 +1888,9 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard positions YoC column - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1829,11 +1905,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         // User guide, Dashboard › Positions › Return chart: two positions ticked in the holdings table, their lines
-        // drawn against the portfolio's own. On the lane's seeded data, not on the mocked report of the shots above: the chart
-        // asks the series of the ticked positions by their ids (POST /portfolio/positions-series), which only the lane's own
-        // positions answer. The rows are Apple's and Microsoft's, found by their asset ids, never by their place; unticked
-        // after the shot.
+        // drawn against the portfolio's own. On the live report: the chart asks the series of the ticked positions by their
+        // ids (POST /portfolio/positions-series), which only the lane's own positions answer. The rows are Apple's and
+        // Microsoft's, found by their asset ids, never by their place; unticked after the shot.
         test('dashboard positions return chart - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             test.setTimeout(300_000);
             const viewport = getViewport(testInfo);
             const assetIds: number[] = [];
@@ -1888,11 +1964,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard AI export dialog with a dataset - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // The AI Export panel of the Dashboard with a dataset chosen: the category, the selection, the detail level, the period
             // and the notes. Nothing is exported: the panel is opened, filled and closed, no snapshot is asked.
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1912,11 +1988,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard AI export acceptance notice - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // 78 R1: «Market Regime and Risk Management» asks the user to accept the developer's notice before anything is
             // requested. The notice is opened over the panel and cancelled: no snapshot is asked.
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -2028,8 +2104,8 @@ test.describe('Gallery Screenshots', () => {
             });
         });
         test('dashboard transactions tab - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -2042,8 +2118,8 @@ test.describe('Gallery Screenshots', () => {
                 await page.getByTestId('dashboard-tab-transazioni').click();
                 const transactionsTab = page.getByTestId('dashboard-transactions-tab');
                 await expect(transactionsTab).toBeVisible({timeout: 5_000});
-                // This tab lists the gallery DB's own transactions (live, not the snapshot)
-                await expect(transactionsTab.getByTestId('tx-table').locator('tbody tr[data-row-id]'), 'TEST_ADMIN has no transaction in the last year — check populate_mock_data.py').not.toHaveCount(0, {timeout: 15_000});
+                // The tab lists Demo's own transactions
+                await expect(transactionsTab.getByTestId('tx-table').locator('tbody tr[data-row-id]'), 'Demo has no transaction in the last year — check demo_year.py').not.toHaveCount(0, {timeout: 15_000});
                 // Linked-pair partners and event tooltips load after the rows and publish no state
                 // of their own (the tab's txLoading is not exposed), so this wait stays for now.
                 await page.waitForTimeout(500);
@@ -2434,26 +2510,26 @@ test.describe('Gallery Screenshots', () => {
         }
 
         /**
-         * Narrow the admin settings to the Memory category through the control each layout offers (GlobalSettingsTab): the
-         * sidebar on a desktop, the category dropdown on a phone — chooseOnboardingCategory's pattern (galleryOnboarding.ts). A
-         * one-second probe used to decide: the sidebar on a desktop when it was drawn in time, nothing on a phone. Neither control
-         * publishes the choice, so the end state is read on what the category shows: the cache panel (Memory and All) on, and the
-         * scheduler's rows (Sync and All) gone.
+         * Narrow the admin settings to `category` through the control each layout offers (GlobalSettingsTab): the sidebar on a
+         * desktop, the category dropdown on a phone — chooseOnboardingCategory's pattern (galleryOnboarding.ts). A one-second
+         * probe used to decide: the sidebar on a desktop when it was drawn in time, nothing on a phone. Neither control
+         * publishes the choice, so the end state is read on what the category shows: `shown`, of that category and of All, on,
+         * and the scheduler's rows (Sync and All) gone.
          */
-        async function chooseMemoryCategory(page: Page, viewport: 'desktop' | 'mobile'): Promise<void> {
+        async function chooseCategory(page: Page, viewport: 'desktop' | 'mobile', category: 'memory' | 'security', shown: Locator): Promise<void> {
             if (viewport === 'mobile') {
                 const menu = page.getByTestId('global-settings-mobile-category-menu');
                 await page.getByTestId('global-settings-mobile-category-trigger').click();
                 await expect(menu).toBeVisible();
-                await menu.getByTestId('global-settings-mobile-category-memory').click();
+                await menu.getByTestId(`global-settings-mobile-category-${category}`).click();
                 await expect(menu, 'the dropdown closes on the choice').toHaveCount(0);
             } else {
-                const memory = page.getByTestId('global-settings-category-memory');
-                await expect(memory).toBeVisible();
-                await memory.click();
+                const entry = page.getByTestId(`global-settings-category-${category}`);
+                await expect(entry).toBeVisible();
+                await entry.click();
             }
-            await expect(page.getByTestId('cache-panel'), 'the Memory category shows the cache panel').toBeVisible({timeout: 10_000});
-            await expect(page.getByTestId('scheduler-config-row'), 'the Memory category hides the scheduler').toHaveCount(0);
+            await expect(shown, `the ${category} category shows its settings`).toBeVisible({timeout: 10_000});
+            await expect(page.getByTestId('scheduler-config-row'), `the ${category} category hides the scheduler`).toHaveCount(0);
         }
 
         test('user preferences - all languages and themes', async ({page}, testInfo) => {
@@ -2487,6 +2563,47 @@ test.describe('Gallery Screenshots', () => {
                 await screenshot(page, viewport, lang, theme, 'settings', 'global-settings');
                 await restoreTallScreen(page);
             });
+        });
+
+        // Admin guide, Reserving or Turning Off the Password: the Security category, the rule on passwords open on its three
+        // choices. The lane has no provider, so no such setting: this page is served both (gallerySignInProvider.ts). Only
+        // opened, never chosen.
+        test('password sign-in setting (admin) - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const server = await serveGalleryPasswordRule(page, baseURL);
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/password-login`;
+                    await navigateTo(page, '/settings');
+                    await page.getByTestId('settings-page').waitFor({state: 'visible', timeout: 10_000});
+                    await freezeAnimations(page);
+                    const globalSettings = await openGlobalSettings(page);
+                    await unlockGlobalSettings(page);
+                    const row = page.getByTestId('global-setting-password_login');
+                    await chooseCategory(page, viewport, 'security', row);
+                    await expect(row, 'the rule in force').toHaveAttribute('data-value', 'on');
+                    // The tab from its top on a desktop, its categories beside the setting; the setting itself on a phone. Then the
+                    // list opened in place: a scroll after the opening would move it.
+                    await frameTarget(page, viewport === 'desktop' ? globalSettings : row, shot);
+                    const field = row.getByRole('combobox');
+                    await settledToOpen(page, field, shot);
+                    await field.click();
+                    await expect(field, `${shot}: the list opened`).toHaveAttribute('aria-expanded', 'true');
+                    for (const mode of GALLERY_PASSWORD_MODES) {
+                        const option = page.getByTestId(`setting-select-option-${mode}`);
+                        await expect(option, `${shot}: «${mode}» can be chosen`).toBeEnabled();
+                        await expect(option, `${shot}: «${mode}» is on the screen`).toBeInViewport({ratio: 1});
+                    }
+                    await screenshot(page, viewport, lang, theme, 'settings', 'password-login', {subject: page.getByTestId('setting-select-option-off')});
+                    // Closed without a choice.
+                    await page.keyboard.press('Escape');
+                    await expect(field, `${shot}: Escape closed the list`).toHaveAttribute('aria-expanded', 'false');
+                });
+                expect(server.problems, 'every answer was served as designed, nothing was saved').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
         });
 
         test('email (admin) - all languages and themes', async ({page}, testInfo) => {
@@ -2612,6 +2729,9 @@ test.describe('Gallery Screenshots', () => {
             // Neither the download nor the delete is ever pressed.
             const viewport = getViewport(testInfo);
             await serveGalleryBackupJob(page);
+            // The line above the card and the kept backups below it are the fixture's too (galleryFilesBackups.ts): the job
+            // is its newest entry.
+            await serveGalleryBackupList(page);
             await login(page, TEST_ADMIN);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -2669,6 +2789,8 @@ test.describe('Gallery Screenshots', () => {
             // last result. Nothing is uploaded, restored or restarted; the success is never photographed (P8).
             const viewport = getViewport(testInfo);
             await serveGalleryRestore(page);
+            // What the tab shows of the kept backups, behind the overlay and under the card, is the fixture's.
+            await serveGalleryBackupList(page);
             await login(page, TEST_ADMIN);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -2820,6 +2942,35 @@ test.describe('Gallery Screenshots', () => {
             }
         });
 
+        // An account linked to the sign-in provider: the Security block of Profile, its SSO account row and Unlink. The lane has
+        // no provider, so this page is served one, and the link with it (gallerySignInProvider.ts). Nothing is pressed.
+        test('profile linked to a provider - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const server = await serveGalleryLinkedAccount(page, baseURL);
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/profile-sso`;
+                    const profile = await openProfileComplete(page);
+                    const row = profile.getByTestId('sso-account');
+                    await expect(row, 'the account is linked').toHaveAttribute('data-state', 'linked', {timeout: 10_000});
+                    await expect(row.getByTestId('sso-account-unlink')).toBeEnabled();
+                    // The block the row stands in, from its heading.
+                    const security = row.locator('xpath=../..');
+                    await expect(security.getByTestId('change-password-button'), 'the whole Security block').toBeVisible();
+                    await parkPointer(page);
+                    await frameTarget(page, security, shot);
+                    if (viewport === 'desktop') await extendScreenToBlock(page, security, shot);
+                    await expect(row, `${shot}: the row is on the screen`).toBeInViewport({ratio: 1});
+                    await screenshot(page, viewport, lang, theme, 'settings', 'profile-sso', {subject: row});
+                    await restoreTallScreen(page);
+                });
+                expect(server.problems, 'every answer was served as designed, nothing was unlinked').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
+        });
+
         // The Delete Account dialog of Profile, opened and never confirmed. Its preview is answered by a route of this page
         // (galleryAccount.ts): the fixture accounts' real preview lists either no broker deleted (TEST_USER: the admin owns
         // every seeded broker) or every seeded one (TEST_ADMIN). The deletion itself is aborted by the same fixture.
@@ -2920,26 +3071,23 @@ test.describe('Gallery Screenshots', () => {
             ];
             // `AccountLinkRead`: never a token. Newest first, as the backend lists them.
             const link = (fields: Record<string, unknown>) => ({
-                user_id: null,
                 username: null,
                 email: null,
                 grants_admin: false,
-                created_by_user_id: admin.id,
                 created_by_username: admin.username,
                 used_at: null,
-                used_by_user_id: null,
                 used_by_username: null,
                 revoked_at: null,
                 ...fields,
             });
             const openLinkRows = [
-                link({id: 7203, purpose: 'password_reset', state: 'open', revocable: true, user_id: 9102, username: 'marco', created_at: '2026-10-13T10:05:00Z', expires_at: '2026-10-14T10:05:00Z'}),
+                link({id: 7203, purpose: 'password_reset', state: 'open', revocable: true, username: 'marco', created_at: '2026-10-13T10:05:00Z', expires_at: '2026-10-14T10:05:00Z'}),
                 link({id: 7202, purpose: 'invite', state: 'open', revocable: true, grants_admin: true, created_at: '2026-10-12T16:40:00Z', expires_at: '2026-10-19T16:40:00Z'}),
                 link({id: 7201, purpose: 'invite', state: 'open', revocable: true, email: 'luca@example.com', created_at: '2026-10-10T08:15:00Z', expires_at: '2026-10-17T08:15:00Z'}),
             ];
             const closedLinkRows = [
-                link({id: 7104, purpose: 'invite', state: 'used', revocable: false, email: 'marco@example.com', created_at: '2026-03-20T09:00:00Z', expires_at: '2026-03-27T09:00:00Z', used_at: '2026-03-21T07:45:00Z', used_by_user_id: 9102, used_by_username: 'marco'}),
-                link({id: 7103, purpose: 'password_reset', state: 'expired', revocable: false, user_id: 9103, username: 'giulia.b', created_at: '2026-03-02T14:20:00Z', expires_at: '2026-03-03T14:20:00Z'}),
+                link({id: 7104, purpose: 'invite', state: 'used', revocable: false, email: 'marco@example.com', created_at: '2026-03-20T09:00:00Z', expires_at: '2026-03-27T09:00:00Z', used_at: '2026-03-21T07:45:00Z', used_by_username: 'marco'}),
+                link({id: 7103, purpose: 'password_reset', state: 'expired', revocable: false, username: 'giulia.b', created_at: '2026-03-02T14:20:00Z', expires_at: '2026-03-03T14:20:00Z'}),
             ];
             // Checked here against the generated schemas the client validates with: a body Zodios refuses leaves the tab empty,
             // without an error — this fails now, with Zod's message.
@@ -3226,9 +3374,8 @@ test.describe('Gallery Screenshots', () => {
 
         // Admin guide, Backup & Restore › Restore: «What this restore would do», the report of a checked archive — the archive,
         // the database, the ledger totals, the backup's administrators, the word to type. The check is galleryRestoreReport.ts's,
-        // finished and waiting for a decision; «Resume» opens its report. The word is the language's list picked at random
-        // (RestoreReportModal, `seed`): Math.random answers 0 while the window opens, so every run shows the same word. Closed
-        // with ✕ («I'll decide later»): nothing is confirmed, and the fixture refuses a confirmation if one ever left.
+        // finished and waiting for a decision; «Resume» opens its report. Closed with ✕ («I'll decide later»): nothing is
+        // confirmed, and the fixture refuses a confirmation if one ever left.
         test('restore report - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             const server = await serveGalleryRestoreScene(page, 'report');
@@ -3238,28 +3385,7 @@ test.describe('Gallery Screenshots', () => {
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 const shot = `${viewport}/${lang}/${theme}/settings/restore-report`;
-                await navigateTo(page, '/settings?tab=backup');
-                await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
-                const card = page.getByTestId('restore-card');
-                await waitForSettled(card, 15_000);
-                await expect(card, 'the check waits for a decision: the card is idle').toHaveAttribute('data-state', 'idle');
-                const held = card.locator(`[data-testid="restore-waiting-check"][data-stage-id="${GALLERY_RESTORE_CHECK_ID}"]`);
-                await expect(held, 'the finished check is listed').toHaveAttribute('data-status', 'done');
-                await freezeAnimations(page);
-                await page.evaluate(() => {
-                    const own = window as unknown as {__galleryRandom?: () => number};
-                    own.__galleryRandom = Math.random;
-                    Math.random = () => 0;
-                });
-                await held.getByTestId('restore-waiting-resume').click();
-                const report = page.getByTestId('restore-report');
-                await expect(report).toBeVisible({timeout: 10_000});
-                await expect(card, 'the report is open').toHaveAttribute('data-state', 'report');
-                await page.evaluate(() => {
-                    const own = window as unknown as {__galleryRandom?: () => number};
-                    if (own.__galleryRandom) Math.random = own.__galleryRandom;
-                    delete own.__galleryRandom;
-                });
+                const {card, report} = await openWaitingRestoreReport(page);
                 await expect(report.getByTestId('restore-report-backup')).toBeVisible();
                 await expect(report.getByTestId('restore-report-tables')).toBeVisible();
                 await expect(report.getByTestId('restore-report-totals'), 'the ledger totals match').toHaveAttribute('data-status', 'same');
@@ -3276,6 +3402,60 @@ test.describe('Gallery Screenshots', () => {
                 await report.getByTestId('restore-report-close').click();
                 await expect(report).toBeHidden({timeout: 5_000});
                 await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
+        // Admin guide, Backup & Restore › Restore › When Backups May Be Deleted: the same window when the safety backup may lack
+        // room, its end framed — the yellow box with the two backups the restore may delete, the word, the button still off.
+        // Nothing is ticked, downloaded or confirmed.
+        test('restore allow - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'allow');
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const {card, report} = await openWaitingRestoreReport(page);
+                const box = report.getByTestId('restore-allow');
+                await expect(box, 'the kept backups are read').toHaveAttribute('data-state', 'ready', {timeout: 10_000});
+                await expect(box.getByTestId('restore-allow-row')).toHaveCount(GALLERY_RESTORE_TO_ALLOW.length);
+                await expect(box.getByTestId('restore-allow-check')).not.toBeChecked();
+                await expect(report.getByTestId('restore-confirm'), 'neither the tick nor the word: the restore is off').toBeDisabled();
+                await imagesSettled(report);
+                await parkPointer(page);
+                await report.getByTestId('restore-confirm-input').evaluate((element) => element.scrollIntoView({block: 'end', behavior: 'instant'}));
+                await expect(box.getByTestId('restore-allow-check'), 'the box and the word are framed together').toBeInViewport();
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-allow', {subject: box});
+                await report.getByTestId('restore-report-close').click();
+                await expect(report).toBeHidden({timeout: 5_000});
+                await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
+        // Admin guide, Backup & Restore › Restore › A Restore Waiting: the card of a restore the last start left waiting for the
+        // room of its safety backup, the two backups it may delete, the restart off. Nothing is ticked, restarted or cancelled.
+        test('restore waiting - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'waiting');
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await navigateTo(page, '/settings?tab=backup');
+                await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+                const card = page.getByTestId('restore-card');
+                await expect(card, 'a restore waits').toHaveAttribute('data-state', 'pending', {timeout: 15_000});
+                await expect(card.getByTestId('restore-pending')).toHaveAttribute('data-remedy', 'allow_removing_backups');
+                const box = card.getByTestId('restore-allow');
+                await expect(box, 'the kept backups are read').toHaveAttribute('data-state', 'ready', {timeout: 10_000});
+                await expect(box.getByTestId('restore-allow-row')).toHaveCount(GALLERY_RESTORE_TO_ALLOW.length);
+                await expect(card.getByTestId('restore-restart'), 'not ticked: the restart is off').toBeDisabled();
+                await freezeAnimations(page);
+                await parkPointer(page);
+                await frameTarget(page, card, `${viewport}/${lang}/${theme}/settings/restore-waiting`);
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-waiting', {subject: card});
             });
             expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
         });
@@ -3432,7 +3612,7 @@ test.describe('Gallery Screenshots', () => {
                     // Unlock as admin so the Clear actions are rendered too
                     await unlockGlobalSettings(page);
                     // Narrowed to the Memory category on both viewports: the cache panel under the upload limit
-                    await chooseMemoryCategory(page, viewport);
+                    await chooseCategory(page, viewport, 'memory', page.getByTestId('cache-panel'));
 
                     const cachePanel = page.getByTestId('cache-panel');
                     // The cache status is in: Refresh stays disabled while it loads (CachePanel, `loading`). Its sizes are content.
@@ -4102,6 +4282,7 @@ test.describe('Gallery Screenshots', () => {
         }
 
         test('transaction list - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -4958,11 +5139,12 @@ test.describe('Gallery Screenshots', () => {
 
     test.describe('Brokers', () => {
         test.beforeEach(async ({page}) => {
-            // Use TEST_ADMIN since db populate assigns brokers to admin
+            // The admin, for the sharing, the import wizard and their seeded files; the pages of a broker are Demo's (signInAsDemo).
             await login(page, TEST_ADMIN);
         });
 
         test('broker list - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -4971,7 +5153,7 @@ test.describe('Gallery Screenshots', () => {
                 await freezeAnimations(page);
                 // The list says when its brokers are in (data-busy); their logos are the shot's settle's to wait for.
                 await waitForSettled(page.getByTestId('brokers-page'), 20_000);
-                await expect(page.locator('[data-testid^="broker-card-"]').filter({hasText: 'Charles Schwab'}).first(), 'the broker list shows its brokers').toBeVisible({timeout: 10_000});
+                await expect(page.locator('[data-testid^="broker-card-"]').filter({hasText: DEMO_BROKER}).first(), 'the broker list shows its brokers').toBeVisible({timeout: 10_000});
                 // DESKTOP — the tall-screen rule (coordinator, C4; galleryTallShots.ts): the whole page, on a screen as tall as it.
                 if (viewport === 'desktop') await extendScreenToBlock(page, page.locator(PAGE_BLOCK), `desktop/${lang}/${theme}/brokers/list`);
                 await screenshot(page, viewport, lang, theme, 'brokers', 'list');
@@ -4980,6 +5162,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker detail - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -4991,10 +5174,8 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    // By name, not the first card: the list is alphabetical, and its first broker, Charles Schwab, has no
-                    // transactions, so the overview was empty (M-31). Interactive Brokers holds cash and stocks across the
-                    // default 3-month window (populate_mock_data.py). Its logo and its KPIs are the shot's settle's to wait for.
-                    await openBrokerCardByName(page, 'Interactive Brokers');
+                    // By name, not the first card. Its logo and its KPIs are the shot's settle's to wait for.
+                    await openBrokerCardByName(page, DEMO_BROKER);
                     // DESKTOP — the tall-screen rule (coordinator, C4; galleryTallShots.ts).
                     if (viewport === 'desktop') await extendScreenToBlock(page, page.getByTestId('broker-overview-tab'), `desktop/${lang}/${theme}/brokers/detail`);
                     await screenshot(page, viewport, lang, theme, 'brokers', 'detail');
@@ -5004,6 +5185,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker edit modal - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -5015,8 +5197,8 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    // By name: the first card is whatever the list sorts first — Charles Schwab today, named here.
-                    await openBrokerCardByName(page, 'Charles Schwab');
+                    // By name, not the first card: whatever the list sorts first.
+                    await openBrokerCardByName(page, DEMO_BROKER);
 
                     // Click edit button to open BrokerModal
                     const editBtn = page.getByTestId('broker-edit-button');
@@ -5091,6 +5273,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker positions tab - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // Four variants a combination, two of them on the desktop on a screen as tall as the panel (the map needs a few
             // resizes, it grows with the screen) and back: more than the 4-minute default leaves.
             test.setTimeout(360_000);
@@ -5104,7 +5287,7 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    await openBrokerCardByName(page, 'Coinbase');
+                    await openBrokerCardByName(page, DEMO_BROKER);
                     await selectOneYearDateRange(page);
                     await page.getByTestId('broker-tab-posizioni').click();
                     await expect(page.getByTestId('broker-holdings')).toBeVisible({timeout: 5_000});
@@ -5114,6 +5297,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker positions YoC column - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -5124,7 +5308,7 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    await openBrokerCardByName(page, 'Coinbase');
+                    await openBrokerCardByName(page, DEMO_BROKER);
                     await selectOneYearDateRange(page);
                     await page.getByTestId('broker-tab-posizioni').click();
                     await expect(page.getByTestId('broker-holdings')).toBeVisible({timeout: 5_000});
@@ -5134,6 +5318,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker fifo lots panel - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -5144,13 +5329,13 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    await openBrokerCardByName(page, 'Coinbase');
+                    await openBrokerCardByName(page, DEMO_BROKER);
                     await selectMaxDateRange(page);
                     await page.getByTestId('broker-tab-posizioni').click();
                     await expect(page.getByTestId('broker-holdings')).toBeVisible({timeout: 5_000});
                     await setPositionsView(page, 'holdings', 'table');
 
-                    await clickRowAction(page, page, 'analyze-lots');
+                    await clickRowAction(page, page.getByTestId('broker-holdings').locator('tr[data-row-id]').filter({hasText: DEMO_LOTS_ASSET}).first(), 'analyze-lots');
 
                     // Loaded and drawn — the skeleton gone, the WAC and Gantt charts drawn — inside the capture, as on the dashboard
                     await captureLotsAnalysisScreenshots(page, viewport, lang, theme, 'brokers');
@@ -8510,7 +8695,7 @@ test.describe('Gallery Screenshots', () => {
                 const benchmark = paid.getByTestId('risk-asset-set-benchmark-control');
                 await expect(benchmark).toHaveAttribute('data-benchmark-state', 'set', {timeout: 20_000});
                 await expect(benchmark).toHaveAttribute('data-benchmark-id', String(ids.sp500));
-                await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 30_000});
+                await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 60_000});
                 // The view through time (release 1.5, Trajectory), every question answered.
                 await expect(paid.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-trajectory', 'true', {timeout: 60_000});
                 await expect(paid.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
@@ -8571,7 +8756,7 @@ test.describe('Gallery Screenshots', () => {
                 const benchmark = paid.getByTestId('risk-asset-set-benchmark-control');
                 await expect(benchmark).toHaveAttribute('data-benchmark-state', 'set', {timeout: 20_000});
                 await expect(benchmark).toHaveAttribute('data-benchmark-id', String(ids.sp500));
-                await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 30_000});
+                await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 60_000});
                 await expectLabClean(page, selection);
 
                 // The "+", open over the selection card: two rows ticked, so Add counts them — never pressed — and the
@@ -8788,8 +8973,9 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('risk what-if simulation on the dashboard - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // The heaviest scenario of the group: eight live dashboard loads, each the risk tab's base wave over a year of
-            // the admin's portfolio, then a 2048-path bootstrap over a 365-day horizon.
+            // Demo's portfolio, then a 2048-path bootstrap over a 365-day horizon.
             test.setTimeout(480_000); // 8 minutes
             const viewport = getViewport(testInfo);
             // The project's own screen: the desktop shot below grows from it, never shrinks under it.
@@ -8879,9 +9065,9 @@ test.describe('Gallery Screenshots', () => {
     /**
      * The Dashboard's Risk tab (user/dashboard/risk.md), `dashboard` category: one shot per block — How much can it hurt?,
      * Am I as diversified as I think?, Am I being paid for this risk? (compared with the MSCI World Index) and What if…?
-     * after a crisis replay. The tab measures the gallery database's own portfolio, the admin's — every broker it owns —
-     * over the Dashboard's 1Y period: live answers, never the frozen report of the other Dashboard shots, whose broker ids
-     * are not the database's. Everything runs as the admin, read-only: the benchmark and the What if…? tools left open live
+     * after a crisis replay. The tab measures the gallery database's own portfolio, Demo's — its three brokers — over the
+     * Dashboard's 1Y period: live answers, never the frozen report of a snapshot, whose broker ids are not the database's.
+     * Everything runs as «Demo», read-only: the benchmark and the What if…? tools left open live
      * in the browser's storage, written there before every load and removed at the end; the live-price poll and every sync
      * are aborted (guardReadOnly). One shot edits what the page receives, where the gallery's year of prices cannot show
      * the state: the crisis replay — fixtures/galleryRiskDashboard.ts says what, and why.
@@ -8895,7 +9081,7 @@ test.describe('Gallery Screenshots', () => {
      */
     test.describe('Dashboard Risk', () => {
         test.beforeEach(async ({page}) => {
-            await login(page, TEST_ADMIN);
+            await login(page, TEST_DEMO);
         });
 
         /** The space the frame leaves above a block — and, on the desktop's fitted screen, below it: the simulation shot's. */
@@ -8958,7 +9144,7 @@ test.describe('Gallery Screenshots', () => {
         }
 
         test('dashboard risk how much can it hurt - all languages and themes', async ({page}, testInfo) => {
-            // Eight combinations, each a fresh Dashboard load with the risk tab's two base waves over a year of the admin's
+            // Eight combinations, each a fresh Dashboard load with the risk tab's two base waves over a year of Demo's
             // portfolio and the benchmark picker's verdicts. About 15 s a combination on a quiet lane; risk answers slow down
             // under load. On the desktop each combination settles twice: to measure the block, then on its fitted screen.
             test.setTimeout(360_000); // 6 minutes
@@ -9181,6 +9367,12 @@ test.describe('Gallery Screenshots', () => {
                 const lineNote = level.getByTestId('risk-l3-scatter-line');
                 await expect(lineNote).toHaveAttribute('data-anchor', 'benchmark');
 
+                // The yearly bars ask on their own (TJ-F7): in before the block is framed, or the desktop screen would be cut short.
+                const bars = level.getByTestId('risk-l3-bars');
+                await expect(bars).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
+                await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? [], {message: 'the yearly bars have no MSCI World series'}).toContain(`benchmark-${benchmarkId}`);
+                await waitForChart(bars.getByTestId('risk-l3-bars-chart'), 30_000);
+
                 // From the top of the block: its title, «Compared with» and the table's first two rows in frame on every screen.
                 await frameFromTop(page, level, RISK_FRAME_MARGIN);
                 await settleRiskShot(page, level, 'Am I being paid for this risk?');
@@ -9198,6 +9390,12 @@ test.describe('Gallery Screenshots', () => {
                 await settleRiskShot(page, level, 'Am I being paid for this risk?, the chart through time');
                 for (const part of [scatter, timeBar]) await expect(part, 'the chart or its time bar falls outside the shot').toBeInViewport({ratio: 1});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-time');
+
+                // Return by year (TJ-F7): the badges and the bars, on the project's own screen.
+                await frameFromTop(page, bars, RISK_FRAME_MARGIN);
+                await settleRiskShot(page, level, 'Am I being paid for this risk?, return by year');
+                await expect(bars.getByTestId('risk-l3-bars-chart'), 'the yearly bars fall outside the shot').toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-bars');
 
                 await scrollBackToHeader(page);
             });

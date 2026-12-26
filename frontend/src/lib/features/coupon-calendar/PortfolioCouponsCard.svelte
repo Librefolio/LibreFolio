@@ -9,9 +9,10 @@
     when «a» is not today a line says so.
   - The table of the payment days from «da» (`DataTable`), open on the page of «next»: date (with the «next» pill), days,
     bond, per 100 (its parts), your nominal, expected gross, collected (the net under it when taxes are linked), state.
-  - One selection: a month chosen on the bars chooses all its rows; a row chooses its month on the bars and its tick on the
-    lanes; a second click, or a click on nothing, chooses nothing. It publishes it on the root: `data-selected` (row ids,
-    joined by a comma) and `data-month` (the month key).
+  - A click on a row (or Enter on it) opens the asset on its profile tab.
+  - One selection, made on the charts: a month chosen on the bars highlights all its rows, a tick on the lanes its row; a
+    second click, or a click on nothing, chooses nothing. It publishes it on the root: `data-selected` (row ids, joined by a
+    comma) and `data-month` (the month key).
   - Under the table, in words: the bonds without a calendar (what their profile lacks, a link to it), the bonds whose
     amounts «per te» cannot be counted (PF-D45, PF-D54), incomes that found no coupon (PF-D34), the exchange rates missing.
   - Personal amounts through `CurrencyAmount` (`personal`), the nominal through `maskableQuantity`; per 100 is public.
@@ -20,6 +21,7 @@
 -->
 <script lang="ts">
     import {tick} from 'svelte';
+    import {goto} from '$app/navigation';
     import {ChartColumn, ChartGantt, ExternalLink, HandCoins, TriangleAlert} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import TimelineLanesChart from '$lib/components/charts/TimelineLanesChart.svelte';
@@ -29,10 +31,11 @@
     import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {ensureAssetsLoaded} from '$lib/stores/reference/assetStore';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
-    import {daysWords, togglePick} from './couponCalendar';
+    import {daysWords} from './couponCalendar';
     import {formatPer100} from './couponFormat';
     import CouponMonthBars from './CouponMonthBars.svelte';
     import {barsWindow, monthBars} from './couponMonthBars';
@@ -48,6 +51,11 @@
     }
 
     let {calendar, storageKey = 'portfolio-coupons-form', testId = 'portfolio-coupons'}: Props = $props();
+
+    /** One figure of the summary: a row (label, value, notes under them) on a phone, a column from `sm`. */
+    const FIGURE = 'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-2 first:pt-0 last:pb-0 sm:flex sm:flex-col sm:items-start sm:py-0';
+    const FIGURE_VALUE = 'text-right text-lg font-semibold tabular-nums sm:text-left';
+    const FIGURE_NOTE = 'col-span-2 text-xs';
 
     let form = $state<string>('months');
     const rows = $derived(mineRows(calendar));
@@ -76,13 +84,17 @@
     });
     let table = $state<ReturnType<typeof DataTable> | null>(null);
 
+    // The rows' icons come from the asset catalogue, which the page may not have asked for yet.
+    $effect(() => {
+        if (rows.length > 0) void ensureAssetsLoaded();
+    });
+
     function goTo(id: string | undefined): void {
         if (id) void tick().then(() => table?.navigateToRowId(id, {scroll: false, highlight: false}));
     }
 
-    function pickRow(id: string): void {
-        picked = togglePick(selected, [id]);
-        pickedMonth = picked.length > 0 ? monthOfRows(rows, picked) : null;
+    function openAsset(assetId: number): void {
+        void goto(`/assets/${assetId}?tab=profile`);
     }
 
     function pickMonth(key: string | null): void {
@@ -96,11 +108,6 @@
         pickedMonth = id === null ? null : monthOfRows(rows, picked);
         goTo(id ?? undefined);
     }
-
-    const chosen = $derived(selected.length === 1 ? selected[0] : null);
-    $effect(() => {
-        if (chosen === null) table?.clearSelection();
-    });
 
     // The table opens on the page of «next», and goes back to it only when «next» is another row: a new answer of the same
     // report (a refresh in the background) leaves it on the page the user moved to.
@@ -158,15 +165,18 @@
     const lanes = $derived(mineLanes(calendar, rowIds, texts));
 
     const cell = (column: PortfolioCouponsColumn) => (row: MineRow) => ({type: 'custom' as const, component: PortfolioCouponsCell, props: {row, column, referenceIsToday}});
+    // Each column is as wide as what it draws (the style below), `minWidth` its floor; the table scrolls inside its card.
+    // The bond's column is the exception: its name scrolls inside the floor, and takes the spare width.
+    const column = (id: PortfolioCouponsColumn, header: () => string, minWidth: number, align?: 'right'): ColumnDef<MineRow> => ({id, header, type: 'custom', sortable: false, filterable: false, minWidth, align, cell: cell(id)});
     const columns: ColumnDef<MineRow>[] = $derived([
-        {id: 'date', header: () => $t('common.date'), type: 'custom', sortable: false, filterable: false, minWidth: 130, cell: cell('date')},
-        {id: 'days', header: () => $t('couponCalendar.columns.days'), type: 'custom', sortable: false, filterable: false, cell: cell('days')},
-        {id: 'bond', header: () => $t('couponCalendar.mine.columns.bond'), type: 'custom', sortable: false, filterable: false, minWidth: 140, cell: cell('bond')},
-        {id: 'per100', header: () => $t('couponCalendar.columns.per100'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('per100')},
-        {id: 'nominal', header: () => $t('couponCalendar.mine.columns.nominal'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('nominal')},
-        {id: 'expected', header: () => $t('couponCalendar.mine.columns.expected'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('expected')},
-        {id: 'collected', header: () => $t('couponCalendar.mine.tip.collected'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('collected')},
-        {id: 'state', header: () => $t('couponCalendar.columns.state'), type: 'custom', sortable: false, filterable: false, cell: cell('state')},
+        column('date', () => $t('common.date'), 130),
+        column('days', () => $t('couponCalendar.columns.days'), 100),
+        column('bond', () => $t('couponCalendar.mine.columns.bond'), 170),
+        column('per100', () => $t('couponCalendar.columns.per100'), 100, 'right'),
+        column('nominal', () => $t('couponCalendar.mine.columns.nominal'), 100, 'right'),
+        column('expected', () => $t('couponCalendar.mine.columns.expected'), 110, 'right'),
+        column('collected', () => $t('couponCalendar.mine.tip.collected'), 110, 'right'),
+        column('state', () => $t('couponCalendar.columns.state'), 100),
     ]);
 
     const amountsMissing = $derived((calendar.bonds ?? []).filter((bond: PortfolioCouponBond) => (bond.amounts_missing ?? []).length > 0));
@@ -195,33 +205,34 @@
         />
     </div>
 
-    {#if !referenceIsToday}
-        <p class="text-xs text-lf-secondary" data-testid="portfolio-coupons-ref-note">{$t('couponCalendar.mine.refNote', {values: {date: formatDay(calendar.period_to)}})}</p>
-    {/if}
-
-    <div class="flex flex-wrap items-start gap-x-8 gap-y-2">
-        <div class="flex flex-col" data-testid="portfolio-coupons-collected">
+    <!-- On a phone each figure is a row, its label on the left and its value on the right; from `sm` they are side by side. -->
+    <div class="flex flex-col divide-y divide-lf-subtle sm:flex-row sm:flex-wrap sm:items-start sm:gap-x-8 sm:gap-y-2 sm:divide-y-0">
+        <div class={FIGURE} data-testid="portfolio-coupons-collected">
             <span class="text-xs text-lf-muted">{$t('couponCalendar.mine.collected')}</span>
-            <span class="text-lg font-semibold tabular-nums"><CurrencyAmount amount={Number(calendar.period_collected.gross)} code={calendar.currency} options={{sensitivity: 'personal'}} /></span>
-            {#if notRecorded > 0}<span class="text-xs text-lf-warning">{$t('couponCalendar.mine.notRecordedCount', {values: {count: notRecorded}})}</span>{/if}
+            <span class={FIGURE_VALUE}><CurrencyAmount amount={Number(calendar.period_collected.gross)} code={calendar.currency} options={{sensitivity: 'personal'}} /></span>
+            {#if notRecorded > 0}<span class="{FIGURE_NOTE} text-lf-warning">{$t('couponCalendar.mine.notRecordedCount', {values: {count: notRecorded}})}</span>{/if}
         </div>
-        <div class="flex flex-col" data-testid="portfolio-coupons-next12" data-unknown={calendar.next_12_months.unknown}>
+        <div class={FIGURE} data-testid="portfolio-coupons-next12" data-unknown={calendar.next_12_months.unknown}>
             <span class="text-xs text-lf-muted">{$t('couponCalendar.mine.next12')}</span>
-            <span class="text-lg font-semibold tabular-nums"><CurrencyAmount amount={Number(calendar.next_12_months.expected)} code={calendar.currency} options={{sensitivity: 'personal'}} /></span>
+            <span class={FIGURE_VALUE}><CurrencyAmount amount={Number(calendar.next_12_months.expected)} code={calendar.currency} options={{sensitivity: 'personal'}} /></span>
             {#if Number(calendar.next_12_months.collected) > 0}
-                <span class="text-xs text-lf-secondary">{$t('couponCalendar.mine.alreadyCollected')} <CurrencyAmount amount={Number(calendar.next_12_months.collected)} code={calendar.currency} options={{sensitivity: 'personal'}} /></span>
+                <span class="{FIGURE_NOTE} text-lf-secondary">{$t('couponCalendar.mine.alreadyCollected')} <CurrencyAmount amount={Number(calendar.next_12_months.collected)} code={calendar.currency} options={{sensitivity: 'personal'}} /></span>
             {/if}
-            {#if calendar.next_12_months.unknown > 0}<span class="text-xs text-lf-secondary">{$t('couponCalendar.mine.toBeFixedCount', {values: {count: calendar.next_12_months.unknown}})}</span>{/if}
+            {#if calendar.next_12_months.unknown > 0}<span class="{FIGURE_NOTE} text-lf-secondary">{$t('couponCalendar.mine.toBeFixedCount', {values: {count: calendar.next_12_months.unknown}})}</span>{/if}
         </div>
         {#if next}
             {@const words = daysWords(next.daysFromReference, referenceIsToday)}
-            <div class="flex flex-col" data-testid="portfolio-coupons-next" data-day={next.payDate} data-asset={next.assetId}>
+            <div class={FIGURE} data-testid="portfolio-coupons-next" data-day={next.payDate} data-asset={next.assetId}>
                 <span class="text-xs text-lf-muted">{$t('couponCalendar.next')}</span>
-                <span class="text-lg font-semibold">{formatDay(next.payDate)} <span class="text-sm font-normal text-lf-secondary">{$t(words.key, {values: {count: words.count}})}</span></span>
-                <span class="text-xs text-lf-secondary">{next.bondName}</span>
+                <span class={FIGURE_VALUE}>{formatDay(next.payDate)}</span>
+                <span class="{FIGURE_NOTE} text-lf-secondary">{$t(words.key, {values: {count: words.count}})} · {next.bondName}</span>
             </div>
         {/if}
     </div>
+
+    {#if !referenceIsToday}
+        <p class="text-xs text-lf-secondary" data-testid="portfolio-coupons-ref-note">{$t('couponCalendar.mine.refNote', {values: {date: formatDay(calendar.period_to)}})}</p>
+    {/if}
 
     {#if form === 'bonds'}
         <TimelineLanesChart {lanes} start={axis.start} end={axis.end} today={calendar.today} period={axis.period} periodBand={true} {selected} open={axis.open} onpick={pickTick} nameWidth={140} testId="portfolio-coupons-lanes" />
@@ -235,7 +246,7 @@
             {#if rows.length > 0}<li class="italic">{$t('couponCalendar.mine.legend.clickTick')}</li>{/if}
         </ul>
     {:else}
-        <CouponMonthBars {bars} currency={calendar.currency} selected={month} open={barsOpen} onpick={pickMonth} testId="portfolio-coupons-bars" />
+        <CouponMonthBars {bars} currency={calendar.currency} selected={month} open={barsOpen} reference={calendar.period_to} onpick={pickMonth} testId="portfolio-coupons-bars" />
         <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-lf-muted" data-testid="portfolio-coupons-legend">
             <li class="inline-flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 rounded-sm bg-lf-cat-stock" aria-hidden="true"></span>{$t('couponCalendar.mine.legend.collected')}</li>
             <li class="inline-flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 rounded-sm border border-lf-cat-stock" aria-hidden="true"></span>{$t('couponCalendar.mine.legend.expected')}</li>
@@ -246,7 +257,7 @@
 
     {#if rows.length > 0}
         <h3 class="text-sm font-semibold text-lf-secondary">{$t('couponCalendar.mine.tableTitle', {values: {date: formatDay(tableFrom)}})}</h3>
-        <div class="min-w-0" data-testid="portfolio-coupons-table">
+        <div class="coupon-table min-w-0" data-testid="portfolio-coupons-table">
             <DataTable
                 bind:this={table}
                 data={rows}
@@ -254,12 +265,12 @@
                 getRowId={(row) => row.id}
                 storageKey="portfolio-coupons-table"
                 tableLayout="auto"
-                selectionMode="single"
-                selectedRowId={chosen}
-                onRowClick={(row) => pickRow(row.id)}
+                enableSelection={false}
+                onRowClick={(row) => openAsset(row.assetId)}
                 focusableRows
-                highlightedRowIds={selected.length > 1 ? selected : undefined}
+                highlightedRowIds={selected}
                 enableSorting={false}
+                enableColumnResize={false}
                 enableColumnFilters={false}
                 enableColumnVisibility={false}
                 defaultPageSize={10}
@@ -270,29 +281,50 @@
     {#if withoutCalendar.length > 0 || amountsMissing.length > 0 || unmatched > 0 || fxPairs.length > 0}
         <ul class="flex flex-col gap-1 text-sm text-lf-secondary">
             {#each withoutCalendar as bond (bond.asset_id)}
-                <li class="flex flex-wrap items-center gap-1" data-testid="portfolio-coupons-without-{bond.asset_id}" data-missing={bond.missing.join(',')}>
-                    <TriangleAlert size={14} class="shrink-0 text-lf-warning" aria-hidden="true" />
-                    <span><b class="text-lf-primary">{bond.name}</b>: {$t('couponCalendar.mine.without', {values: {missing: voices(bond.missing)}})}</span>
-                    <a class="inline-flex items-center gap-1 text-lf-link hover:underline focus-visible:outline-lf-focus" href="/assets/{bond.asset_id}?tab=profile" data-testid="portfolio-coupons-profile-link-{bond.asset_id}"
-                        >{$t('couponCalendar.mine.profileLink')}<ExternalLink size={12} aria-hidden="true" /></a
+                <li class="flex items-start gap-1.5" data-testid="portfolio-coupons-without-{bond.asset_id}" data-missing={bond.missing.join(',')}>
+                    <TriangleAlert size={14} class="mt-0.5 shrink-0 text-lf-warning" aria-hidden="true" />
+                    <span
+                        ><b class="text-lf-primary">{bond.name}</b>: {$t('couponCalendar.mine.without', {values: {missing: voices(bond.missing)}})}
+                        <a class="inline-flex items-center gap-1 whitespace-nowrap text-lf-link hover:underline focus-visible:outline-lf-focus" href="/assets/{bond.asset_id}?tab=profile" data-testid="portfolio-coupons-profile-link-{bond.asset_id}"
+                            >{$t('couponCalendar.mine.profileLink')}<ExternalLink size={12} aria-hidden="true" /></a
+                        ></span
                     >
                 </li>
             {/each}
             {#each amountsMissing as bond (bond.asset_id)}
-                <li class="flex flex-wrap items-center gap-1" data-testid="portfolio-coupons-amounts-missing-{bond.asset_id}" data-missing={(bond.amounts_missing ?? []).join(',')}>
-                    <TriangleAlert size={14} class="shrink-0 text-lf-warning" aria-hidden="true" />
-                    <span><b class="text-lf-primary">{bond.name}</b>: {$t('couponCalendar.mine.amountsMissing', {values: {missing: voices(bond.amounts_missing ?? [])}})}</span>
-                    <a class="inline-flex items-center gap-1 text-lf-link hover:underline focus-visible:outline-lf-focus" href="/assets/{bond.asset_id}?tab=profile" data-testid="portfolio-coupons-profile-link-{bond.asset_id}"
-                        >{$t('couponCalendar.mine.profileLink')}<ExternalLink size={12} aria-hidden="true" /></a
+                <li class="flex items-start gap-1.5" data-testid="portfolio-coupons-amounts-missing-{bond.asset_id}" data-missing={(bond.amounts_missing ?? []).join(',')}>
+                    <TriangleAlert size={14} class="mt-0.5 shrink-0 text-lf-warning" aria-hidden="true" />
+                    <span
+                        ><b class="text-lf-primary">{bond.name}</b>: {$t('couponCalendar.mine.amountsMissing', {values: {missing: voices(bond.amounts_missing ?? [])}})}
+                        <a class="inline-flex items-center gap-1 whitespace-nowrap text-lf-link hover:underline focus-visible:outline-lf-focus" href="/assets/{bond.asset_id}?tab=profile" data-testid="portfolio-coupons-profile-link-{bond.asset_id}"
+                            >{$t('couponCalendar.mine.profileLink')}<ExternalLink size={12} aria-hidden="true" /></a
+                        ></span
                     >
                 </li>
             {/each}
             {#if unmatched > 0}
-                <li class="flex items-center gap-1" data-testid="portfolio-coupons-unmatched" data-count={unmatched}><TriangleAlert size={14} class="shrink-0 text-lf-warning" aria-hidden="true" />{$t('couponCalendar.mine.unmatched', {values: {count: unmatched}})}</li>
+                <li class="flex items-start gap-1.5" data-testid="portfolio-coupons-unmatched" data-count={unmatched}><TriangleAlert size={14} class="mt-0.5 shrink-0 text-lf-warning" aria-hidden="true" />{$t('couponCalendar.mine.unmatched', {values: {count: unmatched}})}</li>
             {/if}
             {#if fxPairs.length > 0}
-                <li class="flex items-center gap-1" data-testid="portfolio-coupons-fx-missing" data-pairs={fxPairs.join(',')}><TriangleAlert size={14} class="shrink-0 text-lf-warning" aria-hidden="true" />{$t('couponCalendar.mine.fxMissing', {values: {pairs: fxPairs.join(', ')}})}</li>
+                <li class="flex items-start gap-1.5" data-testid="portfolio-coupons-fx-missing" data-pairs={fxPairs.join(',')}><TriangleAlert size={14} class="mt-0.5 shrink-0 text-lf-warning" aria-hidden="true" />{$t('couponCalendar.mine.fxMissing', {values: {pairs: fxPairs.join(', ')}})}</li>
             {/if}
         </ul>
     {/if}
 </section>
+
+<style>
+    /* A `DataTable` cell counts nothing towards its column's width (`max-width: 0`): here every column but the bond's is as
+       wide as its content, in any language and for any amount, so nothing is cut on a phone. */
+    .coupon-table :global(td[data-column-id]:not([data-column-id='bond'])) {
+        max-width: none;
+    }
+
+    /* The spare width goes to the bond: the other columns ask for none. */
+    .coupon-table :global(th[data-testid^='dt-header-']:not([data-testid='dt-header-bond'])) {
+        width: 1px !important;
+    }
+
+    .coupon-table :global(th[data-testid='dt-header-bond']) {
+        width: auto !important;
+    }
+</style>

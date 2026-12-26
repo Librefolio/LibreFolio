@@ -338,7 +338,9 @@ class PortfolioCalculationEngine:
             )
 
         # ── 5b. Blob cache check (range-aware) ──
-        tx_fingerprint = compute_tx_fingerprint(all_txs)
+        # The outside leg of a transfer too: its date and its cost basis (the basis of units sent without being held) are read
+        # here, and an edit of it touches no row of the scope
+        tx_fingerprint = compute_tx_fingerprint([*all_txs, *(external_paired[tx_id] for tx_id in sorted(external_paired))])
         held_asset_ids = {tx.asset_id for tx in all_txs if tx.asset_id and tx.quantity and tx.quantity != 0}
         price_fingerprint = await self._compute_price_fingerprint(held_asset_ids, actual_to)
         fx_fingerprint = await compute_portfolio_fx_cache_identity(

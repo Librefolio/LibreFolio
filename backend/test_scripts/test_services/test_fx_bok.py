@@ -29,7 +29,7 @@ from backend.app.services.fx_providers.bok import plugin as bok_mod
 from backend.app.services.fx_providers.bok.plugin import BOKProvider
 from backend.app.services.plugin_settings.contract import BoundSettings
 from backend.app.services.plugin_settings.fields import SettingScope, SettingType
-from backend.test_scripts.test_services.test_rate_limit_http_providers import _route
+from backend.test_scripts.test_services.test_rate_limit_http_providers import _pauses, _route
 
 KEY = "TESTKEY123ABC"
 RANGE = (date(2026, 11, 16), date(2026, 11, 19))
@@ -330,12 +330,7 @@ async def test_bok_asks_at_most_three_series_at_once(monkeypatch: pytest.MonkeyP
 @pytest.mark.asyncio
 async def test_bok_pauses_between_two_starts_but_not_before_the_first(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(BOKProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(bok_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, bok_mod)
     asked = _route(monkeypatch, bok_mod, lambda request: _result("INFO-200"))
 
     await _provider().fetch_rates(RANGE, ["USD", "EUR", "JPY"])
@@ -347,12 +342,7 @@ async def test_bok_pauses_between_two_starts_but_not_before_the_first(monkeypatc
 @pytest.mark.asyncio
 async def test_bok_one_series_needs_no_pause(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(BOKProvider, "PAUSE_SECONDS", 0.3)
-    slept: list[float] = []
-
-    async def record(seconds: float) -> None:
-        slept.append(seconds)
-
-    monkeypatch.setattr(bok_mod.asyncio, "sleep", record)
+    slept = _pauses(monkeypatch, bok_mod)
     _route(monkeypatch, bok_mod, lambda request: _result("INFO-200"))
 
     await _provider().fetch_rates(RANGE, ["USD"])

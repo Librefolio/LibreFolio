@@ -397,6 +397,28 @@ describe('BrokerCard — a cash chip keeps the spaces of its amount', () => {
     });
 });
 
+describe('BrokerCard — without a report the card claims no zero', () => {
+    // The page draws the brokers before their report arrives, and the report can fail. It holds an entry for every broker, an
+    // empty one too: no `summary` means «not known», never «nothing».
+    const body = () => screen.getByTestId(`broker-card-body-${BROKER.id}`);
+    const footer = () => screen.getByTestId(`broker-card-footer-${BROKER.id}`);
+
+    it('no report: a dash for the value, the gain, the cash and both counts', () => {
+        render(BrokerCard, {broker: {...BROKER}, summary: null, assetCount: 0, targetCurrency: TARGET_CURRENCY});
+        expect(body().textContent!.match(/—/g), 'value, gain and cash').toHaveLength(3);
+        expect(screen.queryByTestId(`broker-card-no-cash-${BROKER.id}`), 'the «no cash» sentence').toBeNull();
+        expect(footer().textContent!.match(/—/g), 'assets and currencies').toHaveLength(2);
+        expect(footer().textContent).not.toMatch(/\d/);
+    });
+
+    it('a report of an empty broker: no cash, and zero twice', () => {
+        render(BrokerCard, {broker: {...BROKER}, summary: {...structuredClone(SUMMARY), cash_balances: []}, assetCount: 0, targetCurrency: TARGET_CURRENCY});
+        expect(screen.getByTestId(`broker-card-no-cash-${BROKER.id}`)).toBeInTheDocument();
+        expect(body().textContent).not.toContain('—');
+        expect(footer().textContent!.match(/\b0\b/g)).toHaveLength(2);
+    });
+});
+
 describe('BrokerCard — the footer at the bottom of the card (81 U24)', () => {
     /**
      * In a grid row the card is stretched to the tallest card of the row. A card whose body is shorter (a broker with no cash balance

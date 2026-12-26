@@ -65,7 +65,7 @@ Transport failures are distinct from per-item results. The route rejects malform
 | `413` | Oversized input. |
 | `422` | Invalid envelope. |
 | `429` | A top-level `queue_full` execution error. |
-| `503` | Any other raised execution error, and request deadline failures. |
+| `503` | Any other raised execution error, and request deadline failures. A body that has not fully arrived in time has its own detail, `request_not_received` ([Request deadlines](isolated_execution.md#request-deadlines)). |
 
 Admission is decided once per batch, before any item task exists (`ToolExecutor._admit`):
 
@@ -188,6 +188,7 @@ sequenceDiagram
 | `replaced` | The same user started a new plan. |
 | `memory` | Its memory was near or over the limit. At the end of a round, this `closed` line comes without a `round` line, and `result` shows the plan. |
 | `failed` | The round after the shown one failed, or the paused worker ended. |
+| `server_stopping` | The server was asked to stop, during the pause or during a round after the shown one. |
 
 When each one applies is in [The paused state](isolated_execution.md#paused-state).
 
@@ -215,8 +216,9 @@ When each one applies is in [The paused state](isolated_execution.md#paused-stat
 
 In the planner, `PlannerRun` (`pac-allocator/planner/run.svelte.ts`) puts each round's plan on screen at once, and nothing that ends the search later removes it. `SearchPause.svelte` asks, and `SearchClosed.svelte` says why the search ended:
 
-- it has one reason of its own, `configuration`: the user went back to the draft or changed it, and the page closes the stream;
-- a lost connection after a shown plan reads as `failed`;
+- two reasons are the page's own, never sent by the server: `configuration`, when the user went back to the draft or changed it and the page closes the stream, and `connection_lost`;
+- `connection_lost` is a shown plan whose connection dropped: reading the answer fails or it ends without its result (`ToolClientError.connectionLost`), or the answer to a pause meets a network failure;
+- any other failure after a shown plan, a timeout included, reads as `failed`;
 - `accepted` shows no line. «This is fine» during a further round has no pause to answer, so it closes the stream.
 
 ## 🔬 Process-local diagnostics

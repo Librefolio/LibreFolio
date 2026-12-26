@@ -3,6 +3,10 @@
 Your email is how your account can be recovered, so a new address asks for your current password. When your instance
 can send emails with links, it also waits until you confirm it from the new address.
 
+??? info "You sign in only from a provider"
+
+    Without a LibreFolio password, your email comes from the provider: you change it there ([SSO Account](sso.md#email-and-password)).
+
 ---
 
 ## 🔑 Type the New Address and Your Password {: #type-password }

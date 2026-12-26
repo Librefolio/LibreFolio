@@ -13,12 +13,21 @@ The card and the line of each Dashboard return follow one rule: the line's last 
 |---|---|---|
 | MWRR | `period_mwrr()`, `period_mwrr_series()` | `calculate_mwrr()`, `calculate_mwrr_series()` |
 | TWRR | `period_twrr()`, `period_twrr_series()` | `calculate_twrr()`, `calculate_twrr_series()` |
-| Simple ROI | its capital from `period_roi_cash_flows()` | `calculate_simple_roi()`, `calculate_simple_roi_series()` |
+| Simple ROI | `period_simple_roi()`, `calculate_simple_roi_series()`, on the flows of `period_roi_cash_flows()` | `calculate_simple_roi()` |
 
 ### 📐 MWRR {: #mwrr-rule }
 
 **The rule.** No rate when the value is zero or less, or when the net invested capital up to that day is zero or
 less. The net invested capital is the first snapshot's value plus the flows after it.
+
+**A portfolio emptied to exactly 0** has a rate where its TWRR has one (`_stands_emptied()`, the one reading of the TWRR
+and the MWRR): the rate solved on that day, on every day until its value moves again. The capital that must be
+positive is then all the money that came in, as for the ROI.
+
+**The days of the cumulative rate** (`PeriodMWRRPoint.days`) are counted here, once for the card and the line. The days at
+rest are left out: from the emptying until the portfolio is worth something again, a debt in between included. They count
+again from the day after, when the TWRR has a base to compound on. A value that comes back without a deposit, a late
+dividend, leaves the rate where it is for that day.
 
 **A period that opens from zero** opens at `opening_value`: that day's close less its `purchase_gain`
 (`DerivedViewsBuilder.opening_value_from_zero()`), so the card and the line count the first day as the TWRR does. No rate when
@@ -58,11 +67,21 @@ guess. The series gives each point that rate bit for bit, and is faster on long 
 
 ### ⏱️ TWRR {: #twrr-rule }
 
-`period_twrr_series()` is `calculate_twrr_series()` with `None` (`PeriodTWRRPoint.twrr`) wherever the snapshot's NAV is
-zero or less: an emptied portfolio has no time-weighted return, as it has no MWRR.
+`period_twrr_series()` rounds the points of `calculate_twrr_period_series()`, with `None` (`PeriodTWRRPoint.twrr`) where there
+is no return to show.
+What a value of exactly zero shows depends on how it got there:
 
-- The chain keeps compounding through those points (from 0 without new money it returns 0), so after a refill the
-  line shows its TWRR again.
+| The value goes to zero | The Dashboard | `perimeter_returns()` |
+|---|---|---|
+| Everything taken out (`emptied_with_a_return()`) | the return up to that day, still until money comes back | `MEASURED` that day, `EMPTY` after it |
+| Everything lost, that day or before | `None` | `EMPTY` |
+| A debt paid back, or a period that opens on nothing | `None` | `EMPTY` |
+
+- `emptied_with_a_return()` is the one test both read. It is on the unrounded returns, and on exactly 0: below zero there
+  is never a return.
+- The MWRR has none at zero either way ([its rule](#mwrr-rule)).
+- The chain keeps compounding through every point (from 0 without new money it returns 0), so after a refill the line
+  goes on from where it stood.
 - `period_twrr()` is the series' last point, the card.
 - The series is empty without two snapshots or without flows.
 
@@ -74,7 +93,9 @@ and the risk page ([the theory](../../../financial-theory/technical-analysis/per
   (`portfolio/purchase_gain.py`, `DailyPortfolioState.purchase_gain`).
 - It counts only with a net inflow. Without one, or with a gain of 0, the plain expression runs unchanged.
 - Units bought and sold the same day count at the sale's price. An asset valued at its cost has a gain of 0. A purchase
-  that closes a short leaves its units out.
+  that closes a short leaves its units out. Units sold short that day count the other way round, as what they brought in
+  less their value at the close, whether a sale or an adjustment opened the short. A transfer
+  opens it at the value of the day, as capital: no gain.
 - A charge linked to a sale, an income or a withdrawal follows it: outside the gain, unless the units sold were bought that day.
 - A sub-period that starts from exactly 0 with a net inflow has the second half alone. `opens_from_zero`
   (`DerivedViewsBuilder.opens_from_zero()`) says it of the period's first snapshot, which then has a point of its own.
@@ -124,9 +145,9 @@ So a slice of every asset is not the portfolio, unless that one holds no cash an
 
 | `PerimeterState` | When | Return |
 |---|---|---|
-| `MEASURED` | worth more than zero, every part with a value | yes |
+| `MEASURED` | worth more than zero, every part with a value; or the day everything was taken out, a step of its own with `emptied` | yes |
 | `EMPTY` | worth zero or less | none |
-| `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (the replay gives it no value) | none |
+| `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (a debt is not a slice of what is owned) | none |
 
 - The first day after unknown ones counts the whole stretch. Money put in during it counts as at stake from its start.
 - A movement whose money has no exchange rate leaves the slice `UNKNOWN` from that day on.
@@ -140,6 +161,35 @@ capital from, card and line alike: the period's flows (`rebase_to_period()`).
 The one exception is a `date_from` before every snapshot. There the rebase would leave out the first day's flows —
 they are inside the first NAV, which the TWRR and the MWRR start from — and the ROI would see no capital. That period
 holds the whole history, so its capital is every flow, as with no `date_from`.
+
+Two functions turn those flows into the capital the gain is divided by:
+
+| Portfolio | Capital |
+|---|---|
+| Never down to 0 in the period | `net_invested_capital()`: deposits minus withdrawals, never below zero |
+| Down to exactly 0 from above it, from that day to the end of the period | `closed_investment_capital()`: all the money that came in |
+
+- Money that comes back later is added to what came in, so the ROI does not jump on the day of the deposit.
+- The summary's `total_gain_loss_percent` reads `closed_investment_capital()` too, on the whole history. After such a day
+  it is therefore not `total_gain_loss / total_invested`, since `total_invested` stays the net of the deposits.
+- Money taken out and money lost close the investment alike. The TWRR and the MWRR tell the two apart
+  (`emptied_with_a_return()`), because they need a return for that day.
+- A day whose value is not known (`NAVSnapshot.is_known`) closes nothing, even when what is known of it is 0.
+
+### ❔ A Day Whose Value Is Not Known {: #unknown-days }
+
+A day is an **observation** when its value is known, or when the part of it that is known is above zero
+(`is_observation()`). The TWRR and the MWRR read the observations only (`observations()`):
+
+- A day that is not one answers None. The TWRR chains the last observation to the next.
+- Money taken out in between leaves on the next observation. Money put in counts as at stake for the whole stretch.
+- A period that starts on such days is measured from its first observation.
+- The first known day at exactly zero is the day the portfolio was emptied.
+- The days of the MWRR stop on the last movement of money, even when that day is one of the unknown ones: 1 000 € in, 1 050 €
+  out on day 10 and a first known value, 0, on day 40 are +5 % over 10 days.
+
+`perimeter_returns()` reads the same rule for the whole portfolio, a broker and a slice. A slice with any part unknown is
+not known at all: its known part never counts.
 
 `DerivedViewsBuilder.build_roi_cash_flows()` calls it on the period's inputs, and reads the whole history's when
 `date_from` falls before the first state.

@@ -21,6 +21,8 @@ l’application : **Inscription**, dans les Paramètres globaux. Voir [Qui peut 
   ([L’administrateur initial](initial_admin.md#initial-admin)).
 - `open` affiche également aux administrateurs qui ouvrent l’application depuis une adresse hors du réseau local un avertissement
   qui nomme cette variable ([L’avertissement lié à l’inscription ouverte](../settings/registration.md#open-registration-warning)).
+- Avec un [fournisseur de connexion](sso.md#sso), le même mode décide qui obtient un compte depuis celui-ci
+  ([La première connexion d’une personne](sso_people.md#first-sign-in)).
 
 ## `LIBREFOLIO_MAX_USERS` {: #librefolio-max-users }
 
@@ -80,6 +82,7 @@ Qui l’utilise :
   L’administrateur peut la modifier, et le navigateur vérifie ensuite que ce LibreFolio répond à cette adresse ;
 - la [ligne de commande](../users/command_line/index.md) : elle la place devant les liens d’invitation et de réinitialisation du mot de passe qu’elle
   affiche ; sans elle, elle n’affiche que le chemin (`/invite#token=…`) et vous ajoutez l’adresse vous-même ;
+- le [fournisseur de connexion](sso.md#sso) : l’adresse vers laquelle il renvoie les personnes ;
 - les e-mails contenant un lien, sans fallback sur l’adresse du navigateur : sans elle, aucun e-mail d’invitation,
   aucun e-mail contenant le lien de réinitialisation du mot de passe et aucun e-mail de mot de passe oublié
   ([E-mail](../email/index.md)).
@@ -102,6 +105,8 @@ Deux comportements :
 - **`LIBREFOLIO_REGISTRATION` et `LIBREFOLIO_PUBLIC_URL` n’empêchent pas le serveur de démarrer**, contrairement aux
   [options principales](../configuration/index.md). LibreFolio reste du côté sûr et écrit l’erreur
   `Invalid account configuration` dans le journal la première fois que chaque processus serveur a besoin de la valeur.
+
+    **Avec un [fournisseur de connexion](sso.md#variables) défini**, un `LIBREFOLIO_PUBLIC_URL` absent ou incorrect arrête bien le serveur.
 
     Dans `problem`, la variable et sa valeur ; une adresse qui contient un `@` n’est pas affichée, car elle peut porter un nom d’utilisateur
     ou un mot de passe. Dans `consequence`, ce que cela coûte tant que vous ne corrigez pas :

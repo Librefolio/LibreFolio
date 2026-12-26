@@ -28,6 +28,7 @@ está rindiendo y dónde está asignado tu dinero.
 | **Saldos de efectivo** | Saldos líquidos por divisa en los brókers del ámbito seleccionado. |
 | **[Gráfico de crecimiento](charts/growth.md)** | Valor de la cartera a lo largo del tiempo en tres vistas: valores absolutos (Abs), tasas de rentabilidad (%) y el dinero realmente ganado (P&L). |
 | **[Panel de asignación](charts/allocation-panel.md)** | De qué está compuesta la cartera, por Tipo, Sector, Área o Activo, hoy y a lo largo del tiempo. |
+| **[Calendario de cupones](coupon-calendar.md)** | Cuándo pagan tus bonos, cuánto, y qué has cobrado. Solo cuando tienes bonos. |
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="main" alt="El Resumen del Panel: las tarjetas KPI y los Saldos de efectivo arriba, después el gráfico de Crecimiento de la cartera en vista Abs junto al gráfico de anillo de Asignación de activos por tipo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -145,6 +146,7 @@ pares afecta y cómo corregirlos: [Banner de calidad de datos](data-quality.md).
 
 - 💰 **[Tarjetas KPI](kpi-cards.md)** — Patrimonio neto, P&L período y Rentabilidades explicados
 - 📊 **[Gráficos](charts/index.md)** — Gráfico de crecimiento y Panel de asignación explicados
+- 🗓️ **[Calendario de cupones](coupon-calendar.md)**: los cupones de tus bonos, cobrados y esperados
 - 🌡️ **[Banner de calidad de datos](data-quality.md)** — precios y tipos de cambio faltantes u obsoletos, y qué hacer
 - 🔍 **[Posiciones y análisis](positions/index.md)** — Posiciones abiertas, vistas de tabla frente a mapa, y análisis detallado de lotes fiscales FIFO.
 - 🥧 **[Asignación](allocation.md)** — Filtra tu cartera y observa dónde está expuesta esa parte, por sector, área, tipo o activo.

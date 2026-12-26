@@ -35,12 +35,14 @@ class InstanceBackupOptions(BaseModel):
 
 # The job's fields: done_bytes of total_bytes measure the bytes read so far (while encrypting, of the archive);
 # total_bytes is 0 until the database is copied. warnings are stable codes: database_integrity (the database failed
-# its integrity check), foreign_key_violations, files_skipped (files that changed or vanished during the backup, left
-# out), instance_key_unusable (a secure backup left out the instance key, which cannot be used). encrypted: a secure
+# its integrity check: the instance does not keep the backup, which can be downloaded for an hour),
+# foreign_key_violations, files_skipped (files that changed or vanished during the backup, left out), instance_key_unusable (a secure backup left out the instance key, which cannot be used). encrypted: a secure
 # backup, an .lfbk envelope. file_sha256: the SHA-256 of the archive the download serves, 64 lowercase hex digits, once
 # done (L3: a hosting panel compares it with what it downloaded). instance_key_included: the archive carries the instance
 # key (a secure backup, when LibreFolio generated the key; never a hosting panel's). error_code: backup_no_space,
-# backup_failed (the server log has the cause) or backup_interrupted (the server stopped during the backup). sealed:
+# backup_database_damaged (SQLite cannot read the instance's database: no copy of it can be made; never for an error that may
+# pass by itself), backup_failed (any other: the server log has the cause) or backup_interrupted (the server stopped during
+# the backup). sealed:
 # a hosting panel's sealed backup (L3): a .tar whose password only the private keys of sealed_recipients (age1…) open.
 class InstanceBackupJob(BaseModel):
     """A backup of the whole instance, built in the background: poll it until its status is done or failed."""
@@ -60,7 +62,7 @@ class InstanceBackupJob(BaseModel):
     file_size: int | None = Field(default=None, ge=0)
     file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     warnings: list[Literal["database_integrity", "foreign_key_violations", "files_skipped", "instance_key_unusable"]] = []
-    error_code: Literal["backup_no_space", "backup_failed", "backup_interrupted"] | None = None
+    error_code: Literal["backup_no_space", "backup_database_damaged", "backup_failed", "backup_interrupted"] | None = None
     encrypted: bool
     instance_key_included: bool = False
     sealed: bool = False
@@ -90,12 +92,24 @@ class InstanceBackupEntry(InstanceBackupJob):
     content_parts: InstanceBackupContentParts | None = None
 
 
+class InstanceBackupReminder(BaseModel):
+    """How old the last sound backup is (lot L7)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    last_backup_at: datetime | None = Field(..., description="When the last sound backup was completed, kept or not; null: never since this instance started counting")
+    days_ago: int | None = Field(..., description="Whole days since then; null without a backup")
+    overdue: bool = Field(..., description="More than 30 days since that backup, or since the count started without one, or a restore left no sound backup")
+    removed_by_restore: Literal["all", "unsound_left"] | None = Field(default=None, description="A restore removed the kept backups to make room for its safety backup (L10): all of them, or every sound one; null: none did since the last sound backup")
+
+
 class InstanceBackupList(BaseModel):
     """The backups the instance keeps, the newest first (GET /backup/instance/jobs)."""
 
     model_config = ConfigDict(extra="forbid")
 
     items: list[InstanceBackupEntry]
+    backup_reminder: InstanceBackupReminder | None = Field(default=None, description="Null while the date of the last backup cannot be read")
 
 
 # The space the instance takes, in bytes (FB-29): the five parts of its data directory (they sum to data_bytes), the volume
@@ -161,11 +175,14 @@ class RestoreVerifyPasswordRequest(BaseModel):
 
 
 class RestoreVerifyPasswordAnswer(BaseModel):
-    """Whether the password is the one this administrator of the backup signs in with after the restore."""
+    """Whether the password is the one this administrator of the backup signs in with after the restore. ``reason`` says why
+    it will not let them in: ``no_password``, the account signs in only from a provider (``matches`` false);
+    ``password_login_off``, the right password (``matches`` true), but nobody will use one after the restore."""
 
     model_config = ConfigDict(extra="forbid")
 
     matches: bool
+    reason: Literal["no_password", "password_login_off"] | None = None
 
 
 # kind cash: the balance of a broker in a currency; kind quantity: the quantity of an asset at a broker. before is
@@ -350,9 +367,16 @@ class RestoreStageReport(BaseModel):
     # than its reserve of 64 MiB (``disk``, ``storage_limit_mb`` then null when there is no limit); null without the blocker.
     storage_reason: Literal["limit", "disk"] | None = None
     # CLD-3c: about how large the safety backup of the data of now will be, made by the start that applies the restore
-    # (the database, the uploaded files and the broker reports, as they are on disk at the check: the archive is
-    # compressed, so at most that); 0 when there is nothing to protect.
+    # (what the archive carries as it is on disk at the check, and what the archive adds to files that do not compress: at
+    # most that); 0 when there is nothing to protect.
     safety_backup_bytes: int = Field(default=0, ge=0)
+    # L10: the ids of the kept backups that may have to go to make room for that safety backup, the newest first (the
+    # list of GET /backup/instance/jobs says the rest of each): the restore removes them only when its confirmation names
+    # them (allow_removing_backups). Empty: no yes is needed, or with the blocker storage_limit it would not be enough.
+    backups_to_allow: list[str] = []
+    # L10: with backups_to_allow, how sure it is that their room is needed: certain, the disk's check says so; possible, only
+    # when the work folder and the data share one disk, which may lack it while the archive is built. Null without them.
+    room_missing: Literal["certain", "possible"] | None = None
     control_totals: Literal["same", "changed", "absent", "other_version", "unreadable"]
     control_totals_differences: list[RestoreTotalsDifference]
     control_totals_differences_count: int = Field(ge=0)
@@ -370,11 +394,16 @@ class RestoreStageReport(BaseModel):
 
 # B5-1: the account of the backup the owner chose; required on a managed instance, refused elsewhere.
 class RestoreConfirmRequest(BaseModel):
-    """The confirmation of a restore: the owner's account, on a managed instance."""
+    """The confirmation of a restore: the owner's account, on a managed instance; the kept backups it may remove (L10)."""
 
     model_config = ConfigDict(extra="forbid")
 
     owner_user_id: int | None = None
+    allow_removing_backups: list[str] | None = Field(
+        default=None,
+        max_length=10_000,
+        description="The ids of the kept backups the administrator was shown (backups_to_allow) and lets the next start remove, if the safety backup needs their room. Without them the restore waits when the room is missing; with them, it is rolled back when they are not enough",
+    )
 
 
 # done_bytes of total_bytes measure the unpacking; report comes with done, error_code with failed.
@@ -423,7 +452,26 @@ class RestoreWaitingList(BaseModel):
 # last one that ended: committed (the restored data is the instance's, every session ended) or rolled_back (the data
 # is as it was before; reason: first_start_failed, the first start after it did not complete; swap_interrupted, the
 # start that applied it was interrupted; swap_failed, its safety backup could not be made or its folders could not be put in place; stage_missing, its
-# checked copy was gone). none: there was none.
+# checked copy was gone; stage_expired, no start applied it within 24 hours of its confirmation, and the data was not
+# touched; allowed_backups_not_enough, the kept backups the administrator let it remove were not enough to make room for
+# its safety backup (L10), and the data was not touched). none: there was none.
+# What a restore that waits for the room of its safety backup needs now (L10), as waiting_room of restore_room.py counts it.
+class RestoreSpaceNeeded(BaseModel):
+    """What to do for a restore that waits for room, and how much room it needs: what is told without a session."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    remedy: Literal["restart", "allow_removing_backups", "free_space"] = Field(description="restart: the next start has the room, or may make it; allow_removing_backups: it fits only if the administrator lets the kept backups listed go; free_space: room must be freed")
+    missing_bytes: int = Field(ge=0, description="How much to free for the next start to apply the restore without another permission; 0 with restart")
+
+
+class RestoreSpace(RestoreSpaceNeeded):
+    """The same for an administrator: whether the permission was given, and for which kept backups."""
+
+    allowed: bool = Field(description="An administrator already let the next start delete kept backups: short of room, it cancels the restore")
+    backup_ids: list[str] = Field(description="The kept backups a permission would let go, or the one given lets go, the newest first")
+
+
 # waiting, on a pending restore that a start did not apply: backup_running (a backup was running: the next start
 # applies it), other_data_directory (it was confirmed for another data directory, of which this one is a copy),
 # server_running (a server process was serving the data directory: a worker started again under its running siblings,
@@ -448,10 +496,31 @@ class RestoreStatus(BaseModel):
     backup_app_version: str | None = None
     action: Literal["same", "upgrade"] | None = None
     finished_at: datetime | None = None
-    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"] | None = None
+    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"] | None = None
     waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
     safety_backup_restored: bool = False
     upload_limit_mb: int | None = Field(default=None, ge=0)
+    # L10: ``GET /backup/restore/status`` only, of a restore that ended ``allowed_backups_not_enough`` with no backup
+    # removed: the room it still lacked without the allowed ones. Off the answer when there is none.
+    missing_bytes: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    # L10: the same, when some backups went before the room proved too little: how many. Never both.
+    removed_backups: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    # The same restore, beside either: how many of the allowed backups could not be deleted (the server log says why).
+    stuck_backups: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    # The same route, of a restore that waits for room (waiting no_space): off the answer when it cannot be measured.
+    space: RestoreSpace | None = Field(default=None, exclude_if=lambda value: value is None)
+
+
+class RestoreRestartRequest(BaseModel):
+    """The restart that applies a restore: the kept backups it may remove, for one that waits for their room (L10)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    allow_removing_backups: list[str] | None = Field(
+        default=None,
+        max_length=10_000,
+        description="The ids of the kept backups the administrator was shown (space.backup_ids) and lets the next start remove, if the safety backup needs their room. With them, the restore is rolled back when they are not enough",
+    )
 
 
 # The restart accepted (POST /backup/restore/restart, lot B5c): the status, and the one-time ticket with which the page
@@ -464,7 +533,7 @@ class RestoreRestartAccepted(RestoreStatus):
 
 
 # What became of a restore, for the holder of its one-time ticket: only what the restart's page shows, nothing about
-# the backup or who confirmed it. state: pending (a start left it waiting: waiting says why; or the server is not
+# the backup or who confirmed it, nor which kept backups may go. state: pending (a start left it waiting: waiting says why; or the server is not
 # back yet), in_progress, committed, rolled_back (reason says why).
 class RestoreOutcome(BaseModel):
     """The outcome of a restore, read with the ticket its restart gave."""
@@ -472,6 +541,11 @@ class RestoreOutcome(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     state: Literal["pending", "in_progress", "committed", "rolled_back"]
-    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"] | None = None
+    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"] | None = None
     waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
     safety_backup_restored: bool = False
+    # L10, as in RestoreStatus: what a restore that waits for room needs, and the numbers of one that cancelled itself.
+    space: RestoreSpaceNeeded | None = Field(default=None, exclude_if=lambda value: value is None)
+    missing_bytes: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    removed_backups: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    stuck_backups: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)

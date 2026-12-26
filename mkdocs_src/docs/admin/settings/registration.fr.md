@@ -18,6 +18,7 @@
 - ✉️ Un lien d'invitation ne fonctionne qu'une fois, pendant 7 jours, et peut conférer au nouveau compte le rôle d'administrateur. Avec **Ouverte**, personne n'en a besoin, mais un lien confère tout de même son rôle.
 - 💻 Quel que soit le mode, la [ligne de commande](../cli_tools/index.md) peut créer des comptes avec `user create`.
 - 📏 Avec une limite d'utilisateurs, personne ne peut s'inscrire sans invitation une fois l'instance pleine : [Quand l'instance est pleine](../configuration_accounts/user_limit.md#user-limit).
+- 🪪 Avec un [fournisseur de connexion](../configuration_accounts/sso.md#sso), le mode vaut aussi pour ses utilisateurs, et le premier compte d'une nouvelle instance peut en venir. **Ouverte** laisse entrer quiconque a un compte chez le fournisseur : avec un fournisseur public, tout le monde ([Qui entre depuis le fournisseur](../configuration_accounts/sso_people.md#first-sign-in)).
 - 🔒 **Dans le fichier `.env`**, `LIBREFOLIO_REGISTRATION` fixe le mode : le champ l'affiche aux deux endroits, ne peut pas être modifié et indique *Défini sur le serveur par LIBREFOLIO_REGISTRATION : modifiez-le à cet endroit*. **Tout réinitialiser par défaut** le laisse intact. Voir [Comptes et inscriptions](../configuration_accounts/sign_ups.md#accounts).
 
 ??? info "Données d'une version précédente"

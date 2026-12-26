@@ -54,6 +54,7 @@ The search for the account and the sending come after the answer: nobody can use
 
 - **The account** is found as the login finds it: username or email address. The email goes to its address.
 - **The link** replaces the reset links that earlier requests sent the account. A link created by an administrator, instead, is never cancelled by a request.
+- **An account that cannot use a password here** gets no link: linked to the [sign-in provider](../configuration_accounts/sso.md#sso), its email says to sign in from there; without a password and without a link, to ask an administrator. An account whose password is [closed](../configuration_accounts/password_login.md#password-login) and that is not linked gets nothing.
 
 It is safe because changing an account's email address asks for the current password ([Profile](../../user/settings/profile/email-change.md)): see [Security Notes](../email_troubleshooting/security.md#security).
 
@@ -61,6 +62,7 @@ It is safe because changing an account's email address asks for the current pass
 
 | State of the instance | What the page shows |
 | --- | --- |
+| The password [reserved or turned off](../configuration_accounts/password_login.md#password-login) | **Can't sign in?** in the place of **Forgot Password?**: whom to ask, and no form. |
 | Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Users from the Command Line](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). What the form says: below the table. |
 | Otherwise, on your own installation | That command, open, under the warning: *Email recovery is not available on this instance. Reset your password from the server terminal, or ask your administrator for a password-reset link.* |
 | Otherwise, on a managed instance, or when the page cannot read the instance's configuration from the server | Only the advice: *Ask your administrator for a password-reset link: they can create one for your account.* |
@@ -87,7 +89,7 @@ An administrator creates that link in **Settings › Administration › Users**,
 Where the counts live:
 
 - the limit per account counts the account's reset links in the database;
-- the others are kept in the memory of each server process: with several processes, each has its own count, and a restart forgets them;
+- the others are in [a small file of their own](../filesystem.md#attempt-limits): one count for the whole instance, which a restart does not clear;
 - a reset email that did not go out still counts, for the account and for the mailbox.
 
 **One mailbox, however its address is written.** The limit per mailbox counts the aliases of an address as one mailbox:

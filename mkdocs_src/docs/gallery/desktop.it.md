@@ -43,6 +43,14 @@ Un accesso con un indirizzo non ancora verificato: l'avviso per aprire il link d
     <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Accesso — Verifica la tua email">
 </div>
 
+### 🪪 Accesso — Con il tuo provider
+
+La finestra di accesso quando c'è un provider di accesso: il suo pulsante sotto la password.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="auth" data-name="login-sso" alt="Accesso — Con il tuo provider">
+</div>
+
 ### ⬆️ Aggiornamento disponibile
 
 La modale post-login che annuncia una nuova versione, con versione attuale e ultima e link alla guida all'aggiornamento.
@@ -136,6 +144,15 @@ Ripartizione per tipo, settore e area geografica — snapshot attuale o evoluzio
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-sector-history" data-title="📊 Per settore (storico)" alt="Allocazione per settore — Storico">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-now" data-title="📊 Per area geografica (attuale)" alt="Allocazione per area geografica — Attuale">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Per area geografica (storico)" alt="Allocazione per area geografica — Storico">
+</div>
+
+### 🗓️ Calendario delle cedole
+
+Quando pagano le tue obbligazioni e quanto: una barra per ogni mese, o una linea per ogni obbligazione, sopra la tabella dei giorni di pagamento.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="coupons-months" data-title="📊 Per mese" alt="Calendario delle cedole per mese">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="coupons-bonds" data-title="📏 Per obbligazione" alt="Calendario delle cedole per obbligazione">
 </div>
 
 ### 🥧 Scheda Allocazione
@@ -428,6 +445,14 @@ Gli amministratori possono configurare le impostazioni a livello di sistema.
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Impostazioni globali">
 </div>
 
+### 🔑 Accesso con password (Admin)
+
+Chi può ancora entrare con una password, quando c'è un provider di accesso.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="password-login" alt="Accesso con password (Admin)">
+</div>
+
 ### 👥 Utenti (Admin)
 
 La scheda Utenti dell'amministratore: i posti, gli account e i link degli account.
@@ -524,6 +549,22 @@ Cosa farebbe il ripristino, verificato su una copia: l'archivio, il database, i 
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Rapporto di ripristino (Admin)">
 </div>
 
+### 🧹 Rapporto di ripristino: backup da eliminare (Admin)
+
+Quando al backup di sicurezza può mancare lo spazio: i backup che il ripristino può eliminare, ognuno con il suo download, e la casella da spuntare prima del ripristino.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapporto di ripristino: backup da eliminare (Admin)">
+</div>
+
+### ⏳ Ripristino in attesa di spazio (Admin)
+
+Un ripristino confermato che l'ultimo avvio ha lasciato in attesa: i backup che può eliminare per fare posto, e la casella da spuntare prima del riavvio.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Ripristino in attesa di spazio (Admin)">
+</div>
+
 ### ↩️ Ripristino annullato (Admin)
 
 Se un ripristino non va a buon fine, LibreFolio rimette i dati com'erano e spiega il motivo.
@@ -586,6 +627,14 @@ Un nuovo indirizzo in attesa del suo link di conferma, con l'orario di scadenza 
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Cambio email in attesa">
+</div>
+
+### 🪪 Account SSO
+
+Il blocco Sicurezza di un account collegato al provider di accesso.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso" alt="Account SSO">
 </div>
 
 ### 🗑️ Elimina account
@@ -965,8 +1014,18 @@ Strumento di misurazione click-to-click per differenze di prezzo, variazioni per
 
 Grafico a torta della distribuzione settoriale e mappa mondiale dell'allocazione geografica per asset con metadati ricchi.
 
-<div class="screenshot-container">
-    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Classificazione dettaglio asset">
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-classification" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-classification" data-title="🗂️ Classificazione" alt="Classificazione dettaglio asset">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-classification-timeline" data-title="🕘 Versioni nel tempo" alt="Classificazione dell'asset: versioni nel tempo">
+</div>
+
+### 🎟️ Cedole di un'obbligazione
+
+Quando paga un'obbligazione e quanto per 100 di nominale, nella sua scheda Profilo.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="🎟️ Cedola fissa" alt="Cedole di un'obbligazione a tasso fisso">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="🌊 Cedola variabile" alt="Cedole di un'obbligazione a tasso variabile">
 </div>
 
 ### 🧪 Arricchitori degli asset
@@ -1173,6 +1232,12 @@ Lo stesso blocco, sul grafico e sulla barra del tempo che lo muove.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Sono pagato per questo rischio? — nel tempo">
+</div>
+
+Gli anni del portafoglio accanto ai benchmark, sotto la tabella: un gruppo di barre per ogni anno solare da quando il portafoglio esiste.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Sono pagato per questo rischio? — rendimento per anno">
 </div>
 
 ### 🔮 E se…?

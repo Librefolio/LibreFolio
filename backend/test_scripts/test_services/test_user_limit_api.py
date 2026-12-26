@@ -301,6 +301,7 @@ def test_the_lists_are_the_block_list_less_the_administrators_backup() -> None:
     administrators = {_name(function) for function in user_limit.ALLOWED_WHEN_OVER_LIMIT_ADMIN}
 
     assert everyone == blocked - ADMIN_BACKUP
+    assert {"backend.app.api.v1.auth_oidc.start", "backend.app.api.v1.auth_oidc.callback"} <= everyone, "an administrator without a password has to reach the choice"
     assert administrators == ADMIN_BACKUP | {_name(list_over_limit), _name(resolve_over_limit)}
     assert not any("restore" in name and "panel" not in name and "outcome" not in name for name in everyone | administrators), "the app's own restore is in neither list"
 
@@ -321,7 +322,7 @@ async def test_the_choice_has_exactly_these_keys(app: FastAPI, engine: AsyncEngi
 
     assert reply.status_code == 200
     body = reply.json()
-    assert set(body) == {"over_limit", "active", "max_users", "live_invites", "waiting_accounts", "max_keep", "users"}
+    assert set(body) == {"over_limit", "active", "max_users", "live_invites", "max_keep", "users"}
     assert (body["over_limit"], body["active"], body["max_users"], body["max_keep"]) == (True, 5, 3, 3)
     assert [row["id"] for row in body["users"]] == list(ids.values())
     assert all(set(row) == {"id", "username", "email", "is_superuser", "protected", "owned_brokers_alone"} for row in body["users"])

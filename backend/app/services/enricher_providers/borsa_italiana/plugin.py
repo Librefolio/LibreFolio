@@ -10,8 +10,10 @@ What it gives:
   page gives only the period's, as for an ordinary BTP), frequency, coupon type, day count, gross and net yield,
   modified duration and accrued interest (these four «as of» the page's reference price date), issuer, issuer type,
   the issuer's country for a state, minimum lot, outstanding amount (in the denomination currency), reference price
-  date, payout description, its country and sector, and the legal form. Not the first day of trading: a venue's first
-  trading day is not a launch date (a BTP listed years after it was issued);
+  date, payout description, its country and sector, and the legal form; the day its interest starts (a library that does
+  not read it leaves the voice empty); for a step-up BTP the schedule of its rates, and the loyalty bonus of a BTP that
+  has one, both only in the words of the payout description (``_payout.py``, PF-C3). Not the first day of trading: a
+  venue's first trading day is not a launch date (a BTP listed years after it was issued);
 - **a share**: its sector, the legal form and the market capitalisation (in the sheet's currency, in units: the library
   reads it on the «dati completi» page, issue #8 of borsaItaliana-scraping; a library that does not read it leaves the
   voice empty) from the sheet; with a library that has ``ottieni_profilo_societa``, also
@@ -45,6 +47,7 @@ import pycountry
 from backend.app.db.models import AssetType
 from backend.app.logging_config import get_logger
 from backend.app.services.assets.base import AssetRateLimitedError
+from backend.app.services.enricher_providers.borsa_italiana._payout import bonus_sentences, coupon_schedule, loyalty_bonus, names_steps, payout_steps
 from backend.app.services.enrichers.base import (
     RATE_LIMITED,
     EnricherBinding,
@@ -109,6 +112,9 @@ _BOND_VOICES = frozenset(
         "coupon_period_rate",
         "coupon_frequency",
         "coupon_type",
+        "coupon_schedule",
+        "loyalty_bonus",
+        "interest_start_date",
         "day_count",
         "yield_gross",
         "yield_net",
@@ -186,6 +192,8 @@ _COUPON_TYPE: dict[str, str | None] = {
     "titoli indicizzati all'inflazione": "inflation_linked",
     "plain vanilla": None,
 }
+#: The bond type («Tipo Bond») of a step-up bond, in either language: the structure says only «structured».
+_STEP_COUPON = "step coupon"
 _DAY_COUNT = {
     "act/act (icma)": "act_act_icma",
     "act/act (periodic basis)": "act_act_icma",  # the same method, per coupon period
@@ -232,8 +240,8 @@ _KIND = {
 }
 _ISSUER_PART = {"en": "issuer {}", "it": "emittente {}"}
 _COUPON_TYPE_PART = {
-    "en": {"structured": "structured interest rate", "inflation_linked": "inflation-linked"},
-    "it": {"structured": "a tasso strutturato", "inflation_linked": "indicizzato all'inflazione"},
+    "en": {"step_up": "step-up coupon", "structured": "structured interest rate", "inflation_linked": "inflation-linked"},
+    "it": {"step_up": "a tasso crescente", "structured": "a tasso strutturato", "inflation_linked": "indicizzato all'inflazione"},
 }
 _FREQUENCY_PART = {
     "en": {"monthly": "paying monthly", "quarterly": "paying quarterly", "semiannual": "paying semiannually", "annual": "paying annually"},
@@ -275,6 +283,46 @@ def _coupon_rate(sheet: Any, frequency: str | None) -> Decimal | None:
     return _fraction(annual_coupon_rate(sheet.cedola_periodale, frequency))
 
 
+def _interest_start(sheet: Any) -> date | None:
+    """The day the interest starts, when it comes before the maturity; None with a library that does not read it."""
+    start = getattr(sheet, "data_godimento", None)
+    return start if start is not None and (sheet.scadenza is None or start < sheet.scadenza) else None
+
+
+def _coupon_type_and_schedule(sheet: Any, start: date | None, annual_rate: Decimal | None) -> tuple[str | None, list[dict[str, Any]] | None]:
+    """The coupon type and, for a step-up bond, the schedule of its rates, read in its payout text.
+
+    The structure says only «structured»: the bond type «Step Coupon» makes it a step-up, with or without a schedule
+    (PF-D57). The bond type is on the «dati completi» page alone, which may not answer: without it, steps that fit the
+    bond say the same, so the type does not change from a read to the next. Any other bond type says nothing (a BTP
+    Italia is «Fixed Rate» and inflation-linked). One log line for a text that gives no schedule, when the bond type or
+    its rates say it has one; none when the page has no text or no interest start date.
+    """
+    isin = str(sheet.isin)
+    structure = _translated(_COUPON_TYPE, sheet.struttura_bond, "coupon_type", isin)
+    kind = (_text(sheet.tipo_bond) or "").lower()
+    step_coupon = kind == _STEP_COUPON and structure in (None, "structured")
+    if not step_coupon and (kind or structure != "structured"):
+        return structure, None
+    text = _text(sheet.descrizione_payout)
+    schedule = None
+    if text is not None and start is not None and sheet.scadenza is not None:
+        schedule = coupon_schedule(payout_steps(text), start, sheet.scadenza, annual_rate=annual_rate, rate_day=sheet.data_prezzo_riferimento)
+        if schedule is None and (step_coupon or names_steps(text)):
+            logger.warning("Borsa Italiana coupon steps not understood, voice left out", field="coupon_schedule", value=text, isin=isin)
+    return ("step_up" if step_coupon or schedule is not None else structure), schedule
+
+
+def _loyalty_bonus(payout: str | None, isin: str) -> Decimal | None:
+    """The loyalty bonus the payout text gives, whatever the coupon type; None, with one log line, for a premium that is
+    not one fixed part of the nominal."""
+    sentences = bonus_sentences(payout or "")
+    bonus = loyalty_bonus(sentences)
+    if bonus is None and sentences:
+        logger.warning("Borsa Italiana loyalty bonus not understood, voice left out", field="loyalty_bonus", value=payout, isin=isin)
+    return bonus
+
+
 def _outstanding_amount(sheet: Any) -> dict[str, Any] | None:
     """The amount outstanding in the bond's denomination currency (the trading currency when the page gives no other);
     none, with one log line, when the two differ: the page does not say which one the amount is in."""
@@ -296,12 +344,18 @@ def bond_voices(sheet: Any) -> dict[str, Any]:
     issuer_type = _translated(_ISSUER_TYPE, sheet.tipologia, "issuer_type", isin) if _text(sheet.tipologia) else None
     country = _STATE_ISSUERS.get(issuer.lower()) if issuer is not None and issuer_type == "sovereign" else None
     sector = _SECTOR_OF_ISSUER_TYPE.get(issuer_type) if issuer_type is not None else None
+    coupon_rate, interest_start = _coupon_rate(sheet, frequency), _interest_start(sheet)
+    coupon_type, schedule = _coupon_type_and_schedule(sheet, interest_start, coupon_rate)
+    payout = _text(sheet.descrizione_payout)
     voices: dict[str, Any] = {
         "maturity_date": sheet.scadenza,
-        "coupon_rate": _coupon_rate(sheet, frequency),
+        "coupon_rate": coupon_rate,
         "coupon_period_rate": _fraction(sheet.cedola_periodale),
         "coupon_frequency": frequency,
-        "coupon_type": _translated(_COUPON_TYPE, sheet.struttura_bond, "coupon_type", isin),
+        "coupon_type": coupon_type,
+        "coupon_schedule": schedule,
+        "loyalty_bonus": _loyalty_bonus(payout, isin),
+        "interest_start_date": interest_start,
         "day_count": _translated(_DAY_COUNT, sheet.convenzione_giorni, "day_count", isin),
         "yield_gross": _fraction(sheet.rendimento_lordo),
         "yield_net": _fraction(sheet.rendimento_netto),
@@ -313,7 +367,7 @@ def bond_voices(sheet: Any) -> dict[str, Any]:
         "min_lot": sheet.lotto_minimo,
         "outstanding_amount": _outstanding_amount(sheet),
         "reference_price_date": sheet.data_prezzo_riferimento,
-        "payout_description": _text(sheet.descrizione_payout),
+        "payout_description": payout,
         "geography": {country: "1"} if country is not None else None,
         "sector": {sector: "1"} if sector is not None else None,
         "legal_form": "bond",

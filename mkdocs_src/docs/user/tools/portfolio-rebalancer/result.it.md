@@ -1,9 +1,9 @@
 # 📊 4. Lettura del risultato {: #reading-the-result }
 
-Un piano calcolato si apre con la stessa intestazione del PAC: i badge degli esiti,
-il **Punteggio** con il suo $\lambda$, la **Distanza in denaro** $D/F$, e
-i **Costi e commissioni** $C$ (con **Target prima di tutto**, la distanza e i costi
-a parte), e le note. Gli esiti (**Piano disponibile** con
+Un piano calcolato si apre con la stessa intestazione del PAC: i
+[riquadri **Quanto è buono** e **Punteggio**](../pac-allocator/result.md), i badge degli esiti, il **Punteggio** con il
+suo $\lambda$, la **Distanza in denaro** $D/F$, e i **Costi e commissioni** $C$ (con **Target prima di tutto**, la
+distanza e i costi a parte), e le note. Gli esiti (**Piano disponibile** con
 **Ottimo dimostrato** o **Ottimo locale**, **Nessuna operazione**,
 **Infattibile con questi vincoli**, **Nessun piano entro i limiti**,
 **Servono altri dati**, **Input non valido**, **Scenario non supportato**) hanno
@@ -26,7 +26,8 @@ non sceglie quale limite allentare.
     - **Costi e commissioni**: quanto ti costa il piano, $C$, con le sue parti sotto.
     - **Distanza massima dall'obiettivo**: quanto è lontana dal proprio obiettivo la riga più distante
       dopo il piano, in punti percentuali, con lo stesso valore prima del
-      piano. Le voci degli asset e della liquidità contano; la parte senza obiettivo non conta.
+      piano. Le voci degli asset e della liquidità contano, compresa **Tutta la cassa** con un
+      obiettivo; la parte senza obiettivo non conta.
     - **Rimasto in cassa**: tutta la liquidità alla fine del piano, con, valuta per
       valuta, quanto c'era all'inizio e quanto rimane.
     - **Ordini**: quanti ordini il piano ti chiede di inserire, con quanti
@@ -37,6 +38,11 @@ non sceglie quale limite allentare.
    **Scarto dall'ideale** e il **Valore comprato**. Ogni quota è una quota dell'intero portafoglio oggi, liquidità inclusa. Le ultime due righe suddividono ciò che non ha
    obiettivo: **Cassa senza obiettivo** e **Costi e commissioni**. Quando una riga ha un
    limite, compaiono le colonne **Minimo** e **Massimo**.
+    - Con un obiettivo, la riga
+      [**Tutta la cassa**](routing-targets.md#targets) prende il posto di
+      **Cassa senza obiettivo**.
+    - Con soli limiti, è una riga in più che ripete **Cassa senza
+      obiettivo**, da confrontare con i tuoi limiti. Non si aggiunge al 100 %.
 3. **Piano operativo**: i passaggi da seguire, numerati. Prima i depositi,
    i trasferimenti e i cambi valuta, nell'ordine mostrato, poi gli acquisti,
    una tabella per broker (**Acquisti su** seguito dal nome del broker). Il

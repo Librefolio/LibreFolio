@@ -39,10 +39,14 @@ Quindi la tabella non è un budget che il piano spende: è il prezzo oltre il qu
     $$
 
     - $R$ è la **Base degli obiettivi**: la liquidità che hai scelto e che può raggiungere un broker presso cui può acquistare, oppure una
-      [cassa con un obiettivo](routing-targets.md#cash-as-a-target).
-    - $D$ è la distanza dagli obiettivi, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, con $V_i$ il valore dell'asset (o della cassa con un obiettivo) $i$
-      dopo il piano, $w_i$ il suo obiettivo e $N$ la parte della base che non finisce in nessuno di essi. I valori sono al prezzo
-      di quotazione, senza commissioni né margine. $D/R$ è la **Distanza in denaro** del risultato.
+      [cassa con un obiettivo](cash-targets.md#cash-as-a-target). Con un obiettivo su
+      [**Tutta la cassa**](cash-targets.md#all-the-cash), comprende tutti i soldi che hai scelto.
+    - $D$ è la distanza dagli obiettivi. Senza un obiettivo su una cassa, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, con $V_i$
+      il valore dell'asset $i$ dopo il piano, $w_i$ il suo obiettivo e $N$ la parte della base che non finisce in nessun asset.
+    - Con un obiettivo su una cassa, quella cassa conta come un asset, e il denaro speso in costi conta come se fosse ancora
+      in cassa, dove pesa di più. Quindi pagare una commissione non avvicina mai il piano.
+    - Con un obiettivo $w$ su **Tutta la cassa**, la liquidità senza un obiettivo proprio si misura da $w\,R$, non da zero.
+    - I valori sono al prezzo di quotazione, senza commissioni né margine. $D/R$ è la **Distanza in denaro** del risultato.
     - $C$ sono **Costi e commissioni**: commissioni, spread di cambio, margini sul prezzo e arrotondamenti.
     - $\lambda$ è $1/4$ per **Attento ai costi**, $1$ per **Bilanciato**, $4$ per **Fedele al target**; per
       **Personalizzata**, il valore ricavato dalla tua cifra.
@@ -71,12 +75,18 @@ Un ultimo controllo prima del calcolo:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="Il passaggio Riepilogo: il riepilogo di ogni passaggio, con il passaggio Obiettivi segnalato; il campo ancora da completare prima del calcolo, con un link al suo passaggio; Dati del calcolo chiusi; e Calcola piano, disabilitato finché quel campo non è completato">
 </div>
 
+??? info "Uno scenario molto grande viene rifiutato"
+
+    Uno scenario oltre la dimensione che lo strumento accetta non viene calcolato, e i passaggi che mostrano cifre lo
+    dicono prima che tu clicchi **Calcola piano**. Togli qualche asset o broker, oppure disattiva le route che non ti
+    servono. Un asset con molti paesi e settori è quello che pesa di più.
+
 ## ⏳ Mentre calcola {: #while-it-calculates }
 Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi il calcolo** lo
 ferma; la configurazione resta com'è.
 
 Il calcolo esegue tre ricerche. Su un server con meno di tre processori utilizzabili fanno a turno, e il pannello dice a
-che turno è.
+che turno è. Mentre cercano, la sua barra conta i secondi sul loro limite di tempo; prima e dopo si muove soltanto.
 
 Se modifichi la bozza dopo un risultato, compare un banner **Risultato non aggiornato**: le vecchie cifre restano leggibili,
 ma non descrivono più la bozza.
@@ -114,6 +124,8 @@ c'è un piano.
     - un altro calcolo aveva bisogno del suo posto sul server;
     - hai chiesto un piano nuovo in un'altra scheda;
     - il server non aveva memoria per un altro giro;
+    - il server si sta fermando;
+    - il collegamento col server è caduto;
     - la ricerca successiva si è fermata per un errore;
     - sei tornato alla configurazione, o l'hai cambiata.
 

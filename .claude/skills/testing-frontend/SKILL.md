@@ -87,6 +87,10 @@ frontend/
 ./dev.py mkdocs gallery --desktop-only
 ./dev.py mkdocs gallery -f "assets"
 ./dev.py mkdocs gallery -l              # list available tests
+
+# The public demo, recorded part by part (skill devpy-mkdocs, «Public Demo»)
+./dev.py mkdocs demo                    # list the parts
+./dev.py mkdocs demo all
 ```
 
 ### Shared machine
@@ -254,7 +258,9 @@ import type {Page} from '../fixtures/playwright';
 when the flag is on — at flag off it returns at once and costs nothing. In its teardown it reads every page of the test
 with `readCoverageInPage`, handing it the files the worker already holds (`knownHashes()`): those come back as their
 counters alone, and only when touched; any other file comes in full, zeros included. A worker therefore reads the
-~25 MB of full objects once, then ~0.6 MB per test (`front-fx all`: 18.5 s → 0.9 s per test, 66 → 18 min). The sink,
+~33 MB of full objects once, then ~0.7 MB per test (`front-fx all`, when this came in: 18.5 s → 0.9 s per test,
+66 → 18 min). The page answers one string of JSON (`parsePageRead`), never an object: Playwright checks and copies an
+object value by value, 25.7 s for the first read against 1.9 s. The sink,
 held by the worker-scoped fixture `jsCoverageSink` (`e2e/fixtures/js-coverage-sink.ts`), keeps each module's fixed
 parts once and its counters as arrays, and replays istanbul's merge exactly (items keyed by position, folded from a
 file's second slice on). The sum is
@@ -265,6 +271,9 @@ worker killed outright loses at most the tests since its last write. The teardow
 `JS_COVERAGE_TIMEOUT_MS` (120 s): without it the collection was charged to the test's after-hooks slot (30 s) and,
 under load, turned green tests red (V-28). A collection that overruns fails as «Fixture "jsCoverage" timeout …
 exceeded during teardown», never as a slow test.
+Every test also gets 90 s more than its limit (`COVERAGE_EXTRA_TIME_MS`), only when the flag is on, from the fixture
+`coverageTime`: the limit of the configuration and the ones a test sets itself alike. The `expect` timeout and the
+waits written in a helper stay as they are.
 
 Two switches for measuring the collection itself, never needed for a normal run:
 
@@ -341,6 +350,35 @@ Two caveats when reading it:
 - **Never let a probe decide whether to act**: a short-timeout `isVisible().catch(() => false)` turns *slow* into *absent* and skips the spec's own setup in silence
 - **Verify the precondition, do not infer it**: filtering to the right *kind* of row is not the same as finding one that can still do what you need
 - **An enumerating gate is deterministic about its forms, never about the world**: see below — when you add a rule, extend the forms with it
+
+### The contract-fields check: a warning, not a red
+
+`./dev.py test front-utility contract-fields` (in `front-utility all`) lists every response field of the API and of
+the Tool contracts that nothing in `frontend/src` reads by name. Type declarations, tests and fixtures do not count. The
+routes of the cloud (`/panel/*`, `/backup/panel/*`, `/system/*`) and the schemas no route reaches are left out. Each
+field without a reader needs a row in `frontend/scripts/contract/contract-fields.list.tsv`: `source`, `schema`,
+`field`, `reason`.
+
+- **It exits 0 whatever it finds** (developer decision, 24/12/2026). Its findings show as `⚠️ WARN` and in the block
+  «⚠️ Warnings to look at» at the end of the run summary. It exits non-zero only when the check itself breaks: the
+  OpenAPI files missing (`./dev.py api sync`), a source it cannot parse, a malformed list.
+- **Reading a warning.** A *new field* has no reader and no row; a *stale row* names a field that is now read, gone, or
+  served only to the cloud. For a new field, decide one of three:
+  - **remove** it from the answer;
+  - **connect** it where the user needs it;
+  - **keep** it with a reason.
+  For a stale row: delete it.
+- **Removing a field is a breaking change** for whoever reads the API: it gets a line under «⚠️ Breaking changes» in
+  the CHANGELOG, and the developer is asked first.
+- **A field kept only until a later clean-up** (nothing reads it, and nobody needs it yet, but it is not removed now)
+  goes in two places: a line in `TODO_FUTURI.md`, section «🧹 Campi da ripulire» (developer decision, 24/12/2026),
+  and its row here with the reason «to clean up: TODO_FUTURI.md, Campi da ripulire». The fields already listed there
+  have that reason from the start.
+- **A reason is mandatory.** For example «read by an API test: `test_fx_api.py`», «read by the AI Export backend»,
+  «sent back whole in `POST /brokers/import/gap-fix`». «needed later: <what for>» is valid: a field added now for a
+  feature still to come.
+- **What it cannot see.** The search is by name: a dead field with a namesake read elsewhere looks read. Scripts
+  outside the app do not exist for it.
 
 ### ⚠️ A gate that enumerates source sites: extend the forms with the rule
 

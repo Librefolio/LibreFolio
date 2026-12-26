@@ -138,7 +138,11 @@ class Calculation {
     }
 
     lost(): void {
-        this.#reply().reject(new ToolClientError('network', 'network_failed'));
+        this.refuse(new ToolClientError('network', 'network_failed'));
+    }
+
+    refuse(error: ToolClientError): void {
+        this.#reply().reject(error);
     }
 }
 
@@ -298,6 +302,21 @@ describe('the pause between two rounds', () => {
     });
 });
 
+describe('a first search with no plan yet', () => {
+    it('the server that stops answers with an error of the Tool, to be tried again: not a broken stream', async () => {
+        const calculation = new Calculation();
+        const run = new PlannerRun(() => ({}) as never);
+        const started = run.start(BUILT, 0);
+        calculation.search();
+        calculation.finish({...failure(), error: {code: 'service_unavailable', retryable: true, issue_count: 0}});
+        await started;
+        await settled();
+        expect(run.outcome).toMatchObject({kind: 'tool_error', built: BUILT, error: {code: 'service_unavailable', retryable: true}});
+        expect(screen(run)).toEqual(AT_REST);
+        expect(events()).toEqual(['tool.pac-plan.failed']);
+    });
+});
+
 describe('the plan on screen is the answer', () => {
     it('accept ends the run and keeps the result', async () => {
         const {run, calculation, outcome} = await paused();
@@ -367,7 +386,7 @@ describe('the plan on screen is the answer', () => {
 });
 
 describe('a search that ends by itself after a pause', () => {
-    it.each(['unanswered', 'yielded', 'replaced', 'memory', 'failed'] as const)('a closed calculation keeps the result and says why: %s', async (reason) => {
+    it.each(['unanswered', 'yielded', 'replaced', 'memory', 'failed', 'server_stopping'] as const)('a closed calculation keeps the result and says why: %s', async (reason) => {
         const {run, calculation, outcome} = await paused();
         calculation.handlers.onClosed(reason);
         expect(screen(run)).toEqual({...AT_REST, closed: reason});
@@ -378,6 +397,35 @@ describe('a search that ends by itself after a pause', () => {
         expect(screen(run)).toEqual({...AT_REST, closed: reason});
         expect(run.outcome).toBe(outcome);
         expect(completed()).toBe(1);
+    });
+
+    it('a lost connection after a checkpoint keeps it, and is not called an error of the search', async () => {
+        const {run, calculation, outcome} = await paused();
+        calculation.fail(new ToolClientError('protocol', 'invalid_response', {connectionLost: true}));
+        await settled();
+        expect(screen(run)).toEqual({...AT_REST, closed: 'connection_lost'});
+        expect(run.closed?.answerWithinMs).toBe(PAUSE_MS);
+        expect(run.outcome).toBe(outcome);
+        expect(events()).toEqual(['tool.pac-plan.completed']);
+    });
+
+    it('the server’s reason stays when the connection drops after it', async () => {
+        const {run, calculation} = await searchingOn();
+        calculation.handlers.onClosed('server_stopping');
+        calculation.fail(new ToolClientError('protocol', 'invalid_response', {connectionLost: true}));
+        await run.landed;
+        expect(screen(run)).toEqual({...AT_REST, closed: 'server_stopping'});
+    });
+
+    it('a connection lost before the first plan is the error it was: there is no plan to keep', async () => {
+        const calculation = new Calculation();
+        const run = new PlannerRun(() => ({}) as never);
+        const started = run.start(BUILT, 0);
+        calculation.fail(new ToolClientError('protocol', 'invalid_response', {connectionLost: true}));
+        await started;
+        await settled();
+        expect(run.closed).toBeNull();
+        expect(run.outcome).toMatchObject({kind: 'client_error', error: {kind: 'protocol', code: 'invalid_response'}});
     });
 
     it('a stream that ends after a checkpoint keeps the checkpoint', async () => {
@@ -441,16 +489,27 @@ describe('a search that ends by itself after a pause', () => {
         run.dispose();
     });
 
+    it.each([
+        ['an answer the server refused', new ToolClientError('http', 'request_rejected', {httpStatus: 500})],
+        ['an answer that timed out', new ToolClientError('timeout', 'transport_timeout')],
+    ])('%s closes the search as an error, not as a lost connection', async (_name, error) => {
+        const {run, calculation} = await paused();
+        const continued = run.continue();
+        calculation.refuse(error);
+        await continued;
+        expect(screen(run)).toEqual({...AT_REST, closed: 'failed'});
+    });
+
     it('an answer that never arrives closes the search and leaves the server', async () => {
         const {run, calculation, outcome} = await paused();
         const continued = run.continue();
         calculation.lost();
         await continued;
-        expect(screen(run)).toEqual({...AT_REST, closed: 'failed'});
+        expect(screen(run)).toEqual({...AT_REST, closed: 'connection_lost'});
         expect(run.closed?.answerWithinMs).toBe(PAUSE_MS);
         expect(calculation.handlers.signal.aborted).toBe(true);
         await settled();
-        expect(screen(run)).toEqual({...AT_REST, closed: 'failed'});
+        expect(screen(run)).toEqual({...AT_REST, closed: 'connection_lost'});
         expect(run.outcome).toBe(outcome);
     });
 

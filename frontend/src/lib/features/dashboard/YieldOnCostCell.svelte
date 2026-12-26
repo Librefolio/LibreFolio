@@ -13,7 +13,7 @@
     import {translateOr} from '$lib/utils/core/translateOr';
 
     type YieldOnCostStatus = 'available' | 'no_income' | 'unavailable';
-    type YieldOnCostReason = 'insufficient_history' | 'income_without_eligible_quantity' | 'replay_inconsistent' | 'invalid_split' | 'missing_fx' | 'missing_wac' | 'non_positive_wac' | 'negative_net_income';
+    type YieldOnCostReason = 'insufficient_history' | 'income_without_eligible_quantity' | 'replay_inconsistent' | 'invalid_split' | 'missing_fx' | 'missing_wac' | 'non_positive_wac' | 'negative_net_income' | 'short_position';
 
     interface FxProvenance {
         purpose: 'income' | 'wac';
@@ -68,6 +68,7 @@
             missing_wac: ['dashboard.yieldOnCostReasons.missingWac', 'The average purchase price (WAC) is unavailable.'],
             non_positive_wac: ['dashboard.yieldOnCostReasons.nonPositiveWac', 'The average purchase price (WAC) is zero or negative.'],
             negative_net_income: ['dashboard.yieldOnCostReasons.negativeNetIncome', 'Corrections exceed the income of the last year.'],
+            short_position: ['dashboard.yieldOnCostReasons.shortPosition', 'A short position receives no dividends or interest.'],
         };
         const entry = reason ? labels[reason] : undefined;
         return entry ? label(entry[0], entry[1]) : label('dashboard.yieldOnCostUnavailable', 'Yield on Cost is unavailable.');

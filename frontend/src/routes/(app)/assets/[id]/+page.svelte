@@ -564,6 +564,12 @@
         return last?.close != null ? Number(last.close) : null;
     });
 
+    /** The currency of `lastPrice`: its own, never the selected one, which the prices on screen may not be in yet. */
+    let lastPriceCurrency = $derived.by(() => {
+        const own = liveShown ? live.priceCurrency : chartData[chartData.length - 1]?.currency;
+        return own || displayCurrency || assetInfo?.currency || '';
+    });
+
     // The Δ over the range is the backend's (X-R59): the live quote's comes with each poll (`live.rangeDelta`), the stored
     // series' is asked here — when the asset, the range or the display currency changes, and after a reload
     // (`seriesRangeDeltaRefresh`). A Δ of another context is cleared at once: never one beside another range's price.
@@ -574,7 +580,11 @@
     let seriesRangeDeltaVersion = 0;
     let seriesRangeDeltaKey: string | null = null;
 
-    let summaryDelta = $derived.by(() => summaryRangeDelta(liveShown, live.rangeDelta, seriesRangeDelta));
+    /** The currency the Δ is asked in: the display one only when the chart is really converted (a missing pair shows native prices). */
+    let deltaCurrency = $derived.by(() => (fxConversionMissing ? assetInfo?.currency : displayCurrency || assetInfo?.currency));
+    /** The Δ and the price beside it speak of one currency and one period: not while the prices on screen are still the ones before. */
+    let deltaIsOfThePrice = $derived(lastPriceCurrency === deltaCurrency && (liveShown || chartLoad.pricesAreOfThePeriod));
+    let summaryDelta = $derived.by(() => (deltaIsOfThePrice ? summaryRangeDelta(liveShown, live.rangeDelta, seriesRangeDelta) : {abs: null, pct: null}));
     let deltaPercent = $derived(summaryDelta.pct);
     let deltaAbs = $derived(summaryDelta.abs);
 
@@ -1578,7 +1588,7 @@
 
     <!-- Error banner (not data-quality — dismissible runtime error) -->
     {#if error}
-        <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2">
+        <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2" data-testid="asset-detail-error-banner">
             <span>⚠️</span> <span>{errorMessage}</span>
             <span class="ml-auto">
                 <CloseButton size="xs" tint="warning" onclick={() => (chartLoad.error = null)} />
@@ -1634,6 +1644,7 @@
             {#if assetInfo}
                 <AssetPriceSummary
                     {lastPrice}
+                    priceCurrency={lastPriceCurrency}
                     {deltaPercent}
                     {deltaAbs}
                     rangeReferenceDate={summaryDelta.referenceDate ?? null}

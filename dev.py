@@ -23,17 +23,21 @@ if __name__ == "__main__":
     drop_privileges_if_root()
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import platform
 import re
 import secrets
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable
+from datetime import datetime
 from html import unescape
 from pathlib import Path
 from typing import Optional
@@ -54,10 +58,13 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 # Change to project root for consistent paths
 os.chdir(PROJECT_ROOT)
 
+import scripts.demo_day as demo_day
 import scripts.docs_links as docs_links
 import scripts.i18n_catalog as i18n_catalog
 from scripts.cli_base import (
     Colors,
+    _configured_env_value,
+    _load_project_dotenv,
     check_server_running,
     configure_server_runtime,
     configure_test_runtime,
@@ -71,6 +78,7 @@ from scripts.cli_base import (
     pipenv_prefix,
     print_error,
     print_header,
+    print_progress,
     print_success,
     print_warning,
     record_tool_contract_inputs,
@@ -300,7 +308,7 @@ def cmd_server(args):
             return 1
 
     mode_str = " (TEST MODE)" if test_mode else " (DEBUG MODE)" if debug_mode else ""
-    print(Colors.success(f"Starting LibreFolio API server{mode_str}..."))
+    print_progress(f"Starting LibreFolio API server{mode_str}...")
     print(Colors.warning(f"Database: {db}"))
     print(Colors.warning(f"Host: {host}"))
     print(Colors.warning(f"Port: {port}"))
@@ -563,6 +571,34 @@ def _existing_db_file(args) -> tuple[Optional[Path], bool]:
     return db_file, ok
 
 
+def _settle_db_environment() -> None:
+    """One configuration for a ``db`` command and for what it launches: the shell's, then ``.env``'s for what the shell leaves out.
+
+    ``pipenv run`` would let ``.env`` replace the shell's values, and in a container nobody would load it: the command would
+    name, or delete, one database and Alembic open another. As ``configure_server_runtime`` does for the server.
+    """
+    _load_project_dotenv()
+    os.environ["PIPENV_DONT_LOAD_ENV"] = "1"
+
+
+def _test_mode_is_on() -> bool:
+    """Whether the app's configuration opens the test database: ``LIBREFOLIO_TEST_MODE``, read as the app reads it."""
+    value = _configured_env_value("LIBREFOLIO_TEST_MODE")
+    if not value:
+        return False
+    from backend.app.utils.switch import switch_on  # noqa: PLC0415 — CLI-only import
+
+    return switch_on(value)
+
+
+def _configured_database() -> str:
+    """The database a ``db`` command opens when no file is named: the test one in test mode, as ``get_settings()`` decides.
+
+    What a command prints, the server it looks for and the file it deletes must be this one, never production by default.
+    """
+    return get_database_path(_test_mode_is_on())
+
+
 def _alembic(db_file: Optional[Path], *alembic_args: str) -> list:
     """``alembic`` on ``db_file`` when one was named, otherwise on the configured database.
 
@@ -575,18 +611,52 @@ def _alembic(db_file: Optional[Path], *alembic_args: str) -> list:
     return [*cmd, *alembic_args]
 
 
+def _under_migration_lock(db_path: Path, change: Callable[[tuple[int, ...]], int], *, refusal: Optional[tuple[str, str]] = None) -> int:
+    """Run ``change`` while no server's start and no other command creates or migrates ``db_path``; its exit code.
+
+    ``change`` gets the descriptors its Alembic must inherit. When the lock is taken this waits; with ``refusal``, what did
+    not happen and the command to run again, it returns 1 at once instead: who holds the lock is most often a server that
+    starts, and by the end of the wait it would be using the database.
+    """
+    from backend.app.utils.runtime.migration_lock import MigrationLockBusy, migration_lock  # noqa: PLC0415 — CLI-only import
+
+    def say_it_waits(_lock_path: Path) -> None:
+        print("⏳ Waiting: another LibreFolio process is creating or migrating this database")
+        print("   This command goes on by itself when that one ends. Ctrl+C stops the wait.", flush=True)
+
+    with contextlib.ExitStack() as held:
+        try:
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            lock_fd = held.enter_context(migration_lock(db_path, wait=refusal is None, on_wait=say_it_waits))
+        except MigrationLockBusy:
+            what_did_not_happen, command = refusal
+            print_error(f"{what_did_not_happen}: another LibreFolio process is creating or migrating this database")
+            print()
+            print("👉 Wait for it to end, or stop the server that is starting. Then run this again:")
+            print(f"      {command}")
+            return 1
+        except KeyboardInterrupt:
+            print("\n" + Colors.warning("Interrupted"))
+            return 130
+        except OSError as error:
+            print_error(f"Nothing changed: the lock beside the database cannot be used ({error.strerror or error})")
+            print(f"   {db_path}.migrate.lock")
+            return 1
+        return change(() if lock_fd is None else (lock_fd,))
+
+
 def cmd_db_check(args):
     """Verify CHECK constraints in database."""
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
     if getattr(args, "integrity", False):
-        print(Colors.success(f"Checking database integrity (read-only): {db_file or get_database_path()}"))
+        print_progress(f"Checking database integrity (read-only): {db_file or _configured_database()}")
         command = ["python", "-m", "backend.app.services.platform.db_integrity_check"]
         if db_file is not None:
             command += ["--db-file", str(db_file)]
         return run_pipenv(command)
-    print(Colors.success(f"Checking database constraints: {db_file or get_database_path()}"))
+    print_progress(f"Checking database constraints: {db_file or _configured_database()}")
     env = {"ALEMBIC_DATABASE_URL": f"sqlite:///{db_file}"} if db_file else None
     return run_pipenv(["python", "-m", "backend.alembic.check_constraints_hook"], env=env)
 
@@ -596,7 +666,7 @@ def cmd_db_currencies(args):
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
-    print(Colors.success(f"Checking stored currency codes: {db_file or get_database_path()}"))
+    print_progress(f"Checking stored currency codes: {db_file or _configured_database()}")
     command = ["python", "-m", "backend.app.services.platform.stored_currencies"]
     if db_file is not None:
         command += ["--db-file", str(db_file)]
@@ -608,7 +678,7 @@ def cmd_db_current(args):
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
-    print(Colors.success(f"Current migration for: {db_file or get_database_path()}"))
+    print(Colors.success(f"Current migration for: {db_file or _configured_database()}"))
     return run_command_live(_alembic(db_file, "current"))
 
 
@@ -617,13 +687,14 @@ def cmd_db_migrate(args):
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
-    db_path = str(db_file or get_database_path())
-    if not check_server_running("creating migrations", strict=True, port=get_server_port_for_db(db_path)):
+    db_path = str(db_file or _configured_database())
+    if not check_server_running("creating migrations", port=get_server_port_for_db(db_path)):
         return 1
 
     message = args.message
 
-    print(Colors.success(f"Creating migration: {message}"))
+    print_progress(f"Creating migration: {message}")
+    print(f"   Comparing the models with: {db_path}", flush=True)  # before what Alembic writes, when piped
     return run_command_live(_alembic(db_file, "revision", "--autogenerate", "-m", message))
 
 
@@ -632,14 +703,12 @@ def cmd_db_upgrade(args):
     db_file, ok = _named_db_file(args)
     if not ok:
         return 1
-    db_path = str(db_file or get_database_path())
-    if not check_server_running("applying migrations", strict=True, port=get_server_port_for_db(db_path)):
+    db_path = str(db_file or _configured_database())
+    if not check_server_running("applying migrations", port=get_server_port_for_db(db_path)):
         return 1
 
-    print(Colors.success(f"Upgrading database: {db_path}"))
-    if db_file is not None:
-        db_file.parent.mkdir(parents=True, exist_ok=True)
-    return run_command_live(_alembic(db_file, "upgrade", "head"))
+    print_progress(f"Upgrading database: {db_path}")
+    return _under_migration_lock(Path(db_path), lambda fds: run_command_live(_alembic(db_file, "upgrade", "head"), pass_fds=fds))
 
 
 def cmd_db_downgrade(args):
@@ -647,25 +716,32 @@ def cmd_db_downgrade(args):
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
-    db_path = str(db_file or get_database_path())
-    if not check_server_running("rolling back migrations", strict=True, port=get_server_port_for_db(db_path)):
+    db_path = str(db_file or _configured_database())
+    if not check_server_running("rolling back migrations", port=get_server_port_for_db(db_path)):
         return 1
 
-    print(Colors.success(f"Downgrading database: {db_path}"))
-    return run_command_live(_alembic(db_file, "downgrade", "-1"))
+    print_progress(f"Downgrading database: {db_path}")
+    command = "./dev.py db downgrade" + (f" {shlex.quote(str(db_file))}" if db_file is not None else "")
+    return _under_migration_lock(Path(db_path), lambda fds: run_command_live(_alembic(db_file, "downgrade", "-1"), pass_fds=fds), refusal=("Nothing rolled back", command))
 
 
 def cmd_db_create_clean(args):
-    """Delete database and recreate with latest migration."""
-    test_mode = getattr(args, "test", False)
+    """Delete database and recreate with latest migration: the test one with ``--test`` or in test mode."""
+    test_mode = getattr(args, "test", False) or _test_mode_is_on()  # the file deleted is the one Alembic makes again
     if test_mode:
         db_path = Path(get_test_database_path())
     else:
         db_path = Path(get_database_path())
 
-    if not check_server_running("recreating database", strict=True, port=get_server_port_for_db(str(db_path))):
+    if not check_server_running("recreating database", port=get_server_port_for_db(str(db_path))):
         return 1
 
+    command = "./dev.py db create-clean" + (" --test" if getattr(args, "test", False) else "")
+    return _under_migration_lock(PROJECT_ROOT / db_path, lambda fds: _delete_and_create(db_path, test_mode, fds), refusal=("Nothing deleted", command))
+
+
+def _delete_and_create(db_path: Path, test_mode: bool, lock_fds: tuple[int, ...]) -> int:
+    """``cmd_db_create_clean`` once nobody else works on the database."""
     full_path = PROJECT_ROOT / db_path
 
     # Delete existing database if exists
@@ -677,14 +753,14 @@ def cmd_db_create_clean(args):
         print(Colors.info(f"Database does not exist: {db_path}"))
 
     # Create fresh database with migrations
-    print(Colors.success(f"Creating fresh database: {db_path}"))
+    print_progress(f"Creating fresh database: {db_path}")
 
     env = os.environ.copy()
     env["DATABASE_URL"] = f"sqlite:///{full_path}"
     if test_mode:
         env["LIBREFOLIO_TEST_MODE"] = "1"
 
-    result = run_command_live([*pipenv_prefix(), "alembic", "-c", "backend/alembic.ini", "upgrade", "head"], env=env)
+    result = run_command_live([*pipenv_prefix(), "alembic", "-c", "backend/alembic.ini", "upgrade", "head"], env=env, pass_fds=lock_fds)
 
     if result == 0:
         print_success(f"Database created successfully: {db_path}")
@@ -701,7 +777,7 @@ def cmd_db_create_clean(args):
 
 def cmd_fe_dev(args):
     """Start frontend development server."""
-    print(Colors.success("Starting frontend development server..."))
+    print_progress("Starting frontend development server...")
     print(Colors.warning("URL: http://localhost:5173"))
     # `vite dev` carries the Designer Lab unless LF_DESIGNER_LAB=0 (designerLabEnabled in vite-plugin.mjs).
     if os.environ.get("LF_DESIGNER_LAB") != "0":
@@ -778,7 +854,7 @@ def cmd_fe_build(args):
     tool_inputs = tool_contract_fingerprint(PROJECT_ROOT)
 
     # Sync API types to ensure frontend types are aligned with backend
-    print(Colors.success("Syncing API types before build..."))
+    print_progress("Syncing API types before build...")
     sync_result = cmd_api_sync(args)
     if sync_result != 0:
         print_error("API sync failed - aborting build")
@@ -805,10 +881,10 @@ def cmd_fe_build(args):
     # The switch of vite.config.ts and svelte.config.js, always said: one left in the shell must not decide which build this is.
     build_env = node_heap_env({"LF_DEMO": "1" if demo else "0"})
     if args.debug:
-        print(Colors.success("Building frontend in DEBUG mode (no minify, with sourcemaps)..."))
+        print_progress("Building frontend in DEBUG mode (no minify, with sourcemaps)...")
         result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend", env=build_env)
     else:
-        print(Colors.success("Building the static demo..." if demo else "Building frontend for production..."))
+        print_progress("Building the static demo..." if demo else "Building frontend for production...")
         result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend", env=build_env)
 
     if result == 0 and demo:
@@ -830,10 +906,10 @@ def cmd_fe_build(args):
 
 def cmd_fe_check(args):
     """Run svelte-check for type errors."""
-    print(Colors.success("Running svelte-check for type errors..."))
+    print_progress("Running svelte-check for type errors...")
     result = run_command_live(["npm", "run", "check"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     # The E2E specs have their own tsconfig (I-07): svelte-check never sees them.
-    print(Colors.success("Running tsc on the E2E specs..."))
+    print_progress("Running tsc on the E2E specs...")
     e2e_result = run_command_live(["npm", "run", "check:e2e"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     return result or e2e_result
 
@@ -841,16 +917,16 @@ def cmd_fe_check(args):
 def cmd_fe_format(args):
     """Format frontend code with Prettier."""
     if getattr(args, "check", False):
-        print(Colors.success("Checking frontend formatting with Prettier..."))
+        print_progress("Checking frontend formatting with Prettier...")
         return run_command_live(["npm", "run", "format:check"], cwd=PROJECT_ROOT / "frontend")
     else:
-        print(Colors.success("Formatting frontend code with Prettier..."))
+        print_progress("Formatting frontend code with Prettier...")
         return run_command_live(["npm", "run", "format"], cwd=PROJECT_ROOT / "frontend")
 
 
 def cmd_fe_preview(args):
     """Preview production build."""
-    print(Colors.success("Previewing production build..."))
+    print_progress("Previewing production build...")
     print(Colors.warning("URL: http://localhost:4173"))
     print()
     return run_command_live(["npm", "run", "preview"], cwd=PROJECT_ROOT / "frontend")
@@ -863,7 +939,7 @@ def cmd_fe_preview(args):
 
 def cmd_api_schema(args):
     """Export API and build-only Tool schemas."""
-    print(Colors.success("Exporting OpenAPI contracts..."))
+    print_progress("Exporting OpenAPI contracts...")
     command = ["python", "scripts/list_api_endpoints.py"]
     if not getattr(args, "tools_only", False):
         command.extend(["--openapi-file", "frontend/src/lib/api/openapi.json"])
@@ -876,7 +952,7 @@ def cmd_api_client(args):
     deps_result = require_frontend_dependencies(API_CLIENT_BINARIES, purpose="the TypeScript contracts generation")
     if deps_result != 0:
         return deps_result
-    print(Colors.success("Generating TypeScript contracts..."))
+    print_progress("Generating TypeScript contracts...")
     script = "generate-tools" if getattr(args, "tools_only", False) else "generate-api"
     return run_command_live(["npm", "run", script], cwd=PROJECT_ROOT / "frontend")
 
@@ -896,7 +972,7 @@ def cmd_api_sync(args):
 
 def cmd_info_api(args):
     """List all API endpoints."""
-    print(Colors.success("Listing all API endpoints..."))
+    print_progress("Listing all API endpoints...")
     return run_pipenv(["python", "scripts/list_api_endpoints.py"])
 
 
@@ -1029,7 +1105,7 @@ def _check_asset_paths_in_built_site(site_dir: Path | None = None) -> list[tuple
 
 def cmd_mkdocs_build(args):
     """Build MkDocs documentation."""
-    print(Colors.success("Building MkDocs site..."))
+    print_progress("Building MkDocs site...")
     _check_admonition_empty_lines()
     copy_docs_assets()
     # --strict turns a nav entry pointing at a missing file from a silent warning
@@ -1043,7 +1119,7 @@ def cmd_mkdocs_build(args):
 
 def cmd_mkdocs_serve(args):
     """Serve MkDocs documentation locally."""
-    print(Colors.success("Serving MkDocs site (http://127.0.0.1:6042)"))
+    print_progress("Serving MkDocs site (http://127.0.0.1:6042)")
     copy_docs_assets()
     return run_pipenv(["mkdocs", "serve", "-f", "mkdocs_src/mkdocs.yml", "-a", "127.0.0.1:6042"])
 
@@ -1065,7 +1141,7 @@ def cmd_mkdocs_clean(args):
 
 def cmd_mkdocs_deploy(args):
     """Deploy MkDocs to GitHub Pages."""
-    print(Colors.success("Deploying MkDocs site to GitHub Pages..."))
+    print_progress("Deploying MkDocs site to GitHub Pages...")
     copy_docs_assets()
     return run_pipenv(["mkdocs", "gh-deploy", "--force", "-f", "mkdocs_src/mkdocs.yml"])
 
@@ -1130,8 +1206,71 @@ def _convert_gallery_webp() -> int:
     return len(report.failed)
 
 
+DEMO_PARTIAL = 3
+"""The exit code of ``frontend/scripts/demo/make.mjs`` for a site made with parts missing."""
+
+
+def _wait_for_a_whole_day(now: datetime, currency: str | None = None) -> bool:
+    """The parts of the demo are of one day, the database's: on CI, too late in the evening, wait for the next one; False when it is too far."""
+    wait = demo_day.wait_before(now, demo_day.WHOLE_S / 2 if currency else demo_day.WHOLE_S) if os.environ.get("CI") else 0
+    if wait is None:
+        print_error("The demo was not recorded: midnight is too near for a recording of one day, and too far to wait for it")
+        print("👉 Run this job again after midnight, server time")
+        return False
+    if wait:
+        print_warning(f"Midnight is {wait / 60:.0f} minutes away, and a recording is of one day: waiting for it")
+        time.sleep(wait)
+    return True
+
+
+def _demo_choice(args) -> list[str]:
+    """What the command asks of the demo, as ``make.mjs`` takes it; the gallery asks for every part."""
+    names = [name for name in (getattr(args, "category", "all"), getattr(args, "part", None)) if name]
+    return [*names, *(["--currency", args.currency] if getattr(args, "currency", None) else []), *(["--filter", args.filter] if getattr(args, "filter", None) else [])]
+
+
+def _make_demo(args, gallery_env: dict, playwright_options: list[str]) -> int:
+    """The public demo: its parts recorded from the test backend, then the site of the parts there are, with no backend.
+
+    A red part or check is an error. Parts nobody asked for leave a site to look at, and are an error only with ``--strict``.
+    The visit needs every page, in the currency they open in.
+    """
+    frontend = PROJECT_ROOT / "frontend"
+    env = {**gallery_env, "LF_DEMO_RECORDING": "missing" if getattr(args, "missing", False) else "all"}
+    print(f"\n{Colors.CYAN}🎬 Recording the public demo...{Colors.NC}", flush=True)
+    good = subprocess.run(["npm", "run", "test:e2e", "--", "demo-recording.spec.ts", "--project", "desktop", *playwright_options], cwd=frontend, env=env).returncode == 0
+    if not good:
+        subprocess.run(["node", "scripts/demo/make.mjs", "--outcome", *_demo_choice(args)], cwd=frontend)
+        print_error("Some parts were not recorded: the reasons are above. The others are good.")
+    if subprocess.run([sys.executable, "dev.py", "front", "build", "--demo"], cwd=PROJECT_ROOT).returncode != 0:
+        return 1
+    # It says why there is no site, or which parts it lacks.
+    made = subprocess.run(["node", "scripts/demo/make.mjs", "--make"], cwd=frontend).returncode
+    if made not in (0, DEMO_PARTIAL):
+        return 1
+    if made == DEMO_PARTIAL:
+        again = "all" if good else shlex.join(_demo_choice(args))
+        good = good and not getattr(args, "strict", False)
+        print(f"👉 Record what is missing, in the same database and on the same day:\n   ./dev.py mkdocs demo {again} --missing --no-populate")
+    if made == 0 or (good and _demo_choice(args) == ["all", "--currency", "EUR"]):
+        print(f"\n{Colors.CYAN}🧪 Visiting the demo with no backend and no network...{Colors.NC}", flush=True)
+        if subprocess.run(["node_modules/.bin/playwright", "test", "--config", "playwright.demo.config.ts"], cwd=frontend, env=gallery_env).returncode != 0:
+            good = False
+            print_error("A visit of the demo failed: do not publish it")
+    print("👉 Open it on this computer:\n   node frontend/scripts/demo/make.mjs --serve")
+    return 0 if good else 1
+
+
+def cmd_mkdocs_demo_publish(args):
+    """Publish the site `mkdocs demo` made in its own repository, or only its «Cloud» link."""
+    from backend.app.utils.runtime.version import get_git_version  # noqa: PLC0415 — CLI-only import
+
+    what = ["--links-only"] if args.links_only else ["--version", get_git_version()]
+    return subprocess.run(["node", "frontend/scripts/demo/publish.mjs", "--to", args.to, *what, *(["--cloud", args.cloud] if args.cloud else [])], cwd=PROJECT_ROOT).returncode
+
+
 def cmd_mkdocs_gallery(args):
-    """Generate gallery screenshots for documentation using Playwright."""
+    """Generate gallery screenshots for documentation using Playwright, after the public demo; `mkdocs demo` makes the demo alone."""
 
     list_tests = getattr(args, "list_tests", False)
     filter_text = getattr(args, "filter", None)
@@ -1140,8 +1279,17 @@ def cmd_mkdocs_gallery(args):
     no_populate = getattr(args, "no_populate", False)
     test_port = getattr(args, "test_port", None)
     force = getattr(args, "force", False)
+    demo = getattr(args, "demo", False)
+    # Part of the screenshots is a retry: it leaves the demo as it is.
+    with_demo = not (getattr(args, "no_demo", False) or filter_text or desktop_only or mobile_only or getattr(args, "ui", False))
 
     # --list: show available test names and exit
+    if demo and (list_tests or not args.category):
+        return subprocess.run(["node", "scripts/demo/make.mjs", "--list", *_demo_choice(args)], cwd=PROJECT_ROOT / "frontend").returncode
+    if demo:
+        picked = subprocess.run(["node", "scripts/demo/make.mjs", "--pick", *_demo_choice(args)], cwd=PROJECT_ROOT / "frontend", stdout=subprocess.PIPE, text=True)
+        if picked.returncode != 0:
+            return 1
     if list_tests:
         gallery_spec = PROJECT_ROOT / "frontend" / "e2e" / "gallery.spec.ts"
         if not gallery_spec.exists():
@@ -1162,7 +1310,7 @@ def cmd_mkdocs_gallery(args):
                 print(f"    • {test_name}")
         print()
         return 0
-    print(Colors.success("Generating gallery screenshots for documentation..."))
+    print_progress("Recording the public demo..." if demo else "Generating gallery screenshots for documentation...")
     if filter_text:
         print(f"{Colors.YELLOW}Filter: only tests matching '{filter_text}'{Colors.NC}")
     viewports = []
@@ -1170,10 +1318,17 @@ def cmd_mkdocs_gallery(args):
         viewports.append(("desktop", "📸 Running Desktop Screenshots..."))
     if not desktop_only:
         viewports.append(("mobile", "📱 Running Mobile Screenshots..."))
-    print(f"{Colors.BLUE}Viewports: {', '.join(v[0] for v in viewports)}{Colors.NC}")
-    print(f"{Colors.BLUE}Screenshots will be saved to mkdocs_src/docs/gallery/{Colors.NC}\n")
+    if not demo:
+        print(f"{Colors.BLUE}Viewports: {', '.join(v[0] for v in viewports)}{Colors.NC}")
+        print(f"{Colors.BLUE}Screenshots will be saved to mkdocs_src/docs/gallery/{Colors.NC}\n")
 
     if not no_populate:
+        if demo or with_demo:
+            if not _wait_for_a_whole_day(datetime.now(), getattr(args, "currency", None)):
+                return 1
+            some = ["--some"] if demo and (_demo_choice(args) != ["all"] or args.missing) else []
+            if subprocess.run(["node", "scripts/demo/make.mjs", "--new", *some], cwd=PROJECT_ROOT / "frontend").returncode != 0:
+                return 1
         # Populate test database with realistic data (creates fresh DB with --force)
         print(f"\n{Colors.CYAN}🗄️  Populating test database with sample data...{Colors.NC}")
         result = subprocess.run(["python", "dev.py", "test", "-q", "db", "populate", "--force", "--clean", "--with-static", "--with-reports"], cwd=PROJECT_ROOT)
@@ -1303,6 +1458,11 @@ def cmd_mkdocs_gallery(args):
         print_error("The test server's builds failed: gallery not started")
         return 1
 
+    if demo:
+        return _make_demo(args, gallery_env, ["--workers", str(worker_count), "-g", picked.stdout.strip("\n")])
+    # Before the screenshots, whose pages write in the same database.
+    demo_failed = with_demo and _make_demo(args, gallery_env, ["--workers", str(worker_count)]) != 0
+
     print(f"\n{Colors.CYAN}📸 Running screenshots for: {viewport_labels}...{Colors.NC}")
     run_cmd = cmd
 
@@ -1388,9 +1548,10 @@ def cmd_mkdocs_gallery(args):
     elif webp_failures:
         print(f"\n{Colors.YELLOW}⚠️  The screenshots were taken, but {webp_failures} PNG(s) could not be converted to WebP (see above): those pages fall back to the PNG.{Colors.NC}")
     else:
-        print_success("\n✅ Gallery screenshots generated successfully!")
+        print()
+        print_success("Gallery screenshots generated successfully!")
     print(f"{Colors.GREEN}Output: mkdocs_src/docs/gallery/{Colors.NC}")
-    return 1 if (failures or webp_failures) else 0
+    return 1 if (failures or webp_failures or demo_failed) else 0
 
 
 # Declared perimeter of the explicit-anchor convention, measured 18 Sep 2026.
@@ -1499,7 +1660,7 @@ def cmd_mkdocs_check_links(args):
         """Render an origin relative to the project root, keeping any ``:line`` suffix."""
         return str(origin).replace(f"{PROJECT_ROOT}/", "")
 
-    print(Colors.success("🔗 Checking cross-boundary links (frontend/backend → docs)...\n"))
+    print_progress("Checking cross-boundary links (frontend/backend → docs)...")
 
     # ── Scope 1: Frontend → docs ──────────────────────────────────────────
     print(f"{Colors.CYAN}── Scope 1: Frontend → MkDocs ──{Colors.NC}")
@@ -1636,7 +1797,7 @@ def cmd_graph_build(args):
         print_warning("graph.json exists — running incremental update (use --full for complete rebuild).")
         return _graphify_cmd(["update", "."])
 
-    print(Colors.success("🔬 Building knowledge graph (full extract, no-viz)..."))
+    print_progress("Building knowledge graph (full extract, no-viz)...")
     print_warning("Semantic extraction uses cache for known files. New .md files need an LLM API key")
     print_warning("or run the graphify skill on the repository root through your AI assistant.")
     backend_args = []
@@ -1658,7 +1819,7 @@ def cmd_graph_cluster(args):
     if not GRAPH_JSON.exists():
         print_error("No graph.json found. Run: ./dev.py graph build")
         return 1
-    print(Colors.success("🔬 Reclustering graph..."))
+    print_progress("Reclustering graph...")
     return _graphify_cmd(["cluster-only", ".", "--no-viz"])
 
 
@@ -1667,7 +1828,7 @@ def cmd_graph_viz(args):
     if not GRAPH_JSON.exists():
         print_error("No graph.json found. Run: ./dev.py graph build first.")
         return 1
-    print(Colors.success(f"🌐 Generating graph.html (node limit {GRAPHIFY_VIZ_NODE_LIMIT})..."))
+    print_progress(f"Generating graph.html (node limit {GRAPHIFY_VIZ_NODE_LIMIT})...")
     rc = _graphify_cmd(["export", "html", "--node-limit", GRAPHIFY_VIZ_NODE_LIMIT])
     if rc == 0:
         print(Colors.success(f"✅ graph.html → {GRAPH_OUT / 'graph.html'}"))
@@ -1679,7 +1840,7 @@ def cmd_graph_update(args):
     if not GRAPH_JSON.exists():
         print_error("No graph.json found. Run: ./dev.py graph build first.")
         return 1
-    print(Colors.success("🔄 Updating graph (code-only, no LLM)..."))
+    print_progress("Updating graph (code-only, no LLM)...")
     return _graphify_cmd(["update", "."])
 
 
@@ -1755,7 +1916,7 @@ def _check_env_file():
     """
     env_file = PROJECT_ROOT / ".env"
     if not env_file.exists():
-        print_error("❌ .env file not found!")
+        print_error(".env file not found!")
         print()
         print(Colors.info("The .env file is required for Docker builds."))
         print(Colors.info("Create it from the example and edit the parameters:"))
@@ -1778,7 +1939,7 @@ def _check_env_file():
             if key in DOCKER_VARS:
                 shell_value = os.environ.get(key)
                 if shell_value is not None and shell_value != value:
-                    print_warning(f"⚠ env variable {key} is set in terminal ({shell_value}) " f"but differs from .env ({value})")
+                    print_warning(f"The variable {key} is set in terminal ({shell_value}) " f"but differs from .env ({value})")
                     print(Colors.info(f"  Terminal value takes priority. To use .env value: unset {key}"))
     except Exception:
         pass  # Non-blocking: if .env parsing fails, just skip the check
@@ -1961,12 +2122,12 @@ def cmd_docker_build(args):
     if light and not tag_override:
         image_tag += "-light"
     variant = "light (no documentation images)" if light else "full"
-    print(Colors.success(f"🐳 Building Docker image: {image_tag} [{variant}]..."))
+    print_progress(f"Building Docker image: {image_tag} [{variant}]...")
     docker_cmd = _docker_build_cmd(image_tag, no_cache, light)
     result = run_command_live(docker_cmd)
     if result == 0:
         alias_tag = "librefolio:latest-light" if light else "librefolio:latest"
-        print_success(f"✅ Image built: {image_tag} (also tagged {alias_tag})")
+        print_success(f"Image built: {image_tag} (also tagged {alias_tag})")
         if light:
             print(Colors.info("ℹ️  Light variant: documentation images load from the online"))
             print(Colors.info("   docs site — viewing them requires an internet connection."))
@@ -1981,7 +2142,7 @@ def cmd_docker_rebuild(args):
     no_cache = getattr(args, "no_cache", False)
     light = getattr(args, "light", False)
 
-    print(Colors.success("🐳 Rebuild: build new image → stop → start..."))
+    print_progress("Rebuild: build new image → stop → start...")
     print()
 
     # Step 1: Build new image
@@ -2013,14 +2174,14 @@ def cmd_docker_rebuild(args):
     print(Colors.info("[3/3] Starting containers with new image..."))
     result = run_command_live(["docker", "compose", "up", "-d"])
     if result == 0:
-        print_success(f"✅ Rebuild complete: {image_tag} is now running")
+        print_success(f"Rebuild complete: {image_tag} is now running")
     return result
 
 
 def cmd_docker_up(args):
     """Start containers with docker compose."""
     detach = not getattr(args, "no_detach", False)
-    print(Colors.success("🐳 Starting LibreFolio containers..."))
+    print_progress("Starting LibreFolio containers...")
     cmd = ["docker", "compose", "up"]
     if detach:
         cmd.append("-d")
@@ -2029,13 +2190,13 @@ def cmd_docker_up(args):
 
 def cmd_docker_down(args):
     """Stop containers."""
-    print(Colors.success("🐳 Stopping LibreFolio containers..."))
+    print_progress("Stopping LibreFolio containers...")
     return run_command_live(["docker", "compose", "down"])
 
 
 def cmd_docker_restart(args):
     """Restart containers (down + up -d)."""
-    print(Colors.success("🐳 Restarting LibreFolio containers..."))
+    print_progress("Restarting LibreFolio containers...")
     print(Colors.info("[1/2] Stopping containers..."))
     result = run_command_live(["docker", "compose", "down"])
     if result != 0:
@@ -2044,7 +2205,7 @@ def cmd_docker_restart(args):
     print(Colors.info("[2/2] Starting containers..."))
     result = run_command_live(["docker", "compose", "up", "-d"])
     if result == 0:
-        print_success("✅ Containers restarted successfully")
+        print_success("Containers restarted successfully")
     return result
 
 
@@ -2099,7 +2260,7 @@ def cmd_docker_exec(args):
 
 def cmd_format(args):
     """Format code with black."""
-    print(Colors.success("Formatting code with black..."))
+    print_progress("Formatting code with black...")
     return run_pipenv(["black", "backend/"])
 
 
@@ -2114,7 +2275,7 @@ def cmd_lint(args):
             cmd.append("--unsafe-fixes")
     if getattr(args, "statistics", False):
         cmd.append("--statistics")
-    print(Colors.success(f"Linting code with ruff {'(--fix) ' if getattr(args, 'fix', False) else ''}..."))
+    print_progress(f"Linting code with ruff {'(--fix) ' if getattr(args, 'fix', False) else ''}...")
     return run_pipenv(cmd)
 
 
@@ -2314,7 +2475,7 @@ def _run_knip(frontend_dir, exclude):
 
 def cmd_shell(args):
     """Open shell in virtualenv."""
-    print(Colors.success("Opening shell in virtualenv..."))
+    print_progress("Opening shell in virtualenv...")
     return run_command_live(["pipenv", "shell"])
 
 
@@ -2829,7 +2990,14 @@ Examples:
     p.add_argument("--coverage", action="store_true", help="Enable backend code coverage tracking (writes .coverage.<pid>)")
     p.add_argument("--no-scheduler", action="store_true", dest="no_scheduler", help="Disable the market data scheduler (no background sync jobs)")
     p.add_argument("--no-reload", action="store_true", dest="no_reload", help="Never enable uvicorn --reload (the reloader adds a supervisor process that outlives SIGTERM)")
-    p.add_argument("--lane-setting", dest="lane_settings", action="append", metavar="NAME=VALUE", default=None, help="With --test: a setting of the lane's instance, repeatable (H-43): LIBREFOLIO_PROFILE, LIBREFOLIO_FRAME_PROTECTION, LIBREFOLIO_FRAME_ANCESTORS or LIBREFOLIO_CSP_REPORT_ONLY")
+    p.add_argument(
+        "--lane-setting",
+        dest="lane_settings",
+        action="append",
+        metavar="NAME=VALUE",
+        default=None,
+        help="With --test: a setting of the lane's instance, repeatable (H-43): LIBREFOLIO_PROFILE, LIBREFOLIO_FRAME_PROTECTION, LIBREFOLIO_FRAME_ANCESTORS, LIBREFOLIO_CSP_REPORT_ONLY, LIBREFOLIO_PUBLIC_URL, LIBREFOLIO_OIDC_ISSUER or LIBREFOLIO_OIDC_CLIENT_ID",
+    )
     p.set_defaults(func=cmd_server)
 
     # Database
@@ -2960,7 +3128,28 @@ Examples:
     mk_p.add_argument("--headed", action="store_true", help="Run browser in headed mode (visible window) instead of headless")
     mk_p.add_argument("--ui", action="store_true", help="Open Playwright UI mode (interactive test runner with time-travel debugger)")
     mk_p.add_argument("--force", action="store_true", help="Kill zombie processes blocking the test port instead of failing")
+    mk_p.add_argument("--no-demo", action="store_true", help="Only the screenshots: leave the public demo as it is")
     mk_p.set_defaults(func=cmd_mkdocs_gallery)
+
+    mk_p = mk_sub.add_parser("demo", help="Record the public demo from the test backend, part by part, and make its site (frontend/demo-site/)")
+    mk_p.add_argument("category", nargs="?", default=None, help="`all`, or a category: tools, dashboard, brokers, lists, assets, rates. Without one: the list of the parts, and nothing is recorded")
+    mk_p.add_argument("part", nargs="?", default=None, help="A part of the category, or `all` (default)")
+    mk_p.add_argument("--currency", default=None, help="Only the parts of one currency, e.g. EUR")
+    mk_p.add_argument("-f", "--filter", type=str, default=None, help="Only the parts with this text in their name, e.g. -f indexes")
+    mk_p.add_argument("-l", "--list", action="store_true", dest="list_tests", help="List the parts chosen, and which are recorded, without running")
+    mk_p.add_argument("--missing", action="store_true", help="Record only the parts that failed or are not there yet; with --no-populate, or the new database makes them all missing")
+    mk_p.add_argument("-n", "--no-populate", action="store_true", help="Keep the test database as it is: parts of two databases do not go together")
+    mk_p.add_argument("-w", "--workers", type=int, default=None, help="How many parts are recorded at once (default: 60%% of the CPUs)")
+    mk_p.add_argument("--test-port", type=int, default=None, help="Port of the test server (default: 6041)")
+    mk_p.add_argument("--force", action="store_true", help="Kill zombie processes blocking the test port instead of failing")
+    mk_p.add_argument("--strict", action="store_true", help="Exit 1 when any part is missing, also one not asked for (CI)")
+    mk_p.set_defaults(func=cmd_mkdocs_gallery, demo=True, desktop_only=True)
+
+    mk_p = mk_sub.add_parser("demo-publish", help="Publish the site made by `mkdocs demo` in its own repository, or only its «Cloud» link")
+    mk_p.add_argument("--to", required=True, metavar="REPOSITORY", help="The repository of the demo's site, as git takes it")
+    mk_p.add_argument("--cloud", default=None, metavar="URL", help="The https:// address «Cloud» opens (default: no such link)")
+    mk_p.add_argument("--links-only", action="store_true", help="Change only the link of a site already published, without recording or building")
+    mk_p.set_defaults(func=cmd_mkdocs_demo_publish)
 
     mk_p = mk_sub.add_parser("normalize-dashboard-fixture", help="Rescale the gallery dashboard snapshot to a 50K net worth (anonymization)")
     mk_p.add_argument("path", nargs="?", default="frontend/e2e/dashboard-report.json", help="Fixture path (default: the gallery dashboard snapshot)")
@@ -3154,6 +3343,8 @@ Examples:
         return 0
 
     if hasattr(args, "func"):
+        if args.command == "db":
+            _settle_db_environment()
         return args.func(args) or 0
     else:
         parser.print_help()

@@ -9,6 +9,7 @@
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | La clave de un servicio de búsqueda de pago, para el motor `apikey` de la [búsqueda web](../configuration_accounts/web_search.md#optional-web-search-for-new-assets). |
 | `LIBREFOLIO_SMTP_PASSWORD` | `LIBREFOLIO_SMTP_PASSWORD_FILE` | La contraseña del servidor SMTP que envía los correos de LibreFolio: [Correo electrónico](../email/index.md). |
 | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | El token del enlace de configuración del administrador inicial: [El administrador inicial](../configuration_accounts/initial_admin.md#initial-admin). |
+| `LIBREFOLIO_OIDC_CLIENT_SECRET` | `LIBREFOLIO_OIDC_CLIENT_SECRET_FILE` | El secreto del cliente de LibreFolio en tu proveedor de acceso: [SSO](../configuration_accounts/sso.md#librefolio-oidc-client-secret). |
 
 Un plugin puede tener secretos propios, como la clave de API de una fuente de datos de pago: [Configuración de los plugins](plugin_settings.md#plugin-settings).
 
@@ -31,6 +32,7 @@ Si el archivo no proporciona el secreto:
 | Variable | Cuándo se lee | Si el archivo no proporciona el secreto |
 | --- | --- | --- |
 | `JWT_SECRET_FILE`, `LIBREFOLIO_INSTANCE_KEY_FILE`, `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | al inicio | **El servidor se detiene al inicio.** El error indica el nombre de la variable y la ruta, nunca el secreto. Esto cubre un archivo que falta, no se puede leer, está vacío o en blanco (solo espacios y saltos de línea), no es texto UTF-8 o es mayor de 64 KiB. |
+| `LIBREFOLIO_OIDC_CLIENT_SECRET_FILE` | al inicio, solo cuando `LIBREFOLIO_OIDC_ISSUER` está definido | **El servidor se detiene al inicio**, como arriba. |
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | solo cuando una búsqueda usa el motor `apikey` | El servidor no se detiene: la búsqueda continúa sin la búsqueda web, con una advertencia en el registro (`web_link_finder: …; disabling`); la búsqueda propia de los proveedores sigue funcionando. |
 | `LIBREFOLIO_SMTP_PASSWORD_FILE` | solo cuando `LIBREFOLIO_SMTP_HOST` está definido | El servidor no se detiene: el correo electrónico permanece desactivado, con un error en el registro (`Email configuration cannot be used: email stays off`). |
 

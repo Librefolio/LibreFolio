@@ -19,17 +19,24 @@ from backend.app.services.pac_allocator.numeric import ExactDivisionByZeroError,
 
 @dataclass(frozen=True, slots=True)
 class LimitEntry:
-    """One entry of the plan that can carry limits: an Asset, or the cash of a Broker in a currency."""
+    """One entry of the plan that can carry limits: an Asset, the cash of a Broker in a currency, or «all the cash»."""
 
-    kind: Literal["asset", "cash"]
+    kind: Literal["asset", "cash", "other_cash"]
     asset_id: str | None = None
     broker_id: str | None = None
     currency: str | None = None
 
     @property
     def key(self) -> str:
-        """``asset:<asset id>`` or ``cash:<broker id>:<currency>``: stable, and the order entries are listed in."""
-        return f"asset:{self.asset_id}" if self.kind == "asset" else f"cash:{self.broker_id}:{self.currency}"
+        """``asset:<asset id>``, ``cash:<broker id>:<currency>`` or ``other_cash``: stable, and the order entries are listed in."""
+        return self.kind if self.kind == "other_cash" else f"{self.kind}:{self.entity_id}"
+
+    @property
+    def entity_id(self) -> str:
+        """The entry's id in an issue's path, beside its ``kind``."""
+        if self.kind == "asset":
+            return self.asset_id
+        return f"{self.broker_id}:{self.currency}" if self.kind == "cash" else self.kind
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +60,9 @@ class ResolvedLimits:
     def cash(self) -> dict[tuple[str, str], ResolvedBounds]:
         return {(entry.broker_id, entry.currency): bounds for entry, bounds in self.by_entry.items() if entry.kind == "cash"}
 
+    def other_cash(self) -> ResolvedBounds:
+        return self.by_entry.get(LimitEntry("other_cash"), ResolvedBounds(None, None))
+
 
 def resolve_limit(limit: ExactLimit | None, reference: ExactRatio) -> ExactRatio | None:
     """A limit as an amount: an amount as it is, a share of ``reference``; ``None`` for no limit."""
@@ -64,6 +74,8 @@ def resolve_limit(limit: ExactLimit | None, reference: ExactRatio) -> ExactRatio
 def entries_with_limits(scenario: ExactPlannerScenario) -> list[tuple[LimitEntry, ExactLimit | None, ExactLimit | None]]:
     rows = [(LimitEntry("asset", asset_id=item.asset_id), item.minimum, item.maximum) for item in scenario.target_weights if item.minimum is not None or item.maximum is not None]
     rows += [(LimitEntry("cash", broker_id=item.broker_id, currency=item.currency), item.minimum, item.maximum) for item in scenario.cash_entries if item.minimum is not None or item.maximum is not None]
+    if scenario.other_cash is not None and (scenario.other_cash.minimum is not None or scenario.other_cash.maximum is not None):
+        rows.append((LimitEntry("other_cash"), scenario.other_cash.minimum, scenario.other_cash.maximum))
     return sorted(rows, key=lambda row: row[0].key)
 
 
@@ -77,6 +89,20 @@ def plan_reference(scenario: ExactPlannerScenario, accounting: ExactAccountingEv
     Rebalancer. A share limit reads it (specifica §15 n. 17); so do the targets, the uninvested ``N`` and the scale of the
     distance (lot SLIP of project 67, SLIP-0 §6.2). The money lost ``C = F − W`` does not: trapped cash is in both terms."""
     return accounting.initial_wealth if scenario.product == "rebalancer" else accounting.fixed_reference
+
+
+def uninvested_reference(scenario: ExactPlannerScenario, accounting: ExactAccountingEvaluation) -> ExactRatio:
+    """What the Assets leave of the plan's reference: below zero, but for rounding, they were bought with money that is not
+    the plan's. The PAC's ``shortfall``; in the Rebalancer, whose reference is all of ``F``, every cash can buy."""
+    return plan_reference(scenario, accounting) - accounting.final_invested
+
+
+def plan_costs(scenario: ExactPlannerScenario, accounting: ExactAccountingEvaluation) -> ExactRatio:
+    """``C``, what the plan's own money lost: ``F − W`` in the Rebalancer, whose base is all of ``F``. In the PAC the cash
+    outside the base pays its own losses (SLIP of project 67, the developer's decision (b) of 02/12/2026), so they are left
+    out: ``F − W`` less ``trapped_loss``. The «costs» of the uninvested row, and what the distance never lets shorten it
+    (``facts.rebalancer_score_of``)."""
+    return accounting.wealth_loss if scenario.product == "rebalancer" else accounting.wealth_loss - accounting.trapped_loss
 
 
 def zero_reference_share(value: ExactRatio, reference: ExactRatio) -> ExactRatio:

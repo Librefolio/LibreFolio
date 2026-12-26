@@ -1,6 +1,6 @@
 # 🔑 Cambia password
 
-Il pulsante **Cambia password** della scheda [Profilo](index.md) è sempre disponibile, senza bisogno di sblocco.
+Il pulsante **Cambia password** della scheda [Profilo](index.md) non richiede lo sblocco. Entri solo da un provider? Allora potresti non avere una password da cambiare: [Account SSO](sso.md#email-and-password).
 
 <div class="screenshot-container" style="max-width: 500px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="password-modal"

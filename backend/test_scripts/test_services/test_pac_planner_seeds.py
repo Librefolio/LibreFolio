@@ -26,6 +26,7 @@ import pytest
 
 from backend.app.config import planner as planner_config
 from backend.app.config.planner import planner_fixed_seeds  # the real reader: the autouse fixture replaces the module's
+from backend.app.schemas.pac_allocator.exact import money_fraction
 from backend.app.services.pac_allocator import planner, seed_runs
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, SeededRunVote, merge_seeded_runs, seeded_margin, seeded_runs_agree
 from backend.app.services.tool_plugins.pac_allocator import plugin as pac_plugin
@@ -640,24 +641,61 @@ def test_the_margin_is_posted_up_to_the_minor_unit_never_zero(raw: Fraction, sca
     assert planner._margin_money(raw, scale, Fraction(1, 100)) == posted
 
 
-def test_a_plan_not_confirmed_publishes_its_margin(monkeypatch) -> None:
-    """Through the planner, three runs of T4 in processes: seed 1 closes; seeds 2 and 3 are made unfinished, with lower
-    bounds of their own. The plan is seed 1's, «not confirmed», and its margin is V − the second-highest bound, in euros."""
-    import dataclasses  # noqa: PLC0415
+@pytest.mark.parametrize(
+    ("base", "minor_unit", "end"),
+    [
+        pytest.param(40_000, Fraction(1, 100), Fraction(10), id="40 000 EUR end at 10.00"),
+        pytest.param(1_000, Fraction(1, 100), Fraction(1, 4), id="1 000 EUR end at 0.25"),
+        pytest.param(1_020, Fraction(1, 100), Fraction(26, 100), id="0.255 reads 0.26"),
+        pytest.param(6_500_000, Fraction(1), Fraction(1_625), id="a currency without decimals"),
+        pytest.param(5_000, Fraction(1), Fraction(1), id="without decimals, 1.25 reads 1"),
+        pytest.param(10, Fraction(1, 100), Fraction(1, 100), id="a tiny plan ends at one minor unit"),
+    ],
+)
+def test_the_scale_of_the_margin_ends_at_a_share_of_the_plan(base: int, minor_unit: Fraction, end: Fraction) -> None:
+    """Release 1.5, plan §9.61: the page draws the margin on a scale whose end the engine publishes, 0.00025 of the base."""
+    assert planner._margin_scale_end(Fraction(base), minor_unit) == end
 
+
+def _two_unfinished(monkeypatch) -> None:
+    """Seed 1 closes; seeds 2 and 3 are made unfinished, with lower bounds of their own."""
     real = planner._single_run
 
-    def two_unfinished(scenario, view, issues, checkpoint, budget, product, progress, *, seed=None):
+    def run(scenario, view, issues, checkpoint, budget, product, progress, *, seed=None):
         outcome = real(scenario, view, issues, checkpoint, budget, product, progress, seed=seed)
         if seed == 1:
             return outcome
         offset = {2: Fraction(1, 2), 3: Fraction(1, 5)}[seed]
         return dataclasses.replace(outcome, closed=False, bound=outcome.value - offset)
 
-    monkeypatch.setattr(planner, "_single_run", two_unfinished)
+    monkeypatch.setattr(planner, "_single_run", run)
+
+
+def test_the_scale_of_the_rebalancer_s_margin_reads_the_whole_wealth(monkeypatch) -> None:
+    """10 000 € of T4 and 5 000 at a second Broker where nothing is bought and from which no money moves: the end is a share of
+    the 15 000, not of the money that reaches a purchase."""
+    base = cases.t4()
+    (broker,), (cash,) = base.brokers, base.existing_cash
+    apart = cases.money(cases.R(5_000))
+    scenario = dataclasses.replace(
+        base,
+        brokers=(broker, dataclasses.replace(broker, broker_id=cases.BROKER_Y, name=cases.BROKER_Y)),
+        existing_cash=(cash, dataclasses.replace(cash, cash_id="cash:y:eur", broker_id=cases.BROKER_Y, available=apart, selected=apart)),
+    )
+    _two_unfinished(monkeypatch)
+    result = planner.plan_exact_scenario(scenario, solver_time_budget_seconds=5, seeds=(1, 2, 3)).result
+    assert money_fraction(result.primary_solution.accounting.fixed_reference) == 10_000, "PREMISE: the 5 000 reach no purchase"
+    assert Fraction(result.proof.margin.scale_end) == Fraction(15_000) * Fraction(25, 100_000)
+
+
+def test_a_plan_not_confirmed_publishes_its_margin(monkeypatch) -> None:
+    """Through the planner, three runs of T4 in processes: seed 1 closes; seeds 2 and 3 are made unfinished, with lower
+    bounds of their own. The plan is seed 1's, «not confirmed», and its margin is V − the second-highest bound, in euros."""
+    _two_unfinished(monkeypatch)
     result = planner.plan_exact_scenario(cases.t4(), solver_time_budget_seconds=5, seeds=(1, 2, 3)).result
     assert (result.result_state, result.proof.kind, result.proof.reason_code) == ("ready_incumbent", "not_proven", PROOF_NOT_CONFIRMED_REASON)
     assert (Fraction(result.proof.margin.amount), result.proof.margin.currency) == (Fraction(20, 100), "EUR")
+    assert result.proof.margin.scale_end == "2.5", "T4 is worth 10 000 EUR"
 
 
 def test_the_pac_publishes_no_margin_even_with_a_gap() -> None:
@@ -750,15 +788,9 @@ def test_three_seeded_runs_of_t4_are_proven_with_the_chosen_seed_on_record() -> 
     assert {settings.get("randomization/randomseedshift") for settings in _settings(result)} == {"17"}
 
 
-def _two_stages(seed: int, progress, budget=None) -> int:
-    """A search of two named stages, 0.4 s each: what a search reports, in miniature."""
-    if progress is not None:
-        progress("search", step=1, total=2)
-    time.sleep(0.4)
-    if progress is not None:
-        progress("search", step=2, total=2)
-    time.sleep(0.4)
-    return seed
+#: How long a stage of the stream test waits for its own line. The line is a pipe message, read in milliseconds: only a line
+#: that never comes takes this long, however loaded the machine.
+_LINE_WAIT_SECONDS = 10.0
 
 
 @pytest.mark.parametrize("cpus", [1, 2, 3])
@@ -766,21 +798,37 @@ def test_every_turn_reports_its_search_so_the_stream_is_never_silent_long(monkey
     """TURNI step 4d (the coordinator's merge condition, 21/11): the Tool's stream forwards a progress line only when it is
     new, so later turns repeating stages already reported were silent, for minutes on one CPU, which a reverse proxy can cut
     (Nginx: 60 s). Each turn now reports its stages as steps of the whole: turn × stages + stage, of turns × stages. Every
-    line is new, the steps only go up, and no gap between two lines exceeds one search's stage plus a margin. With one turn
-    (three CPUs) the steps are today's."""
+    line is new, the steps only go up, and no silence is longer than one stage of a search. With one turn (three CPUs) the
+    steps are today's.
+
+    The silence is proven by order, not by a clock: a stage goes on only once the stream has said its line, so a line kept
+    back until the run ends, or never said, leaves the run with no result. (A bound of 0.9 s between two lines measured the
+    machine: 1.00 s in the coverage run of 25/12.)"""
     monkeypatch.setattr(seed_runs, "usable_cpus", lambda: cpus)
-    heard: list[tuple[float, int, int]] = []
+    seeds, stages = (1, 2, 3), 2
+    turns = -(-len(seeds) // cpus)
+    said = [multiprocessing.get_context("fork").Event() for _ in range(turns * stages)]
+    heard: list[tuple[int, int]] = []
 
     def listen(phase: str, step: int | None = None, total: int | None = None) -> None:
         assert phase == "search"
-        heard.append((time.monotonic(), step, total))
+        heard.append((step, total))
+        said[step - 1].set()
 
-    started = time.monotonic()
-    seed_runs.run_seeds(_two_stages, seeds=(1, 2, 3), time_budget_seconds=5, window_seconds=15, progress=listen)
-    turns = -(-3 // cpus)
-    assert [(step, total) for _at, step, total in heard] == [(step, 2 * turns) for step in range(1, 2 * turns + 1)]
-    instants = [started, *(at for at, _step, _total in heard)]
-    assert max(later - earlier for earlier, later in zip(instants, instants[1:], strict=False)) < 0.4 + 0.5, "no long silence"
+    def staged(seed: int, progress, budget=None) -> int:
+        """A search of two named stages, each going on only when its line is out."""
+        turn = seeds.index(seed) // cpus
+        for stage in range(stages):
+            progress("search", step=stage + 1, total=stages)
+            if not said[turn * stages + stage].wait(_LINE_WAIT_SECONDS):
+                raise TimeoutError(f"turn {turn}, stage {stage}: no line in the stream")
+        return seed
+
+    # A run's limit is past the two waits of a silent run: it then fails with its own name, never as overdue.
+    limit = stages * _LINE_WAIT_SECONDS + 5
+    runs = seed_runs.run_seeds(staged, seeds=seeds, time_budget_seconds=limit, window_seconds=limit * turns, progress=listen)
+    assert [(run.seed, run.result, run.failure) for run in runs] == [(seed, seed, None) for seed in seeds], "a stage went on with no line in the stream"
+    assert heard == [(step, stages * turns) for step in range(1, stages * turns + 1)]
 
 
 def test_searches_that_close_early_wait_no_longer_with_turns(monkeypatch) -> None:
@@ -798,7 +846,10 @@ def test_soft_deadline_does_not_stop_the_last_turn(monkeypatch) -> None:
     deadline, as the rule of limits sets it. The rule takes its numbers as arguments, so the turns are short here: searches
     of 1 s that each answer 0.25 s late (inside the runs' own grace), a grace of 1 s between turns, 1 s past the window.
     The third search starts at about 2.5 s with 2.5 s of the 5 s window left, so it keeps its whole limit; the last turn
-    ends at about 3.75 s, and the soft deadline is at 6 s. The planner's checkpoint stops nothing."""
+    ends at about 3.75 s, and the soft deadline is at 6 s. The planner's checkpoint stops nothing.
+
+    The settle is widened to the runs' own grace: it is not what this test is about, and its 0.5 s left a search 0.25 s
+    to spare, which a loaded machine misses (the coverage run of 25/12)."""
     monkeypatch.setattr(seed_runs, "usable_cpus", lambda: 1)
     policy = pac_plugin.plan_policy(3, run_limit_ms=1_000, grace_ms=1_000, past_window_ms=1_000)
     started = time.monotonic()
@@ -808,7 +859,7 @@ def test_soft_deadline_does_not_stop_the_last_turn(monkeypatch) -> None:
         time.sleep(1.25)
         return (seed, budget)
 
-    runs = seed_runs.run_seeds(a_little_late, seeds=(1, 2, 3), time_budget_seconds=1.0, window_seconds=policy.engine_timeout_ms / 1000, checkpoint=context.checkpoint)
+    runs = seed_runs.run_seeds(a_little_late, seeds=(1, 2, 3), time_budget_seconds=1.0, window_seconds=policy.engine_timeout_ms / 1000, checkpoint=context.checkpoint, settle_seconds=seed_runs.RUN_GRACE_SECONDS)
     assert [run.result for run in runs] == [(1, 1.0), (2, 1.0), (3, 1.0)], "every turn ran, each search with its whole limit"
 
 

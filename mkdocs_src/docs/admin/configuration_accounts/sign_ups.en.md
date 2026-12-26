@@ -21,6 +21,8 @@ app: **Registration**, in the Global Settings. See [Who Can Sign Up](../settings
   ([The Initial Administrator](initial_admin.md#initial-admin)).
 - `open` also shows the administrators who open the app from an address outside the local network a warning
   that names this variable ([The Open-Registration Warning](../settings/registration.md#open-registration-warning)).
+- With a [sign-in provider](sso.md#sso), the same mode decides who gets an account from there
+  ([The First Sign-in of a Person](sso_people.md#first-sign-in)).
 
 ## `LIBREFOLIO_MAX_USERS` {: #librefolio-max-users }
 
@@ -80,6 +82,7 @@ Who uses it:
   using. The administrator can change it, and the browser then checks that this LibreFolio answers there;
 - the [command line](../users/command_line/index.md): it puts it in front of the invitation and password-reset links it
   prints; without it, it prints the path only (`/invite#token=…`) and you add the address yourself;
+- the [sign-in provider](sso.md#sso): the address it sends people back to;
 - the emails with a link, with no fallback to the browser's address: without it, no invitation email,
   no email with the password-reset link and no forgotten-password email
   ([Email](../email/index.md)).
@@ -102,6 +105,8 @@ Two behaviours:
 - **`LIBREFOLIO_REGISTRATION` and `LIBREFOLIO_PUBLIC_URL` do not stop the server**, unlike the
   [main options](../configuration/index.md). LibreFolio stays on the safe side and logs the error
   `Invalid account configuration` the first time each server process needs the value.
+
+    **With a [sign-in provider](sso.md#variables) set**, a missing or wrong `LIBREFOLIO_PUBLIC_URL` does stop the server.
 
     In `problem`, the variable and its value; an address that holds an `@` is not shown, as it may carry a user name
     or a password. In `consequence`, what it costs until you fix it:

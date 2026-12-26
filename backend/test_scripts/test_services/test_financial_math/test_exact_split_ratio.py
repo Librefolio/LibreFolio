@@ -14,7 +14,7 @@ The contract pinned here:
 
 * ``exact_split_ratio(held, added) -> Decimal | None``;
 * ``None`` when ``held <= 0`` or ``added <= 0`` (a reverse split, a missing position, nothing added);
-* otherwise ``(held + added) / held`` through ``backend.app.db.precision.round_to_significant``: half-even at 15 significant digits, a
+* otherwise ``(held + added) / held`` through ``backend.app.services.financial_math.significant_digits.round_to_significant``: half-even at 15 significant digits, a
   value of 15 significant digits or fewer comes back as it is.
 
 Every expected value below is a literal worked out once by hand: a test never recomputes the expectation with the formula it checks. The

@@ -1,0 +1,37 @@
+{
+  "demoBar": {
+    "region": "Demo",
+    "headline": "La app es real, el dinero no.",
+    "data": "Precios simulados, datos del {day}.",
+    "install": "Cómo instalarlo",
+    "cloud": "Cloud",
+    "notice": {
+      "period": {
+        "title": "Este periodo no está en la demo.",
+        "range": "Ves el más cercano: del {start} al {end}.",
+        "day": "Ves el más cercano: el {day}.",
+        "series": "Los precios y los tipos de cambio siguen los días elegidos; las variaciones y los indicadores, no."
+      },
+      "filter": {
+        "title": "Este filtro no está en la demo.",
+        "body": "Los elementos excluidos siguen contando."
+      },
+      "example": {
+        "title": "Cifras de ejemplo.",
+        "body": "La demo no recalcula: este resultado está grabado y no sigue los valores escritos."
+      },
+      "download": {
+        "title": "En la demo no se descarga.",
+        "body": "En la app instalada el archivo llega a tu ordenador."
+      },
+      "signedIn": {
+        "title": "En la demo no hay acceso.",
+        "body": "La cartera de ejemplo está abierta a todos."
+      },
+      "currency": {
+        "title": "Esta moneda no está en la demo.",
+        "body": "Puedes usar: {currencies}."
+      }
+    }
+  }
+}

@@ -42,6 +42,7 @@ next change still raises by one ([Session Revocation](security/sessions.md#sessi
   ([JWT Secret](security/sign-in.md#jwt-secret)).
 - ⏱️ **TTL**: the `session_ttl_hours` global setting (default 24 hours), read whenever a session cookie is issued: at
   login, and when a password or email change re-issues it. There is no refresh: after expiry the user signs in again.
+  A session from the sign-in provider ends [after 24 hours](security/sign-in.md#short-sessions) whatever the setting.
 - 🚪 **Revocation**: logout only deletes the cookie. A password, email or account change that raises
   `session_version` gives every older session `401` at its next request, and a later reactivation does not bring them
   back. Deleting the user cuts access at the next request; changing `JWT_SECRET` signs everyone out. The full list:

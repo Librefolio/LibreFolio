@@ -8,8 +8,9 @@ from dataclasses import dataclass
 
 from backend.app.services.pac_allocator.evaluation.economics import EconomicState, final_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError
+from backend.app.services.pac_allocator.evaluation.idle_cash import idle_groups
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, exact_decision_id, is_quantum_multiple
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
+from backend.app.services.pac_allocator.evaluation.limits import plan_costs, plan_reference, resolve_scenario_limits, uninvested_reference
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, ledger_keys, order_prices, source_broker, to_valuation, valuation_rate_of
 from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
@@ -26,6 +27,7 @@ from backend.app.services.pac_allocator.models import (
     ExactCashTargetEvaluation,
     ExactObjectiveCode,
     ExactOrderRoute,
+    ExactOtherCashEvaluation,
     ExactPlannerScenario,
     ExactPolicyView,
     ExactTargetFidelity,
@@ -268,7 +270,7 @@ def _limit_constraint_facts(
     """V5 for every limited entry (A3), on limits resolved against ``fixed_reference``.
 
     The final value of an Asset is ``ExactAssetEvaluation.final_value``; of a cash cell, its final spendable cash valued in
-    the valuation currency. A violation is never a rounding deficit: the code is not among the four ``evaluator`` accepts for a
+    the valuation currency; of «all the cash», the cash with no target of its own. A violation is never a rounding deficit: the code is not among the four ``evaluator`` accepts for a
     top-up (D9). There is no cap on «uninvested» cash: fees a plan has to pay are not uninvested, and a cash maximum on a
     cell already says how much may be left in it.
     """
@@ -278,7 +280,7 @@ def _limit_constraint_facts(
     final_cash = final_cash_by_cell(index, state.ledgers)
     for entry, bounds in resolved.by_entry.items():
         check_budget(checkpoint)
-        value = final_value[entry.asset_id] if entry.kind == "asset" else final_cash[(entry.broker_id, entry.currency)]
+        value = state.other_cash.final_value if entry.kind == "other_cash" else final_value[entry.asset_id] if entry.kind == "asset" else final_cash[(entry.broker_id, entry.currency)]
         satisfied = (bounds.minimum is None or value >= bounds.minimum) and (bounds.maximum is None or value <= bounds.maximum)
         contradictory = bounds.minimum is not None and bounds.maximum is not None and bounds.minimum > bounds.maximum
         # A minimum above its maximum is refused before the calculation (``limits.check_minimum_above_maximum``); a replay that
@@ -289,6 +291,27 @@ def _limit_constraint_facts(
             upper_bound=None if contradictory else bounds.maximum,
             satisfied=satisfied and not contradictory,
         )
+    return facts
+
+
+def _idle_cash_constraint_facts(*, scenario: ExactPlannerScenario, index: ScenarioIndex, state: EconomicState, checkpoint: Checkpoint | None) -> dict[str, _ConstraintFact]:
+    """``IDLE_CASH_KEPT``: what is left of the plan's money beside each group of idle cash, on the posted amounts, never below
+    zero (``idle_cash``). Below, that much of a purchase was paid with cash that is not the plan's."""
+    facts: dict[str, _ConstraintFact] = {}
+    moved: dict[str, ExactRatio] = defaultdict(lambda: _EXACT_ZERO) | {item.route_id: item.amount for item in state.funding_transfers}
+    paid = {item.route_id: item.posted_cash_amount + item.posted_fee for item in state.orders if item.side == "buy"}
+    converted = {item.decision_id: item for item in state.fx}
+    for group in idle_groups(scenario, index, checkpoint):
+        check_budget(checkpoint)
+        flows = [*group.own]
+        flows += [(route.currency, moved[route.route_id]) for route in group.funding_in]
+        flows += [(route.currency, -moved[route.route_id]) for route in group.funding_out]
+        flows += [(item.currency, max(_EXACT_ZERO, sum((moved[route_id] for route_id in item.route_ids), _EXACT_ZERO) - item.idle)) for item in group.split]
+        flows += [(index.assets[route.asset_id].quote.price.currency, -paid[route.route_id]) for route in group.buys if route.route_id in paid]
+        flows += [(spec.destination_currency, converted[spec.decision_id].posted_destination_credit) for spec in group.fx_in if spec.decision_id in converted]
+        flows += [(spec.source_currency, -converted[spec.decision_id].source_debit) for spec in group.fx_out if spec.decision_id in converted]
+        left = sum((to_valuation(index, amount, currency) for currency, amount in flows), _EXACT_ZERO)
+        facts[_constraint_id("IDLE_CASH_KEPT", group.key)] = _ConstraintFact(value=left, lower_bound=_EXACT_ZERO, upper_bound=None, satisfied=left >= _EXACT_ZERO)
     return facts
 
 
@@ -506,7 +529,7 @@ def _global_constraint_facts(  # noqa: C901 — flat sequential global facts, ea
             actual_sell_postings.add(item.posting_id)
     sell_posted_once = len(posting_ids) == len(set(posting_ids)) and expected_sell_postings == actual_sell_postings
     facts[_constraint_id("SELL_POSTED_ONCE", "global")] = _bool_fact(sell_posted_once)
-    rounding_within = abs(state.accounting.rounding_adjustment) <= state.accounting.rounding_bound and state.accounting.shortfall >= -state.accounting.rounding_bound
+    rounding_within = abs(state.accounting.rounding_adjustment) <= state.accounting.rounding_bound and uninvested_reference(scenario, state.accounting) >= -state.accounting.rounding_bound
     facts[_constraint_id("ROUNDING_BOUND", "global")] = _ConstraintFact(
         value=abs(state.accounting.rounding_adjustment),
         lower_bound=_EXACT_ZERO,
@@ -569,6 +592,7 @@ def constraint_facts(
     facts.update(_transfer_relay_constraint_facts(scenario=scenario, index=index, quanta=quanta, checkpoint=checkpoint))
     facts.update(_opposite_lane_constraint_facts(scenario=scenario, quanta=quanta, checkpoint=checkpoint))
     facts.update(_limit_constraint_facts(scenario=scenario, index=index, state=state, checkpoint=checkpoint))
+    facts.update(_idle_cash_constraint_facts(scenario=scenario, index=index, state=state, checkpoint=checkpoint))
     facts.update(
         _order_constraint_facts(
             scenario,
@@ -597,37 +621,77 @@ def rebalancer_score(
     cash_targets: tuple[ExactCashTargetEvaluation, ...],
     accounting: ExactAccountingEvaluation,
     *,
+    costs: ExactRatio,
     reference: ExactRatio,
+    other_cash: ExactOtherCashEvaluation | None = None,
 ) -> dict[ExactObjectiveCode, ExactRatio]:
     """The Rebalancer's objectives (specifica §6), in exact arithmetic: the one place they are computed, read by the replay's
     objectives and by the report's score (B3 of project 67).
 
     ``D``: the squared distance of the final portfolio from the targets ``w · F``, over every Asset, every cash cell with a
-    target, and the uninvested ``N`` (target zero): the money lost stays inside ``N``, so wasting it never shortens ``D``.
+    target, and the uninvested ``N`` (target zero), which holds the money lost: wasting it never shortens ``D``
+    (``rebalancer_score_of``).
     ``C = F − W``, the money lost. ``J = λ·D/F + C`` for a weighted fidelity. A scenario worth nothing (``F = 0``) has no
     distance to scale: ``J = C``, and ``REBALANCER_NONEMPTY`` refuses the plan anyway.
 
-    Lot SLIP: ``D`` is scaled by ``reference``, ``R`` (``limits.plan_reference``), which is ``F`` in the Rebalancer.
+    Lot SLIP: ``D`` is scaled by ``reference``, ``R`` (``limits.plan_reference``), which is ``F`` in the Rebalancer; ``costs``
+    is the part of the money lost the base paid (``limits.plan_costs``). ``other_cash`` is «all the cash», whose target the
+    cash left is measured from.
     """
-    residuals = tuple(item.residual for item in (*assets, *cash_targets))
-    return rebalancer_score_of(fidelity, residuals, uninvested=accounting.uninvested, wealth_loss=accounting.wealth_loss, reference=reference)
+    return rebalancer_score_of(
+        fidelity,
+        tuple(item.residual for item in assets),
+        tuple(row.residual for row in cash_targets),
+        uninvested=accounting.uninvested,
+        costs=costs,
+        wealth_loss=accounting.wealth_loss,
+        reference=reference,
+        other_target=_EXACT_ZERO if other_cash is None else other_cash.target_value,
+    )
 
 
 def rebalancer_score_of(
     fidelity: ExactTargetFidelity | None,
-    residuals: tuple[ExactRatio, ...],
+    asset_residuals: tuple[ExactRatio, ...],
+    cash_residuals: tuple[ExactRatio, ...],
     *,
     uninvested: ExactRatio,
+    costs: ExactRatio,
     wealth_loss: ExactRatio,
     reference: ExactRatio,
+    other_target: ExactRatio = _EXACT_ZERO,
 ) -> dict[ExactObjectiveCode, ExactRatio]:
-    """``rebalancer_score``'s formula on its plain parts: the residuals of the items, ``N``, ``F − W`` and ``R``. Also read by
-    the value «as the solver sees it» (``evaluation.solver_view``, row 6 of lot CR), on the same parts with continuous cash."""
-    distance = sum((item.square() for item in residuals), _EXACT_ZERO) + uninvested.square()
+    """``rebalancer_score``'s formula on its plain parts: the residuals of the items, ``N``, ``C``, ``F − W``, ``R`` and the target of «all the cash». Also
+    read by the value «as the solver sees it» (``evaluation.solver_view``, row 6 of lot CR), on the same parts with continuous
+    cash."""
+    distance = sum((item.square() for item in asset_residuals), _EXACT_ZERO) + _cash_distance(cash_residuals, uninvested, costs, other_target)
     score = wealth_loss
     if fidelity is not None and fidelity.kind == "weighted" and reference > _EXACT_ZERO:
         score += fidelity.distance_weight * distance / reference
     return {"target_distance": distance, "wealth_loss": wealth_loss, "plan_score": score}
+
+
+def _cash_distance(cash_residuals: tuple[ExactRatio, ...], uninvested: ExactRatio, costs: ExactRatio, other_target: ExactRatio = _EXACT_ZERO) -> ExactRatio:
+    """The cash part of ``D`` (release 1.5, plan §9.60): the money lost counts as if it were still in a cash, the one where it
+    weighs most, so no plan comes nearer by paying a cost.
+
+    ``uninvested`` holds the money lost beside the cash left: ``N² + Σe²`` counts it there. With a cash above its target that
+    is too little: a fee paid from it took money from where it was in excess and put it where it weighed less. So ``D`` is the
+    largest among the ways of giving ``costs`` back: to the cash left, to a cash with a target, or to none. Whoever loses more
+    has more ways, the earlier ones included, so ``D`` never goes down; a largest among convex functions is convex, so SCIP
+    can still prove it (``objectives._rebalancer_parts``). With no cash with a target it is ``N²``.
+
+    ``other_target`` is the target ``G`` of «all the cash»: the cash left is measured from it (plan §9.57). Alone, that gives
+    the square of ``max(N − G, G − H)``, ``H`` the cash left: money lost counts as cash that is missing.
+    """
+    if not cash_residuals and other_target == _EXACT_ZERO:
+        return uninvested.square()
+    uninvested -= other_target
+    left = uninvested - costs
+    squares = sum((item.square() for item in cash_residuals), _EXACT_ZERO)
+    ways = [squares + left.square(), squares + uninvested.square()]
+    ways += [squares - item.square() + (item + costs).square() + left.square() for item in cash_residuals]
+    return max(ways)
 
 
 def _operation_count(view: ExactPolicyView, quanta: Mapping[str, int], state: EconomicState) -> ExactRatio:
@@ -662,7 +726,6 @@ def objective_value_map(
     view: ExactPolicyView,
     quanta: Mapping[str, int],
     state: EconomicState,
-    baseline_state: EconomicState | None,
     checkpoint: Checkpoint | None,
 ) -> dict[ExactObjectiveCode, ExactRatio]:
     fixed_l2 = sum(
@@ -685,27 +748,18 @@ def objective_value_map(
         check_budget(checkpoint)
         route_priority += index.order_routes[order.route_id].priority
 
-    incremental_cost = state.costs.explicit_cost
-    incremental_order_rows = active_order_rows
-    if baseline_state is not None:
-        incremental_cost -= baseline_state.costs.explicit_cost
-        baseline_active_order_ids = {order.decision_id for order in baseline_state.orders}
-        incremental_order_rows = sum(order.decision_id not in baseline_active_order_ids for order in state.orders)
-
     values: dict[ExactObjectiveCode, ExactRatio] = {
         "fixed_l2": fixed_l2,
         "shortfall": state.accounting.shortfall,
         "explicit_cost": state.costs.explicit_cost,
-        "incremental_cost": incremental_cost,
         "split_asset_count": ExactRatio(split_asset_count),
         "active_order_rows": ExactRatio(active_order_rows),
-        "incremental_order_rows": ExactRatio(incremental_order_rows),
         "route_priority": ExactRatio(route_priority),
     }
-    # The common score (both Tools since SLIP of project 67); a PAC view kept only by the tests (``min_fragmentation``, the
-    # deployment) has no fidelity and reads none of it.
+    # The common score (both Tools since SLIP of project 67); a PAC view kept only by the tests
+    # (``min_fragmentation``) has no fidelity and reads none of it.
     if scenario.target_fidelity is not None:
-        values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, reference=plan_reference(scenario, state.accounting))
+        values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, costs=plan_costs(scenario, state.accounting), reference=plan_reference(scenario, state.accounting), other_cash=state.other_cash)
         values["operation_count"] = _operation_count(view, quanta, state)
     expected = {item.code for item in view.objectives}
     if "reserve_outside_sales" in expected:

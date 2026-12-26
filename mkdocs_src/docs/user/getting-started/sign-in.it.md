@@ -26,6 +26,16 @@ di accesso, una riga contiene le [note legali](../settings/about/index.md#legal-
 
 ---
 
+## 🪪 Se c'è un pulsante «Accedi con …» {: #provider }
+
+Il tuo amministratore ha collegato LibreFolio a un provider di accesso: con quel pulsante entri con l'account che hai lì, senza una password di LibreFolio. Se nella pagina c'è solo quello, è l'unico modo di entrare.
+
+- ⏳ Resti dentro per 24 ore al massimo, poi premi di nuovo il pulsante.
+- 🔗 **Hai già un account qui?** Entra una volta con la password, poi collegalo dal tuo Profilo: [Account SSO](../settings/profile/sso.md#link).
+- 🆘 **Non ti fa entrare?** La pagina dice perché e a chi chiedere. Se lì non hai più un utente, o ne hai uno nuovo, un amministratore di LibreFolio ti dà un [link per rientrare](#password-reset-link): i tuoi dati sono ancora qui.
+
+---
+
 ## 📧 Se hai dimenticato la password {: #forgot-password }
 
 Nella pagina di accesso, fai clic su **Password dimenticata?**. Quando la tua istanza può inviare email, la pagina ha un
@@ -62,6 +72,8 @@ email.
   è stato revocato, chiedine uno nuovo: ogni nuovo link revoca quelli inviati prima.
 - 🚪 Impostare la nuova password disconnette il tuo account da ogni dispositivo: accedi di nuovo con la nuova
   password su ciascuno di essi.
+- 🪪 Se la pagina si chiama **Rientra in LibreFolio**, puoi anche collegare il tuo utente del provider con il suo pulsante,
+  o soltanto quello: allora non serve una password.
 
 ---
 

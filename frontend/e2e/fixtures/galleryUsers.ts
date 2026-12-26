@@ -53,16 +53,30 @@ type Admin = {id: number; username: string; email: string};
 
 function accountRows(admin: Admin, scene: GalleryUsersScene) {
     const rows: Array<Record<string, unknown>> = [
-        {id: admin.id, username: admin.username, email: admin.email, is_active: true, is_superuser: true, created_at: '2026-01-12T09:30:00Z', protected: false},
-        {id: 9101, username: 'anna.rossi', email: 'anna.rossi@example.com', is_active: true, is_superuser: true, created_at: '2026-02-03T18:05:00Z', protected: false},
-        {id: GALLERY_USERS_TARGET.id, username: GALLERY_USERS_TARGET.username, email: 'marco@example.com', is_active: true, is_superuser: false, created_at: '2026-03-21T07:45:00Z', protected: false},
-        {id: 9103, username: 'giulia.b', email: 'giulia.b@example.com', is_active: false, is_superuser: false, created_at: '2026-04-09T12:00:00Z', protected: false},
+        {id: admin.id, username: admin.username, email: admin.email, is_active: true, is_superuser: true, created_at: '2026-01-12T09:30:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true},
+        {id: 9101, username: 'anna.rossi', email: 'anna.rossi@example.com', is_active: true, is_superuser: true, created_at: '2026-02-03T18:05:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true},
+        {id: GALLERY_USERS_TARGET.id, username: GALLERY_USERS_TARGET.username, email: 'marco@example.com', is_active: true, is_superuser: false, created_at: '2026-03-21T07:45:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true},
+        {id: 9103, username: 'giulia.b', email: 'giulia.b@example.com', is_active: false, is_superuser: false, created_at: '2026-04-09T12:00:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true},
     ];
     if (scene === 'waiting') {
         // Registered, its verification link still live: inactive, holding its place (UserRow: «Waiting for email»).
-        rows.push({id: 9104, username: GALLERY_USERS_UNVERIFIED, email: 'sara.verdi@example.com', is_active: false, is_superuser: false, created_at: '2026-10-13T08:20:00Z', protected: false, holds_place: true, pending_verification: true});
+        rows.push({
+            id: 9104,
+            username: GALLERY_USERS_UNVERIFIED,
+            email: 'sara.verdi@example.com',
+            is_active: false,
+            is_superuser: false,
+            created_at: '2026-10-13T08:20:00Z',
+            protected: false,
+            has_password: true,
+            password_allowed: true,
+            provider_linked: false,
+            has_way_in: true,
+            holds_place: true,
+            pending_verification: true,
+        });
         // LIBREFOLIO_ADMIN_EMAIL's administrator, its setup link never used (F02): inactive until it is (UserRow: «Waiting for setup»).
-        rows.push({id: 9105, username: GALLERY_USERS_SETUP, email: 'owner@example.com', is_active: false, is_superuser: true, created_at: '2026-10-12T07:00:00Z', protected: false, pending_setup: true});
+        rows.push({id: 9105, username: GALLERY_USERS_SETUP, email: 'owner@example.com', is_active: false, is_superuser: true, created_at: '2026-10-12T07:00:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true, pending_setup: true});
     }
     return rows;
 }
@@ -70,14 +84,11 @@ function accountRows(admin: Admin, scene: GalleryUsersScene) {
 function linkRows(admin: Admin, scene: GalleryUsersScene) {
     // `AccountLinkRead`: never a token. Newest first, as the backend lists them.
     const link = (fields: Record<string, unknown>) => ({
-        user_id: null,
         username: null,
         email: null,
         grants_admin: false,
-        created_by_user_id: admin.id,
         created_by_username: admin.username,
         used_at: null,
-        used_by_user_id: null,
         used_by_username: null,
         revoked_at: null,
         ...fields,
@@ -94,7 +105,6 @@ function linkRows(admin: Admin, scene: GalleryUsersScene) {
             created_at: '2026-03-20T09:00:00Z',
             expires_at: '2026-03-27T09:00:00Z',
             used_at: '2026-03-21T07:45:00Z',
-            used_by_user_id: GALLERY_USERS_TARGET.id,
             used_by_username: GALLERY_USERS_TARGET.username,
         }),
     ];
@@ -106,10 +116,8 @@ function linkRows(admin: Admin, scene: GalleryUsersScene) {
                 purpose: 'email_verification',
                 state: 'open',
                 revocable: true,
-                user_id: 9104,
                 username: GALLERY_USERS_UNVERIFIED,
                 email: 'sara.verdi@example.com',
-                created_by_user_id: null,
                 created_by_username: null,
                 created_at: '2026-10-13T08:20:00Z',
                 expires_at: '2026-10-14T08:20:00Z',
@@ -119,11 +127,9 @@ function linkRows(admin: Admin, scene: GalleryUsersScene) {
                 purpose: 'admin_setup',
                 state: 'open',
                 revocable: true,
-                user_id: 9105,
                 username: GALLERY_USERS_SETUP,
                 email: 'owner@example.com',
                 grants_admin: true,
-                created_by_user_id: null,
                 created_by_username: null,
                 created_at: '2026-10-12T07:00:00Z',
                 expires_at: '2026-10-19T07:00:00Z',

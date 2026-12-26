@@ -23,6 +23,7 @@
     import PreferenceSourceBadge from '$lib/components/ui/PreferenceSourceBadge.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import OnboardingReplaySection from '$lib/features/onboarding/components/OnboardingReplaySection.svelte';
 
@@ -246,8 +247,9 @@
         if (response) withUiDefaults(response);
     }
 
+    /** Why a save failed: the reason the server gave, when it gave one. */
     function failureMessage(e: unknown): string {
-        if (isAxiosError(e)) return e.message;
+        if (isAxiosError(e)) return extractErrorMessage(e, $_('settings.saveFailed'));
         return $_('settings.saveFailed');
     }
 

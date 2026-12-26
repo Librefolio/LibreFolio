@@ -186,6 +186,8 @@ function openAnswer() {
         fetchMock,
         send: (...sent: unknown[]) => controller.enqueue(encoder.encode(sent.map((line) => `${JSON.stringify(line)}\n`).join(''))),
         end: () => controller.close(),
+        /** The link drops: reading the body fails, as when the server or the network goes away. */
+        drop: () => controller.error(new TypeError('network error')),
         aborted: () => signal?.aborted ?? false,
     };
 }
@@ -347,5 +349,40 @@ describe('the client timeout of a calculation that pauses', () => {
         const outcome = expect(done).rejects.toMatchObject({kind: 'timeout', code: 'transport_timeout'});
         await vi.advanceTimersByTimeAsync(1);
         await outcome;
+    });
+});
+
+/*
+ * A search closed by a server that is stopping says so itself; a link that drops is only seen by the client, which marks
+ * it apart from an answer it could read and refused.
+ */
+describe('a dropped link, and the reason of a server that is stopping', () => {
+    it('hands over `server_stopping`, read by the generated codec', async () => {
+        const open = openAnswer();
+        const {closed, done} = pausable(open.fetchMock);
+        open.send(roundLine(), {kind: 'closed', correlation_id: 'corr', reason: 'server_stopping'}, RESULT);
+        await done;
+        expect(closed.map((line) => line.reason)).toEqual(['server_stopping']);
+    });
+
+    it.each([
+        ['reading the body fails', (open: ReturnType<typeof openAnswer>) => open.drop()],
+        ['the body ends without its result line', (open: ReturnType<typeof openAnswer>) => open.end()],
+    ])('marks the failure as a lost connection when %s', async (_name, cut) => {
+        const open = openAnswer();
+        const {rounds, done} = pausable(open.fetchMock);
+        const failed = expect(done).rejects.toMatchObject({kind: 'protocol', code: 'invalid_response', connectionLost: true});
+        open.send(roundLine());
+        await vi.waitFor(() => expect(rounds).toHaveLength(1));
+        cut(open);
+        await failed;
+    });
+
+    it.each([
+        ['a line that is not JSON', 'not json\n'],
+        ['an invalid round line', `${JSON.stringify({kind: 'round', answer_within_ms: 60_000})}\n`],
+    ])('does not mark %s as a lost connection', async (_name, text) => {
+        const {done} = pausable((async () => answer(body([text]))) as unknown as ReturnType<typeof openAnswer>['fetchMock']);
+        await expect(done).rejects.toMatchObject({kind: 'protocol', code: 'invalid_response', connectionLost: false});
     });
 });

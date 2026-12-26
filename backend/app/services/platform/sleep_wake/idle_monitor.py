@@ -3,7 +3,7 @@
 Owner: workstream Z. Off unless ``LIBREFOLIO_IDLE_SUSPEND_MODE=fly``: a self-hosted install runs as before. With it, a
 task of the app (``app_lifespan``: started after the scheduler, stopped first at shutdown) checks every
 ``IDLE_CHECK_SECONDS``: when nothing is busy (``ACTIVITY.busy_reasons()``: requests in flight, the scheduler's run, the
-tools' pending jobs, a backup or the check of an archive for a restore) and no request of the user has arrived for
+tools' pending jobs, a backup or the check of an archive for a restore, a restart the command line asked for) and no request of the user has arrived for
 ``LIBREFOLIO_IDLE_SUSPEND_MINUTES`` (5 by default; the probes and the scheduled wake-up do not count), it asks Fly to suspend the machine (``suspend.py``).
 After the jobs of a scheduled wake-up a check comes at once (``request_idle_check``), so a machine woken with nobody
 around goes back to sleep. A suspension that fails is tried again after a growing wait, up to
@@ -20,9 +20,11 @@ import asyncio
 import time
 from collections.abc import Awaitable, Callable
 
+from backend.app.config import get_data_dir
 from backend.app.config.sleep_wake import DEFAULT_IDLE_SUSPEND_MINUTES, SleepWakeConfigError, idle_suspend_minutes, idle_suspend_mode
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup.jobs import backup_in_progress
+from backend.app.services.platform.instance_backup.restart_request import request_waiting
 from backend.app.services.platform.sleep_wake.activity import Activity, current_activity
 from backend.app.services.platform.sleep_wake.suspend import FlySuspender, SuspendError
 from backend.app.services.tools.executor import get_tool_executor
@@ -190,6 +192,7 @@ def start_idle_monitor() -> None:
     activity = current_activity()
     activity.register_busy_check("tools", lambda: get_tool_executor().snapshot().pending > 0)
     activity.register_busy_check("backup", lambda: backup_in_progress())
+    activity.register_busy_check("restore-restart", lambda: request_waiting(get_data_dir()))
     monitor = IdleMonitor(activity=activity, suspender=FlySuspender(), minutes=minutes)
     stop = asyncio.Event()
     task = asyncio.create_task(monitor.run(stop), name="idle-monitor")

@@ -18,6 +18,7 @@
 - ✉️ An invitation link works once, for 7 days, and can make the new account an administrator. With **Open**, nobody needs one, but a link still gives its role.
 - 💻 Whatever the mode, the [command line](../cli_tools/index.md) can create accounts with `user create`.
 - 📏 With a user limit, nobody can sign up without an invitation once the instance is full: [When the Instance Is Full](../configuration_accounts/user_limit.md#user-limit).
+- 🪪 With a [sign-in provider](../configuration_accounts/sso.md#sso), the mode holds for its people too, and the first account of a new instance may come from there. **Open** lets in anyone who has an account at the provider: with a public one, anyone at all ([Who Comes In from the Provider](../configuration_accounts/sso_people.md#first-sign-in)).
 - 🔒 **In the `.env` file**, `LIBREFOLIO_REGISTRATION` fixes the mode: the field shows it in both places, cannot be changed and says *Set on the server by LIBREFOLIO_REGISTRATION: change it there*. **Reset All to Defaults** leaves it alone. See [Accounts and Sign-ups](../configuration_accounts/sign_ups.md#accounts).
 
 ??? info "Data from an earlier version"

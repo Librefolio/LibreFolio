@@ -169,7 +169,7 @@ TOKEN_INVALID_KEYS = frozenset({"error_code", "message"})
 LOGIN_RESPONSE_KEYS = frozenset(AuthLoginResponse.model_fields)
 LOGIN_USER_KEYS = frozenset(AuthUserResponse.model_fields)
 #: What only a valid token may show, besides its status and purpose.
-TOKEN_DETAILS = ("expires_at", "grants_admin", "email", "username")
+TOKEN_DETAILS = ("expires_at", "grants_admin", "email", "username", "password_allowed", "provider_link")
 #: The tokens that are not a live setup link (_not_a_live_setup_link), and among them the setup links that are not valid.
 NOT_A_LIVE_SETUP_LINK = ("unknown", "expired", "consumed", "revoked", "invitation", "password_reset")
 DEAD_STATUSES = ("unknown", "expired", "consumed", "revoked")

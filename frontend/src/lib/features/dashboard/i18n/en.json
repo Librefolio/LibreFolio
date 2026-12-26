@@ -124,7 +124,8 @@
       "missingWac": "The average purchase price (WAC) is unavailable.",
       "nonPositiveWac": "The average purchase price (WAC) is zero or negative.",
       "missingFxDetails": "The {pair} exchange rate required for the calculation is missing on {date}.",
-      "negativeNetIncome": "Corrections exceed the income of the last year."
+      "negativeNetIncome": "Corrections exceed the income of the last year.",
+      "shortPosition": "A short position receives no dividends or interest."
     },
     "yieldOnCostValue": "Yield on Cost",
     "yieldOnCostPeriod": "Period",
@@ -183,6 +184,8 @@
     "incomeInterest": "Interest",
     "incomeRewards": "Rewards",
     "barPeriod": "Period of each bar",
-    "positionsMode": "Positions data"
+    "positionsMode": "Positions data",
+    "allocationShorts": "Short positions: {amount}",
+    "allocationShortsSeries": "Short positions"
   }
 }

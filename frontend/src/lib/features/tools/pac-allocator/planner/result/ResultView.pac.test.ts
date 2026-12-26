@@ -6,7 +6,7 @@
  * The fixtures are engine answers, never edited (generator: the notes folder's `67-D-gen_pac_result_fixtures.py`, on the
  * requests of `test_pac_planner_slip.py`):
  *   - `pac-noroad-100.json`: a contribution of 100 € with cash that has no road (`slip-noroad-max`), the loss of the cash
- *     that cannot reach its targets (`trapped_loss`);
+ *     that cannot reach its targets;
  *   - `pac-top-up-noroad.json`: the same family with a rounding top-up of 0.01 € in the same plan, the free cash at −0.01 €;
  *   - `pac-trapped-only.json`: all the cash selected has no road, R = 0: a proven «no operation» (SLIP-D3b);
  *   - `pac-weighted-cash.json`: a target on a Broker's cash (PN-CASSA of release 1.5), 1 000 € as 600, 300 and 100, proven
@@ -86,7 +86,10 @@ import topUp from './__fixtures__/pac-top-up-noroad.json';
 import trappedOnly from './__fixtures__/pac-trapped-only.json';
 import targetFirst from './__fixtures__/pac-target-first.json';
 import weightedCash from './__fixtures__/pac-weighted-cash.json';
-import {formatExactPercent} from '../format';
+import {catalogCurrencyDigits, formatExactMoneyPlain, formatExactPercent} from '../format';
+import type {PlannerExactMoney} from '../types';
+import {get} from 'svelte/store';
+import {t} from '$lib/i18n';
 import en from '$lib/i18n/en.json';
 import ResultView from './ResultView.svelte';
 
@@ -378,5 +381,29 @@ describe('a plan whose search is paused', () => {
         mounted(open);
         expect(screen.getByTestId('pac-planner-result').dataset.paused).toBe('false');
         expect([strip(), closed()]).toEqual([null, null]);
+    });
+});
+
+/*
+ * Plan §9.69 (release 1.5): the sentence under the cash table says «in total», so it reads the figure of the «Left in cash»
+ * card (`plan_accounts.final_cash`), which counts the cash the plan cannot use too. `accounting.free_cash` leaves it out.
+ */
+describe('the cash left in total, under the cash table (plan §9.69)', () => {
+    it.each([
+        ['the cash has no road and nothing is invested', trappedOnly, true],
+        ['part of the cash has no road', noroad, true],
+        ['a target on a cash: no cash is out of reach', weightedCash, false],
+    ])('%s', async (_name, fixture, differs) => {
+        const solution = fixture.result.primary_solution;
+        const digits = catalogCurrencyDigits(fixture.result.catalogs.currencies);
+        const money = (amount: unknown) => formatExactMoneyPlain(amount as PlannerExactMoney, {digits});
+        const total = money(solution.plan_accounts.final_cash);
+        // PREMISE: whether the plan has cash it cannot use, the case where the two published figures part.
+        expect(total !== money(solution.accounting.free_cash)).toBe(differs);
+        mounted(fixture);
+        await fireEvent.click(screen.getByTestId('pac-planner-result-toggle-all'));
+        flushSync();
+        await tick();
+        expect(screen.getByTestId('pac-planner-ledger-free-cash').textContent?.trim()).toBe(get(t)('tools.pacAllocator.planner.result.ledger.freeCash', {values: {amount: total}}));
     });
 });

@@ -1745,14 +1745,15 @@ def _lookups(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 
 
 def test_email_changed_work_has_its_signature_and_its_fallback_name() -> None:
-    """EMF-043 — contract 14: a coroutine function ``email_changed_work(user_id, old_address, new_address, *, engine=None, by_host=False)``; the instance's name without a usable public address is «LibreFolio»."""
+    """EMF-043 — contract 14: a coroutine function ``email_changed_work(user_id, old_address, new_address, *, engine=None, by_host=False, provider=None)``; the instance's name without a usable public address is «LibreFolio»."""
     print_section("EMF-043: signature")
     parameters = inspect.signature(flows.email_changed_work).parameters
 
     assert inspect.iscoroutinefunction(flows.email_changed_work)
-    assert [(parameter.name, parameter.kind) for parameter in parameters.values()] == [("user_id", POSITIONAL), ("old_address", POSITIONAL), ("new_address", POSITIONAL), ("engine", KEYWORD_ONLY), ("by_host", KEYWORD_ONLY)]
+    assert [(parameter.name, parameter.kind) for parameter in parameters.values()] == [("user_id", POSITIONAL), ("old_address", POSITIONAL), ("new_address", POSITIONAL), ("engine", KEYWORD_ONLY), ("by_host", KEYWORD_ONLY), ("provider", KEYWORD_ONLY)]
     assert parameters["engine"].default is None
     assert parameters["by_host"].default is False  # A-64 (c): the host decided the change
+    assert parameters["provider"].default is None, "the name of the provider the address followed"
     assert flows.INSTANCE_FALLBACK == "LibreFolio"
     print_success("email_changed_work(user_id, old_address, new_address, *, engine=None); «LibreFolio»")
 

@@ -15,14 +15,14 @@
  *
  * The cure (X-R45b-ui). `RefreshSummary.issues`: the re-read source's `issues` minus the structural
  * `allocation.broker_execution_profile_unsupported`, as `CopyNotice` does after an explicit copy. The backend adds
- * that issue for every Broker it reads, and the re-read reads the Broker of every copied cash row.
+ * that issue for a Broker without a usable operating profile, and the re-read reads the Broker of every copied cash row.
  *
  * Scenario. Valuation EUR. USD cash copied from Broker 7, so the scenario needs EUR/USD; the Auto pair EUR/USD
  * filled by the FX step's read (`applyAwaitingFxRates`) and left unchanged. The re-read asks for Brokers, cash and
  * FX, as `refreshQuery` builds it. Its snapshot quotes EUR/USD at the rate of 2026-01-02, because the rate of
  * 2026-01-05 was skipped, and carries the skipped-rate warning plus the structural issue of Broker 7.
  *
- * Snapshots. Each one is the API response as the backend serialises it (`message_key` included), mapped by the
+ * Snapshots. Each one is the API response as the backend serialises it, mapped by the
  * real parser: the API client is mocked and `fetchPlannerSource` maps its answer, as in `source.test.ts`. The tool
  * session is a real one (`transitionClientSession`). Nothing here talks to a server or reads translated text.
  *
@@ -88,7 +88,7 @@ const SKIPPED: SourceIssue = {
     ],
 };
 
-/** The structural issue `entities.py` adds for every Broker it reads: LibreFolio stores no fees or order modes. */
+/** The structural issue `entities.py` adds for a Broker whose account has no operating profile, or one without order modes. */
 const PROFILE: SourceIssue = {
     code: PROFILE_CODE,
     kind: 'unsupported',
@@ -96,11 +96,6 @@ const PROFILE: SourceIssue = {
     path: {kind: 'field', section: 'brokers', entity_kind: 'broker', entity_id: BROKER_ID, field: 'operating_profile_status'},
     params: [],
 };
-
-/** An issue as the backend serialises it: the parser drops `message_key`. */
-function wire(issue: SourceIssue) {
-    return {...issue, message_key: issue.code};
-}
 
 /** One Broker the user owns, as the backend serialises it. */
 function brokerRow(id: number, name: string, active = true) {
@@ -115,8 +110,6 @@ function brokerRow(id: number, name: string, active = true) {
         ownership_share: '1',
         observed_currencies: ['USD'],
         active,
-        allow_cash_overdraft: false,
-        allow_asset_shorting: false,
         operating_profile_status: 'not_available',
         operating_profile: null,
         provenance_id: 'source:broker-domain',
@@ -146,7 +139,7 @@ function response(asOf: string, fx: {rate: string; date: string}, issues: readon
         classifications: [],
         fx_quotes: [{fx_quote_id: quoteId(fx.date), pair: PAIR, rate: fx.rate, reference_date: fx.date, source: 'ECB', days_before_requested: daysBetween(fx.date, asOf), provenance_id: 'source:saved-fx'}],
         current_distribution: null,
-        issues: issues.map(wire),
+        issues: [...issues],
     };
 }
 

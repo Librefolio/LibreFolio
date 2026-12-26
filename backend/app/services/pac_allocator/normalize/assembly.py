@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 from backend.app.schemas.pac_allocator.request import PacPlannerRequest, RebalancerPlannerRequest
-from backend.app.services.pac_allocator.models import ExactCashEntry, ExactContribution, ExactCurrencySpec, ExactExistingCash, ExactFundingRoute, ExactFxRate, ExactOrderRoute, ExactPlannerScenario, ExactSnapshot, ExactTargetWeight
+from backend.app.services.pac_allocator.models import ExactCashEntry, ExactContribution, ExactCurrencySpec, ExactExistingCash, ExactFundingRoute, ExactFxRate, ExactOrderRoute, ExactOtherCashEntry, ExactPlannerScenario, ExactSnapshot, ExactTargetWeight
 from backend.app.services.pac_allocator.normalize.assets import _AssetRules
 from backend.app.services.pac_allocator.normalize.base import currency_minor_unit
 from backend.app.services.pac_allocator.normalize.funding import _FundingRules
@@ -34,14 +34,18 @@ class _ScenarioAssembly(_AssetRules, _OrderRules, _HoldingRules, _FundingRules, 
         rebalancer = isinstance(self.request, RebalancerPlannerRequest)
         cash_items = [item for item in sorted((value for value in self.request.target_weights if value.kind == "cash"), key=lambda value: (value.broker_id, value.currency)) if item.minimum is not None or item.maximum is not None or says_weight(item)]
 
+        other = next((item for item in self.request.target_weights if item.kind == "other_cash" and (item.minimum is not None or item.maximum is not None or says_weight(item))), None)
+        # With «all the cash» which cells have a weight decides what is in it, in both Tools.
+        cash_all_weighted = rebalancer and other is None
+
         # In the PAC a weight on a cash decides what money is the plan's (``reachability.can_reach_target``), so a cash with
         # limits alone stays without one even here; the Rebalancer's ``F`` reads no weight.
-        weighted = len(asset_entries) + sum(1 for item in cash_items if rebalancer or says_weight(item))
+        weighted = len(asset_entries) + sum(1 for item in cash_items if cash_all_weighted or says_weight(item)) + (1 if other is not None and says_weight(other) else 0)
         neutral = ExactRatio(1, weighted) if neutral_weights and weighted > 0 else ExactRatio(0)
 
         def weight_of(item) -> ExactRatio:
             if neutral_weights:
-                return neutral if item.kind == "asset" or rebalancer or says_weight(item) else ExactRatio(0)
+                return neutral if item.kind == "asset" or (item.kind == "cash" and cash_all_weighted) or says_weight(item) else ExactRatio(0)
             return ExactRatio.from_decimal(Decimal(item.weight))
 
         fx_rates = tuple(
@@ -131,6 +135,7 @@ class _ScenarioAssembly(_AssetRules, _OrderRules, _HoldingRules, _FundingRules, 
             cash_entries=tuple(ExactCashEntry(broker_id=item.broker_id, currency=item.currency, minimum=self.build_limit(item.minimum), maximum=self.build_limit(item.maximum), weight=weight_of(item)) for item in cash_items),
             # Both requests carry it: the Rebalancer's since B3, the PAC's since SLIP-A2 (project 67).
             target_fidelity=exact_fidelity(self.request.target_fidelity),
+            other_cash=None if other is None else ExactOtherCashEntry(weight=weight_of(other), minimum=self.build_limit(other.minimum), maximum=self.build_limit(other.maximum)),
         )
 
     def _counted_with_neutral_weights(self) -> ExactPlannerScenario | None:

@@ -23,7 +23,7 @@
     import {ICON_BUBBLE} from '../ui';
     import AssetNameCell from './AssetNameCell.svelte';
     import CurrencyCode from './CurrencyCode.svelte';
-    import MarqueeName from './MarqueeName.svelte';
+    import MarqueeName from '$lib/components/ui/display/MarqueeName.svelte';
     import OriginBadge from './OriginBadge.svelte';
     import PlannerBrokerIcon from './PlannerBrokerIcon.svelte';
     import {getPlannerProfile, testId} from '../profile';

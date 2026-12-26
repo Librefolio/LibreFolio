@@ -37,6 +37,7 @@
             user_role?: string | null;
             user_share_percentage?: number | string | null;
         };
+        /** This broker's entry of the report. The report has one for an empty broker too: without it nothing is known, and the card writes «—», never zero. */
         summary?: BrokerBreakdownCard | null;
         assetCount?: number;
         targetCurrency?: string;
@@ -158,7 +159,9 @@
             <span>{$_('brokers.cashBalances')}</span>
         </div>
 
-        {#if summary?.cash_balances && summary.cash_balances.length > 0}
+        {#if !summary}
+            <p class="text-sm text-lf-primary">—</p>
+        {:else if summary.cash_balances && summary.cash_balances.length > 0}
             <div class="flex flex-wrap gap-2">
                 {#each [...summary.cash_balances].sort((a, b) => toNumber(b.amount) - toNumber(a.amount)) as balance}
                     <span class="inline-flex items-center px-3 py-1.5 bg-lf-panel rounded-lg text-sm font-medium text-lf-primary" data-testid="broker-card-cash-{broker.id}" data-currency={balance.code}>
@@ -168,17 +171,17 @@
                 {/each}
             </div>
         {:else}
-            <p class="text-sm text-lf-muted italic">{$_('brokers.noCashBalances')}</p>
+            <p class="text-sm text-lf-muted italic" data-testid="broker-card-no-cash-{broker.id}">{$_('brokers.noCashBalances')}</p>
         {/if}
     </div>
 
     <!-- Footer Stats -->
     <div class="px-4 py-3 bg-lf-panel border-t border-lf-subtle flex items-center justify-between text-xs text-lf-muted" data-testid="broker-card-footer-{broker.id}">
         <span>
-            {$_('brokers.assets', {values: {n: assetCount}})}
+            {$_('brokers.assets', {values: {n: summary ? assetCount : '—'}})}
         </span>
         <span>
-            {$_('brokers.currencies', {values: {n: summary?.cash_balances?.length ?? 0}})}
+            {$_('brokers.currencies', {values: {n: summary ? (summary.cash_balances?.length ?? 0) : '—'}})}
         </span>
     </div>
 </a>

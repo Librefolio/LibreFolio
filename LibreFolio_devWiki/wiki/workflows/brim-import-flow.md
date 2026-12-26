@@ -77,6 +77,8 @@ cross-file group requiring arbitration, the user remains in the review flow.
 (`POST /api/v1/brokers/import/gap-fix`) and, only when there is something to show, opens the `gapFix` step, where the
 user keeps or drops each proposed correction. Report sets are previewed and combined through
 `POST /api/v1/brokers/import/sets/preview` and `/sets/combine`. See [[entities/import-wizard-modal]].
+Since 1.5 a set may lack an optional export, and its opening balance may be computed:
+[[decisions/import-computed-opening-balance]].
 
 ### 6. Hand off and commit
 

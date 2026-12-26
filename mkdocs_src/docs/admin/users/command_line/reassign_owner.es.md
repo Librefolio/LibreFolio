@@ -8,6 +8,7 @@ Para una instancia `managed` cuya dirección de propietario se confirmó por err
 
 - 👑 La cuenta toma la dirección de `LIBREFOLIO_ADMIN_EMAIL`, pasa a ser administrador activo y el único propietario: se borra la marca de propietario de cualquier otra cuenta.
 - 🔑 Su contraseña deja de funcionar y sus sesiones terminan; se cancelan todos los enlaces de la cuenta, incluidos los [enlaces de restablecimiento](reset_link.md#reset-link).
+- 🪪 Sus vínculos con el [proveedor de acceso](../../configuration_accounts/sso.md#sso) se eliminan: quien entraba por ahí se queda fuera. El titular puede volver a vincular su propio usuario desde el Perfil.
 - 📧 Se envía por email un enlace de restablecimiento de contraseña a esa dirección: el propietario lo abre y elige una contraseña. El comando nunca imprime el enlace.
 
   Si el email no puede enviarse, la advertencia en el terminal dice por qué, sin el enlace: repara el email y luego envía un enlace nuevo con [`user owner-link`](owner_link.md#owner-link).

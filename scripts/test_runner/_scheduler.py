@@ -16,6 +16,12 @@ from ._inventory import PROJECT_ROOT, PURE, build_inventory
 
 DURATIONS_FILE = PROJECT_ROOT / ".coverage_data" / "unit_durations.json"
 
+#: A pytest process keeps what its tests loaded until it ends: with a third of the services in one process, each worker
+#: held 0.9 GB under coverage (25/12/2026). Smaller groups give the memory back, and a free worker takes the next one.
+GROUPS_PER_WORKER = 4
+#: Below this a group costs more to start than it saves.
+MIN_UNITS_PER_GROUP = 20
+
 
 def load_durations() -> dict:
     """Historical seconds per unit path, as far as we have measured them."""
@@ -60,6 +66,13 @@ def balance(paths: list, workers: int, durations: dict = None) -> list:
         groups[i].append(path)
         loads[i] += durations.get(path, default)
     return [g for g in groups if g]
+
+
+def group_count(units: int, workers: int) -> int:
+    """How many groups to cut ``units`` into: at least one per worker, up to ``GROUPS_PER_WORKER`` when they are many."""
+    if workers <= 1:
+        return 1
+    return workers * max(1, min(GROUPS_PER_WORKER, units // (workers * MIN_UNITS_PER_GROUP)))
 
 
 def plan(scope: str = None, workers: int = 1, classes: tuple = (PURE,), assume_scoped: bool = False) -> dict:
@@ -122,7 +135,7 @@ def plan(scope: str = None, workers: int = 1, classes: tuple = (PURE,), assume_s
     covered_actions = set(by_action) - serial
 
     return {
-        "groups": balance(parallel_paths, workers, load_durations()),
+        "groups": balance(parallel_paths, group_count(len(parallel_paths), workers), load_durations()),
         "parallel_paths": parallel_paths,
         "covered_actions": covered_actions,
         "serial_actions": sorted(serial),

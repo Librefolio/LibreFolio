@@ -45,10 +45,14 @@ Así que la tabla no es un presupuesto que el plan gasta: es el precio por encim
     $$
 
     - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar, o a una
-      [liquidez con un objetivo](routing-targets.md#cash-as-a-target).
-    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo (o de la liquidez con un objetivo) $i$
-      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ninguno de ellos. Los valores están a precio
-      de cotización, sin comisiones ni margen. $D/R$ es la **Distancia en dinero** del resultado.
+      [liquidez con un objetivo](cash-targets.md#cash-as-a-target). Con un objetivo en
+      [**Toda la liquidez**](cash-targets.md#all-the-cash), es todo el dinero que elegiste.
+    - $D$ es la distancia a los objetivos. Sin un objetivo en una liquidez, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$
+      es el valor del activo $i$ después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ningún activo.
+    - Con un objetivo en una liquidez, esa liquidez cuenta como un activo, y el dinero gastado en costes cuenta como si
+      siguiera en liquidez, donde más pesa. Así, pagar una comisión nunca acerca el plan.
+    - Con un objetivo $w$ en **Toda la liquidez**, la liquidez sin objetivo propio se mide desde $w\,R$, no desde cero.
+    - Los valores están a precio de cotización, sin comisiones ni margen. $D/R$ es la **Distancia en dinero** del resultado.
     - $C$ son los **Costes y comisiones**: comisiones, diferenciales de cambio, márgenes sobre el precio y redondeo.
     - $\lambda$ es $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo**; para
       **Personalizada**, el valor calculado a partir de tu cifra.
@@ -78,12 +82,18 @@ Una última comprobación antes del cálculo:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="El paso Revisión: el resumen de cada paso, con el paso Objetivos marcado; el campo que aún falta por completar antes de calcular, con un enlace a su paso; Datos del cálculo plegados; y Calcular plan, deshabilitado hasta que se complete ese campo">
 </div>
 
+??? info "Un escenario muy grande se rechaza"
+
+    Un escenario que supera el tamaño que acepta la herramienta no se calcula, y los pasos que muestran cifras lo dicen
+    antes de que hagas clic en **Calcular plan**. Quita algunos activos o brókeres, o desactiva las rutas que no
+    necesites. Un activo con muchos países y sectores es el que más pesa.
+
 ## ⏳ Mientras se calcula {: #while-it-calculates }
 El planificador muestra **Cálculo en curso** y bloquea la configuración. **Detener el cálculo** lo
 termina; la configuración se queda como está.
 
 El cálculo ejecuta tres búsquedas. En un servidor con menos de tres procesadores utilizables se turnan, y el panel indica
-en qué turno está.
+en qué turno está. Mientras buscan, su barra cuenta los segundos frente a su límite de tiempo; antes y después solo se mueve.
 
 Si cambias el borrador después de obtener un resultado, aparece un banner de **Resultado no actualizado**: las cifras anteriores siguen siendo legibles,
 pero ya no describen el borrador.
@@ -121,6 +131,8 @@ hay plan.
     - otro cálculo necesitaba su lugar en el servidor;
     - has pedido un plan nuevo en otra pestaña;
     - el servidor no tenía memoria para otra ronda;
+    - el servidor se está deteniendo;
+    - se ha perdido la conexión con el servidor;
     - la búsqueda siguiente se detuvo por un error;
     - has vuelto a la configuración, o la has cambiado.
 

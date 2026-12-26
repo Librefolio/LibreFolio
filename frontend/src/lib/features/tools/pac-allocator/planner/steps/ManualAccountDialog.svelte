@@ -7,7 +7,7 @@
     import {canonicalInput, compareDecimal} from '$lib/utils/core/exactDecimal';
     import type {PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep} from '../format';
-    import {HINT, INPUT, LABEL, NOTICE} from '../ui';
+    import {HINT, HOLD, INPUT, LABEL, NOTICE} from '../ui';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
     import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
@@ -56,12 +56,12 @@
         <div></div>
         <label for="{ids}-available">
             <span class={LABEL}>{$t('tools.pacAllocator.planner.manualAccount.declared', {default: 'Declared cash'})} * <span class={HINT}>{currency}</span></span>
-            <ExactDecimalInput id="{ids}-available" bind:value={available} {step} className={INPUT} testid={testId('manual-account-available', profile)} />
+            <ExactDecimalInput {...HOLD} id="{ids}-available" bind:value={available} {step} className={INPUT} testid={testId('manual-account-available', profile)} />
             <span class={HINT}>{$t('tools.pacAllocator.planner.manualAccount.declaredHint', {default: 'How much is on the account: the amount to use cannot exceed it.'})}</span>
         </label>
         <label for="{ids}-selected">
             <span class={LABEL}>{$t('tools.pacAllocator.planner.cash.selected', {default: 'Amount to use'})} * <span class={HINT}>{currency}</span></span>
-            <ExactDecimalInput id="{ids}-selected" bind:value={selected} {step} className={INPUT} externalInvalid={exceeds} ariaDescribedby="{ids}-selected-hint" testid={testId('manual-account-selected', profile)} />
+            <ExactDecimalInput {...HOLD} id="{ids}-selected" bind:value={selected} {step} className={INPUT} externalInvalid={exceeds} ariaDescribedby="{ids}-selected-hint" testid={testId('manual-account-selected', profile)} />
             <span id="{ids}-selected-hint" class={HINT}>{$t('tools.pacAllocator.planner.manualAccount.selectedHint', {default: 'At most the declared cash.'})}</span>
         </label>
     </div>

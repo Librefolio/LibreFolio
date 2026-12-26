@@ -189,7 +189,7 @@ this order: the first that stands answers.
 
 - **Restore interrupted, recovery**: `GET /system/instance` says `restore_interrupted: true` with
   `restore_interrupted_reason` `restore_state` or `owner_assignment`. The administrator runs
-  `./dev.py backup pending --recover previous` (or `--recover owner` when the owner could not be given) and restarts
+  `./dev.py backup pending`, which says what to do (`--recover owner` when the owner could not be given), and restarts
   LibreFolio.
 - **Wrong instance key** (`instance_key: "mismatch"` in `GET /panel/status`) is no guard: the instance keeps serving.
   Only two things of the hosting panel stop: its backup start answers `409` `backup_instance_key_mismatch` once the

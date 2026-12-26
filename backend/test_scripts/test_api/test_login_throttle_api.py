@@ -98,6 +98,10 @@ The harness:
 - ``bcrypt.checkpw`` — where every password check ends — is spied where a case counts checks.
 - Every inherited ``LIBREFOLIO_SMTP_*``, ``LIBREFOLIO_PUBLIC_URL``, ``LIBREFOLIO_BLOCKED``, ``LIBREFOLIO_REGISTRATION``,
   ``LIBREFOLIO_MAX_USERS`` and ``LIBREFOLIO_LOGIN_LIMIT`` is removed: a case sets its own. Nothing waits.
+9. Attempts sent together, before any of them is answered (LT-API-27 to 30). Each counts before its password is checked, so
+   of any number sent at once only as many as the limit allows reach ``bcrypt.checkpw``, at the four places; the others
+   are 429. The right password gives its own attempt back: neither the pair nor the address keeps it. So does an attempt
+   that ended without an answer about the password (an error of the server, an inactive account).
 
 Red until A8a, every case. The login-limit cases first at their setup: ``backend.app.services.accounts.login_throttle``
 does not exist. Once it does, until the routes use it, at their first expected 429: today's routes answer 401, 400 or
@@ -128,14 +132,17 @@ resend limiter, bcrypt's cost and dummy hash, ``bcrypt.checkpw``, the cookie's S
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import functools
 import importlib
 import os
 import re
+import threading
 import uuid
 from collections import Counter
-from collections.abc import AsyncIterator, Callable, Iterable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -1350,3 +1357,129 @@ class TestUntrustedLocalProxy:
         _assert_too_many_attempts(bob_direct, f"POST /auth/login as {BOB!r} from {PUBLIC_PEER[0]} after {IDENTIFIER_LIMIT} wrong passwords from there")
         assert bob_through.status_code == 200, f"POST /auth/login as {BOB!r} through the proxy after {IDENTIFIER_LIMIT} wrong passwords from {PUBLIC_PEER[0]}: expected 200, got {bob_through.status_code} {bob_through.text}"
         print_success("each count refuses its own requests only")
+
+
+# ============================================================================
+# 9. ATTEMPTS SENT TOGETHER
+# ============================================================================
+
+
+class _Gate:
+    """``bcrypt.checkpw`` held until every request of the case is either inside it or answered, so none of them learns of
+    another's outcome before its own check begins: the worst case of attempts sent together."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.expected = 0
+        self.checked = 0
+        self._answered = 0
+        self._turn = threading.Condition()
+        real_checkpw = bcrypt.checkpw
+
+        def held_checkpw(password: bytes, hashed_password: bytes) -> bool:
+            with self._turn:
+                self.checked += 1
+                self._turn.notify_all()
+                assert self._turn.wait_for(self._all_in, timeout=TIMEOUT), f"{self.checked} inside and {self._answered} answered of {self.expected}"
+            return real_checkpw(password, hashed_password)
+
+        monkeypatch.setattr(bcrypt, "checkpw", held_checkpw)
+
+    def _all_in(self) -> bool:
+        return self.checked + self._answered >= self.expected
+
+    async def together(self, requests: Iterable[Awaitable[httpx.Response]]) -> Counter[int]:
+        """Every request at once: how many got each status. ``checked`` starts from zero."""
+
+        async def answered(request: Awaitable[httpx.Response]) -> int:
+            try:
+                return (await request).status_code
+            finally:
+                with self._turn:
+                    self._answered += 1
+                    self._turn.notify_all()
+
+        pending = list(requests)
+        self.expected, self.checked, self._answered = len(pending), 0, 0
+        # A thread for each request held, and as many for the calls of the ones not there yet
+        asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(max_workers=2 * len(pending)))
+        return Counter(await asyncio.gather(*(answered(request) for request in pending)))
+
+
+@pytest.fixture
+def gate(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Gate]:
+    yield _Gate(monkeypatch)
+
+
+#: Attempts sent together: past the identifier's limit, and past the address's.
+TOGETHER = 25
+TOGETHER_PAST_THE_ADDRESS = 60
+
+
+@pytest.mark.asyncio
+class TestAttemptsTogether:
+    """LT-API-27 to 30: the limit holds for attempts sent before any of them is answered."""
+
+    @pytest.mark.parametrize("place", ["sign-in", "resend", "change-password", "email-change"])
+    async def test_wrong_passwords_sent_together_are_checked_up_to_the_limit(self, private_api: _Private, throttle: _Throttle, resend_limit: SlidingWindowLimiter, gate: _Gate, place: str) -> None:
+        """LT-API-27: twenty-five wrong passwords for Alice sent together from one address, at each of the four places: ten are checked and refused as wrong, fifteen are 429 without a check; the pair and the address hold ten."""
+        print_section(f"LT-API-27: wrong passwords together, {place}")
+        gate.expected = 1
+        alice = await _signed_in(private_api, ALICE)
+        throttle.by_identifier.clear()
+        throttle.by_address.clear()
+        send: Callable[[], Awaitable[httpx.Response]] = {
+            "sign-in": lambda: _login(private_api, ALICE, WRONG_PASSWORD),
+            "resend": lambda: _resend(private_api, ALICE, WRONG_PASSWORD, address=ADDRESS_A),
+            "change-password": lambda: _change_password(private_api, alice, WRONG_PASSWORD, NEW_PASSWORD),
+            "email-change": lambda: _change_email(private_api, alice, WRONG_PASSWORD),
+        }[place]
+
+        answers = await gate.together(send() for _ in range(TOGETHER))
+
+        assert gate.checked == IDENTIFIER_LIMIT, f"{gate.checked} passwords checked of {TOGETHER} sent together: the limit is {IDENTIFIER_LIMIT}; answers {dict(answers)}"
+        wrong = 401 if place in ("sign-in", "resend") else 400
+        assert answers == {wrong: IDENTIFIER_LIMIT, 429: TOGETHER - IDENTIFIER_LIMIT}, dict(answers)
+        assert _counted(throttle, ALICE, ADDRESS_A) == (IDENTIFIER_LIMIT, IDENTIFIER_LIMIT)
+        print_success("ten checked, fifteen refused")
+
+    async def test_the_address_limit_holds_for_attempts_sent_together(self, private: _Private, throttle: _Throttle, gate: _Gate) -> None:
+        """LT-API-28: sixty identifiers tried together from one address: fifty passwords are checked, ten are refused, and a refused one leaves nothing on its own pair."""
+        print_section("LT-API-28: sixty identifiers together")
+        strangers = _strangers(TOGETHER_PAST_THE_ADDRESS)
+        answers = await gate.together(_login(private, stranger, WRONG_PASSWORD) for stranger in strangers)
+        assert gate.checked == ADDRESS_LIMIT, f"{gate.checked} passwords checked from one address: the limit is {ADDRESS_LIMIT}; answers {dict(answers)}"
+        assert answers == {401: ADDRESS_LIMIT, 429: TOGETHER_PAST_THE_ADDRESS - ADDRESS_LIMIT}, dict(answers)
+        assert sum(_counted(throttle, stranger, ADDRESS_A)[0] for stranger in strangers) == ADDRESS_LIMIT, "a refused attempt counts nowhere"
+        print_success("fifty checked, ten refused")
+
+    async def test_the_right_password_gives_its_attempt_back(self, private: _Private, throttle: _Throttle, gate: _Gate) -> None:
+        """LT-API-29: Alice fails twice and then signs in from eight devices together behind one address: eight 200s, her pair forgotten, and the address holds the two failures, not her sign-ins. Sixty more sign-ins, one after the other, are all 200."""
+        print_section("LT-API-29: the right password, together and again")
+        gate.expected = 1
+        await _add_user(private.engine, ALICE)
+        await _fail_logins(private, [ALICE] * 2)
+
+        answers = await gate.together(_login(private, ALICE, PASSWORD) for _ in range(8))
+
+        assert answers == {200: 8}, dict(answers)
+        assert _counted(throttle, ALICE, ADDRESS_A) == (0, 2), "the right password counts nowhere, and leaves the address its failures"
+        for number in range(PAST_BOTH_LIMITS):
+            response = await _login(private, ALICE, PASSWORD)
+            assert response.status_code == 200, f"sign-in #{number + 1}: {response.status_code} {response.text}"
+        assert _counted(throttle, ALICE, ADDRESS_A) == (0, 2)
+        print_success("no sign-in left on the counts")
+
+    async def test_an_error_of_the_server_is_not_a_failed_attempt(self, private: _Private, throttle: _Throttle, monkeypatch: pytest.MonkeyPatch) -> None:
+        """LT-API-30: the check of the password breaks: the sign-in ends in an error, not in an answer about the password, and neither count keeps it."""
+        print_section("LT-API-30: an error gives the attempt back")
+
+        def broken(*_arguments: Any) -> bool:
+            raise RuntimeError("the check broke")
+
+        await _add_user(private.engine, ALICE)
+        await _fail_logins(private, [ALICE])
+        monkeypatch.setattr(auth_api, "verify_password_or_dummy", broken)
+        with pytest.raises(RuntimeError, match="the check broke"):
+            await _login(private, ALICE, PASSWORD)
+        assert _counted(throttle, ALICE, ADDRESS_A) == (1, 1), "only the wrong password counts"
+        print_success("one failure, the wrong password's")

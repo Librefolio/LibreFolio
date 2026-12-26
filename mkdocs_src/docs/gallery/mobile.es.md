@@ -47,6 +47,14 @@ Un inicio de sesión con una dirección aún sin verificar: el aviso para abrir 
     <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Inicio de sesión — Verifica tu correo electrónico">
 </div>
 
+### 🪪 Inicio de sesión — Con tu propio proveedor
+
+La ventana de inicio de sesión cuando hay un proveedor de acceso: su botón debajo de la contraseña.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="auth" data-name="login-sso" alt="Inicio de sesión — Con tu propio proveedor">
+</div>
+
 ### ⬆️ Actualización disponible
 
 El modal posterior al inicio de sesión que anuncia una versión más reciente, con la versión actual frente a la última y enlaces a la guía de actualización.
@@ -140,6 +148,15 @@ Desglose por tipo, sector y geografía: instantánea actual o evolución histór
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-sector-history" data-title="📊 Por sector (Histórica)" alt="Asignación por sector — Histórica">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-now" data-title="📊 Por geografía (Actual)" alt="Asignación por geografía — Actual">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Por geografía (Histórica)" alt="Asignación por geografía — Histórica">
+</div>
+
+### 🗓️ Calendario de cupones
+
+Cuándo pagan tus bonos y cuánto: una barra por cada mes, o una línea por cada bono, sobre la tabla de los días de pago.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-coupons" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="coupons-months" data-title="📊 Por mes" alt="Calendario de cupones por mes">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="coupons-bonds" data-title="📏 Por bono" alt="Calendario de cupones por bono">
 </div>
 
 ### 🥧 Pestaña Asignación
@@ -440,6 +457,14 @@ Configuración de todo el sistema en móvil.
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Configuración global">
 </div>
 
+### 🔑 Acceso con contraseña (Admin)
+
+Quién puede seguir entrando con una contraseña cuando hay un proveedor de acceso.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="password-login" alt="Acceso con contraseña (Admin)">
+</div>
+
 ### 👥 Usuarios (Admin)
 
 La pestaña Usuarios del administrador: las plazas, las cuentas y los enlaces de cuenta.
@@ -536,6 +561,22 @@ Lo que haría la restauración, comprobado sobre una copia: el archivo, la base 
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Informe de restauración (Admin)">
 </div>
 
+### 🧹 Informe de restauración: copias que pueden eliminarse (Admin)
+
+Cuando a la copia de seguridad previa puede faltarle espacio: las copias que la restauración puede eliminar, cada una con su descarga, y la casilla que hay que marcar antes de restaurar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Informe de restauración: copias que pueden eliminarse (Admin)">
+</div>
+
+### ⏳ Restauración en espera de espacio (Admin)
+
+Una restauración confirmada que el último arranque dejó en espera: las copias que puede eliminar para hacer sitio, y la casilla que hay que marcar antes de reiniciar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Restauración en espera de espacio (Admin)">
+</div>
+
 ### ↩️ Restauración deshecha (Administrador)
 
 Si una restauración falla, LibreFolio deja los datos como estaban y explica el motivo.
@@ -598,6 +639,14 @@ Una nueva dirección a la espera de su enlace de confirmación, con la hora de c
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Cambio de correo electrónico en espera">
+</div>
+
+### 🪪 Cuenta SSO
+
+El bloque Seguridad de una cuenta vinculada al proveedor de acceso.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso" alt="Cuenta SSO">
 </div>
 
 ### 🗑️ Eliminar cuenta
@@ -977,8 +1026,18 @@ Herramienta de medición clic a clic en móvil: consulta delta, %, y rendimiento
 
 Gráfico circular por sector y mapa mundial geográfico para activos con metadatos enriquecidos.
 
-<div class="screenshot-container mobile">
-    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Clasificación de detalle del activo">
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-classification" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-classification" data-title="🗂️ Clasificación" alt="Clasificación de detalle del activo">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-classification-timeline" data-title="🕘 Versiones en el tiempo" alt="Clasificación del activo: versiones en el tiempo">
+</div>
+
+### 🎟️ Cupones de un bono
+
+Cuándo paga un bono y cuánto por 100 de nominal, en su pestaña Perfil.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="🎟️ Cupón fijo" alt="Cupones de un bono a tipo fijo">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="🌊 Cupón variable" alt="Cupones de un bono a tipo variable">
 </div>
 
 ### 🧪 Enriquecedores de activo
@@ -1185,6 +1244,12 @@ El mismo bloque, en el gráfico y en la barra de tiempo que lo mueve.
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ ¿Me están pagando por este riesgo? — a lo largo del tiempo">
+</div>
+
+Los años de la cartera junto a sus referencias, bajo la tabla: un grupo de barras por cada año natural desde que existe la cartera.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ ¿Me están pagando por este riesgo? — rentabilidad por año">
 </div>
 
 ### 🔮 ¿Y si…?

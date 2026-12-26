@@ -135,6 +135,18 @@ describe('the Targets step and the preview', () => {
         expect(screen.getByTestId('rebalancer-planner-targets-preview-reason').getAttribute('data-reason')).toBe('unavailable');
     });
 
+    it.each([
+        ['PAC', PAC_PLANNER_PROFILE, 'pac-planner'],
+        ['Rebalancer', REBALANCER_PLANNER_PROFILE, 'rebalancer-planner'],
+    ] as const)('%s: a scenario past the size limit is told in the words of the calculation (PN §9.30)', (_tool, profile, prefix) => {
+        const {draft} = scenario(profile);
+        mount(profile, draft, previewWith('error', null, 'input_limit_exceeded'));
+
+        const line = screen.getByTestId(`${prefix}-targets-preview-reason`).textContent?.trim();
+        expect(line).toBe(get(t)('tools.pacAllocator.planner.toolErrors.input_limit_exceeded'));
+        expect(line, '«the calculation is not affected» would be false').not.toBe(get(t)('tools.pacAllocator.planner.targets.previewUnavailable'));
+    });
+
     it('the limits hint shows the preview total, PAC included', () => {
         const {draft} = scenario(PAC_PLANNER_PROFILE);
         mount(null, draft, previewWith('ready', {...ready('none'), items: undefined}));
@@ -299,7 +311,7 @@ describe('the Targets step and the preview', () => {
         // «Ho messo un minimo che era più di tutto il capitale disponibile, mi aspettavo già in 6 un banner» (§2 n. 2).
         /** One of the preview's cross checks of the limits, on `assetKey`'s target entry (contract 2.0.0, a field path). */
         function limitProblem(code: string, assetKey: string, field: 'minimum' | 'maximum' = 'minimum') {
-            return {code, severity: 'error', kind: 'invalid', path: {kind: 'field', section: 'targets', entity_kind: 'asset', entity_id: assetKey, field}, message_key: code, params: []} as unknown as PreviewReady['limit_problems'][number];
+            return {code, severity: 'error', kind: 'invalid', path: {kind: 'field', section: 'targets', entity_kind: 'asset', entity_id: assetKey, field}, params: []} as unknown as PreviewReady['limit_problems'][number];
         }
         const box = (prefix: string) => screen.queryByTestId(`${prefix}-targets-limits-problems`);
         const lines = (prefix: string, key: string) => screen.queryAllByTestId(`${prefix}-targets-limits-problem`).filter((line) => line.getAttribute('data-key') === key);
@@ -603,13 +615,14 @@ describe('the limits check at once (TL-4 of project 67, the testlist of 21/11, r
         expect(screen.queryByTestId('pac-planner-targets-limits-problems')).toBeNull();
     });
 
-    it('the summary row says the cash without an entry today (P-24): under «Now», under the names on a phone; never in the PAC', () => {
+    it('the summary row says the cash without an entry today (P-24) beside «Total», on any screen; never in the PAC', () => {
         const otherCash = formatExactPercent({kind: 'finite_decimal', value: '0.12'}, 1);
         const {draft, brokerKey} = scenario(REBALANCER_PLANNER_PROFILE);
         mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
         const line = screen.getByTestId('rebalancer-planner-targets-now-other-cash');
         expect(line.textContent).toBe(get(t)('tools.portfolioRebalancer.planner.targets.nowOtherCash', {values: {weight: otherCash}}));
-        expect(line.closest('[data-testid="dt-footer-now"]')).not.toBeNull();
+        // R2 (the developer, 23/12): beside «Total», on one line where the column has room; under «Now» it wrapped five times.
+        expect(line.closest('[data-testid="dt-footer-asset"]')).not.toBeNull();
         cleanup();
 
         asPhone();
@@ -743,5 +756,17 @@ describe('a cash weight the preview refuses (PN-CASSA of release 1.5)', () => {
         expect(reason.textContent).toContain('Broker probe · EUR');
         expect(screen.queryByTestId('pac-planner-targets-preview-goto'), 'the sentence of a Broker sends nowhere').toBeNull();
         expect(reason.textContent).toContain(sentence);
+    });
+});
+
+describe('a weight on «All the cash» that no money can take (release 1.5)', () => {
+    it('the refused preview says its own sentence', () => {
+        const {draft} = scenario(PAC_PLANNER_PROFILE);
+        draft.addOtherCash();
+        const preview = previewWith('error', null, 'pac_allocator.cash_weight_unreachable');
+        preview.reasonEntity = {kind: 'other_cash', id: 'other_cash'};
+        mount(null, draft, preview);
+
+        expect(screen.getByTestId('pac-planner-targets-preview-reason').textContent).toContain(get(t)('tools.pacAllocator.planner.targets.otherCashUnreachable'));
     });
 });

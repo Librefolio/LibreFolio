@@ -8,7 +8,7 @@ How the two planner services sit on the Tool platform. The generic transport (ex
 ## 🧰 Two services, two operations {: #tool-envelope }
 
 `PacAllocatorTool` (`tool_plugins/pac_allocator/plugin.py`) declares two `ToolService`s on one plugin, so both share its
-`contract_version` (`2.1.0`) and `implementation_version` (`2.1.1`):
+`contract_version` (`2.1.0`) and `implementation_version` (`2.1.5`):
 
 | | `pac_allocator` | `portfolio_rebalancer` |
 |---|---|---|
@@ -17,17 +17,19 @@ How the two planner services sit on the Tool platform. The generic transport (ex
 | UI | `component_key="pac-allocator"`, version `2.0.0` | `component_key="portfolio-rebalancer"`, version `1.0.0` |
 | Documentation | `user/tools/pac-allocator/` | `user/tools/portfolio-rebalancer/` |
 
-Each service answers two operations, `plan` and `preview`. Both are declared `pure`, with no deduplication, 262 144
-bytes of parameters and 512 KiB of result. The platform clamps the byte limits to its own (see
-[Tool plugins](../../architecture/patterns/tool_plugins/index.md)).
+Each service answers two operations, `plan` and `preview`. Both are declared `pure`, with no deduplication, 192 KiB
+of parameters and 768 KiB of result: exactly the platform's limits (see
+[Supervisor and budgets](../../architecture/patterns/tool_plugins/isolated_execution.md#supervisor-and-budgets)). The
+result limit is at least 3.4 times the parameter limit, because a PAC with an order for every Asset answers with about
+3.4 times its request's bytes.
 
 - **`plan`**: the optimization. Its limits come from `plan_policy(turns)`, below. It is declared **not**
   `deterministic`: every request draws fresh seeds (see [Seeded runs](solving.md#seeded-runs)). Among plans that reach
   the same score, when the tie-breaks do not settle on one, the seed picks it; the user holds no seed. In both Tools it is
   `resumable`: a plan not proven may go on for another round (see [Searching in rounds](solving.md#rounds)).
 - **`preview`**: the numbers the screen shows before the calculation (see [The preview](#preview)). It runs no search
-  and stays `deterministic`. It claims no engine window and declares no phases: the platform's default limits hold
-  (`_PREVIEW_POLICY`).
+  and stays `deterministic`. It claims no engine window and declares no phases. Its limits are the same on every machine
+  (see [The preview's time limits](#preview-time-limits)).
 
 `compute` dispatches on `tool_code` and on the request's `operation`, never on the shape of the parameters.
 
@@ -49,9 +51,9 @@ client   = request + 6 000
 
 | Usable CPUs | `T` | `engine_timeout_ms` | `soft_timeout_ms` | `job_timeout_ms` | `request_timeout_ms` | `client_timeout_ms` |
 |---|---|---|---|---|---|---|
-| 3 or more | 1 | 30 000 | 44 000 | 45 000 | 59 000 | 65 000 |
-| 2 | 2 | 65 000 | 79 000 | 80 000 | 94 000 | 100 000 |
-| 1 | 3 | 100 000 | 114 000 | 115 000 | 129 000 | 135 000 |
+| 3 or more | 1 | 30 000 | 44 000 | 45 000 | 60 000 | 66 000 |
+| 2 | 2 | 65 000 | 79 000 | 80 000 | 95 000 | 101 000 |
+| 1 | 3 | 100 000 | 114 000 | 115 000 | 130 000 | 136 000 |
 
 `queue_timeout_ms` and `cleanup_timeout_ms` are 5 000 in every row.
 
@@ -68,6 +70,25 @@ client   = request + 6 000
 `_round_budget` claims the engine window with `context.claim_engine_window(post_engine_reserve_ms=2_000)`. The planner
 gets `solver_time_budget_seconds = min(30 s, window)`, one run's limit, and `solver_window_seconds = window`, the whole
 window of the turns. The 2 s reserve is a deliberate over-reserve for the exact replay and the report.
+
+---
+
+## ⏲️ The preview's time limits {: #preview-time-limits }
+
+The preview calculates for at most 4 s, and the worker may take 10 s to start before that costs it anything
+(`_PREVIEW_START_MS`). `_PREVIEW_POLICY` declares, in milliseconds:
+
+```text
+soft     = engine                                                                     =  4 000
+job      = start 10 000 + soft + output_reserve 1 000                                 = 15 000
+request  = ingress 3 000 + queue 5 000 + job + cleanup 2 000 + response_reserve 2 000 = 27 000
+client   = request + 6 000                                                            = 33 000
+```
+
+- **Why the start has its own time.** On a busy server the worker's start alone takes 2 to 4 s, at every scenario size.
+  Counted inside the 4 s, it could cost even a tiny preview its figures. The rule is in
+  [From when the budgets count](../../architecture/patterns/tool_plugins/isolated_execution.md#budget-start).
+- **Zero margin**, as for [the plan](#time-limits): `request` is exactly the sum of its parts.
 
 ---
 
@@ -121,8 +142,8 @@ arithmetic (`evaluate_do_nothing`). No compiler, no solver, no SCIP import. A re
 
 | Field | PAC | Rebalancer |
 |---|---|---|
-| `total` | the money of the plan, `fixed_reference`: what can reach a purchase or a cash with a weight | `F`, the plan's reference |
-| `items` | — | every target entry today, value and weight on `F` (Assets, every cash entry of the request, and an «other cash» item for what no entry holds); they cover `F` whole |
+| `total` | the money of the plan, `fixed_reference`: what can reach a purchase or a cash with a weight; all the selected money with a weight on [all the cash](contract.md#other-cash) | `F`, the plan's reference |
+| `items` | — | every target entry today, value and weight on `F` (Assets, every cash entry of the request, and an «other cash» item for what no entry holds; with an `other_cash` entry in the request, a cash entry at 0 % is in that item); they cover `F` whole |
 | `fidelity_level_weights` | the `λ` of the three levels, from `FIDELITY_LEVEL_WEIGHTS` | the same |
 | `positions` | — | every holding, by ID, with its unrealized gain in the valuation currency, before fees and taxes, or the code that says why it has none; in the answers that are not ready too |
 | `limit_problems` | the limit checks that make the plan `invalid`. A cash weight the plan refuses is not among them: the preview is `invalid` too, because its total would count money the plan cannot place | the same |

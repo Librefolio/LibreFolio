@@ -7,8 +7,8 @@ distinta de la divisa de valoración.
 
 El paso contiene un tipo de cambio $x$ por cada par de divisas implicado, y cada uno puede ser **Auto** o **Manual**:
 
-- **Auto**: el último tipo de cambio válido almacenado en LibreFolio, que se lee al abrir el paso y de nuevo justo antes del
-  cálculo. No se llama a ningún proveedor de datos.
+- **Auto**: el último tipo de cambio válido almacenado en LibreFolio, que se lee en cuanto el plan lo necesita y de nuevo justo antes
+  del cálculo. No se llama a ningún proveedor de datos.
 - **Manual**: tu propio tipo de cambio.
 
 También contiene un **spread de conversión** $s$: un porcentaje de cada importe convertido, que se retiene como margen por una variación del

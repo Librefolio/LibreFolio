@@ -18,7 +18,7 @@ SCIP is the only production search engine, and its own status is the proof
   candidate that is not SCIP's.
 
 A ``solver_status`` proof means what SCIP means by ``optimal`` and
-``infeasible``: within the tolerances the wire evidence publishes
+``infeasible``: within the tolerances SCIP ran with
 (``numerics/feastol``, ``limits/gap``). It never vouches for a number:
 every published figure is re-derived in exact arithmetic by
 ``evaluate_exact_candidate``, and a candidate the replay rejects is never
@@ -182,6 +182,18 @@ def _witness(objective_codes: tuple[ExactObjectiveCode, ...]) -> SolverStatusWit
     return SolverStatusWitnessFacts(objective_codes=objective_codes, seal=_WITNESS_SEAL)
 
 
+def _infeasible_conclusion(solver: SolverRunResult, expected: tuple[ExactObjectiveCode, ...], published: CandidateActionVector | None) -> PlanConclusion:
+    """The verdict of a run SCIP closed infeasible (``conclude_with_solver``)."""
+    if solver.anomaly is not None or published is not None or solver.candidate is not None or len(solver.stages) != 1:
+        return UnprovenConclusion()
+    (stage,) = solver.stages
+    if stage.status != "infeasible" or stage.scip_status != "infeasible" or stage.ordinal != 1 or stage.scope != "global":
+        return UnprovenConclusion()
+    if not expected or stage.objective_code != expected[0]:
+        raise ProofForgeryError(f"SCIP closed stage {stage.objective_code!r} infeasible, but the first objective is {expected[0] if expected else None!r}")
+    return InfeasibilityProvenConclusion(witness=_witness((stage.objective_code,)))
+
+
 def conclude_with_solver(
     solver: SolverRunResult,
     *,
@@ -189,6 +201,7 @@ def conclude_with_solver(
     published: CandidateActionVector | None,
     outer_model: bool = False,
     same_score: bool = False,
+    doubted: bool = False,
 ) -> PlanConclusion:
     """Read the proof out of a SCIP run.
 
@@ -211,7 +224,8 @@ def conclude_with_solver(
       found empty (SLIP-P), does not downgrade the proof, which is about ``J``
       or the «Target first» chain (§15 n. 10). The witness then names the
       stages that closed.
-    * ``not_proven`` — everything else. Downgrading is always sound.
+    * ``not_proven`` — everything else, a run that owes a second proof and has none (``SolverRunResult.unconfirmed``)
+      included. Downgrading is always sound.
 
     ``same_score`` (plan §9.17 of release 1.5): ``published`` is SCIP's candidate with its orders held and its tie-breaks
     finished (``refinement``), and its exact score lies inside the bounds SCIP closed (``solver.score_against_bounds``). The
@@ -221,7 +235,12 @@ def conclude_with_solver(
     infeasible (``planner.plan_exact_scenario``). It holds every plan the replay could accept, so its «infeasible» is the
     proof above. It is not the model the cascade optimizes, so nothing it returns is proven the best: its plans are
     ``not_proven`` whatever its stages say. The prudent model's own «infeasible» never reaches this function as a verdict:
-    the planner always checks it on the outer model first.
+    the planner always checks it on the outer model first. A plan the wide model gave when it was asked for one better than a
+    closed search's (``wide_question``) is another matter: SCIP then found nothing better on that model, which holds every
+    plan, so the caller leaves ``outer_model`` False.
+
+    ``doubted``: everything closed, but nobody has asked the wide model yet for a better plan, or it named one the replay
+    refuses. Not proven, ``PROOF_NOT_CONFIRMED_REASON``.
 
     Raises ``ProofForgeryError`` when a run that would prove something did not
     run exactly the named objectives: the view and the compiled cascade would
@@ -230,19 +249,12 @@ def conclude_with_solver(
     expected = tuple(objective_codes)
 
     if solver.outcome == "reported_infeasible":
-        if solver.anomaly is not None or published is not None or solver.candidate is not None or len(solver.stages) != 1:
-            return UnprovenConclusion()
-        (stage,) = solver.stages
-        if stage.status != "infeasible" or stage.scip_status != "infeasible" or stage.ordinal != 1 or stage.scope != "global":
-            return UnprovenConclusion()
-        if not expected or stage.objective_code != expected[0]:
-            raise ProofForgeryError(f"SCIP closed stage {stage.objective_code!r} infeasible, but the first objective is {expected[0] if expected else None!r}")
-        return InfeasibilityProvenConclusion(witness=_witness((stage.objective_code,)))
+        return _infeasible_conclusion(solver, expected, published)
 
     if outer_model:
         # Lot SEEDS: a plan of the wide model says why it is not proven; anything else of it says what it says today.
         return UnprovenConclusion(reason_code=WIDE_MODEL_REASON) if solver.outcome == "incumbent" and published is not None else UnprovenConclusion()
-    if solver.outcome != "incumbent" or solver.anomaly is not None or not solver.stages:
+    if solver.outcome != "incumbent" or solver.anomaly is not None or solver.unconfirmed or not solver.stages:
         return UnprovenConclusion()
     if any((stage.status != "finished" or stage.scip_status != "optimal") and not stage.tie_break for stage in solver.stages):
         return UnprovenConclusion()
@@ -251,6 +263,8 @@ def conclude_with_solver(
     normative = tuple(stage.objective_code for stage in solver.stages if not stage.objective_code.startswith(_TIE_STAGE_PREFIX))
     if normative != expected:
         raise ProofForgeryError(f"SCIP closed the stages {list(normative)}, but the view's objectives are {list(expected)}")
+    if doubted:
+        return UnprovenConclusion(reason_code=PROOF_NOT_CONFIRMED_REASON)
     closed = tuple(stage.objective_code for stage in solver.stages if not stage.objective_code.startswith(_TIE_STAGE_PREFIX) and stage.status == "finished")
     return OptimalProvenConclusion(witness=_witness(closed))
 

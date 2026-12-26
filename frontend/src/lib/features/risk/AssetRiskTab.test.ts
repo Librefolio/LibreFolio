@@ -94,6 +94,8 @@ describe('AssetRiskTab — the levels on the asset, and the money on your positi
 
     it.each([
         {why: 'the asset is not held', answer: {summary: {holdings: [{asset_id: 3, current_value: '500'}]}}},
+        // S20: a short has a negative value: no amount «of your position», and nothing that reads as «not held» (SH-5).
+        {why: 'the asset is sold short', answer: {summary: {holdings: [{asset_id: ASSET, current_value: '-500', direction: 'SHORT'}]}}},
         {why: 'the read failed', answer: null},
     ])('says nothing of money when $why', async ({answer}) => {
         if (answer === null) reportApi.mockRejectedValue(new Error('invented: the report failed'));

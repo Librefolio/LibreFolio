@@ -1,0 +1,37 @@
+{
+  "demoBar": {
+    "region": "Démo",
+    "headline": "L’appli est vraie, l’argent non.",
+    "data": "Prix simulés, données du {day}.",
+    "install": "Comment l’installer",
+    "cloud": "Cloud",
+    "notice": {
+      "period": {
+        "title": "Cette période n’est pas dans la démo.",
+        "range": "Vous voyez la plus proche : du {start} au {end}.",
+        "day": "Vous voyez la plus proche : le {day}.",
+        "series": "Les prix et les taux suivent les jours choisis ; les variations et les indicateurs, non."
+      },
+      "filter": {
+        "title": "Ce filtre n’est pas dans la démo.",
+        "body": "Les éléments exclus sont toujours comptés."
+      },
+      "example": {
+        "title": "Chiffres d’exemple.",
+        "body": "La démo ne recalcule pas : ce résultat est enregistré et ne suit pas les valeurs saisies."
+      },
+      "download": {
+        "title": "Pas de téléchargement dans la démo.",
+        "body": "Dans l’app installée, le fichier arrive sur votre ordinateur."
+      },
+      "signedIn": {
+        "title": "Pas de connexion dans la démo.",
+        "body": "Le portefeuille d’exemple est ouvert à tous."
+      },
+      "currency": {
+        "title": "Cette devise n’est pas dans la démo.",
+        "body": "Vous pouvez utiliser : {currencies}."
+      }
+    }
+  }
+}

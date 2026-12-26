@@ -80,6 +80,7 @@ vi.mock('$lib/api', () => {
 const notify = vi.fn();
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: (...args: unknown[]) => notify(...args)}));
 
+import type {LinkPurpose} from './accountDoor';
 import ResetLinkDialog from './ResetLinkDialog.svelte';
 import {zodiosApi} from '$lib/api';
 
@@ -125,7 +126,7 @@ function notified(name: string): Notified[] {
     return notify.mock.calls.map(([options]) => options as Notified).filter((options) => options.name === name);
 }
 
-function mount(props: {open?: boolean} = {}) {
+function mount(props: {open?: boolean; purpose?: LinkPurpose} = {}) {
     const onClose = vi.fn();
     const utils = render(ResetLinkDialog, {props: {open: true, account: {...ACCOUNT}, onClose, ...props}});
     return {...utils, onClose};
@@ -172,6 +173,14 @@ describe('ResetLinkDialog — the confirmation', () => {
         expect(createLink()).not.toHaveBeenCalled();
     });
 
+    it.each(['choose', 'closed', 'stranded'] as const)('RST-C-07: a link to get back in (%s) says what it can do, in place of the password reset', (purpose) => {
+        mount({purpose});
+
+        expect(inDialog('users-reset-purpose')).toHaveAttribute('data-purpose', purpose);
+        expect(dialog()).toHaveTextContent(`settings.usersTab.back.${purpose}.remedy`);
+        expect(dialog()).not.toHaveTextContent('settings.usersTab.reset.message');
+    });
+
     it('RST-C-02: confirming asks for one link, for this account — params.user_id in the config, after the (absent) body', async () => {
         mount();
 
@@ -214,6 +223,20 @@ describe('ResetLinkDialog — the link step', () => {
         const [event] = notified('accounts.reset-link.created');
         expect(event.detail).toEqual(expect.objectContaining({user_id: ACCOUNT.id}));
         expect(event.toast).toEqual(expect.objectContaining({variant: expect.any(String), message: expect.any(String)}));
+    });
+
+    it.each([
+        ['reset', 'resetLinkCreated'],
+        ['choose', 'backLinkCreated'],
+        ['closed', 'backLinkCreated'],
+        ['stranded', 'backLinkCreated'],
+    ] as const)('RST-C-08: the toast names the link the administrator asked for (%s)', async (purpose, key) => {
+        mount({purpose});
+
+        await confirmCreate();
+
+        await waitFor(() => expect(notified('accounts.reset-link.created')).toHaveLength(1));
+        expect(notified('accounts.reset-link.created')[0].toast?.message).toContain(`settings.usersTab.toasts.${key}`);
     });
 
     it('RST-C-05: close, on the link step, closes the dialog', async () => {

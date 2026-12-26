@@ -11,10 +11,8 @@ type Json = Record<string, unknown>;
 
 const RECORDED_ON = '2027-02-11';
 const FIRST_DAY = '2026-01-05';
-const RECORDING: DemoFrame = {recordedOn: RECORDED_ON, periods: [{name: '1M', start: '2027-01-11'}], shiftDays: 0};
-const LATER: DemoFrame = {...RECORDING, shiftDays: 49};
+const RECORDING: DemoFrame = {recordedOn: RECORDED_ON, periods: [{name: '1M', start: '2027-01-11'}]};
 const MONTH = {start: '2027-01-11', end: RECORDED_ON};
-const later = (day: string) => addDays(day, 49);
 
 const post = (url: string, body: unknown): DemoRequest => ({method: 'POST', url, body});
 const daysFrom = (start: string, end: string) => {
@@ -68,15 +66,25 @@ function live({url, body}: DemoRequest): unknown {
     if (url === RATES) return rates(entries);
     if (url === PRICES) return {items: entries.map(priceItem)};
     if (url === EVENTS) return {items: entries.map(({asset_id, date_range: {start, end}}) => ({asset_id, events: EVENT_DAYS.filter((date) => date >= start && date <= end).map((date) => ({date})), errors: [], fx_issues: []}))};
+    if (url.endsWith('/signals/preview')) return {signals: (body as {signals: NonNullable<Entry['signals']>}).signals.map((signal) => indicator(signal, MONTH))};
     if (url.endsWith('/profile/query')) return {as_of: `${RECORDED_ON}T08:00:00Z`, items: entries.map((entry) => ({asset_id: entry.asset_id, asked: entry}))};
     return {items: entries.map((entry) => ({asked: entry}))};
+}
+
+/** The demo's answer, without what the bar is told: with exact answers only, nothing. */
+async function ask(request: DemoRequest, kept: ReadonlyMap<string, unknown>) {
+    const found = await answerQuestion(readQuestion(request, RECORDING), async (key) => kept.get(key));
+    if ('missing' in found) return found;
+    const {notices, ...answer} = found;
+    expect([...notices.values()].filter((notice) => notice !== null)).toEqual([]);
+    return answer;
 }
 
 /** What the recorder does with one request: every piece asked live, and kept. */
 function record(...requests: DemoRequest[]) {
     const kept = new Map<string, unknown>();
     for (const request of requests) for (const {key, ask, keep} of readQuestion(request, RECORDING).pieces) kept.set(key, structuredClone(keep(live(ask))));
-    return {kept, ask: (request: DemoRequest, frame = RECORDING) => answerQuestion(readQuestion(request, frame), async (key) => kept.get(key))};
+    return {kept, ask: (request: DemoRequest) => ask(request, kept)};
 }
 
 const signal = (instance_id: string, signal_code: string, params: Json = {period: 14}) => ({instance_id, signal_code, params});
@@ -110,11 +118,6 @@ describe('prices', () => {
         const card = (max_points: number) => ask(post(PRICES, [price(1, {key: 'asset:1', max_points}), price(2, {sample_like: 'asset:1'})]));
         expect(await card(60)).toEqual(await card(900));
         expect(await card(60)).toEqual({status: 200, body: live(ASSETS)});
-    });
-
-    it('are read on the recorded days after the demo moved', async () => {
-        const moved = post(PRICES, [price(1, {date_range: {start: later('2027-01-11'), end: later(RECORDED_ON)}})]);
-        expect(await record(ASSETS).ask(moved, LATER)).toEqual({status: 200, body: live(post(PRICES, [price(1)]))});
     });
 
     it.each([
@@ -166,6 +169,17 @@ describe('an indicator', () => {
     });
 });
 
+it('the indicators of the settings are answered one by one, on the points the page sends', async () => {
+    const url = '/api/v1/signals/preview';
+    const preview = (points: string[], signals: Json[]) => post(url, {domain: 'asset', points: points.map((date) => ({date, value: 1})), signals});
+    const two = [signal('a', 'EMA'), signal('b', 'RSI')];
+    const {ask, kept} = record(preview([MONTH.start], two));
+    expect(kept.size).toBe(2);
+    const other = preview([MONTH.start], [{...two[1], instance_id: 'mine'}]);
+    expect(await ask(other)).toEqual({status: 200, body: live(other)});
+    expect(await ask(preview([MONTH.end], two)), 'other points are another curve').toHaveProperty('missing');
+});
+
 describe('rates', () => {
     const PAIRS = post(RATES, [pair('EUR', 'USD'), pair('USD', 'EUR'), pair('EUR', 'ILS')]);
 
@@ -203,19 +217,16 @@ describe('events', () => {
         expect(await recorded.ask(ask('2027-02-01', '2040-01-01'))).toHaveProperty('missing');
         // One recording for every range.
         expect(recorded.kept.size).toBe(1);
-        expect(await recorded.ask(ask(later('2027-01-01'), later('2027-02-01')), LATER)).toEqual({status: 200, body: live(ask('2027-01-01', '2027-02-01'))});
     });
 });
 
 describe('the entries with an answer of their own', () => {
     it.each(['/api/v1/assets/prices/period-changes', '/api/v1/fx/currencies/period-changes', '/api/v1/assets/profile/query'])('%s: any of them, in the order asked', async (url) => {
-        const entry = (asset_id: number, as_of = RECORDED_ON) => ({asset_id, as_of, range_start: MONTH.start});
+        const entry = (asset_id: number) => ({asset_id, as_of: RECORDED_ON, range_start: MONTH.start});
         const {ask, kept} = record(post(url, [entry(1), entry(2), entry(3)]));
         expect(kept.size).toBe(3);
         const some = post(url, [entry(3), entry(1)]);
         expect(await ask(some)).toEqual({status: 200, body: live(some)});
-        const moved = post(url, [{...entry(3, later(RECORDED_ON)), range_start: later(MONTH.start)}]);
-        expect(await ask(moved, LATER)).toEqual({status: 200, body: live(post(url, [entry(3)]))});
         expect(await ask(post(url, [entry(1), entry(4)]))).toHaveProperty('missing');
         expect(await ask(post(url, [{...entry(1), range_start: addDays(MONTH.start, 1)}]))).toHaveProperty('missing');
     });

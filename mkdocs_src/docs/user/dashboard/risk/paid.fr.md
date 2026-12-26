@@ -15,17 +15,35 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 - **Bêta** — l'ampleur du mouvement d'une position lorsque l'indice de référence bouge → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Corrélation** — à quel point une position évolue avec l'indice de référence → [Corrélation](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 - **Écart**, **Tracking error** et **Ratio d'information** — avec un indice de référence, dans les trois encadrés sous **Comparé à**, chacun avec une phrase qui le lit et la période qu'il couvre : de combien votre portefeuille a fini au-dessus ou en dessous sur la période, en points de pourcentage ; à quel point les deux se sont éloignés, sur un an ; et à quel point cet écart a été régulier. Si une position a son premier prix à l'intérieur de la période, les encadrés la couvrent quand même en entier, tandis que le **Bêta** et la **Corrélation** de chaque position partent du jour où toutes ont un prix. → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
-- **Rendement par année** — avec un indice de référence, les barres sous le tableau : le rendement de votre portefeuille pour chaque année civile à côté de celui de l'indice de référence et des autres actifs marqués « Référence ». Les trois premiers sont allumés, un badge au-dessus du graphique affiche ou masque une série, et une année marquée \* n'est pas entière → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
+- **Rendement par année** — les barres sous le tableau : le rendement de votre portefeuille pour chaque année civile à côté de celui des indices de référence → [Rendement par année](#by-year)
 - **Comparé à** et la ligne pointillée — votre indice de référence, et la ligne entre une meilleure et une moins bonne rémunération → [Sélection de l'indice de référence](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Comment le lire**
 
-- **Choisissez un indice de référence** dans **Comparer avec** — un tracker d'un large indice mondial est le plus pertinent. Il s'applique à toutes les pages Risque et ajoute les colonnes **Bêta** et **Corrélation**.
-- **Le taux sans risque** à côté de **Comparer avec** trace le début de la ligne pointillée et entre dans Sharpe et Sortino → [Le taux sans risque](index.md#risk-free-rate)
+- **Choisissez un indice de référence** dans **Comparé à** — un tracker d'un large indice mondial est le plus pertinent. Il s'applique à toutes les pages Risque et ajoute les colonnes **Bêta** et **Corrélation**.
+- **Le taux sans risque** à côté de **Comparé à** trace le début de la ligne pointillée et entre dans Sharpe et Sortino → [Le taux sans risque](index.md#risk-free-rate)
 - **Au-dessus de la ligne pointillée**, un point était mieux rémunéré pour son risque que l'indice de référence — ou, sans indice de référence, que votre portefeuille.
 - **Cliquez** sur le titre d'une colonne pour trier le tableau, ou sur une ligne pour trouver son point dans le graphique. Survolez un titre (sur un téléphone, maintenez-le enfoncé) pour savoir ce qu'il mesure.
 - **La ligne Portefeuille** suit le portefeuille tel que vous l'avez réellement détenu, jour après jour, avec vos achats et vos ventes. Les dividendes et les intérêts y sont compris.
 - **La ligne d'une position** lit le cours de cet actif sur la période : les dividendes et les coupons ne sont pas encore comptés.
+
+---
+
+## 📊 Rendement par année {: #by-year }
+
+Les barres répondent à la question « comment s'est passée chaque année ? », depuis que votre portefeuille existe. Elles **ne suivent pas la période** choisie en haut de la page.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="Les barres du Rendement par année : un groupe par année civile, le portefeuille à côté des indices de référence, un badge au-dessus du graphique pour chaque série, et un astérisque sur une année qui n'est pas entière" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+1. Affichez ou masquez une série avec son badge. Les indices de référence sont les actifs marqués « Référence » ; celui de **Comparé à** vient en premier, et les trois premiers sont allumés au départ.
+2. Quand toutes les années ne tiennent pas, le graphique s'ouvre sur les plus récentes : faites-le glisser, ou utilisez deux doigts sur un téléphone, pour voir les précédentes.
+3. Survolez une année pour lire les chiffres. Une année marquée \* n'est pas entière : l'infobulle indique de quand à quand.
+
+!!! example "Un portefeuille ouvert en mai 2022"
+
+    Son groupe 2022 est marqué \*, car il commence en mai. Un indice de référence n'a pas de barre pour une année où il n'avait pas de cours : ce n'est pas un zéro.
 
 ---
 

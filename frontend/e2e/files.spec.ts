@@ -229,7 +229,17 @@ async function openStaticListView(page: Page): Promise<void> {
     await selectViewMode(page, 'list');
 }
 
+/**
+ * The static tab as a grid, with the cards' thumbnails answered here. The grid asks for one per image of the folder, and
+ * everything the page asks next (a preview, the code that shows it) waits in the browser behind them, six at a time: with
+ * about 90 images 7.6 s of queue for 0.3 s of answer, and over 30 s in a measured run (26/12/2026). The folder belongs to
+ * every test, so its size must not decide how long a preview takes.
+ */
 async function openStaticGridView(page: Page): Promise<void> {
+    await page.route(
+        (url) => url.pathname.startsWith(`${API}/uploads/file/`) && url.searchParams.get('img_preview') === '240x240',
+        (route) => route.fulfill({contentType: 'image/png', body: TEST_PNG}),
+    );
     await openStaticTab(page);
     await selectViewMode(page, 'grid');
 }

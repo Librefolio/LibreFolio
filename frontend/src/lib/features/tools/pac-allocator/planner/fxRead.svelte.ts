@@ -3,7 +3,12 @@
  * so an «Auto» pair never waits on an explicit copy. Like `AddedAssetFacts` it
  * calls no provider and fills only a rate still waiting for its first read;
  * `refreshPlan` reads copied rates again just before the calculation.
+ *
+ * The FX step reads when it opens. A step before it that needs a rate to count
+ * calls `follow` (the Assets step's gains, PN §9.10; the Targets step's preview,
+ * PN §9.73).
  */
+import {onDestroy, untrack} from 'svelte';
 import {SvelteSet} from 'svelte/reactivity';
 import {applyAwaitingFxRates, newCopyRecord, rateAwaitsRead} from './copies';
 import type {PlannerDraft} from './draft.svelte';
@@ -51,6 +56,8 @@ export class FxRateReader {
     #sequence = 0;
     /** Pairs of the last failed read, for «Retry». */
     #failed = $state<string[]>([]);
+    /** Pairs `follow` asked while its step is open: a failed read is repeated by «Retry», or along with a new pair, never on its own. */
+    readonly #asked = new SvelteSet<string>();
 
     isReading(pair: string): boolean {
         return this.busy && this.waiting.includes(pair);
@@ -126,6 +133,32 @@ export class FxRateReader {
         rememberFxPairIssues(draft, wanted, outcome.issues);
         for (const pair of wanted) memory.attempted.add(pair);
         this.#finish(null, []);
+    }
+
+    /**
+     * Reads the pending pairs while a step is open, the ones that appear meanwhile too, and stops with it. Call it while
+     * the step's component is created.
+     */
+    follow(draft: () => PlannerDraft, accountGeneration: () => number): void {
+        $effect(() => {
+            const current = draft();
+            const pending = this.pending(current);
+            const required = current.requiredPairs;
+            untrack(() => {
+                // A pair no longer needed may come back: it is asked again then.
+                for (const pair of this.#asked) if (!required.includes(pair)) this.#asked.delete(pair);
+                if (pending.every((pair) => this.#asked.has(pair))) return;
+                // Every pending pair travels: a new read drops the error, so the failed ones must be in it.
+                for (const pair of pending) this.#asked.add(pair);
+                void this.read(current, pending, accountGeneration());
+            });
+        });
+        onDestroy(() => this.stop());
+    }
+
+    /** True while a rate `follow` reads is still to come: until then nothing says whether LibreFolio has it. */
+    awaited(draft: PlannerDraft): boolean {
+        return this.busy || this.pending(draft).some((pair) => !this.#asked.has(pair));
     }
 
     /** Reads again the pairs of the last failed read. */

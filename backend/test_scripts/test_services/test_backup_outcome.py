@@ -125,6 +125,9 @@ TTL = timedelta(hours=1)
 A_TICKET = re.compile(r"[A-Za-z0-9_-]{43}")
 TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
 OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
+#: L10: off the outcome unless there is something to say of the room: what a restore still waiting needs, and the numbers of
+#: one that cancelled itself. Never which backups.
+ROOM_FIELDS = {"space", "missing_bytes", "removed_backups", "stuck_backups"}
 OUTCOME_STATES = {"pending", "in_progress", "committed", "rolled_back"}
 STAGE = "0123456789abcdef0123456789abcdef"
 OTHER_STAGE = "fedcba9876543210fedcba9876543210"
@@ -144,7 +147,7 @@ PHASES = tuple(OUTCOME_OF)
 FINAL = ("committed", "rolled_back")
 NOT_FINAL = ("pending", "applying", "applied", "rolling_back")
 WAIT_REASONS = ("backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space")
-ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing")
+ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough")
 #: Not a stage id: a ticket is issued for a stage of ``.restore/stage/`` only, never for a path.
 NOT_STAGE_IDS = ["", "../" + "0" * 29, STAGE.upper(), STAGE[:31], STAGE + "0", STAGE + "\n"]
 LOG_CANARY = "b5c outcome test: canary through a logger of outcome's name"
@@ -521,7 +524,9 @@ def test_an_outcome_says_its_state_why_it_rolled_back_and_why_it_waits_nothing_m
     """(a) ``RestoreOutcome``, the route's answer: no name, no date, no version, no path; ``none`` is not an outcome."""
     schema = outcome_model().model_json_schema()
     properties = schema["properties"]
-    assert set(properties) == OUTCOME_FIELDS, f"state, reason, waiting, safety_backup_restored, and nothing else: {sorted(properties)}"
+    assert set(properties) == OUTCOME_FIELDS | ROOM_FIELDS, f"state, reason, waiting, safety_backup_restored, the room, and nothing else: {sorted(properties)}"
+    assert set(schema["$defs"]["RestoreSpaceNeeded"]["properties"]) == {"remedy", "missing_bytes"}, "what to do and how much: no backup, no id"
+    assert outcome_model()(state="pending").model_dump().keys() == OUTCOME_FIELDS, "without a room to tell, the four fields alone"
     allowed = {name: values_of(properties[name], schema.get("$defs", {})) for name in sorted(OUTCOME_FIELDS - {"safety_backup_restored"})}
     expected = {"reason": {*ROLLBACK_REASONS, None}, "state": OUTCOME_STATES, "waiting": {*WAIT_REASONS, None}}
     assert allowed == expected, f"the values of each field: {allowed}"
@@ -669,6 +674,26 @@ def test_the_outcome_of_a_restore_rolled_back_says_why(tmp_path, reason):
     state = restore_in(root, "rolled_back", reason=reason)
     assert shown(opened(issued(root), state, root)) == {"state": "rolled_back", "reason": reason, "waiting": None, "safety_backup_restored": False}, f"rolled back, {reason}"
     print_success(f"rolled_back, {reason}")
+
+
+def test_the_room_of_a_restore_is_told_with_its_outcome_and_asked_only_for_the_ticket_that_opens(tmp_path):
+    """(c) L10: ``room`` gives the outcome's fields on the room; it reads the disk and the kept backups, so nobody without the
+    ticket makes LibreFolio ask it."""
+    root = an_instance(tmp_path)
+    state = restore_in(root, "pending", waiting="no_space")
+    asked: list[RestoreState] = []
+
+    def room(found: RestoreState) -> dict[str, Any]:
+        asked.append(found)
+        return {"space": {"remedy": "free_space", "missing_bytes": 7}}
+
+    ticket = issued(root)
+    read = outcome_module().read_outcome
+    assert read(_a_character_changed(ticket), state, room=room, data_dir=root, now=READ_AT) is None
+    assert asked == [], "a wrong ticket asks nothing"
+    found = read(ticket, state, room=room, data_dir=root, now=READ_AT)
+    assert shown(found) == {**outcome_of(state), "space": {"remedy": "free_space", "missing_bytes": 7}} and asked == [state]
+    print_success("told with the outcome, for its ticket alone")
 
 
 def _a_character_changed(ticket: str) -> str:

@@ -5,21 +5,26 @@ lives in a file, ``backups/.jobs/<id>/state.json``, written atomically. Its work
 being written, a secure backup's clear zip) are in the work folder, outside the data directory (CLD-3b,
 ``paths.backup_work_dir``), removed at its end whatever happens; a finished archive that is kept is moved into the job's
 folder on the data directory (``move_durably``: a copy when the two are on different disks), only when that disk keeps
-its reserve free after it (``storage_limit.disk_reserve_bytes``). One backup runs at a time: the run holds an
+its reserve free after it (``storage_limit.disk_reserve_bytes``), the clean-up asked for room first
+(``retention.make_room``). One backup runs at a time: the run holds an
 exclusive ``flock`` on ``backups/.jobs/.lock`` from its start to its end, and a second start finds it taken and is
 refused. The lock is what says "running": a state that still says running while nobody holds the lock belongs to a run
 that died with its process (a restart, a crash), and reads as interrupted. The final state is written before the lock is
 released, so a finished run never reads as interrupted. A backup that ends ``done`` is **kept** (FB-24): its folder moves
 in one ``rename`` to ``backups/<kept name>/`` (``paths.kept_folder_name``), where it stays until it is deleted or the
 clean-up of ``retention.py`` removes it; the job id still finds it (``get_job``, ``job_archive``, ``delete_job``). A run
-that failed, or that was asked not to keep its backup, stays in ``.jobs/`` for ``JOB_RETENTION`` (an hour) after its
+that failed, or whose backup is not to be kept, stays in ``.jobs/`` for ``JOB_RETENTION`` (an hour) after its
 end; the archive of a backup not kept stays in the work folder, where a start of the server removes it sooner (the panel
-makes it again). Two kinds of backup are not kept: the command line's with ``--output`` (``keep=False``), and
-every backup of a hosting panel (lot 90 B2, ``TEMPORARY_ORIGINS``): the panel takes its archive away and deletes the
-job, and one whose answer it lost never stays on the volume, nor counts among the owner's backups and their clean-up.
+makes it again). Three kinds of backup are not kept: the command line's with ``--output`` (``keep=False``); every backup
+of a hosting panel (lot 90 B2, ``TEMPORARY_ORIGINS``): the panel takes its archive away and deletes the
+job, and one whose answer it lost never stays on the volume, nor counts among the owner's backups and their clean-up; and
+one whose database failed its integrity check, which would push the sound ones out of the clean-up's limits: it can still
+be downloaded within its hour, since it may hold the latest data. A restore's safety backup is kept all the same: no
+restore starts without one, the restore of a damaged instance included.
 Past its hour such a job is removed by the first of: a read of it (which then answers that there is none), the next
 start, the startup sweep, and the scheduler's run (``remove_expired_jobs``, every ``TICK_SECONDS`` while the instance
-is awake). Until then it counts in the space the backups take (``storage_usage.py`` counts ``.jobs/``).
+is awake). Until then it counts in the space the backups take (``storage_usage.py`` counts ``.jobs/``). The date of the
+last sound backup stays, kept or not (``last_backup.py``): written right before the state that says ``done``.
 
 A secure backup (lot B4, decisions 38 and 39) is the same archive, with the instance key when LibreFolio generated it,
 then encrypted with the password into an ``.lfbk`` envelope; the clear archive is removed with the job's work files. The
@@ -55,8 +60,8 @@ except ImportError:  # pragma: no cover - not POSIX: runs are serialised per pro
 
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
+from backend.app.services.platform.instance_backup import last_backup, space_needed
 from backend.app.services.platform.instance_backup import sealed as sealed_backup
-from backend.app.services.platform.instance_backup import space_needed
 from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError, build_archive
 from backend.app.services.platform.instance_backup.envelope import FILE_SUFFIX, EncryptedFile, encrypt_file
 from backend.app.services.platform.instance_backup.manifest import BackupManifest, BackupOrigin
@@ -80,6 +85,7 @@ from backend.app.services.platform.instance_backup.paths import (
     stages_dir,
 )
 from backend.app.services.platform.instance_backup.secure import exportable_instance_key, generated_key_unusable
+from backend.app.services.platform.instance_backup.snapshot import DatabaseDamagedError
 from backend.app.services.platform.storage_limit import disk_reserve_bytes
 from backend.app.utils.runtime.durable_files import move_durably, write_private_atomic
 
@@ -106,8 +112,9 @@ _HOLDER_MAX_BYTES = 64
 JobStatus = Literal["running", "done", "failed"]
 #: The archive's phases (``archive.Phase``), then the encryption of a secure backup and the seal of a sealed one.
 Phase = Literal["preparing", "database", "files", "finalizing", "encrypting", "sealing"]
-#: Why a job failed, as a stable code: no space, an error during the build, or its process died while it ran.
-JobError = Literal["backup_no_space", "backup_failed", "backup_interrupted"]
+#: Why a job failed, as a stable code: no space, a damaged database that cannot be copied, any other error during the build,
+#: or its process died while it ran.
+JobError = Literal["backup_no_space", "backup_database_damaged", "backup_failed", "backup_interrupted"]
 
 
 class BackupBusyError(RuntimeError):
@@ -200,6 +207,11 @@ class BackupJob:
         data["skipped"] = tuple(data.get("skipped") or ())
         data["sealed_recipients"] = tuple(data.get("sealed_recipients") or ())
         return cls(**data)
+
+
+#: Asked with a finished backup and its weight before it is placed on the data's volume: makes the room, or raises
+#: ``BackupNoSpaceError``.
+MakeRoom = Callable[[BackupJob, int], None]
 
 
 def _aware(moment: datetime) -> datetime:
@@ -330,11 +342,12 @@ def _run(
     recipients: tuple[str, ...] | None = None,
     keep: bool = True,
     clean_up: bool = True,
+    make_room: MakeRoom | None = None,
 ) -> BackupJob:
     """Build the archive of a prepared job, keep its state up to date, and release the lock once the end is recorded.
 
-    A job that ends ``done`` with ``keep`` is moved to ``backups/<kept name>/`` before the lock is released; the clean-up of
-    the kept backups runs once the lock is free (FB-24).
+    A job that ends ``done`` with ``keep`` is moved to ``backups/<kept name>/`` before the lock is released, unless its
+    database is damaged (see the module); the clean-up of the kept backups runs once the lock is free (FB-24).
 
     With ``password``, a secure backup: the archive carries the instance key when LibreFolio generated it (decision 39),
     and is encrypted into the job's envelope. With ``recipients``, a sealed backup (L3): a password of its own, never the
@@ -368,15 +381,20 @@ def _run(
         key = exportable_instance_key() if password is not None and not recipients else None
         built = build_archive(data_dir, work, work / name, origin=job.origin, progress=on_progress, instance_key=key)
         file_name, file_size, file_sha256, warnings = _protected(work, name, job, built, key, password, recipients, on_progress)
+        if keep and last_backup.DAMAGED in warnings and job.origin != last_backup.SAFETY_ORIGIN:
+            keep = False
+            logger.warning("Instance backup not kept: its database failed the integrity check", job_id=job.job_id, origin=job.origin)
         if keep:
             writing_on = "volume"
-            _place_on_volume(work / file_name, folder / file_name, file_size)
+            _place_kept(data_dir, job, work / file_name, folder / file_name, file_size, make_room)
     except BackupNoSpaceError as exc:
         current = replace(current, status="failed", phase=None, finished_at=_now(), error_code="backup_no_space")
         logger.warning("Instance backup refused: not enough free space", job_id=job.job_id, needed_bytes=exc.needed, free_bytes=exc.free, disk=exc.disk)
-        need = (exc.disk, exc.needed - exc.free)
+        # Nothing missing by the estimate: the disk was filled by something else meanwhile, and what it lacks is not known.
+        missing = exc.needed - exc.free
+        need = (exc.disk, missing if missing > 0 else None)
     except Exception as exc:  # noqa: BLE001 — any failure ends the job as failed, with the cause in the log
-        error_code: JobError = "backup_no_space" if out_of_space(exc) else "backup_failed"
+        error_code: JobError = "backup_no_space" if out_of_space(exc) else "backup_database_damaged" if isinstance(exc, DatabaseDamagedError) else "backup_failed"
         current = replace(current, status="failed", phase=None, finished_at=_now(), error_code=error_code)
         logger.error("Instance backup failed", job_id=job.job_id, error_code=error_code, error=f"{type(exc).__name__}: {exc}")
         need = (writing_on, None) if error_code == "backup_no_space" else None
@@ -444,13 +462,35 @@ def _protected(work: Path, name: str, job: BackupJob, built, key: str | None, pa
     return file_name, written.size, written.sha256, warnings
 
 
+def _place_kept(data_dir: Path, job: BackupJob, source: Path, target: Path, size: int, make_room: MakeRoom | None = None) -> None:
+    """``_place_on_volume`` of a backup to keep: when the volume lacks room, what the clean-up would take with this backup
+    counted goes first, if that makes it fit (``retention.make_room``); otherwise ``BackupNoSpaceError`` and nothing goes. A
+    restore's safety backup takes another one's place only by ``make_room``, the restore's own rules, asked first
+    (``restore_room.StartRoom``)."""
+    if make_room is not None and _on_another_disk(source, target):
+        make_room(job, size)
+    try:
+        _place_on_volume(source, target, size)
+        return
+    except BackupNoSpaceError as exc:
+        from backend.app.services.platform.instance_backup import retention  # noqa: PLC0415 — retention reads this module
+
+        if job.origin == last_backup.SAFETY_ORIGIN or not retention.make_room(data_dir, job, size, exc.needed - exc.free):
+            raise
+    _place_on_volume(source, target, size)
+
+
+def _on_another_disk(source: Path, target: Path) -> bool:
+    return source.stat().st_dev != target.parent.stat().st_dev
+
+
 def _place_on_volume(source: Path, target: Path, size: int) -> None:
     """Move a finished archive from the work folder into the job's folder on the data directory, once that disk is sure
     to keep its reserve free after it (CLD-3a): ``BackupNoSpaceError`` otherwise, nothing written. A copy that fails
     leaves no partial file (``move_durably``)."""
     needed = size + disk_reserve_bytes()
     free = shutil.disk_usage(target.parent).free
-    if source.stat().st_dev != target.parent.stat().st_dev and free < needed:
+    if _on_another_disk(source, target) and free < needed:
         raise BackupNoSpaceError(needed, free, disk="volume")
     move_durably(source, target)
 
@@ -466,7 +506,12 @@ def _end_run(data_dir: Path, folder: Path, work: Path, current: BackupJob, keep:
         else:
             shutil.rmtree(work, ignore_errors=True)
         _remove_work_files(folder, keep=current.file_name)
-        _write_state(folder, current)
+        if current.status == "done" and current.finished_at is not None:
+            # Before the state says done: who reads it reads the date again at once.
+            with last_backup.recorded(data_dir, current.origin, current.finished_at, current.warnings):
+                _write_state(folder, current)
+        else:
+            _write_state(folder, current)
         kept = keep and current.status == "done" and _keep(data_dir, folder, current)
     finally:
         lock.release()
@@ -628,6 +673,7 @@ def run_backup(
     recipients: tuple[str, ...] | None = None,
     keep: bool = True,
     clean_up: bool = True,
+    make_room: MakeRoom | None = None,
 ) -> tuple[BackupJob, Path]:
     """Run a backup in this thread, holding the same lock as the API's jobs: the job's end state and the folder its
     archive is in now (the kept folder; the job's work folder with ``keep=False``; the job's own folder when it could not
@@ -635,12 +681,13 @@ def run_backup(
 
     ``password``: a secure backup. ``recipients``: a sealed backup (L3), never with a password. ``keep=False``: the caller
     takes the archive away itself and removes the folder. ``clean_up=False``: the clean-up of the kept backups does not
-    run after it (the safety backup of a restore, made before the database is opened: ``replace.py``).
+    run after it (the safety backup of a restore, made before the database is opened: ``replace.py``). ``make_room``: asked with the finished backup and its weight before
+    it is placed on another disk, for the same one.
     """
     _one_protection(password, recipients)
     data_dir = data_dir or get_data_dir()
     lock, job = _prepare(data_dir, origin)
-    ended = _run(data_dir, job, lock, progress, password, recipients, keep, clean_up)
+    ended = _run(data_dir, job, lock, progress, password, recipients, keep, clean_up, make_room)
     archive = _archive_path(data_dir, ended) if ended.status == "done" else None
     return ended, archive.parent if archive is not None else _locate(data_dir, job.job_id)
 

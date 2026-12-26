@@ -14,7 +14,7 @@ Result: the report of the archive, and `✅ Every entry matches the manifest` on
 
 - 📋 The report: who made the archive and when (`Made by LibreFolio <version> (cli) on <date> UTC`), the database's migration revision, its size and integrity check, rows and tables, number and size of the files, whether the instance key is included.
 - 🔐 A secure archive, recognised by its first bytes whatever its name, asks the password first, once. The report adds `Secure backup: decrypted with its password`.
-    - It is decrypted (`🔓 Decrypting <path>`) into a private folder `inspect-…` of the [work folder](../filesystem.md#work-folder), outside the data directory, removed at the end even if the command fails: the data directory is needed, and room there for the decrypted archive, about the size of the `.lfbk`.
+    - It is decrypted (`🔓 Decrypting <path>`) into a private folder `inspect-…` of the [work folder](../filesystem.md#work-folder), outside the data directory, removed at the end even if the command fails: the data directory is needed, and room in the work folder for the decrypted archive, about the size of the `.lfbk`.
     - A folder left by an `inspect` interrupted abruptly (power cut, `kill -9`) is removed by the next `inspect`, or by the next start of LibreFolio, once it is an hour old: a younger one may be another `inspect`'s, still running.
     - Wrong password: `❌ The password does not open this backup (wrong_password)`; `password_required`, `envelope_damaged` and `envelope_unsupported` are among the [refusals of a restore check](dry_run.md#dry-run-refusals).
 - ❌ It exits with `1` when entries are missing, differ from the manifest or are not in it (the first five of each kind).

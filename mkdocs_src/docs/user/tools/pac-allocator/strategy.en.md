@@ -45,10 +45,14 @@ So the table is not a budget the plan spends: it is the price above which the pl
     $$
 
     - $R$ is the **Base of the targets**: the cash you chose that can reach a Broker where it can buy, or a
-      [cash with a target](routing-targets.md#cash-as-a-target).
-    - $D$ is the distance from the targets, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, with $V_i$ the value of Asset (or
-      cash with a target) $i$ after the plan, $w_i$ its target and $N$ the part of the base that ends in none of them. Values are at the quote
-      price, without fees or margin. $D/R$ is the **Distance in money** of the result.
+      [cash with a target](cash-targets.md#cash-as-a-target). With a target on
+      [**All the cash**](cash-targets.md#all-the-cash), it is all the money you chose.
+    - $D$ is the distance from the targets. With no target on a cash, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, with $V_i$
+      the value of Asset $i$ after the plan, $w_i$ its target and $N$ the part of the base that ends in no Asset.
+    - With a target on a cash, that cash counts like an Asset, and money spent in costs counts as if it were still
+      in cash, where it weighs most. So paying a fee never brings the plan closer.
+    - With a target $w$ on **All the cash**, the cash with no target of its own is measured from $w\,R$, not from zero.
+    - Values are at the quote price, without fees or margin. $D/R$ is the **Distance in money** of the result.
     - $C$ is **Costs and fees**: fees, exchange spreads, price margins and rounding.
     - $\lambda$ is $1/4$ for **Cost-aware**, $1$ for **Balanced**, $4$ for **Faithful to the target**; for
       **Custom**, the value worked out from your figure.
@@ -78,12 +82,19 @@ A last check before the calculation:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="The Review step: the summary of each step, with the Targets step flagged; the field still to complete before calculating, with a link to its step; Calculation data folded; and Calculate plan, disabled until that field is completed">
 </div>
 
+??? info "A very large scenario is refused"
+
+    A scenario past the size the tool accepts is not calculated, and the steps that show figures say so before you
+    click **Calculate plan**. Leave out some Assets or Brokers, or switch off routes you do not need. An Asset with many
+    countries and sectors weighs the most.
+
 ## ⏳ While it calculates {: #while-it-calculates }
 The planner shows **Calculation in progress** and locks the configuration. **Stop the calculation**
 ends it; the configuration stays as it is.
 
 The calculation runs three searches. On a server with fewer than three usable processors they take turns, and the
-panel says which turn it is on.
+panel says which turn it is on. While they search, its bar counts the seconds against their time limit; before and
+after, it only moves.
 
 If you change the draft after a result, a **Result not up to date** banner appears: the old figures stay readable,
 but no longer describe the draft.
@@ -121,6 +132,8 @@ is no plan.
     - another calculation needed its place on the server;
     - you asked for a new plan in another tab;
     - the server had no memory for another round;
+    - the server is stopping;
+    - the connection with the server dropped;
     - the next search stopped on an error;
     - you went back to the configuration, or changed it.
 

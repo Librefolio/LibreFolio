@@ -27,6 +27,18 @@ Confirm, in a few lines, and write the answers at the top of the recap file:
   answer: use the existing sessions, or ask whether to use background sub-agents, and keep the new sessions as a ready
   list for the morning.
 - **Anything he wants to be woken for** (rare: data loss, security incident, a broken shared environment).
+- **Free the memory** (developer, 25/12/2026: he did it by hand and often forgot):
+  - **the file indexer of KDE (Baloo)** is your job, no question needed. `heavy.sh` suspends it during a run and
+    resumes it after. It frees memory; it does not prevent the kills (next point). Check with `balooctl6 status` when a long run starts and when you close; `balooctl6 resume` if
+    it stayed suspended with no run going;
+  - **a run killed by the system (exit 137)** with gigabytes of swap free: the NVIDIA display driver asked for 32 kB of
+    contiguous memory and found none. `heavy.sh` runs two decoy processes that are killed in its place. After a long run
+    read `journalctl -k | grep -E "invoked oom|Killed process"`: if a test process died all the same, rerun it;
+  - **a new big folder beside the repository** (a clone, a folder of worktrees) goes in its exclude list:
+    `balooctl6 config add excludeFolders <path>`;
+  - **sessions that have finished** each keep about 160 MB: list them by name, with their topic, and archive them on
+    his yes. First copy what Git ignores in their worktree (logs, gallery images): archiving deletes it. One with
+    Remote Control open is refused: he closes it.
 
 ## 2. Deciding alone vs. parking a question
 
@@ -160,3 +172,17 @@ hygiene»; what a lot adds to the train in `release-coordinator`, «What a lot a
 - 21/12/2026 — A gallery test reported `✘ … (0ms)` did not fail on its own: the browser died under it (here the OOM killer, visible in `journalctl --user`). Rerun those tests alone with `--filter` before calling them red; they were green.
 - 21/12/2026 — The production build and the debug build write the same `frontend/build`: a train that measures the load weight builds and measures production first, then starts the E2E categories (which rebuild debug).
 - 21/12/2026 — Measure the load weight on two pages: the app after sign-in (`nodes/2`, the `(app)` layout) and the sign-in page (`nodes/3`). Check that the node numbers mean the same layout in both builds before comparing.
+- 24/12/2026 — A lone browser red with «socket hang up» (or a page waiting on an answer that never comes): before any
+  theory about the network, look for a server process killed for lack of memory at that minute, `journalctl` («Out of
+  memory: Killed process N») and the category's archived `shared-backend.log` («Child process [N] died»). Same N in both
+  → the machine's red: repeat that group alone, and check that no other group lost a process.
+- 25/12/2026 — A run whose log stops moving is looked at at once, not at its limit: a demo recording waited 90 minutes for a
+  control the page did not have. Every step of a long run gets a short limit of its own, and says what it was waiting for.
+- 25/12/2026 — Before a coverage run of hours, run the whole Vitest measured (`COVERAGE_JS=1`, 15 minutes) and one slow browser spec under
+  `--coverage`: both kinds of red seen that night were always there, and only when measured.
+- 25/12/2026 — A container started or stopped during a browser run changes the machine's network and can abort a page load: compare
+  the red's minute with `journalctl | grep -E "veth|new Veth device"`, and keep containers inside a lock turn.
+- 25/12/2026 — Two lanes give two numbers for the same thing (36 or 74 MB per currency): measure it yourself on the files before
+  putting a question to the developer that stands on it.
+- 25/12/2026 — `dev.py test <category> a b c` runs only the action `a`, with `b` and `c` as filters on test names: a train that listed six
+  actions in one command ended in «No tests found». One command per action, and read the reds with grep over the whole log.

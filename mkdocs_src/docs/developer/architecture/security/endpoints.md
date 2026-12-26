@@ -14,6 +14,9 @@ FastAPI). Two kinds of route are the exception:
 | `POST /auth/login` | Sign-in itself, under the [failed sign-in limit](passwords.md#login-limit) |
 | `POST /auth/logout` | Clears the session cookie |
 | `POST /auth/register` | A new account, under the [password rules](passwords.md#password-rules), the [registration mode](../access_control/registration.md#registration-modes) and the [user limit](../access_control/registration.md#user-limit) |
+| `GET /auth/oidc/start`, `GET /auth/oidc/callback` | A [sign-in through the external provider](sign-in-provider.md#provider-round): pages the browser opens, always a redirect. On a [closed instance](sign-in-provider.md#provider-closed) they serve linked accounts only |
+| `POST /auth/oidc/invite` | The same, for whoever holds an invitation: see [An invitation starts with a POST](sign-in-provider.md#provider-invite) |
+| `POST /auth/oidc/reset-link` | Links the account of a reset link instead of setting its password: see [An administrator's link](sign-in-provider.md#provider-reset-link) |
 | `POST /auth/tokens/inspect` | The status of an invitation, password-reset or setup link, for whoever holds its token: see [Links in use](account-token-links.md#account-token-links) |
 | `POST /auth/password-reset` | Spends a password-reset link: a new password, under the [password rules](passwords.md#password-rules), and every session of the account ended |
 | `POST /auth/setup` | Spends the setup link of the [initial administrator](../access_control/initial_admin.md#initial-admin): its password, under the [password rules](passwords.md#password-rules), the account activated and signed in |
@@ -277,7 +280,8 @@ of the last change a backup would lose (`backend/app/services/platform/data_mark
 - **Every start counts.** A process that opens the database moves the mark (`mark_start()`): what a process killed
   between a commit and the file write left unmarked is covered by the next start.
 - **What does not count.** What the sources give again (prices, rates, provider events and profiles), sign-ins and what
-  they count.
+  they count, and what an account already saw (the «What's new» window, the support popup, the guides, the
+  [administrator's notices](configuration-checks.md#admin-notices-seen)). Interface preferences do count.
 - **A doubt moves it.** A move too many costs one backup, a move missed loses data. A mark that cannot be written is
   removed, so that a new copy is made.
 - **Written on the event loop.** A commit listener cannot `await`. That is safe: a few dozen bytes on the local data
@@ -317,13 +321,19 @@ and `measured_at`. `null` means no job still lacks room (`backend/app/services/p
 - **Recorded after the clean-up.** Each need is written to `backups/.jobs/space-needed.json` with the disk's free space
   once the job's work files are gone. `read()` subtracts the room gained since, so a grown disk reads less, then `null`;
   never more than was recorded.
-- **Not measured.** A disk that fills while a job writes gives no figure: the need is at least the 64 MB reserve.
+- **A backup stopped while it builds** gives the most it can need, `archive.required_space()`, less what was free when it
+  started: one request for room is enough.
+- **A backup already weighed** gives its real size plus the 64 MB reserve, less what is free on the volume: it is built
+  in the work folder and moves to the data directory only once it fits. One started from the Backup tab too: a disk
+  that looks short beforehand does not stop it (`_make_room_for_a_manual_backup()`).
+- **Not measured.** A disk full under a job, or filled by something else meanwhile, gives no figure: the need is at least
+  the 64 MB reserve.
 - **Cleared by success.** A job of the same kind that succeeds clears the disks it used. A backup that is not kept never
   clears the volume's need. A check's need also ends with its check, a restore's when it no longer waits `no_space`.
 - **One disk or two.** When the work folder lies on the volume's file system, its needs are the volume's.
 - **Largest, not the sum.** The jobs run one at a time, so each disk gives its largest need.
-- **Not counted.** The plan's space limit (its `507` names the limit to set), and a request refused at once with a
-  `507`, such as an upload, the start of a job or a backup started by hand: the refusal is the answer. A confirmation
+- **Not counted.** The plan's space limit (its `507` names the limit to set, a backup started by hand included), and a
+  request refused at once with a `507`, such as an upload or the start of a job: the refusal is the answer. A confirmation
   is the exception: its need is its check's, and ends with it.
 
 !!! example "A backup that does not fit"
