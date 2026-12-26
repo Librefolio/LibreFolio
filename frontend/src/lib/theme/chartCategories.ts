@@ -1,12 +1,15 @@
 /**
  * The fixed colour of every category the charts draw — asset types and sectors — and the two sequences for the charts
- * whose categories have no key of their own. The designer's round 3, her final palette (developer, 17/10/2026, the
- * decisions of `designer-feedback/2026-10-17-round3-grafici`, §1), on the rules of her round 2 (GR1–GR5, D-T17).
+ * whose categories have no key of their own. The rules are of the designer's round 2 (GR1–GR5, D-T17) and round 3
+ * (`designer-feedback/2026-10-17-round3-grafici`, §1); the asset types, the cash, «Unknown» and the countries have the
+ * values of her round 5 (26/12/2026, the journal's `33_designerRound5`).
  *
  * - **GR1, a colour per key, never per rank.** A category keeps its colour between the pie («Ora») and the history, in
- *   every portfolio, broker and period: `ETF` is the cobalt blue wherever it is drawn.
- * - **No green among the categories (§1.1).** No green, teal, olive, lime or greenish cyan in a type, a sector or a
- *   country: green and red stay the gains' and losses', the brand green the primary actions'. The cash is a slate blue.
+ *   every portfolio, broker and period: `ETF` is the same blue wherever it is drawn.
+ * - **The full green is no category's (§1.1, rewritten in round 5).** It stays the brand's, a gain's and a success's, as
+ *   red stays the losses' and the errors'. Three hues come near it, each at least CIEDE2000 10 from the gain and from the
+ *   success: the teal of the cash and of the sixth country, the olive of the bonds and of the eleventh country, the
+ *   slate of the held asset in the light theme.
  * - **The values are the designer's, as she wrote them.** No two colours of one table are under CIEDE2000 5; the pairs
  *   between 5 and 8 (§1.8) are told apart by the legend and the tooltip, and the distinguishability test names them.
  *
@@ -16,10 +19,11 @@
  *   so they follow an edit of it.
  * - **C2, one literal per line.** Each value sits on a line of its own: the Lab exports an edit by file and line. The
  *   sequences name categories ({@link CategoryRef}), never colours: the tables are the only colours of the file.
- * - **The asset types and the cash are roles (DV-11, 22/10/2026).** Their colours are the roles `--lf-cat-*` of
- *   tokens.css, which the badges read too: one copy, no longer two held equal by a test. {@link CATEGORY_ROLES} names
- *   them; the Lab shows each as a view of its role and edits the role (L1), so an edit reaches the badges and the
- *   charts together. The sectors and «Unknown» have no roles yet: they stay literals of this file.
+ * - **The asset types, the cash and «Unknown» are roles (DV-11, 22/10/2026; «Unknown» since round 5).** Their colours are
+ *   the roles `--lf-cat-*` of tokens.css, which the badges read too: one copy, no longer two held equal by a test.
+ *   {@link CATEGORY_ROLES} names them; the Lab shows each as a view of its role and edits the role (L1), so an edit
+ *   reaches the badges and the charts together. The sectors and the countries have no roles: they stay literals of this
+ *   file.
  * - **C3, a hook in debug builds only.** {@link categoryColor} first asks the Lab for an edited colour; a release
  *   build drops that branch, and the app imports nothing of the Lab.
  *
@@ -36,8 +40,8 @@ import {familyShade, type ShadePoles} from './chartShades';
 import {type ChartRole, chartRoles, pageRoles} from './roleColors';
 import {themed, type ThemePair} from './themePair';
 
-/** The two kinds of category with a fixed colour. */
-export type CategoryKind = 'type' | 'sector';
+/** The kinds of category with a fixed colour. A country's key is its place in the order, `1` to `14`: it has no colour of its own. */
+export type CategoryKind = 'type' | 'sector' | 'country';
 
 /**
  * The asset-type families, in the designer's table order (§1.2), each on its role of tokens.css (`--lf-cat-*`, §1.9):
@@ -45,17 +49,17 @@ export type CategoryKind = 'type' | 'sector';
  * family's colour. The role is read through `pageRoles` (`./roleColors`) at each ask.
  */
 const ASSET_TYPE_ROLES = {
-    STOCK: '--lf-cat-stock', // violet
-    ETF: '--lf-cat-etf', // cobalt blue
-    BOND: '--lf-cat-bond', // denim blue
-    CRYPTO: '--lf-cat-crypto', // amber, gold
-    FUND: '--lf-cat-fund', // indigo (V1-dc)
-    HOLD: '--lf-cat-hold', // slate (G1-la, G1-db)
-    CROWDFUND: '--lf-cat-crowdfund', // mauve
-    COMMODITY: '--lf-cat-commodity', // terracotta
-    REAL_ESTATE: '--lf-cat-real-estate', // bronze, ochre
-    INDEX: '--lf-cat-index', // raspberry, orchid
-    OTHER: '--lf-cat-other', // cool grey
+    STOCK: '--lf-cat-stock', // purple
+    ETF: '--lf-cat-etf', // deep blue
+    BOND: '--lf-cat-bond', // olive
+    CRYPTO: '--lf-cat-crypto', // gold
+    FUND: '--lf-cat-fund', // indigo
+    HOLD: '--lf-cat-hold', // slate
+    CROWDFUND: '--lf-cat-crowdfund', // plum
+    COMMODITY: '--lf-cat-commodity', // brick red
+    REAL_ESTATE: '--lf-cat-real-estate', // brown
+    INDEX: '--lf-cat-index', // magenta
+    OTHER: '--lf-cat-other', // warm grey
 } as const satisfies Readonly<Record<string, ChartRole>>;
 
 /** The sectors, in the designer's table order (§1.3). */
@@ -132,28 +136,104 @@ const SECTOR_COLORS: Readonly<Record<string, ThemePair>> = {
     },
 };
 
-/** The cash (`Liquidity`), in every grouping: a slate blue, no longer the brand's green (§1.1; B1-dc in dark). Its role. */
+/**
+ * The countries of the geography history, by their place in the order (round 5, GR-D9): fourteen colours of their own,
+ * no longer borrowed from the types and the sectors. Made to be used in order: a colour is told from the three before it
+ * and the three after it. The keys are the places, so the object lists them in order.
+ */
+const COUNTRY_COLORS: Readonly<Record<string, ThemePair>> = {
+    // cobalt blue
+    '1': {
+        light: '#1D56B8',
+        dark: '#6DA0FA',
+    },
+    // gold
+    '2': {
+        light: '#8C6808',
+        dark: '#E0C152',
+    },
+    // raspberry
+    '3': {
+        light: '#B52468',
+        dark: '#EB6FA8',
+    },
+    // brick red
+    '4': {
+        light: '#B53629',
+        dark: '#EB7266',
+    },
+    // indigo
+    '5': {
+        light: '#2C35A8',
+        dark: '#8082ED',
+    },
+    // teal, the hue of the cash
+    '6': {
+        light: '#047F71',
+        dark: '#56C3C2',
+    },
+    // warm grey
+    '7': {
+        light: '#6A6559',
+        dark: '#ABA392',
+    },
+    // mauve
+    '8': {
+        light: '#7D4858',
+        dark: '#BA7D90',
+    },
+    // violet
+    '9': {
+        light: '#6E3CB8',
+        dark: '#B288EE',
+    },
+    // cerulean
+    '10': {
+        light: '#127596',
+        dark: '#56BFE6',
+    },
+    // olive
+    '11': {
+        light: '#566622',
+        dark: '#A9C260',
+    },
+    // ochre
+    '12': {
+        light: '#A05518',
+        dark: '#E09753',
+    },
+    // orchid
+    '13': {
+        light: '#A63FA3',
+        dark: '#DF84DD',
+    },
+    // slate
+    '14': {
+        light: '#4A5C6E',
+        dark: '#7998A6',
+    },
+};
+
+/** The cash (`Liquidity`), in every grouping: a teal (round 5). Its role. */
 const LIQUIDITY_ROLE: ChartRole = '--lf-cat-liquidity';
 
 /**
- * What has no category: the `Unknown` sector and asset type, the `Unknown` and `Other` country. A blue-grey (G2-la,
- * G2-dc).
+ * What has no category: the `Unknown` sector and asset type, the `Unknown` and `Other` country. A neutral that steps
+ * back, never a hue (round 5, D11). Its role.
  */
-const UNCLASSIFIED_COLOR: ThemePair = {
-    light: '#718C9F',
-    dark: '#83939D',
-};
+const UNCLASSIFIED_ROLE: ChartRole = '--lf-cat-unclassified';
 
 /** The keys of each table, in the designer's order, without the two buckets the engine adds. */
 export const CATEGORY_KEYS: Readonly<Record<CategoryKind, readonly string[]>> = {
     type: Object.keys(ASSET_TYPE_ROLES),
     sector: Object.keys(SECTOR_COLORS),
+    country: Object.keys(COUNTRY_COLORS),
 };
 
 /** The buckets the portfolio engine adds beside the types and the sectors: the cash, and what has no category. */
 export const CATEGORY_BUCKETS: readonly string[] = ['Liquidity', 'Unknown'];
 
-/** A category whose colour is a role of tokens.css, not a line of this file: the asset types and the cash (DV-11). */
+/** A category whose colour is a role of tokens.css, not a line of this file: the asset types and the two buckets (DV-11). */
 export interface CategoryRole {
     /** `type:ETF`, `bucket:Liquidity`: the target the Designer Lab names the category by. */
     readonly target: string;
@@ -163,21 +243,17 @@ export interface CategoryRole {
     readonly role: ChartRole;
 }
 
-/** The categories drawn in a role, in the table's order, the cash last: what the Designer Lab shows as views of the roles. */
-export const CATEGORY_ROLES: readonly CategoryRole[] = [...Object.entries(ASSET_TYPE_ROLES).map(([key, role]): CategoryRole => ({target: `type:${key}`, kind: 'type', key, role})), {target: 'bucket:Liquidity', kind: 'bucket', key: 'Liquidity', role: LIQUIDITY_ROLE}];
+/** The categories drawn in a role, in the table's order, the buckets last: what the Designer Lab shows as views of the roles. */
+export const CATEGORY_ROLES: readonly CategoryRole[] = [
+    ...Object.entries(ASSET_TYPE_ROLES).map(([key, role]): CategoryRole => ({target: `type:${key}`, kind: 'type', key, role})),
+    {target: 'bucket:Liquidity', kind: 'bucket', key: 'Liquidity', role: LIQUIDITY_ROLE},
+    {target: 'bucket:Unknown', kind: 'bucket', key: 'Unknown', role: UNCLASSIFIED_ROLE},
+];
 
-/** A category of one of the two tables, as a sequence lists it: its colour is read from the table, never copied. */
+/** A category of one of the tables, as a sequence lists it: its colour is read from the table, never copied. */
 export interface CategoryRef {
     readonly kind: CategoryKind;
     readonly key: string;
-}
-
-function typeRef(key: string): CategoryRef {
-    return {kind: 'type', key};
-}
-
-function sectorRef(key: string): CategoryRef {
-    return {kind: 'sector', key};
 }
 
 /**
@@ -185,30 +261,14 @@ function sectorRef(key: string): CategoryRef {
  * key of their own — the owners of the semi-donut, the broker lines of the Growth chart. Read with
  * {@link sequenceColor}.
  */
-export const CATEGORY_SEQUENCE: readonly CategoryRef[] = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'HOLD', 'CROWDFUND', 'COMMODITY'].map((key) => typeRef(key));
+export const CATEGORY_SEQUENCE: readonly CategoryRef[] = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'HOLD', 'CROWDFUND', 'COMMODITY'].map((key) => ({kind: 'type', key}));
 
 /**
- * The countries of the geography history, by rank among the classified ones (§1.4): fourteen categories of the two
- * tables, so a country follows the designer's choice for the colour it shares with a type or a sector. Where a type
- * and a sector have the same colour, the type. The unclassified countries keep their own colour
- * ({@link isUnclassifiedCountry}). Read with {@link countryColors}.
+ * The countries of the geography history, by rank among the classified ones: the fourteen places of their own table, in
+ * order (GR-D9). The unclassified countries keep their own colour ({@link isUnclassifiedCountry}). Read with
+ * {@link countryColors}.
  */
-export const COUNTRY_SEQUENCE: readonly CategoryRef[] = [
-    typeRef('ETF'),
-    typeRef('STOCK'),
-    sectorRef('Basic Materials'),
-    sectorRef('Energy'),
-    sectorRef('Health Care'),
-    sectorRef('Corporate Bonds'),
-    sectorRef('Utilities'),
-    sectorRef('Consumer Discretionary'),
-    sectorRef('Real Estate'),
-    typeRef('FUND'),
-    typeRef('HOLD'),
-    sectorRef('Consumer Staples'),
-    sectorRef('Government Bonds'),
-    typeRef('OTHER'),
-];
+export const COUNTRY_SEQUENCE: readonly CategoryRef[] = CATEGORY_KEYS.country.map((key) => ({kind: 'country', key}));
 
 /** A key as the lookup compares it: case, spaces and underscores ignored (`Health Care`, `HEALTH_CARE`, `healthcare`). */
 export function lookupKey(key: string): string {
@@ -219,13 +279,14 @@ export function lookupKey(key: string): string {
 type CategorySource = ThemePair | ChartRole;
 
 function lookupTable(table: Readonly<Record<string, CategorySource>>): Map<string, CategorySource> {
-    const entries: [string, CategorySource][] = [...Object.entries(table), ['Liquidity', LIQUIDITY_ROLE], ['Unknown', UNCLASSIFIED_COLOR]];
+    const entries: [string, CategorySource][] = [...Object.entries(table), ['Liquidity', LIQUIDITY_ROLE], ['Unknown', UNCLASSIFIED_ROLE]];
     return new Map(entries.map(([key, source]) => [lookupKey(key), source]));
 }
 
 const LOOKUP: Readonly<Record<CategoryKind, Map<string, CategorySource>>> = {
     type: lookupTable(ASSET_TYPE_ROLES),
     sector: lookupTable(SECTOR_COLORS),
+    country: lookupTable(COUNTRY_COLORS),
 };
 
 /** The colour of a source in a theme: a role read now (`pageRoles`), or the member of a pair. */
@@ -242,11 +303,11 @@ interface CategoryColorEditor {
 /**
  * The colour of a category in the active theme: the one read point of the charts (C1).
  *
- * `type` takes an asset-type family (a subtype is resolved first, with `assetTypeFamily`), `sector` a sector; both
- * take the `Liquidity` and `Unknown` buckets. A key outside the tables reads as unclassified: the enum gates keep that
- * case out of the real data.
+ * `type` takes an asset-type family (a subtype is resolved first, with `assetTypeFamily`), `sector` a sector, `country`
+ * a place in the order of {@link COUNTRY_SEQUENCE}; all take the `Liquidity` and `Unknown` buckets. A key outside the
+ * tables reads as unclassified: the enum gates keep that case out of the real data.
  *
- * `scope` is the chart's own element: a role (an asset type, the cash) is read there, as `chartRoles` reads every role
+ * `scope` is the chart's own element: a role (an asset type, a bucket) is read there, as `chartRoles` reads every role
  * of a chart, so a chart inside a forced `.light`/`.dark` subtree reads its own theme. Without it, the page's
  * (`pageRoles`): `<html>` when it shows the theme asked, the stand-ins otherwise.
  */
@@ -257,7 +318,7 @@ export function categoryColor(kind: CategoryKind, key: string, dark: boolean, sc
         const edited = (globalThis as unknown as {__lfDesignerLab?: CategoryColorEditor}).__lfDesignerLab?.categoryColor?.(kind, key, dark);
         if (edited) return edited;
     }
-    return sourceColor(LOOKUP[kind].get(lookupKey(key)) ?? UNCLASSIFIED_COLOR, dark, scope);
+    return sourceColor(LOOKUP[kind].get(lookupKey(key)) ?? UNCLASSIFIED_ROLE, dark, scope);
 }
 
 /**
@@ -277,7 +338,7 @@ export function isUnclassifiedCountry(key: string): boolean {
 }
 
 /**
- * The colours of countries drawn in the order `keys` gives (GR5, §1.4): the n-th classified country takes
+ * The colours of countries drawn in the order `keys` gives (GR5, GR-D9): the n-th classified country takes
  * {@link COUNTRY_SEQUENCE} at rank n through {@link sequenceColor}, a shade of it past the fourteenth; the unclassified
  * ones (`Unknown`, `Other`) the Unknown colour, without taking a rank. A country has no colour of its own: the order
  * decides, so two charts that must agree are handed the same order (the geography history, the profile's bars).
