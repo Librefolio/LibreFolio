@@ -18,6 +18,8 @@
  */
 import {describe, expect, it} from 'vitest';
 
+import {rolePairAlpha} from '$lib/theme/seriesRoles';
+
 import {barGeometry, binColor, buildReturnHistogramOption, histogramTooltipPosition, MIN_BAR_PX, renderBin, SLIDER_MIN_BINS, SLIDER_ROOM_PX, type HistogramBin, type HistogramDatum} from './returnHistogramChartHelpers';
 
 const WARNING = '#ae4e00';
@@ -106,8 +108,8 @@ describe('buildReturnHistogramOption — one datum per bin', () => {
 
     // RN-18: the positive tail in the gain's green at the loss's weight; the bar holding the VaR cut stays the VaR's.
     it('draws the green tail in the gain at 80 %, in both themes, and never over the VaR bar', () => {
-        expect(binColor({holdsCut: false, belowCut: false, aboveGain: true}, false)).toBe('rgba(24,121,78,0.8)');
-        expect(binColor({holdsCut: false, belowCut: false, aboveGain: true}, true)).toBe('rgba(94,214,154,0.8)');
+        expect(binColor({holdsCut: false, belowCut: false, aboveGain: true}, false)).toBe(rolePairAlpha('--lf-gain', 0.8).light);
+        expect(binColor({holdsCut: false, belowCut: false, aboveGain: true}, true)).toBe(rolePairAlpha('--lf-gain', 0.8).dark);
         expect(binColor({holdsCut: true, belowCut: false, aboveGain: true}, true)).toBe('#f59e0b');
     });
 });
