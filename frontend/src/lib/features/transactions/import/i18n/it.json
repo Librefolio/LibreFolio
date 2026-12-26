@@ -239,6 +239,7 @@
       "demerger_old_leg": "Riga {row}: {name} esce in una scissione — il capitale investito non scende da solo.",
       "values_rounded": "{count, plural, one {# valore ha} other {# valori hanno}} più di 15 cifre significative ed {count, plural, one {è stato arrotondato} other {sono stati arrotondati}} alla 15ª cifra.",
       "no_valid_transactions": "Nessuna transazione valida trovata nel file",
+      "charge_unreadable": "Riga {row}: una commissione o un'imposta non si distingue dall'importo, perché un numero non si legge. Il totale in contanti è giusto, ma quella spesa non è importata a parte: controllala sul tuo estratto.",
       "row_discarded_quantity": "Riga {row}: quantità scartata per {type}",
       "dividend_without_ticker_as_interest": "Riga {row}: il dividendo «{name}» non ha un ticker, quindi è registrato come Interesse.",
       "reward_without_units": "Riga {row}: il premio «{name}» del {date}, del valore di {amount}, non ha una quantità di cripto da accreditare, quindi non è importato. Se l’hai ricevuto, aggiungilo a mano come Premio.",

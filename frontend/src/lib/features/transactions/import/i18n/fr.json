@@ -239,6 +239,7 @@
       "demerger_old_leg": "Ligne {row} : {name} sort lors d’une scission — le capital investi ne baisse pas tout seul.",
       "values_rounded": "{count, plural, one {# valeur a} other {# valeurs ont}} plus de 15 chiffres significatifs et {count, plural, one {a été arrondie} other {ont été arrondies}} au 15e chiffre.",
       "no_valid_transactions": "Aucune transaction valide trouvée dans le fichier",
+      "charge_unreadable": "Ligne {row} : des frais ou un impôt ne peuvent pas être séparés du montant, car un nombre est illisible. Le total en espèces est juste, mais cette charge n’est pas importée à part : vérifiez-la sur votre relevé.",
       "row_discarded_quantity": "Ligne {row} : quantité ignorée pour {type}",
       "dividend_without_ticker_as_interest": "Ligne {row} : le dividende « {name} » n’a pas de ticker ; il est donc enregistré comme des Intérêts.",
       "reward_without_units": "Ligne {row} : la récompense « {name} » du {date}, d’une valeur de {amount}, n’a aucun montant en crypto à créditer ; elle n’est donc pas importée. Si vous l’avez reçue, ajoutez-la à la main comme Récompense.",

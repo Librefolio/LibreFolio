@@ -148,6 +148,12 @@ EXPECTED: Dict[str, Tuple[frozenset, str, Tuple[str, ...]]] = {
         ),
     ),
     "row_discarded_quantity": (frozenset({"row", "type"}), "Row {row}: discarded quantity for {type}", ("avanza", "bux", "disnat", "swissquote")),
+    # Release 1.5: the row IS imported with the cash the file gives, only its fee or tax is not split from it (Scalable raises it too, from ``_scalable.py``)
+    "charge_unreadable": (
+        frozenset({"row"}),
+        "Row {row}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement",
+        ("avanza", "bux", "coinbase", "fineco", "freetrade", "schwab", "swissquote"),
+    ),
     # Lane K3c G3: Schwab imports the row, as INTEREST: only the way it was read is told (no link, no beta)
     "dividend_without_ticker_as_interest": (frozenset({"row", "name"}), "Row {row}: DIVIDEND '{name}' has no ticker — reclassified as INTEREST", ("schwab",)),
     # Lane K3c G5: the row IS imported (the fee as an ADJUSTMENT of the fee coin); ``amount`` with its ``currency``, so the wizard formats and masks it as money
@@ -192,6 +198,8 @@ BEHAVIOUR_ELSEWHERE: Dict[Tuple[str, str], str] = {
     ("intesa", "intesa_snapshot_no_cash"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
     ("intesa", "intesa_snapshot_no_cost"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
     ("intesa", "intesa_snapshot_empty"): "test_brim_row_notices.py::TestIntesaSnapshotNotes",
+    # Release 1.5: one table of rows for every plugin that raises it, Scalable included
+    **{(plugin, "charge_unreadable"): "test_brim_unreadable_charges.py" for plugin in ("avanza", "bux", "coinbase", "fineco", "freetrade", "schwab", "swissquote")},
     # Lane K3b-L: a Generic CSV is not a broker's layout, an XTB file is a workbook: their own suites build the file with no valid row
     ("generic_csv", "no_valid_transactions"): "test_brim_generic_csv.py::TestNoValidTransactions",
     ("xtb", "no_valid_transactions"): "test_brim_xtb.py",

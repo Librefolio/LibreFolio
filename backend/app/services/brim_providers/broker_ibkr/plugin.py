@@ -168,6 +168,12 @@ class IBKRBrokerProvider(BRIMProvider):
                         skips.unknown(row_num, row, "no ISIN (likely a currency trade): not imported")
                         continue
 
+                    # The commission is money beside TradeMoney: a row whose commission cannot be read is left out whole.
+                    commission = _parse_ibkr_number(row.get(COL_COMMISSION, ""))
+                    if io.fee_is_unreadable(row.get(COL_COMMISSION), commission, row.get(COL_COMMISSION_CURRENCY)):
+                        skips.unreadable(row_num, row, "invalid fee")
+                        continue
+
                     # Get or create fake asset ID
                     if isin in asset_to_fake_id:
                         asset_id = asset_to_fake_id[isin]
@@ -212,7 +218,6 @@ class IBKRBrokerProvider(BRIMProvider):
                     )
 
                     # Handle commission as separate FEE transaction
-                    commission = _parse_ibkr_number(row.get(COL_COMMISSION, ""))
                     if commission and commission != 0:
                         comm_currency = row.get(COL_COMMISSION_CURRENCY, currency).strip().upper().replace('"', "")
                         if not comm_currency:
@@ -271,6 +276,7 @@ class IBKRBrokerProvider(BRIMProvider):
         # 1.1.0 — the rows left out (no ISIN, unknown direction, unreadable date) are listed in shared notices with the link to open an issue (W-B87).
         # 1.2.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
         # 1.2.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
+        # 1.2.1, also — a row whose fee or tax cannot be read is left out whole, no longer imported without it.
         return "1.2.1"
 
     @property
