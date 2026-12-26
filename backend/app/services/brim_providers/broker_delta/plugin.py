@@ -255,7 +255,7 @@ class DeltaBrokerProvider(BRIMProvider):
                     if way == "TRANSFER":
                         skips.unknown(row_num, row, "TRANSFER: not imported yet")
                         continue
-                    if io.fee_is_unreadable(row.get(COL_FEE_AMOUNT), fee_amount, row.get(COL_FEE_CURRENCY)):
+                    if io.fee_is_unreadable(row.get(COL_FEE_AMOUNT), fee_amount, row.get(COL_FEE_CURRENCY), coins=True):
                         skips.unreadable(row_num, row, "invalid fee")
                         continue
 

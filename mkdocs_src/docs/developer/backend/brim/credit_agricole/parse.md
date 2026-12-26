@@ -109,6 +109,7 @@ trade also carries `context.candidates`, the names of the securities it could be
 | `name_mismatch` | notice | warning | a pair whose two names are not compatible |
 | `ca_securities_unknown_causale` | notice | warning | a securities causale is not in the table (reason `unknown_type`) |
 | `ca_account_invalid_amount` | notice | warning | an account amount cannot be read (row skipped) |
+| `rows_unreadable` | notice | warning | the row's currency code does not exist (row skipped): one notice for the securities rows, one for the account rows |
 | `ca_succession_transfer_in` | notice | info | transfers from another dossier (one notice for all) |
 | `ca_no_account_export` | notice | info | the set holds no account row at all (a securities export imported alone): the cash is the dossier's own, not compared with the bank (no `context`) |
 | `ca_no_account_neutral` | notice | info | rows imported with no account export, each with its [neutral leg](#neutral-legs) (`context.count`, one notice for all, the securities rows as evidence) |
@@ -121,7 +122,7 @@ trade also carries `context.candidates`, the names of the securities it could be
 | `ca_account_trade_sell_quantity_presumed` | todo on `quantity` | warning | every resolved account sale |
 | `ca_account_charge_unallocated` | todo on `asset_id` | warning | a securities charge names no ISIN and is not [linked](account_rows.md#linked-charges) to a sale |
 
-`ca_securities_unknown_causale`, `ca_account_invalid_amount` and `ca_unknown_causale` carry `context.report_issue`,
+`ca_securities_unknown_causale`, `ca_account_invalid_amount`, `rows_unreadable` and `ca_unknown_causale` carry `context.report_issue`,
 so the wizard shows the link *open an issue on GitHub* under them: they are rows the importer does not know or
 cannot read ([Rows left out](../architecture/parse_contract.md#brim-row-skips)).
 

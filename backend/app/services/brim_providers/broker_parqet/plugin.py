@@ -110,6 +110,7 @@ class ParqetBrokerProvider(BRIMProvider):
         # 1.1.0 — project 66, P4: a fee or a tax is linked to the booking of its own row.
         # 1.1.1 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``).
         # 1.1.1, also — a row whose fee or tax cannot be read is left out whole, no longer imported without it.
+        # 1.1.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.1.1"
 
     @property
@@ -184,6 +185,8 @@ class ParqetBrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "invalid fee")
                         continue
                     currency = row.get(COL_CURRENCY, "").strip().upper() or "EUR"
+                    if skips.invalid_currency(row_num, row, currency):
+                        continue
                     identifier = row.get(COL_IDENTIFIER, "").strip()
                     wkn = row.get(COL_WKN, "").strip()
                     holding_name = row.get(COL_HOLDINGNAME, "").strip()

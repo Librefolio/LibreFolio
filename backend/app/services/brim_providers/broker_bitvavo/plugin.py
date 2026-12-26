@@ -190,7 +190,7 @@ class BitvavoBrokerProvider(BRIMProvider):
                     desc_suffix = f" ({tx_id})" if tx_id else ""
                     fee_amount = _parse_bitvavo_number(row.get(COL_FEE_AMOUNT, ""))
                     fee_currency = io.read_code(row.get(COL_FEE_CURRENCY, ""))
-                    if io.fee_is_unreadable(row.get(COL_FEE_AMOUNT), fee_amount, row.get(COL_FEE_CURRENCY)):
+                    if io.fee_is_unreadable(row.get(COL_FEE_AMOUNT), fee_amount, row.get(COL_FEE_CURRENCY), coins=True):
                         skips.unreadable(row_num, row, "invalid fee")
                         continue
                     operation: Optional[TXCreateItem] = None

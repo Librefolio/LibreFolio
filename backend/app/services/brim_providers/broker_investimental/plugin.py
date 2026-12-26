@@ -139,10 +139,23 @@ def _row_is_deleted_or_rejected(row: Dict[str, str]) -> bool:
     return request_status in {"deleted", "rejected"}
 
 
+#: What ``Last Trade ID`` says when nothing was executed: the log writes 0.
+_NO_TRADE_ID = frozenset({"", "0", "-"})
+
+
+def _trade_id(row: Dict[str, str]) -> str:
+    return (row.get(COL_LAST_TRADE_ID) or "").strip()
+
+
 def _row_has_execution_marker(row: Dict[str, str]) -> bool:
     update_type = (row.get(COL_UPDATE_TYPE) or "").strip().lower()
-    last_trade_id = (row.get(COL_LAST_TRADE_ID) or "").strip()
-    return update_type == "fil" or last_trade_id not in {"", "0"}
+    return update_type == "fil" or _trade_id(row) not in _NO_TRADE_ID
+
+
+def _trade_id_is_unreadable(row: Dict[str, str]) -> bool:
+    """Whether the row's trade number is no number, so nobody can tell whether the row executed something."""
+    text = _trade_id(row)
+    return text not in _NO_TRADE_ID and _parse_investimental_number(text) is None
 
 
 #: Quantity times price may differ from the amount by this much before a fill is flagged (a cent, the file's rounding).
@@ -338,7 +351,7 @@ class InvestimentalBrokerProvider(BRIMProvider):
         # 1.3.0 — project 66, INV-2: the commission of the fills, one FEE per order linked to its trade.
         # 1.3.1 — an unreadable order or row is in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   cancelled, rejected, expired and never executed orders are left out in silence; the notes on imported orders are
-        #   coded; the «Summary» lines are gone. An order with an unreadable fill is listed whole, never imported in part.
+        #   coded; the «Summary» lines are gone. An order with an unreadable fill or trade number is listed whole, never imported in part.
         return "1.3.1"
 
     @property
@@ -415,7 +428,18 @@ class InvestimentalBrokerProvider(BRIMProvider):
                     orders.setdefault(order_id, []).append(row)
                     row_numbers.setdefault(order_id, []).append(row_num)
 
+            def list_whole_order(order_id: str, listed: List[Dict[str, str]], bad_row: Dict[str, str], bad_column: str) -> None:
+                """List the order's rows, in the file's order, for entering it by hand: without one cell the others would give a trade of the wrong size."""
+                line_of = {id(row): line for line, row in zip(row_numbers[order_id], orders[order_id], strict=True)}
+                for row in sorted(listed, key=lambda r: line_of[id(r)]):
+                    skips.unreadable(line_of[id(row)], row, f"order {order_id}: unreadable {bad_column} on line {line_of[id(bad_row)]}")
+
             for order_id, rows in orders.items():
+                unread_trade = next((row for row in rows if _trade_id_is_unreadable(row)), None)
+                if unread_trade is not None:
+                    list_whole_order(order_id, rows, unread_trade, COL_LAST_TRADE_ID)
+                    continue
+
                 sorted_rows = sorted(rows, key=lambda r: _parse_investimental_datetime(r.get(COL_UPDATE_TIME, "")) or datetime.min)
                 final_row = sorted_rows[-1]
                 final_row_num = row_numbers[order_id][rows.index(final_row)]
@@ -449,11 +473,7 @@ class InvestimentalBrokerProvider(BRIMProvider):
 
                 unread = _unreadable_cell(candidate_rows)
                 if unread is not None:
-                    # The other rows would give a trade of the wrong size: the order is listed whole, for entering it by hand
-                    bad_row, bad_column = unread
-                    line_of = {id(row): line for line, row in zip(row_numbers[order_id], rows, strict=True)}
-                    for row in sorted(candidate_rows, key=lambda r: line_of[id(r)]):
-                        skips.unreadable(line_of[id(row)], row, f"order {order_id}: unreadable {bad_column} on line {line_of[id(bad_row)]}")
+                    list_whole_order(order_id, candidate_rows, *unread)
                     continue
 
                 fills = _executed_fills(candidate_rows)

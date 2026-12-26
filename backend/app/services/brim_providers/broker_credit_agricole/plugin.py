@@ -108,6 +108,7 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
         #         export is optional, the opening balance of a CSV that starts early is computed, and a later import reads the rows it
         #         already holds (`no_account_cover`). The history before the first account export now comes: delete the broker's rows and
         #         import again to get it.
+        # 2.2.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "2.2.0"
 
     @property

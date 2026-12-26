@@ -118,6 +118,7 @@ class TradeRepublicBrokerProvider(BRIMProvider):
         # 1.2.0 — the Transaction export (23 columns, also re-saved by Excel): each amount, fee and tax column is its own transaction (lane 73 TR).
         # 1.1.0 — the rows left out, and the fee and tax columns not imported, are listed in shared notices with the link to open an issue (W-B87).
         # 1.4.0, also — a fee or a tax of the Dutch export that cannot be read is listed as a readable one is.
+        # 1.4.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.4.0"
 
     @property

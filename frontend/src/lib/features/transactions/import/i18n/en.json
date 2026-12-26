@@ -622,7 +622,9 @@
       "credit_agricole_combined_line_incomplete": "Line {line} of the combined file is incomplete.",
       "credit_agricole_no_dated_rows": "The exports have no dated rows: there is nothing to combine.",
       "xtb_account_currency_missing": "The account currency was not found: the Open Positions sheet of the XTB report is missing or has no summary.",
-      "xtb_account_currency_ambiguous": "The XTB report names more than one account currency ({currencies}): generate one report per account."
+      "xtb_account_currency_ambiguous": "The XTB report names more than one account currency ({currencies}): generate one report per account.",
+      "credit_agricole_balance_currency_unknown": "The bank's balance on line {line} of the combined file is in an unknown currency ({currency}).",
+      "xtb_account_currency_unknown": "The account currency in the Open Positions sheet of the XTB report is unknown ({currency})."
     },
     "brimEvidence": {
       "scalable_unreadable_rows": "On these rows a date, an amount, a currency, the shares or the security is missing or cannot be read.",

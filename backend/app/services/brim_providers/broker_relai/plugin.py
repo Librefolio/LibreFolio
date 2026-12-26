@@ -75,6 +75,7 @@ class RelaiBrokerProvider(BRIMProvider):
         # 1.1.0 — a fee is linked to the booking of its own row (project 66, P4); 1.0.0 was the base default.
         # 1.1.1 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``).
         # 1.1.1, also — a row whose fee or tax cannot be read is left out whole, no longer imported without it.
+        # 1.1.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.1.1"
 
     @property
@@ -126,6 +127,8 @@ class RelaiBrokerProvider(BRIMProvider):
                         continue
                     if fiat_amount is None or fiat_amount == 0 or not fiat_currency:
                         skips.unreadable(row_num, row, "missing fiat amount or currency")
+                        continue
+                    if skips.invalid_currency(row_num, row, fiat_currency):
                         continue
                     # The fiat amount is without the fee: a row whose fee cannot be read is left out whole.
                     fee_amount = io.to_decimal_symbols(row.get(COL_FEE, ""))

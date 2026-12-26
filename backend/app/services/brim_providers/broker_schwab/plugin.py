@@ -345,7 +345,7 @@ class SchwabBrokerProvider(BRIMProvider):
                     )
 
                     if fee_unreadable and operation is not None:
-                        warnings.append(io.coded("charge_unreadable", f"Row {row_num}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement", row=row_num))
+                        warnings.append(io.charge_unreadable(row_num))
 
                     # Handle fees as separate transaction
                     if fees and fees != 0:
