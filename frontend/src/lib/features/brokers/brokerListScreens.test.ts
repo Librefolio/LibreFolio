@@ -79,8 +79,10 @@ function answer(...items: (typeof OWNED)[]): ListAnswer {
     return {items, inaccessible: []} as unknown as ListAnswer;
 }
 
+/** The list request as the spy sees it: the generated client's types are too deep for `vi.spyOn` to instantiate. */
+type BrokerListRead = () => Promise<ListAnswer>;
 /** The list request. It goes out for real, and fails, until a test answers it. */
-let listRead: MockInstance<typeof zodiosApi.list_brokers_api_v1_brokers_get>;
+let listRead: MockInstance<BrokerListRead>;
 let nextUser = 1700;
 
 beforeAll(async () => {
@@ -96,7 +98,7 @@ beforeEach(() => {
     // The API client writes each failed request; that is its job, not this file's subject.
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    listRead = vi.spyOn(zodiosApi, 'list_brokers_api_v1_brokers_get');
+    listRead = vi.spyOn(zodiosApi as unknown as {list_brokers_api_v1_brokers_get: BrokerListRead}, 'list_brokers_api_v1_brokers_get');
 });
 
 afterEach(() => {
