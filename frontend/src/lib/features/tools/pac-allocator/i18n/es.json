@@ -648,7 +648,7 @@
               "self_reserved_tax": "Impuestos reservados por ti",
               "sell_fees": "Comisiones de venta"
             },
-            "freeCash": "Liquidez que queda libre al final del plan, en total: {amount}",
+            "freeCash": "Queda disponible al final del plan, en total: {amount}",
             "hideZero": "Mostrar menos columnas",
             "item": "Bróker y divisa",
             "showZero": "Mostrar {count, plural, one {# columna más} other {# columnas más}}",

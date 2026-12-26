@@ -648,7 +648,7 @@
               "self_reserved_tax": "Tax reserved by you",
               "sell_fees": "Sale fees"
             },
-            "freeCash": "Cash left free at the end of the plan, in total: {amount}",
+            "freeCash": "Left available at the end of the plan, in total: {amount}",
             "hideZero": "Show fewer columns",
             "item": "Broker and currency",
             "showZero": "Show {count, plural, one {# more column} other {# more columns}}",
