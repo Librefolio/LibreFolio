@@ -282,6 +282,12 @@ async function storedScope(page: Page, fileId: string): Promise<string> {
 }
 
 /**
+ * How long a preview may take to arrive. From the grid view, with about 80 images in the folder, it took 5-13 s for the
+ * whole test in a normal run and more than 30 s for the preview alone in a measured one (26/12/2026, 3 workers).
+ */
+const PREVIEW_MS = process.env.COVERAGE_JS === '1' ? 60_000 : 30_000;
+
+/**
  * Wait for the preview modal to be open *and* done fetching.
  *
  * The modal renders a "Loading…" placeholder while the preview request is in
@@ -292,7 +298,7 @@ async function storedScope(page: Page, fileId: string): Promise<string> {
  */
 async function waitForPreviewReady(page: Page): Promise<void> {
     await expect(page.getByTestId('file-preview-modal')).toBeVisible({timeout: 8_000});
-    await expect(page.getByTestId('file-preview-shell')).toHaveAttribute('data-busy', 'false', {timeout: 30_000});
+    await expect(page.getByTestId('file-preview-shell')).toHaveAttribute('data-busy', 'false', {timeout: PREVIEW_MS});
 }
 
 test.describe('Files Page', () => {
