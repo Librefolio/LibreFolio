@@ -777,7 +777,7 @@
               "limitsBody": "Senza i limiti un piano esiste: sono loro a escluderlo. Rivedili:",
               "limitMinimum": "minimo {value}",
               "limitMaximum": "massimo {value}",
-              "trappedCash": "{amount} della cassa scelta non sono raggiungibili dal piano: nessuna rotta li porta a un Asset o a una cassa con un obiettivo sopra lo 0 %. Per usarli, scegli nel passo Broker chi può usare quella cassa, oppure nel passo Route fai comprare un Asset al Broker che la tiene."
+              "trappedCash": "{amount} della cassa scelta non sono raggiungibili dal piano: nessuna rotta li porta a un Asset o a una cassa con un obiettivo sopra lo 0 %. Per usarli, scegli nel passo Broker chi può usare quella cassa, oppure nel passo Route fai comprare uno di quegli Asset al Broker che la tiene."
             },
             "limit": {
               "complete": "Il risultato qui sotto resta completo e consultabile.",
