@@ -18,6 +18,7 @@ import {ChartSignal, type RenderedSignal, type SignalParamDescriptor} from './Ch
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {rebasePoint} from '$lib/utils/core/changePct';
+import {drawnSignalColour} from './signalColour';
 
 /** A percentage base: a finite number other than 0. */
 function isUsableBase(value: unknown): value is number {
@@ -126,7 +127,7 @@ export class AssetComparisonSignal extends ChartSignal {
             id: this.id,
             label: this.getLabel(),
             data,
-            color: this.style.color,
+            color: drawnSignalColour(this.style.color),
             lineWidth: this.style.lineWidth,
             lineType: this.style.lineType,
             markerStart: this.style.markerStart,
@@ -192,7 +193,7 @@ export class AssetComparisonSignal extends ChartSignal {
                         id: `${this.id}__ghost`,
                         label: ghostLabelText,
                         data: ghostData,
-                        color: this.style.color,
+                        color: drawnSignalColour(this.style.color),
                         lineWidth: 1,
                         lineType: 'dashed',
                         markerStart: null,
