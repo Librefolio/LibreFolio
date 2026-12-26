@@ -409,6 +409,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **La limite de mots de passe erronés vaut aussi pour les tentatives envoyées au même moment.** De nombreux mots de passe erronés envoyés ensemble pouvaient tous être vérifiés, au-delà de la limite de 10. Chacun compte désormais avant d'être vérifié, à la connexion, au changement de mot de passe et d'e-mail et lors du renvoi du lien.
 - Sur un téléphone, l'adresse e-mail et la date d'un compte restent dans sa ligne dans l'onglet **Utilisateurs**, et une liste des paramètres en bas de page s'ouvre vers le haut.
 - **Préférences** : quand le serveur refuse l'enregistrement, la page en donne la raison, au lieu de « Request failed with status code 403 ».
+- **Paramètres Globaux** : ici aussi, quand le serveur refuse, la page dit pourquoi, au lieu d'un message technique comme « Request failed with status code 400 ».
 
 #### 🐳 Docker, sauvegardes et documentation
 
