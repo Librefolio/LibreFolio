@@ -251,6 +251,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Asistente de importación: el aviso sobre un valor vencido, en el formulario del activo, está ahora en tu idioma.
 - Asistente de importación: la revisión muestra las etiquetas de una fila exactamente como están escritas en el archivo.
 - Rabobank y Saxo: una fila cuyo importe tiene el signo equivocado para su tipo (un dividendo que retira dinero, una comisión que lo aporta) ya no se importa con el signo invertido; se lista en un aviso con un enlace para abrir una incidencia. En Rabobank, los intereses cargados son una comisión, y el impuesto sobre dividendo (`Dividendbelasting`) es un impuesto vinculado a su dividendo. Las filas importadas por una versión anterior se quedan como están.
+- Rabobank, Saxo, Bitvavo, Delta y CoinTracking: una fila rota (una fila «Total» más corta que las demás, un `NaN` en lugar de un importe, una comisión que no es un número, una divisa que no lo es, como una operación de Bitvavo pagada en USDC) ya no hace fallar la importación de todo el archivo ni se importa sin su comisión. La fila se lista en un aviso con un enlace para abrir una incidencia, y las demás se importan.
 
 #### 🧾 Transacciones y gastos vinculados
 

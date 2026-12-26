@@ -19,7 +19,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency
+from backend.app.schemas.common import Currency, is_fiat_currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -60,6 +60,9 @@ EXPECTED_HEADER = [
     COL_EXCHANGE,
 ]
 
+#: The columns the plugin reads: a row that ends before one of them cannot be read.
+READ_COLUMNS = (COL_NAME, COL_DATE, COL_TYPE, COL_MUTATION_CURRENCY, COL_VOLUME, COL_AMOUNT, COL_ISIN)
+
 
 def _parse_rabobank_date(value: str) -> Optional[date_type]:
     """Parse Rabobank date (DD-MM-YYYY)."""
@@ -68,7 +71,7 @@ def _parse_rabobank_date(value: str) -> Optional[date_type]:
 
 def _parse_rabobank_number(value: str) -> Optional[Decimal]:
     """Parse Rabobank Dutch decimal format."""
-    return io.read_decimal(value, comma="decimal", drop=r"€\s", dot_groups=True)
+    return io.finite(io.read_decimal(value, comma="decimal", drop=r"€\s", dot_groups=True))
 
 
 def _map_rabobank_type(value: str, amount: Decimal) -> Optional[TransactionType]:
@@ -131,7 +134,8 @@ class RabobankBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.1.0 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``);
-        #   a sign the type does not explain is no longer turned round: the row is left out; interest charged is a FEE; the dividend tax is a TAX, linked to its dividend.
+        #   a sign the type does not explain is no longer turned round: the row is left out; interest charged is a FEE; the dividend tax is a TAX, linked to its dividend;
+        #   a short row, a «NaN» or a currency that is none leaves out its row, no longer refuses the file.
         return "1.1.0"
 
     @property
@@ -173,6 +177,9 @@ class RabobankBrokerProvider(BRIMProvider):
 
                 for row in reader:
                     row_num += 1
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
+                        continue
 
                     amount = _parse_rabobank_number(row.get(COL_AMOUNT, ""))
                     if amount is None:
@@ -197,8 +204,16 @@ class RabobankBrokerProvider(BRIMProvider):
 
                     name = row.get(COL_NAME, "").strip()
                     isin = row.get(COL_ISIN, "").strip()
-                    quantity = _parse_rabobank_number(row.get(COL_VOLUME, "")) or Decimal("0")
+                    quantity = _parse_rabobank_number(row.get(COL_VOLUME, ""))
+                    if quantity is None:
+                        if tx_type in (TransactionType.BUY, TransactionType.SELL):
+                            skips.unreadable(row_num, row, "invalid volume")
+                            continue
+                        quantity = Decimal("0")
                     currency = row.get(COL_MUTATION_CURRENCY, "EUR").strip().upper() or "EUR"
+                    if not is_fiat_currency(currency):
+                        skips.unreadable(row_num, row, f"invalid currency: '{currency}'")
+                        continue
 
                     asset_id = None
                     if io.requires_asset(tx_type) or (tx_type == TransactionType.TAX and isin):

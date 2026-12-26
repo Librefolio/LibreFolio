@@ -527,3 +527,49 @@ def test_find_header_row_scans_every_row_without_a_limit():
     rows = [["summary"]] * 80 + [["Ticker", "Category", "Volume"]]
     assert _brim_io.find_header_row(rows, ["Ticker"], exact=True) is None
     assert _brim_io.find_header_row(rows, ["Ticker"], exact=True, max_scan=None) == 80
+
+
+# =============================================================================
+# A row the plugin cannot read
+# =============================================================================
+
+
+@pytest.mark.parametrize(
+    ("number", "expected"),
+    [(None, None), (Decimal("NaN"), None), (Decimal("sNaN"), None), (Decimal("Infinity"), None), (Decimal("-Infinity"), None), (Decimal("0"), Decimal("0")), (Decimal("-1.50"), Decimal("-1.50"))],
+)
+def test_finite_keeps_only_a_number(number, expected):
+    assert _brim_io.finite(number) == expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [("", ""), (None, ""), (" eur ", "EUR"), ("btc", "BTC"), ("NaN", ""), (" nan ", ""), ("NANO", "NANO")])
+def test_read_code(text, expected: str):
+    assert _brim_io.read_code(text) == expected
+
+
+def test_lacks_a_cell_reads_only_the_columns_it_is_given():
+    row = {"Date": "2025-04-10", "Amount": None, "Notes": None}  # what ``csv.DictReader`` gives for a row of one cell
+
+    assert _brim_io.lacks_a_cell(row, ("Date", "Amount")) is True
+    assert _brim_io.lacks_a_cell(row, ("Date",)) is False
+    assert _brim_io.lacks_a_cell(row, ("Date", "Fee")) is False, "a column the file does not have is not a short row"
+    assert _brim_io.lacks_a_cell({"Date": "", "Amount": ""}, ("Date", "Amount")) is False, "an empty cell is there"
+
+
+@pytest.mark.parametrize(
+    ("amount_cell", "amount", "currency_cell", "expected"),
+    [
+        ("", None, "", False),
+        ("", None, "EUR", False),
+        ("0", Decimal("0"), "NaN", False),
+        ("1.5", Decimal("1.5"), "EUR", False),
+        ("1.5", Decimal("1.5"), "", False),
+        ("1.5", Decimal("1.5"), "NaN", True),
+        ("NaN", None, "EUR", True),
+        ("abc", None, "EUR", True),
+        ("-", None, "", False),  # a dash says «no fee», as an empty cell does
+        ("—", None, "EUR", False),
+    ],
+)
+def test_fee_is_unreadable(amount_cell, amount, currency_cell, expected: bool):
+    assert _brim_io.fee_is_unreadable(amount_cell, amount, currency_cell) is expected

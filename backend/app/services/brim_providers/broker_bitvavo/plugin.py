@@ -55,6 +55,9 @@ COL_FEE_AMOUNT = "Fee amount"
 COL_STATUS = "Status"
 COL_TX_ID = "Transaction ID"
 
+#: The columns the plugin reads: a row that ends before one of them cannot be read.
+READ_COLUMNS = (COL_DATE, COL_TIME, COL_TYPE, COL_CURRENCY, COL_AMOUNT, COL_QUOTE_CURRENCY, COL_PAID_CURRENCY, COL_PAID_AMOUNT, COL_FEE_CURRENCY, COL_FEE_AMOUNT, COL_STATUS, COL_TX_ID)
+
 
 def _parse_bitvavo_datetime(date_value: str, time_value: str) -> Optional[date_type]:
     """Parse Bitvavo date + time columns."""
@@ -64,6 +67,11 @@ def _parse_bitvavo_datetime(date_value: str, time_value: str) -> Optional[date_t
         return None
     combined = f"{date_value} {time_value}" if time_value else date_value
     return io.read_date(combined, ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
+
+
+def _parse_bitvavo_number(value: str) -> Optional[Decimal]:
+    """Parse Bitvavo decimal numbers."""
+    return io.finite(io.to_decimal_symbols(value))
 
 
 # The settled status of a row: «Completed», and «Distributed» for a staking reward, the only status its rows carry
@@ -109,6 +117,7 @@ class BitvavoBrokerProvider(BRIMProvider):
         # 1.3.0 — a sell whose fee exceeds its proceeds keeps its own figure: the two rows sum to the paid amount.
         #         A cash figure whose sign neither its type nor its fee explains is left out (``rows_not_recognized``), never turned
         #         round; every row left out is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
+        #         A short row, a «NaN» or a trade paid in no currency leaves out its row, no longer refuses the file.
         return "1.3.0"
 
     @property
@@ -149,6 +158,9 @@ class BitvavoBrokerProvider(BRIMProvider):
 
                 for row in reader:
                     row_num += 1
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
+                        continue
                     status = row.get(COL_STATUS, "").strip()
                     tx_type_raw = row.get(COL_TYPE, "").strip().lower()
                     if not tx_type_raw:
@@ -162,14 +174,22 @@ class BitvavoBrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "invalid date")
                         continue
 
-                    symbol = row.get(COL_CURRENCY, "").strip().upper()
-                    quantity = io.to_decimal_symbols(row.get(COL_AMOUNT, "")) or Decimal("0")
+                    symbol = io.read_code(row.get(COL_CURRENCY, ""))
+                    quantity = _parse_bitvavo_number(row.get(COL_AMOUNT, ""))
+                    if quantity is None:
+                        if row.get(COL_AMOUNT, "").strip():
+                            skips.unreadable(row_num, row, "invalid amount")
+                            continue
+                        quantity = Decimal("0")
                     cash_currency = row.get(COL_PAID_CURRENCY, "").strip().upper() or row.get(COL_QUOTE_CURRENCY, "").strip().upper()
-                    cash_amount = io.to_decimal_symbols(row.get(COL_PAID_AMOUNT, ""))
+                    cash_amount = _parse_bitvavo_number(row.get(COL_PAID_AMOUNT, ""))
                     tx_id = row.get(COL_TX_ID, "").strip()
                     desc_suffix = f" ({tx_id})" if tx_id else ""
-                    fee_amount = io.to_decimal_symbols(row.get(COL_FEE_AMOUNT, ""))
-                    fee_currency = row.get(COL_FEE_CURRENCY, "").strip().upper()
+                    fee_amount = _parse_bitvavo_number(row.get(COL_FEE_AMOUNT, ""))
+                    fee_currency = io.read_code(row.get(COL_FEE_CURRENCY, ""))
+                    if io.fee_is_unreadable(row.get(COL_FEE_AMOUNT), fee_amount, row.get(COL_FEE_CURRENCY)):
+                        skips.unreadable(row_num, row, "invalid fee")
+                        continue
                     operation: Optional[TXCreateItem] = None
 
                     if tx_type_raw in ("buy", "sell"):
@@ -178,6 +198,9 @@ class BitvavoBrokerProvider(BRIMProvider):
                             continue
                         if not cash_currency or cash_amount is None or cash_amount == 0:
                             skips.unreadable(row_num, row, f"{tx_type_raw} without its cash amount")
+                            continue
+                        if not is_fiat_currency(cash_currency):
+                            skips.unreadable(row_num, row, f"invalid currency: '{cash_currency}'")
                             continue
                         tx_type = TransactionType.BUY if tx_type_raw == "buy" else TransactionType.SELL
                         paid_amount = cash_amount  # as the file signs it

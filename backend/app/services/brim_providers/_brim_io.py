@@ -243,6 +243,21 @@ def is_blank_row(row: Sequence[Any]) -> bool:
 # ---------------------------------------------------------------------------
 
 
+def lacks_a_cell(row: Mapping[str, Any], columns: Sequence[str]) -> bool:
+    """Whether a ``csv.DictReader`` row ends before a cell of ``columns``, those the plugin reads (a «Total» line, a cut file).
+
+    The reader gives ``None`` for a cell that is not there; an empty cell is there, and so is nothing to miss in a column the
+    file does not have. A row that lacks only cells nobody reads is whole.
+    """
+    return any(column in row and row[column] is None for column in columns)
+
+
+def fee_is_unreadable(amount_cell: Optional[str], amount: Optional[Decimal], currency_cell: Optional[str]) -> bool:
+    """Whether the row writes a fee the plugin cannot read: an amount that is no number, or a «NaN» for its currency. Such a row is
+    left out: importing it without its fee would lose money in silence. A dash alone says «no fee», as an empty cell does."""
+    return (amount is None and bool(cell_str(amount_cell).strip("-–—"))) or (bool(amount) and bool(cell_str(currency_cell)) and not read_code(currency_cell))
+
+
 def first_line_has(file_path: Path, labels: Sequence[str]) -> bool:
     """A ``.csv`` whose first line holds every one of ``labels`` (lower case, found anywhere in the line).
 
@@ -394,6 +409,17 @@ def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: boo
         return Decimal(cleaned)
     except InvalidOperation:
         return None
+
+
+def finite(number: Optional[Decimal]) -> Optional[Decimal]:
+    """``number``, or ``None`` when it is «NaN» or infinite: ``Decimal`` reads both from a cell, and no broker writes one as an amount."""
+    return number if number is not None and number.is_finite() else None
+
+
+def read_code(text: Optional[str]) -> str:
+    """The code of a coin or a currency, trimmed and in capitals; empty for an empty cell and for «NaN», which names nothing."""
+    code = cell_str(text).upper()
+    return "" if code == "NAN" else code
 
 
 def cash_without_charge(cash: Decimal, charge: Decimal, file_cash: Optional[Decimal] = None) -> Optional[Decimal]:

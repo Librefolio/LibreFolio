@@ -89,6 +89,9 @@ What several plugins do the same way is a function of `_brim_io.py` (imported as
 | `io.requires_asset(tx_type)`, `io.may_link_asset(tx_type)` | Which types are always about an asset, and which may be |
 | `io.row_get(row, columns, label)` | A cell by column label; `None` when the column or the cell is missing |
 | `io.crypto_asset_id(symbol, …)` | The fake asset ID of a coin, created on first sight |
+| `io.finite(number)`, `io.read_code(text)` | The number, or `None` for «NaN» and infinite; the code of a coin or a currency, empty for «NaN» |
+| `io.lacks_a_cell(row, columns)` | Whether a `csv.DictReader` row ends before a cell the plugin reads: list it, never let it refuse the file |
+| `io.fee_is_unreadable(…)` | Whether the row writes a fee that cannot be read: leave the row out, never import it without its fee |
 
 The two plugins with a combined file read it with `read_combined_lines`, and order its lines with `data_key` and
 `truth_key` (`services/brim/brim_report_set_core.py`).
