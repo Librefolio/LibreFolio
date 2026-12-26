@@ -324,6 +324,12 @@ describe("a portfolio's curve against an index the demo does not have", () => {
         expect(board.notice).toBeNull();
     });
 
+    it('is left out by choice when only the layers of another risk-free rate are asked again', async () => {
+        const {board, log} = await ask(risk(1, {codes: ['trajectory_ratios', 'trajectory_portfolio']}));
+        expect(board.notice).toEqual(NOTICE);
+        expect(log.map(({outcome}) => outcome)).toEqual(['left_out']);
+    });
+
     it.each<[string, object, DemoManifest]>([
         ['an index it should have', risk(8), manifest],
         ['the laboratory, which is recorded with every asset', risk(1, LABORATORY), manifest],
