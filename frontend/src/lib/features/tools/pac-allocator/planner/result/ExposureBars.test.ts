@@ -240,18 +240,13 @@ function injectRoles(current: () => RoleSet): void {
     });
 }
 
-type BarsComponent = typeof import('./ExposureBars.svelte').default;
-type Taxonomy = typeof import('$lib/utils/assetTypes');
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the bars that import it — cannot be loaded. Run `./dev.py api sync`.');
 
-let ExposureBars: BarsComponent;
-let K: Taxonomy;
+// Loaded here, not in a hook: compiling the bars may take longer than a hook's 10 s when this file runs first.
+const K = await import('$lib/utils/assetTypes');
+const {default: ExposureBars} = await import('./ExposureBars.svelte');
 
-beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the bars that import it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
-    await setupI18n();
-    K = await import('$lib/utils/assetTypes');
-    ExposureBars = (await import('./ExposureBars.svelte')).default;
-});
+beforeAll(() => setupI18n());
 
 beforeEach(() => {
     chartInstances.length = 0;

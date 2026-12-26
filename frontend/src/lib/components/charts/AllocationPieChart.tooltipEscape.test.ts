@@ -161,13 +161,13 @@ interface Drawing {
     tooltipOf: (arc: DrawnArc) => string;
 }
 
-type PieComponent = typeof import('./AllocationPieChart.svelte').default;
-let AllocationPieChart: PieComponent;
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the pie that imports it — cannot be loaded. Run `./dev.py api sync`.');
+
+// Loaded here, not in a hook: compiling the pie may take longer than a hook's 10 s when this file runs first.
+const {default: AllocationPieChart} = await import('./AllocationPieChart.svelte');
 
 beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the pie that imports it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
     await setupI18n();
-    AllocationPieChart = (await import('./AllocationPieChart.svelte')).default;
     sectorsEndpoint.mockResolvedValue(SECTOR_LIST);
 });
 

@@ -23,8 +23,8 @@
  * and the `afterEach` closes it. The generated alias of `GET /system/instance` is spied and refuses, so no case reaches
  * a network.
  *
- * Written red-first, before the Sidebar reads the shared state. The sidebar is imported once, in a `beforeAll` with a
- * long budget: its first `lucide-svelte` import may take ~27 s under load.
+ * Written red-first, before the Sidebar reads the shared state. The sidebar is imported once, at module
+ * level, outside a hook's 10 s: its first `lucide-svelte` import may take ~27 s under load.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {flushSync} from 'svelte';
@@ -51,7 +51,7 @@ import {zodiosApi} from '$lib/api';
 import type {InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 import {changelogModal} from '$lib/features/changelog/changelogModalStore.svelte';
 
-let Sidebar: typeof import('./Sidebar.svelte').default;
+const {default: Sidebar} = await import('./Sidebar.svelte');
 
 // --- Fixtures -------------------------------------------------------------
 
@@ -80,10 +80,9 @@ function showFromAnotherEntryPoint(): void {
 
 // --- Lifecycle --------------------------------------------------------------
 
-beforeAll(async () => {
+beforeAll(() => {
     // The waits below for the window to follow the shared state mean nothing where effects never run.
     assertEffectsRun();
-    Sidebar = (await import('./Sidebar.svelte')).default;
 });
 
 beforeEach(() => {
