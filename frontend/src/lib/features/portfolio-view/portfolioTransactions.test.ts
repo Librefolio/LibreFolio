@@ -1639,3 +1639,120 @@ describe('PortfolioTransactions · old rows, shown locked and read again in back
         });
     });
 });
+
+describe('PortfolioTransactions · a read that fails', () => {
+    const down = async () => {
+        throw new Error('list-down');
+    };
+    const one = async () => [tx(10)];
+    const seen = (ctl: PortfolioTransactions) => ({rows: ids(ctl.mainRows), failed: ctl.failed, stale: ctl.stale, loading: ctl.loading});
+
+    /** A tab whose first answer is in, asked once without a broker. */
+    async function answered(rows = [10]) {
+        mocks.query.mockImplementation(async () => rows.map(tx));
+        const made = make({brokerIds: undefined});
+        made.ctl.sync(true);
+        await loaded(made.ctl);
+        await flush();
+        return made;
+    }
+
+    it('a first read that fails is marked, and rejects at no one', async () => {
+        mocks.query.mockImplementation(down);
+        const {ctl} = make({brokerIds: undefined});
+
+        ctl.sync(true);
+
+        await vi.waitFor(() => expect(ctl.failed).toBe(true));
+        expect(seen(ctl)).toEqual({rows: [], failed: true, stale: false, loading: false});
+    });
+
+    it('retry() keeps the mark until the answer is in, and never rejects', async () => {
+        mocks.query.mockImplementation(down);
+        const {ctl} = make({brokerIds: undefined});
+        ctl.sync(true);
+        await vi.waitFor(() => expect(ctl.failed).toBe(true));
+
+        await expect(ctl.retry()).resolves.toBeUndefined();
+        expect(ctl.failed).toBe(true);
+
+        let answer!: (rows: TXReadItem[]) => void;
+        mocks.query.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    answer = resolve;
+                }),
+        );
+        const retried = ctl.retry();
+        await vi.waitFor(() => expect(mocks.query).toHaveBeenCalledTimes(3));
+        expect(seen(ctl)).toEqual({rows: [], failed: true, stale: false, loading: true});
+
+        answer([tx(10)]);
+        await retried;
+        expect(seen(ctl)).toEqual({rows: [10], failed: false, stale: false, loading: false});
+    });
+
+    it('a reload() that fails with rows on screen keeps them, locked, and marks nothing', async () => {
+        const {ctl} = await answered();
+        mocks.query.mockImplementation(down);
+
+        await expect(ctl.reload()).rejects.toThrow('list-down');
+
+        expect(seen(ctl)).toEqual({rows: [10], failed: false, stale: true, loading: false});
+    });
+
+    it('a reload() that fails with an empty answer on screen is marked: no list says «nothing» for it', async () => {
+        const {ctl} = await answered([]);
+        mocks.query.mockImplementation(down);
+
+        await expect(ctl.reload()).rejects.toThrow('list-down');
+
+        expect(seen(ctl)).toEqual({rows: [], failed: true, stale: false, loading: false});
+    });
+
+    it('a new period that fails shows none of the rows of the old one', async () => {
+        const {ctl, knobs} = await answered();
+        mocks.query.mockImplementation(down);
+
+        knobs.period = {...knobs.period, end: '2026-07-31'};
+        ctl.sync(true);
+
+        await vi.waitFor(() => expect(ctl.failed).toBe(true));
+        expect(seen(ctl)).toEqual({rows: [], failed: true, stale: false, loading: false});
+    });
+
+    it('rows kept for another period take the mark away', async () => {
+        const {ctl, knobs} = await answered();
+        const first = knobs.period;
+        mocks.query.mockImplementation(down);
+        knobs.period = {...first, end: '2026-07-31'};
+        ctl.sync(true);
+        await vi.waitFor(() => expect(ctl.failed).toBe(true));
+
+        knobs.period = first;
+        ctl.sync(true);
+
+        expect(seen(ctl)).toEqual({rows: [10], failed: false, stale: false, loading: false});
+    });
+
+    it('a failure overtaken by a newer read marks nothing', async () => {
+        let fail!: (error: Error) => void;
+        mocks.query.mockImplementationOnce(
+            () =>
+                new Promise((_resolve, reject) => {
+                    fail = reject;
+                }),
+        );
+        mocks.query.mockImplementation(one);
+        const {ctl, knobs} = make({brokerIds: undefined});
+        ctl.sync(true);
+        knobs.period = {...knobs.period, end: '2026-07-31'};
+        ctl.sync(true);
+        await loaded(ctl);
+
+        fail(new Error('list-down'));
+        await flush();
+
+        expect(seen(ctl)).toEqual({rows: [10], failed: false, stale: false, loading: false});
+    });
+});

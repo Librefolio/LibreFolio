@@ -308,6 +308,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Le vendite allo scoperto entrano nel valore del portafoglio**: con le vendite allo scoperto permesse, il denaro incassato era contato e le quote ancora da ricomprare no, quindi patrimonio, guadagno e rendimenti erano troppo alti. Ora uno scoperto conta come un debito al prezzo di oggi: guadagna quando il prezzo scende e perde quando sale. È una riga segnata «SHORT», sotto le torte la riga «Scoperti» dice quanto si deve, lo storico dell'allocazione lo disegna sotto lo zero e le analisi sui pesi di oggi dicono che non sanno contarlo.
 - **Broker**: finché i dati di un broker non sono arrivati, o se non si riescono a leggere, la sua card mostra «—» invece di «Nessuna posizione di cassa» e zero asset.
 - **Dashboard e pagina del broker**: se i dati non si potevano caricare, mostravano cifre a zero e «Nessun dato disponibile», come un conto vuoto, senza dire che qualcosa era andato storto. Ora dicono «Non è stato possibile caricare i dati.», con **Riprova**.
+- **Dashboard e pagina del broker, scheda Transazioni**: se l'elenco non si poteva leggere, niente lo diceva, e cambiando periodo o broker restavano le righe di prima. Ora la scheda dice «Non è stato possibile caricare i dati.», con **Riprova**.
+- **Dashboard e pagina del broker, «Aggiorna»**: se falliva, il messaggio mostrava le parole tecniche della richiesta (come «Request failed with status code 500»). Ora mostra il motivo dato dal server, quando c'è.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -414,7 +416,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Aree di caricamento** (pagina File e finestra «File di Importazione»): dopo aver rinominato o ritagliato un file, togliendone un altro dalla lista «Ripristina originale» poteva finire sulla riga sbagliata, e premendolo quel file veniva sovrascritto con uno diverso. Ora ogni file tiene il proprio «Ripristina originale», e non ne resta nessuno dopo aver pulito o inviato la lista.
 - **Pagina File, caricamento dei file**: quando un caricamento si interrompeva per un errore, i file non inviati sparivano dall'area di caricamento e quelli già ricevuti non comparivano nell'elenco. Ora quelli non inviati restano, così «Carica» invia solo loro; quelli ricevuti escono dall'area e compaiono nell'elenco. Dopo un cambio di scheda, «Chiudi» non chiede più conferma per file che non sono in elenco.
 - **Pagina File, caricamento dei report dei broker**: dopo un caricamento interrotto, premendo di nuovo «Carica» si inviavano un'altra volta i report già ricevuti. Ora un report ricevuto esce dalla finestra, gli altri tengono il loro broker, e inviandoli di nuovo restano nello stesso set di report. Durante l'invio la finestra lo mostra e non si può modificare né chiudere.
-- **Pagina File, errori nel caricamento dei report**: un errore diverso dal limite di spazio veniva scritto sulla pagina, nascosto dietro la finestra. Ora compare dentro la finestra.
+- **Pagina File, errori nel caricamento dei report**: un errore diverso dal limite di spazio veniva scritto sulla pagina, nascosto dietro la finestra. Ora compare dentro la finestra, con il motivo dato dal server quando c'è, invece delle parole tecniche della richiesta.
 
 #### ⚙️ Impostazioni, plugin e account
 

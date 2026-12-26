@@ -62,9 +62,16 @@ export class PortfolioTransactions {
     stale = $state(false);
     /** An old entry's rows are being read again in background. */
     refreshing = $state(false);
+    /**
+     * The last read failed and there are no rows to show for what was asked: the tab says so, and draws no table. Not
+     * cleared by asking again, only by rows that answer (or by having nothing to ask), so a retry keeps the notice.
+     */
+    failed = $state(false);
     currentPage = $state(1);
     pageSize = $state(50);
     private lastKey = $state('');
+    /** The key of the rows on screen, '' before any: a failed read leaves them only under the question they answer. */
+    private shownKey = '';
     /** Bumped by every draw and every request: only the latest one touches the table. */
     private ticket = 0;
     /** `sync(false)` since the last active one: the next `sync(true)` is the user coming back to the tab. */
@@ -97,18 +104,31 @@ export class PortfolioTransactions {
         if (held?.current) {
             // Drawn inside the view's effect: what the draw (and `onLoaded`) reads is not a dependency of it.
             const ticket = ++this.ticket;
-            untrack(() => this.draw(ticket, held.list));
+            untrack(() => this.draw(ticket, held.list, key));
             return;
         }
-        const busyKey = this.inputs.busyKey ?? 'dashboard-transactions';
         if (held) {
             // An old entry: its rows are shown locked at once and read again; `onLoaded` hears nothing of them.
             const ticket = ++this.ticket;
-            untrack(() => this.showOld(ticket, held.list));
-            void pageBusy.track(busyKey, () => this.load(key, true));
+            untrack(() => this.showOld(ticket, held.list, key));
+            void pageBusy.track(this.busyKey, () => this.load(key, true));
             return;
         }
-        void pageBusy.track(busyKey, () => this.load(key));
+        void this.tracked(key);
+    }
+
+    /** «Retry» under the notice of a failed read: asks the rows again. */
+    retry(): Promise<void> {
+        return this.tracked(this.key());
+    }
+
+    private get busyKey(): string {
+        return this.inputs.busyKey ?? 'dashboard-transactions';
+    }
+
+    /** A read nobody awaits for its error: the tab says it (`failed`, or the notice of the old rows). */
+    private tracked(key: string): Promise<void> {
+        return pageBusy.track(this.busyKey, () => this.load(key)).catch(() => undefined);
     }
 
     /** The answer of a load landing after this is dropped (the page is gone); it is still kept for the next visit. */
@@ -125,8 +145,10 @@ export class PortfolioTransactions {
     }
 
     /** Rows that are current, or were just read: they are the table's and the bulk workspace's. */
-    private draw(ticket: number, list: PortfolioTransactionsList): void {
+    private draw(ticket: number, list: PortfolioTransactionsList, key: string): void {
         if (ticket !== this.ticket) return;
+        this.shownKey = key;
+        this.failed = false;
         this.mainRows = list.main;
         this.partnerRows = list.partners;
         this.eventTooltipMap = list.eventTooltipMap;
@@ -137,8 +159,10 @@ export class PortfolioTransactions {
     }
 
     /** An old entry's rows: seen, locked, with a read on the way, and never handed to `onLoaded`. */
-    private showOld(ticket: number, list: PortfolioTransactionsList): void {
+    private showOld(ticket: number, list: PortfolioTransactionsList, key: string): void {
         if (ticket !== this.ticket) return;
+        this.shownKey = key;
+        this.failed = false;
         this.mainRows = list.main;
         this.partnerRows = list.partners;
         this.eventTooltipMap = list.eventTooltipMap;
@@ -173,6 +197,7 @@ export class PortfolioTransactions {
             this.loading = false;
             this.stale = false;
             this.refreshing = false;
+            this.failed = false;
             return;
         }
         if (!background) this.loading = true;
@@ -199,19 +224,39 @@ export class PortfolioTransactions {
             const all = brokerIds && brokerIds.length > 0 ? Array.from(new Map((await Promise.all(brokerIds.map((id) => fetchForBroker(id)))).flat().map((tx) => [tx.id, tx])).values()) : await fetchForBroker(undefined);
 
             // Old rows stay until the whole answer is in: they arrive together, not in two steps.
-            if (!background && !this.stale && latest()) this.mainRows = all;
+            if (!background && !this.stale && latest()) {
+                this.mainRows = all;
+                this.shownKey = key;
+            }
             const [partners, events] = await Promise.all([orEmpty(fetchPartnerRows(all), []), orEmpty(fetchEventTooltipMap(all), new Map<number, AssetEvent>())]);
             const list = {main: all, partners: partners.value, eventTooltipMap: events.value};
             // A failed side read is asked again next time: only a whole answer is kept.
             if (partners.read && events.read) keepPortfolioTransactions(key, list, stamp, order, session);
-            if (isClientSessionCurrent(session)) this.draw(ticket, list);
+            if (isClientSessionCurrent(session)) this.draw(ticket, list, key);
         } catch (error) {
-            // The old rows stay, locked: the read that was to replace them failed, and nothing else is on the way.
             if (latest()) this.refreshing = false;
-            if (!background) throw error;
+            if (!background) {
+                if (latest()) this.markFailed(key);
+                throw error;
+            }
+            // The old rows stay, locked: the read that was to replace them failed, and nothing else is on the way.
             if (latest()) this.inputs.onReloadFailed?.(error);
         } finally {
             if (ticket === this.ticket) this.loading = false;
         }
+    }
+
+    /** Rows that answer this question stay, locked; with none, or rows of another period or brokers, the tab says it failed. */
+    private markFailed(key: string): void {
+        if (this.mainRows.length > 0 && this.shownKey === key) {
+            this.stale = true;
+            return;
+        }
+        this.mainRows = [];
+        this.partnerRows = [];
+        this.eventTooltipMap = new Map();
+        this.shownKey = '';
+        this.stale = false;
+        this.failed = true;
     }
 }
