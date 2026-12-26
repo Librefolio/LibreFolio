@@ -64,13 +64,15 @@ the screenshots. The step's timeout is 120 minutes.
 3. Runs `frontend/e2e/gallery.spec.ts` for the `desktop` and `mobile` Playwright projects. The webServer's
    `dev.py server --test` finds its builds up to date and starts in seconds.
 4. Writes the PNGs under `mkdocs_src/docs/gallery/`, where they are gitignored.
-5. When the run ends, failed or not, converts the PNGs to WebP at quality 85, beside them (`scripts/gallery_webp.py`,
+5. When the run ends, failed or not, converts the PNGs to WebP at quality 75, beside them (`scripts/gallery_webp.py`,
    Pillow, in parallel on the CPUs).
 
 - **Only what needs work is converted**: a PNG with no WebP, or newer than it. A partial run (`-f`) converts its own
   shots, and a second run does nothing. A PNG that cannot be converted is listed and fails the command, after the
   others were converted.
-- **Why PNG first.** The WebP weighs a third of the PNG, but Playwright cannot write it, and `scripts/visual_review/`
+- **A change of quality does not redo existing WebP**: they stay newer than their PNG. To convert everything again,
+  delete the `.webp` files first. CI starts with none.
+- **Why PNG first.** The WebP weighs about a quarter of the PNG, but Playwright cannot write it, and `scripts/visual_review/`
   reads the PNGs.
 - **`--workers 4`** matches the 4 vCPUs of the `ubuntu-latest` runners for public repositories. More workers
   oversubscribe them, and the CPU contention makes a different test time out on each run.
