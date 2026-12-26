@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, with the value inside, and a mark on the day it is true from, in the colour of who wrote it. The page’s period is shaded. A click on a row of the table moves the line to that day, a click on a mark picks its row.
 - **Borsa Italiana fills more of a bond's coupons**: it now gives the interest start date and, for BTP Valore and BTP Più, the step-up coupon schedule and the loyalty bonus when the bond has one, so the coupon calendar shows their amounts.
 - The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
+- Without an interest start date, a bond's «Coupons» card lists the past coupons from the day of its first stored price, and a line says what is missing.
 
 #### 📉 Risk Analysis
 
@@ -172,6 +173,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Tidier plans** (PAC allocator and Portfolio rebalancer): at the same score, a plan leaves out the transfers and currency conversions it does not need, also when the search stops at its time limit.
 - In the PAC allocator and the Portfolio rebalancer, holding an arrow in most number fields now changes the value faster and faster. In the Portfolio rebalancer, the «Custom» amount of the Strategy step takes the arrows too, and each position shows its broker on one line.
+- **PAC allocator**: when there is no solution, the page says how much of the selected cash the plan cannot reach, and how to use it.
+- PAC allocator and Portfolio rebalancer: the total under the cash table now reads «Left available at the end of the plan, in total». In the Portfolio rebalancer, the help of «Left in cash» says that the taxes you set aside are not counted there.
 
 #### 🤖 AI Export
 
@@ -206,6 +209,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Broker filter on the Files page shows each broker in the same colour as the rest of the app.
 - The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
 - **Uploads go to the disk a piece at a time.** A large file on the Files page no longer takes its whole size in the server's memory, and an upload of a file or a broker report that fails half way leaves nothing behind.
+- **Previews open sooner in the grid of the Files page**: the file you open no longer waits for the thumbnails of the whole folder.
 
 #### ⚙️ Settings, plugins and accounts
 
