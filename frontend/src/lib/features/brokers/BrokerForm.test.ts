@@ -11,10 +11,12 @@ import type {ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 import {_} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {userSettings} from '$lib/stores/app/settings';
 import BrokerForm from './BrokerForm.svelte';
 
 vi.mock('$lib/api', () => ({
-    zodiosApi: new Proxy({}, {get: () => vi.fn(async () => [])}),
+    // Every read answers nothing but the plugin list, which offers one synthetic plugin to choose.
+    zodiosApi: new Proxy({}, {get: (_target, call) => vi.fn(async () => (call === 'list_plugins_api_v1_brokers_import_plugins_get' ? [{code: 'broker_probe', name: 'Probe plugin', description: 'synthetic'}] : []))}),
     axiosInstance: {},
 }));
 vi.mock('$lib/stores/reference/currencyStore', async () => {
@@ -29,8 +31,9 @@ vi.mock('$lib/stores/reference/currencyStore', async () => {
 });
 vi.mock('$lib/stores/reference/brokerStore', () => ({ensureBrokerIconFieldsLoaded: vi.fn()}));
 vi.mock('$lib/stores/app/settings', async () => {
-    const {readable} = await import('svelte/store');
-    return {userSettings: {...readable({base_currency: 'GBP'}), load: vi.fn()}};
+    const {writable} = await import('svelte/store');
+    // Writable so that a test can mount the form before the settings were read.
+    return {userSettings: {...writable<{base_currency: string} | null>({base_currency: 'GBP'}), load: vi.fn()}};
 });
 
 beforeAll(async () => {
@@ -69,6 +72,22 @@ describe('BrokerForm — the opening balances of a new broker', () => {
             {code: 'GBP', amount: 10},
             {code: 'EUR', amount: 10},
         ]);
+    });
+
+    it('asks for the settings when they were not read yet, and proposes EUR meanwhile', async () => {
+        const settings = userSettings as unknown as {set: (value: {base_currency: string} | null) => void; load: () => Promise<void>};
+        settings.set(null);
+        vi.mocked(settings.load).mockClear();
+        try {
+            const {onsubmit} = mount();
+            expect(settings.load).toHaveBeenCalledTimes(1);
+            await addCurrency();
+            await fireEvent.input(amount(rows()[0]), {target: {value: '10'}});
+
+            expect((await submitted(onsubmit)).initial_balances).toEqual([{code: 'EUR', amount: 10}]);
+        } finally {
+            settings.set({base_currency: 'GBP'});
+        }
     });
 
     it('sends the currency chosen for a row, not the one proposed', async () => {
@@ -180,6 +199,30 @@ describe('BrokerForm — the account’s state', () => {
         await fireEvent.click(lever);
 
         expect((await submitted(onsubmit)).is_active).toBe(!stored);
+    });
+});
+
+describe('BrokerForm — what the user fills in by hand is what is sent', () => {
+    it('the description, the portal, the plugin, the opening day and the two trading options', async () => {
+        const {onsubmit, view} = mount();
+        const form = view.container.querySelector('form') as HTMLFormElement;
+        await fireEvent.input(form.querySelector('#broker-description') as HTMLTextAreaElement, {target: {value: 'typed'}});
+        await fireEvent.input(screen.getByTestId('broker-portal-input'), {target: {value: 'https://portal.example.com'}});
+        await fireEvent.click(within(screen.getByTestId('import-plugin-select')).getByRole('combobox'));
+        await fireEvent.click(await screen.findByTestId('search-select-option-broker_probe'));
+        const day = within(screen.getByTestId('single-date-picker-root')).getByRole('textbox');
+        await fireEvent.input(day, {target: {value: '2024-03-05'}});
+        await fireEvent.blur(day);
+        for (const name of ['brokers.allowOverdraft', 'brokers.allowShorting']) await fireEvent.click(screen.getByRole('checkbox', {name: get(_)(name)}));
+
+        expect(await submitted(onsubmit)).toMatchObject({
+            description: 'typed',
+            portal_url: 'https://portal.example.com',
+            default_import_plugin: 'broker_probe',
+            opened_at: '2024-03-05',
+            allow_cash_overdraft: true,
+            allow_asset_shorting: true,
+        });
     });
 });
 

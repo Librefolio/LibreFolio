@@ -847,6 +847,16 @@ describe('BrokerForm — the pre-filled opening date (FE-B1)', () => {
 });
 
 describe('BrokerModal — closing over an unsaved draft (FS-B1)', () => {
+    it('the form’s own «Cancel» on an untouched form closes at once and sends nothing', async () => {
+        const {callbacks} = mountModal();
+
+        await fireEvent.click(screen.getByRole('button', {name: get(_)('common.cancel')}));
+
+        expect(callbacks.onclose).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('broker-modal-discard-confirm')).toBeNull();
+        expect(mocks.create).not.toHaveBeenCalled();
+    });
+
     it('asks first: «Continue editing» keeps the draft, «Discard and close» closes', async () => {
         const {callbacks} = mountModal();
         const name = screen.getByTestId('broker-name-input');
