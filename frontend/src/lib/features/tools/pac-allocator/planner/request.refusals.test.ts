@@ -150,7 +150,7 @@ const ROWS: Row[] = [
     {
         refused: 'a target that is no number, which counts as nothing in the total',
         spoil: (s) => (s.draft.data.targets[s.assetKey] = 'x'),
-        owed: () => [
+        owed: (): Owed[] => [
             {step: 'targets', key: 'targetInvalid', entity: ASSET, values: {}},
             {step: 'targets', key: 'targetTotalNotHundred', entity: null, values: {total: '0'}},
         ],
