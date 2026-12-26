@@ -17,7 +17,7 @@ import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
 import {schemas} from '$lib/api';
 import {_} from '$lib/i18n';
-import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
@@ -73,10 +73,10 @@ function opened(props: Props = {}) {
 
 const byId = (testId: string) => screen.queryByTestId(testId);
 const text = (element: Element | null | undefined) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
-/** The value under the summary's label `key`; null when the summary has no such row. */
-function summary(key: string, values?: Record<string, string | number>): string | null {
-    const label = within(screen.getByTestId('lot-custody-modal-summary')).queryByText(t(key, values), {selector: 'dt'});
-    return label ? text(label.nextElementSibling) : null;
+/** The value of the summary cell `field`; null when the summary has no such row. */
+function summary(field: string): string | null {
+    const cell = byId(`lot-custody-modal-${field}`);
+    return cell ? text(cell) : null;
 }
 const historyRows = () => screen.queryAllByTestId(/^lot-custody-modal-history-row-\d+$/);
 const selectedRows = () => historyRows().map((row) => row.getAttribute('aria-selected'));
@@ -107,8 +107,8 @@ describe('the summary rows', () => {
         expect(byId('lot-custody-modal-total-return')).not.toBeInTheDocument();
         expect(byId('lot-custody-modal-value-source')).not.toBeInTheDocument();
         // The two that every lot has, missing figure or not.
-        expect(summary('brokers.lots.fifoPnl', {method: 'FIFO'})).toBe(MISSING);
-        expect(summary('brokers.lots.openReturn')).toBe(MISSING);
+        expect(summary('realized-pnl')).toBe(MISSING);
+        expect(summary('open-return')).toBe(MISSING);
     });
 
     it('writes them when it does, zero included', () => {
@@ -117,14 +117,14 @@ describe('the summary rows', () => {
         expect(text(byId('lot-custody-modal-market-pnl'))).toBe(signed('0'));
         expect(text(byId('lot-custody-modal-total-pnl'))).toBe(signed('-12'));
         expect(text(byId('lot-custody-modal-total-return'))).toMatch(/12/);
-        expect(summary('brokers.lots.fifoPnl', {method: 'FIFO'})).toBe(signed('30'));
+        expect(summary('realized-pnl')).toBe(signed('30'));
     });
 
     it('names the realized result after the matching method on screen', () => {
         render(LotCustodyModal, {props: {open: true, lot: lot({pnl: '30'}), history: [], brokers: BROKERS, currency: 'EUR', onClose: vi.fn(), matchingMethod: 'LIFO'}});
 
-        expect(summary('brokers.lots.fifoPnl', {method: 'LIFO'})).toBe(signed('30'));
-        expect(summary('brokers.lots.fifoPnl', {method: 'FIFO'})).toBeNull();
+        expect(summary('realized-pnl')).toBe(signed('30'));
+        expect(text(byId('lot-custody-modal-realized-pnl')?.previousElementSibling)).toBe(t('brokers.lots.fifoPnl', {method: 'LIFO'}));
     });
 
     it.each([
@@ -133,7 +133,7 @@ describe('the summary rows', () => {
     ])('reads the current value from %s', (_case, extra, amount) => {
         opened({lot: lot(extra)});
 
-        expect(summary('brokers.lots.currentValue')).toBe(money(amount));
+        expect(summary('current-value')).toBe(money(amount));
     });
 
     it('says when that value is the cost, not a market price', () => {
@@ -159,7 +159,7 @@ describe('the summary rows', () => {
         opened({lot: lot({direction: 'SHORT', states: ['SHORT', 'CLOSED']})});
 
         expect([...screen.getByTestId('lot-custody-modal-states').children].map(text)).toEqual([t('brokers.lots.modal.state.short'), t('brokers.lots.modal.state.closed')]);
-        expect(summary('brokers.lots.direction')).toBe(t('brokers.lots.modal.direction.short'));
+        expect(summary('direction')).toBe(t('brokers.lots.modal.direction.short'));
     });
 });
 
@@ -318,9 +318,9 @@ describe('privacy and currency', () => {
         setPrivacyEnabled(true);
         opened({history: [BUY]});
 
-        expect(summary('brokers.lots.originalQuantity')).toBe(PRIVACY_PLACEHOLDER);
-        expect(summary('brokers.lots.openingValue')).toContain(PRIVACY_PLACEHOLDER);
-        expect(summary('brokers.lots.openingValue')).not.toContain('100');
+        expect(summary('original-quantity')).toBe(PRIVACY_PLACEHOLDER);
+        expect(summary('opening-value')).toContain(PRIVACY_PLACEHOLDER);
+        expect(summary('opening-value')).not.toContain('100');
         expect(text(byId('lot-custody-modal-opening-price'))).toContain('10');
         expect(text(byId('lot-custody-modal-opening-price'))).not.toContain(PRIVACY_PLACEHOLDER);
         expect(text(historyRows()[0])).toContain(PRIVACY_PLACEHOLDER);
@@ -328,7 +328,7 @@ describe('privacy and currency', () => {
 
     it('follows privacy while the window is open, both ways', async () => {
         opened({history: [BUY]});
-        const shown = () => [summary('brokers.lots.originalQuantity'), summary('brokers.lots.openingValue'), text(historyRows()[0])];
+        const shown = () => [summary('original-quantity'), summary('opening-value'), text(historyRows()[0])];
         const clear = shown();
         expect(clear.join(' ')).not.toContain(PRIVACY_PLACEHOLDER);
 
@@ -342,8 +342,8 @@ describe('privacy and currency', () => {
     it('writes every amount in the currency of the analysis', () => {
         opened({currency: 'CHF'});
 
-        expect(summary('brokers.lots.openingValue')).toBe(money('100', 'CHF'));
-        expect(summary('brokers.lots.currentValue')).toBe(money('130', 'CHF'));
+        expect(summary('opening-value')).toBe(money('100', 'CHF'));
+        expect(summary('current-value')).toBe(money('130', 'CHF'));
         expect(text(byId('lot-custody-modal-opening-price'))).toBe(formatExactCurrencyAmountPlain('10', 'CHF', {sensitivity: 'public'}));
     });
 });
