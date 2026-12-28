@@ -14,6 +14,7 @@
  *   alone has no panel and no stepper;
  * - GR-8: the chart is handed the words of its pill, which are the ones between the stepper's two buttons (GR-D42), and under
  *   it a legend has one entry for each sign on the chart, the sources' names in a row (GR-D46);
+ * - GR-8b: with the countries and the sectors both emptied the stepper is still there, and leads back to the older version;
  * - E6b2: beside the title of each part, the clock of the cards opens that voice's history (`onhistory`), when the voice
  *   has rows in the period and the page handles it.
  *
@@ -312,5 +313,40 @@ describe('ProfileClassification', () => {
             expect(screen.queryByTestId('profile-classification-timeline')).toBeNull();
             expect(charts.timelines).toHaveLength(0);
         });
+    });
+});
+
+describe('GR-8b — the countries and the sectors both emptied on the day shown', () => {
+    const at = (date: string, through: string, value: unknown) => ({...step(date, through, value), source: value === null ? 'user' : 'justetf', opened_on: date, source_date: null}) as ProfileStep;
+    const EMPTIED: ProfileVoices = {
+        geography: [at('2026-01-01', '2026-10-17', {USA: '0.6', JPN: '0.4'}), at('2026-10-18', '2026-11-17', null)],
+        sector: [at('2026-01-01', '2026-10-17', {Technology: '1'}), at('2026-10-18', '2026-11-17', null)],
+    };
+
+    beforeAll(async () => {
+        await setupI18n();
+    });
+    beforeEach(() => {
+        charts.maps.length = 0;
+        charts.pies.length = 0;
+    });
+
+    it('keeps the stepper, which says since when', () => {
+        render(ProfileClassification, {props: {voices: EMPTIED}});
+        expect(screen.getByTestId('profile-classification'), 'precondition: the newest day is the emptying').toHaveAttribute('data-chosen-day', '2026-10-18');
+        for (const part of ['geography', 'sector']) expect(screen.getByTestId(`profile-classification-${part}`)).toHaveAttribute('data-state', 'unavailable');
+        expect(screen.getByTestId('profile-classification-stepper')).toBeInTheDocument();
+        expect(screen.getByTestId('profile-classification-as-of')).toHaveAttribute('data-kind', 'opened_on');
+        expect(screen.getByTestId('profile-classification-as-of')).toHaveAttribute('data-day', '2026-10-18');
+    });
+
+    it('goes back to the older version, and forward to the emptying again', async () => {
+        render(ProfileClassification, {props: {voices: EMPTIED}});
+        await fireEvent.click(screen.getByTestId('profile-classification-prev'));
+        expect(screen.getByTestId('profile-classification')).toHaveAttribute('data-chosen-day', '2026-01-01');
+        expect(lastMap()).toEqual({USA: 0.6, JPN: 0.4});
+        await fireEvent.click(screen.getByTestId('profile-classification-next'));
+        expect(screen.getByTestId('profile-classification-as-of')).toHaveAttribute('data-day', '2026-10-18');
+        expect(screen.getByTestId('profile-classification-prev'), 'and the way back is still open').toBeEnabled();
     });
 });
