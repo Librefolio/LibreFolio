@@ -62,6 +62,38 @@ L'écart entre le MWRR et le TWRR est l'[Effet timing](../../../financial-theory
 
 ---
 
+## 🔎 Vos transactions sur le graphique {: #operations }
+
+De petits repères sur la ligne montrent les jours où vous avez acheté, vendu ou encaissé quelque chose : vous voyez ainsi comment allait le portefeuille à ce moment-là. Ils apparaissent dans **Abs**, dans **%**, et dans la **Ligne** et les **Chandeliers** de P&L.
+
+<div class="lf-screenshot-carousel" style="margin: 1.5rem 0 2.5rem 0;">
+  <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="Le graphique Croissance du portefeuille en mode P&L, vue Ligne : les repères ronds des achats, des dividendes et des intérêts sur la ligne, une entrée de légende par type, et la liste ouverte des achats sous un repère">
+     <img class="gallery-img" data-category="dashboard" data-name="growth-operations" alt="Le graphique Croissance du portefeuille en mode P&L, vue Ligne : les repères ronds des achats, des dividendes et des intérêts sur la ligne, une entrée de légende par type, et la liste ouverte des achats sous un repère">
+  </div>
+</div>
+
+1. Laissez la souris sur un repère, ou touchez-le : la liste de ces transactions s'ouvre, cinq au plus puis *et N de plus*.
+2. Zoomez pour séparer les repères réunis parce que leurs jours sont trop proches.
+3. Cliquez sur un type dans la légende pour masquer ou afficher seulement ses repères. Le bouton aux deux flèches à côté d'**Abs**, *Transactions sur le graphique*, les masque ou les affiche tous.
+
+| Repère | Transaction | Au départ |
+|------|-------------|----------|
+| Triangle vers le haut | Achat | Affiché |
+| Triangle vers le bas | Vente | Affiché |
+| Pièces | Dividende | Affiché |
+| Signe pour cent | Intérêts | Affiché |
+| Cadeau | Récompense en nature | Affiché |
+| Flèche entrante | Dépôt | Masqué |
+| Flèche sortante | Retrait | Masqué |
+
+- **Un repère par type et par jour** — deux achats du même jour en partagent un ; un achat et un dividende sont placés l'un au-dessus de l'autre.
+- **Chaque ligne est la transaction telle que vous l'avez enregistrée**, dans sa devise ; la liste n'a pas de total.
+- **Vos choix sont mémorisés** dans ce navigateur, pour chaque utilisateur.
+- **Aucun repère** pour les frais, les taxes, les changes de devises, les transferts et les ajustements.
+- **Dans Revenus**, le bouton est désactivé : les barres montrent déjà le même argent.
+
+---
+
 ## 〰️ Comment les lignes sont tracées {: #line-shape }
 
 Chaque graphique relie ses points selon l'une de trois formes :

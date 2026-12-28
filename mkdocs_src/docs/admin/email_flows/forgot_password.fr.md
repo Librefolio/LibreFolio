@@ -19,8 +19,7 @@ flowchart TD
     NAME -->|"dépassé"| WAIT
     INST -->|"oui"| WAIT
     INST -->|"non"| RESP["La même réponse<br>pour tous"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class NOPE,WAIT no
+    class NOPE,WAIT lf-no
 ```
 
 **Après la réponse, en silence :**
@@ -40,8 +39,7 @@ flowchart TD
     ACC -->|"non"| BOX{"Par boîte aux lettres :<br>3 par heure dépassés ?"}
     BOX -->|"oui"| STOP2
     BOX -->|"non"| SEND["E-mail avec le lien :<br>30 minutes, une fois"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class SEND ok
+    class SEND lf-ok
 ```
 
 L'e-mail avec le lien est dans la langue du compte.

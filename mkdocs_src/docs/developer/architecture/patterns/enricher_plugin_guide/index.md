@@ -91,13 +91,7 @@ graph TD
 
     R2 --> B1 --> D1
 
-    style R1 fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style R2 fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style B1 fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style D1 fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style D2 fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
-    style D3 fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
-    style D4 fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
+    class R1,D1 lf-main
 ```
 
 | Step | What it is |

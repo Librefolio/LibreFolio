@@ -187,6 +187,30 @@
     "positionsMode": "Dati delle posizioni",
     "allocationShorts": "Scoperti: {amount}",
     "allocationShortsSeries": "Scoperti",
-    "reportLoadFailed": "Non è stato possibile caricare i dati."
+    "reportLoadFailed": "Non è stato possibile caricare i dati.",
+    "operations": {
+      "toggle": "Transazioni sul grafico",
+      "incomeReason": "In «Proventi» le barre le mostrano già",
+      "failedHelp": "Le transazioni non si sono lette: premi per riprovare.",
+      "more": "e altre {count}",
+      "legend": {
+        "BUY": "Acquisti",
+        "SELL": "Vendite",
+        "DIVIDEND": "Dividendi",
+        "INTEREST": "Interessi",
+        "REWARD": "Premi",
+        "DEPOSIT": "Depositi",
+        "WITHDRAWAL": "Prelievi"
+      },
+      "many": {
+        "BUY": "{count} acquisti",
+        "SELL": "{count} vendite",
+        "DIVIDEND": "{count} dividendi",
+        "INTEREST": "{count} interessi",
+        "REWARD": "{count} premi",
+        "DEPOSIT": "{count} depositi",
+        "WITHDRAWAL": "{count} prelievi"
+      }
+    }
   }
 }

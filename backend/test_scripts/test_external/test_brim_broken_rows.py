@@ -1,18 +1,24 @@
 """
-Test Suite: one broken row never stops the rest of the file — Bitvavo, CoinTracking, Delta, Rabobank and Saxo
+Test Suite: one broken row never stops the rest of the file — Bitvavo, Coinbase, CoinTracking, Crypto.com, Delta, eToro, Rabobank, Saxo
+and Swissquote
 
 What is pinned, per plugin, on a file with a good row, the broken one and another good row:
 
 - a row that ends before a cell the plugin reads (a «Total» line, a cut file) is listed under ``rows_unreadable`` («insufficient
-  columns»), wherever it ends; a row that lacks only last columns the plugin does not read is imported as before;
+  columns»), wherever it ends; a row that lacks only last columns the plugin does not read is imported as before. The special cases of
+  a short row are beside their plugin (``test_brim_coinbase.py``, ``test_brim_etoro.py``, ``test_brim_swissquote.py``), and so is
+  Investimental, whose rows are the updates of an order (``test_brim_investimental.py``);
 - a cell that says «NaN» where the plugin reads a number, a coin or a currency makes the row unreadable: it is listed with its
   reason, and never imported without the fee or the units the cell was to give. A «NaN» in a cell the plugin does not read
-  changes nothing;
+  changes nothing. For Coinbase, Crypto.com, eToro and Swissquote see ``test_brim_unknown_currencies.py`` and
+  ``test_brim_unreadable_charges.py``: here they have the short rows only;
 - a currency that is no currency (a trade paid in a stablecoin) is listed too;
+- in the three coin importers any code no currency has is a coin, but what is written like a currency and is none («EURO», «978», «XXX») is
+  neither a coin nor money: its row is listed and makes no asset of that name;
 - the line a notice names is the line of the file, blank lines counted.
 
 RED before the change: every case but CoinTracking's short rows refused the whole file, or imported the row without what it could
-not read.
+not read. Coinbase, Crypto.com, eToro and Swissquote came later: their short rows still refused the whole file.
 
 Every row is INVENTED, on the columns of the plugin's sample, and written in ``tmp_path``. No server, no database.
 """
@@ -20,7 +26,8 @@ Every row is INVENTED, on the columns of the plugin's sample, and written in ``t
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -45,7 +52,7 @@ class Export:
     row: Tuple[str, ...]
     types: Tuple[str, ...]
     needed: int
-    not_a_number: Dict[int, str]
+    not_a_number: Dict[int, str] = field(default_factory=dict)
 
     @property
     def header(self) -> List[str]:
@@ -94,6 +101,34 @@ EXPORTS = (
         needed=12,
         not_a_number={1: "incomplete trade", 2: "incomplete trade", 3: "incomplete trade", 4: "incomplete trade", 5: "invalid fee", 6: "invalid fee"},
     ),
+    Export(
+        name="coinbase",
+        delimiter=",",
+        row=("synthetic-id", "2025-04-10 10:00:00 UTC", "Buy", "ETH", "0.5", "EUR", "€200.00", "€100.00", "€101.50", "€1.50", ""),
+        types=("BUY", "FEE"),
+        needed=10,
+    ),
+    Export(
+        name="cryptocom",
+        delimiter=",",
+        row=("2025-04-10 10:00:00", "Synthetic purchase", "ETH", "0.5", "", "", "EUR", "1000", "1100", "crypto_purchase", ""),
+        types=("BUY",),
+        needed=10,
+    ),
+    Export(
+        name="etoro",
+        delimiter=",",
+        row=("10/04/2025 10:00:00", "Open Position", "SYN/EUR", "200.00", "2", "", "", "", "", "", ""),
+        types=("BUY",),
+        needed=5,
+    ),
+    Export(
+        name="swissquote",
+        delimiter=";",
+        row=("10-04-2025 10:00:00", "00000001", "Buy", "SYN", "SYNTHETIC ETF", "IE0000000001", "2.0", "100.00", "1.50", "0.00", "-201.50", "1000.00", "CHF"),
+        types=("BUY", "FEE"),
+        needed=13,
+    ),
 )
 BY_NAME = {export.name: export for export in EXPORTS}
 
@@ -120,6 +155,8 @@ def _with(row: Tuple[str, ...], column: int, text: str) -> Tuple[str, ...]:
 
 
 each_export = pytest.mark.parametrize("export", EXPORTS, ids=[export.name for export in EXPORTS])
+#: Written like a currency, and none: its name, its number, ISO 4217's «no currency».
+neither_coin_nor_money = pytest.mark.parametrize("code", ["EURO", "978", "XXX"])
 
 
 @each_export
@@ -150,15 +187,17 @@ class TestShortRows:
 
     @each_export
     def test_a_row_that_lacks_only_cells_nobody_reads_is_imported(self, tmp_path: Path, export: Export):
+        """The last cells missing or there and empty are the same row (Crypto.com's Transaction Hash, which would end the description)."""
         out = _parse(tmp_path, export, export.row[: export.needed])
 
         assert _types(out) == [*export.types]
         assert out.warnings == []
+        assert out == _parse(tmp_path, export, (*export.row[: export.needed], *[""] * (len(export.header) - export.needed)))
 
 
 @each_export
 def test_the_line_named_is_the_line_of_the_file(tmp_path: Path, export: Export):
-    """RED before the change, but in CoinTracking: each blank line moved the number of every row after it by one."""
+    """RED before the change, but in CoinTracking: the short row refused the file, or each blank line moved the number of every row after it by one."""
     out = _parse(tmp_path, export, (), export.row, (), (), ("Total", "123"))
 
     assert _types(out) == [*export.types]
@@ -200,3 +239,108 @@ class TestCurrency:
 
         assert _types(out) == [*export.types]
         assert_left_out(out, {3: "invalid currency: 'ZZZ'"}, ROWS_UNREADABLE)
+
+    @neither_coin_nor_money
+    @pytest.mark.parametrize(
+        ("name", "column", "reason"),
+        [
+            pytest.param("rabobank", 4, "invalid currency: '{code}'", id="rabobank"),
+            pytest.param("saxo", 6, "invalid currency: '{code}'", id="saxo"),
+            pytest.param("bitvavo", 8, "invalid currency: '{code}'", id="bitvavo-paid-in"),
+            pytest.param("bitvavo", 10, "invalid fee", id="bitvavo-fee"),
+            pytest.param("delta", 11, "invalid fee", id="delta-fee"),
+            pytest.param("cointracking", 6, "invalid fee", id="cointracking-fee"),
+        ],
+    )
+    def test_a_name_a_number_or_no_currency_is_listed(self, tmp_path: Path, name: str, column: int, reason: str, code: str):
+        """RED before the change: the row in «XXX» was imported in it, the others were refused rows, or lost their fee."""
+        export = BY_NAME[name]
+        out = _parse(tmp_path, export, export.row, _with(export.row, column, code), export.row)
+
+        assert _types(out) == [*export.types] * 2
+        assert_left_out(out, {3: reason.format(code=code)}, ROWS_UNREADABLE)
+
+
+def _bitvavo(kind: str, currency: str, amount: str) -> Tuple[str, ...]:
+    return ("Europe/Amsterdam", "2025-04-11", "10:00:00", kind, currency, amount, "", "", "", "", "", "", "Completed", "synthetic-id-2", "")
+
+
+def _cointracking(kind: str, buy: str, buy_currency: str, sell: str, sell_currency: str) -> Tuple[str, ...]:
+    return (kind, buy, buy_currency, sell, sell_currency, "", "", "Kraken", "", "", "2025-04-11 09:00:00", "")
+
+
+def _delta(way: str, base: str, base_type: str, quote_amount: str = "", quote: str = "") -> Tuple[str, ...]:
+    return ("2025-04-11 10:00:00+02:00", way, "2", base, base_type, quote_amount, quote, "Kraken", "", "", "", "", "", "")
+
+
+@dataclass(frozen=True)
+class CodeCase:
+    """A row whose cell «{code}» says a coin or a currency; ``good`` is a code it takes, and the type the row then has."""
+
+    name: str
+    row: Tuple[str, ...]
+    good: Tuple[str, str]
+    reason: str = "invalid currency: '{code}'"
+
+    def with_code(self, code: str) -> Tuple[str, ...]:
+        return tuple(cell.format(code=code) for cell in self.row)
+
+
+CODE_CASES = {
+    "bitvavo, a deposit": CodeCase("bitvavo", _bitvavo("deposit", "{code}", "50"), ("ADA", "ADJUSTMENT")),
+    "bitvavo, a withdrawal": CodeCase("bitvavo", _bitvavo("withdrawal", "{code}", "-50"), ("ADA", "ADJUSTMENT")),
+    "cointracking, the coin bought": CodeCase("cointracking", _cointracking("Trade", "5", "{code}", "200", "EUR"), ("ADA", "BUY")),
+    "cointracking, the money paid": CodeCase("cointracking", _cointracking("Trade", "5", "ADA", "200", "{code}"), ("EUR", "BUY")),
+    "cointracking, the coin sold": CodeCase("cointracking", _cointracking("Trade", "200", "EUR", "5", "{code}"), ("ADA", "SELL")),
+    "cointracking, the money received": CodeCase("cointracking", _cointracking("Trade", "200", "{code}", "5", "ADA"), ("EUR", "SELL")),
+    "cointracking, a deposit": CodeCase("cointracking", _cointracking("Deposit", "5", "{code}", "", ""), ("ADA", "ADJUSTMENT")),
+    "cointracking, a withdrawal": CodeCase("cointracking", _cointracking("Withdrawal", "", "", "5", "{code}"), ("ADA", "ADJUSTMENT")),
+    "cointracking, a staking reward": CodeCase("cointracking", _cointracking("Staking", "5", "{code}", "", ""), ("ADA", "REWARD")),
+    "delta, the money of a purchase": CodeCase("delta", _delta("BUY", "ADA", "CRYPTO", "800", "{code}"), ("EUR", "BUY")),
+    "delta, the money of a sale": CodeCase("delta", _delta("SELL", "ADA", "CRYPTO", "800", "{code}"), ("EUR", "SELL")),
+    "delta, the money of a dividend": CodeCase("delta", _delta("DIVIDEND", "SYNT", "STOCK", "8", "{code}"), ("EUR", "DIVIDEND"), "invalid dividend"),
+    "delta, a deposit of a coin": CodeCase("delta", _delta("DEPOSIT", "{code}", "CRYPTO"), ("ADA", "ADJUSTMENT")),
+    "delta, a withdrawal of a coin": CodeCase("delta", _delta("WITHDRAW", "{code}", "CRYPTO"), ("ADA", "ADJUSTMENT")),
+    "delta, a deposit of money": CodeCase("delta", _delta("DEPOSIT", "{code}", "FIAT"), ("EUR", "DEPOSIT")),
+}
+
+
+class TestNeitherACoinNorMoney:
+    """Bitvavo, CoinTracking and Delta: every cell that says the coin or the money of a row."""
+
+    @pytest.mark.parametrize("name", CODE_CASES)
+    def test_the_same_row_with_a_code_it_takes_is_imported(self, tmp_path: Path, name: str):
+        """Guard, green before and after, and the presence barrier of the case below."""
+        case = CODE_CASES[name]
+        export = BY_NAME[case.name]
+        code, tx_type = case.good
+        out = _parse(tmp_path, export, export.row, case.with_code(code))
+
+        assert _types(out) == [*export.types, tx_type]
+        assert out.warnings == []
+
+    @neither_coin_nor_money
+    @pytest.mark.parametrize("name", CODE_CASES)
+    def test_the_row_is_listed_and_makes_no_asset(self, tmp_path: Path, name: str, code: str):
+        """RED before the change: «XXX» was money, «EURO» and «978» were money the transaction refused."""
+        case = CODE_CASES[name]
+        export = BY_NAME[case.name]
+        good = _parse(tmp_path, export, export.row, export.row)
+
+        out = _parse(tmp_path, export, export.row, case.with_code(code), export.row)
+
+        assert _types(out) == [*export.types] * 2
+        assert_left_out(out, {3: case.reason.format(code=code)}, ROWS_UNREADABLE)
+        assert [notice.code for notice in out.warnings] == [ROWS_UNREADABLE]
+        assert out.extracted_assets == good.extracted_assets, "neither the code nor the security of the row is offered"
+
+    def test_a_delta_stock_whose_ticker_is_the_name_of_a_metal_is_that_stock(self, tmp_path: Path):
+        """A ticker is no currency, so the rule does not ask it: RED before the change, when «GOLD» was money, the name of XAU."""
+        export = BY_NAME["delta"]
+        out = _parse(tmp_path, export, export.row, _delta("DEPOSIT", "GOLD", "STOCK"))
+
+        assert _types(out) == [*export.types, "ADJUSTMENT"]
+        assert out.warnings == []
+        deposit = out.transactions[-1]
+        assert (deposit.quantity, deposit.cash) == (Decimal("2"), None)
+        assert out.extracted_assets[deposit.asset_id].extracted_symbol == "GOLD"

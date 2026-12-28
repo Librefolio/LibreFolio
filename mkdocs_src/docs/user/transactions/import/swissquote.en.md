@@ -50,6 +50,7 @@ currency and the money in in the other. Each leg keeps its own date and its own 
 - **Only a clean pair of forex legs is imported.** A forex leg is left out, and listed in the amber warning with the link to open an issue (add that conversion by hand), when:
     - its partner is missing (no other leg with the same **Order #**);
     - the order has more than two legs;
+    - one of its two rows ends too early, as in a file cut half way;
     - a leg carries **Costs** (the file does not say whether the cost is inside or outside its **Net Amount**);
     - the two legs are in the same currency, or are both credits or both debits.
 - **Something is off?** Please [open a report](../../../community/contribute.md), with an anonymised example file.

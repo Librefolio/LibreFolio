@@ -59,7 +59,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency, iso_currency_code
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
@@ -105,6 +105,11 @@ REQUIRED_COLUMNS = [
 ]
 
 
+#: The cells an order needs from each of its rows, in the file's order. ``Request Status`` is empty on an ordinary row and the last
+#: column read: a file saved again without its empty last cells is whole, so a row that lacks it is one with no request.
+READ_COLUMNS = (COL_SIDE, COL_EXCHANGE, COL_SYMBOL, COL_PRICE, COL_VOLUME, COL_VALUE, COL_FEE, COL_ACCOUNT_NAME, COL_LAST_TRADE_ID, COL_STATUS, COL_UPDATE_TYPE, COL_UPDATE_TIME)
+
+
 def _parse_investimental_date(value: str) -> Optional[date_type]:
     """Parse Investimental update date/time."""
     return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
@@ -125,13 +130,8 @@ def _extract_currency_from_account(value: str) -> Optional[str]:
     if "[" not in value or "]" not in value:
         return None
     code = value.rsplit("[", 1)[1].split("]", 1)[0].strip().upper()
-    if not code:
-        return None
-    try:
-        # An ISO 4217 alphabetic code only: a name or a number in the brackets is no currency (E-18)
-        return iso_currency_code(code)
-    except ValueError:
-        return None
+    # An ISO 4217 alphabetic code only: a name, a number or XXX in the brackets is no currency
+    return code if code and not io.unknown_currency(code) else None
 
 
 def _row_is_deleted_or_rejected(row: Dict[str, str]) -> bool:
@@ -352,6 +352,7 @@ class InvestimentalBrokerProvider(BRIMProvider):
         # 1.3.1 — an unreadable order or row is in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   cancelled, rejected, expired and never executed orders are left out in silence; the notes on imported orders are
         #   coded; the «Summary» lines are gone. An order with an unreadable fill or trade number is listed whole, never imported in part.
+        # 1.3.1, also — so is an order with a row that ends too early, no longer the reason the whole file is refused.
         return "1.3.1"
 
     @property
@@ -435,6 +436,12 @@ class InvestimentalBrokerProvider(BRIMProvider):
                     skips.unreadable(line_of[id(row)], row, f"order {order_id}: unreadable {bad_column} on line {line_of[id(bad_row)]}")
 
             for order_id, rows in orders.items():
+                # A row that ends too early: nobody can tell what it executed
+                cut_row = next((row for row in rows if io.lacks_a_cell(row, READ_COLUMNS)), None)
+                if cut_row is not None:
+                    list_whole_order(order_id, rows, cut_row, next(column for column in READ_COLUMNS if cut_row[column] is None))
+                    continue
+
                 unread_trade = next((row for row in rows if _trade_id_is_unreadable(row)), None)
                 if unread_trade is not None:
                     list_whole_order(order_id, rows, unread_trade, COL_LAST_TRADE_ID)

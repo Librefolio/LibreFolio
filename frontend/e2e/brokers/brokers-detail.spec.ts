@@ -1,5 +1,6 @@
 import {expect, test, type Locator, type Page} from '../fixtures/playwright';
 import {login, navigateTo, setLanguage} from '../fixtures/auth-helpers';
+import {withoutGrowthOperations} from '../fixtures/growthOperations';
 import {waitForSettled} from '../fixtures/app-events';
 import {expectChartCanvas, showChartTooltip} from '../fixtures/charts';
 import {TEST_USER} from '../fixtures/test-users';
@@ -1330,6 +1331,8 @@ async function brokerChartRenders(host: Locator): Promise<number> {
  * the URL resolved to.
  */
 async function openBrokerGrowthChart(page: Page): Promise<{chart: Locator; brokerId: number}> {
+    // These tests wait for the redraw a click causes: the marks of the operations would be one more (CO-1).
+    await withoutGrowthOperations(page);
     // The beforeEach leaves the page on the Dashboard: the helper opens the broker from the list.
     await navigateTo(page, '/brokers');
     await goToBrokerWithHoldings(page);

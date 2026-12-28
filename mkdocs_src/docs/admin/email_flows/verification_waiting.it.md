@@ -11,8 +11,7 @@ flowchart TD
     W -->|"24 ore: il link scade"| E["In attesa, link scaduto<br>(posto libero)"]
     E -->|"Invia di nuovo il link"| W
     E -->|"Riattiva, o user activate"| A
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class A ok
+    class A lf-ok
 ```
 
 **Per respingerlo:**

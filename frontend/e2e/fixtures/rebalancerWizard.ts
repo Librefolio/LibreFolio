@@ -151,3 +151,102 @@ export async function settledOn(page: Page, planner: Locator, since: number, sta
     await expect(view, 'the result describes the draft on screen').toHaveAttribute('data-stale', 'false');
     return view;
 }
+
+// ---------------------------------------------------------------------------
+// «Invest and sell» and the tax step (scenarios of lot T1b)
+// ---------------------------------------------------------------------------
+
+/** Brokers: «Choose existing Broker», the way a Broker with no cash enters the plan. */
+export async function copyBrokers(page: Page, planner: Locator, brokerIds: readonly number[]): Promise<void> {
+    await planner.getByTestId(`${PREFIX}-broker-copy-open`).click();
+    const dialog = page.getByTestId(`${PREFIX}-broker-copy`);
+    await expect(dialog.getByTestId(`${PREFIX}-broker-copy-body`), 'the Brokers the account owns were not read').toHaveAttribute('data-state', 'ready', {timeout: READ_TIMEOUT_MS});
+    for (const brokerId of brokerIds) {
+        const row = dialog.locator(`[data-testid="${PREFIX}-broker-copy-broker"][data-broker-id="${brokerId}"]`);
+        await expect(row, 'the account owns its Broker: it may be copied').toHaveAttribute('data-selectable', 'true');
+        await row.getByTestId(`${PREFIX}-broker-copy-check`).click();
+        await expect(row).toHaveAttribute('data-selected', 'true');
+    }
+    await dialog.getByTestId(`${PREFIX}-broker-copy-apply`).click();
+    await expect(dialog).toHaveCount(0, {timeout: UI_TIMEOUT_MS});
+    for (const brokerId of brokerIds) {
+        await expect(planner.locator(`[data-testid="${PREFIX}-broker"][data-broker-key="${attr(brokerKey(brokerId))}"]`), 'the Broker is in the plan').toHaveCount(1, {timeout: UI_TIMEOUT_MS});
+    }
+}
+
+/** Targets: the maximum of one entry, an amount in the valuation currency. */
+export async function typeMaximum(planner: Locator, key: string, amount: string): Promise<void> {
+    const input = planner
+        .getByTestId(`${PREFIX}-targets`)
+        .locator(`[data-testid="${PREFIX}-limit"][data-asset-key="${attr(key)}"]`)
+        .getByTestId(`${PREFIX}-limit-maximum`);
+    await input.fill(amount);
+    await expect(input).toHaveValue(amount);
+}
+
+export async function chooseStrategy(planner: Locator, strategy: 'invest_only' | 'invest_and_sell'): Promise<void> {
+    const card = planner.getByTestId(`${PREFIX}-strategy`).locator(`[data-testid="${PREFIX}-strategy-card"][data-strategy="${strategy}"]`);
+    await card.click();
+    await expect(card).toHaveAttribute('data-selected', 'true');
+}
+
+/** The steps the wizard offers, as its navigation lists them; on a phone the list opens from its button. */
+export async function navSteps(planner: Locator): Promise<Locator> {
+    const nav = planner.getByTestId(`${PREFIX}-nav`);
+    await expect(nav).toHaveAttribute('data-variant', /^(vertical|horizontal|compact)$/);
+    if ((await nav.getAttribute('data-variant')) === 'compact') {
+        const toggle = nav.getByTestId(`${PREFIX}-nav-toggle`);
+        if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+        await expect(nav.getByTestId(`${PREFIX}-nav-list`)).toBeVisible();
+    }
+    return nav.getByTestId(`${PREFIX}-nav-step`);
+}
+
+export async function chooseTaxPreset(planner: Locator, preset: 'none' | 'custom'): Promise<void> {
+    const card = planner.getByTestId(`${PREFIX}-tax`).locator(`[data-testid="${PREFIX}-tax-preset-card"][data-value="${preset}"]`);
+    await card.click();
+    await expect(card).toHaveAttribute('data-selected', 'true');
+}
+
+/** The key of the one basket the draft has: the one «Custom» starts with. */
+export async function onlyBasketKey(planner: Locator): Promise<string> {
+    const basket = planner.getByTestId(`${PREFIX}-tax-basket`);
+    await expect(basket, '«Custom» starts with one basket').toHaveCount(1);
+    const key = await basket.getAttribute('data-basket-key');
+    if (!key) throw new Error('The basket publishes no data-basket-key');
+    return key;
+}
+
+/** The basket an Asset's gains or losses go to. The list of the select may sit outside the row. */
+export async function chooseBasket(page: Page, planner: Locator, assetRowKey: string, side: 'gain' | 'loss', basketKey: string): Promise<void> {
+    const button = planner
+        .getByTestId(`${PREFIX}-tax-assets`)
+        .locator(`tr[data-row-id="${attr(assetRowKey)}"]`)
+        .getByTestId(`${PREFIX}-tax-${side}-basket-button`);
+    await button.click();
+    const option = page.getByTestId(`${PREFIX}-tax-${side}-basket-option-${basketKey}`);
+    await option.click();
+    await expect(option, 'the list closes on the choice').toHaveCount(0);
+}
+
+/** «Apply to all…»: one tax rate and one foreign withholding on every Asset sold. */
+export async function applyTaxRates(page: Page, planner: Locator, rate: string, withholding: string): Promise<void> {
+    await planner.getByTestId(`${PREFIX}-tax-apply-all`).click();
+    const dialog = page.getByTestId(`${PREFIX}-tax-apply-dialog`);
+    await dialog.getByTestId(`${PREFIX}-tax-apply-rate`).fill(rate);
+    await dialog.getByTestId(`${PREFIX}-tax-apply-withholding`).fill(withholding);
+    const confirm = dialog.getByTestId(`${PREFIX}-tax-apply-confirm`);
+    await expect(confirm).toBeEnabled();
+    await confirm.click();
+    await expect(dialog).toHaveCount(0, {timeout: UI_TIMEOUT_MS});
+}
+
+/** Losses of earlier years, in one tax scope (the draft key of a Broker that withholds) and one basket. */
+export async function typeCarriedLoss(planner: Locator, scope: string, basketKey: string, amount: string): Promise<void> {
+    const input = planner
+        .getByTestId(`${PREFIX}-tax-carried`)
+        .locator(`[data-testid="${PREFIX}-tax-carried-row"][data-scope="${attr(scope)}"][data-basket-key="${attr(basketKey)}"]`)
+        .getByTestId(`${PREFIX}-tax-carried-amount`);
+    await input.fill(amount);
+    await expect(input).toHaveValue(amount);
+}

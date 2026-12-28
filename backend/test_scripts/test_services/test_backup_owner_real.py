@@ -22,6 +22,12 @@ calls the real ``instance_owner.assign_owner_and_send_reset`` on the restored da
 (d) A crash between A's call and our record: the next start calls A again; the previous link is dead, ONE link is live, a
     second email goes, the outcome is recorded.
 (e) Only the chosen id goes to A: the spy sees ``(user_id)`` and nothing else — no ``since``, no ``now`` — on a fresh session.
+(f) ``user reassign-owner`` (request 161 of the cloud): when it works it also closes what the restore still waited for — a
+    refusal, the next start's assignment, or nobody picked (``none``): the state records the account named and ``sent`` or
+    ``link_only``, so the next start serves and calls A no more, and ``--recover`` offers nothing. A refused command, a
+    restore already settled or not committed, and an instance without a restore leave the state as it was. It takes the
+    owner's lock: held by another process, nothing changes. A state that cannot be written is said (exit not 0), and the
+    command run again closes it.
 
 Pure: the data directory is under ``tmp_path`` (the helpers of ``test_backup_apply.py``), the restore is real, only the
 mail is fake. No lane database, no server, no network.
@@ -43,7 +49,8 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
 from structlog.testing import capture_logs
 
 from backend.app.services.accounts import auth_service, token_service, user_service
@@ -55,7 +62,9 @@ from backend.test_scripts.test_services import test_backup_staging as cases
 from backend.test_scripts.test_services import test_session_version as sessions
 from backend.test_scripts.test_utilities import test_backup_cli as cli
 from backend.test_scripts.test_utilities import test_backup_cli_recover as recover
+from backend.test_scripts.test_utilities.test_cli_output import assert_shape
 from backend.test_scripts.test_utils import print_section, print_success
+from scripts import backup_cli, user_cli
 
 # The module fixtures of the restore tests, re-exported (autouse there, so here): the real databases and the checked copy,
 # the configured data directory that must stay absent, the JWT secret, the boots cache, no inherited block.
@@ -455,6 +464,201 @@ def test_after_a_crash_between_the_call_and_the_record_the_next_start_calls_agai
     assert_the_owner(restored)
     assert apply.owner_assignment_problem(restored.root) is None
     print_success("crash: called again, one live link, the owner")
+
+
+# =============================================================================
+# (f) user reassign-owner closes what the restore still waited for
+# =============================================================================
+
+#: The account ``user reassign-owner`` names here: not the one the restore chose. It holds the owner's address where the
+#: chosen one was refused for it.
+NAMED = base.ZOE
+
+
+def with_outcome(restored: Restored, *, user_id: int | None, outcome: str | None) -> None:
+    """``restore.json`` with this account and this outcome, the rest as the commit left it."""
+    path = base.state_file(restored.root)
+    path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), "owner_user_id": user_id, "owner_outcome": outcome}), encoding="utf-8")
+
+
+def reassign(restored: Restored, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], username: str = NAMED["username"]) -> tuple[bool, str]:
+    """``dev.py user reassign-owner <username>`` on the restored instance, in this process: its answer (True: exit 0) and
+    what it printed, which reads as the other commands do (but the one line of A's refusal, older than that rule)."""
+    cli.point_at(monkeypatch, restored.root)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{restored.database}", poolclass=NullPool)
+    monkeypatch.setattr(user_cli, "get_async_engine", lambda: engine)
+    capsys.readouterr()
+    answer = run(user_cli.cmd_reassign_owner(username))
+    printed = capsys.readouterr().out
+    if len(printed.splitlines()) > 1:
+        assert_shape(printed.rstrip().splitlines())
+    return answer, printed
+
+
+def left_open(restored: Restored, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> dict[str, Any]:
+    """What ``backup pending --json`` says of the owner."""
+    cli.point_at(monkeypatch, restored.root)
+    line = recover.the_line(recover.go(capsys, "pending", "--json"))
+    return {key: line[key] for key in ("reason", "choices", "owner_refusal")}
+
+
+NOTHING_LEFT = {"reason": None, "choices": [], "owner_refusal": None}
+
+
+@pytest.mark.parametrize(
+    ("chosen", "outcome", "closed"),
+    [
+        pytest.param(True, "error:EMAIL_TAKEN", True, id="refused"),
+        pytest.param(True, None, True, id="waiting-for-the-next-start"),
+        pytest.param(False, "none", False, id="nobody-picked"),
+    ],
+)
+def test_reassign_owner_closes_what_the_restore_still_waited_for(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, chosen, outcome, closed):
+    """(f) The state records the account named and ``sent``; the guard's hook says nothing is left; ``pending --json`` offers
+    nothing; the next start calls A no more, so the owner just named stays; ``--recover owner`` finds nothing to do. The
+    command says to restart only where the instance was closed."""
+    print_section(f"(f) reassign-owner after {outcome}")
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    apply = base.apply_module()
+    with_outcome(restored, user_id=restored.chosen_id if chosen else None, outcome=outcome)
+    assert (apply.owner_assignment_problem(restored.root) is not None) is closed, "barrier: closed, or open without an owner"
+    answer, printed = reassign(restored, monkeypatch, capsys)
+    state = apply.read_restore(restored.root)
+    assert answer is True and printed.startswith(f"✅ '{NAMED['username']}' now owns this instance\n"), printed
+    assert (state.owner_user_id, state.owner_outcome) == (NAMED["user_id"], "sent"), f"the state records what was done: {state.owner_user_id}, {state.owner_outcome}"
+    assert apply.owner_assignment_problem(restored.root) is None, "the next start serves"
+    assert left_open(restored, monkeypatch, capsys) == NOTHING_LEFT
+    assert ("Restart LibreFolio" in printed) is closed, f"a restart is needed only where the instance was closed: {printed}"
+    returned, _events = step(owner, restored)
+    assert returned is None and len(outbox.attempts) == 1, "the next start calls A no more"
+    assert owners(restored.database) == [NAMED["user_id"]], "the account named stays the owner"
+    again = recover.go(capsys, "pending", "--recover", "owner")
+    assert again.code == 4 and owners(restored.database) == [NAMED["user_id"]], f"nothing left to recover: {again.out}"
+    print_success("closed")
+
+
+def test_reassign_owner_without_email_closes_the_restore_with_link_only(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(f) The email cannot go: the account is the owner's all the same, and ``link_only`` is what the state records. The
+    command names both things left to do, the restart and the link."""
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    with_outcome(restored, user_id=restored.chosen_id, outcome="error:EMAIL_TAKEN")
+    answer, printed = reassign(restored, monkeypatch, capsys)
+    state = base.apply_module().read_restore(restored.root)
+    assert (answer, state.owner_user_id, state.owner_outcome) == (True, NAMED["user_id"], "link_only"), printed
+    assert "Restart LibreFolio" in printed and printed.rstrip().endswith("\n      ./dev.py user owner-link"), printed
+    print_success("link_only")
+
+
+@pytest.mark.parametrize("outcome", ["error:EMAIL_TAKEN", None, "none"])
+def test_a_refused_reassign_owner_leaves_the_restore_as_it_was(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome):
+    """(f) The account named is refused (another one holds the address): not a byte of the state changes, nobody is the
+    owner more than before, no email."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    with_outcome(restored, user_id=None if outcome == "none" else restored.chosen_id, outcome=outcome)
+    before, data = state_text(restored.root), snapshot(restored.database)
+    answer, printed = reassign(restored, monkeypatch, capsys, CHOSEN["username"])
+    assert answer is False and printed.startswith("❌"), printed
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    print_success(f"{outcome}: untouched")
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        pytest.param({"owner_outcome": "sent"}, id="sent"),
+        pytest.param({"owner_outcome": "link_only"}, id="link_only"),
+        pytest.param({"owner_outcome": "kept"}, id="kept"),
+        pytest.param({"owner_user_id": None}, id="no-owner-was-asked-for"),
+        pytest.param({"status": "applied", "finished_at": None}, id="not-committed"),
+    ],
+)
+def test_reassign_owner_does_not_touch_a_restore_with_nothing_to_close(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, fields):
+    """(f) The state tells what the restore did: once that is settled, or before the commit, a later change of owner is not
+    its business. The command works as ever."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    path = base.state_file(restored.root)
+    path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **fields}), encoding="utf-8")
+    before = state_text(restored.root)
+    answer, printed = reassign(restored, monkeypatch, capsys)
+    assert answer is True and "Restart" not in printed, printed
+    assert state_text(restored.root) == before and owners(restored.database) == [NAMED["user_id"]]
+    print_success("untouched")
+
+
+def test_reassign_owner_waits_its_turn_while_another_process_sets_the_owner(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(f) A start is giving the owner their account (it holds ``owner.lock``): the command changes nothing, says so and
+    says what to do; run again when that is over, it works."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    with_outcome(restored, user_id=restored.chosen_id, outcome="error:EMAIL_TAKEN")
+    before, data = state_text(restored.root), snapshot(restored.database)
+    with recover.owner_lock_held(restored.root):
+        answer, printed = reassign(restored, monkeypatch, capsys)
+    assert answer is False and "(restore_in_use)" in printed.splitlines()[0] and "👉" in printed, printed
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    assert reassign(restored, monkeypatch, capsys)[0] is True, "then it works"
+    print_success("one at a time")
+
+
+def test_reassign_owner_says_when_the_restore_cannot_be_written(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(f) Something keeps the command from the restore's own folder (here a folder in the place of ``owner.lock``): nothing
+    changes, and it asks to remove the cause; nobody else is setting the owner, so it is no ``restore_in_use``."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    with_outcome(restored, user_id=restored.chosen_id, outcome="error:EMAIL_TAKEN")
+    lock = base.apply_module().restore_dir(restored.root) / "owner.lock"
+    lock.unlink(missing_ok=True)
+    lock.mkdir()
+    before, data = state_text(restored.root), snapshot(restored.database)
+    answer, printed = reassign(restored, monkeypatch, capsys)
+    first = printed.splitlines()[0]
+    assert answer is False and first.startswith("❌ Nothing changed") and "Is a directory" in first and "👉" in printed, printed
+    assert "restore_in_use" not in printed and "Once that is over" not in printed, f"nothing to wait for: {printed}"
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    lock.rmdir()
+    assert reassign(restored, monkeypatch, capsys)[0] is True, "then it works"
+    print_success("the cause, not a wait")
+
+
+def test_a_reassign_owner_the_state_could_not_record_says_so_and_run_again_closes_it(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(f) The account is given, then the state cannot be written (or the command dies there): not a success, the instance
+    is still closed, and the command run again finishes the job on the same account."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    apply = base.apply_module()
+    with_outcome(restored, user_id=restored.chosen_id, outcome="error:EMAIL_TAKEN")
+
+    def full(*_args: Any) -> None:
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(apply, "_write_state", full)
+        answer, printed = reassign(restored, broken, capsys)
+    assert answer is False and printed.startswith("⚠️") and "No space left on device" in printed and "👉" in printed, printed
+    assert owners(restored.database) == [NAMED["user_id"]], "the account was given"
+    assert apply.owner_assignment_problem(restored.root) == "EMAIL_TAKEN", "the restore still waits"
+    answer, printed = reassign(restored, monkeypatch, capsys)
+    assert answer is True and apply.owner_assignment_problem(restored.root) is None, printed
+    assert owners(restored.database) == [NAMED["user_id"]] and len([row for row in reset_links(restored.database, NAMED["user_id"]) if row[3] is None]) == 1, "one owner, one live link"
+    print_success("said, then closed")
+
+
+def test_reassign_owner_started_as_root_runs_as_the_owner_of_the_data(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(f) It writes the state of the restore, which only its owner reads: written by root, the server could not read it
+    and would serve nothing. So it switches user first, as ``dev.py backup`` does; when it cannot, nothing changes."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    with_outcome(restored, user_id=restored.chosen_id, outcome="error:EMAIL_TAKEN")
+    before, data = state_text(restored.root), snapshot(restored.database)
+    asked: list[Path] = []
+    monkeypatch.setattr(backup_cli, "_drop_root_privileges", lambda data_dir: asked.append(data_dir) or "cannot switch to the owner of the data")
+    answer, printed = reassign(restored, monkeypatch, capsys)
+    assert answer is False and asked == [restored.root.resolve()] and "cannot switch" in printed, printed
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    print_success("never as root")
 
 
 # =============================================================================

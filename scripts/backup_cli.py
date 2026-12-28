@@ -1515,8 +1515,10 @@ def _newest_safety_backup(data_dir: Path) -> dict:
 def _pending_snapshot(data_dir: Path) -> dict:
     """What a machine may know of the restore: its state, why, when its backup was made, its safety backup, and the
     choices ``--recover`` accepts now; while it waits for room, what would make it; the newest safety backup of any
-    restore, and whether ``--recover previous`` moves data. Never a name, an email, a path or an id."""
-    from backend.app.services.platform.instance_backup.apply import RECOVERY_MOVES_DATA, RestoreStateUnreadableError, read_restore  # noqa: PLC0415
+    restore, whether ``--recover previous`` moves data, and why the owner has no account. Never a name, an email, a path
+    or an id."""
+    from backend.app.services.platform.instance_backup.apply import RECOVERY_MOVES_DATA, RestoreStateUnreadableError, owner_refusal, read_restore  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.owner import no_owner_recorded  # noqa: PLC0415
     from scripts import backup_room  # noqa: PLC0415
 
     state = problem = None
@@ -1549,6 +1551,7 @@ def _pending_snapshot(data_dir: Path) -> dict:
         "space": backup_room.for_machines(data_dir, state),
         "newest_safety_backup": _newest_safety_backup(data_dir),
         "previous_moves_data": RECOVERY_MOVES_DATA,
+        "owner_refusal": owner_refusal(state, without_owner=state is not None and state.status == "committed" and no_owner_recorded(data_dir)),
     }
 
 

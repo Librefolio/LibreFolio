@@ -67,6 +67,9 @@ COL_SUBTOTAL = "Subtotal"
 COL_TOTAL = "Total (inclusive of fees and/or spread)"
 COL_FEES = "Fees and/or Spread"
 
+#: The cells a row must reach: one that ends before any of them (a «Total» line, a cut file) is listed.
+READ_COLUMNS = (COL_TIMESTAMP, COL_TYPE, COL_ASSET, COL_QUANTITY, COL_CURRENCY, COL_SUBTOTAL, COL_TOTAL, COL_FEES)
+
 # Type mapping
 TYPE_MAPPINGS: Dict[str, TransactionType] = {
     "buy": TransactionType.BUY,
@@ -132,6 +135,7 @@ class CoinbaseBrokerProvider(BRIMProvider):
         # 1.2.0 — a trade's cash is the total without its fee, and the fee is linked to the trade.
         # 1.3.0, also — a fee that cannot be read stays inside the amount, with a ``charge_unreadable`` notice; a row whose amount does not hold it is left out whole.
         # 1.3.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
+        # 1.3.0, also — a row that ends too early is listed, no longer the reason the whole file is refused.
         return "1.3.0"
 
     @property
@@ -167,12 +171,17 @@ class CoinbaseBrokerProvider(BRIMProvider):
                 for row in reader:
                     row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
 
-                    tx_type_raw = row.get(COL_TYPE, "").strip().lower()
-                    if not tx_type_raw:
+                    type_cell = row.get(COL_TYPE, "")  # None when the row ends before it
+                    tx_type_raw = (type_cell or "").strip().lower()
+                    if type_cell is not None and not tx_type_raw:
                         continue
 
                     # Skip certain types
                     if any(skip in tx_type_raw for skip in SKIP_TYPES):
+                        continue
+
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
                         continue
 
                     # A swap of one coin for another moves no cash: left out, before its coin becomes an extracted asset.

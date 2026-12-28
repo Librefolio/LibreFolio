@@ -15,8 +15,8 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     the readable state names is still kept, and when it was made; ``.restore/previous/`` never counts), ``choices`` (``[]``,
     ``["cancel"]`` for ``pending``, ``["previous"]`` for ``unreadable``), ``newest_safety_backup`` (``{"present", "at"}``:
     the newest safety backup in ``backups/``, of any restore, whatever the state; ``present`` is ``null`` when none was
-    found and something there could not be read) and ``previous_moves_data`` (``false``: what ``--recover previous`` does to
-    the data). Exit 0
+    found and something there could not be read), ``previous_moves_data`` (``false``: what ``--recover previous`` does to
+    the data) and ``owner_refusal`` (why the owner has no account after a committed restore, or ``null``: (h)). Exit 0
     whenever the line was printed, an unreadable state included; nothing is written to the data directory. The log lines
     of the modules the command calls (the unreadable state logs an error; the standard output is where a logging handler
     of the application writes) never reach standard output.
@@ -58,6 +58,12 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     previous`` and ``cancel``, ``pending --json`` alone, a state that already records an outcome included. No reason key
     beside it, and ``recover`` stays ``{"choice", "done"}``.
 
+(h) ``owner_refusal`` (request 161 of the cloud): one word for each refusal of the assignment (``email_taken``,
+    ``user_not_found``, ``not_managed``, ``owner_email_not_set``; ``unknown`` for a code this version does not know),
+    ``pending`` until a start gives the account, ``no_account`` when a managed instance restored a backup and nobody is
+    recorded as its owner now, by its database and not by what the restore recorded; ``null`` otherwise, and when the
+    database cannot tell. ``reason`` and ``choices`` stay as they were. A read: nothing written.
+
 Pure, as ``test_backup_cli_restore.py``, whose fixtures and helpers are imported: data directories under ``tmp_path`` seen
 through ``LIBREFOLIO_DATA_DIR`` (production mode, checked); the commands run in this process through the parser
 ``register_subparser`` builds, standard output and standard error told apart by ``capsys``; the cases that must not hang
@@ -76,9 +82,10 @@ import logging
 import os
 import re
 import shutil
+import sqlite3
 import sys
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, timezone
 from enum import StrEnum
@@ -89,7 +96,7 @@ from typing import Any
 import pytest
 
 from backend.app.services.platform.instance_backup.last_backup import SAFETY_ORIGIN
-from backend.app.services.platform.instance_backup.paths import STATE_FILE, restore_dir, stage_data_dir, stage_dir
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STATE_FILE, restore_dir, stage_data_dir, stage_dir
 from backend.test_scripts.test_services import test_backup_retention as kept_backups
 from backend.test_scripts.test_utilities import test_backup_cli as cli
 from backend.test_scripts.test_utilities import test_backup_cli_restore as base
@@ -107,7 +114,7 @@ no_inherited_restore_limit = base.no_inherited_restore_limit
 within_the_24_hours = base.within_the_24_hours
 
 #: The keys of the line, always present (interface, ``backup pending --json``).
-KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices", "space", "newest_safety_backup", "previous_moves_data"}
+KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices", "space", "newest_safety_backup", "previous_moves_data", "owner_refusal"}
 #: ``newest_safety_backup`` where ``backups/`` could be read and holds none, and where nobody can tell.
 NO_SAFETY_BACKUP = {"present": False, "at": None}
 NOT_KNOWN = {"present": None, "at": None}
@@ -1199,6 +1206,120 @@ def test_the_owner_assignment_snapshot_names_no_code_name_address_id_or_link(tmp
     shown = [secret for secret in secrets if secret in ran.out or secret in ran.err]
     assert shown == [], f"the line and standard error hold {shown}: {ran.out}{ran.err}"
     print_success("owner_assignment: names nothing")
+
+
+# --- (h) owner_refusal: why the owner has no account ---------------------------------
+
+#: (how the state is written, ``owner_refusal``, ``reason``, ``choices``): ``reason`` and ``choices`` as before the key.
+REFUSALS = [
+    *(pytest.param(owner_state(code=code), code.lower(), "owner_assignment", ["owner"], id=f"refused-{code}") for code in ("EMAIL_TAKEN", "USER_NOT_FOUND", "NOT_MANAGED", "OWNER_EMAIL_NOT_SET")),
+    pytest.param(owner_state(code="A_CODE_OF_TOMORROW"), "unknown", "owner_assignment", ["owner"], id="refused-by-a-code-not-known"),
+    pytest.param(owner_state(code=None), "pending", None, [], id="waits-for-the-next-start"),
+    *(pytest.param(owner_state(outcome=value), None, None, [], id=value) for value in ("sent", "link_only", "kept")),
+    pytest.param(owner_state("applied", code=None), None, None, [], id="not-committed-yet"),
+    pytest.param(owner_state("rolled_back"), None, "first_start_failed", [], id="rolled_back"),
+    pytest.param(_none, None, None, [], id="no-restore"),
+    pytest.param(_unreadable("invalid"), None, "invalid", ["previous"], id="unreadable"),
+]
+
+
+def an_owner_column(root: Path, *owners: int) -> None:
+    """The small database of the data directory given the column that marks the owner, with ``owners`` marked."""
+    with closing(sqlite3.connect(root / DATABASE_ENTRY)) as conn, conn:
+        conn.execute("ALTER TABLE users ADD COLUMN is_instance_owner BOOLEAN NOT NULL DEFAULT 0")
+        conn.executemany("UPDATE users SET is_instance_owner = 1 WHERE id = ?", [(owner,) for owner in owners])
+
+
+@pytest.mark.parametrize(("arrange", "refusal", "reason", "choices"), REFUSALS)
+def test_pending_json_says_why_the_owner_has_no_account(tmp_path, monkeypatch, capsys, arrange, refusal, reason, choices):
+    """(h) One word for each refusal, ``pending`` until a start gives the account, ``null`` in any other state; ``reason``
+    and ``choices`` do not move. The instance has an owner, so ``no_account`` is out of the question."""
+    print_section(f"(h) owner_refusal {refusal}")
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    root = instance(tmp_path, monkeypatch)
+    an_owner_column(root, 1)
+    arrange(monkeypatch, root)
+    before = base.everything(root)
+    line = the_line(go(capsys, "pending", "--json"))
+    assert (line.get("owner_refusal", "<missing>"), line["reason"], line["choices"]) == (refusal, reason, choices), f"owner_refusal, reason, choices: {line}"
+    assert base.everything(root) == before, "a read writes nothing"
+    print_success(f"{refusal}")
+
+
+#: (the profile, the state, the accounts marked as the owner, ``owner_refusal``).
+OWNERLESS = [
+    pytest.param("managed", owner_state(owner_user_id=None, outcome="none", confirmed_via="cli"), (), "no_account", id="nobody-could-be-picked"),
+    pytest.param("managed", owner_state(owner_user_id=None, outcome="none", confirmed_via="cli"), (2,), None, id="nobody-was-picked-then-one-was-named"),
+    pytest.param("managed", owner_state(owner_user_id=None, code=None, confirmed_via="cli"), (), "no_account", id="confirmed-without-the-owner-s-address"),
+    pytest.param("managed", _status("rolled_back"), (), None, id="rolled_back"),
+    pytest.param("managed", _none, (), None, id="no-restore"),
+    pytest.param("selfhosted", owner_state(owner_user_id=None, outcome="none", confirmed_via="cli"), (), None, id="not-managed"),
+]
+
+
+@pytest.mark.parametrize(("profile", "arrange", "owners", "refusal"), OWNERLESS)
+def test_pending_json_says_no_account_from_the_database_not_from_the_restore(tmp_path, monkeypatch, capsys, profile, arrange, owners, refusal):
+    """(h) ``no_account``: a managed instance whose restore is committed and whose database marks no owner **now**. The
+    outcome ``none`` stays in the state for ever, so an owner named afterwards must turn the word off. The instance
+    serves: no ``owner_assignment``, no choice."""
+    print_section(f"(h) owner_refusal {refusal}, {profile}")
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", profile)
+    root = instance(tmp_path, monkeypatch)
+    an_owner_column(root, *owners)
+    arrange(monkeypatch, root)
+    before = base.everything(root)
+    line = the_line(go(capsys, "pending", "--json"))
+    assert line.get("owner_refusal", "<missing>") == refusal, f"owner_refusal: {line}"
+    assert line["reason"] != "owner_assignment" and "owner" not in line["choices"], f"the instance serves, nothing to recover: {line}"
+    assert base.everything(root) == before, "a read writes nothing, beside the database neither"
+    print_success(f"{refusal}")
+
+
+@pytest.mark.parametrize("damage", ["not_a_database", "missing", "no_column"])
+def test_pending_json_says_nothing_of_the_owner_when_the_database_cannot_tell(tmp_path, monkeypatch, capsys, damage):
+    """(h) Not known is never said as ``no_account``: a database that cannot be read, is gone, or knows no owner's mark
+    (an older version's) gives ``null``; the line is printed, exit 0."""
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    root = instance(tmp_path, monkeypatch)
+    owner_state(owner_user_id=None, outcome="none", confirmed_via="cli")(monkeypatch, root)
+    if damage == "not_a_database":
+        (root / DATABASE_ENTRY).write_bytes(b"no database at all, only text" * 100)
+    elif damage == "missing":
+        (root / DATABASE_ENTRY).unlink()
+    ran = go(capsys, "pending", "--json")
+    assert (ran.code, the_line(ran).get("owner_refusal", "<missing>")) == (0, None), f"{damage}: {ran.out}"
+    print_success(damage)
+
+
+def test_pending_json_sees_an_owner_named_while_the_server_runs(tmp_path, monkeypatch, capsys):
+    """(h) The server's database keeps its last writes in a file beside it (WAL) until it gathers them: an owner named a
+    moment ago is there, and is seen."""
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    root = instance(tmp_path, monkeypatch)
+    an_owner_column(root)
+    owner_state(owner_user_id=None, outcome="none", confirmed_via="cli")(monkeypatch, root)
+    with closing(sqlite3.connect(root / DATABASE_ENTRY)) as server:
+        assert server.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        server.execute("PRAGMA wal_autocheckpoint=0")
+        assert the_line(go(capsys, "pending", "--json")).get("owner_refusal") == "no_account", "barrier: nobody yet"
+        with server:
+            server.execute("UPDATE users SET is_instance_owner = 1 WHERE id = 2")
+        assert the_line(go(capsys, "pending", "--json")).get("owner_refusal", "<missing>") is None, "the owner just named is seen"
+    print_success("WAL read")
+
+
+def test_pending_json_leaves_nothing_beside_a_wal_database_at_rest(tmp_path, monkeypatch, capsys):
+    """(h) The server is off and its database still says WAL: reading it leaves no ``-wal`` nor ``-shm`` file behind."""
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    root = instance(tmp_path, monkeypatch)
+    an_owner_column(root)
+    owner_state(owner_user_id=None, outcome="none", confirmed_via="cli")(monkeypatch, root)
+    with closing(sqlite3.connect(root / DATABASE_ENTRY)) as server:
+        assert server.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+    before = base.everything(root)
+    assert the_line(go(capsys, "pending", "--json")).get("owner_refusal") == "no_account"
+    assert base.everything(root) == before, "nothing beside the database, nothing written"
+    print_success("nothing left")
 
 
 def test_the_help_and_the_choices_name_owner():

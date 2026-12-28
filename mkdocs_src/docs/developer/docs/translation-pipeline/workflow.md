@@ -27,13 +27,6 @@ flowchart TB
 
     refine --> clean["🧹 Post-process<br/>Strip [N] glossary, tags<br/>Restore code indentation"]
     clean --> output["source.it.md"]
-
-    style per_file fill:#e8f4fd,color:#1b1b1b,stroke:#2196f3
-    style per_lang fill:#fff3e0,color:#1b1b1b,stroke:#ff9800
-    style analyze fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style critique fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style translate fill:#fff8e1,color:#1b1b1b,stroke:#f57f17
-    style refine fill:#fff8e1,color:#1b1b1b,stroke:#f57f17
 ```
 
 1. **Analyze** reads the English page and notes its key terms and structure. It runs **once per page**: every language

@@ -22,7 +22,8 @@ What the user pages of the import plugins leave out. The richest plugins have a 
 
 **Classification**, first match wins:
 
-1. No amount → skipped. A paired FX leg → `FX_CONVERSION`.
+1. No amount → skipped. A paired FX leg → `FX_CONVERSION`; when either leg has no currency, or a code that is none, both →
+   `degiro_unknown_rows`.
 2. An unreadable amount or date, or no currency → `degiro_unknown_rows`. An FX rate without a partner →
    `degiro_unpaired_fx`.
 3. A trade (ISIN, Order Id and `<verb> <quantity> …@<price>`, or the old German `zu je`) → `BUY` or `SELL` by sign;
@@ -107,7 +108,9 @@ itself downloads the statement as XLS.
 - **Unknown types** go to the shared notice `rows_not_recognized`, an unreadable date or a missing symbol to
   `rows_unreadable`; an empty result adds the coded warning `no_valid_transactions`.
 - **Asset and currency** come from `Details` (`SYMBOL/CCY`, such as `NKE/USD`): the symbol is the fake asset's
-  `extracted_symbol` (no ISIN, no name), and the three letters after the slash are the currency of the row's `Amount`.
+  `extracted_symbol` (no ISIN, no name), and what follows the slash is the currency of the row's `Amount`. When
+  that is no currency (`SYN/EURO`), the row goes to `rows_unreadable`: it is never read in dollars. The `Details` of a
+  deposit, a withdrawal or an interest are free text.
 - **Without that shape**, the whole text is the symbol and the currency is USD. `BUY`, `SELL` and `DIVIDEND` without a
   symbol are skipped (`rows_unreadable`).
 - **Known gap**: eToro states `Amount` in the account currency. In the sample, the `Amount` of each `KER/EUR` dividend

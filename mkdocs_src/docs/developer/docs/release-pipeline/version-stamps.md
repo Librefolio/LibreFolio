@@ -58,6 +58,8 @@ and releases:
   (Settings → About) both carry the frozen version.
 - **The images.** The `Dockerfile` builds no frontend: both variants copy the production `frontend/build/` that the job
   built with `LF_APP_VERSION` set, and `VERSION` for the backend.
+- **The public demo.** Its job freezes the version in the same way, with the [shared action](setup.md#shared-setup), and
+  the demo is published only if it was recorded by the version of the images.
 
 ---
 

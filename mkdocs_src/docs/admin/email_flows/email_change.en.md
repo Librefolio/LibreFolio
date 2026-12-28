@@ -17,8 +17,7 @@ flowchart TD
     H -->|"signed in, back on the page"| E
     E -->|"signed in to that account"| R["The Confirm button"]
     R -->|"click"| G["The address changes, verified;<br>this browser stays signed in,<br>the other sessions end"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class G ok
+    class G lf-ok
 ```
 
 The administrator sees the account marked **Email change pending** in the [Users](../users/index.md) tab, and can revoke the link. The emails of a **completed** change follow when the click confirms: see below.
@@ -87,8 +86,7 @@ flowchart TD
     EN -->|"no"| LOG["Nothing: an information line<br>in the log, not a warning"]
     EN -->|"yes"| SEND["Notice to the old address,<br>in the account's language"]
     SEND --> NEW["Confirmation to the new address,<br>in the account's language"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class SEND,NEW ok
+    class SEND,NEW lf-ok
 ```
 
 | | The notice and the confirmation |

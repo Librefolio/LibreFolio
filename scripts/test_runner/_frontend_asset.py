@@ -71,6 +71,9 @@ def front_asset_unit(verbose: bool = False, ui: bool = False, headed: bool = Fal
         "src/lib/features/dashboard/growthResolution.svelte.test.ts",
         "src/lib/features/dashboard/growthChartSeries.stepped.test.ts",
         "src/lib/features/dashboard/growthChartTooltip.stepped.test.ts",
+        # The marks of the operations on the Growth chart (CO-1): where they stand, and what their list says.
+        "src/lib/features/dashboard/growthOperationMarks.test.ts",
+        "src/lib/features/dashboard/growthOperationTooltip.test.ts",
         "src/lib/components/charts/__tests__/timeSeriesAggregationEarlyYears.test.ts",
     ]
     print(f"\n{Colors.BLUE}Running: Asset Vitest unit tests{Colors.NC}")

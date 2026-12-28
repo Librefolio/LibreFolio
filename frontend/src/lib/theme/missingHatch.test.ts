@@ -5,7 +5,8 @@
  * - the colours and the line's thickness are the caller's, in both forms; the CSS one takes a `var(--lf-…)` as it is;
  * - both forms share the tile (8 px) and the lean (like «/»), so the legend shows what the chart draws;
  * - with no 2D canvas the pattern is the ground colour alone;
- * - the hatch of what has no data in a chart or a map (GR-5) is the same tile in two roles, in both forms.
+ * - the hatch of what has no data in a chart (GR-5) is the same tile in two roles, in both forms;
+ * - the empty land of a map is a lighter hatch of its own: 10 px, a thinner line, two roles of the map.
  *
  * jsdom has no 2D context: a recorder stands in for it. It follows `scale`, so a tile drawn larger than 8 px and shrunk by
  * `scaleX` / `scaleY` is measured as it shows on screen. The colours are invented, none is the app's.
@@ -13,7 +14,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {recordHatchTiles, tileColours} from '$test/hatchCanvas';
 import {contrastRatio} from './contrast';
-import {hatchBackground, hatchPattern, NO_DATA_BACKGROUND, noDataFill} from './missingHatch';
+import {emptyLandFill, hatchBackground, hatchPattern, NO_DATA_BACKGROUND, noDataFill} from './missingHatch';
 import {chartRoles, setRoleReader} from './roleColors';
 
 const COLOURS = {line: '#a1b2c3', ground: '#0f1e2d'};
@@ -180,5 +181,42 @@ describe('the hatch of what has no data (GR-5)', () => {
     it.each([false, true])('dark %s: its lines stand out on the card at 3:1 or more', (dark) => {
         const roles = chartRoles(dark);
         expect(contrastRatio(roles.color(LINE), roles.color('--lf-surface-card'))).toBeGreaterThanOrEqual(3);
+    });
+});
+
+describe('the hatch of the empty land on a map (the designer’s sheet 12)', () => {
+    const LINE = '--lf-map-hatch';
+    const GROUND = '--lf-map-empty';
+
+    afterEach(() => {
+        setRoleReader(null);
+    });
+
+    it.each([false, true])('dark %s: a 10 px tile with lines of 1.1 px, in the two roles of the map', (dark) => {
+        const drawn = recordCanvas();
+        const fill = emptyLandFill(dark);
+        if (typeof fill === 'string') throw new Error(`no tile was drawn, only the colour ${fill}`);
+        const roles = chartRoles(dark);
+        expect(drawn.fills).toEqual([roles.color(GROUND)]);
+        expect(drawn.segments.length).toBeGreaterThan(0);
+        expect(fill.image.width * fill.scaleX).toBeCloseTo(10, 6);
+        expect(fill.image.height * fill.scaleY).toBeCloseTo(10, 6);
+        for (const {dx, dy, width, colour} of drawn.segments) {
+            expect(colour).toBe(roles.color(LINE));
+            expect(width * fill.scaleX).toBeCloseTo(1.1, 6);
+            expect(dy / dx).toBeCloseTo(-1, 6);
+        }
+    });
+
+    it('reads its two roles on the chart’s own element', () => {
+        recordHatchTiles();
+        const element = document.createElement('div');
+        setRoleReader((role, scope) => (scope !== element ? '' : role === LINE ? '#123456' : role === GROUND ? '#abcdef' : ''));
+        expect(tileColours(emptyLandFill(false, element))).toEqual({line: '#123456', ground: '#abcdef'});
+    });
+
+    it('is the plain land where there is no 2D canvas', () => {
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+        for (const dark of [false, true]) expect(emptyLandFill(dark)).toBe(chartRoles(dark).color(GROUND));
     });
 });

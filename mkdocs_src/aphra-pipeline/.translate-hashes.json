@@ -306,7 +306,7 @@
     "analysis_model": "google/gemma-4-31b-it:free"
   },
   "index.en.md": {
-    "md5": "52dfb750ec60199372f633019fe63517",
+    "md5": "d3eec3fdfde5243922cde0c0686a8d88",
     "langs_done": [
       "es",
       "fr",
@@ -326,7 +326,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 352.8,
-        "stamped_at": "2026-12-11T08:04:30.548266+00:00",
+        "stamped_at": "2026-12-28T17:05:29.611963+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -339,7 +339,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 340.9,
-        "stamped_at": "2026-12-11T08:04:30.548266+00:00",
+        "stamped_at": "2026-12-28T17:05:29.611963+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -352,7 +352,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 387.4,
-        "stamped_at": "2026-12-11T08:04:30.548266+00:00",
+        "stamped_at": "2026-12-28T17:05:29.611963+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -1200,7 +1200,7 @@
     }
   },
   "admin/service_exposure.en.md": {
-    "md5": "dfbaf330f9ec3e2382e5546de54107f5",
+    "md5": "bb7bc94ec90e53ebe7b741bb3eedb7c1",
     "langs_done": [
       "es",
       "fr",
@@ -1219,7 +1219,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 426.3,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-28T16:23:56.882533+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1232,7 +1232,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 892.7,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-28T16:23:56.882533+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1245,7 +1245,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1286.1,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-28T16:23:56.882533+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -1422,7 +1422,7 @@
     }
   },
   "gallery/desktop.en.md": {
-    "md5": "bb343c00aa2a81d1d6255b649f25c060",
+    "md5": "0bef1ab94ecb298541f1a1e2ffa079a0",
     "langs_done": [
       "es",
       "fr",
@@ -1441,7 +1441,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 326.3,
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:24:02.836626+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1454,7 +1454,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 348.5,
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:24:02.836626+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1467,14 +1467,14 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 293.1,
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:24:02.836626+00:00",
         "stamped_by": "translate-stamp"
       }
     },
     "last_translated": "2026-10-10T07:49:11.086759+00:00"
   },
   "gallery/mobile.en.md": {
-    "md5": "1086a317bad734898e09ceb96f553566",
+    "md5": "2a0b5ed09fee1a336e2dfab378c9c536",
     "langs_done": [
       "es",
       "fr",
@@ -1493,7 +1493,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 318.7,
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:24:04.847843+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1506,7 +1506,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 274.3,
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:24:04.847843+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1519,7 +1519,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 291.0,
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:24:04.847843+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -4953,7 +4953,7 @@
     }
   },
   "user/transactions/import/etoro.en.md": {
-    "md5": "a74b83c5816166704f6fe3fd22619bb1",
+    "md5": "fa829d84d83714a24060261aa8c7f3db",
     "langs_done": [
       "es",
       "fr",
@@ -4973,7 +4973,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 905.2,
-        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
+        "stamped_at": "2026-12-28T18:45:15.441066+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4986,7 +4986,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 966.0,
-        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
+        "stamped_at": "2026-12-28T18:45:15.441066+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4999,7 +4999,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 520.1,
-        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
+        "stamped_at": "2026-12-28T18:45:15.441066+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5161,7 +5161,7 @@
     }
   },
   "user/transactions/import/degiro.en.md": {
-    "md5": "a8d0266eea64b7396f8d23072bf34da6",
+    "md5": "508a57e84b20b8767fa89512166aad5b",
     "langs_done": [
       "es",
       "fr",
@@ -5181,7 +5181,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 163.9,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-28T18:45:17.999819+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5194,7 +5194,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 220.1,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-28T18:45:17.999819+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5207,7 +5207,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 254.3,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-28T18:45:17.999819+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5633,7 +5633,7 @@
     }
   },
   "user/transactions/import/index.en.md": {
-    "md5": "eec0296678e2c983c1cd9377ed460e46",
+    "md5": "828b9aa6c09831c47f9307bea06ae94a",
     "langs_done": [
       "es",
       "fr",
@@ -5653,7 +5653,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 184.8,
-        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5666,7 +5666,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 142.0,
-        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5679,7 +5679,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 126.6,
-        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -6005,7 +6005,7 @@
     }
   },
   "user/fx/providers/index.en.md": {
-    "md5": "f18fd0257a0d92ed50ce36986de625fc",
+    "md5": "3590a311acbf23b3995ea2be2d6919e7",
     "langs_done": [
       "es",
       "fr",
@@ -6025,7 +6025,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 219.2,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6038,7 +6038,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 334.1,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6051,7 +6051,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 311.8,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7979,7 +7979,7 @@
     }
   },
   "user/transactions/import/swissquote.en.md": {
-    "md5": "621e2da5de8153a7398f960c4f8064ff",
+    "md5": "9d424731e2a403ef389aed5eb1f72a29",
     "langs_done": [
       "es",
       "fr",
@@ -7997,7 +7997,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 739.8,
-        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
+        "stamped_at": "2026-12-28T18:40:35.381304+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -8010,7 +8010,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 853.4,
-        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
+        "stamped_at": "2026-12-28T18:40:35.381304+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -8023,7 +8023,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 395.7,
-        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
+        "stamped_at": "2026-12-28T18:40:35.381304+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -12700,7 +12700,7 @@
     }
   },
   "admin/backup_sealed.en.md": {
-    "md5": "223871e58b886dcfbde223192d4aad69",
+    "md5": "964f9628ac5406a734f06b8fb742ab6a",
     "langs_done": [
       "es",
       "fr",
@@ -12720,7 +12720,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 766.4,
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-28T16:23:35.103467+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12733,7 +12733,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 832.0,
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-28T16:23:35.103467+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12746,7 +12746,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 665.9,
-        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
+        "stamped_at": "2026-12-28T16:23:35.103467+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16306,7 +16306,7 @@
     }
   },
   "admin/email_flows/activation_limits.en.md": {
-    "md5": "ac6fa6863a09ff33fed2929db1121fc8",
+    "md5": "f1caa381e84de8c4ca9c6ef9bf9bd8ea",
     "langs_done": [
       "es",
       "fr",
@@ -16315,21 +16315,21 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:42.324210+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:42.324210+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:42.324210+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/email_flows/admin_links.en.md": {
-    "md5": "a562fb4887a20dfd1175dc101aec8a6a",
+    "md5": "fdda934909ec309036b174a59eb9aab5",
     "langs_done": [
       "es",
       "fr",
@@ -16338,21 +16338,21 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:23:44.484861+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:23:44.484861+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:23:44.484861+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/email_flows/email_change.en.md": {
-    "md5": "3c5ccce04a23eb5f893cdc411fa2e632",
+    "md5": "ac10c81679d243aa2e8fdf19a89ee4bb",
     "langs_done": [
       "es",
       "fr",
@@ -16361,21 +16361,21 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
+        "stamped_at": "2026-12-28T16:23:46.639128+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
+        "stamped_at": "2026-12-28T16:23:46.639128+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
+        "stamped_at": "2026-12-28T16:23:46.639128+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/email_flows/forgot_password.en.md": {
-    "md5": "b1725ae651ce3c54cef25c4b35b18eaf",
+    "md5": "847af6ec2c8ed21caf423481fc56972d",
     "langs_done": [
       "es",
       "fr",
@@ -16384,21 +16384,21 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:23:48.728145+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:23:48.728145+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_at": "2026-12-28T16:23:48.728145+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/email_flows/public_url.en.md": {
-    "md5": "959bf8896f1f44b603f496438fcb5670",
+    "md5": "014bdb307aca37b017fb4c28d0bf2b8d",
     "langs_done": [
       "es",
       "fr",
@@ -16407,21 +16407,21 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:50.824416+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:50.824416+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:50.824416+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/email_flows/verification.en.md": {
-    "md5": "09a8ffd94394c3071799e673a7b04506",
+    "md5": "84456fcd3231369d6225b67fc89b7d81",
     "langs_done": [
       "es",
       "fr",
@@ -16430,15 +16430,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:52.837596+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:52.837596+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:52.837596+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16467,7 +16467,7 @@
     }
   },
   "admin/email_flows/verification_waiting.en.md": {
-    "md5": "fda37308165519d699a1ea5445645c0c",
+    "md5": "bd0402ac2ab547e7af35299fb588720f",
     "langs_done": [
       "es",
       "fr",
@@ -16476,15 +16476,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:54.830216+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:54.830216+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-28T16:23:54.830216+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17295,7 +17295,7 @@
     }
   },
   "user/dashboard/charts/pnl.en.md": {
-    "md5": "01e4bd807182dc9bb4f5a47f60dff7fa",
+    "md5": "1599634db0444116f54b1841293d4445",
     "langs_done": [
       "es",
       "fr",
@@ -17304,15 +17304,15 @@
     "last_translated": "2026-12-11T11:59:49.079181+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17502,7 +17502,7 @@
     }
   },
   "admin/cli_backup/pending.en.md": {
-    "md5": "c1a903731bb247ed999ad4316edf3df3",
+    "md5": "75f964737965c15d14f92338028bfba9",
     "langs_done": [
       "es",
       "fr",
@@ -17511,21 +17511,21 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T10:15:56.109194+00:00",
+        "stamped_at": "2026-12-28T17:10:13.867367+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T10:15:56.109194+00:00",
+        "stamped_at": "2026-12-28T17:10:13.867367+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T10:15:56.109194+00:00",
+        "stamped_at": "2026-12-28T17:10:13.867367+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/cli_backup/pending_scripts.en.md": {
-    "md5": "83d5bcaf462375af326bccef8fb3491a",
+    "md5": "1cb274f19b1cdf7aa0d8b6d3d7d242f4",
     "langs_done": [
       "es",
       "fr",
@@ -17534,15 +17534,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-28T15:20:36.259813+00:00",
+        "stamped_at": "2026-12-28T17:10:17.131527+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-28T15:20:36.259813+00:00",
+        "stamped_at": "2026-12-28T17:10:17.131527+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-28T15:20:36.259813+00:00",
+        "stamped_at": "2026-12-28T17:10:17.131527+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17847,7 +17847,7 @@
     }
   },
   "admin/connection_proxy/paths.en.md": {
-    "md5": "8b4171b8a5f379affa84cf98da56a6f5",
+    "md5": "e271719b1631fc11d6061d319d58b6d7",
     "langs_done": [
       "es",
       "fr",
@@ -17856,15 +17856,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:37.199345+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:37.199345+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:37.199345+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17939,7 +17939,7 @@
     }
   },
   "admin/connection_proxy/visitor_address.en.md": {
-    "md5": "72c04d610e417371f7eb6dddf7d503c5",
+    "md5": "48da8dd0db2548a658f467010ddb980d",
     "langs_done": [
       "es",
       "fr",
@@ -17948,15 +17948,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:39.461948+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:39.461948+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:39.461948+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18146,7 +18146,7 @@
     }
   },
   "admin/service_exposure_funnel/index.en.md": {
-    "md5": "e903e5a23fc88d71f8125e3297f151d7",
+    "md5": "74f5645c3c84b11a544fe4f4d4c12a39",
     "langs_done": [
       "es",
       "fr",
@@ -18155,15 +18155,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:58.867705+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:58.867705+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:23:58.867705+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18192,7 +18192,7 @@
     }
   },
   "admin/service_exposure_funnel/multi_funnel/index.en.md": {
-    "md5": "1444bd0a6dc8507acd08e10d86e68d76",
+    "md5": "ae1f27cf643f9e500e3ffe30a03d30b4",
     "langs_done": [
       "es",
       "fr",
@@ -18201,15 +18201,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:24:00.860590+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:24:00.860590+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T16:24:00.860590+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18698,7 +18698,7 @@
     }
   },
   "admin/users/command_line/reassign_owner.en.md": {
-    "md5": "8635d58ccee589db674dd86b936491fd",
+    "md5": "6ea12247477afda11e0041c62d5836f1",
     "langs_done": [
       "es",
       "fr",
@@ -18707,15 +18707,15 @@
     "last_translated": "2026-12-11T12:01:07.380074+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T18:48:32.184983+00:00",
+        "stamped_at": "2026-12-28T17:10:20.127636+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T18:48:32.184983+00:00",
+        "stamped_at": "2026-12-28T17:10:20.127636+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T18:48:32.184983+00:00",
+        "stamped_at": "2026-12-28T17:10:20.127636+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19020,7 +19020,7 @@
     }
   },
   "user/dashboard/charts/growth.en.md": {
-    "md5": "fe32377af199e238764304d82519beef",
+    "md5": "aad6192bc86e2ba224698ad025b6214c",
     "langs_done": [
       "es",
       "fr",
@@ -19029,15 +19029,15 @@
     "last_translated": "2026-12-11T12:03:54.426688+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21258,11 +21258,11 @@
     }
   },
   "user/fx/providers/cbk.en.md": {
-    "md5": "b1935175b5e2444f6927969f9e2c5c19",
+    "md5": "c49c2f0629470c9e5473adec6acea8e0",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:57:47.726488+00:00",
     "analysis": "[{\"name\": \"Central Bank of Kenya (CBK)\", \"keywords\": [\"Central Bank of Kenya official name CBK acronym institution translation\"]}, {\"name\": \"Kenyan shilling (KES)\", \"keywords\": [\"Kenyan shilling KES ISO 4217 currency name translation\"]}, {\"name\": \"daily exchange rates\", \"keywords\": [\"daily exchange rate forex central bank quote\"]}, {\"name\": \"quoted against\", \"keywords\": [\"quote against base currency exchange rate quotation convention\"]}, {\"name\": \"major currencies\", \"keywords\": [\"major currencies forex G10 classification\"]}, {\"name\": \"Ugandan and Tanzanian shillings and the Rwandan and Burundian francs\", \"keywords\": [\"UGX TZS RWF BIF currency names local currencies\"]}, {\"name\": \"provider\", \"keywords\": [\"provider data source API integration software documentation\"]}, {\"name\": \"Current Price\", \"keywords\": [\"current price latest exchange rate quote UI label\"]}, {\"name\": \"Kenyan business days\", \"keywords\": [\"business day banking day Kenya holiday calendar\"]}, {\"name\": \"History\", \"keywords\": [\"historical data time series financial chart UI label\"]}, {\"name\": \"Search\", \"keywords\": [\"search asset lookup financial instrument UI label\"]}, {\"name\": \"asset search\", \"keywords\": [\"asset search financial instrument symbol lookup\"]}, {\"name\": \"FX rates\", \"keywords\": [\"FX foreign exchange rates forex acronym\"]}, {\"name\": \"Base Currency\", \"keywords\": [\"base currency quote currency forex pair exchange rate\"]}, {\"name\": \"Update Frequency\", \"keywords\": [\"update frequency refresh schedule data provider\"]}, {\"name\": \"API Key\", \"keywords\": [\"API key authentication credential software\"]}, {\"name\": \"fixed list\", \"keywords\": [\"fixed list currency set data provider\"]}, {\"name\": \"Major\", \"keywords\": [\"major currencies forex category\"]}, {\"name\": \"Nordic\", \"keywords\": [\"Nordic countries currencies SEK NOK DKK regional category\"]}, {\"name\": \"Asia and Middle East\", \"keywords\": [\"Asia Middle East regional grouping currencies\"]}, {\"name\": \"Africa\", \"keywords\": [\"Africa regional grouping currencies ZAR UGX TZS RWF BIF\"]}, {\"name\": \"Quotes format\", \"keywords\": [\"quote format exchange rate quotation convention\"]}, {\"name\": \"per one unit of the foreign currency\", \"keywords\": [\"units of foreign currency per domestic currency quotation convention\"]}, {\"name\": \"the yen is quoted per 100 yen\", \"keywords\": [\"JPY quotation per 100 yen exchange rate convention\"]}, {\"name\": \"quoted the other way round\", \"keywords\": [\"inverse quotation indirect quote exchange rate convention\"]}, {\"name\": \"units per one Kenyan shilling\", \"keywords\": [\"units per Kenyan shilling inverse quote\"]}, {\"name\": \"normalizes the rate\", \"keywords\": [\"normalize exchange rate data transformation software\"]}, {\"name\": \"behind the scenes\", \"keywords\": [\"behind the scenes idiom automatic invisible processing\"]}, {\"name\": \"weighted average\", \"keywords\": [\"weighted average finance statistics exchange rate\"]}, {\"name\": \"trades between banks\", \"keywords\": [\"interbank trades banks foreign exchange market\"]}, {\"name\": \"main dealers\", \"keywords\": [\"main dealers market makers foreign exchange primary dealers\"]}, {\"name\": \"buying and selling rates\", \"keywords\": [\"buying rate selling rate bid ask exchange rate\"]}, {\"name\": \"at the opening\", \"keywords\": [\"market opening opening rate foreign exchange\"]}, {\"name\": \"small jump\", \"keywords\": [\"chart jump data discontinuity exchange rate methodology change\"]}, {\"name\": \"Two decimals\", \"keywords\": [\"two decimal places rounding precision exchange rate\"]}, {\"name\": \"coarse\", \"keywords\": [\"coarse granularity rounding precision data quality\"]}, {\"name\": \"a currency worth little against the shilling\", \"keywords\": [\"low value currency exchange rate worth little idiom\"]}, {\"name\": \"each step is about 0.7%\", \"keywords\": [\"rounding step increment percentage exchange rate precision\"]}, {\"name\": \"Undocumented source\", \"keywords\": [\"undocumented data source undocumented API data provenance\"]}, {\"name\": \"data behind the bank's web pages\", \"keywords\": [\"web page data source undocumented API scraping\"]}, {\"name\": \"update fails with a clear error\", \"keywords\": [\"update failure clear error message data validation software\"]}, {\"name\": \"storing wrong values\", \"keywords\": [\"store wrong values data integrity validation\"]}, {\"name\": \"routes that use CBK\", \"keywords\": [\"route endpoint provider documentation software\"]}, {\"name\": \"Uneven data\", \"keywords\": [\"uneven data inconsistent data quality anomaly\"]}, {\"name\": \"lists a currency twice with two different rates\", \"keywords\": [\"duplicate currency different rates data anomaly\"]}, {\"name\": \"leaves that day out\", \"keywords\": [\"skip day exclude record data validation\"]}, {\"name\": \"guessing\", \"keywords\": [\"guess missing data inference interpolation\"]}, {\"name\": \"old rows carry the rates of another day\", \"keywords\": [\"database rows records stale data wrong date\"]}, {\"name\": \"Source and terms\", \"keywords\": [\"source attribution terms of use data provenance\"]}, {\"name\": \"terms of use\", \"keywords\": [\"terms of use legal website terms\"]}, {\"name\": \"your own instance only\", \"keywords\": [\"self-hosted instance own server deployment\"]}, {\"name\": \"provider's description\", \"keywords\": [\"provider description metadata software documentation\"]}, {\"name\": \"Source: Central Bank of Kenya\", \"keywords\": [\"source attribution Central Bank of Kenya\"]}, {\"name\": \"LibreFolio\", \"keywords\": [\"LibreFolio open source portfolio tracker brand name\"]}, {\"name\": \"KES, USD, EUR, GBP, JPY, CHF, CAD, AUD, SEK, NOK, DKK, CNY, HKD, SGD, INR, SAR, AED, ZAR, UGX, TZS, RWF, BIF\", \"keywords\": [\"ISO 4217 currency codes forex tickers\"]}]",
@@ -21277,7 +21277,9 @@
         "critique": "<translation_critique>\n<improvements>\nMarkdown/HTML structure and glossary mappings are preserved; no structural or glossary violations found. The following language and consistency fixes are recommended:\n\n1. **Plural adjective agreement (required):** In “gli scellini ugandese e tanzaniano e i franchi ruandese e burundese”, the adjectives must agree with the plural nouns. Correct to: “gli scellini ugandesi e tanzaniani e i franchi ruandesi e burundesi”.\n\n2. **Italian elision (required):** “per una unità di valuta estera” → “per un’unità di valuta estera”.\n\n3. **Decimal separator consistency (required):** The translation mixes English dots and Italian commas. Use Italian commas consistently in prose: “129,99 KES”, “32,27 UGX”, “1,39 KES”, “0,7%”.\n\n4. **Clarify the old-row parenthetical:** “due prima di novembre 2004” is ambiguous and overly literal. Better: “due precedenti al novembre 2004” or “due risalenti a prima del novembre 2004”. Also consider “una datata domenica del 2015” instead of “una di domenica nel 2015”.\n\n5. **Precision of “Uneven data”:** “Dati disomogenei” suggests heterogeneous data, while the source means irregular/inconsistent rows. A closer rendering is “Dati irregolari” or “Dati non uniformi”.\n\n6. **Minor readability:** “Le route che usano CBK lo mostrano con una nota ⚠️” is slightly ambiguous. Consider “Le route che utilizzano CBK lo segnalano con una nota ⚠️” or “...mostrano una nota ⚠️”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 119.7
+        "elapsed_s": 119.7,
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:05:47.267538+00:00",
@@ -21288,7 +21290,9 @@
         "critique": "<translation_critique>\n<improvements>\nOverall the translation is accurate and well-written; the structure (headings, emoji, lists, HTML `<img>` block, number formatting with French decimal commas and spaced `%`) is preserved correctly, and no translator's notes were introduced. The issues below are mainly terminology, precision, and a few wording points.\n\n1. **Literal quotation altered (accuracy issue — highest priority).**\n   Source: `«Source: Central Bank of Kenya»` → Translation: `« Source : Banque centrale du Kenya »`.\n   This is a verbatim quotation of the provider's own description (\"the provider's description names the source\"), i.e. a display string from the application, not running prose. It must not be translated. Correct it to:\n   `La description du fournisseur indique la source : « Source : Central Bank of Kenya ».`\n   (Keeping the French guillemets with inner spaces is fine typographically; only the name must stay unchanged.)\n\n2. **Glossary terminology — \"FX rates\" (mandatory mapping).**\n   Source: `No asset search (FX rates only)` → Translation: `aucune recherche d'actifs (taux FX uniquement)`.\n   The glossary mandates *exchange rate → taux de change*, and \"FX rates\" is a synonym of \"exchange rates\". Correct to:\n   `❌ **Recherche** : aucune recherche d'actifs (taux de change uniquement)`\n\n3. **Elliptical/ambiguous phrasing in \"Uneven data\".**\n   Source: `(two before November 2004, one on a Sunday in 2015)` → Translation: `(deux antérieures à novembre 2004, une datant d'un dimanche de 2015)`.\n   `deux antérieures` is grammatically elliptical and unclear about what \"two\" refers to. Correct to:\n   `(deux lignes antérieures à novembre 2004, une datant d'un dimanche de 2015)`\n   Also, for naturalness in the same bullet: `LibreFolio exclut ce jour-là pour cette devise` → `LibreFolio écarte ce jour pour cette devise` (or `exclut ce jour pour cette devise`).\n\n4. **Missing article in a date (grammar/idiom).**\n   Source: `daily from 2 November 2004` → Translation: `quotidien depuis le 2 novembre 2004` is expected; the current text reads `depuis le 2 novembre 2004`? No — it reads `quotidien depuis le 2 novembre 2004` in one place but the source text as submitted shows `depuis le 2 novembre 2004`; to be safe and consistent with the other date in the document (`le 19 novembre 2026`), use:\n   `✅ **Historique** : quotidien depuis le 2 novembre 2004`\n\n5. **\"Business day\" register (\"jours ouvrables\" vs \"jours ouvrés\").**\n   Two occurrences: `jours ouvrables kényans` and `chaque jour ouvrable kényan`.\n   In French financial documentation, *business day* is normally rendered as **jour ouvré** (`jour ouvrable` technically includes Saturday, which is not a bank business day in this context). Recommended:\n   `Cours actuel : taux quotidien, jours ouvrés kényans` and `Fréquence de mise à jour : chaque jour ouvré kényan`.\n\n6. **\"the data behind the bank's web pages\" — heavy calque.**\n   Current: `les données qui sous-tendent les pages web de la banque`.\n   `sous-tendre` is a literal calque of \"underlie\" and reads awkwardly here. Correct to a natural phrasing:\n   `les taux proviennent des données qui alimentent les pages web de la banque`.\n\n7. **\"each step\" — imprecise wording.**\n   Current: `donc chaque pas représente environ 0,7 %`.\n   `chaque pas` is informal/unclear in a numeric context. Use:\n   `donc chaque incrément représente environ 0,7 %` (or `chaque échelon`).\n\n8. **\"behind the scenes\" — slight meaning shift.**\n   Current: `LibreFolio normalise le taux en interne`.\n   \"en interne\" can suggest an internal-only process; the source means the normalization is hidden/transparent to the user. Prefer:\n   `LibreFolio normalise le taux en arrière-plan.` (or `…de façon transparente.`)\n\n9. **Consistency of the institution name / provider name.**\n   The title and intro translate the provider name (`Banque centrale du Kenya (CBK)`), while the introductory sentence also uses the generic `la banque centrale du Kenya`. Note that the provider is an application entry whose displayed name is \"Central Bank of Kenya (CBK)\"; either keep the proper name as in the source (`# … Central Bank of Kenya (CBK)` and `Le fournisseur **Central Bank of Kenya (CBK)** …`), or, if you keep the translated form in the heading, make sure the quoted source label in point 1 above stays in English. Do not mix the two treatments.\n\n10. **Minor: \"Si elles changent\".**\n    Current: `Si elles changent, la mise à jour échoue…`. The pronoun is acceptable but slightly ambiguous after a long clause; `Si ces données changent, …` reads more cleanly. (Optional.)\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 359.9
+        "elapsed_s": 359.9,
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:57:47.726488+00:00",
@@ -21299,7 +21303,9 @@
         "critique": "<translation_critique>\n<improvements>\nThe translation is overall faithful, structurally identical to the source (headings, emoji, HTML `img` block, lists and inline formatting all preserved), and it follows the glossary (`provider → proveedor`, `asset → activo`, `exchange rate → tipo de cambio`). The points below are the remaining accuracy/clarity fixes.\n\n1. **Quoted provider description — fidelity to a cited literal.** \n Current: `La descripción del proveedor indica la fuente: «Fuente: Banco Central de Kenia».` \n The English text presents `«Source: Central Bank of Kenya»` as the verbatim wording of the provider's description. Translating the content inside the quotation marks changes a cited literal. Recommended: `La descripción del proveedor indica la fuente: «Source: Central Bank of Kenya».` (Only keep `«Fuente: Banco Central de Kenia»` if you have verified that this description string is actually localized in Spanish in the application.)\n\n2. **Ambiguous pronoun in the CBK note.** \n Current: `Las rutas que usan CBK lo muestran como una nota ⚠️.` \n `lo` is vague (does it refer to the failure, the behavior, the source?). Recommended: `Las rutas que usan CBK muestran esto como una nota ⚠️.` or `Las rutas que usan CBK lo señalan con una nota ⚠️.`\n\n3. **Ambiguous counts in \"Uneven data\".** \n Current: `(dos antes de noviembre de 2004, una en un domingo de 2015)` \n `dos` and `una` lack their noun and can be misread as dates. Recommended: `(dos filas anteriores a noviembre de 2004 y una en un domingo de 2015)`.\n\n4. **Unnatural phrasing for the 0.7 % step.** \n Current: `por lo que cada paso es de aproximadamente el 0,7 %` \n `cada paso es de` is not idiomatic. Recommended: `por lo que cada incremento representa aproximadamente el 0,7 %`.\n\n5. **\"Coarse\" rendered as general imprecision.** \n Current: `esto es poco preciso` \n In the source, *coarse* refers to the granularity/rounding of the two-decimal quote, not to a vague value. Recommended: `la precisión es escasa` or `el redondeo es demasiado grueso`.\n\n6. **\"Current Price\" bullet is too telegraphic.** \n Current: `**Precio actual**: tipo diario, días hábiles en Kenia` \n Recommended: `**Precio actual**: tipo de cambio diario, en días hábiles de Kenia.` This also keeps the glossary term `tipo de cambio` explicit at first mention.\n\n7. **Missing implied verb in the currency-list lead-in.** \n Current: `Una lista fija de 21 monedas, todas frente al KES:` \n Recommended: `Una lista fija de 21 monedas, todas cotizadas frente al KES:` (matches the \"quoted against\" wording used in the introduction).\n\n8. **\"Main dealers\" could be clearer.** \n Current: `la media de los tipos de compra y venta de los principales operadores en la apertura` \n `operadores` is acceptable, but the market term is more precise as `principales entidades` or `principales operadores de cambio`. Recommended: `... de los tipos de compra y venta de las principales entidades en la apertura`.\n\n9. **Minor: \"site\".** \n Current: `no se encontraron términos de uso en el sitio del banco` \n Recommended: `... en el sitio web del banco` (more natural in technical documentation; no meaning change).\n\nNote: keeping `CBK` as the acronym while translating the institution name is correct (the acronym is the established identifier), and the decimal/date/number conversions (129,99; 32,27; 1,39; 2 de noviembre de 2004; 0,7 %) are all handled correctly.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 153.8
+        "elapsed_s": 153.8,
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -23614,11 +23620,11 @@
     }
   },
   "user/transactions/import/deblock.en.md": {
-    "md5": "11f2853479e7dc35f83598c172442aee",
+    "md5": "4086e3d1972fc14b241af4ddd543268f",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:59:11.095318+00:00",
     "analysis": "[{\"name\": \"Alpha (release stage label in the admonition title)\", \"keywords\": [\"software release stages alpha beta stable maturity label; LibreFolio plugin alpha\"]}, {\"name\": \"plugin\", \"keywords\": [\"LibreFolio plugin architecture; software plugin vs add-on vs extension vs module terminology translation\"]}, {\"name\": \"built with a user, being refined\", \"keywords\": [\"co-developed with a user; iterative refinement wording; community-driven software development phrasing\"]}, {\"name\": \"self-custody crypto wallet\", \"keywords\": [\"self-custody wallet; non-custodial wallet; Selbstverwahrung; autocustodia; auto-conservation crypto traduction\"]}, {\"name\": \"IBAN\", \"keywords\": [\"IBAN International Bank Account Number acronym keep untranslated\"]}, {\"name\": \"broker (as a LibreFolio entity)\", \"keywords\": [\"LibreFolio broker definition; broker vs provider vs account; brokerage account entity portfolio tracker\"]}, {\"name\": \"account (with an IBAN)\", \"keywords\": [\"bank account vs user account ambiguity; conto corrente vs account utente; compte bancaire\"]}, {\"name\": \"CSV / CSV file\", \"keywords\": [\"CSV comma separated values file format acronym untranslated\"]}, {\"name\": \"export (noun: \\\"the crypto transactions export\\\", verb: \\\"How to Export\\\")\", \"keywords\": [\"export file vs export action; esportazione/esportare; Export/exportieren; extracto/exportar; statement download\"]}, {\"name\": \"Import Guide / import / imported\", \"keywords\": [\"LibreFolio import guide; importazione; importación; Import; importer des relevés\"]}, {\"name\": \"once that month is closed\", \"keywords\": [\"closed accounting period; statement period closed; mois clôturé; periodo chiuso; month-end statement availability\"]}, {\"name\": \"column names: External ID, Transaction Timestamp, Timezone, Transaction Type, Transaction Description, Amount Sent, Currency Sent, Amount Received, Currency Received, Processing Fee Amount\", \"keywords\": [\"CSV header field names must remain untranslated; exact column matching; file schema\"]}, {\"name\": \"row (table row / record in the file)\", \"keywords\": [\"row vs line vs record translation; riga vs linea; fila vs línea; Zeile; data row UI terminology\"]}, {\"name\": \"Adjustment (LibreFolio transaction type)\", \"keywords\": [\"LibreFolio transaction types Adjustment Buy Fee; portfolio adjustment transaction; rettifica; ajuste; Anpassung; correction entry\"]}, {\"name\": \"Buy (LibreFolio transaction type)\", \"keywords\": [\"buy transaction type portfolio tracker; acquisto; compra; Kauf; achat; purchase vs buy\"]}, {\"name\": \"Fee (LibreFolio transaction type)\", \"keywords\": [\"fee transaction type; commissione; comisión; Gebühr; frais; commission vs fee distinction\"]}, {\"name\": \"Deposit / crypto transfer in / Withdrawal / crypto transfer out / Trade / onramp (literal file values)\", \"keywords\": [\"Deblock export transaction type values untranslated; onramp fiat-to-crypto; offramp; crypto transfer in out\"]}, {\"name\": \"onramp\", \"keywords\": [\"fiat on-ramp crypto; on-ramp vs off-ramp; ramp; purchase crypto with euros; onramp translation\"]}, {\"name\": \"Processing Fee / Gas Fee\", \"keywords\": [\"processing fee vs gas fee crypto; network fee; Gebühr; commissione di elaborazione; gas fee blockchain\"]}, {\"name\": \"cash (\\\"with no cash\\\", \\\"the cash is Amount Sent\\\")\", \"keywords\": [\"cash leg of a trade; fiat amount; liquidità; efectivo; Barvermögen; cash vs coin in portfolio trackers\"]}, {\"name\": \"ticker (\\\"names the coin by its ticker only\\\")\", \"keywords\": [\"ticker symbol vs trading symbol; BTC ETH SOL; symbole boursier; simbolo; Kürzel; ticker translation\"]}, {\"name\": \"asset (financial instrument)\", \"keywords\": [\"financial asset instrument; asset library LibreFolio; aktivum; attività finanziaria; activo financiero; Wertpapier\"]}, {\"name\": \"asset of your library / Resolve Assets panel / Asset Mapping\", \"keywords\": [\"LibreFolio asset library; Resolve Assets UI panel; asset mapping section; risoluzione asset; mappatura asset\"]}, {\"name\": \"panel (UI)\", \"keywords\": [\"UI panel vs dialog vs modal vs drawer; pannello; panel; panneau; Bereich; side panel\"]}, {\"name\": \"matches / fits (\\\"when exactly one fits\\\")\", \"keywords\": [\"automatic asset matching; unique match resolution; unambiguous match; correspondance unique\"]}, {\"name\": \"staking / Kamino\", \"keywords\": [\"staking crypto; Kamino Solana lending protocol; staking translation keep or transliterate; staking rewards\"]}, {\"name\": \"precious metals\", \"keywords\": [\"precious metals gold silver commodities; metalli preziosi; metales preciosos; Edelmetalle; métaux précieux\"]}, {\"name\": \"left out (phrasal verb, used twice)\", \"keywords\": [\"excluded from import; skipped rows; omitted; escluso; omitido; ausgeschlossen; ignoré\"]}, {\"name\": \"warnings / amber warning / second amber warning\", \"keywords\": [\"MkDocs Material admonition warning amber colour; amber vs orange vs yellow warning; avviso ambra; advertencia ámbar; Warnhinweis\"]}, {\"name\": \"open an issue (on GitHub)\", \"keywords\": [\"GitHub issue; open a ticket; segnalazione; issue GitHub traduction; Problem melden; report a bug\"]}, {\"name\": \"Something is off?\", \"keywords\": [\"idiomatic English \\\"something is wrong\\\"; informal troubleshooting phrasing; Quelque chose ne va pas; qualcosa non va; stimmt etwas nicht\"]}, {\"name\": \"add them by hand\", \"keywords\": [\"manually insert transactions; by hand idiom; manualmente; a mano; manuell; à la main\"]}, {\"name\": \"books the row on the day (accounting verb \\\"to book\\\")\", \"keywords\": [\"booking a transaction accounting date; registra; contabilizar; buchen; enregistrer la ligne; value date vs booking date\"]}, {\"name\": \"UTC / Timezone column / time zone\", \"keywords\": [\"UTC timezone; ISO 8601 timestamp Z; Timezone column name untranslated; fuso orario; zona horaria; Zeitzone\"]}, {\"name\": \"decimal separator / dot / comma / space / currency sign\", \"keywords\": [\"decimal separator vs thousands separator; decimal point vs dot; punto decimale; separador decimal; Dezimaltrennzeichen; séparateur décimal; number formatting locale\"]}, {\"name\": \"anonymised example file\", \"keywords\": [\"anonymized redacted sample file; sanitised export; file anonimizzato; anonimizado; anonymisierte Datei; British vs American spelling\"]}, {\"name\": \"Provider (developer reference: \\\"Deblock Provider — Implementation Details\\\")\", \"keywords\": [\"LibreFolio provider plugin vs broker; data provider integration; fornitore; proveedor; Anbieter; provider terminology consistency\"]}, {\"name\": \"Developer Reference / Implementation Details (headings)\", \"keywords\": [\"technical documentation section headings; developer docs; riferimento sviluppatori; referencia para desarrolladores; Entwicklerreferenz\"]}]",
@@ -23633,7 +23639,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Glossary terminology — required fixes.** The table and the “Not imported yet” section leave `Adjustment`, `Buy`, and `Fee` in English, but the glossary mandates `adjustment → rettifica`, `buy → acquisto`, `fee → commissione`. Correct as follows:\n   - `Un **Adjustment** in entrata della moneta` → `Una **rettifica** in entrata della moneta` (the article also changes because `rettifica` is feminine).\n   - `Un **Buy** della moneta` → `Un **acquisto** della moneta`.\n   - `Una **Fee** ciascuna` → `Una **commissione** ciascuna`.\n   - `una fee pagata...` → `una commissione pagata...`; `o una fee su un deposito` → `o una commissione su un deposito`.\n   Keep `Processing Fee` and `Gas Fee` unchanged only where they are column names in backticks.\n\n2. **Semantic error with pronoun reference.** In `... altrimenti la scegli tu nel pannello **Resolve Assets**`, `la` refers to `la moneta`, but the source means the user chooses the matching asset. Correct to `... altrimenti scegli tu l'asset nel pannello **Resolve Assets**` or `... altrimenti lo scegli tu`.\n\n3. **Gender agreement error.** In `possiamo aggiungerli` and `aggiungili a mano`, the pronoun should agree with `Queste righe` (feminine plural). Correct to `possiamo aggiungerle` and `aggiungile a mano`.\n\n4. **Untranslated human-readable link text.** `[Deblock Provider — Implementation Details](...)` should have the descriptive part in Italian: `[Deblock Provider — Dettagli di implementazione](...)`. Keep the URL and `Deblock Provider` unchanged. Check `[Asset Mapping](...)` similarly: if the target section title is localized, use `Mappatura asset`; if it is an exact UI label, retain it.\n\n5. **Naturalness and precision improvements.** `avviso ambra` (twice) is awkward; prefer `avviso di colore ambra` or `avviso in ambra`. `LibreFolio presume un punto` is better as `LibreFolio presuppone un punto` or `LibreFolio ipotizza un punto`. In the Numbers section, `non viene indovinato` is a literal rendering; `non viene interpretato automaticamente` is clearer Italian.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 409.5
+        "elapsed_s": 409.5,
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:59:11.095287+00:00",
@@ -23644,7 +23652,9 @@
         "critique": "<translation_critique>\n<improvements>\nThe Markdown structure is preserved correctly: headings, anchors, table, admonition, links, code spans, and emoji are all intact. The main improvements concern terminology and a few French formulations:\n\n- **Untranslated UI label**: “dans le panneau **Resolve Assets**” leaves a human-readable UI label in English, while the adjacent link is localized as “Correspondance des actifs”. To respect the glossary mapping `asset → actif`, translate it as “dans le panneau **Résolution des actifs**” (or the exact French UI label, used consistently).\n\n- **Incomplete French**: “(il n'en devine jamais)” is not grammatically complete. Correct it to “(il n'en devine jamais aucun)” or, more explicitly, “(LibreFolio ne devine jamais de fuseau horaire)”.\n\n- **Awkward/misleading passive**: “Un montant contenant une virgule, un espace ou un symbole monétaire n'est pas deviné” makes the amount the subject of “deviner”. Prefer “LibreFolio ne devine pas un montant contenant une virgule, un espace ou un symbole monétaire : la ligne est listée…” or “Un montant contenant… n'est pas interprété : …”.\n\n- **Ambiguous reference**: “lorsqu'un seul correspond exactement” is unclear. Prefer “lorsqu'un seul actif correspond exactement” so that “un seul” clearly refers to the asset.\n\n- **Style/idiom**: “en cours d'affinement” is less idiomatic for software than “en cours d'amélioration” or “en cours de perfectionnement”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 253.8
+        "elapsed_s": 253.8,
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:59:11.095318+00:00",
@@ -23655,7 +23665,9 @@
         "critique": "<translation_critique>\n<improvements>\nStructural review first: headings, emoji, anchor IDs (`#export`, `#imported`, `#not-yet`, `#dates`, `#numbers`, `#notes`, `#developer-reference`), the HTML `<img>` tag, the admonition, the table, all inline code spans, and all link targets (`how-to/index.md`, `index.md#asset-mapping`, GitHub issue URL, `../../../developer/backend/brim/providers_list.md`) are preserved exactly. No structural fixes are needed. The issues below are terminology and semantic/clarity fixes.\n\n1. **Mandatory glossary deviation — \"withdrawal\" must be \"retiro\", not \"retirada\".**\n   In the \"🚧 Aún no importado\" list:\n   > `- retiradas (por ejemplo, `Withdrawal` / `crypto transfer out`: criptomonedas enviadas a otra cartera);`\n   The glossary mandates `withdrawal → retiro`. Correct to:\n   > `- retiros (por ejemplo, `Withdrawal` / `crypto transfer out`: criptomonedas enviadas a otra cartera);`\n   This is the only glossary violation; the rest (`bróker`, `activo`, `ajuste`, `compra`, `comisión`, `depósito`, `transacción`, `proveedor`) are used correctly.\n\n2. **Semantic mismatch — \"informe\" for \"report\".**\n   In the warning admonition:\n   > `Revisa cada fila importada; cualquier informe nos ayuda a mejorarlo...`\n   Here \"report\" means a user report/notification about a problematic row, not a written document (\"informe\" in Spanish strongly suggests a formal report document). Use:\n   > `Revisa cada fila importada; cualquier aviso nos ayuda a mejorarlo o a mejorar la guía sobre cómo obtener la exportación.`\n\n3. **Ambiguous pronoun agreement — \"la seleccionas\".**\n   > `LibreFolio la asocia a un activo de tu biblioteca cuando hay exactamente una coincidencia; de lo contrario, la seleccionas en el panel **Resolver activos**`\n   The thing the user picks in the *Resolve Assets* panel is the asset (masculine), not the coin, so \"la\" is at best ambiguous and reads as an agreement error. Make the object explicit:\n   > `...cuando hay exactamente una coincidencia; de lo contrario, seleccionas el activo en el panel **Resolver activos**`\n   (or `lo seleccionas` if you prefer to keep the pronoun).\n\n4. **Unnatural collocation — \"El archivo escribe cada instante\".**\n   > `El archivo escribe cada instante en UTC (por ejemplo, `2026-10-01T22:05:00Z`)...`\n   \"Escribir un instante\" is not idiomatic in Spanish; the file *records/states* it. Use:\n   > `El archivo registra cada instante en UTC (por ejemplo, `2026-10-01T22:05:00Z`)...`\n   Similarly, `un archivo **CSV** que abarca un mes` reads better as `un archivo **CSV** que cubre un mes`.\n\n5. **Terminology collision — \"cartera\" used for \"wallet\".**\n   > `una cartera cripto de autocustodia` / `criptomonedas recibidas desde otra cartera` / `criptomonedas enviadas a otra cartera`\n   The glossary reserves `cartera` for \"portfolio\", a core LibreFolio concept; using the same word for a crypto wallet can confuse readers in this documentation set. Consider `monedero cripto de autocustodia`, `recibidas desde otro monedero`, `enviadas a otro monedero`. If the Deblock/LibreFolio UI itself uses \"cartera\" for the wallet, keep it but ensure the product wording matches.\n\n6. **Minor clarity — \"Hazlo, por favor\".**\n   > `Hazlo, por favor: con un archivo real (anonimizado) podemos añadirlas.`\n   \"Hazlo\" is understandable but vague about which action is requested. Prefer:\n   > `Abre esa incidencia, por favor: con un archivo real (anonimizado) podemos añadirlas.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 141.6
+        "elapsed_s": 141.6,
+        "stamped_at": "2026-12-28T17:19:39.736348+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

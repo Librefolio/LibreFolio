@@ -29,6 +29,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📊 Tableau de bord et Allocation
 
 - **Calendrier des coupons** dans l'onglet « Vue d'ensemble » du Tableau de bord et de la page d'un courtier : les coupons de vos obligations « Par mois » (encaissés, non enregistrés, attendus et encore à fixer, chacun un morceau à part, avec le total du mois au-dessus quand il y a la place) ou « Par obligation » (chaque coupon une capsule avec son signe, sur le tronçon où l'obligation est à vous, et un drapeau à l'échéance ; sur une ligne aux coupons trop proches, les capsules se resserrent et perdent leur signe, qui revient avec le zoom), avec « Encaissé sur la période », « Attendus dans les 12 prochains mois, brut » et une barre des deux, le prochain coupon avec son montant brut et un tableau des jours de paiement : d'abord de quel coupon il s'agit et ce qu'il est devenu, puis votre nominal, l'attendu brut et l'encaissé, avec les lignes de la période choisie sur un fond teinté. Les obligations sans calendrier sont listées avec un lien vers leur profil. Un clic sur une ligne ouvre le profil de l'obligation. Sur téléphone, le tableau garde ses colonnes et défile sur le côté, et le graphique par mois s'ouvre sur les mois qui restent lisibles, à partir du mois dernier. La prime de fidélité ne compte que le nominal que vous détenez sans interruption depuis l'émission, et la ligne dit de quel nominal il s'agit quand ce n'est pas tout le vôtre ; sans la date de jouissance, les coupons restent comptés, et la carte dit que la prime ne l'est pas et que la date manque.
+- **Vos transactions sur le graphique Croissance** : de petits repères sur la ligne montrent les jours où vous avez acheté, vendu ou reçu un dividende, des intérêts ou une récompense, sur le tableau de bord et sur la page d'un courtier. Laissez la souris sur un repère, ou touchez-le, pour lire la liste. La légende masque un type (les dépôts et les retraits sont masqués au départ), et le nouveau bouton à côté d'« Abs » les masque tous.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -108,6 +109,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🛠️ Serveur, API et ligne de commande
 
 - **Pour les panneaux d'hébergement et les scripts** : la ligne de `backup pending --json` dit aussi si une sauvegarde de sécurité est conservée et quand la plus récente a été faite (`newest_safety_backup`), même quand l'état de la restauration ne peut pas être lu, et que `--recover previous` ne déplace aucune donnée (`previous_moves_data`).
+- **Pour les panneaux d’hébergement et les scripts : pourquoi le propriétaire n’a pas de compte après une restauration.** La ligne de `backup pending --json` et `GET /api/v1/panel/status` (dans `restore`) donnent `owner_refusal`, un mot comme `email_taken` ou `no_account`, ou `null`. Jamais un nom ni une adresse.
 
 ### 🔄 Modifié
 
@@ -204,6 +206,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les icônes hébergées sur d'autres sites (courtiers, actifs, sources de données, avatars) viennent désormais de votre instance ; quand l'une est introuvable, une icône générique la remplace.
 - Les lignes et les options sélectionnées ont un fond plus léger. Une opération réussie a désormais un vert à elle, proche du bleu-vert, différent du vert d'un gain. Dans le thème sombre, les gains ont un vert plus doux, et le rouge des boutons qui confirment une suppression est désormais le même dans les deux thèmes.
 - **Les formulaires et les tableaux utilisent les couleurs des graphiques** : une paire à dissocier, une mesure et la ligne d'aperçu des prix ou des taux que vous modifiez ont toutes le même violet ; dans la fenêtre qui fusionne deux transactions, la seconde est grenat ; les étapes de « Répartition du temps » ont de nouvelles couleurs. Toutes se lisent bien dans les deux thèmes. Quand vous liez un événement, les dividendes et les intérêts ont la couleur qu'ils ont dans les graphiques.
+- Un nom trop long pour sa place, dans un tableau ou sur une carte, se termine désormais par des points de suspension (…) au lieu d'être coupé au milieu d'une lettre. Il continue de défiler seul pour se montrer en entier, sauf si votre système demande de réduire les animations.
 
 #### 📈 Graphiques
 
@@ -248,6 +251,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Instances gérées : avant une restauration, LibreFolio indique que le nouveau titulaire se connecte avec un nouveau mot de passe, choisi depuis le lien envoyé par e-mail, et que son ancien mot de passe et ses associations avec un fournisseur de connexion ne sont plus valables.
 - L'image Docker complète est plus légère d'environ 60 Mo : les captures d'écran du guide sont davantage compressées et, à l'œil, identiques.
 - Le guide en ligne est beaucoup plus léger : il ne publie ses captures d'écran qu'en WebP. Avec une image allégée 1.2.1 ou antérieure, le guide n'affiche plus de captures tant que vous ne mettez pas à jour.
+- Les diagrammes du guide et ses encadrés de note, d'astuce, d'exemple, d'avertissement et de danger suivent les couleurs de l'application dans les deux thèmes, et ses graphiques restent lisibles dans le thème sombre.
 
 #### 🛠️ Serveur, API et ligne de commande
 
@@ -275,6 +279,13 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Fenêtre « Fichiers d'Importation »** : quand un téléversement échoue en cours de route, les fichiers non envoyés restent choisis : vous pouvez retirer ou renommer celui qui pose problème et renvoyer les autres. Ceux déjà reçus quittent la sélection et apparaissent dans la liste des fichiers.
 - Rabobank et Saxo : une ligne dont le montant a le mauvais signe pour son type (un dividende qui retire de l'argent, des frais qui en apportent) n'est plus importée avec le signe inversé ; elle est listée dans un avertissement avec un lien pour ouvrir un ticket. Pour Rabobank, les intérêts débités sont des frais, et l'impôt sur dividende (`Dividendbelasting`) est un impôt lié à son dividende. Les lignes importées par une version antérieure restent telles quelles.
 - Rabobank, Saxo, Bitvavo, Delta et CoinTracking : une ligne abîmée (une ligne « Total » plus courte que les autres, un `NaN` à la place d'un montant, des frais qui ne sont pas un nombre, une devise qui n'en est pas une, comme une opération Bitvavo payée en USDC) ne fait plus échouer l'import de tout le fichier et n'est plus importée sans ses frais. La ligne est listée dans un avertissement avec un lien pour ouvrir un ticket, et les autres sont importées. Dans tous les autres importateurs aussi, une cellule qui contient `NaN` ou `Infinity` à la place d'un nombre, ou un code de devise qui n'existe pas, ne fait plus échouer tout le fichier : seule sa ligne est listée, ou affichée avec le problème à corriger.
+- **Imports de courtiers : une ligne dont la devise n'est pas une devise est laissée de côté**, dans tous les importateurs : un nom ou un nombre à la place du code (`EURO`, `978`), ou `XXX`, qui signifie « aucune devise ». Elle est listée dans un avertissement ; avant, `XXX` était enregistré tel quel. `ALL` est toujours lu comme le lek albanais. Une exception, le fichier des titres de Crédit Agricole : ses montants sont déjà en euros, donc un nom ou un nombre à la place du code est toujours lu comme des euros.
+- Saxo : une quantité comme `1,250` est lue 1250 quand le prix à côté a un point décimal (`Buy 1,250 @ 2.00 EUR`) ; avant, elle était lue 1,25. Quand la ligne ne dit pas laquelle des deux c'est, elle est laissée de côté et listée dans un avertissement.
+- Revolut (compte d'investissement) : une ligne qui s'arrête trop tôt ne fait plus échouer l'import de tout le fichier, et une ligne sans devise, ni dans sa colonne ni à côté du montant, n'est plus lue en dollars. Seule cette ligne est laissée de côté et listée dans un avertissement.
+- Coinbase, Crypto.com, eToro, Swissquote et Investimental : ici aussi, une ligne qui s'arrête trop tôt ne fait plus échouer l'import de tout le fichier. Seule cette ligne est laissée de côté et listée dans un avertissement ; pour Investimental, l'ordre entier auquel elle appartient, et pour une conversion de devises de Swissquote, ses deux lignes.
+- eToro : un instrument dont la devise n'est pas reconnue (`SYN/EURO`) est laissé de côté et listé dans un avertissement, il n'est plus lu en dollars. DEGIRO : quand une des deux lignes d'une conversion de devises n'a pas de devise, ou en a une qui n'existe pas, les deux sont laissées de côté ; avant, l'autre était importée seule.
+- Trading 212 : quand aucune ligne d'un fichier ne peut être importée, vous voyez maintenant l'avertissement qui liste les lignes laissées de côté. Avant, le fichier était refusé avec « Le fichier ne contient aucune transaction valide. » et rien d'autre.
+- Deblock affiche de nouveau son logo.
 - Bitvavo, CoinTracking, Crypto.com et Delta : SOL est maintenant lu comme Solana. C'est aussi le code d'une ancienne monnaie péruvienne : un dépôt, un retrait, une récompense ou des frais en SOL étaient refusés avec une erreur, et CoinTracking et Crypto.com laissaient de côté les achats et les ventes de Solana. Pour ajouter ces lignes, importez à nouveau le fichier et ignorez celles que vous avez déjà.
 - Saxo : un fichier dont les noms de colonnes sont accompagnés d'une espace est reconnu. Bitvavo : une ligne sans type est listée dans un avertissement, au lieu d'être laissée de côté en silence. Dans 23 importateurs CSV, y compris le générique, un avertissement indique la bonne ligne du fichier même après une ligne vide.
 - Investimental (bêta) : un ordre dont une quantité, un montant, des frais, une heure ou un numéro d'exécution est illisible n'est plus importé à partir de ses autres lignes. Avant, une vente exécutée en plusieurs fois pouvait être enregistrée avec une partie seulement de ses parts. L'ordre entier est listé dans un avertissement avec un lien pour ouvrir un ticket, et les autres ordres sont importés.
@@ -343,6 +354,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le taux implicite d'une conversion de devises garde tous ses chiffres.** Dans le formulaire de transaction et l'éditeur en masse, il est calculé exactement à partir des deux montants (un taux de 0.0000412 ne s'affiche plus 0.0000), et l'aperçu de l'import montre le taux calculé par l'import lui-même, ou celui des nouveaux montants quand vous en modifiez un.
 - Page d'une paire de devises : si vous ouvrez une paire tout juste ajoutée avant l'arrivée de ses taux, les comparaisons apparaissent désormais à la fin de la première synchronisation, sans « Recharger ».
 - Le fichier CSV des taux de change exporté par l'application se réimporte tel quel : les colonnes « base » et « quote » donnent le sens.
+- La Banque centrale du Kenya affiche de nouveau son logo.
 
 #### 🧮 Analyse des lots
 
@@ -469,6 +481,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **`./dev.py db` travaille sur la base de données qu'il indique** : avec `LIBREFOLIO_TEST_MODE` activée, ou avec des réglages différents dans `.env` et dans le shell, `db create-clean` pouvait supprimer une base de données et en recréer une autre.
 - **Les commandes `./dev.py db` et un serveur qui démarre ne modifient plus ensemble la même base de données** : `db upgrade` attend la fin de la migration du serveur ; `db downgrade` et `db create-clean` refusent et ne changent rien.
+- **Instances gérées : `user reassign-owner` rouvre aussi une instance dont la restauration n’avait pas pu donner de compte au propriétaire.** Après la commande, la page « Le compte du propriétaire n'est pas prêt » restait, car la restauration gardait encore le refus : un redémarrage suffit désormais.
 
 ### ⚠️ Changements incompatibles
 
@@ -480,6 +493,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Freetrade** : dans les nouveaux imports, le Stamp Duty et les FX Fee d'un achat ou d'une vente deviennent une TAX et une FEE liées à l'opération, et le montant de l'opération ne les inclut plus. Les transactions importées avant ne changent pas.
 - **Crédit Agricole 2.2.0** : pour obtenir l'historique antérieur à votre export de compte, supprimez les transactions Crédit Agricole du courtier et importez de nouveau.
 - **Rabobank et Saxo (🧪 Bêta)** : un montant importé avec son signe inversé reste tel quel : par exemple un dividende extourné enregistré comme dividende reçu, un crédit enregistré comme frais ou, pour Rabobank, des intérêts débités enregistrés comme intérêts reçus et un impôt sur dividende enregistré comme dividende. Supprimez d'abord ces transactions, puis importez le fichier de nouveau : les intérêts et l'impôt sur dividende de Rabobank sont importés correctement ; toute autre ligne de ce type, des deux courtiers, est listée dans un avertissement, à ajouter à la main.
+- **Saxo (🧪 Beta)** : une quantité comme `1,250` importée comme 1,25 reste telle quelle, et réimporter le fichier ajoute la bonne ligne à côté. Supprimez d'abord cette transaction, puis importez de nouveau.
 
 #### ⚙️ Paramètres, plugins et comptes
 
