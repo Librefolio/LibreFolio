@@ -880,18 +880,21 @@ async def test_after_a_kept_restore_the_owner_sync_finds_the_same_owner_and_chan
 # =============================================================================
 
 OPENED_AT = "2026-10-20 10:00:00.000000"
+UNOPENED = "never opened, withdrawn"
 
 
 def plant_opened(database: Path) -> dict[str, tuple[str, int]]:
-    """Ada's address written at ``OPENED_AT``, and links around it, for ada, then for zoe: opened links of the host, and
-    three the host did not issue or nobody opened. What each is and whose, by hash."""
+    """Ada's address written at ``OPENED_AT``, and links around it, for ada, then for zoe: opened links of the host to an
+    owner, and others that are not (a verification of an address is of the host too, but of any account) or that nobody
+    opened. What each is and whose, by hash."""
     kinds = {
         "a change confirmed": "'email_change', NULL, :email, :at, :at, NULL",
         "a restore's password link used": "'password_reset', NULL, :email, :at, :at, NULL",
         "opened, its email not marked": "'email_change', NULL, :email, NULL, :at, NULL",
         "asked for from the profile": "'email_change', :user, :email, NULL, :at, NULL",
         "a forgotten password": "'password_reset', NULL, NULL, NULL, :at, NULL",
-        "never opened, withdrawn": "'email_change', NULL, :email, :at, NULL, :at",
+        "a verification of an address": "'email_verification', NULL, :email, NULL, :at, NULL",
+        UNOPENED: "'email_change', NULL, :email, :at, NULL, :at",
     }
     planted = {}
     with closing(sqlite3.connect(database)) as conn, conn:
@@ -934,22 +937,27 @@ def test_the_commit_deletes_the_opened_links_that_vouch_for_an_owner(tmp_path, d
 
 @pytest.mark.asyncio
 async def test_the_commit_leaves_the_kept_owner_the_opened_links_of_theirs(tmp_path, databases, checked, monkeypatch):
-    """(h) Kept as the password is, and the address stays confirmed; another account's go."""
+    """(h) The answer is the copy's: confirmed there, confirmed after. Nothing is sent. Another account's links go."""
+    # B5-1l: this restore leaves the owner their password and sessions, so what confirmed their address stays too
     what = scene(tmp_path, databases, checked, monkeypatch)
     planted = plant_opened(what.instance.copy / DATABASE_ENTRY)
     _confirmed, state, _events = run_restore(base.apply_module(), what)
     assert (state.status, state.owner_outcome) == ("committed", "kept"), f"precondition: kept: {state}"
     assert left_of(what.database, planted) == {link for link in planted.values() if link[1] == ADA_ID or link[0] not in OF_THE_HOST}
     assert await address_confirmed(what.database) is True
+    assert cases.rows_of(what.database, "SELECT id FROM account_tokens WHERE consumed_at IS NULL AND revoked_at IS NULL") == [], "no new link"
     print_success("the kept owner's links stay")
 
 
 @pytest.mark.asyncio
-async def test_an_owner_recorded_after_a_restore_has_no_link_that_vouches_for_them(tmp_path, databases, checked, monkeypatch):
+@pytest.mark.parametrize(("unopened", "answer"), [(False, None), (True, False)], ids=["only-opened-links", "one-never-opened"])
+async def test_an_owner_recorded_after_a_restore_has_no_link_that_vouches_for_them(tmp_path, databases, checked, monkeypatch, unopened, answer):
     """(h) A copy restored on an instance that names no owner, which then becomes a managed one: a start records the
-    administrator with the owner's address, and it waits for a link of theirs."""
+    administrator with the owner's address. Nothing can be said of it, or that a link was never opened."""
     what = scene(tmp_path, databases, checked, monkeypatch, profile="selfhosted", owner_email=None)
-    plant_opened(what.instance.copy / DATABASE_ENTRY)
+    for token_hash, (kind, _user_id) in plant_opened(what.instance.copy / DATABASE_ENTRY).items():
+        if kind == UNOPENED and not unopened:
+            cases.execute(what.instance.copy / DATABASE_ENTRY, f"DELETE FROM account_tokens WHERE token_hash = '{token_hash}'")
     _confirmed, state, _events = run_restore(base.apply_module(), what, via="cli")
     assert (state.status, state.owner_user_id) == ("committed", None), f"precondition: nobody named: {state}"
     monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
@@ -957,7 +965,7 @@ async def test_an_owner_recorded_after_a_restore_has_no_link_that_vouches_for_th
     monkeypatch.setattr(user_service, "_recorded_owner", user_service._recorded_owner)
     async with AsyncSession(create_async_engine(f"sqlite+aiosqlite:///{what.database}", poolclass=NullPool)) as session:
         assert (await instance_owner.run_owner_sync(session)).action == "healed"
-    assert await address_confirmed(what.database) is False
+    assert await address_confirmed(what.database) is answer
     print_success("nothing vouches")
 
 
