@@ -268,13 +268,16 @@ describe('a currency the demo was not recorded in', () => {
         expect(board.notice).toEqual(NOTICE);
     });
 
-    it('a hole in one of the recorded currencies is only a hole, and an older notice of the same card goes', async () => {
+    it('a hole in one of the recorded currencies is told as such, in the place of an older notice of the same card, until it is answered', async () => {
         const {board, fetch, told} = demo({manifest});
         const hole = sent('POST', {...REPORT_AT_RECORDING, broker_ids: [9], target_currency: 'USD'});
         expect((await fetch(REPORT, hole)).status).toBe(404);
-        expect(told).toEqual([]);
+        expect(told).toEqual([{kind: 'missing'}]);
         await fetch(REPORT, report('KRW'));
+        expect(board.notice).toEqual(NOTICE);
         await fetch(REPORT, hole);
+        expect(board.notice).toEqual({kind: 'missing'});
+        await fetch(REPORT, report('EUR'));
         expect(board.notice).toBeNull();
     });
 
@@ -335,10 +338,10 @@ describe("a portfolio's curve against an index the demo does not have", () => {
         ['the laboratory, which is recorded with every asset', risk(1, LABORATORY), manifest],
         ['another analysis against that asset', risk(1, {codes: ['kpi', 'comparison']}), manifest],
         ['a recording that does not say its indexes', risk(1), {...manifest, indexes: undefined}],
-    ])('%s: it is a hole, and the bar says nothing', async (_case, body, recording) => {
+    ])('%s: it is a hole, and the bar names no index for it', async (_case, body, recording) => {
         const {board, log, response} = await ask(body, demo({manifest: recording}));
         expect(response.status).toBe(404);
-        expect(board.notice).toBeNull();
+        expect(board.notice).toEqual({kind: 'missing'});
         expect(log.map(({outcome}) => outcome)).toEqual(['unknown']);
     });
 

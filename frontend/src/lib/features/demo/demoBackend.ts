@@ -226,11 +226,11 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         }
         const found = await answerQuestion(question, recorded, nearest);
         if ('missing' in found) {
-            // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and says nothing.
+            // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and it says that too.
             const isOtherCurrency = currenciesIn(found.missing).some(isUnknownCurrency);
             const leftOut = !isOtherCurrency && isLeftOut(found.missing);
             const curveNotice: DemoNotice = {kind: 'curve', indexes: (manifest.indexes ?? []).map(({name}) => name)};
-            const notice = isOtherCurrency ? currencyNotice : leftOut ? curveNotice : null;
+            const notice: DemoNotice = isOtherCurrency ? currencyNotice : leftOut ? curveNotice : {kind: 'missing'};
             board.answered(
                 asked,
                 familiesOf(found.missing).map((family) => [family, notice] as const),

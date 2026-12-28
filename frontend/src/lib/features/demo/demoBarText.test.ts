@@ -105,6 +105,15 @@ it.each<[Language, string, string]>([
     expect(await written(language, {kind: 'curve', indexes: ['MSCI World Index', 'S&P 500']}, '2027-02-11')).toEqual([title, body]);
 });
 
+it.each<['it' | 'en' | 'fr' | 'es', string]>([
+    ['it', 'Questa scelta non è nella demo.'],
+    ['en', 'This choice is not in the demo.'],
+    ['fr', 'Ce choix n’est pas dans la démo.'],
+    ['es', 'Esta opción no está en la demo.'],
+])('%s: a choice nobody recorded, in one sentence', async (language, title) => {
+    expect(await written(language, {kind: 'missing'}, '2027-02-11')).toEqual([title, null]);
+});
+
 describe('what else the demo does not do', () => {
     it.each<['filter' | 'example' | 'download' | 'signed_in', string, string]>([
         ['filter', 'Questo filtro non è nella demo.', 'Le voci escluse sono ancora contate.'],
