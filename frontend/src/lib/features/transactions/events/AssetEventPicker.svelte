@@ -92,14 +92,13 @@
     // Event type config
     // =========================================================================
 
-    /* colour: closest role, to review: event-type tiles on state tints (dividend warning, interest info, maturity success,
-       price adjustment neutral); they are kinds, not states. SPLIT stays purple (categorical). */
+    /** The tint of an event type, the colours of `CHART_TOOLTIP_COLORS.eventBadge` (round 5, D17): an income its own, the others neutral. */
     const typeBackground: Record<string, string> = {
-        DIVIDEND: 'bg-lf-warning-soft',
-        INTEREST: 'bg-lf-info-soft',
-        SPLIT: 'bg-purple-50 dark:bg-purple-900/20',
+        DIVIDEND: 'bg-lf-cat-crypto-soft',
+        INTEREST: 'bg-lf-cat-stock-soft',
+        SPLIT: 'bg-lf-neutral',
         PRICE_ADJUSTMENT: 'bg-lf-neutral',
-        MATURITY_SETTLEMENT: 'bg-lf-success-soft',
+        MATURITY_SETTLEMENT: 'bg-lf-neutral',
     };
 
     /** The tile of an event type: the backend's emoji (through the transaction type store, K7a L11) on its tint. */

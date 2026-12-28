@@ -199,6 +199,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una variación demasiado pequeña para verse, como `0,00 %`, ya no lleva flecha ni color de ganancia o pérdida.
 - Los iconos alojados en otros sitios (brókeres, activos, fuentes de datos, avatares) ahora llegan desde tu instancia; cuando uno no se puede obtener, lo sustituye un icono genérico.
 - Las filas y las opciones seleccionadas tienen un fondo más ligero. Una operación realizada con éxito tiene ahora un verde propio, cercano al verde azulado, distinto del verde de una ganancia. En el tema oscuro, las ganancias tienen un verde más suave, y el rojo de los botones que confirman una eliminación es ahora el mismo en los dos temas.
+- **Los formularios y las tablas usan los colores de los gráficos**: un par que vas a separar, una medida y la línea de vista previa de los precios o tipos que estás editando tienen todos el mismo violeta; en la ventana que une dos transacciones, la segunda es granate; las fases de «Reparto del tiempo» tienen nuevos colores. Todos se leen bien en los dos temas. Cuando enlazas un evento, los dividendos y los intereses tienen el color que tienen en los gráficos.
 
 #### 📈 Gráficos
 
@@ -359,6 +360,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Riesgo en el teléfono, «¿Qué pasa si…?»: el botón que repite el periodo en que todos los activos tienen precio ahora queda dentro de su recuadro, en dos líneas cuando hace falta.
 - **El final del periodo en las medidas de riesgo**: cuando el valor de la cartera se movía después del último precio de lo que tenías (una venta, intereses, una comisión, un nuevo tipo de cambio), las medidas dejaban fuera ese movimiento y podían mostrar una rentabilidad distinta de la del Panel. Ahora lo cuentan. Si ese movimiento es la pérdida de todo el capital, muestran «—», como en cualquier pérdida de ese tipo.
 - **La comparación con un índice de referencia**: después de vender un activo, o solo con efectivo, algunos días quedaban fuera. Tu rentabilidad allí podía ser distinta de la del Panel, y una venta podía cambiar la beta y la correlación de los meses anteriores. Ahora esos días cuentan, con el índice a su último precio. Un índice en otra divisa parte del tipo de cambio del primer día del periodo.
+- Análisis de riesgos, tabla de «¿Me están pagando por este riesgo?»: las filas de la cartera y del índice de referencia ahora se iluminan bajo el puntero, como las demás.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 

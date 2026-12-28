@@ -310,7 +310,7 @@ export's starting value is stale).
 | Change | How it is applied |
 |:--|:--|
 | A value with `color-mix(…, transparent)` | As written, which keeps a `var()` base referenced |
-| `element` | The shared source stays: the agent creates a component-scoped variable or a role token and binds it at the candidates. `target` is the preview's selector, context rather than code to paste; the component is found by route, test ids and CSS path, never by content |
+| `element` | The shared source stays: the agent binds another role at the candidates, and asks for a new one when none fits: a component has no colour variable of its own. `target` is the preview's selector, context rather than code to paste; the component is found by route, test ids and CSS path, never by content |
 | `category` (a sector or a country) | On the lines its `occurrences[]` list in `chartCategories.ts`, one per theme, **never by value**. The shades past the end of the country sequence follow by themselves |
 | An asset type, the cash or `Unknown` | A `css-var` change of its `--lf-cat-*` role, applied in `tokens.css`. Subtype shades follow by themselves |
 

@@ -116,7 +116,7 @@ events editor passes `['type']`).
 Both wrappers:
 
 - merge consecutive deleted dates into ranges;
-- draw the pending values as a purple preview line (`__preview__`, `#a855f7`) until saved or
+- draw the pending values as a violet preview line (`__preview__`, `SIGNAL_COLORS.preview`) until saved or
   cancelled; the FX one draws only rates above 0;
 - after a save that appended rows outside the loaded range, hand the page the widened range
   through `onsave`, and the page moves its period there;
