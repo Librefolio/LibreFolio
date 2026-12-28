@@ -199,6 +199,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Une variation trop faible pour s'afficher, comme `0,00 %`, n'a plus de flèche ni de couleur de gain ou de perte.
 - Les icônes hébergées sur d'autres sites (courtiers, actifs, sources de données, avatars) viennent désormais de votre instance ; quand l'une est introuvable, une icône générique la remplace.
 - Les lignes et les options sélectionnées ont un fond plus léger. Une opération réussie a désormais un vert à elle, proche du bleu-vert, différent du vert d'un gain. Dans le thème sombre, les gains ont un vert plus doux, et le rouge des boutons qui confirment une suppression est désormais le même dans les deux thèmes.
+- **Les formulaires et les tableaux utilisent les couleurs des graphiques** : un split, une mesure et la ligne d'aperçu des prix ou des taux que vous modifiez ont tous le même violet ; dans la fenêtre qui fusionne deux transactions, la seconde est grenat ; les étapes de « Répartition du temps » ont de nouvelles couleurs. Toutes se lisent bien dans les deux thèmes.
 
 #### 📈 Graphiques
 
@@ -359,6 +360,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Risques sur téléphone, « Que se passe-t-il si… ? » : le bouton qui rejoue la période où tous les actifs ont un prix reste désormais dans son encadré, sur deux lignes si besoin.
 - **La fin de la période dans les mesures de risque** : quand la valeur du portefeuille bougeait après le dernier prix de ce que vous déteniez (une vente, des intérêts, des frais, un nouveau taux de change), les mesures laissaient ce mouvement de côté et pouvaient afficher un rendement différent de celui du tableau de bord. Elles le comptent désormais. Si ce mouvement est la perte de tout le capital, elles affichent « — », comme pour toute perte de ce type.
 - **La comparaison avec un indice de référence** : après la vente d'un actif, ou avec des liquidités seules, certains jours étaient laissés de côté. Votre rendement pouvait y différer de celui du tableau de bord, et une vente pouvait changer le bêta et la corrélation des mois précédents. Ces jours comptent désormais, avec l'indice à son dernier prix. Un indice dans une autre devise part du taux de change du premier jour de la période.
+- Analyse des risques, tableau de « Suis-je payé pour ce risque ? » : les lignes du portefeuille et de l'indice de référence s'éclairent désormais sous le pointeur, comme les autres.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
