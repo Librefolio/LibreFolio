@@ -188,22 +188,37 @@ export function monthStack(bar: MonthBar, heightOf: (amount: number) => number, 
     return stack;
 }
 
-/** The free space between the totals written above two months. */
+/** The free space between a total and another one written at nearly its height, and between a total and a column beside it. */
 const TOTAL_GAP_PX = 6;
+const COLUMN_GAP_PX = 3;
+/** A column this much taller than a total's own stands beside the text. */
+const TALLER_PX = 2;
+
+/** A month's column as the totals see it: where it ends, signs included, and how wide its total is (`null`: it has none). */
+export interface TotalColumn {
+    top: number;
+    width: number | null;
+}
 
 /**
- * Whether the total of the month `index` is written: its text touches neither the side of the plot (`edge` pixels from the
- * month's centre) nor the total of the nearest months that have one, `slot` pixels a month (GR-D24).
+ * The months whose total is written, `slot` pixels a month (GR-D30). The tallest column chooses first, the earlier month at
+ * equal height: a total is written unless its text would cover a taller column beside it, or a total already chosen at nearly
+ * its height. Every month is asked, on screen or not, so scrolling changes nothing; the plot's edge is looked at when drawing.
  */
-export function totalFits(widths: readonly (number | null)[], index: number, slot: number, edge: number): boolean {
-    const own = widths[index] ?? null;
-    if (own === null || own / 2 > edge) return false;
-    return [-1, 1].every((step) => {
-        let other = index + step;
-        while (other >= 0 && other < widths.length && widths[other] === null) other += step;
-        const width = widths[other] ?? null;
-        return width === null || Math.abs(other - index) * slot >= (own + width) / 2 + TOTAL_GAP_PX;
-    });
+export function chosenTotals(columns: readonly TotalColumn[], slot: number, columnWidth: number): boolean[] {
+    const chosen = columns.map(() => false);
+    const order = columns.map((_, index) => index).sort((a, b) => columns[b].top - columns[a].top || a - b);
+    for (const index of order) {
+        const {top, width} = columns[index];
+        if (width === null) continue;
+        chosen[index] = columns.every((other, at) => {
+            if (at === index) return true;
+            const between = Math.abs(at - index) * slot - width / 2;
+            if (other.top > top + TALLER_PX && between - columnWidth / 2 < COLUMN_GAP_PX) return false;
+            return !chosen[at] || Math.abs(other.top - top) >= ABOVE_LINE_PX || between - (other.width ?? 0) / 2 >= TOTAL_GAP_PX;
+        });
+    }
+    return chosen;
 }
 
 /**

@@ -50,13 +50,7 @@ const OPAQUE = 1 - 1e-9;
  * them as read until then. The list only shrinks — once production code reads a role, the check of the pending roles
  * goes red until the reading batch removes its line.
  */
-const PENDING_READERS: Readonly<Record<string, string>> = {
-    '--lf-track': 'GR-7c, the coupons’ timeline',
-    '--lf-track-line': 'GR-7c, the coupons’ timeline',
-    '--lf-track-outer': 'GR-7c, the coupons’ timeline',
-    '--lf-period': 'GR-7c, the coupons’ timeline',
-    '--lf-period-line': 'GR-7c, the coupons’ timeline',
-};
+const PENDING_READERS: Readonly<Record<string, string>> = {};
 const PENDING = new Set(Object.keys(PENDING_READERS));
 
 afterEach(() => {
