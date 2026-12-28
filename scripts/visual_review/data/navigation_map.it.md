@@ -62,10 +62,10 @@ Tutti gli shot usano l'utente admin. Dove indicato, i dati vengono dal **REPLAY*
 | dashboard/kpi-top | entrambi / 4 | `/dashboard` | Menu → Dashboard → periodo «1A» → in cima alla pagina | REPLAY | `routes/(app)/dashboard/+page.svelte`, `dashboard/KpiSection.svelte` |
 | dashboard/main | entrambi / 4 | `/dashboard` | Scorrere fino al grafico di crescita → selettore in valuta (€) | REPLAY | `dashboard/GrowthChart.svelte` |
 | dashboard/main-pct | entrambi / 4 | `/dashboard` | Grafico di crescita → selettore «%» | REPLAY | `GrowthChart.svelte` |
-| dashboard/growth-pnl-candles | entrambi / 4 | `/dashboard` | Grafico di crescita → modalità «P&L» → sotto-modo «Candele» (larghezza candela di default) | REPLAY | `GrowthChart.svelte` |
-| dashboard/growth-pnl-income | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Entrate» | REPLAY | `GrowthChart.svelte` |
-| dashboard/growth-pnl-line | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Linea» | REPLAY | `GrowthChart.svelte` |
-| dashboard/growth-operations | entrambi / 4 | `/dashboard` | P&L → «Linea» → passare su un segno di acquisto (tocco sul telefono) | REPLAY | `GrowthChart.svelte` |
+| dashboard/growth-pnl-candles | entrambi / 4 | `/dashboard` | Grafico di crescita → modalità «P&L» → sotto-modo «Candele» (larghezza candela di default) | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
+| dashboard/growth-pnl-income | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Proventi» | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
+| dashboard/growth-pnl-line | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Linea» | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
+| dashboard/growth-operations | entrambi / 4 | `/dashboard` | P&L → «Linea» → passare su un segno di acquisto (tocco sul telefono) | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
 | dashboard/privacy-masked | entrambi / 4 | `/dashboard` | Icona occhio (privacy) nell'header → importi mostrati come «•••»; inquadrata la riga dei KPI | REPLAY | `ui/PrivacyToggle.svelte`, `KpiSection.svelte`, `layout/Header.svelte` |
 | dashboard/menu-open | **solo mobile** / 4 | `/dashboard` | Su telefono: icona ☰ in alto → menu laterale aperto | REPLAY | `layout/Sidebar.svelte`, `layout/Header.svelte` |
 | dashboard/allocation-type-now | entrambi / 4 | `/dashboard` | Scorrere al pannello Allocazione → scheda «Tipo» → vista «Ora» | REPLAY | `dashboard/AllocationPanel.svelte` |
