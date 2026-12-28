@@ -713,6 +713,16 @@ async function unheldBenchmarkId(page: Page): Promise<number> {
     return candidate[0];
 }
 
+/** As `unheldBenchmarkId`, one whose prices a source can download: «Sync» in the yearly bars offers no other. */
+async function syncableBenchmarkId(page: Page): Promise<number> {
+    const response = await page.request.get('/api/v1/assets/query');
+    expect(response.ok(), `the asset list answered ${response.status()}`).toBe(true);
+    const assets = (await response.json()) as {id: number; provider_code?: string | null}[];
+    const candidate = assets.find((asset) => !STUB_HOLDINGS.includes(asset.id) && asset.provider_code);
+    if (!candidate) throw new Error(`No asset with a price source outside ${STUB_HOLDINGS.join(', ')}. Check populate_mock_data.py.`);
+    return candidate.id;
+}
+
 /**
  * The catalogue's sentence for `key`, in the language the page is drawn in.
  *
@@ -4112,4 +4122,72 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
             }
         });
     });
+
+    // TJ-F10: «Sync» in the bars' box, when a lit benchmark lacks a bar in the years on screen. No provider is asked: both
+    // sync endpoints are answered here.
+    for (const story of ['cured', 'younger', 'refused'] as const) {
+        const outcome = {cured: 'the bars appear and the button leaves', younger: 'the bars stay empty and the button stays', refused: 'the window shows the source’s error'}[story];
+        test(`a benchmark without a bar in a year on screen offers «Sync»: ${outcome}`, async ({page}) => {
+            const benchmarkId = await syncableBenchmarkId(page);
+            const missingBars = {missing: true};
+            const requests = await installRiskMocks(page, {trajectory: true, missingBars});
+            const synced: {asset_id: number; date_range: {start: string; end: string}}[][] = [];
+            await page.route('**/api/v1/assets/prices/sync', async (route) => {
+                const items = route.request().postDataJSON() as (typeof synced)[number];
+                synced.push(items);
+                if (story === 'cured') missingBars.missing = false;
+                const row = story === 'refused' ? {status: 'failed', points_fetched: 0, points_changed: 0, errors: ['E2E source refused']} : {status: 'ok', points_fetched: 250, points_changed: story === 'cured' ? 250 : 0, errors: []};
+                await route.fulfill({json: {results: items.map((item) => ({asset_id: item.asset_id, ...row})), success_count: story === 'refused' ? 0 : items.length, errors: []}});
+            });
+            await page.route('**/api/v1/fx/currencies/sync', async (route) => {
+                const {pairs} = route.request().postDataJSON() as {pairs: string[]};
+                await route.fulfill({json: {results: pairs.map((pair) => ({pair, status: 'ok', points_fetched: 0, points_changed: 0})), success_count: pairs.length, errors: []}});
+            });
+            await seedRiskBenchmark(page, benchmarkId);
+            try {
+                const panel = await openDashboardRisk(page);
+                const bars = panel.getByTestId('risk-l3-bars');
+                const button = bars.getByTestId('risk-l3-bars-sync');
+                const missing = async () => ((await bars.getAttribute('data-gaps')) ?? '').split(',').filter(Boolean);
+                const lit = bars.getByTestId(`risk-l3-bars-legend-${benchmarkId}`);
+                await expect(lit).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect.poll(missing, 'the benchmark lacks 2025 and nothing says it').toContain(String(benchmarkId));
+                await expect(bars.getByTestId('risk-l3-bars-sync-note')).toBeVisible();
+                expect(synced, 'a sync started on its own').toEqual([]);
+
+                const offered = (await missing()).map(Number).sort((left, right) => left - right);
+                const barsAsked = () => requests.filter((request) => request.analytics.some((analytic) => analytic.analytic_code === 'yearly_returns')).length;
+                await button.click();
+                const dialog = page.getByTestId('page-sync-modal');
+                await expect(dialog).toBeVisible();
+                expect(synced, 'the window synced before «Start»').toEqual([]);
+                const before = barsAsked();
+                await dialog.getByTestId('sync-modal-start').click();
+
+                await expect(dialog.locator(`[data-row-id="${benchmarkId}"]`)).toHaveAttribute('data-status', story === 'refused' ? 'failed' : 'ok', {timeout: 10_000});
+                expect(synced).toHaveLength(1);
+                expect(
+                    synced[0].map((item) => item.asset_id).sort((left, right) => left - right),
+                    'other assets were synced',
+                ).toEqual(offered);
+                // From ten days before the portfolio's first year, to the last day on screen
+                expect(synced[0][0].date_range.start).toBe('2024-12-22');
+                if (story === 'refused') await expect(dialog).toContainText('E2E source refused');
+                await dialog.getByTestId('sync-modal-close').click();
+                await expect(dialog).toBeHidden();
+
+                await expect.poll(barsAsked, 'the bars were not asked again').toBeGreaterThan(before);
+                await expect(bars).toHaveAttribute('data-state', 'ready');
+                if (story === 'cured') {
+                    await expect.poll(missing).toEqual([]);
+                    await expect(button).toHaveCount(0);
+                } else {
+                    await expect.poll(missing).toContain(String(benchmarkId));
+                    await expect(button).toBeVisible();
+                }
+            } finally {
+                await clearRiskBenchmark(page);
+            }
+        });
+    }
 });

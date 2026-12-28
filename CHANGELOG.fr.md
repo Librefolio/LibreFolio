@@ -53,6 +53,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
   - Les deux barres d'erreur d'un point disent à quel point ses chiffres sont incertains, quatre quadrants divisent le graphique, et une ligne pointillée plus pâle est celle de trois mois plus tôt.
   - Un actif que vous aviez déjà vendu, ou pas encore acheté, ce jour-là a un point creux et son nom en italique.
   - L'onglet Corrélation de la page Actifs a la même barre du temps, les mêmes fenêtres et les mêmes barres d'erreur sous « Combien chacun a-t-il payé pour son risque ? ».
+- **« Synchroniser » dans les barres par année** : quand une référence n'a pas de barre dans les années à l'écran, un bouton « Synchroniser » dans l'encadré des barres télécharge ses prix pour ces années et redessine le graphique. Il aide si l'actif existait déjà et que LibreFolio n'a pas ses prix ; un actif plus récent reste sans barre ces années-là.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 

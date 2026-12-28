@@ -53,6 +53,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
   - Le due barre d'errore di un pallino dicono quanto sono incerte le sue cifre, quattro quadranti dividono il grafico, e una linea tratteggiata più tenue è quella di tre mesi prima.
   - Un asset che quel giorno avevi già venduto, o non ancora comprato, ha il pallino vuoto e il nome in corsivo.
   - La scheda Correlazione della pagina Asset ha la stessa barra del tempo, le stesse finestre e le stesse barre d'errore sotto «Quanto ha pagato ciascuno per il suo rischio?».
+- **«Sincronizza» nelle barre per anno**: quando un benchmark non ha la barra negli anni a video, un pulsante «Sincronizza» nel riquadro delle barre scarica i suoi prezzi per quegli anni e ridisegna il grafico. Aiuta se l'asset esisteva già e a LibreFolio mancano i suoi prezzi; un asset più giovane resta senza barre in quegli anni.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 

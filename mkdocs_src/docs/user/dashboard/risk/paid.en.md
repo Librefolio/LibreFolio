@@ -41,6 +41,10 @@ The bars answer «how did each year go?», since your portfolio exists. They **d
 2. When the years do not all fit, the chart opens on the latest ones: drag it, or use two fingers on a phone, to see the earlier ones.
 3. Point at a year to read the figures. A year marked \* is not whole: the tooltip says from when to when.
 
+If a benchmark has no bar in the years on screen, a **Sync** button appears under the chart: it downloads that benchmark's prices for those years, then the bars are drawn again. Nothing is downloaded on its own.
+
+It helps when the asset already existed in those years and LibreFolio has no prices for it. A younger asset keeps those years empty.
+
 !!! example "A portfolio opened in May 2022"
 
     Its 2022 group is marked \*, because it starts in May. A benchmark has no bar in a year it had no prices: it is not a zero.

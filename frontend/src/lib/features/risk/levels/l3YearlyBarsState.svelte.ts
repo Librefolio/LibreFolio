@@ -15,7 +15,7 @@ import {hasRiskCapability, type RiskCatalogResponse} from '$lib/features/risk/ri
 import {resolveDateSentinel} from '$lib/stores/dateRangeStore.svelte';
 import {todayIso} from '$lib/utils/dateOnly';
 
-import {benchmarkOrder, buildYearBars, initialLit, type BarsBenchmark, type YearBarsModel, type YearSpan} from './benchmarkBars';
+import {barsSyncGap, benchmarkOrder, buildYearBars, initialLit, type BarsBenchmark, type BarsSyncGap, type YearBarsModel, type YearSpan} from './benchmarkBars';
 import {getBarsSnapshot, queryBars, YEARLY_RETURNS_CODE, type BarsQuestion} from './benchmarkBarsRequests.svelte';
 
 export interface YearlyBarsInputs {
@@ -33,6 +33,8 @@ export interface YearlyBarsInputs {
     flagged: readonly BarsBenchmark[] | null;
     /** Replaced whenever the page reloads its figures: ask again what a write made old. */
     reloadMark: unknown;
+    /** Whether an asset has a source its prices can be downloaded from; without it nothing is offered a sync. */
+    syncable?: (assetId: number) => boolean;
 }
 
 export interface YearlyBarsOptions {
@@ -155,6 +157,11 @@ export function createYearlyBarsState(inputs: () => YearlyBarsInputs, options: Y
         /** Why the engine has no years for a benchmark; null when it has them, or has not answered. */
         reasonOf(assetId: number): string | null {
             return snapshot?.benchmarks.get(assetId)?.reason ?? null;
+        },
+        /** What a sync may add to the years on screen, null when no bar is missing there (TJ-F10). */
+        syncGap(span: YearSpan): BarsSyncGap | null {
+            if (!snapshot?.portfolio) return null;
+            return barsSyncGap({portfolio: snapshot.portfolio, benchmarks: snapshot.benchmarks, lit: litIds, syncable: inputs().syncable ?? (() => false), span, today: todayIso()});
         },
         togglePortfolio(): void {
             portfolioShown = !portfolioShown;

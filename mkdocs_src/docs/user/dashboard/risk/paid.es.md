@@ -41,6 +41,10 @@ Las barras responden a «¿cómo fue cada año?», desde que existe tu cartera. 
 2. Cuando no caben todos los años, el gráfico se abre en los más recientes: arrástralo, o usa dos dedos en un teléfono, para ver los anteriores.
 3. Pasa el cursor por un año para leer las cifras. Un año marcado con \* no está completo: la información emergente dice desde cuándo hasta cuándo.
 
+Si a un índice de referencia le falta la barra en los años en pantalla, bajo el gráfico aparece un botón **Sincronizar**: descarga los precios de ese índice para esos años y las barras se vuelven a dibujar. Ninguna descarga empieza por sí sola.
+
+Ayuda si el activo ya existía en esos años y a LibreFolio le faltan sus precios. Un activo más reciente sigue sin barra en esos años.
+
 !!! example "Una cartera abierta en mayo de 2022"
 
     Su grupo de 2022 está marcado con \*, porque empieza en mayo. Un índice de referencia no tiene barra en un año en el que no tenía precios: no es un cero.
