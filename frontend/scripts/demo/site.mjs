@@ -12,6 +12,7 @@ import {CURRENCIES, PORTFOLIO_PERIODS} from './parts.mjs';
 import {writeAnswers} from './pieces.mjs';
 import {checkPlans} from './plans.mjs';
 import {digest, readRecording} from './recording.mjs';
+import {weightedSets} from './weights.mjs';
 
 /** @type {Record<string, string>} */
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain', '.gz': 'application/gzip'};
@@ -46,7 +47,7 @@ export async function writeSite({folder, app, sections, api, tools, missing = []
         writeFileSync(path.join(folder, 'demo/answers', name), gzipSync(text, {level: 9}));
         named.push([key, name]);
     }
-    const manifest = {recordedOn, periods, portfolioPeriods: PORTFOLIO_PERIODS, currencies: CURRENCIES, indexes: markedIndexes(answers), refusals, answers: Object.fromEntries(named)};
+    const manifest = {recordedOn, periods, portfolioPeriods: PORTFOLIO_PERIODS, currencies: CURRENCIES, indexes: markedIndexes(answers), weightSets: weightedSets(answers), refusals, answers: Object.fromEntries(named)};
     writeFileSync(path.join(folder, 'demo/manifest.js'), manifestScript(manifest));
     // A host lets a browser keep a file for some minutes. Kept from the site before, the manifest would name answers that are gone:
     // its address changes with it, and so does the script's.
