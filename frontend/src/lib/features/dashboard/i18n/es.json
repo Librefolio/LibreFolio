@@ -187,6 +187,30 @@
     "positionsMode": "Datos de las posiciones",
     "allocationShorts": "Posiciones en corto: {amount}",
     "allocationShortsSeries": "Posiciones en corto",
-    "reportLoadFailed": "No se han podido cargar los datos."
+    "reportLoadFailed": "No se han podido cargar los datos.",
+    "operations": {
+      "toggle": "Transacciones en el gráfico",
+      "incomeReason": "En «Ingresos» las barras ya las muestran",
+      "failedHelp": "No se han podido leer las transacciones: pulsa para volver a intentarlo.",
+      "more": "y {count} más",
+      "legend": {
+        "BUY": "Compras",
+        "SELL": "Ventas",
+        "DIVIDEND": "Dividendos",
+        "INTEREST": "Intereses",
+        "REWARD": "Recompensas",
+        "DEPOSIT": "Depósitos",
+        "WITHDRAWAL": "Retiros"
+      },
+      "many": {
+        "BUY": "{count} compras",
+        "SELL": "{count} ventas",
+        "DIVIDEND": "{count} dividendos",
+        "INTEREST": "{count} pagos de intereses",
+        "REWARD": "{count} recompensas",
+        "DEPOSIT": "{count} depósitos",
+        "WITHDRAWAL": "{count} retiros"
+      }
+    }
   }
 }

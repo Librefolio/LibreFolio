@@ -37,6 +37,22 @@ export interface GrowthOptionView {
     tooltip: () => Omit<GrowthTooltipView, 'isDark' | 'theme'>;
 }
 
+/** The height of a legend sign; the marks of the operations need a round one (`growthOperations.svelte.ts`). */
+export const GROWTH_LEGEND_ITEM_HEIGHT = 8;
+
+/**
+ * The names the legend lists for the chart's own series.
+ *
+ * Without an explicit `data`, ECharts derives the legend from EVERY series name — which leaked the internal
+ * PNL_REFERENCE_SERIES_NAME decoration into the UI. Derived from the real series here rather than hand-listed, so a future
+ * series is included automatically and only genuine non-data decorations need to opt out. Duplicates are collapsed on
+ * purpose: the P&L Line submode's positive/negative halves deliberately share `pnlLabels.total`, so they must show as ONE
+ * "Total P&L" entry that toggles both halves.
+ */
+export function growthLegendNames(series: readonly echarts.SeriesOption[]): string[] {
+    return [...new Set(series.map((s) => s.name).filter((n): n is string => typeof n === 'string' && n !== PNL_REFERENCE_SERIES_NAME))];
+}
+
 /** The whole option of a full (re)build: grid, tooltip, legend, zoom, both axes and the series. */
 export function buildGrowthFullOption(view: GrowthOptionView): echarts.EChartsOption {
     const {isDark, scope, viewMode, pnlSubmode, series, zoomWindow, xAxisPolicy, gridRight, ladderAxis} = view;
@@ -111,16 +127,8 @@ export function buildGrowthFullOption(view: GrowthOptionView): echarts.EChartsOp
             left: 'center',
             textStyle: {color: textColor, fontSize: 14},
             itemWidth: 14,
-            itemHeight: 8,
-            // Without an explicit `data`, ECharts derives the legend from EVERY
-            // series name — which leaked the internal PNL_REFERENCE_SERIES_NAME
-            // decoration into the UI. Derived from the real series here rather
-            // than hand-listed, so a future series is included automatically and
-            // only genuine non-data decorations need to opt out.
-            // Duplicates are collapsed on purpose: the P&L Line submode's
-            // positive/negative halves deliberately share `pnlLabels.total`, so
-            // they must show as ONE "Total P&L" entry that toggles both halves.
-            data: [...new Set(series.map((s) => s.name).filter((n): n is string => typeof n === 'string' && n !== PNL_REFERENCE_SERIES_NAME))],
+            itemHeight: GROWTH_LEGEND_ITEM_HEIGHT,
+            data: growthLegendNames(series),
         },
         dataZoom: [{type: 'inside', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, start: zoomWindow.start, end: zoomWindow.end}],
         xAxis: ladderAxis

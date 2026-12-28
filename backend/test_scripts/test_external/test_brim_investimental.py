@@ -125,6 +125,9 @@ found by their text:
 
 Red before G6: the sample's notices, every orders-left-out test, the three coded notes, the summaries, the version 1.3.1.
 
+**A row that ends too early** (release 1.5, ``TestInvestimentalShortRow``) lists its whole order, with the first missing column the
+plugin reads.
+
 The reimport opens a private in-memory SQLite per test and disposes it: no server, no shared database.
 """
 
@@ -1413,6 +1416,64 @@ class TestInvestimentalUnreadableFill:
         assert _the_trade(out, Trade("SELL", "2024-10-07", "INVK", "-100", "1007")).quantity == Decimal("-100")
         assert _unreadable_rows(out) == []
         assert not [tx for tx in out.transactions if _identifier(out.extracted_assets, tx.asset_id) == "INVO"]
+
+
+#: The columns an order needs, in the file's order.
+_READ_COLUMNS = ("Side", "Exchange", "Symbol", "Price", "Volume", "Value", "Fee", "Account Name", "Last Trade ID", "Status", "Update Type", "Update Time")
+
+
+def _cut_before(row: str, column: str) -> str:
+    """The row as a file cut half way leaves it: its last cell is the one before ``column``."""
+    return ",".join(row.split(",")[: _HEADER.split(",").index(column)])
+
+
+class TestInvestimentalShortRow:
+    """A row that ends before a cell the plugin reads makes its whole order unreadable: the other rows alone would give a wrong trade.
+    RED before the change: the file was refused."""
+
+    @pytest.mark.parametrize(
+        ("cut", "missing"),
+        # Then two cuts before a column nobody reads: the reason names the first one that is read.
+        [*((column, column) for column in _READ_COLUMNS), ("Order Number", "Side"), ("Market", "Price")],
+    )
+    @pytest.mark.parametrize("line", [2, 4, 6])
+    def test_every_row_of_the_order_is_listed(self, tmp_path: Path, line: int, cut: str, missing: str):
+        """The order is imported when every row is whole: ``test_the_whole_order_is_imported_when_every_cell_is_read``."""
+        rows = [_cut_before(row, cut) if number == line else row for number, row in enumerate(_SPLIT_SALE, start=2)]
+        out = _parse_order(tmp_path, "short-row", [*rows, *_complete_order(95002, "INVL", "2024-10-08")])
+
+        _assert_one_trade(out, Trade("BUY", "2024-10-08", "INVL", "5", "-100"))
+        assert _unreadable_rows(out) == [(number, f"order 95001: unreadable {missing} on line {line}") for number in range(2, 7)]
+        assert [notice.code for notice in out.warnings] == [ROWS_UNREADABLE]
+
+    @pytest.mark.parametrize("cut", ["Side", "Last Trade ID"])
+    @pytest.mark.parametrize("request_status", ["", "Deleted"])
+    def test_an_order_that_seems_never_executed_is_listed_too(self, tmp_path: Path, request_status: str, cut: str):
+        """No other row shows an execution, and what the short one says is lost: whole, the order is left out in silence."""
+        rows = [
+            _order_row(95006, "Buy", "INVP", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-10-12 10:00:00", request_status=request_status),
+            _cut_before(_order_row(95006, "Buy", "INVP", "10.000000", 10, "100.000000", "0", 0, "Inactive", "Can", "2024-10-12 10:05:00"), cut),
+        ]
+        out = _parse_order(tmp_path, "short-row-never-executed", [*rows, *_complete_order(95002, "INVL", "2024-10-08")])
+
+        _assert_one_trade(out, Trade("BUY", "2024-10-08", "INVL", "5", "-100"))
+        assert _unreadable_rows(out) == [(number, f"order 95006: unreadable {cut} on line 3") for number in (2, 3)]
+
+    @pytest.mark.parametrize("cut", ["Request ID", "Request Status"])
+    def test_a_row_without_its_empty_last_cells_is_whole(self, tmp_path: Path, cut: str):
+        """The last columns are empty on an ordinary row: a file saved again without them is imported as before."""
+        whole = _parse_order(tmp_path, "whole", _SPLIT_SALE)
+        trimmed = _parse_order(tmp_path, "trimmed", [_cut_before(row, cut) for row in _SPLIT_SALE])
+
+        assert whole.transactions, "barrier: the order is imported"
+        assert [tx.model_dump() for tx in trimmed.transactions] == [tx.model_dump() for tx in whole.transactions]
+        assert [notice.code for notice in trimmed.warnings] == [notice.code for notice in whole.warnings]
+
+    def test_a_total_line_is_an_order_of_its_own(self, tmp_path: Path):
+        out = _parse_order(tmp_path, "total-line", [*_complete_order(95002, "INVL", "2024-10-08"), "Total,123"])
+
+        _assert_one_trade(out, Trade("BUY", "2024-10-08", "INVL", "5", "-100"))
+        assert _unreadable_rows(out) == [(4, "order Total: unreadable Side on line 4")]
 
 
 def _plain_text(number: Decimal) -> str:
