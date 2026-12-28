@@ -23,6 +23,7 @@
 </script>
 
 <script lang="ts">
+    import MoneyText from '../shared/MoneyText.svelte';
     import {t} from '$lib/i18n';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {Coins, PiggyBank} from 'lucide-svelte';
@@ -92,17 +93,18 @@
         <span class={TRACK}><span class="block h-full rounded-full bg-lf-checked" style="width: {weightWidth(cell.final, cell.scale)}"></span></span>
     </span>
 {:else if cell.type === 'money'}
-    <span class="tabular-nums" data-testid={cell.testid}>{formatPlannerMoneyPlain(cell.amount, cell.currency, {digits: cell.digits, signed: cell.signed})}</span>
+    <span class="tabular-nums" data-testid={cell.testid}><MoneyText text={formatPlannerMoneyPlain(cell.amount, cell.currency, {digits: cell.digits, signed: cell.signed})} currency={cell.currency} /></span>
 {:else if cell.type === 'exactMoney'}
     <span class="tabular-nums {cell.tone ? signTone(exactSign(cell.money.value) ?? 0, 'portfolio') : ''}" data-testid={cell.testid} data-copy-text={exactMoneyCopyText(cell.money, {digits: cell.digits, signed: cell.signed}) ?? undefined}
-        >{formatExactMoneyPlain(cell.money, {digits: cell.digits, signed: cell.signed})}</span
+        ><MoneyText text={formatExactMoneyPlain(cell.money, {digits: cell.digits, signed: cell.signed})} currency={cell.money.currency} /></span
     >
 {:else if cell.type === 'price'}
-    <span class="tabular-nums">{priceText(cell.price, $t, cell.digits)}</span>
+    <span class="tabular-nums"><MoneyText text={priceText(cell.price, $t, cell.digits)} currency={cell.price.currency} /></span>
 {:else if cell.type === 'instruction'}
+    {@const instruction = cell.order.instruction}
     <!-- The sentence wraps where the column is narrow: the table's cells clip a line, and an order must be read whole. -->
     <span class="flex flex-wrap items-center gap-1.5 break-normal whitespace-normal">
-        <span class="font-medium text-lf-primary" data-testid={testId('plan-instruction', profile)}>{instructionText(cell.order, $t, cell.digits)}</span>
+        <span class="font-medium text-lf-primary" data-testid={testId('plan-instruction', profile)}><MoneyText text={instructionText(cell.order, $t, cell.digits)} currency={instruction.kind === 'whole_quantity' ? '' : instruction.amount.currency} /></span>
         {#if cell.autoConversion}<span class={BADGE.info} data-testid={testId('plan-order-auto-conversion', profile)}>{$t(`${KEY}.plan.autoConversion`, {default: 'Automatic conversion'})}</span>{/if}
         {#if cell.offset}<span class={BADGE.info} data-testid={testId('plan-order-offset', profile)}>{$t('tools.portfolioRebalancer.planner.result.plan.offset')}</span>{/if}
     </span>
