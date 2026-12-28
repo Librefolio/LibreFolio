@@ -3849,9 +3849,9 @@ test.describe('Gallery Screenshots', () => {
 
         test('PAC allocator result - all languages and themes', async ({page}, testInfo) => {
             // A draft and its calculation per language (the local solver: milliseconds for this draft) and 32 shots; on the
-            // desktop the proof shot also resizes the screen and back, every combination. With a single draft the test took
-            // about 2 minutes on a quiet lane; the budget keeps room for three more.
-            test.setTimeout(360_000);
+            // desktop the proof shot also resizes the screen and back, every combination. The test takes about
+            // 2 minutes on a quiet machine and has reached 6 on a busy one: the same budget as the rebalancer's shots.
+            test.setTimeout(600_000);
             const viewport = getViewport(testInfo);
             const shoot = async (region: Locator, what: string, lang: Language, theme: Theme, name: string, tall?: Locator) => {
                 // DESKTOP — the tall-screen rule (coordinator, C4; galleryTallShots.ts): `tall`, the section the screen cuts, gets
