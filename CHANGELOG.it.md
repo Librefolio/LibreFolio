@@ -153,6 +153,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nell'allocazione per tipo, la quota di una famiglia è presa sul totale della famiglia, quindi può differire di 0,01 dalla somma delle parti (66,67% invece di 66,66%).
 - La mappa del mondo dell'allocazione geografica ora passa gradualmente ai nuovi colori quando i valori cambiano, invece di saltare.
 - Nella tabella «Altri effetti del periodo», il badge di un ricavo o di un costo ora è un contorno del colore del guadagno o della perdita: il badge pieno è solo per uno stato.
+- Cambiare periodo sulla Dashboard e sulla pagina di un broker è più rapido: il portafoglio non viene più ricalcolato per ogni nuova data d'inizio.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -193,6 +194,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - AI Export: le tabelle dei lotti mostrano FIFO e LIFO affiancati; l'IA chiede quale dei due usano le tue regole fiscali.
 - AI Export: **Strategie di protezione** e **Regime di mercato** danno due volte il mese negativo e la volatilità del portafoglio, sulle posizioni di oggi e sulla storia del portafoglio. Prima erano misurate solo le posizioni di oggi. L'IA decide sulle posizioni di oggi; dopo un acquisto, una vendita o un versamento importante le due cifre possono essere molto diverse.
 - AI Export: **Ribilanciamento portafoglio** e **Regime di mercato** sanno che il Ribilanciatore può anche vendere. L'IA indica «Investi e vendi» solo se consenti le vendite, e lascia allo strumento il numero di quote e la stima delle tasse; i passi che ti dà comprendono il passo Fisco.
+- AI Export: per l'export di un portafoglio o di un broker l'app calcola il portafoglio una volta sola, e non più da due a quattro. L'export è pronto un po' prima, soprattutto **Strategie di protezione** e **Regime di mercato**.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -260,7 +262,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🛠️ Server, API e riga di comando
 
 - I comandi di backup, ripristino e database dicono prima che cosa è successo, poi che cosa fare, con ogni comando da solo sulla sua riga. I colori compaiono solo in un terminale, e mai quando `NO_COLOR` è impostata.
-- **Meno memoria sulle macchine piccole:** il server conserva fino a 10 risultati del calcolo di portafoglio, per 2 ore; prima ne teneva 30 per un giorno intero. Un periodo non più conservato viene ricalcolato quando lo apri, in circa un secondo.
+- **Meno memoria sulle macchine piccole:** il server conserva fino a 10 risultati del calcolo di portafoglio, per 2 ore; prima ne teneva 30 per un giorno intero. Un solo risultato ora vale per tutti i periodi che finiscono lo stesso giorno.
 
 ### 🐛 Corretto
 
@@ -322,6 +324,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📊 Dashboard e Allocazione
 
 - Le candele del profitto e perdita del fine settimana non dipendono più da un asset che non possiedi ancora.
+- Un periodo che inizia nel fine settimana o in un altro giorno senza prezzi ora si apre con la stessa candela del profitto e perdita che un periodo più lungo mostra per quel giorno. Prima, la prima candela era piatta.
 - Dashboard › Le tue posizioni › Mappa: il valore e il peso sul NAV di un broker o di un tipo di asset sono ora i totali del portafoglio — il peso non è più una somma di percentuali arrotondate, e una posizione con valore negativo è contata.
 - Sul telefono il titolo della scheda Allocazione resta su una riga: il pulsante «Analizza» passa su una riga sua, sotto il titolo.
 - La tabella dell'Allocazione ora si usa da tastiera: Tab raggiunge una riga, Invio o Spazio apre una fetta.
