@@ -30,7 +30,7 @@
     "feesAndTaxes": "Frais et impôts",
     "feesLabel": "Commissions",
     "taxesLabel": "Impôts",
-    "feesAndTaxesTooltip": "Commissions et impôts enregistrés comme transactions séparées.\n\n🏦 Commissions : {fees}\n🏛️ Impôts : {taxes}",
+    "feesAndTaxesTooltip": "Commissions et impôts enregistrés comme transactions séparées.",
     "marketValue": "Valeur de Marché",
     "marketValueTooltip": "Valeur de marché actuelle du portefeuille en fin de période.",
     "bookValueTooltip": "Coût moyen d'acquisition des positions ouvertes (PRU × quantité). Hors liquidités.",

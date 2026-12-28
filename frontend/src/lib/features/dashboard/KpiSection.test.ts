@@ -475,6 +475,17 @@ describe('KpiSection — unrealized change breakdown tooltip (P9)', () => {
     });
 });
 
+/** Opens the tooltip of a bar from the keyboard; `rows` are the cells of its table, row by row. */
+async function openBarTooltip(testid: string): Promise<{tooltip: HTMLElement; rows: string[][]}> {
+    const bar = screen.getByTestId(testid);
+    const trigger = bar.closest<HTMLElement>('[role="button"]') ?? bar.querySelector<HTMLElement>('[role="button"]');
+    if (!trigger) throw new Error(`the bar ${testid} has no tooltip trigger`);
+    await fireEvent.keyDown(trigger, {key: 'Enter'});
+    const tooltip = await screen.findByTestId('tooltip-content');
+    const rows = Array.from(tooltip.querySelectorAll('tr')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => (cell.textContent ?? '').trim()));
+    return {tooltip, rows};
+}
+
 /**
  * The money paid in and taken out is neither a gain nor a loss (GR-D34): its tooltip says the direction with the two icons
  * the transfers use, never with a green and a red dot. The sentence above the two rows is the whole message of the
@@ -483,16 +494,23 @@ describe('KpiSection — unrealized change breakdown tooltip (P9)', () => {
 describe('KpiSection — net deposited tooltip (GR-D34)', () => {
     it('marks what came in with 📥 and what went out with 📤, under the catalogue’s sentence', async () => {
         render(KpiSection, {summary: {...summary(), total_deposited: EUR('12000'), total_withdrawn: EUR('2000')}, history: [], loading: false, displayCurrency: 'EUR'});
-        const bar = screen.getByTestId('kpi-net-deposited');
-        const trigger = bar.closest<HTMLElement>('[role="button"]') ?? bar.querySelector<HTMLElement>('[role="button"]');
-        if (!trigger) throw new Error('the net deposited bar has no tooltip trigger');
-        await fireEvent.keyDown(trigger, {key: 'Enter'});
-        const tooltip = await screen.findByTestId('tooltip-content');
+        const {tooltip, rows} = await openBarTooltip('kpi-net-deposited');
 
-        const rows = Array.from(tooltip.querySelectorAll('tr')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => (cell.textContent ?? '').trim()));
         expect(rows.map(([label]) => label.split(' ')[0])).toEqual(['📥', '📤']);
         expect(rows.map(([, value]) => value.replace(/\D/g, ''))).toEqual(['1200000', '200000']);
         expect(tooltip.textContent).toContain(enCatalogue.dashboard.netDepositedCapitalTooltip);
+    });
+});
+
+/** As above: the catalogue holds the sentence only, the two rows and their figures are drawn here. */
+describe('KpiSection — fees and taxes tooltip', () => {
+    it('lists the commissions and the taxes under the catalogue’s sentence', async () => {
+        render(KpiSection, {summary: {...summary(), period_fees: EUR('6'), period_taxes: EUR('4')}, history: [], loading: false, displayCurrency: 'EUR'});
+        const {tooltip, rows} = await openBarTooltip('kpi-fees-taxes');
+
+        expect(rows.map(([label]) => label.split(' ')[0])).toEqual(['🏦', '🏛️']);
+        expect(rows.map(([, value]) => value.replace(/\D/g, ''))).toEqual(['600', '400']);
+        expect(tooltip.textContent).toContain(enCatalogue.dashboard.feesAndTaxesTooltip);
     });
 });
 
