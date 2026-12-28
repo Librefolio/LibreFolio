@@ -6854,6 +6854,18 @@ class TestACodeThatIsNoCurrency:
         assert self._listed(output) == [(BOND_B, f"valuta non valida: '{code.upper()}'")]
         assert [asset.extracted_name for asset in output.extracted_assets.values()] == [BOND_A], "the security of a row left out is not offered"
 
+    @pytest.mark.parametrize("code", ["EURO", "000"])
+    @pytest.mark.parametrize("kind", ["csv", "xlsx"])
+    def test_a_securities_row_whose_cells_are_no_code_stays_in_euros(self, work, kind, code):
+        """A pin, green before and after: the heading of the amounts says the euro («Controvalore in Euro», «Ctv in Eur»), so nothing is guessed."""
+        rows = [coupon_sec("2026-05-10", "10.00", currency=code), replace(buy_sec("2026-05-11", "20.00"), currency=code)]
+        records, output = self._parse(work, sec=[work.sec(rows, kind)])
+
+        assert [record["lf_row_kind"] for record in records] == ["standalone", "standalone"]
+        assert {("INTEREST", "EUR", Decimal("10.00")), ("BUY", "EUR", Decimal("-20.00"))} <= {(tx.type.value, tx.cash.code, tx.cash.amount) for tx in output.transactions if tx.cash is not None}
+        assert {tx.cash.code for tx in output.transactions if tx.cash is not None} == {"EUR"}
+        assert self._listed(output) == []
+
     def test_a_transfer_with_no_price_has_no_figure_in_that_currency(self, work):
         path = work.text("transfer.csv", [SECURITIES_CSV_HEADER, f"10/05/2026;{BOND_B};ZZZ;GIRO ALTRO DOSSIER;;ZZZ;1;5000;0,00;10/05/2026"])
         _records, output = self._parse(work, sec=[path])

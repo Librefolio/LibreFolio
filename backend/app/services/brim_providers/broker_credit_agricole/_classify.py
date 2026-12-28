@@ -57,6 +57,9 @@ def resolve_currency(row: Sequence, divisa_cols: Sequence[int], default: str = "
     column, so the header position alone is unreliable; scanning every
     ``Divisa``/``Divisa prezzo`` column and taking the first 3-letter code is
     robust for both CSV and XLSX.
+
+    ``default`` is no guess: the amounts are in the column «Controvalore in Euro» («Ctv in Eur» in the XLSX), so a row
+    whose ``Divisa`` names no currency (``EURO``, the ``000`` of a transfer) stays, in euros.
     """
     for cidx in divisa_cols:
         if cidx < len(row):
