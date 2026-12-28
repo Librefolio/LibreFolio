@@ -12,8 +12,7 @@ flowchart LR
     V["👤 Visitante<br>203.0.113.7"] --> P["🔀 Proxy en el servidor<br>añade X-Forwarded-For"]
     P -->|"desde 127.0.0.1"| U["📊 uvicorn"]
     U -->|"siempre"| A["ve 203.0.113.7"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class A ok
+    class A lf-ok
 ```
 
 El proxy (Nginx, Caddy, `tailscale serve`) se conecta a LibreFolio en `127.0.0.1`.
@@ -31,10 +30,8 @@ flowchart LR
     G --> U["📊 uvicorn<br>en el contenedor"]
     U -->|"antes"| B["ve 172.28.0.1"]
     U -->|"después"| A["ve 100.x.y.z"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class B no
-    class A ok
+    class B lf-no
+    class A lf-ok
 ```
 
 El proxy se ejecuta en el servidor y pasa la solicitud al puerto que Docker publica.
@@ -58,10 +55,8 @@ flowchart LR
     P -->|"añade X-Forwarded-For"| U["📊 uvicorn<br>en el contenedor"]
     U -->|"antes"| B["ve 172.18.0.2"]
     U -->|"después"| A["ve 203.0.113.7"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class B no
-    class A ok
+    class B lf-no
+    class A lf-ok
 ```
 
 Caddy, Nginx o Traefik se ejecutan en un contenedor en la red Docker de LibreFolio.
@@ -84,10 +79,8 @@ flowchart LR
     U --> L["⏱️ Límites de LibreFolio"]
     L -->|"antes"| B["cuentan el proxy"]
     L -->|"después"| A["cuentan 203.0.113.7"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class B no
-    class A ok
+    class B lf-no
+    class A lf-ok
 ```
 
 Fly.io escribe la dirección del visitante en `Fly-Client-IP`. Nginx puede escribirla en `X-Real-IP`.

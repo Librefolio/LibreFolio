@@ -13,10 +13,8 @@ flowchart TD
     SW -->|"oui"| CAN{"Un e-mail avec<br>un lien peut-il partir ?"}
     CAN -->|"non"| NOREG["Aucun compte créé :<br>L'inscription n'est pas possible pour l'instant…"]
     CAN -->|"oui"| CREATE["Compte créé,<br>en attente"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class NOREG no
-    class ACTIVE ok
+    class NOREG lf-no
+    class ACTIVE lf-ok
 ```
 
 **Puis l'e-mail de vérification :**
@@ -34,8 +32,7 @@ flowchart TD
     BOX -->|"retenu"| LOG["Uniquement dans le journal :<br>non envoyé"]
     BOX -->|"redémarrage"| NOLINE["Aucun e-mail,<br>aucune ligne"]
     BOX -->|"part"| MAIL["E-mail avec le lien :<br>24 heures, une fois"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class MAIL ok
+    class MAIL lf-ok
 ```
 
 **Enfin le clic sur le lien :**
@@ -45,8 +42,7 @@ flowchart TD
     MAIL["Lien dans l'e-mail"] --> OPEN["Page avec le bouton<br>Confirmer mon adresse e-mail"]
     OPEN -->|"seulement ouverte, pas de clic"| NOTHING["Rien :<br>le lien reste valide"]
     OPEN -->|"clic"| DONE["Compte actif : page<br>de connexion, avec une confirmation"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class DONE ok
+    class DONE lf-ok
 ```
 
 **Qui attend :** tout compte créé depuis la page d'inscription tant que l'interrupteur est activé, ceux ouverts avec une invitation inclus.
@@ -87,8 +83,7 @@ flowchart TD
     LOGIN["Connexion avec nom d'utilisateur<br>et mot de passe"] --> PW{"Mot de passe ?"}
     PW -->|"erroné"| REF["Le refus de connexion habituel :<br>personne n'en apprend davantage"]
     PW -->|"correct"| MSG["Adresse pas encore vérifiée :<br>Renvoyer le lien est proposé"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class REF no
+    class REF lf-no
 ```
 
 **Renvoyer le lien**, les premiers contrôles :
@@ -106,8 +101,7 @@ flowchart TD
     L2 -->|"non"| PW2{"Bon mot de passe ?"}
     PW2 -->|"non"| REF["Le refus de connexion<br>habituel"]
     PW2 -->|"oui"| GO["Contrôles sur le compte<br>(diagramme ci-dessous)"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class W,REF no
+    class W,REF lf-no
 ```
 
 **Avec le bon mot de passe**, les contrôles sur le compte :
@@ -127,10 +121,8 @@ flowchart TD
     L5 -->|"non"| L6{"Lien expiré et<br>aucune place libre ?"}
     L6 -->|"oui"| ASK["Le propriétaire est invité<br>à s'adresser à vous"]
     L6 -->|"non"| NEW["Nouveau lien : les précédents<br>cessent de fonctionner"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class W,ASK no
-    class NEW ok
+    class W,ASK lf-no
+    class NEW lf-ok
 ```
 
 Ce que la personne voit, étape par étape : *Si LibreFolio vous demande de confirmer votre e-mail* dans [Premiers pas](../../user/getting-started/index.md).
