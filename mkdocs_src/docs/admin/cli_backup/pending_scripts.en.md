@@ -56,7 +56,9 @@ The key is absent when the account is set at the next start, and when the recove
 | `rolled_back` | The last restore was undone, with its `reason` | none |
 | `unreadable` | The state cannot be read: [An Unreadable Restore State](pending.md#backup-pending-unreadable) | `previous` |
 
-**A second restore, confirmed while the owner of the first has no account.** An instance closed for its owner stays closed until the second is completed, and `choices` holds only `cancel`: drop it to give the owner an account first. Once it is dropped or undone, the line is the first restore's again, never `rolled_back`; `backup pending` without `--json` also says why it was undone.
+**A second restore, confirmed while the owner of the first has no account.** An instance closed for its owner stays closed until the second is completed, and `choices` holds only `cancel`: drop it to give the owner an account first.
+
+Once it is dropped or undone, the line is the first restore's again, never `rolled_back`, unless a full disk kept it from being written: then it stays `rolled_back` until the next start. `backup pending` without `--json` also says why it was undone.
 
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
