@@ -279,7 +279,7 @@ What stands behind the data of a chart. They are quiet on purpose, and none of t
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
 | `--lf-chart-grid` | — | `#bac7c0` | `#35443e` | The axes and the grids of a chart (D15), 1.68 and 1.70:1 on the card. No utility: only a canvas draws them |
-| `--lf-map-empty` | — | `#e4e9e6` | `#161e1b` | A country with no data on a map (D12), 1.18 and 1.02:1 on the card: always under its diagonal hatch, or in dark it disappears (GR-D10). No utility: only a canvas draws it |
+| `--lf-map-empty` | — | `#e4e9e6` | `#161e1b` | A country with no data on a map (D12), 1.18 and 1.02:1 on the card: always under its diagonal hatch, or in dark it disappears (GR-D10). The ground of `noDataFill` and `NO_DATA_BACKGROUND` (`missingHatch.ts`). No utility |
 | `--lf-track` | `bg-lf-track` | `#e5efea` | `#1d2c27` | The coupons (D18): the stretch of a security's life in which it is yours |
 | `--lf-track-line` | `border-lf-track-line` | `#6d877b` | `#5b786c` | The edge of that stretch, 3.74 and 3.61:1 on the card |
 | `--lf-track-outer` | `border-lf-track-outer`, `bg-lf-track-outer` | `#aebbb4` | `#3a4943` | The life of the security outside it: a line at 1.91 and 1.84:1, under 3:1 by decision (GR-D15), because the coupons and the flag of the maturity say the same |
