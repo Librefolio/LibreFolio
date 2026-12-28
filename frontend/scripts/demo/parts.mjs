@@ -83,6 +83,7 @@ export const CATEGORIES = {
  */
 export const LEFT_OUT = {
     'dashboard other-indexes': 'the curve of a portfolio against an asset that is not marked as an index would double the recording; the figures and the table are there, and the bar names the indexes it has',
+    'lists indicator-previews': 'an indicator tried in the chart settings is calculated on points the page makes up, two clicks away: the window opens and is used, and the bar says that its preview is not there',
 };
 
 /** @type {Record<string, string>} */

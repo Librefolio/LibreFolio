@@ -91,7 +91,6 @@ function live({url, body}: DemoRequest): unknown {
                 return {asset_id, events: events.map((date) => ({date, value: {code: currencyOn(date, target_currency), amount: '1'}})), errors: [], fx_issues: failed('event_rate_missing', events, target_currency)};
             }),
         };
-    if (url.endsWith('/signals/preview')) return {signals: (body as {signals: NonNullable<Entry['signals']>}).signals.map((signal) => indicator(signal, MONTH))};
     if (url.endsWith('/profile/query')) return {as_of: `${RECORDED_ON}T08:00:00Z`, items: entries.map((entry) => ({asset_id: entry.asset_id, asked: entry}))};
     return {items: entries.map((entry) => ({asked: entry}))};
 }
@@ -203,17 +202,6 @@ describe('an indicator', () => {
         expect(beside).toHaveLength(2);
         expect(JSON.stringify(beside)).not.toContain('conversion_date');
     });
-});
-
-it('the indicators of the settings are answered one by one, on the points the page sends', async () => {
-    const url = '/api/v1/signals/preview';
-    const preview = (points: string[], signals: Json[]) => post(url, {domain: 'asset', points: points.map((date) => ({date, value: 1})), signals});
-    const two = [signal('a', 'EMA'), signal('b', 'RSI')];
-    const {ask, kept} = record(preview([MONTH.start], two));
-    expect(kept.size).toBe(2);
-    const other = preview([MONTH.start], [{...two[1], instance_id: 'mine'}]);
-    expect(await ask(other)).toEqual({status: 200, body: live(other)});
-    expect(await ask(preview([MONTH.end], two)), 'other points are another curve').toHaveProperty('missing');
 });
 
 describe('rates', () => {

@@ -19,7 +19,6 @@
 
 import {addDays, daysBetween} from '$lib/utils/dateOnly';
 import type {DemoFrame, DemoRequest, Json} from './demoKey';
-import {SIGNAL_PREVIEW} from './demoNearest';
 
 /** A question with one recorded answer. */
 export interface BatchPiece {
@@ -239,18 +238,8 @@ const ROUTES: Readonly<Record<string, {read: Reader; join: Joiner}>> = {
     },
 };
 
-/** The indicators of a preview, each on its own. */
-function readPreview({url, body}: DemoRequest): Batch {
-    const {signals, ...rest} = body as Json & {signals: Json[]};
-    return {
-        pieces: signals.map((signal) => ({ask: post(url, {...rest, signals: [alone(signal)]}), keep: same, cut: (kept) => named((kept as {signals: unknown[]}).signals[0], signal)})),
-        join: (cuts) => ({status: 200, body: {signals: cuts}}),
-    };
-}
-
 /** The request read entry by entry; null when it is not a list one of these routes takes. */
 export function readBatch(request: DemoRequest, frame: DemoFrame): Batch | null {
-    if (request.method.toUpperCase() === 'POST' && request.url === SIGNAL_PREVIEW && Array.isArray((request.body as Json | null)?.signals)) return readPreview(request);
     const route = request.method.toUpperCase() === 'POST' && Object.hasOwn(ROUTES, request.url) ? ROUTES[request.url] : undefined;
     if (!route || !Array.isArray(request.body) || request.body.length === 0) return null;
     const entries = (request.body as Json[]).map((entry) => route.read(entry, frame));

@@ -331,7 +331,7 @@ describe('the parts of the demo', () => {
             ).toEqual([]);
             expect(() => pickParts({category, part}), 'whoever asks for it reads why').toThrow(reason);
         }
-        expect(Object.keys(LEFT_OUT)).toEqual(['dashboard other-indexes']);
+        expect(Object.keys(LEFT_OUT)).toEqual(['dashboard other-indexes', 'lists indicator-previews']);
         expect(missing, 'the laboratory answers with any asset').toContain('assets other-indexes USD');
     });
 
