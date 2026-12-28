@@ -15,7 +15,7 @@ Il rischio vale la pena solo se ripaga. Questo blocco confronta il rendimento de
 - **Beta** — quanto si muove una posizione quando si muove il benchmark → [Beta e rendimento attivo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlazione** — quanto strettamente una posizione si muove con il benchmark → [Correlazione](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 - **Differenza**, **Tracking error** e **Information ratio** — con un benchmark, nei tre riquadri sotto **Confrontato con**, ognuno con una frase che lo legge e il periodo che copre: di quanto il tuo portafoglio ha chiuso sopra o sotto di esso nel periodo, in punti percentuali; quanto i due si sono allontanati, su un anno; e quanto è stato regolare quello scarto. Se una posizione ha il suo primo prezzo dentro il periodo, i riquadri lo coprono comunque tutto, mentre **Beta** e **Correlazione** di ogni posizione partono dal giorno in cui tutte hanno un prezzo. → [Beta e rendimento attivo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
-- **Rendimento per anno** — le barre sotto la tabella: il rendimento del tuo portafoglio in ogni anno solare accanto a quello dei benchmark → [Rendimento per anno](#by-year)
+- **Rendimento per anno** — le barre accanto al grafico di rischio e rendimento: il rendimento del tuo portafoglio in ogni anno solare accanto a quello dei benchmark → [Rendimento per anno](#by-year)
 - **Confrontato con** e la linea tratteggiata — il tuo benchmark e la linea che separa chi è pagato meglio da chi è pagato peggio → [Selezione del benchmark](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Come leggerlo**
@@ -31,7 +31,7 @@ Il rischio vale la pena solo se ripaga. Questo blocco confronta il rendimento de
 
 ## 📊 Rendimento per anno {: #by-year }
 
-Le barre rispondono a «com'è andato ogni anno?», da quando esiste il tuo portafoglio. **Non seguono il periodo** scelto in cima alla pagina.
+Le barre rispondono a «com'è andato ogni anno?», da quando esiste il tuo portafoglio. **Non seguono il periodo** scelto in cima alla pagina. Su uno schermo largo stanno accanto al grafico di rischio e rendimento; su uno più stretto vengono prima, sopra il grafico.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="Le barre del Rendimento per anno: un gruppo per ogni anno solare, il portafoglio accanto ai benchmark, un badge sopra il grafico per ogni serie e un asterisco sull'anno non intero" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

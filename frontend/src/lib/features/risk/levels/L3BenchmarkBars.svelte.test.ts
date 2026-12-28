@@ -271,6 +271,12 @@ describe('L3BenchmarkBars over the whole life', () => {
         expect(lastOption().series.find((item) => item.id === 'portfolio')?.label.show).toBe(false);
     });
 
+    it('publishes whether the figures stand over the bars: never with no room for them', async () => {
+        open();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+        expect(section().dataset.figures).toBe('false');
+    });
+
     it('opens on the last years that fit, says so, and stops saying it once the reader has moved', async () => {
         open();
         await waitFor(() => expect(series()).toContain('benchmark-12'));

@@ -22,6 +22,7 @@ const chart = vi.hoisted(() => {
 });
 vi.mock('$lib/components/charts/ScatterChart.svelte', () => ({default: chart.ScatterChartStandIn}));
 
+import {createRawSnippet} from 'svelte';
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 
 import RiskReturnLevel from './RiskReturnLevel.svelte';
@@ -119,5 +120,41 @@ describe('RiskReturnLevel — one instant of the time bar', () => {
         render(RiskReturnLevel, {props: props([row(1), row(2)], {outside: {cash: null, unpriced: null, sold: 0.3}})});
 
         expect(screen.getByTestId(`${PREFIX}-scatter-sold`).textContent).toContain('30');
+    });
+});
+
+describe('RiskReturnLevel — the yearly bars beside the chart (TJ-F9)', () => {
+    const BARS = createRawSnippet(() => ({render: () => '<section data-testid="probe-bars">bars</section>'}));
+    const BELOW = createRawSnippet(() => ({render: () => '<p data-testid="probe-below">measured on</p>'}));
+    const block = () => screen.getByTestId(`${PREFIX}-risk-return`);
+
+    it('puts the bars and the chart in one grid, the bars first, with the chart’s own title', () => {
+        render(RiskReturnLevel, {props: props([row(1), row(2)], {bars: BARS, chartTitle: 'Risk and return', afterTable: BELOW})});
+
+        const beside = screen.getByTestId('risk-bars-beside');
+        const [first, second, ...others] = [...beside.children];
+        expect(others).toEqual([]);
+        expect(first).toContainElement(screen.getByTestId('probe-bars'));
+        expect(second).toContainElement(block());
+        expect(within(block()).getByRole('heading', {name: 'Risk and return'})).toBeInTheDocument();
+        // The page's line under the table keeps the whole width, above both
+        expect(beside).not.toContainElement(screen.getByTestId('probe-below'));
+        expect(screen.getByTestId('probe-below').compareDocumentPosition(beside) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('draws as before without bars: no grid, no new title', () => {
+        render(RiskReturnLevel, {props: props([row(1), row(2)], {afterTable: BELOW})});
+
+        expect(screen.queryByTestId('risk-bars-beside')).toBeNull();
+        expect(screen.queryByTestId(`${PREFIX}-chart-title`)).toBeNull();
+        expect(block().parentElement).toBe(screen.getByTestId(`${PREFIX}-table`).parentElement);
+    });
+
+    it('gives the bars the whole width when there is no chart to stand beside', () => {
+        render(RiskReturnLevel, {props: props([row(1)], {points: POINTS.slice(0, 1), bars: BARS, chartTitle: 'Risk and return'})});
+
+        expect(screen.getByTestId('probe-bars')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-bars-beside')).toBeNull();
+        expect(screen.queryByTestId(`${PREFIX}-risk-return`)).toBeNull();
     });
 });
