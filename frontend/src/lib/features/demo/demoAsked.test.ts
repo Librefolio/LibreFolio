@@ -126,6 +126,79 @@ describe('an asset the demo does not show', () => {
     });
 });
 
+describe('the administration', () => {
+    const url = (path: string) => `/api/v1/${path}`;
+    const written = {
+        [url('users')]: {items: ['five people']},
+        [url('users/search')]: {
+            items: [
+                {id: 1, username: 'Demo', avatar_url: null, is_admin: true, email: 'demo@example.com'},
+                {id: 2, username: 'Alice', avatar_url: null, is_admin: false, email: 'alice@example.com'},
+            ],
+        },
+    };
+    const ME = {user: {id: 1, username: 'demo_user', is_superuser: false}};
+    const answers = (who: string, asked: string[]) => async (address: string) => {
+        const path = new URL(address, 'http://demo.invalid').pathname;
+        asked.push(`${who} ${path}`);
+        const body = path === url('auth/me') ? ME : {by: who};
+        return {status: () => 200, ok: () => true, headers: () => ({'content-type': 'application/json'}), text: async () => JSON.stringify(body)};
+    };
+
+    it('is asked to nobody, to the administrator or to «Demo», each as its list says', async () => {
+        const asked: string[] = [];
+        const kept: Array<[string, unknown, string]> = [];
+        const recorder = new DemoRecorder({fetch: answers('demo', asked)} as never, {recordedOn: TODAY, periods: []}, {brokers: BROKERS, pairs: [], benchmarks: [], positions: []}, () => null, new Set(), {api: {fetch: answers('admin', asked)} as never, written});
+        recorder.section = {has: () => false, keep: (piece, answer, from) => void kept.push([piece.ask.url, answer, from]), refuse: () => {}, recorded: () => ({answers: {}}), close: () => ({answers: 0, refusals: 0})};
+        for (const path of ['users', 'users/search?q=al', 'settings/cache/status', 'brokers', 'uploads', 'auth/me']) recorder.add({method: 'GET', url: url(path), body: null});
+        await recorder.flush();
+        expect(asked.sort()).toEqual([`admin ${url('settings/cache/status')}`, `demo ${url('auth/me')}`, `demo ${url('brokers')}`, `demo ${url('uploads')}`]);
+        expect(kept).toEqual([
+            [url('users'), written[url('users')], 'written'],
+            // Whole: the demo cuts it.
+            [url('users/search'), written[url('users/search')], 'written'],
+            [url('settings/cache/status'), {by: 'admin'}, 'admin'],
+            [url('brokers'), {by: 'demo'}, 'backend'],
+            [url('uploads'), {by: 'demo'}, 'backend'],
+            [url('auth/me'), {user: {...ME.user, is_superuser: true}}, 'backend'],
+        ]);
+        expect(recorder.failures.size).toBe(0);
+    });
+
+    it('is named when nobody has an answer for it', async () => {
+        const asked: string[] = [];
+        const recorder = new DemoRecorder({fetch: answers('demo', asked)} as never, {recordedOn: TODAY, periods: []}, {brokers: BROKERS, pairs: [], benchmarks: [], positions: []}, () => null);
+        recorder.section = {has: () => false, keep: () => {}, refuse: () => {}, recorded: () => ({answers: {}}), close: () => ({answers: 0, refusals: 0})};
+        for (const path of ['users/9/deletion-preview', 'backup/instance/jobs/1', 'settings/cache/status']) recorder.add({method: 'GET', url: url(path), body: null});
+        await recorder.flush();
+        expect(asked).toEqual([]);
+        expect([...recorder.failures.values()].map(({first}) => first.url)).toEqual(['users/9/deletion-preview', 'backup/instance/jobs/1', 'settings/cache/status'].map(url));
+    });
+
+    it('the page being recorded sees what the demo will show', async () => {
+        const asked: string[] = [];
+        let answered: ((route: unknown) => Promise<void>) | undefined;
+        const page = {on: () => {}, setDefaultTimeout: () => {}, setDefaultNavigationTimeout: () => {}, route: async (_path: string, handler: typeof answered) => void (answered = handler)};
+        const visit = new DemoVisit(page as never, new Set(), {api: {fetch: answers('admin', asked)} as never, written});
+        await visit.start();
+        const given: unknown[] = [];
+        const aborted: string[] = [];
+        for (const path of ['users', 'users/search?q=&exclude_broker_id=7', 'settings/cache/status', 'auth/me', 'backup/restore/status', 'users/9/deletion-preview']) {
+            const address = `http://demo.invalid${url(path)}`;
+            await answered!({
+                request: () => ({method: () => 'GET', url: () => address, postData: () => null}),
+                fetch: ({url: asUrl}: {url: string}) => answers('demo', asked)(asUrl),
+                abort: async () => void aborted.push(path),
+                fulfill: async ({json, response}: {json?: unknown; response?: {text(): Promise<string>}}) => void given.push(json ?? JSON.parse(await response!.text())),
+            });
+        }
+        expect(given).toEqual([written[url('users')], {items: [{id: 2, username: 'Alice', avatar_url: null}]}, {by: 'admin'}, {user: {...ME.user, is_superuser: true}}, {state: 'none'}]);
+        expect(asked).toEqual([`admin ${url('settings/cache/status')}`, `demo ${url('auth/me')}`]);
+        expect(aborted).toEqual(['users/9/deletion-preview']);
+        expect(visit.problems).toEqual([expect.stringContaining('users/9/deletion-preview')]);
+    });
+});
+
 describe('a question the API would refuse', () => {
     const report = (more: object) => problem(post('portfolio/report', {...portfolio, ...more}));
 
