@@ -144,7 +144,7 @@ them against neither side's markup, so a rename breaks them silently.
 - The cell rules (`td`, `.td-data`, `.td-fixed`, `.td-pinned-right`, `.td-select`, `.td-actions`), written twice: in
   `DataTableRow.svelte` for the body, in `DataTable.svelte` for the foot and the loading and empty rows.
   `DataTable.cellRules.test.ts` keeps the two copies equal.
-- The header's `:global(th:hover) .resize-handle`.
+- The header's `:global(th:hover) .resize-handle` and `:global(th.sortable:hover) .header-label`.
 - The filter popover's `.filter-popover :global(:where(…))` rules: the fields and sliders the components of `filters/`
   share. `:where()` keeps them as specific as a single scoped class.
 - The `.filter-btn` rules, the same in both files: the parent's for the "show selected only" toggle of the selection
