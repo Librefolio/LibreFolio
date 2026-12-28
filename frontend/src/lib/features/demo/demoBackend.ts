@@ -12,7 +12,7 @@
 
 import {daysBetween} from '$lib/utils/dateOnly';
 import {createKeptChoices, PREFERENCES} from './demoChoices';
-import {COMPUTE, createNearest, curveIndex, familiesOf} from './demoNearest';
+import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomWindow, previewFamily, weightedAssets} from './demoNearest';
 import {createNoticeBoard, type DemoNotice} from './demoNotice';
 import {quietAnswer} from './demoQuiet';
 import {answerQuestion, readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
@@ -29,6 +29,8 @@ export interface DemoManifest {
     currencies?: string[];
     /** The assets marked as an index: a portfolio's curve was recorded against these alone. */
     indexes?: Array<{id: number; name: string}>;
+    /** The sets of assets whose weights of today were recorded (`scripts/demo/weights.mjs`). */
+    weightSets?: number[][];
     /** The recorded file of each question, by its key (`demoQuestion.readQuestion`). */
     answers: Record<string, string>;
     /** What the live app refused, by the question's key: the page has words for it, and the demo says the same. */
@@ -44,7 +46,7 @@ export interface DemoLogLine {
     url: string;
     /** The question's key, for one nobody recorded: `unknown` or `left_out`. */
     key?: string;
-    /** What the bar was told, for a `nearest`. */
+    /** What the bar was told, for a `nearest` or for an indicator left out. */
     notices?: DemoNotice[];
 }
 
@@ -61,6 +63,8 @@ export interface DemoBackendInputs {
     language?: () => string;
     /** Called when the notice to show changes. */
     onNotice?: (notice: DemoNotice | null) => void;
+    /** Called when the site has no more a file the manifest names: it was published again after this page was read. */
+    onFileGone?: () => void;
 }
 
 /** The reads that travel as POST, a question too long for an address. Any other POST is a write. */
@@ -79,12 +83,13 @@ export const READS_BY_POST: ReadonlySet<string> = new Set([
     '/api/v1/assets/prices/period-changes',
     '/api/v1/fx/currencies/convert',
     '/api/v1/fx/currencies/period-changes',
-    '/api/v1/signals/preview',
     '/api/v1/ai-export/snapshot',
     '/api/v1/tools/compute',
 ]);
 /** The calculation that says how far it is, line by line: the same question as the one without. */
 const COMPUTE_STREAM = `${COMPUTE}/stream`;
+/** An indicator tried in the chart settings, on points the page makes up: not recorded, by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`). */
+const SIGNAL_PREVIEW = '/api/v1/signals/preview';
 const SIGN_OUT = '/api/v1/auth/logout';
 /** The files the app asks for with a request, not a link: exports and backups. */
 const DOWNLOADS = /^\/api\/v1\/backup\/(?:asset|fx)\//;
@@ -138,7 +143,10 @@ async function readRequest(input: RequestInfo | URL, init: RequestInit | undefin
     return {url, method: (init?.method ?? request?.method ?? 'GET').toUpperCase(), body, signal: init?.signal ?? request?.signal ?? null};
 }
 
-export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, filesPath, language = () => 'en', onNotice = () => {}}: DemoBackendInputs) {
+/** The site has no more a file the manifest names. For the app the network failed: a refusal would be kept as «there is none». */
+class FileGone extends TypeError {}
+
+export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, filesPath, language = () => 'en', onNotice = () => {}, onFileGone = () => {}}: DemoBackendInputs) {
     const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods, portfolioPeriods: manifest.portfolioPeriods};
     /** How many days the app's clock runs late: it stands on the day of the recording. */
     const clockLagDays = daysBetween(manifest.recordedOn, visitorToday);
@@ -151,6 +159,7 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         let content = files.get(name);
         if (!content) {
             content = nativeFetch(`${filesPath}${name}`).then((answer) => {
+                if (answer.status === 404) throw new FileGone(`The site has no recorded file ${name}`);
                 if (!answer.ok) throw new TypeError(`The recorded file ${name} answered ${answer.status}`);
                 return readFile(answer);
             });
@@ -170,11 +179,16 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
     }, language());
     const currencyNotice: DemoNotice = {kind: 'currency', currencies: manifest.currencies ?? []};
     const isUnknownCurrency = (code: string) => manifest.currencies !== undefined && !manifest.currencies.includes(code);
-    /** The curve is recorded with the indexes alone, by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`). One missing with an index is a hole. */
-    const isLeftOut = (key: string) => {
+    const curveNotice: DemoNotice = {kind: 'curve', indexes: (manifest.indexes ?? []).map(({name}) => name)};
+    /** What the bar says of a question left out by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`), and null for a hole: a curve with an index, or the weights of a recorded set. */
+    const leftOut = (key: string): DemoNotice | null => {
         const index = curveIndex(key);
-        return index !== null && manifest.indexes !== undefined && !manifest.indexes.some(({id}) => id === index);
+        if (index !== null && manifest.indexes?.every(({id}) => id !== index)) return curveNotice;
+        const weighted = weightedAssets(key)?.join();
+        return weighted !== undefined && manifest.weightSets?.every((set) => set.join() !== weighted) ? {kind: 'missing'} : null;
     };
+    /** Another window's curve would belie the one written on the page. The rest of the list is answered: one card must not empty the others. */
+    const decline = (key: string) => (isCustomWindow(key) ? {message: refusalText('missing', language()), notice: {kind: 'window'} as const} : null);
     const refusal = (status: number, code: string, reason: DemoRefusal) => json(status, {detail: {code, message: refusalText(reason, language())}});
 
     async function answer(request: DemoRequest, path: string): Promise<Response> {
@@ -190,6 +204,11 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             say('refused');
             board.tell({kind: 'download'});
             return refusal(403, 'demo_read_only', 'download');
+        }
+        if (method === 'POST' && path === SIGNAL_PREVIEW) {
+            say('left_out');
+            board.answered(board.ask(), [[previewFamily(request.body), {kind: 'missing'}]]);
+            return refusal(404, 'demo_not_recorded', 'missing');
         }
         const isStream = method === 'POST' && path === COMPUTE_STREAM;
         if (method === 'PUT' && path === PREFERENCES) {
@@ -224,23 +243,34 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             say('recorded');
             return json(refused.status, refused.body);
         }
-        const found = await answerQuestion(question, recorded, nearest);
+        const found = await answerQuestion(question, recorded, nearest, decline).catch((failure: unknown) => {
+            if (failure instanceof FileGone) {
+                const {key: gone} = question.pieces[0];
+                board.answered(
+                    asked,
+                    familiesOf(gone).map((family) => [family, {kind: 'missing'}] as const),
+                );
+                say('unknown', {key: gone});
+                onFileGone();
+            }
+            throw failure;
+        });
         if ('missing' in found) {
-            // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and says nothing.
+            // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and it says that too.
             const isOtherCurrency = currenciesIn(found.missing).some(isUnknownCurrency);
-            const leftOut = !isOtherCurrency && isLeftOut(found.missing);
-            const curveNotice: DemoNotice = {kind: 'curve', indexes: (manifest.indexes ?? []).map(({name}) => name)};
-            const notice = isOtherCurrency ? currencyNotice : leftOut ? curveNotice : null;
+            const byChoice = isOtherCurrency ? null : leftOut(found.missing);
+            const notice: DemoNotice = isOtherCurrency ? currencyNotice : (byChoice ?? {kind: 'missing'});
             board.answered(
                 asked,
                 familiesOf(found.missing).map((family) => [family, notice] as const),
             );
-            say(leftOut ? 'left_out' : 'unknown', {key: found.missing});
+            say(byChoice ? 'left_out' : 'unknown', {key: found.missing});
             return refusal(404, 'demo_not_recorded', 'missing');
         }
         board.answered(asked, found.notices);
         const notices = [...found.notices.values()].filter((notice) => notice !== null);
-        say(notices.length > 0 ? 'nearest' : 'recorded', notices.length > 0 ? {notices} : {});
+        const outcome = notices.some(({kind}) => kind === 'window') ? 'left_out' : notices.length > 0 ? 'nearest' : 'recorded';
+        say(outcome, notices.length > 0 ? {notices} : {});
         if (isStream) return computeLines(found.body);
         return json(found.status, method === 'GET' ? choices.read(path, found.body) : found.body);
     }
