@@ -276,6 +276,11 @@ describe('the parts of the demo', () => {
         expect(named({category: 'rates', currency: 'EUR'})).toEqual(named({category: 'rates'}));
     });
 
+    it('of the assets turned into a currency are one for each: a nightly records only the ones into euro', () => {
+        expect(named({category: 'assets', part: 'converted'})).toEqual(['assets converted EUR', 'assets converted USD']);
+        expect(named({category: 'assets', part: 'converted', currency: 'EUR'})).toEqual(['assets converted EUR']);
+    });
+
     it('that do not exist are refused, with the ones that do', () => {
         expect(() => pickParts({category: 'risk'})).toThrow(/dashboard/);
         expect(() => pickParts({category: 'assets', part: 'x'})).toThrow(/laboratory/);
@@ -288,8 +293,8 @@ describe('the parts of the demo', () => {
         const asked = (kind: string) => PERIODS.map((period) => groupsIn(kind, period, groups).length).reduce((sum, one) => sum + one, 0);
         expect(kinds.filter((kind) => asked(kind) < PERIODS.length * groups.length)).toEqual(['dashboard all-brokers', 'dashboard one-broker', 'dashboard broker-pairs', 'dashboard indexes']);
         expect(groupsIn('dashboard indexes', '3M', groups)).toEqual(groups);
-        expect(groupsIn('dashboard indexes', '1Y', groups)).toEqual([[1, 2, 3], [2]]);
-        expect(groupsIn('dashboard indexes', '6M', groups)).toEqual([]);
+        for (const period of ['1W', '6M', '1Y', 'YTD']) expect(groupsIn('dashboard indexes', period, groups), `${period}: one click away, so only the pairs go without`).toEqual([[1, 2, 3], [2]]);
+        expect([PORTFOLIO_PERIODS[1], PORTFOLIO_PERIODS[3]], 'every ready period').toEqual([PERIODS, PERIODS]);
         for (const [brokers, names] of Object.entries(PORTFOLIO_PERIODS)) {
             expect(
                 names.filter((name) => !(PERIODS as readonly string[]).includes(name)),

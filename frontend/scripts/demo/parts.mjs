@@ -20,15 +20,15 @@ export const CURRENCIES = [HOME, 'USD'];
  */
 export const PERIODS = /** @type {const} */ (['3M', '1W', '1M', '6M', '1Y', '2Y', 'YTD', 'MAX', '3Y', '5Y', '10Y', 'MTD', 'QTD', 'WTD']);
 
-const ENDS_AND_MIDDLE = ['1W', '1M', '3M', '1Y', 'MAX'];
 /**
  * The periods of a portfolio, by how many of the three brokers are chosen: each one is a portfolio to calculate again, and
- * the heaviest of the demo. Another ready period is answered by the closest of these, and the bar says so. «Everything» is
+ * the heaviest of the demo. One click brings all of them, so the pages have them all as they open and on one broker; a pair
+ * is chosen among several, and its other periods are answered by the closest of these: the bar says so. «Everything» is
  * always kept: the app takes its first day from the answer, so the bar would be silent over another period. To add one, write
  * it here and record the parts that have `groups` again: the recording, the demo and the visit of the site read this list.
- * @type {Readonly<Record<number, string[]>>}
+ * @type {Readonly<Record<number, readonly string[]>>}
  */
-export const PORTFOLIO_PERIODS = {1: ENDS_AND_MIDDLE, 2: ['3M', 'MAX'], 3: ENDS_AND_MIDDLE};
+export const PORTFOLIO_PERIODS = {1: PERIODS, 2: ['3M', 'MAX'], 3: PERIODS};
 
 const DASHBOARD = ['/dashboard'];
 const BROKER = ['/brokers/[id]'];
@@ -67,6 +67,8 @@ export const CATEGORIES = {
         // Any other asset chosen as an index.
         'other-indexes': {pages: ['/assets'], everyCurrency: true},
         indicators: {pages: ['/assets/[id]']},
+        // «Converted into»: the pages of the assets with prices in another currency, and every line and indicator.
+        converted: {pages: ['/assets/[id]'], everyCurrency: true},
         'first-day': {pages: ['/assets/[id]']},
     },
     rates: {
