@@ -255,18 +255,16 @@ describe('fxSyncBusyReason', () => {
 
 describe('storedPriceWarning', () => {
     it('warns about nothing when nothing was counted', () => {
-        expect(storedPriceWarning(new Map())).toEqual({existingIds: [], manualCount: 0});
+        expect(storedPriceWarning(new Map())).toEqual({existingIds: []});
     });
 
-    it('lists the ids that hold stored prices, as strings, and sums the manual ones of every entry', () => {
+    it('lists the ids that hold stored prices, as strings', () => {
         const counts = new Map([
-            [3, {stored: 4, manual: 1}],
-            [5, {stored: 0, manual: 0}],
-            [8, {stored: 2, manual: 2}],
-            // Not a shape the server gives; it separates «every entry» from «the warned ones».
-            [9, {stored: 0, manual: 5}],
+            [3, {stored: 4}],
+            [5, {stored: 0}],
+            [8, {stored: 2}],
         ]);
 
-        expect(storedPriceWarning(counts)).toEqual({existingIds: ['3', '8'], manualCount: 8});
+        expect(storedPriceWarning(counts)).toEqual({existingIds: ['3', '8']});
     });
 });

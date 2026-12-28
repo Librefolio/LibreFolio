@@ -157,6 +157,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Asset form, provider section: the label now reads «History updated: …», with the date and time the provider was last read.
 - Choosing an asset in **Merge assets** and in the import review now uses the same picker as the rest of the app, with filters by type and currency.
 - In the asset and exchange-rate tables, sorting by change puts missing values at the end, in both directions, instead of counting them as zero.
+- **Sync warnings.** Before a sync, the warning about data already stored no longer sets apart what you entered by hand: where data arrives for the same date, the new one replaces the previous one, however that one got there.
 
 #### 💱 Exchange rates
 
@@ -342,6 +343,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When an asset is saved but its prices cannot be updated, a warning now says so instead of only «saved».
 - **Prices are up to date after the computer sleeps.** A laptop, a NAS or a virtual machine that was suspended showed the prices of before the sleep for a while after waking, because the time asleep was not counted. They are now read again at the first request.
 - **Assets table.** The «Tx» filter no longer covers the «Type» title, and the type badge is shown whole. The columns you can switch on (risk figures, «Units/quote») have room for their titles too.
+- **Asset page.** Opened directly, by a reload or a saved link, it now shows the flag of each currency instead of a white one.
 
 #### 💱 Exchange rates
 

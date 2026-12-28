@@ -49,6 +49,7 @@ def front_asset_unit(verbose: bool = False, ui: bool = False, headed: bool = Fal
         "src/routes/(app)/assets/page.filters.test.ts",
         "src/routes/(app)/assets/[id]/page.assetSwitch.test.ts",
         "src/routes/(app)/assets/[id]/page.priceCurrency.test.ts",
+        "src/routes/(app)/assets/[id]/page.currencyFlag.test.ts",
         "src/routes/(app)/assets/[id]/page.editorWiden.test.ts",
         "src/lib/features/signals/fxIssue.test.ts",
         "src/lib/features/assets/assetSimilarity.test.ts",
@@ -464,7 +465,7 @@ def populate_registry(registry: dict) -> None:
         front_asset_unit,
         test_names=False,
         name="Asset Unit Tests (Vitest)",
-        desc="Unit tests: price store, derived-state, the whole-range Δ read from the backend (X-R59), chart aggregation (incl. the pre-refactor golden corpus pinning the four groupPointsByBucket consumers), local signals, worker pool, asset identity engine, an explicit emoji for every asset type in the historical allocation chart, the GrowthChart ladder-axis planner (labels, month separators, sparse anchor) against an independent oracle, and the GrowthChart ladder's calendar periods (Monday weeks, months from the 1st, quarters, halves and years, fixed 3D and 2W blocks that never move), a period that is over and cut by the series marked partial and the one still running left whole, and the chart card of the two detail pages in the asset page's shape (DetailChartSection: its ids, the empty state and the lines under the chart, what reaches the chart, its guide anchors), and the asset detail page's chart load (assetDetailChartLoad: prices, events, signals, rolling return and compared FX pairs, on a server error, a late answer, a price catch-up and «All»), and the price in that page's header with its own currency and no change in another one (page.priceCurrency)",
+        desc="Unit tests: price store, derived-state, the whole-range Δ read from the backend (X-R59), chart aggregation (incl. the pre-refactor golden corpus pinning the four groupPointsByBucket consumers), local signals, worker pool, asset identity engine, an explicit emoji for every asset type in the historical allocation chart, the GrowthChart ladder-axis planner (labels, month separators, sparse anchor) against an independent oracle, and the GrowthChart ladder's calendar periods (Monday weeks, months from the 1st, quarters, halves and years, fixed 3D and 2W blocks that never move), a period that is over and cut by the series marked partial and the one still running left whole, and the chart card of the two detail pages in the asset page's shape (DetailChartSection: its ids, the empty state and the lines under the chart, what reaches the chart, its guide anchors), and the asset detail page's chart load (assetDetailChartLoad: prices, events, signals, rolling return and compared FX pairs, on a server error, a late answer, a price catch-up and «All»), and the price in that page's header with its own currency and no change in another one (page.priceCurrency), and the currency flags of a page opened directly, once the currency list arrives (page.currencyFlag)",
         tests="vitest",
     )
     add_test(
@@ -497,7 +498,7 @@ def populate_registry(registry: dict) -> None:
         "asset-card-sync-confirm",
         front_asset_card_sync_confirm,
         name="Asset Card Sync Confirmation",
-        desc="X-R61 + X-R29: the card's Sync counts the stored prices of its range (POST /assets/prices/stored-count) and asks before replacing them, naming the manual ones; nothing stored or a count that fails: it starts at once",
+        desc="X-R61 + X-R29: the card's Sync counts the stored prices of its range (POST /assets/prices/stored-count) and asks before replacing them, in one sentence whoever wrote them; nothing stored or a count that fails: it starts at once",
         tests="assets/asset-card-sync-confirm.spec.ts",
     )
     add_test(
