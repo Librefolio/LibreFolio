@@ -141,12 +141,13 @@
      * Colour ranks the *authority* of a source, not its novelty: the provider is the only
      * origin that comes with a price feed behind it, so it gets the loudest badge. What the
      * archive already holds keeps the brand colour — it is yours. The report is plain: it is a
-     * document, informative but mute.
+     * document, informative but mute. On the `chosen` row, tinted as the brand badge is, that
+     * badge writes in the primary text: the link's colour fades on the two tints.
      */
-    function originClass(origin: IdentifierOrigin): string {
+    function originClass(origin: IdentifierOrigin, chosen = false): string {
         /* colour: closest role, to review: provider = info tint, stored = selected tint with link text (brand), report = neutral chip */
         if (origin === 'provider') return 'bg-lf-info-soft text-lf-info-on-soft';
-        if (origin === 'stored') return 'bg-lf-selected text-lf-link';
+        if (origin === 'stored') return chosen ? 'bg-lf-selected text-lf-primary' : 'bg-lf-selected text-lf-link';
         return 'bg-lf-neutral text-lf-secondary';
     }
 
@@ -204,7 +205,7 @@
                     {/if}
                 </span>
                 <span class="font-mono text-sm text-lf-primary truncate">{choice.value}</span>
-                <span class="shrink-0 ml-auto text-[10px] px-1.5 py-0.5 rounded font-medium {originClass(choice.origin)}">
+                <span class="shrink-0 ml-auto text-[10px] px-1.5 py-0.5 rounded font-medium {originClass(choice.origin, primary === choice.value)}">
                     {originLabel(choice.origin)}
                 </span>
             </button>
