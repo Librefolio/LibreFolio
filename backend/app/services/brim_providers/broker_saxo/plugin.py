@@ -7,7 +7,7 @@ This plugin parses Saxo CSV exports with comma-separated columns.
 - First line: column headers
 - Separator: comma
 - Date format: DD-Mon-YYYY (e.g. 02-Apr-2025)
-- Amounts may use comma or dot decimals
+- Amounts may use comma or dot decimals, in the same row too: a dot in ``Event`` beside a comma in ``Amount``
 - Saxo ticker suffixes such as ``:xams`` are kept as exported
 
 **Supported Transaction Types:**
@@ -30,10 +30,11 @@ This plugin parses Saxo CSV exports with comma-separated columns.
 from __future__ import annotations
 
 import csv
+import re
 from datetime import date as date_type
 from decimal import Decimal
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, NamedTuple, Optional
 
 import structlog
 
@@ -93,8 +94,33 @@ def _parse_saxo_number(value: str) -> Optional[Decimal]:
     return io.read_decimal(value, comma="decimal", drop='" ')
 
 
-def _parse_trade_event(event: str) -> Optional[tuple[TransactionType, Decimal, Decimal, str]]:
-    """Parse Event values like 'Sell 3 @ 139.74 USD' (localized verbs supported)."""
+#: One to three digits, no zero in front, then groups of three: the comma may group thousands, or be the mark of three decimals.
+_COMMA_MAY_GROUP = re.compile(r"[1-9]\d{0,2}(?:,\d{3})+")
+_DOT_MAY_GROUP = re.compile(r"[1-9]\d{0,2}(?:\.\d{3})+")
+
+
+def _writes_a_dot_decimal(number: str) -> bool:
+    """Whether the ``.`` of ``number`` can only be its decimal mark (``2.00``, ``1,234.50``)."""
+    return number.rfind(".") > number.rfind(",") and not _DOT_MAY_GROUP.fullmatch(number)
+
+
+class _TradeEvent(NamedTuple):
+    """What ``Event`` says of a trade; ``quantity`` is None when its comma may be a thousands or a decimal mark and nothing says which."""
+
+    type: TransactionType
+    quantity: Optional[Decimal]
+    quantity_text: str
+    price: Decimal
+    currency: str
+    comma_groups: bool
+
+
+def _parse_trade_event(event: str) -> Optional[_TradeEvent]:
+    """Parse Event values like 'Sell 3 @ 139.74 USD' (localized verbs supported).
+
+    In ``Buy 1,250 @ 2.00 EUR`` the price's dot is the decimal mark, so the quantity's comma groups thousands. Without that proof the
+    quantity is not known. Only the event is read for it: Saxo writes ``Amount`` with a decimal comma beside an event with a dot.
+    """
     parts = event.strip().split()
     if len(parts) != 5 or parts[2] != "@":
         return None
@@ -110,13 +136,21 @@ def _parse_trade_event(event: str) -> Optional[tuple[TransactionType, Decimal, D
     else:
         return None
 
-    quantity = _parse_saxo_number(parts[1])
     price = _parse_saxo_number(parts[3])
     currency = parts[4].upper().strip()
-    if quantity is None or price is None or quantity <= 0 or not currency:
+    if price is None or not currency:
         return None
 
-    return tx_type, quantity, price, currency
+    comma_groups = "," in parts[1] and _writes_a_dot_decimal(parts[1])
+    if _COMMA_MAY_GROUP.fullmatch(parts[1]):
+        if not _writes_a_dot_decimal(parts[3]):
+            return _TradeEvent(tx_type, None, parts[1], price, currency, False)
+        comma_groups = True
+    quantity = _parse_saxo_number(parts[1].replace(",", "") if comma_groups else parts[1])
+    if quantity is None or quantity <= 0:
+        return None
+
+    return _TradeEvent(tx_type, quantity, parts[1], price, currency, comma_groups)
 
 
 @register_provider(BRIMProviderRegistry)
@@ -153,7 +187,8 @@ class SaxoBrokerProvider(BRIMProvider):
         #   a trade whose event currency differs from the instrument currency is left out, no longer booked in the instrument currency (D2);
         #   a sign the type does not explain is no longer turned round: the row is left out;
         #   a short row, a «NaN» or a currency that is none leaves out its row, no longer refuses the file;
-        #   a space beside a column's name is forgiven.
+        #   a space beside a column's name is forgiven;
+        #   a quantity such as «1,250» is read in thousands when the event's price has a dot («2.00»), else its row is left out: it was 1.25.
         return "1.2.0"
 
     @property
@@ -208,7 +243,11 @@ class SaxoBrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "invalid trade date")
                         continue
 
-                    amount = _parse_saxo_number(row.get(COL_AMOUNT, ""))
+                    amount_text = row.get(COL_AMOUNT, "").strip('" ')
+                    trade = _parse_trade_event(event) if row_type in ("Trade", "Transactie") else None
+                    if trade is not None and trade.comma_groups and _COMMA_MAY_GROUP.fullmatch(amount_text.lstrip("-")):
+                        amount_text = amount_text.replace(",", "")  # the comma groups thousands in the row's quantity, so here too
+                    amount = _parse_saxo_number(amount_text)
                     if amount is None or amount == 0:
                         skips.unreadable(row_num, row, "missing or zero amount")
                         continue
@@ -227,12 +266,15 @@ class SaxoBrokerProvider(BRIMProvider):
                     asset_required = False
 
                     if row_type in ("Trade", "Transactie"):
-                        trade = _parse_trade_event(event)
                         if trade is None:
                             skips.unknown(row_num, row, f"unknown trade event: '{event}'")
                             continue
-                        tx_type, quantity, price, event_currency = trade
+                        if trade.quantity is None:
+                            skips.unreadable(row_num, row, f"ambiguous quantity: '{trade.quantity_text}'")
+                            continue
+                        tx_type, quantity, price = trade.type, trade.quantity, trade.price
                         asset_required = True
+                        event_currency = trade.currency
                         if event_currency != currency:
                             # The price is written in one currency and the row would be booked in another: the currency is never guessed (D2, 15/12/2026)
                             skips.unknown(row_num, row, f"event currency '{event_currency}' differs from instrument currency '{currency}'")

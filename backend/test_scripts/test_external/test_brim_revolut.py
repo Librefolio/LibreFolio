@@ -58,6 +58,10 @@ The last part of the module (``TestRevolutNumbers``) pins how numbers are read, 
 value carrying both separators takes the last one as the decimal mark (``€1,234.56`` and ``€1.234,56`` are both
 1234.56), with one group or several, in money cells and in quantities; a lone decimal comma is read as before.
 
+Then two rules of the Invest layout: a row that ends before a cell the plugin reads is left out, and no longer refuses the
+file (``TestInvestShortRows``); an amount with no symbol and an empty ``Currency`` cell is in no currency anyone can name, so
+its row is left out and never read in dollars (``TestInvestWithoutACurrency``).
+
 Every input is a sample of ``sample_reports/`` or a file written in ``tmp_path`` (invented values). The reimport opens a
 private in-memory SQLite per test and disposes it: no server, no shared database.
 """
@@ -75,9 +79,9 @@ import pytest
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput
 from backend.app.schemas.transactions.transactions import TXCreateItem
-from backend.app.services.brim.brim_provider import BRIMProvider
+from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import REWARD_VALUE
+from backend.app.services.brim_providers._brim_io import REWARD_VALUE, ROWS_UNREADABLE
 from backend.app.services.brim_providers.broker_revolut.plugin import LOCAL_TIME_CODE, STAKING_MOVES_CODE, _parse_revolut_crypto_datetime, _parse_revolut_crypto_moment
 from backend.test_scripts.brim_charge_links import (
     LINK_FIELDS,
@@ -90,6 +94,7 @@ from backend.test_scripts.brim_charge_links import (
     sample_reimport_report,
     version_tuple,
 )
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import SampleDir
 from scripts.i18n_catalog import load_catalog
 
@@ -853,3 +858,130 @@ class TestRevolutNumbers:
         out = _parse(_write(tmp_path, CRYPTO_HEADER, [_crypto_row("BTC", kind, written, "22 Nov 2026, 12:00:00")]))
 
         _assert_numbers(out, [(tx_type, f"{quantity_sign}{read}", amount)])
+
+
+# =============================================================================
+# INVEST — short rows, and rows with no currency
+# =============================================================================
+
+
+def _invest(ticker: str, kind: str, quantity: str, total: str, currency: str) -> str:
+    return f"2024-03-01T08:00:00.000Z,{ticker},{kind},{quantity},,{total},{currency},1.00"
+
+
+#: The good row on both sides of the row under test.
+_INVEST_GOOD = _invest("AAPL", "BUY - MARKET", "2", "€200", "EUR")
+
+
+def _parse_between(tmp_path: Path, row: str) -> BRIMParseOutput:
+    """``row`` on line 3, between two good rows, with their barrier: they are imported, and theirs is the only security."""
+    try:
+        out = _parse(_write(tmp_path, INVEST_HEADER, [_INVEST_GOOD, row, _INVEST_GOOD]))
+    except BRIMParseError as error:
+        pytest.fail(f"one row refuses the whole file: {error}")
+    assert _numbers(out) == [("BUY", Decimal("2"), Decimal("-200"))] * 2, "the row is left out whole, the rows beside it are imported"
+    assert out.validation_issues == []
+    assert [asset.extracted_symbol for asset in out.extracted_assets.values()] == ["AAPL"], "the security of a row left out is not offered"
+    return out
+
+
+class TestInvestShortRows:
+    """RED before the change: one short row refused the whole file."""
+
+    @pytest.mark.parametrize("cells", range(1, 7))
+    def test_a_row_cut_before_a_cell_it_needs_is_listed(self, tmp_path: Path, cells: int):
+        """Cut after ``Date``, ``Ticker``… and, last, after ``Total Amount``: ``Currency`` is the last cell it needs."""
+        out = _parse_between(tmp_path, ",".join(_invest("MSFT", "BUY - MARKET", "3", "€300", "EUR").split(",")[:cells]))
+
+        assert_left_out(out, {3: "insufficient columns"}, ROWS_UNREADABLE)
+        assert [notice.code for notice in out.warnings] == [ROWS_UNREADABLE]
+
+    def test_a_total_line_is_listed(self, tmp_path: Path):
+        out = _parse_between(tmp_path, "Total,400")
+
+        assert_left_out(out, {3: "insufficient columns"}, ROWS_UNREADABLE)
+
+    def test_a_row_without_its_fx_rate_is_imported(self, tmp_path: Path):
+        """Guard, green before and after: nobody reads ``FX Rate``."""
+        out = _parse(_write(tmp_path, INVEST_HEADER, [_INVEST_GOOD.rsplit(",", 1)[0]]))
+
+        _assert_numbers(out, [("BUY", "2", "-200")])
+
+    def test_a_row_without_its_price_is_imported(self, tmp_path: Path):
+        """Guard, green before and after: nobody reads ``Price per share`` either; the header puts it last, so that a row can lack it."""
+        header = "Date,Ticker,Type,Quantity,Total Amount,Currency,FX Rate,Price per share"
+        out = _parse(_write(tmp_path, header, ["2024-03-01T08:00:00.000Z,AAPL,BUY - MARKET,2,€200,EUR"]))
+
+        _assert_numbers(out, [("BUY", "2", "-200")])
+
+    def test_a_file_without_the_currency_column_has_no_short_row(self, tmp_path: Path):
+        """Guard, green before and after: a column the file does not have is not a missing cell; the symbol names the currency."""
+        header = "Date,Ticker,Type,Quantity,Price per share,Total Amount,FX Rate"
+        out = _parse(_write(tmp_path, header, ["2024-03-01T08:00:00.000Z,AAPL,BUY - MARKET,2,,€200,1.00"]))
+
+        _assert_numbers(out, [("BUY", "2", "-200")])
+        assert out.transactions[0].cash.code == "EUR"
+
+
+class TestInvestWithoutACurrency:
+    """An empty ``Currency`` cell: the symbol of ``Total Amount`` names the currency, and without one nobody does."""
+
+    ROWS = {
+        "purchase": ("MSFT", "BUY - MARKET", "3"),
+        "sale": ("MSFT", "SELL - MARKET", "3"),
+        "dividend": ("MSFT", "DIVIDEND", ""),
+        "top-up": ("", "CASH TOP-UP", ""),
+        "custody fee": ("", "CUSTODY FEE", ""),
+    }
+
+    @pytest.mark.parametrize(("total", "code"), [("$200", "USD"), ("€200", "EUR"), ("£200", "GBP")])
+    def test_the_symbol_names_the_currency(self, tmp_path: Path, total: str, code: str):
+        """Guard, green before and after."""
+        out = _parse(_write(tmp_path, INVEST_HEADER, [_invest("MSFT", "BUY - MARKET", "3", total, "")]))
+
+        _assert_numbers(out, [("BUY", "3", "-200")])
+        assert out.transactions[0].cash.code == code
+
+    @pytest.mark.parametrize("name", ROWS)
+    def test_an_amount_with_no_symbol_is_listed(self, tmp_path: Path, name: str):
+        """RED before the change: the amount was read in US dollars."""
+        ticker, kind, quantity = self.ROWS[name]
+        total = "-200" if name == "custody fee" else "200"
+        out = _parse_between(tmp_path, _invest(ticker, kind, quantity, total, ""))
+
+        assert_left_out(out, {3: "missing currency"}, ROWS_UNREADABLE)
+        assert [notice.code for notice in out.warnings] == [ROWS_UNREADABLE]
+
+    @pytest.mark.parametrize("total", ["", "0", "0.00"])
+    @pytest.mark.parametrize("name", ROWS)
+    def test_with_no_amount_the_currency_is_not_asked(self, tmp_path: Path, name: str, total: str):
+        """Guard, green before and after: the row gives what it gives with its currency written."""
+        ticker, kind, quantity = self.ROWS[name]
+        named, unnamed = (_parse(_write(tmp_path, INVEST_HEADER, [_INVEST_GOOD, _invest(ticker, kind, quantity, total, currency)])) for currency in ("EUR", ""))
+
+        assert unnamed == named
+        assert _skipped(unnamed, ROWS_UNREADABLE) == []
+
+
+class TestInvestSplitWithoutACurrency:
+    """A split's zero cost takes the row's currency, else the file's most frequent, else the symbol's (``test_brim_economic_rows.py``)."""
+
+    @pytest.mark.parametrize("total", ["", "0"])
+    def test_with_none_of_the_three_the_split_is_listed(self, tmp_path: Path, total: str):
+        """RED before the change: the cost was in US dollars. No row of the file has a ``Currency``."""
+        good = _invest("AAPL", "BUY - MARKET", "2", "€200", "")
+        out = _parse(_write(tmp_path, INVEST_HEADER, [good, _invest("MSFT", "STOCK SPLIT", "10", total, ""), good]))
+
+        assert _numbers(out) == [("BUY", Decimal("2"), Decimal("-200"))] * 2
+        assert_left_out(out, {3: "missing currency"}, ROWS_UNREADABLE)
+        assert [asset.extracted_symbol for asset in out.extracted_assets.values()] == ["AAPL"]
+        assert out.field_todos == []
+
+    def test_a_code_that_is_no_currency_is_not_the_most_frequent_one(self, tmp_path: Path):
+        """RED before the change: two rows in «XXX» gave the split a cost in XXX. Now they are listed, and the one EUR row decides."""
+        bad = _invest("AAPL", "BUY - MARKET", "2", "€200", "XXX")
+        out = _parse(_write(tmp_path, INVEST_HEADER, [bad, bad, _INVEST_GOOD, _invest("AAPL", "STOCK SPLIT", "10", "", "")]))
+
+        assert _numbers(out) == [("BUY", Decimal("2"), Decimal("-200")), ("ADJUSTMENT", Decimal("10"), None)]
+        assert out.transactions[-1].cost_basis_override.code == "EUR"
+        assert_left_out(out, {2: "invalid currency: 'XXX'", 3: "invalid currency: 'XXX'"}, ROWS_UNREADABLE)

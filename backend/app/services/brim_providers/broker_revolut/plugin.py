@@ -77,6 +77,9 @@ COL_QUANTITY = "Quantity"
 COL_TOTAL = "Total Amount"
 COL_CURRENCY = "Currency"
 
+#: The columns of an Invest row the plugin reads: a row that ends before one of them cannot be read.
+INVEST_READ_COLUMNS = (COL_DATE, COL_TICKER, COL_TYPE, COL_QUANTITY, COL_TOTAL, COL_CURRENCY)
+
 COL_SYMBOL = "Symbol"
 COL_PRICE = "Price"
 COL_VALUE = "Value"
@@ -140,18 +143,18 @@ def _parse_revolut_datetime(value: str) -> Optional[date_type]:
     return io.read_date(value, ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"))
 
 
-def _parse_revolut_amount(value: str) -> Tuple[Optional[Decimal], str]:
+def _parse_revolut_amount(value: str) -> Tuple[Optional[Decimal], Optional[str]]:
     """
     Parse Revolut amount with currency symbol.
 
     Handles both positive and negative values:
       $30.93, -$30.93, €30, -€30, £30, -£30
 
-    Returns: (amount, currency_code)
+    Returns: (amount, currency_code); the code is None without a symbol (never guessed)
     """
     value = value.strip()
     if not value:
-        return None, "USD"
+        return None, None
 
     # Extract optional leading minus
     negative = value.startswith("-")
@@ -159,7 +162,7 @@ def _parse_revolut_amount(value: str) -> Tuple[Optional[Decimal], str]:
         value = value[1:]
 
     # Detect currency from symbol
-    currency = "USD"
+    currency: Optional[str] = None
     if value.startswith("$"):
         currency = "USD"
         value = value[1:]
@@ -318,6 +321,8 @@ class RevolutBrokerProvider(BRIMProvider):
         #   «no valid transactions» carries a code. Replaces D-W85-4's plain strings (D4, 15/12/2026).
         # 1.5.1, also — a crypto row whose fee or tax cannot be read is left out whole, no longer imported without it.
         # 1.5.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
+        # 1.5.1, also — an Invest row cut short is listed, no longer the reason the whole file is refused; a row whose amount has no
+        #   currency, neither in its column nor as a symbol, is listed too, no longer imported in dollars.
         return "1.5.1"
 
     def can_parse(self, file_path: Path) -> bool:
@@ -376,6 +381,9 @@ class RevolutBrokerProvider(BRIMProvider):
         held: Dict[str, Decimal] = {}  # shares per ticker, from the rows above: what a split row multiplies
 
         for row_num, row in numbered_rows:
+            if io.lacks_a_cell(row, INVEST_READ_COLUMNS):
+                skips.unreadable(row_num, row, "insufficient columns")
+                continue
             tx_type_raw = row.get(COL_TYPE, "").strip().lower()
             if not tx_type_raw:
                 continue
@@ -408,11 +416,17 @@ class RevolutBrokerProvider(BRIMProvider):
             ticker = row.get(COL_TICKER, "").strip()
 
             amount, amount_currency = _parse_revolut_amount(row.get(COL_TOTAL, ""))
-            currency = row.get(COL_CURRENCY, "").strip().upper() or amount_currency
+            row_currency = row.get(COL_CURRENCY, "").strip().upper()
+            currency = row_currency or amount_currency
             # A split's zero cost needs a currency but no rate: the row's own, else the file's usual one, else the symbol's.
-            cost_currency = row.get(COL_CURRENCY, "").strip().upper() or file_currency or currency
-            if (is_split or amount) and skips.invalid_currency(row_num, row, cost_currency if is_split else currency):
-                continue
+            cost_currency = row_currency or file_currency or currency
+            if is_split or amount:
+                needed = cost_currency if is_split else currency
+                if not needed:
+                    skips.unreadable(row_num, row, "missing currency")
+                    continue
+                if skips.invalid_currency(row_num, row, needed):
+                    continue
 
             asset_id = None
             asset_required = tx_type in [

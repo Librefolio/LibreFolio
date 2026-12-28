@@ -20,6 +20,11 @@
       "file": "cdn-prod-website-files-com-4ec64076.png",
       "sha256": "6daa8da97cca9477dfcad4a091f8d1f447921047a86398d2fb8512eeb633a9a3"
     },
+    "https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png": {
+      "date": "2026-12-28",
+      "file": "centralbank-go-ke-e88cb9dc.png",
+      "sha256": "4f307cfcf8e2d075df1bfa61ec0e9abe0f0b784635ed454c1681fd670a7d27cc"
+    },
     "https://cointracking.info/favicon.ico": {
       "date": "2026-12-22",
       "file": "cointracking-info-6a8d1d71.ico",
@@ -44,6 +49,11 @@
       "date": "2026-12-22",
       "file": "data-snb-ch-d60d2dd2.ico",
       "sha256": "f175f4b3e2ab363acead69206e0c6e99b6ad52a08a434f4e2e3cc570d2351ab0"
+    },
+    "https://deblock.com/favicon.png": {
+      "date": "2026-12-28",
+      "file": "deblock-com-3bc480e7.png",
+      "sha256": "70c17d077b78371d7299c5809c65e64f350587dd4d310e42b31cc210841d0ab3"
     },
     "https://delta.app/favicon.ico": {
       "date": "2026-12-22",
@@ -268,14 +278,6 @@
     "https://www.bcra.gob.ar/wp-content/uploads/cropped-favicon-bcra-192x192.png": {
       "date": "2026-12-22",
       "reason": "not an image that is safe to keep"
-    },
-    "https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png": {
-      "date": "2026-12-22",
-      "reason": "HTTP 404"
-    },
-    "https://www.deblock.com/favicon.ico": {
-      "date": "2026-12-22",
-      "reason": "HTTP 404"
     },
     "https://www.intesasanpaolo.com/favicon.ico": {
       "date": "2026-12-22",
