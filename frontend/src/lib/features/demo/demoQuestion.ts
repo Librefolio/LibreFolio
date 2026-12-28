@@ -3,11 +3,11 @@
  *
  * The same question never arrives twice in the same words: a card asks as many points as it has pixels, the report is
  * asked in pieces. So a request is read by meaning (`demoKey.ts`). Some routes are recorded once and answered in part: the
- * report's sections, the positions, the transactions, and those of `demoParts.ts`. The ones that take a list are read entry
+ * report's sections, the positions, the transactions, a search of people, and those of `demoParts.ts`. The ones that take a list are read entry
  * by entry (`demoBatch.ts`). Nothing is computed: an answer is chosen and cut.
  *
  * What may differ is a written list: `DRAWING_ONLY`, `asDashboard`, `REPORT_SECTIONS`, `positions`, `TRANSACTION_FILTERS`, the names
- * `demoBatch.ts` and `demoParts.ts` leave out, and what the visitor writes freely (`demoNearest.ts`), which the bar tells.
+ * `demoBatch.ts`, `demoParts.ts` and `demoAdmin.ts` leave out, and what the visitor writes freely (`demoNearest.ts`), which the bar tells.
  * Every other field, one written tomorrow too, is part of the question: a request that differs there is another question,
  * and the demo answers «not available» rather than another one's figures.
  *
@@ -16,6 +16,7 @@
  * @module features/demo/demoQuestion
  */
 
+import {cutPeople, PEOPLE, RUNS} from './demoAdmin';
 import {readBatch, type DemoAnswer} from './demoBatch';
 import {ALLOCATION, questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
 import {COMPUTE, ELIGIBILITY, familiesOf, RISK, type Near} from './demoNearest';
@@ -217,6 +218,11 @@ function readWhole(request: DemoRequest): DemoPiece {
         const all = {method: 'GET', url: TRANSACTIONS, body: null};
         return piece(all, all, (recorded) => cutTransactions(recorded, searchParams));
     }
+    // What is searched for, and the moment the runs are asked from, are never the ones recorded.
+    if (request.method.toUpperCase() === 'GET' && (pathname === PEOPLE || pathname === RUNS)) {
+        const all = {method: 'GET', url: pathname, body: null};
+        return piece(all, all, pathname === PEOPLE ? (recorded) => cutPeople(recorded, searchParams) : same);
+    }
     return piece(request);
 }
 
@@ -254,7 +260,7 @@ export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuesti
 }
 
 /** Which notice speaks for a family that has more than one. */
-const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, window: 5, currency: 0, curve: 0, missing: 0, download: 0, signed_in: 0};
+const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, window: 5, currency: 0, curve: 0, missing: 0, download: 0, signed_in: 0, read_only: 0};
 
 /**
  * The answer to a question, from the recorded ones: `read` gives the one with that name, undefined when nobody recorded

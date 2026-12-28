@@ -13,7 +13,7 @@ const UPLOADS = '/api/v1/uploads';
 
 /**
  * No logo, no address, no account: the demo shows its own drawings (`icons.mjs`), generic icons elsewhere and a neutral
- * visitor. Of the uploaded files it lists the ones it has.
+ * visitor, who looks at the administration too (`adminAnswers.mjs`). Of the uploaded files it lists the ones it has.
  * @param {string} path
  * @param {any} value
  * @returns {any}
@@ -28,7 +28,7 @@ export function scrub(path, value) {
     };
     const answer = clean(value);
     if (path === UPLOADS && Array.isArray(answer?.items)) answer.items = answer.items.filter((/** @type {{url: string | null}} */ {url}) => url !== null);
-    if (path === '/api/v1/auth/me' && answer?.user) Object.assign(answer.user, {username: 'Demo', email: 'demo@example.com', is_superuser: false});
+    if (path === '/api/v1/auth/me' && answer?.user) Object.assign(answer.user, {username: 'Demo', email: 'demo@example.com', is_superuser: true});
     if (path === '/api/v1/auth/users/me/deletion-preview' && answer) answer.username = 'Demo';
     return answer;
 }

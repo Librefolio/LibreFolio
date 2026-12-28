@@ -11,6 +11,7 @@
  */
 
 import {daysBetween} from '$lib/utils/dateOnly';
+import {isAdminSave} from './demoAdmin';
 import {createKeptChoices, PREFERENCES} from './demoChoices';
 import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomRiskWindow, isCustomWindow, previewFamily, weightedAssets} from './demoNearest';
 import {createNoticeBoard, type DemoNotice} from './demoNotice';
@@ -229,6 +230,11 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             if (kept) return kept.body === null ? new Response(null, {status: 204}) : json(200, kept.body);
             const isSignOut = method === 'POST' && path === SIGN_OUT;
             if (isSignOut) board.tell({kind: 'signed_in'});
+            if (isAdminSave(method, path)) {
+                board.tell({kind: 'read_only'});
+                // The app's pages show the text of a 400 as it comes; for a 403, and for a code they do not know, they have words of their own.
+                return json(400, {detail: refusalText('save', language())});
+            }
             return refusal(403, 'demo_read_only', isSignOut ? 'sign_out' : 'save');
         }
         const asked = board.ask();

@@ -526,7 +526,6 @@ describe('a write', () => {
         ['POST', '/api/v1/brokers'],
         ['PATCH', '/api/v1/assets'],
         ['DELETE', '/api/v1/transactions?ids=1'],
-        ['PUT', '/api/v1/settings/global'],
         ['PATCH', PREFERENCES],
         ['DELETE', '/api/v1/brokers'],
         ['POST', '/api/v1/auth/logout'],
@@ -534,7 +533,6 @@ describe('a write', () => {
         ['POST', '/api/v1/tools/rounds/1'],
         ['POST', '/api/v1/brokers/import/upload'],
         ['POST', '/api/v1/written/tomorrow'],
-        ['POST', '/api/v1/users/1/onboarding/reset'],
     ])('%s %s is refused', async (method, url) => {
         const {fetch, log, nativeFetch} = demo();
         const response = await fetch(url, sent(method, {name: 'invented'}));
@@ -542,6 +540,25 @@ describe('a write', () => {
         expect(await refusalCode(response)).toBe('demo_read_only');
         expect(log).toEqual([{outcome: 'refused', method, url}]);
         expect(nativeFetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['PATCH', '/api/v1/settings/global/bulk'],
+        ['POST', '/api/v1/settings/cache/clear-all'],
+        ['PUT', '/api/v1/settings/plugins/yfinance'],
+        ['POST', '/api/v1/users/invites'],
+        ['PATCH', '/api/v1/users/2'],
+        ['POST', '/api/v1/users/1/onboarding/reset'],
+        ['POST', '/api/v1/backup/instance'],
+        ['DELETE', '/api/v1/backup/instance/jobs/one'],
+    ])("of the administration, %s %s, is refused in the demo's words, and the bar says it", async (method, url) => {
+        const {fetch, log, board} = demo({language: 'it'});
+        const response = await fetch(url, sent(method, {name: 'invented'}));
+        // Not 403, nor a code: the app would say that only an administrator can, or show the code.
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({detail: 'Nella demo non si salva'});
+        expect(board.notice).toEqual({kind: 'read_only'});
+        expect(log).toEqual([{outcome: 'refused', method, url}]);
     });
 
     it('is refused even when an answer was recorded for it', async () => {
