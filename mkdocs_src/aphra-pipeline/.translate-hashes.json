@@ -4953,7 +4953,7 @@
     }
   },
   "user/transactions/import/etoro.en.md": {
-    "md5": "a74b83c5816166704f6fe3fd22619bb1",
+    "md5": "fa829d84d83714a24060261aa8c7f3db",
     "langs_done": [
       "es",
       "fr",
@@ -4973,7 +4973,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 905.2,
-        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
+        "stamped_at": "2026-12-28T18:45:15.441066+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4986,7 +4986,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 966.0,
-        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
+        "stamped_at": "2026-12-28T18:45:15.441066+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4999,7 +4999,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 520.1,
-        "stamped_at": "2026-12-15T19:24:28.046273+00:00",
+        "stamped_at": "2026-12-28T18:45:15.441066+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5161,7 +5161,7 @@
     }
   },
   "user/transactions/import/degiro.en.md": {
-    "md5": "a8d0266eea64b7396f8d23072bf34da6",
+    "md5": "508a57e84b20b8767fa89512166aad5b",
     "langs_done": [
       "es",
       "fr",
@@ -5181,7 +5181,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 163.9,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-28T18:45:17.999819+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5194,7 +5194,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 220.1,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-28T18:45:17.999819+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5207,7 +5207,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 254.3,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-28T18:45:17.999819+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7979,7 +7979,7 @@
     }
   },
   "user/transactions/import/swissquote.en.md": {
-    "md5": "621e2da5de8153a7398f960c4f8064ff",
+    "md5": "9d424731e2a403ef389aed5eb1f72a29",
     "langs_done": [
       "es",
       "fr",
@@ -7997,7 +7997,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 739.8,
-        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
+        "stamped_at": "2026-12-28T18:40:35.381304+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -8010,7 +8010,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 853.4,
-        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
+        "stamped_at": "2026-12-28T18:40:35.381304+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -8023,7 +8023,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 395.7,
-        "stamped_at": "2026-12-15T19:24:38.929955+00:00",
+        "stamped_at": "2026-12-28T18:40:35.381304+00:00",
         "stamped_by": "translate-stamp"
       }
     },
