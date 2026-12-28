@@ -9,7 +9,7 @@
     import {loadCopyScope, selectableIds, type ScopeBroker} from '../scope';
     import type {PlannerSource, SourceCash} from '../source';
     import {SourceLoad} from '../sourceLoad.svelte';
-    import {HINT, NOTICE} from '../ui';
+    import {HINT, HINT_ON_TINT, NOTICE} from '../ui';
     import BrokerTile from '../shared/BrokerTile.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
@@ -172,7 +172,7 @@
                                                 {/if}
                                             </span>
                                         {:else}
-                                            <span class="block {HINT}">{$t('tools.pacAllocator.planner.liquidityCopy.noCash', {default: 'No cash balance on this date.'})}</span>
+                                            <span class="block {checked ? HINT_ON_TINT : HINT}">{$t('tools.pacAllocator.planner.liquidityCopy.noCash', {default: 'No cash balance on this date.'})}</span>
                                         {/each}
                                     </span>
                                 {:else if kind === 'brokers' && snapshot}
