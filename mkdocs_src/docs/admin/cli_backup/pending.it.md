@@ -15,6 +15,9 @@ pipenv run ./dev.py backup pending --allow-removing-backups
 # When the state of the restore cannot be read: set it aside (LibreFolio stopped)
 pipenv run ./dev.py backup pending --recover previous
 
+# On a managed instance, when nobody can be taken for the owner: create their account
+pipenv run ./dev.py backup pending --recover new_owner
+
 # For a script: the state as one JSON line, and the same actions with fixed exit codes
 pipenv run ./dev.py backup pending --json
 pipenv run ./dev.py backup pending --recover cancel --json
@@ -44,7 +47,8 @@ Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in
 - Su un'istanza gestita, l'account del proprietario del ripristino ha la sua riga: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, oppure `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - Quando l'email non è potuta partire, `⚠️ The owner's account is set, but no email could be sent`: ripara l'email, poi esegui [`user owner-link`](../users/command_line/owner_link.md#owner-link).
     - Quando è fallito, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` riprova, con l'account che ha l'indirizzo del proprietario se quello scelto non c'è più; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) dà invece l'istanza a un altro account.
-    - Senza alcun account da prendere, `⚠️ No owner was assigned at the restore` dice di nominarne uno con `./dev.py user reassign-owner <username>`.
+    - Quando nessun account può essere preso per il proprietario, `backup pending` lo dice e nomina due comandi: [Un account per il proprietario](#pending-new-owner).
+    - Quando non se ne può nemmeno creare uno, per esempio perché `LIBREFOLIO_ADMIN_EMAIL` non è impostata, `⚠️ No owner was assigned at the restore` dice di nominarne uno con `./dev.py user reassign-owner <username>`.
 
 | Codice | `<reason>` | Cosa fare |
 | --- | --- | --- |
@@ -98,9 +102,40 @@ Lo stato come una riga JSON, per gli script: [Per gli script](pending_scripts.md
 
 ### `--recover CHOICE` {: #pending-recover }
 
-`previous`, `cancel` o `owner`, con codici di uscita fissi: [Per gli script](pending_scripts.md#backup-pending-json).
+`previous`, `cancel`, `owner` o `new_owner`, con codici di uscita fissi: [Per gli script](pending_scripts.md#backup-pending-json).
 
 **Predefinito**: nessuno.
+
+### `--yes` {: #pending-yes }
+
+Solo con `--recover new_owner`: crea l'account senza chiedere. Serve con `--json`, e dove non c'è un terminale su cui chiedere.
+
+**Predefinito**: disattivata: il comando mostra l'account e chiede.
+
+---
+
+## 👤 Un account per il proprietario {: #pending-new-owner }
+
+Su un'istanza gestita, un backup ripristinato può non avere nessuno da prendere per il proprietario: l'account scelto al ripristino non c'è più, e nessun altro ha l'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`. `backup pending` nomina allora due comandi:
+
+- [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner), quando uno degli account è del proprietario con un altro indirizzo: conserva i suoi portafogli;
+- `backup pending --recover new_owner`, altrimenti: crea un account senza portafogli.
+
+1. Esegui `pipenv run ./dev.py backup pending --recover new_owner`. Mostra il nome utente e l'indirizzo dell'account, e non cambia ancora nulla.
+2. Controlla l'indirizzo: chi legge quella casella diventa amministratore e può raggiungere ogni portafoglio di questa istanza.
+3. Scrivi `create`. Ogni altra risposta non cambia nulla.
+4. Se LibreFolio era chiuso, riavvialo subito: solo allora il link si apre.
+5. Il proprietario apre il link nell'email e sceglie una password. Il link funziona per 30 minuti.
+
+Il nome utente è quello di `LIBREFOLIO_ADMIN_USERNAME`, con un numero in fondo quando è già preso. Gli altri account, le loro sessioni e i loro portafogli restano come sono. `LIBREFOLIO_MAX_USERS` conta il nuovo account, ma non lo impedisce: oltre il limite, il proprietario [sceglie chi mantiene l'accesso](../configuration_accounts/user_limit.md#user-limit-over).
+
+!!! warning "Non si annulla"
+
+    Da qui in poi il ripristino non può essere annullato: il nuovo account se ne va solo con un altro ripristino.
+
+??? info "Il link è scaduto, o non è mai arrivato"
+
+    Il proprietario usa **Password dimenticata?** nella pagina di accesso. Oppure [`user owner-link`](../users/command_line/owner_link.md#owner-link) invia un link che funziona per 7 giorni.
 
 ---
 

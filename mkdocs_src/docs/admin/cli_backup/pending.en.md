@@ -15,6 +15,9 @@ pipenv run ./dev.py backup pending --allow-removing-backups
 # When the state of the restore cannot be read: set it aside (LibreFolio stopped)
 pipenv run ./dev.py backup pending --recover previous
 
+# On a managed instance, when nobody can be taken for the owner: create their account
+pipenv run ./dev.py backup pending --recover new_owner
+
 # For a script: the state as one JSON line, and the same actions with fixed exit codes
 pipenv run ./dev.py backup pending --json
 pipenv run ./dev.py backup pending --recover cancel --json
@@ -44,7 +47,8 @@ When a start found a restore waiting without applying it, one more line says why
 - On a managed instance, the owner's account of the restore has its own line: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, or `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - When the email could not go, `⚠️ The owner's account is set, but no email could be sent`: repair the email, then run [`user owner-link`](../users/command_line/owner_link.md#owner-link).
     - When it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again, with the account that has the owner's address if the chosen one is no longer there; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) gives the instance to another account instead.
-    - With no account to take, `⚠️ No owner was assigned at the restore` says to name one with `./dev.py user reassign-owner <username>`.
+    - When no account can be taken for the owner, `backup pending` says so and names two commands: [An Account for the Owner](#pending-new-owner).
+    - When none can be created either, for example because `LIBREFOLIO_ADMIN_EMAIL` is not set, `⚠️ No owner was assigned at the restore` says to name one with `./dev.py user reassign-owner <username>`.
 
 | Code | `<reason>` | What to do |
 | --- | --- | --- |
@@ -98,9 +102,40 @@ The state as one JSON line, for scripts: [For Scripts](pending_scripts.md#backup
 
 ### `--recover CHOICE` {: #pending-recover }
 
-`previous`, `cancel` or `owner`, with fixed exit codes: [For Scripts](pending_scripts.md#backup-pending-json).
+`previous`, `cancel`, `owner` or `new_owner`, with fixed exit codes: [For Scripts](pending_scripts.md#backup-pending-json).
 
 **Default**: none.
+
+### `--yes` {: #pending-yes }
+
+Only with `--recover new_owner`: creates the account without asking. Needed with `--json`, and where there is no terminal to ask on.
+
+**Default**: off: the command shows the account and asks.
+
+---
+
+## 👤 An Account for the Owner {: #pending-new-owner }
+
+On a managed instance, a restored backup may hold nobody to take for the owner: the account chosen at the restore is gone, and no other has the address of `LIBREFOLIO_ADMIN_EMAIL`. `backup pending` then names two commands:
+
+- [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner), when one of the accounts is the owner's under another address: they keep their portfolios;
+- `backup pending --recover new_owner`, otherwise: it creates an account without portfolios.
+
+1. Run `pipenv run ./dev.py backup pending --recover new_owner`. It shows the username and the address of the account, and changes nothing yet.
+2. Check the address: whoever reads that mailbox becomes administrator and can reach every portfolio here.
+3. Type `create`. Any other answer changes nothing.
+4. If LibreFolio was closed, restart it at once: only then the link opens.
+5. The owner opens the link in the email and chooses a password. The link works for 30 minutes.
+
+The username is the one of `LIBREFOLIO_ADMIN_USERNAME`, with a number at its end when it is taken. The other accounts, their sessions and their portfolios stay as they are. `LIBREFOLIO_MAX_USERS` counts the new account, but does not stop it: past the limit, the owner [chooses who keeps the access](../configuration_accounts/user_limit.md#user-limit-over).
+
+!!! warning "It cannot be undone"
+
+    From here on the restore cannot be cancelled: the new account goes only with another restore.
+
+??? info "The link expired, or never arrived"
+
+    The owner uses **Forgot Password?** on the sign-in page. Or [`user owner-link`](../users/command_line/owner_link.md#owner-link) sends a link that works for 7 days.
 
 ---
 
