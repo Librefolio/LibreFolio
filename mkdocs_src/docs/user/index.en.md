@@ -25,7 +25,7 @@ Welcome to the LibreFolio User Manual. This section provides guides on how to us
 - 💼 **[Assets](assets/index.md)**: The instruments you hold or follow: create and edit them, open their detail page, and compare their correlation.
 - 📂 **[Files & Uploads](files/index.md)**: Manage static resources and broker reports. Upload files, edit images.
 - 💱 **[FX Rates](fx/index.md)**: Track currency exchange rates, configure data providers, set up auto-sync, and import CSV data.
-- 🧰 **[Tools](tools/index.md)**: Standalone calculations that never change your portfolio. The **[PAC allocator](tools/pac-allocator/index.md)**, plans the purchases that bring a new investment as close as possible to its target allocation, without placing any order. The **[Portfolio rebalancer](tools/portfolio-rebalancer/index.md)** starts from the positions you already hold and plans the purchases, with the cash you add, that bring the whole portfolio closer to its targets.
+- 🧰 **[Tools](tools/index.md)**: Standalone calculations that never change your portfolio. The **[PAC allocator](tools/pac-allocator/index.md)**, plans the purchases that bring a new investment as close as possible to its target allocation, without placing any order. The **[Portfolio rebalancer](tools/portfolio-rebalancer/index.md)** starts from the positions you already hold and plans purchases with the cash you add and, if you choose, sales, to bring the whole portfolio closer to its targets.
 - 🧠 **[AI Export](ai-export/index.md)**: Copy your portfolio, a broker, an asset or a currency pair as ready-to-paste text for the AI assistant of your choice.
 - ⚙️ **[Settings](settings/index.md)**: Profile, preferences, plugins and, for administrators, the configuration of the instance.
 
