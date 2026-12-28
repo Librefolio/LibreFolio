@@ -12,6 +12,17 @@ const ROUTES = 'GET /api/v1/fx/providers/routes ';
 const RATES = 'POST /api/v1/fx/currencies/convert ';
 
 export const open = (/** @type {string} */ file) => JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'));
+/**
+ * Whether both sides are currencies of the demo. No other pair is ever shown, so nobody asks its indicators.
+ * @param {{base: string, quote: string}} pair
+ */
+export const isBetweenShown = ({base, quote}) => CURRENCIES.includes(base) && CURRENCIES.includes(quote);
+/** Whether a question asks an indicator of a pair the demo never shows: the lists of the recorded app have them all, and ask their rolling return. */
+export const isOfHiddenPair = (/** @type {string} */ question) => {
+    if (!question.startsWith(RATES)) return false;
+    const [{from_amount, to, signals}] = JSON.parse(question.slice(RATES.length))[1];
+    return signals !== undefined && !isBetweenShown({base: from_amount.code, quote: to});
+};
 /** One name for both directions. */
 const pairOf = (/** @type {string} */ a, /** @type {string} */ b) => [a, b].sort().join('/');
 
@@ -34,6 +45,6 @@ export function shownPairs(answers) {
         if (signals === undefined && rated.get(pair) !== true) rated.set(pair, open(file).results.length > 0);
     }
     const answer = open(answers[key]);
-    const shown = (/** @type {{base: string, quote: string}} */ {base, quote}) => CURRENCIES.includes(base) && CURRENCIES.includes(quote) && rated.get(pairOf(base, quote)) !== false;
+    const shown = (/** @type {{base: string, quote: string}} */ pair) => isBetweenShown(pair) && rated.get(pairOf(pair.base, pair.quote)) !== false;
     return {key, answer: {...answer, items: answer.items.filter(shown)}};
 }

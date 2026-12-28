@@ -11,7 +11,7 @@ import {z} from 'zod';
 import {MOST_BYTES, schemaProblems, snapshotProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
 import {shownCurrencies} from '../../../../scripts/demo/currencies.mjs';
 import {markedIndexes} from '../../../../scripts/demo/indexes.mjs';
-import {shownPairs} from '../../../../scripts/demo/pairs.mjs';
+import {isOfHiddenPair, shownPairs} from '../../../../scripts/demo/pairs.mjs';
 import {linksText, publishable} from '../../../../scripts/demo/publish.mjs';
 import {openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import type {DemoRequest} from './demoKey';
@@ -114,6 +114,21 @@ describe('the pairs of currencies the demo lists', () => {
     it('are between the currencies the demo is recorded in: the menus offer what they reach', () => {
         const recording = recorded([[get(ROUTES), listed('EUR/USD', 'AUD/EUR')], rates('EUR', 'USD', 1), rates('AUD', 'EUR', 1)]);
         expect(shownPairs(recording.answers)?.answer).toEqual(listed('EUR/USD'));
+    });
+
+    it('are the only ones whose indicators the site keeps, both ways', () => {
+        const signals = [{signal_code: 'EMA', instance_id: 'a', params: {}}];
+        const pairs = [
+            ['EUR', 'USD'],
+            ['USD', 'EUR'],
+            ['AUD', 'EUR'],
+            ['EUR', 'GBP'],
+        ];
+        // Each one is asked with its rates beside it: two questions, two keys.
+        const kept = pairs.flatMap(([code, to]) => readQuestion(rates(code, to, 1, {signals})[0], FRAME).pieces.map(({key}) => key)).filter((key) => !isOfHiddenPair(key));
+        const names = (all: string[]) => all.map((key) => `${/"code":"(\w+)"/.exec(key)![1]}>${/"to":"(\w+)"/.exec(key)![1]}`).sort();
+        expect(names(kept.filter((key) => key.includes('"signals"')))).toEqual(['EUR>USD', 'USD>EUR']);
+        expect(names(kept.filter((key) => !key.includes('"signals"'))), 'the rates stay: the list of the pairs is read from them').toEqual(['AUD>EUR', 'EUR>GBP', 'EUR>USD', 'USD>EUR']);
     });
 
     it('do not lose one for an indicator, which has no rates of its own', () => {
