@@ -91,7 +91,7 @@
                     >
                         <input type="radio" name="event-reconciliation-choose" class="accent-lf-checked" value={candidate.id} checked={chosen === candidate.id} onchange={() => (chosen = candidate.id)} />
                         <span data-event-type={candidate.type}>{typeLabel(candidate.type)} · {@html sanitizeHtml(eventValueHtml(candidate))}</span>
-                        <span class="ml-auto text-xs text-lf-muted whitespace-nowrap">{candidate.isAuto ? $t('transactions.reconcile.sourceAuto') : $t('transactions.reconcile.sourceManual')}</span>
+                        <span class="ml-auto text-xs {chosen === candidate.id ? 'text-lf-secondary' : 'text-lf-muted'} whitespace-nowrap">{candidate.isAuto ? $t('transactions.reconcile.sourceAuto') : $t('transactions.reconcile.sourceManual')}</span>
                     </label>
                 {/each}
             </fieldset>
