@@ -563,6 +563,7 @@ describe('tokens.css: contrast in both themes (C3)', () => {
  * The class strings of one source that put a text where it falls under 4.5:1, or a hover where there is a role for it:
  * the muted text on the neutral grey (4.01:1 in light, 4.11:1 in dark), and the neutral grey as a hover, the step a
  * panel takes on --lf-surface-panel-hover. A string runs between two quotes, so the two branches of a ternary are two.
+ * And the same hover written in CSS: a rule on `:hover` that reads --lf-surface-neutral.
  */
 function neutralFindings(rel: string, code: string): string[] {
     const out: string[] = [];
@@ -572,6 +573,13 @@ function neutralFindings(rel: string, code: string): string[] {
         if (classes.includes('bg-lf-neutral') && classes.includes('text-lf-muted')) out.push(`${rel}: text-lf-muted on bg-lf-neutral, use text-lf-secondary`);
         if (classes.some((name) => name.endsWith('hover:bg-lf-neutral'))) out.push(`${rel}: hover:bg-lf-neutral, use hover:bg-lf-panel-hover`);
     }
+    // One CSS rule per closing brace: its declarations after the last opening one, its selector before that.
+    for (const rule of code.split('}')) {
+        const parts = rule.split('{');
+        if (parts.length < 2 || !parts[parts.length - 1].includes('var(--lf-surface-neutral)')) continue;
+        const selector = (parts[parts.length - 2].split(/;|<style[^>]*>/).pop() ?? '').trim();
+        if (selector.includes(':hover')) out.push(`${rel}: ${selector} on --lf-surface-neutral, use --lf-surface-panel-hover`);
+    }
     return out;
 }
 
@@ -579,6 +587,11 @@ describe('the neutral grey carries no muted text and is no hover (round 5)', () 
     it('reads the class strings, one branch of a ternary at a time (positive control)', () => {
         const code = `<i class="p-1 bg-lf-neutral text-lf-muted"></i><i class="{on ? 'bg-lf-neutral text-lf-secondary' : 'text-lf-muted'}"></i><i class="bg-lf-panel not-disabled:hover:bg-lf-neutral"></i>`;
         expect(neutralFindings('Sample.svelte', code)).toEqual(['Sample.svelte: text-lf-muted on bg-lf-neutral, use text-lf-secondary', 'Sample.svelte: hover:bg-lf-neutral, use hover:bg-lf-panel-hover']);
+    });
+
+    it('reads the hovers of a stylesheet, and leaves a grey that is no hover (positive control)', () => {
+        const css = '<style>\n    .a {\n        background: var(--lf-surface-neutral);\n    }\n    .b:hover {\n        background: var(--lf-surface-panel-hover);\n    }\n    .c:hover .d {\n        color: red;\n        background: var(--lf-surface-neutral);\n    }\n</style>';
+        expect(neutralFindings('Sample.svelte', css)).toEqual(['Sample.svelte: .c:hover .d on --lf-surface-neutral, use --lf-surface-panel-hover']);
     });
 
     it('holds in every production source', () => {
