@@ -18,6 +18,9 @@
  * their type (`static/extra.css`). Every type of the theme and every name the guide's pages write is put on a page, open
  * and closed, and the callouts of two real pages are read where they are. A name with no colour of its own is a note.
  *
+ * One more thing on the home page: the version dates of the download box are drawn at full opacity, because Material
+ * fades `small` and the faded date is under 4.5:1 on the box's tint. The script that draws them is given invented data.
+ *
  * Selectors: `div.mermaid`, `.node.lf-*`, `.dz-stage`, and the SVG Mermaid draws — the contract under test, not styling.
  * The shadow roots of the diagrams are open because `diagram-zoom.js` opens them. Of the callouts: `.admonition`,
  * `.admonition-title`, `details` and `summary`, the markup MkDocs writes. No text is asserted. Waiting: on
@@ -67,14 +70,16 @@ const DIAGRAM_TIMEOUT_MS = 30_000;
 
 test.setTimeout(90_000);
 
-/** Opens a documentation page in a scheme, every other origin refused. */
-async function openPage(page: Page, baseURL: string | undefined, path: string, media: 'light' | 'dark'): Promise<void> {
+/** Opens a documentation page in a scheme, every other origin refused but what `beforeLoad` answers. */
+async function openPage(page: Page, baseURL: string | undefined, path: string, media: 'light' | 'dark', beforeLoad?: () => Promise<void>): Promise<void> {
     if (!baseURL) throw new Error('This spec needs the runner-provided baseURL');
     const origin = new URL(baseURL).origin;
     await page.route(
         (url) => (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== origin,
         (route) => route.abort('blockedbyclient'),
     );
+    // A route set here answers before the refusal above: Playwright asks the last one set first.
+    await beforeLoad?.();
     await page.emulateMedia({colorScheme: media});
     const response = await page.goto(path, {timeout: PAGE_TIMEOUT_MS});
     expect(response?.status(), `precondition: the lane serves ${path}`).toBe(200);
@@ -395,6 +400,36 @@ test.describe('Documentation callouts in the app’s colours (GR-11)', () => {
                     await expect.poll(() => box.evaluate((element) => getComputedStyle(element).boxShadow), {message: `halo of a focused ${type}`}).toContain(tint);
                 }
             }
+        });
+    }
+});
+
+/** Answers the three files `home-stats.js` reads, as the day before today would have written them: invented figures. */
+async function serveDownloadStats(page: Page): Promise<void> {
+    const day = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const files: Record<string, string> = {
+        'totals.csv': `date,total\n${day},100\n`,
+        'daily.csv': `date,downloads,complete\n${day},10,yes\n`,
+        'by_band.csv': `date,band,released,downloads\n${day},1.0.0,2020-01-01,60\n${day},before 1.0.0,,40\n`,
+    };
+    await page.route('https://raw.githubusercontent.com/**', (route) => route.fulfill({contentType: 'text/plain', headers: {'access-control-allow-origin': '*'}, body: files[route.request().url().split('/').pop()!] ?? ''}));
+}
+
+test.describe('The download box of the guide’s home page (GR-10)', () => {
+    for (const media of ['light', 'dark'] as const) {
+        test(`h. ${media}: the version dates are not faded`, async ({page, baseURL}) => {
+            await openPage(page, baseURL, SITE_ROOT, media, () => serveDownloadStats(page));
+            await page.locator('.lf-quick-install-update').scrollIntoViewIfNeeded();
+            const date = page.locator('.lf-quick-install-update .lf-dl-versions__name small');
+            await expect(date, 'precondition: the script drew the one dated version').toHaveCount(1);
+            const opacity = () =>
+                date.evaluate((element) => {
+                    let effective = 1;
+                    for (let node: Element | null = element; node; node = node.parentElement) effective *= Number(getComputedStyle(node).opacity);
+                    return effective;
+                });
+            // the strip fades in: what counts is where it ends up
+            await expect.poll(opacity, {message: 'the date is drawn at full opacity'}).toBe(1);
         });
     }
 });
