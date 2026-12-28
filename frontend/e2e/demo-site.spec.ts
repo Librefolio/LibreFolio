@@ -3,6 +3,7 @@
  * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
  */
 import {expect, test, type Locator, type Page} from '@playwright/test';
+import {showRiskQuestion} from './fixtures/riskQuestion';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
 
@@ -371,6 +372,7 @@ test('compared with an asset that is not an index, the figures are there and the
     };
     await page.goto('/dashboard?tab=rischio');
     await still(page);
+    await showRiskQuestion(page, 'l3');
     const {indexes, others} = await page.evaluate(async () => {
         const assets = (await (await fetch('/api/v1/assets/query')).json()) as Array<{id: number; display_name: string; is_benchmark?: boolean | null}>;
         return {indexes: assets.filter(({is_benchmark}) => is_benchmark), others: assets.filter(({is_benchmark}) => !is_benchmark)};
