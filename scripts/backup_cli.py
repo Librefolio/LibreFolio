@@ -1495,14 +1495,31 @@ def _safety_copy(data_dir: Path, state) -> dict:
     from backend.app.services.platform.instance_backup.retention import list_kept  # noqa: PLC0415
 
     named = state.safety_backup.folder if state is not None and state.safety_backup is not None else None
-    made = next((item.job.created_at for item in list_kept(data_dir) if item.folder.name == named), None) if named else None
+    try:
+        made = next((item.job.created_at for item in list_kept(data_dir) if item.folder.name == named), None) if named else None
+    except (OSError, TypeError, ValueError):  # backups/ that cannot be entered, a damaged state in it: the line is printed all the same
+        made = None
     return {"present": made is not None, "at": _iso_z(made)}
+
+
+def _newest_safety_backup(data_dir: Path) -> dict:
+    """The newest safety backup in ``backups/``, of any restore and whatever the state says, so it is there after
+    ``--recover previous`` too: whether there is one, and when it was made. ``present`` is ``None``, not known, when none
+    was found and something there could not be read. Never its name."""
+    from backend.app.services.platform.instance_backup.last_backup import SAFETY_ORIGIN  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.retention import newest_kept  # noqa: PLC0415
+
+    newest, everything_read = newest_kept(data_dir, SAFETY_ORIGIN)
+    if newest is not None:
+        return {"present": True, "at": _iso_z(newest.job.created_at)}
+    return {"present": False if everything_read else None, "at": None}
 
 
 def _pending_snapshot(data_dir: Path) -> dict:
     """What a machine may know of the restore: its state, why, when its backup was made, its safety backup, and the
-    choices ``--recover`` accepts now; while it waits for room, what would make it. Never a name, an email, a path or an id."""
-    from backend.app.services.platform.instance_backup.apply import RestoreStateUnreadableError, read_restore  # noqa: PLC0415
+    choices ``--recover`` accepts now; while it waits for room, what would make it; the newest safety backup of any
+    restore, and whether ``--recover previous`` moves data. Never a name, an email, a path or an id."""
+    from backend.app.services.platform.instance_backup.apply import RECOVERY_MOVES_DATA, RestoreStateUnreadableError, read_restore  # noqa: PLC0415
     from scripts import backup_room  # noqa: PLC0415
 
     state = problem = None
@@ -1533,6 +1550,8 @@ def _pending_snapshot(data_dir: Path) -> dict:
         "safety_copy": _safety_copy(data_dir, state),
         "choices": choices,
         "space": backup_room.for_machines(data_dir, state),
+        "newest_safety_backup": _newest_safety_backup(data_dir),
+        "previous_moves_data": RECOVERY_MOVES_DATA,
     }
 
 

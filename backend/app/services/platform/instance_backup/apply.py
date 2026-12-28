@@ -628,6 +628,12 @@ def restore_state_problem(data_dir: Path | None = None) -> RestoreStateUnreadabl
     return None
 
 
+#: Whether ``recover_unreadable_restore`` moves data. ``backup pending --json`` says it (``previous_moves_data``) to the
+#: hosting panel, which reads it before it runs ``--recover previous``. It becomes true only if that function ever moves
+#: data: a test compares the two.
+RECOVERY_MOVES_DATA = False
+
+
 def recover_unreadable_restore(data_dir: Path | None = None, *, now: datetime | None = None) -> str:
     """Set aside a state of the restore that cannot be read (B-33), so that LibreFolio serves the data again and another
     restore can be confirmed; the name it is kept under, ``restore.json.unreadable-<UTC time>``, never read again. No folder

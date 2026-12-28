@@ -43,6 +43,7 @@ from sqlalchemy.exc import OperationalError
 from backend.app.db import session as db_session
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup import jobs, last_backup
+from backend.app.services.platform.instance_backup.manifest import BackupOrigin
 from backend.app.services.platform.instance_backup.paths import backups_dir, database_path, is_kept_name, is_plain_dir, kept_dir, kept_folder_name
 
 logger = get_logger(__name__)
@@ -89,19 +90,61 @@ def list_kept(data_dir: Path) -> list[KeptBackup]:
     return found
 
 
+def newest_kept(data_dir: Path, origin: BackupOrigin) -> tuple[KeptBackup | None, bool]:
+    """The newest kept backup made as ``origin``, and whether everything was read. ``list_kept`` leaves out what cannot be
+    read, so «none» and «nobody can tell» look the same there: here ``(None, True)`` is the first, ``(None, False)`` the
+    second. ``backups/`` as a link or a file, and a kept backup as a link, which are never looked into, count as not read.
+    Never raises."""
+    root = backups_dir(data_dir)
+    try:
+        if not is_plain_dir(root):
+            return None, not os.path.lexists(root)
+        entries = list(root.iterdir())
+    except OSError:
+        return None, False
+    found: list[KeptBackup] = []
+    everything_read = True
+    for folder in entries:
+        try:
+            kept = _kept_in(folder) if _may_be_kept(folder) else None
+            everything_read = everything_read and not (is_kept_name(folder.name) and folder.is_symlink())
+        except (jobs.BackupJobUnreadableError, OSError, TypeError, ValueError):  # the last two: a field of a type no state has
+            everything_read = False
+            continue
+        if kept is not None and kept.job.origin == origin:
+            found.append(kept)
+    return max(found, key=lambda item: item.job.created_at, default=None), everything_read
+
+
 def _read_kept(folder: Path) -> KeptBackup | None:
-    """``folder`` as a kept backup, or ``None`` when it is not one."""
-    if not is_kept_name(folder.name) or not is_plain_dir(folder):
+    """``folder`` as a kept backup, or ``None`` when it is not one or cannot be read."""
+    if not _may_be_kept(folder):
         return None
     try:
+        return _kept_in(folder)
+    except (jobs.BackupJobUnreadableError, OSError):
+        return None
+
+
+def _may_be_kept(folder: Path) -> bool:
+    """Whether ``folder`` is a plain folder with the name of a kept backup."""
+    return is_kept_name(folder.name) and is_plain_dir(folder)
+
+
+def _kept_in(folder: Path) -> KeptBackup | None:
+    """The kept backup in ``folder`` (``_may_be_kept``), or ``None`` when what it holds is none. What cannot be read raises:
+    ``BackupJobUnreadableError`` for its state, ``OSError`` for the rest."""
+    try:
         job = jobs._read_state(folder)  # noqa: SLF001 — the same package reads the state it writes
-    except (jobs.BackupJobNotFoundError, OSError):
+    except jobs.BackupJobUnreadableError:
+        raise
+    except jobs.BackupJobNotFoundError:
         return None
     if job.status != "done" or not job.file_name or Path(job.file_name).name != job.file_name or not folder.name.endswith(f"-{job.job_id[:8]}"):
         return None
     try:
         info = (folder / job.file_name).lstat()
-    except OSError:
+    except FileNotFoundError:
         return None
     if not stat.S_ISREG(info.st_mode):
         return None

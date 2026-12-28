@@ -105,6 +105,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Una restauración puede eliminar copias antiguas para hacer sitio a su copia de seguridad previa.** Si el disco está casi lleno, LibreFolio muestra las copias que podrían eliminarse, para que puedas descargarlas antes, y elimina solo las necesarias: primero las que tienen la base de datos dañada, luego las más antiguas. Sin tu permiso solo se eliminan las que borrarían tus límites de limpieza. Una restauración que quedó en espera de espacio dice en su tarjeta qué necesita ahora: cuánto espacio liberar, o qué copias tendrían que irse, para descargarlas allí mismo, con una casilla que marcar para permitirlo antes del reinicio.
 - La guía tiene una página sobre la privacidad para quien aloja LibreFolio: quién puede leer los datos, qué guarda el navegador, qué sale del servidor y cómo responder a una solicitud.
 
+#### 🛠️ Servidor, API y línea de comandos
+
+- **Para los paneles de hosting y los scripts**: la línea de `backup pending --json` dice también si se conserva una copia de seguridad previa y cuándo se hizo la más reciente (`newest_safety_backup`), incluso cuando el estado de la restauración no se puede leer, y que `--recover previous` no mueve datos (`previous_moves_data`).
+
 ### 🔄 Cambios
 
 #### 📥 Importaciones de bróker
