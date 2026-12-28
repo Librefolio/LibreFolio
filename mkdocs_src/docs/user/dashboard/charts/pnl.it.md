@@ -10,6 +10,8 @@ Un secondo interruttore, in alto a sinistra nel grafico, sceglie come disegnarlo
 | **Candele** | Una candela per periodo, da un giorno a un anno | Quanto ampia è stata l'oscillazione all'interno di ciascun periodo? |
 | **Entrate** | Barre del denaro che si è effettivamente mosso | Da dove è arrivato il denaro e quanto mi è costato? |
 
+**Linea** e **Candele** portano anche i [segni delle tue transazioni](growth.md#operations).
+
 ## Linea — P&L accumulato {: #pnl-line }
 
 Il divario rispetto alla linea tratteggiata è quanto hai guadagnato o perso dal bordo sinistro del grafico.

@@ -11,6 +11,8 @@ A second toggle, at the top-left of the plot, picks how to draw it (icons only o
 | **Candles** | One candle per period, from a day to a year | How wide was the swing inside each period? |
 | **Income** | Bars of the cash that actually moved | Where did the money come from, and what did it cost me? |
 
+**Line** and **Candles** also carry the [marks of your transactions](growth.md#operations).
+
 ## Line — accumulated P&L {: #pnl-line }
 
 The gap to the dashed line is what you gained or lost since the left edge of the chart.
