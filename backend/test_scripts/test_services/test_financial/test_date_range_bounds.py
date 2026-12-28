@@ -393,7 +393,8 @@ class TestRiskPortfolioScopeBoundsTheRange:
     @pytest.mark.asyncio
     async def test_scope_inputs_report_stops_at_tomorrow(self, session, book):
         """Red (R13-SEC7-1): load_scope_inputs — what RiskService.execute runs for a portfolio scope — asked for a
-        window ending 400 days ahead builds a report whose history and computed range stop at tomorrow.
+        window ending 400 days ahead builds a report whose computed range stops at tomorrow, and reads a series of returns
+        that stops there too. The report is asked for no history: the returns are the portfolio's own series.
 
         Before: the report it builds replayed every requested day (risk/scope.py calls PortfolioService.get_report
         with the raw window), so the series the analytics read ran 400 days past today."""
@@ -401,10 +402,10 @@ class TestRiskPortfolioScopeBoundsTheRange:
         inputs = await load_scope_inputs(session, user_id=book.user_id, request=_risk_request(book, start=book.first_tx - BEHIND, end=before + AHEAD))
         after = date.today()
 
-        report = inputs.portfolio_report
-        assert report is not None, "a portfolio scope must carry the report it was built from"
-        first, last = _history_span(report)
-        assert last <= after + ONE_DAY, f"the scope's report runs to {last}, past tomorrow ({after + ONE_DAY})"
+        report, held = inputs.portfolio_report, inputs.held_history
+        assert report is not None and held is not None and held.series, "a portfolio scope in historical mode carries its report and its series"
+        first, last = held.series[0].date, held.series[-1].through
+        assert last <= after + ONE_DAY, f"the scope's series runs to {last}, past tomorrow ({after + ONE_DAY})"
         assert report.metadata.computed_date_to in _tomorrows(before, after)
         assert first == book.first_tx
 
