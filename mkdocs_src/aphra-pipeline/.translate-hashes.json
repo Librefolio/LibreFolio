@@ -17295,7 +17295,7 @@
     }
   },
   "user/dashboard/charts/pnl.en.md": {
-    "md5": "01e4bd807182dc9bb4f5a47f60dff7fa",
+    "md5": "1599634db0444116f54b1841293d4445",
     "langs_done": [
       "es",
       "fr",
@@ -17304,15 +17304,15 @@
     "last_translated": "2026-12-11T11:59:49.079181+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19020,7 +19020,7 @@
     }
   },
   "user/dashboard/charts/growth.en.md": {
-    "md5": "fe32377af199e238764304d82519beef",
+    "md5": "aad6192bc86e2ba224698ad025b6214c",
     "langs_done": [
       "es",
       "fr",
@@ -19029,15 +19029,15 @@
     "last_translated": "2026-12-11T12:03:54.426688+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-28T20:26:37.957256+00:00",
         "stamped_by": "translate-stamp"
       }
     }
