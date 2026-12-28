@@ -28,6 +28,11 @@ calls the real ``instance_owner.assign_owner_and_send_reset`` on the restored da
     restore already settled or not committed, and an instance without a restore leave the state as it was. It takes the
     owner's lock: held by another process, nothing changes. A state that cannot be written is said (exit not 0), and the
     command run again closes it.
+(g) The account the restore chose is not in the database any more (request 161, point 1): ``--recover owner`` takes the one
+    that holds the owner's address, and only that one — never the account a backup marks as its owner. The command picks and
+    writes the account in the state, a start never does; ``owner_changed`` says it, and does not say «done». While the
+    chosen account is there the choice stays. The username is said to a person at a terminal, never with ``--json``, in a
+    pipe or in the log, which names no account by its id either.
 
 Pure: the data directory is under ``tmp_path`` (the helpers of ``test_backup_apply.py``), the restore is real, only the
 mail is fake. No lane database, no server, no network.
@@ -659,6 +664,175 @@ def test_reassign_owner_started_as_root_runs_as_the_owner_of_the_data(tmp_path, 
     assert answer is False and asked == [restored.root.resolve()] and "cannot switch" in printed, printed
     assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
     print_success("never as root")
+
+
+# =============================================================================
+# (g) The account the restore chose is gone: --recover owner picks again
+# =============================================================================
+
+
+def gone(restored: Restored) -> None:
+    """The chosen account deleted from the restored database, as a command on the server does."""
+    cases.execute(restored.database, f"DELETE FROM users WHERE id = {restored.chosen_id}")
+
+
+def refused(tmp_path: Path, databases: cases.Databases, checked: base.Checked, monkeypatch: pytest.MonkeyPatch, *, code: str = "USER_NOT_FOUND", holder: str | None = None) -> Restored:
+    """A closed instance: the chosen account is gone and the restore recorded ``error:<code>``."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=holder)
+    gone(restored)
+    with_outcome(restored, user_id=restored.chosen_id, outcome=f"error:{code}")
+    cli.point_at(monkeypatch, restored.root)
+    return restored
+
+
+def recover_owner(capsys: pytest.CaptureFixture[str], *options: str) -> tuple[recover.Ran, list[dict[str, Any]]]:
+    """``backup pending --recover owner``, and every line it logged at any level."""
+    with capture_logs() as events:
+        ran = recover.go(capsys, "pending", *options, "--recover", "owner")
+    return ran, list(events)
+
+
+def names_nobody(text: str, events: list[dict[str, Any]]) -> None:
+    """Neither a username nor an address in ``text`` or in the log, and no account's id in the log."""
+    assert events, "barrier: the command logged"
+    logged = [event for event in events if {"user_id", "username", "email", "owner_id", "account_id"} & set(event)]
+    assert logged == [], f"a line of the log names an account: {logged}"
+    said = [name for name in (CHOSEN["username"], NAMED["username"], OWNER_EMAIL) if name in text or name in repr(events)]
+    assert said == [], f"an account named: {said}\n{text}\n{events}"
+
+
+@pytest.mark.parametrize("code", ["USER_NOT_FOUND", "EMAIL_TAKEN"])
+def test_with_the_chosen_account_gone_recover_owner_takes_the_one_with_the_owner_s_address(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, code):
+    """(g) Exit 0 at the first run, whatever the refusal recorded: zoe, who holds the address, is the only owner and the one
+    in the state; ``owner_changed``; the line and the log name nobody."""
+    print_section(f"(g) the chosen account is gone, {code}")
+    restored = refused(tmp_path, databases, checked, monkeypatch, code=code, holder=NAMED["username"])
+    apply = base.apply_module()
+    ran, events = recover_owner(capsys, "--json")
+    line = recover.the_line(ran)
+    state = apply.read_restore(restored.root)
+    assert (ran.code, state.owner_user_id, state.owner_outcome) == (0, NAMED["user_id"], "sent"), f"zoe takes the place: exit {ran.code}, {state.owner_user_id}, {state.owner_outcome}\n{ran.err}"
+    assert {key: line.get(key) for key in ("reason", "choices", "owner_refusal", "owner_changed", "owner_link")} == {**NOTHING_LEFT, "owner_changed": True, "owner_link": "sent"}, line
+    assert owners(restored.database) == [NAMED["user_id"]] and apply.owner_assignment_problem(restored.root) is None, "one owner, the next start serves"
+    assert [mail.to for mail in outbox.attempts] == [OWNER_EMAIL], "one email, to the owner's address"
+    names_nobody(ran.out + ran.err, events)
+    print_success("zoe is the owner")
+
+
+@pytest.mark.parametrize("terminal", [True, False], ids=["terminal", "pipe"])
+def test_recover_owner_names_the_account_it_took_only_to_a_person_at_a_terminal(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, terminal):
+    """(g) A person sees who becomes the owner, as the report of a restore shows it. Sent to a file or a pipe the same line
+    says that it is another account, and names nobody."""
+    refused(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    monkeypatch.setattr("sys.stdout.isatty", lambda: terminal, raising=False)
+    ran, events = recover_owner(capsys)
+    assert ran.code == 0 and sum(line.startswith("ℹ️") for line in ran.lines) == 1, f"said once: {ran.out}"
+    assert (f"'{NAMED['username']}'" in ran.out) is terminal, f"named to a person only: {ran.out}"
+    names_nobody("" if terminal else ran.out, events)
+    print_success("said")
+
+
+def test_the_account_a_backup_marks_as_its_owner_is_never_taken(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(g) The chosen account is gone and nobody holds the owner's address, but the backup marked zoe as its owner: by rule
+    nobody takes a colleague's address and password away. Refused as before, zoe exactly as she was; the state still names
+    the restore's choice, so the instance stays closed."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    cases.execute(restored.database, f"UPDATE users SET is_instance_owner = 1 WHERE id = {NAMED['user_id']}")
+    data = snapshot(restored.database)
+    ran, _events = recover_owner(capsys, "--json")
+    line = recover.the_line(ran)
+    state = base.apply_module().read_restore(restored.root)
+    assert (ran.code, line["error"], line["owner_refusal"], line.get("owner_changed", "<missing>")) == (5, "owner_assignment_failed", "user_not_found", False), line
+    assert (state.owner_user_id, state.owner_outcome) == (restored.chosen_id, "error:USER_NOT_FOUND"), "the restore's choice stays"
+    assert base.apply_module().owner_assignment_problem(restored.root) == "USER_NOT_FOUND", "the instance stays closed"
+    assert (snapshot(restored.database), outbox.attempts) == (data, []), "not a row changed, no email"
+    print_success("the mark takes nobody")
+
+
+def test_while_the_chosen_account_is_there_the_choice_stays(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(g) Another account holds the address, but the one the restore chose is there: no account takes its place, the
+    refusal is the same and not a row changes."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    with_outcome(restored, user_id=restored.chosen_id, outcome="error:EMAIL_TAKEN")
+    cli.point_at(monkeypatch, restored.root)
+    before, data = json.loads(state_text(restored.root)), snapshot(restored.database)
+    ran, _events = recover_owner(capsys, "--json")
+    assert (ran.code, recover.the_line(ran)["owner_refusal"], recover.the_line(ran).get("owner_changed", "<missing>")) == (5, "email_taken", False), ran.out
+    assert (json.loads(state_text(restored.root)), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    print_success("the choice stays")
+
+
+def test_an_address_that_is_an_old_username_is_said_until_it_is_freed(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(g) Nobody holds the address, but an account from before that rule has it as its username: ``email_taken``, so the
+    operator knows what to free, and the same word at every run. Freed, the word is the true one: nobody is there to take."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    cases.execute(restored.database, f"UPDATE users SET username = '{OWNER_EMAIL.upper()}' WHERE id = {NAMED['user_id']}")
+    data = snapshot(restored.database)
+    for turn in ("first", "second"):
+        ran, _events = recover_owner(capsys, "--json")
+        assert (ran.code, recover.the_line(ran)["owner_refusal"]) == (5, "email_taken"), f"the {turn} run: {ran.out}"
+    assert snapshot(restored.database) == data, "nothing changed"
+    cases.execute(restored.database, f"UPDATE users SET username = 'zoe_renamed' WHERE id = {NAMED['user_id']}")
+    ran, _events = recover_owner(capsys, "--json")
+    assert (ran.code, recover.the_line(ran)["owner_refusal"]) == (5, "user_not_found"), f"freed: {ran.out}"
+    print_success("said, then freed")
+
+
+def test_no_start_ever_picks_another_account(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(g) Only the command picks. An account that holds the address is there to take, and three starts in a row leave the
+    state and the database byte for byte as they were, and call nobody."""
+    restored = refused(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    before, data = state_text(restored.root), snapshot(restored.database)
+    for _turn in range(3):
+        returned, _events = step(owner, restored)
+        assert returned is None
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    print_success("three starts, nothing")
+
+
+def test_with_the_server_on_the_command_picks_and_the_next_start_gives(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(g) A server serves: the command writes the other account in the state and gives nothing, so the word is ``pending``
+    with ``owner_changed`` already true. The next start gives it to that account."""
+    restored = refused(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    data = snapshot(restored.database)
+    with recover.serving(restored.root):
+        ran, _events = recover_owner(capsys, "--json")
+    line = recover.the_line(ran)
+    state = base.apply_module().read_restore(restored.root)
+    assert (ran.code, state.owner_user_id, state.owner_outcome) == (0, NAMED["user_id"], None), f"written in the state: {state.owner_user_id}, {state.owner_outcome}"
+    assert (line["owner_refusal"], line.get("owner_changed", "<missing>"), line.get("owner_link", "<absent>")) == ("pending", True, "<absent>"), line
+    assert snapshot(restored.database) == data, "nothing given yet"
+    returned, _events = step(owner, restored)
+    assert returned.owner_outcome == "sent" and owners(restored.database) == [NAMED["user_id"]], "the start gives it"
+    print_success("picked, then given")
+
+
+def test_owner_changed_does_not_say_that_the_work_is_done(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(g) Picked with the server on, then the start refuses the account it finds (the address became another's username):
+    closed, ``owner`` offered, and ``owner_changed`` true all the same. Done is ``reason`` and ``owner_refusal`` both null."""
+    restored = refused(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"])
+    with recover.serving(restored.root):
+        assert recover_owner(capsys, "--json")[0].code == 0, "barrier: picked"
+    cases.execute(restored.database, f"UPDATE users SET username = '{OWNER_EMAIL}' WHERE id = {base.BOB_ID}")
+    step(owner, restored)
+    line = recover.the_line(recover.go(capsys, "pending", "--json"))
+    assert {key: line.get(key) for key in ("reason", "choices", "owner_refusal", "owner_changed")} == {"reason": "owner_assignment", "choices": ["owner"], "owner_refusal": "email_taken", "owner_changed": True}, line
+    print_success("changed, not done")
+
+
+@pytest.mark.parametrize(("username", "changed"), [(NAMED["username"], True), (CHOSEN["username"], False)], ids=["another-account", "the-same-account"])
+def test_reassign_owner_says_whether_the_account_is_the_restore_s_choice(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, username, changed):
+    """(g) ``user reassign-owner`` while the restore waits for its owner: ``owner_changed`` only when it names another
+    account than the one chosen. Confirming the restore wrote ``false``."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=username if changed else None)
+    assert json.loads(state_text(restored.root)).get("owner_changed", "<missing>") is False, "a new restore starts from false"
+    assert reassign(restored, monkeypatch, capsys, username)[0] is True
+    line = recover.the_line(recover.go(capsys, "pending", "--json"))
+    assert line.get("owner_changed", "<missing>") is changed, line
+    print_success(f"{changed}")
 
 
 # =============================================================================

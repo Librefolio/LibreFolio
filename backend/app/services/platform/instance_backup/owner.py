@@ -15,6 +15,9 @@ active administrator the backup marks as its owner), and everything else is the 
 owner (``owner_outcome`` ``none``) and the operator names one with ``./dev.py user reassign-owner <username>``: it also
 records its account in the state of the restore (``assign_owner_by_hand``), whatever the restore still waited for.
 
+When the account chosen is no longer in the database, ``backup pending --recover owner`` picks again, and only then: the
+account that holds the owner's address (``apply.reset_owner_assignment``). A start gives the account the state names.
+
 The step ``restore-owner`` runs right after ``restore-commit``; it never raises. What it did (``sent``, ``link_only``, or
 ``error:<CODE>``) is kept in the state of the restore (``owner_outcome``). A does the whole treatment at every call and
 repeating it is harmless (it revokes the old link and sends a new one), so a start that dies after the call and before the
@@ -76,6 +79,26 @@ def no_owner_recorded(data_dir: Path) -> bool:
     except Exception as exc:  # noqa: BLE001 — a probe: a database that cannot be read says nothing of the owner
         logger.warning("Whether the instance has an owner cannot be told", error=type(exc).__name__)
         return False
+
+
+def seat_of_the_owner(data_dir: Path, chosen_id: int | None):
+    """Who can take the owner's place in the database now (``instance_owner.owner_seat``), read as ``no_owner_recorded``
+    reads it; ``None`` outside a managed instance, without the owner's address, and when the database cannot tell. Never
+    raises."""
+    from backend.app.services.accounts.instance_owner import AccountNames, owner_seat  # noqa: PLC0415 — keeps the commands' start light
+    from backend.app.services.platform.instance_backup.paths import database_path  # noqa: PLC0415
+    from backend.app.services.platform.stored_currencies import _read_only  # noqa: PLC0415
+
+    owner_email = configured_owner_email()
+    try:
+        database = database_path(data_dir).resolve()
+        if owner_email is None or not owner_choice_required() or not database.is_file():
+            return None
+        with closing(_read_only(database)) as connection:
+            return owner_seat([AccountNames(*row) for row in connection.execute("SELECT id, username, email FROM users ORDER BY id")], chosen_id, owner_email)
+    except Exception as exc:  # noqa: BLE001 — a probe: a database that cannot be read names nobody
+        logger.warning("Who can become the owner cannot be told", error=type(exc).__name__)
+        return None
 
 
 #: A's call is tried this many times when the database is locked by another writer (the other workers of the start, a

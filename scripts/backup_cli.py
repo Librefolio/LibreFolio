@@ -1515,8 +1515,8 @@ def _newest_safety_backup(data_dir: Path) -> dict:
 def _pending_snapshot(data_dir: Path) -> dict:
     """What a machine may know of the restore: its state, why, when its backup was made, its safety backup, and the
     choices ``--recover`` accepts now; while it waits for room, what would make it; the newest safety backup of any
-    restore, whether ``--recover previous`` moves data, and why the owner has no account. Never a name, an email, a path
-    or an id."""
+    restore, whether ``--recover previous`` moves data, why the owner has no account, and whether a command gave the owner
+    another account than the restore's choice (``None``: not known). Never a name, an email, a path or an id."""
     from backend.app.services.platform.instance_backup.apply import RECOVERY_MOVES_DATA, RestoreStateUnreadableError, owner_refusal, read_restore  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.owner import no_owner_recorded  # noqa: PLC0415
     from scripts import backup_room  # noqa: PLC0415
@@ -1552,19 +1552,24 @@ def _pending_snapshot(data_dir: Path) -> dict:
         "newest_safety_backup": _newest_safety_backup(data_dir),
         "previous_moves_data": RECOVERY_MOVES_DATA,
         "owner_refusal": owner_refusal(state, without_owner=state is not None and state.status == "committed" and no_owner_recorded(data_dir)),
+        "owner_changed": None if problem is not None else state.owner_changed if state is not None else False,
     }
 
 
 def _pending_for_machines(args, choice: str | None, as_json: bool) -> int:
-    """``backup pending --json`` and/or ``--recover CHOICE``: fixed exit codes, one JSON line with ``--json``."""
-    with text_to_stderr(as_json) as real_stdout:
+    """``backup pending --json`` and/or ``--recover CHOICE``: fixed exit codes, one JSON line with ``--json``. Its log names
+    no account: whoever runs it for the owner may collect it."""
+    from backend.app.logging_config import log_names_no_account  # noqa: PLC0415 — keep dev.py's start light
+
+    with log_names_no_account(), text_to_stderr(as_json) as real_stdout:
         data_dir = _data_dir_for(args, need_database=False)
         if data_dir is None:
             return EXIT_FAILED
         code, error = EXIT_DONE, None
         said: dict[str, str] = {}  # what the choice adds to the line
         if choice is not None:
-            code, error = _recover_choice(data_dir, choice, said)
+            # A person at a terminal reads who becomes the owner; a program, a file or a pipe never does.
+            code, error = _recover_choice(data_dir, choice, said, names=not as_json and sys.stdout.isatty())
         snapshot = _pending_snapshot(data_dir)
     if as_json:
         line = dict(snapshot)
@@ -1577,10 +1582,10 @@ def _pending_for_machines(args, choice: str | None, as_json: bool) -> int:
     return code
 
 
-def _recover_choice(data_dir: Path, choice: str, said: dict[str, str]) -> tuple[int, str | None]:
+def _recover_choice(data_dir: Path, choice: str, said: dict[str, str], *, names: bool) -> tuple[int, str | None]:
     """Do what ``--recover CHOICE`` asks, if the state allows it: the exit code and the word that says why not. Nothing
     changes for a word this command does not know or one the state does not offer. What else the line says of the choice
-    is added to ``said``."""
+    is added to ``said``. ``names``: whether the text may say a username."""
     snapshot = _pending_snapshot(data_dir)
     if choice not in RECOVER_CHOICES:
         print(f"❌ {choice!r} is not a choice: use {' or '.join(RECOVER_CHOICES)} (choice_not_valid)")
@@ -1595,26 +1600,28 @@ def _recover_choice(data_dir: Path, choice: str, said: dict[str, str]) -> tuple[
     if choice == "previous":
         return _recover_previous(data_dir)
     if choice == "owner":
-        return _recover_owner(data_dir, said)
+        return _recover_owner(data_dir, said, names=names)
     if _cancel_pending(data_dir) == 0:
         return EXIT_DONE, None
     # Dropped by someone meanwhile: nothing left to do; anything else failed.
     return (EXIT_NOTHING_TO_RECOVER, "nothing_to_recover") if _pending_snapshot(data_dir)["state"] == "none" else (EXIT_FAILED, "failed")
 
 
-def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | None]:
+def _recover_owner(data_dir: Path, said: dict[str, str], *, names: bool) -> tuple[int, str | None]:
     """``backup pending --recover owner`` (B5-1b): clear the error recorded for the owner's account, and, when no server
     serves the data directory, try again at once; a running server tries at its next start. The exit code and, when it
     is not ``EXIT_DONE``, the stable word that says why. Idempotent: a second run finds nothing to clear. An account set
-    by this very run puts ``owner_link`` in ``said``; the exit code is 0 whether the email left or not."""
+    by this very run puts ``owner_link`` in ``said``; the exit code is 0 whether the email left or not. When the restore's
+    account is gone and another takes its place, a line says so, with its username where ``names`` allows it."""
     import asyncio  # noqa: PLC0415
 
     from backend.app.services.platform.instance_backup.apply import RestoreInUseError, RestoreOwnerNotFailedError, RestoreStateUnreadableError, read_restore, reset_owner_assignment  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.owner import assign_restored_owner  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.paths import BackupPathError  # noqa: PLC0415
 
+    taken: dict[str, str] = {}
     try:
-        served = reset_owner_assignment(data_dir)
+        served = reset_owner_assignment(data_dir, said=taken)
     except RestoreOwnerNotFailedError:
         print("❌ Nothing to try again: the owner's account has no failed assignment (restore_nothing_to_recover)")
         return EXIT_NOTHING_TO_RECOVER, "nothing_to_recover"
@@ -1624,6 +1631,9 @@ def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | Non
     except (RestoreStateUnreadableError, OSError, BackupPathError) as exc:
         print(f"❌ The owner's account could not be tried again: {getattr(exc, 'strerror', None) or type(exc).__name__}")
         return EXIT_FAILED, "failed"
+    if taken:
+        who = f"'{_safe(taken['username'])}'" if names else "another account"
+        print(f"ℹ️  The account chosen at the restore is gone: {who}, which has the owner's address, takes its place")
     if served:
         print("✅ The failed assignment was cleared: the owner's account is set when LibreFolio starts again")
         return EXIT_DONE, None

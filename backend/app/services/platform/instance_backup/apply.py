@@ -249,6 +249,9 @@ class RestoreState(BaseModel):
     #: owner's link is never kept nor logged: after ``link_only`` ``./dev.py user owner-link`` sends a new one.
     owner_user_id: int | None = None
     owner_outcome: str | None = None
+    #: Whether, while the restore waited for its owner, a command put in ``owner_user_id`` another account than the one the
+    #: restore chose. It does not say that the owner has it. ``None`` in a state written before.
+    owner_changed: bool | None = None
     #: B5-1d: the largest id of the one-time links the restored database held right after the swap, taken by this
     #: process. The commit revokes the links up to it; a link with a greater id was issued by this start (the first
     #: administrator's setup link, for data without an account) and is kept. ``None``: not known, every link is revoked.
@@ -886,6 +889,11 @@ def restore_awaiting_owner(data_dir: Path) -> str | None:
     return state.stage_id if state is not None and _awaits_owner(state) else None
 
 
+def _owner_becomes(state: RestoreState, user_id: int) -> dict[str, Any]:
+    """The fields of ``state`` that name ``user_id`` as the owner's account; ``owner_changed`` once it was another, for good."""
+    return {"owner_user_id": user_id, "owner_changed": True if user_id != state.owner_user_id else state.owner_changed}
+
+
 def record_owner_by_hand(data_dir: Path, stage_id: str, user_id: int, outcome: str) -> bool:
     """Record in the restore ``stage_id`` the account the operator made the owner's (``user reassign-owner``), and that it is
     done: no start gives it to another account nor keeps the instance closed. Whether it kept the instance closed until
@@ -894,7 +902,7 @@ def record_owner_by_hand(data_dir: Path, stage_id: str, user_id: int, outcome: s
         state = _read_state(data_dir)
         if state is None or state.stage_id != stage_id or not _awaits_owner(state):
             return False
-        _write_state(data_dir, state.model_copy(update={"owner_user_id": user_id, "owner_outcome": outcome}))
+        _write_state(data_dir, state.model_copy(update={**_owner_becomes(state, user_id), "owner_outcome": outcome}))
     logger.warning("The owner of the restored data was set by hand", stage_id=stage_id, user_id=user_id, outcome=outcome)
     return _owner_problem(state) is not None
 
@@ -920,17 +928,20 @@ def record_owner_outcome(data_dir: Path, stage_id: str, outcome: str) -> Restore
         return state
 
 
-def reset_owner_assignment(data_dir: Path | None = None) -> bool:
+def reset_owner_assignment(data_dir: Path | None = None, *, said: dict[str, str] | None = None) -> bool:
     """Clear the recorded error of the owner's assignment so it is tried again (B5-1b): ``backup pending --recover owner``.
 
     An outcome of ``error:<CODE>`` is terminal (``owner_pending`` does not retry it), and the restore guard serves no data
-    while it stands. Only that outcome is cleared; nothing else of the state changes. Whether a server
-    serves the data directory: it only retries at its start, so then nothing is called here.
+    while it stands. That outcome is cleared, in one write with the account it is tried on: the restore's choice while it is
+    in the database, else the one that holds the owner's address (``instance_owner.owner_seat``), whose username goes in
+    ``said`` as ``username``. With nobody to take, or a database that cannot tell, the account stays: a state that names
+    none would open the instance. Only a command picks, never a start. Whether a server serves the data directory: it only
+    retries at its start, so then nothing is called here.
 
     ``RestoreOwnerNotFailedError`` when there is nothing to clear (nothing is written); ``RestoreInUseError`` while
     another process is setting the owner now. Lock order: the owner's lock, then the apply lock.
     """
-    from backend.app.services.platform.instance_backup.owner import held_owner_lock  # noqa: PLC0415 — owner imports this module
+    from backend.app.services.platform.instance_backup.owner import held_owner_lock, seat_of_the_owner  # noqa: PLC0415 — owner imports this module
 
     data_dir = data_dir or get_data_dir()
     if _restore_folder(data_dir) is not True:
@@ -943,8 +954,12 @@ def reset_owner_assignment(data_dir: Path | None = None) -> bool:
             if state is None or state.status != "committed" or state.owner_user_id is None or state.owner_outcome is None or not state.owner_outcome.startswith("error:"):
                 raise RestoreOwnerNotFailedError("The owner's account has no failed assignment: nothing to try again")
             code = state.owner_outcome.removeprefix("error:")
-            _write_state(data_dir, state.model_copy(update={"owner_outcome": None}))
-    logger.warning("The failed assignment of the owner's account was cleared: it is tried again", stage_id=state.stage_id, user_id=state.owner_user_id, code=code)
+            seat = seat_of_the_owner(data_dir, state.owner_user_id)
+            other = seat.account if seat is not None and seat.account is not None and seat.account.id != state.owner_user_id else None
+            _write_state(data_dir, state.model_copy(update={**(_owner_becomes(state, other.id) if other is not None else {}), "owner_outcome": None}))
+    if other is not None and said is not None:
+        said["username"] = other.username
+    logger.warning("The failed assignment of the owner's account was cleared: it is tried again", stage_id=state.stage_id, code=code, another_account=other is not None)
     return served
 
 
@@ -1025,6 +1040,7 @@ def confirm_restore(
             action=report.action,
             owner_user_id=owner_user_id,
             owner_outcome=owner_outcome,
+            owner_changed=False,
             source_backup=report.source_backup,
             allow_removing_backups=allowed,
             allowed_at=now if allowed else None,

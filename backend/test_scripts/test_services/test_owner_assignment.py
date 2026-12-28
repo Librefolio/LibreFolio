@@ -391,9 +391,10 @@ async def test_a_chosen_account_that_is_inactive_or_not_an_administrator_becomes
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("case", ["NOT_MANAGED", "OWNER_EMAIL_NOT_SET", "USER_NOT_FOUND", "EMAIL_TAKEN_BY_EMAIL", "EMAIL_TAKEN_BY_USERNAME"])
+@pytest.mark.parametrize("case", ["NOT_MANAGED", "OWNER_EMAIL_NOT_SET", "USER_NOT_FOUND", "EMAIL_TAKEN_BY_EMAIL", "EMAIL_TAKEN_BY_USERNAME", "EMAIL_TAKEN_BY_USERNAME_AND_NO_ACCOUNT"])
 async def test_a_missing_precondition_raises_and_changes_nothing(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, case: str) -> None:
-    """A52-020: each of the four codes — the address taken by email in any A–Z case, or as a username —, raised before any write: no row changed, no token, no email."""
+    """A52-020: each of the four codes — the address taken by email in any A–Z case, or as a username (said also
+    when the account is not there: what to free comes before whom to name) —, raised before any write: no row changed, no token, no email."""
     print_section(f"A52-020: {case}")
     user_id = await _scene(engine, monkeypatch)
     expected = case.split("_BY_")[0]
@@ -407,7 +408,9 @@ async def test_a_missing_precondition_raises_and_changes_nothing(engine: AsyncEn
         await _add_user(engine, "assign_other", OWNER_EMAIL.upper().replace("ZQ-ASSIGN.EXAMPLE.COM", "zq-assign.example.com"))
     else:
         await _add_user(engine, OWNER_EMAIL, "unrelated@zq-assign.example.com")  # a username from before A-21a that is the address
-    if case != "USER_NOT_FOUND":
+    if case.endswith("_AND_NO_ACCOUNT"):
+        user_id += 999
+    elif case != "USER_NOT_FOUND":
         await _link(engine, user_id)
     before = await _snapshot(engine)
 

@@ -1376,6 +1376,7 @@ def test_confirm_writes_a_pending_state_from_the_report_atomically_and_privately
         # Lot B5-1 (s): the owner's choice and what became of it, nothing for a self-hosted confirmation.
         "owner_user_id": None,
         "owner_outcome": None,
+        "owner_changed": False,
         # Lot B5-1d: only the swap sets it.
         "token_watermark": None,
         # CLD-3c: the run sets them; a state without them reads as a swap of an earlier release, never applied by one.
@@ -3503,6 +3504,7 @@ STATE_FIELDS = {
     "session_version",
     "owner_user_id",
     "owner_outcome",
+    "owner_changed",
     "token_watermark",
     "mode",
     "safety_backup",
