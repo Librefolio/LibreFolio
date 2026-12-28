@@ -56,7 +56,9 @@ La clave no aparece cuando la cuenta se configura en el siguiente inicio, ni cua
 | `rolled_back` | La última restauración se deshizo, con su `reason` | ninguna |
 | `unreadable` | El estado no se puede leer: [Un estado de restauración ilegible](pending.md#backup-pending-unreadable) | `previous` |
 
-**Una segunda restauración, confirmada mientras el propietario de la primera no tiene cuenta.** Una instancia cerrada por su propietario sigue cerrada hasta que la segunda se complete, y `choices` contiene solo `cancel`: descártala para dar antes una cuenta al propietario. Una vez descartada o deshecha, la línea vuelve a ser la de la primera restauración, nunca `rolled_back`; `backup pending` sin `--json` dice también por qué se deshizo.
+**Una segunda restauración, confirmada mientras el propietario de la primera no tiene cuenta.** Una instancia cerrada por su propietario sigue cerrada hasta que la segunda se complete, y `choices` contiene solo `cancel`: descártala para dar antes una cuenta al propietario.
+
+Una vez descartada o deshecha, la línea vuelve a ser la de la primera restauración, nunca `rolled_back`, salvo que un disco lleno haya impedido escribirla: entonces sigue en `rolled_back` hasta el siguiente arranque. `backup pending` sin `--json` dice también por qué se deshizo.
 
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
