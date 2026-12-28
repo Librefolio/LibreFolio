@@ -190,6 +190,29 @@ describe('GrowthChart — the marks', () => {
         expect(failures).not.toHaveBeenCalled();
     });
 
+    it('an operation outside the drawn days leaves nothing: no mark, no name in the legend', async () => {
+        mount({operations: read([...ROWS, op('2025-12-31', 'INTEREST'), op('2026-03-02', 'REWARD')])});
+        await drawn();
+        expect(marked()).toEqual(ON_THE_LINE);
+        expect(markSeries().map((series) => series.id)).toEqual(['growth-ops-BUY', 'growth-ops-SELL', 'growth-ops-DIVIDEND', 'growth-ops-DEPOSIT']);
+    });
+
+    it('a change of view sends the marks once, after the new view: never on the old one', async () => {
+        store('dashboard-growth-pnl-submode', 'income');
+        mount();
+        await waitFor(() => expect(allSeries().length).toBeGreaterThan(0));
+        const sent = vi.spyOn(chart(), 'setOption');
+        const order = () => sent.mock.calls.map(([option]) => ((option as {xAxis?: unknown; series?: Series[]}).series?.some((series) => String(series.id).startsWith('growth-ops-')) ? 'marks' : (option as {tooltip?: unknown}).tooltip ? 'view' : 'other')).filter((kind) => kind !== 'other');
+        await fireEvent.click(screen.getByTestId('growth-toggle-eur'));
+        await drawn();
+        expect(order()).toEqual(['view', 'marks']);
+
+        sent.mockClear();
+        await fireEvent.click(screen.getByTestId('growth-toggle-pnl'));
+        await waitFor(() => expect(card()).toHaveAttribute('data-operations', 'off'));
+        await waitFor(() => expect(order()).toEqual(['view']));
+    });
+
     it('near days join when the zoom goes out and part when it goes in', async () => {
         const rows = [op(DATES[20], 'BUY'), op(DATES[21], 'BUY')];
         mount({operations: read(rows)});

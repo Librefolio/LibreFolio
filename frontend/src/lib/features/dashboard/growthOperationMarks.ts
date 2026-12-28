@@ -26,6 +26,14 @@ export function isOperationType(type: unknown): type is OperationType {
 
 export type OperationRow = Pick<TXReadItem, 'id' | 'date' | 'type' | 'broker_id' | 'asset_id' | 'quantity' | 'cash'>;
 
+/**
+ * The rows with a mark that fall in the drawn days (`span`, both ends in; null: not known yet). Said here and never left to the
+ * request's filter: the last week or month drawn ends after the last day, and would take in what came later.
+ */
+export function operationsWithin(rows: readonly OperationRow[], span: {start: string; end: string} | null): OperationRow[] {
+    return rows.filter(({type, date}) => isOperationType(type) && (!span || (date >= span.start && date <= span.end)));
+}
+
 /** Width of a mark, in pixels. */
 export const OPERATION_MARK_PX = 16;
 /** Two groups are at least this far apart, and so are two marks of one stack. */

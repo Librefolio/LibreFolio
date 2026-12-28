@@ -255,6 +255,8 @@
         chart: () => chartInstance,
         container: () => chartContainer,
         entry: () => growth.activeChartData,
+        days: () => coveredDays,
+        plotTop: () => growth.plotTopPx,
         stepped: () => growth.isStepped(growth.activeChartData),
         tooltipView,
         translate: () => $_,
@@ -555,11 +557,14 @@
         if (operationMarks.wanted) onRequestOperations?.(false);
     });
 
-    // The marks alone: the rows arrived, or the button was pressed. The lines are not drawn again.
+    // The marks alone: the rows arrived, or the button was pressed. The lines are not drawn again. When it is the view that
+    // changed, the drawing below puts the new one on screen and the marks with it: here they would go on the old one first.
     $effect(() => {
         void operationMarks.wanted;
         void operations?.rows;
-        tick().then(() => operationMarks.draw());
+        tick().then(() => {
+            if (history.length === 0 || lastRenderedMode === null || lastRenderedMode === viewKey()) operationMarks.draw();
+        });
     });
 
     $effect(() => {
@@ -608,6 +613,11 @@
     // Helpers
     // =========================================================================
 
+    /** The view asked for, as `lastRenderedMode` remembers the one on screen. */
+    function viewKey(): string {
+        return viewMode === 'pnl' ? `pnl:${pnlSubmode}` : viewMode;
+    }
+
     function renderChart(forceFullXAxisRebuild = false) {
         if (!chartContainer || loading || history.length === 0) return;
         host.draw(chartContainer, (chart) => drawGrowth(chart, forceFullXAxisRebuild));
@@ -622,7 +632,7 @@
         const {logicalRange, activeData, zoomWindow} = placed;
 
         // Determine if this is a data-only update (same mode+submode, same dark) or full re-init
-        const renderedModeKey = viewMode === 'pnl' ? `pnl:${pnlSubmode}` : viewMode;
+        const renderedModeKey = viewKey();
         const masked = shouldMaskAmount();
         const seriesData = buildChartUpdateSeries(isDark, activeData, logicalRange.startDate);
         const seriesKey = seriesData.map((series) => series.name).join('\u0000');
