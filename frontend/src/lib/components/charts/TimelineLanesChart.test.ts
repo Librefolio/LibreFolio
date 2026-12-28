@@ -14,8 +14,8 @@
  * - the vertical mark on «to» says the date when «to» is not today (PF-D40, PF-D41);
  * - at 375 px the lane name goes above the lane;
  * - the tooltip escapes what the lanes carry;
- * - with coupons (GR-7c) each state has its own capsule, told by its shape and its sign, wide or narrow as the zoom goes
- *   (`data-capsules`); the maturity's pole stands behind them and its flag above, so the last coupon can be chosen; the
+ * - with coupons (GR-7c) each state has its own capsule, told by its shape and its sign, wide or narrow as the zoom goes, lane
+ *   by lane (GR-D23; `data-capsules`: `wide`, `narrow`, `mixed`); the maturity's pole stands behind them and its flag above, so the last coupon can be chosen; the
  *   stretch that is yours is a track, the period a background with its words, its last day a pill. What is drawn is read by
  *   asking `renderItem` as ECharts does (`$test/customSeries`);
  * - with the versions of a profile (GR-8) the day chosen has a column behind the rails and a pill with the caller's words
@@ -1140,6 +1140,83 @@ describe('TimelineLanesChart — wide or narrow, as the zoom goes', () => {
         const plain = mount({lanes: PLAIN});
         await firstDraw();
         expect(plain.host).not.toHaveAttribute('data-capsules');
+    });
+});
+
+describe('TimelineLanesChart — wide or narrow, lane by lane (GR-D23)', () => {
+    /** On this axis a month is about 21 px, half a year about 128. */
+    const THREE_YEARS = {start: '2025-01-01', end: '2028-01-01'};
+    const monthDay = (month: number) => new Date(Date.UTC(2025, month, 15)).toISOString().slice(0, 10);
+    /** A coupon a month for three years, in every state in turn; the ids are the lane's own. */
+    const monthly = couponLane(
+        Array.from({length: 36}, (_, month) => tickOf(monthDay(month), TONES[month % TONES.length], {id: `monthly-${month}`})),
+        {id: 'monthly', label: 'Monthly (fixture)'},
+    );
+    /** One every half a year, on the days of the monthly one, in every state. */
+    const halfYearly = couponLane(
+        TONES.map((tone, index) => tickOf(monthDay(index * 6), tone, {id: `half-${index}`})),
+        {id: 'half', label: 'Half-yearly (fixture)'},
+    );
+    /** Lanes that hold no capsule: the bands of a plan, and a bond with only days not yours and its maturity. */
+    const plan: TimelineLane = {id: 'plan', label: 'Plan (fixture)', segments: [{from: '2025-01-01', to: '2028-01-01', kind: 'text', text: 'rate'}]};
+    const notYours = couponLane([tickOf('2025-03-15', 'pre'), tickOf('2025-09-15', 'pre'), tickOf('2027-12-15', 'end')], {id: 'gone', label: 'Not yours (fixture)'});
+
+    const drawnOf = (chart: FakeChart, prefix: string) => drawn(chart, 'ticks').filter(({datum}) => datum.tick.id?.startsWith(prefix));
+    /** Every width there is, to the 10 px above: an edge drawn inside a capsule takes up to 2 px. */
+    const widthsOf = (ticks: DrawnDatum[]) => [...new Set(ticks.map((tick) => Math.ceil(capsuleOf(tick).shape.width / 10) * 10))];
+
+    it('a crowded lane is narrow without its signs, a half-yearly one beside it keeps them', async () => {
+        const {host} = mount({lanes: [monthly, halfYearly], ...THREE_YEARS});
+        const chart = await firstDraw();
+        expect(pixelOf(chart, monthDay(2)) - pixelOf(chart, monthDay(1)), 'precondition: a month is under 22 px').toBeLessThan(22);
+        expect(pixelOf(chart, monthDay(6)) - pixelOf(chart, monthDay(0)), 'precondition: half a year is well over').toBeGreaterThan(44);
+
+        const [crowded, sparse] = [drawnOf(chart, 'monthly-'), drawnOf(chart, 'half-')];
+        expect(crowded).toHaveLength(36);
+        expect(new Set(crowded.map((tick) => signOf(tick).sign))).toEqual(new Set(['none']));
+        expect(widthsOf(crowded)).toEqual([10]);
+
+        expect(sparse.map((tick) => [toneOf(tick), signOf(tick).sign])).toEqual([
+            ['collected', 'check'],
+            ['past', 'none'],
+            ['notRecorded', '!'],
+            ['expected', 'dot'],
+            ['unknown', '?'],
+        ]);
+        expect(widthsOf(sparse)).toEqual([20]);
+        expect(host).toHaveAttribute('data-capsules', 'mixed');
+    });
+
+    it.each([
+        {look: 'wide', of: 'every lane wide', lanes: [halfYearly, {...halfYearly, id: 'other'}]},
+        {look: 'narrow', of: 'every lane narrow', lanes: [monthly, {...monthly, id: 'other'}]},
+        {look: 'mixed', of: 'one of each, the wide one first', lanes: [halfYearly, monthly]},
+    ])('says «$look» with $of', async ({look, lanes}) => {
+        const {host} = mount({lanes, ...THREE_YEARS});
+        await firstDraw();
+        expect(host).toHaveAttribute('data-capsules', look);
+    });
+
+    it.each([
+        {beside: 'the bands of a plan', other: plan},
+        {beside: 'a bond with only days not yours and its maturity', other: notYours},
+    ])('does not count a lane without capsules: $beside', async ({other}) => {
+        const {host} = mount({lanes: [other, monthly], ...THREE_YEARS});
+        await firstDraw();
+        expect(host).toHaveAttribute('data-capsules', 'narrow');
+        cleanup();
+        charts.length = 0;
+        const sparse = mount({lanes: [other, halfYearly], ...THREE_YEARS});
+        await firstDraw();
+        expect(sparse.host).toHaveAttribute('data-capsules', 'wide');
+    });
+
+    it('goes from mixed to wide when the zoom gives every lane its room', async () => {
+        const {host} = mount({lanes: [monthly, halfYearly], ...THREE_YEARS});
+        await firstDraw();
+        expect(host).toHaveAttribute('data-capsules', 'mixed');
+        await fireEvent.click(screen.getByTestId(`${TEST_ID}-zoom-in`));
+        await waitFor(() => expect(host).toHaveAttribute('data-capsules', 'wide'), WAIT);
     });
 });
 
