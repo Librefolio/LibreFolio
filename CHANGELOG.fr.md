@@ -279,7 +279,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Saxo : une quantité comme `1,250` est lue 1250 quand le prix à côté a un point décimal (`Buy 1,250 @ 2.00 EUR`) ; avant, elle était lue 1,25. Quand la ligne ne dit pas laquelle des deux c'est, elle est laissée de côté et listée dans un avertissement.
 - Revolut (compte d'investissement) : une ligne qui s'arrête trop tôt ne fait plus échouer l'import de tout le fichier, et une ligne sans devise, ni dans sa colonne ni à côté du montant, n'est plus lue en dollars. Seule cette ligne est laissée de côté et listée dans un avertissement.
 - Trading 212 : quand aucune ligne d'un fichier ne peut être importée, vous voyez maintenant l'avertissement qui liste les lignes laissées de côté. Avant, le fichier était refusé avec « Le fichier ne contient aucune transaction valide. » et rien d'autre.
-- Deblock et la Banque centrale du Kenya affichent de nouveau leur logo.
+- Deblock affiche de nouveau son logo.
 - Bitvavo, CoinTracking, Crypto.com et Delta : SOL est maintenant lu comme Solana. C'est aussi le code d'une ancienne monnaie péruvienne : un dépôt, un retrait, une récompense ou des frais en SOL étaient refusés avec une erreur, et CoinTracking et Crypto.com laissaient de côté les achats et les ventes de Solana. Pour ajouter ces lignes, importez à nouveau le fichier et ignorez celles que vous avez déjà.
 - Saxo : un fichier dont les noms de colonnes sont accompagnés d'une espace est reconnu. Bitvavo : une ligne sans type est listée dans un avertissement, au lieu d'être laissée de côté en silence. Dans 23 importateurs CSV, y compris le générique, un avertissement indique la bonne ligne du fichier même après une ligne vide.
 - Investimental (bêta) : un ordre dont une quantité, un montant, des frais, une heure ou un numéro d'exécution est illisible n'est plus importé à partir de ses autres lignes. Avant, une vente exécutée en plusieurs fois pouvait être enregistrée avec une partie seulement de ses parts. L'ordre entier est listé dans un avertissement avec un lien pour ouvrir un ticket, et les autres ordres sont importés.
@@ -348,6 +348,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le taux implicite d'une conversion de devises garde tous ses chiffres.** Dans le formulaire de transaction et l'éditeur en masse, il est calculé exactement à partir des deux montants (un taux de 0.0000412 ne s'affiche plus 0.0000), et l'aperçu de l'import montre le taux calculé par l'import lui-même, ou celui des nouveaux montants quand vous en modifiez un.
 - Page d'une paire de devises : si vous ouvrez une paire tout juste ajoutée avant l'arrivée de ses taux, les comparaisons apparaissent désormais à la fin de la première synchronisation, sans « Recharger ».
 - Le fichier CSV des taux de change exporté par l'application se réimporte tel quel : les colonnes « base » et « quote » donnent le sens.
+- La Banque centrale du Kenya affiche de nouveau son logo.
 
 #### 🧮 Analyse des lots
 
@@ -485,6 +486,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Freetrade** : dans les nouveaux imports, le Stamp Duty et les FX Fee d'un achat ou d'une vente deviennent une TAX et une FEE liées à l'opération, et le montant de l'opération ne les inclut plus. Les transactions importées avant ne changent pas.
 - **Crédit Agricole 2.2.0** : pour obtenir l'historique antérieur à votre export de compte, supprimez les transactions Crédit Agricole du courtier et importez de nouveau.
 - **Rabobank et Saxo (🧪 Bêta)** : un montant importé avec son signe inversé reste tel quel : par exemple un dividende extourné enregistré comme dividende reçu, un crédit enregistré comme frais ou, pour Rabobank, des intérêts débités enregistrés comme intérêts reçus et un impôt sur dividende enregistré comme dividende. Supprimez d'abord ces transactions, puis importez le fichier de nouveau : les intérêts et l'impôt sur dividende de Rabobank sont importés correctement ; toute autre ligne de ce type, des deux courtiers, est listée dans un avertissement, à ajouter à la main.
+- **Saxo (🧪 Beta)** : une quantité comme `1,250` importée comme 1,25 reste telle quelle, et réimporter le fichier ajoute la bonne ligne à côté. Supprimez d'abord cette transaction, puis importez de nouveau.
 
 #### ⚙️ Paramètres, plugins et comptes
 
