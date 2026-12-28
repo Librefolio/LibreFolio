@@ -173,6 +173,7 @@ import {get} from 'svelte/store';
 import {locale, waitLocale} from 'svelte-i18n';
 
 import {cleanup, render, setupI18n, waitFor} from '$test/component';
+import {recordHatchTiles, tileColours} from '$test/hatchCanvas';
 import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
@@ -1636,5 +1637,40 @@ describe("AllocationPieChart — a family's share and amount are the backend's (
         await drawn.view.rerender({data: DATA, mode: 'type', legendPosition: 'bottom', currency: 'EUR', families: FAMILIES});
 
         await waitFor(() => expect(etfAmount()).toBe(7000), {timeout: 5_000});
+    });
+});
+
+// =============================================================================
+// GR-5 — what has no data is hatched
+// =============================================================================
+
+describe('AllocationPieChart — what has no data is hatched, slice and legend alike (GR-5)', () => {
+    const hatched = (arcs: readonly DrawnArc[]) => arcs.filter((arc) => tileColours(arc.itemStyle?.color) !== null).map((arc) => arc.rawName);
+
+    let undo = () => {};
+    beforeEach(() => {
+        undo = recordHatchTiles();
+    });
+    afterEach(() => undo());
+
+    it.each(THEMES)('$theme theme: the «Unknown» sector, never «Other»', async ({dark}) => {
+        document.documentElement.classList.toggle('dark', dark);
+        const drawn = await drawPie([slice('Technology', 50), slice('Other', 30), slice('Unknown', 20)], 'sector');
+        const roles = chartRoles(dark);
+
+        expect(hatched(drawn.inner)).toEqual(['Unknown']);
+        // The legend's icon takes the slice's own fill: nothing else colours it.
+        expect(tileColours(drawn.inner.find((arc) => arc.rawName === 'Unknown')?.itemStyle?.color)).toEqual({line: roles.color('--lf-cat-unclassified'), ground: roles.color('--lf-map-empty')});
+    });
+
+    it('the «Unknown» type, with one ring and with two; no other family, no subtype', async () => {
+        const one = await drawPie([slice('STOCK', 60), slice('OTHER', 25), slice('Unknown', 15)]);
+        expect([one.rings, hatched(one.inner)]).toEqual([false, ['Unknown']]);
+        one.view.unmount();
+        chartInstances.length = 0;
+
+        const two = await drawPie([slice('ETF_STOCK', 40), slice('ETF_BOND', 30), slice('OTHER', 20), slice('Unknown', 10)]);
+        expect([two.rings, hatched(two.inner).map((key) => key.toUpperCase())]).toEqual([true, ['UNKNOWN']]);
+        expect(hatched(two.outer).filter((key) => key.toUpperCase() !== 'UNKNOWN')).toEqual([]);
     });
 });

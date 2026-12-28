@@ -38,7 +38,7 @@
     "cashValueStart": "Liquidités début de période",
     "marketValueStart": "Valeur de marché initiale",
     "netDepositedCapital": "Capital versé sur la période",
-    "netDepositedCapitalTooltip": "Solde entre les fonds versés et retirés au cours de la période sélectionnée.\n\n🟢 Total versé : {deposited}\n🔴 Total retiré : {withdrawn}",
+    "netDepositedCapitalTooltip": "Solde entre les fonds versés et retirés au cours de la période sélectionnée.",
     "totalDeposited": "Total versé",
     "totalWithdrawn": "Total retiré",
     "bookValueStart": "Coût d'achat initial",

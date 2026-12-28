@@ -170,9 +170,9 @@
     const taxesOnlyStr = $derived(taxesOnlyCur ? formatMoneyExact(taxesOnlyCur.code, taxesOnlyCur.amount, {negate: true}) : '—');
 
     const netDepositedTooltipHtml = $derived(
-        tooltipRows($_('dashboard.netDepositedCapitalTooltip', {values: {deposited: '', withdrawn: ''}}).split('\n')[0], [
-            {emoji: '🟢', label: $_('dashboard.totalDeposited'), value: totalDepositedStr},
-            {emoji: '🔴', label: $_('dashboard.totalWithdrawn'), value: totalWithdrawnStr},
+        tooltipRows($_('dashboard.netDepositedCapitalTooltip'), [
+            {emoji: '📥', label: $_('dashboard.totalDeposited'), value: totalDepositedStr},
+            {emoji: '📤', label: $_('dashboard.totalWithdrawn'), value: totalWithdrawnStr},
         ]),
     );
     // The three kinds of income and their figures come from the backend and add up to the row: never sum the history here.

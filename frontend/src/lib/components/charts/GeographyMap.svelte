@@ -43,6 +43,7 @@
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, GEO_MAP_COLORS} from '$lib/theme/chartTheme';
     import {GEO_CHOROPLETH_SCALE} from '$lib/theme/chartPalettes';
+    import {noDataFill} from '$lib/theme/missingHatch';
 
     // =========================================================================
     // Props
@@ -342,7 +343,8 @@
                         itemStyle: {areaColor: themed(GEO_MAP_COLORS.highlight, isDark)},
                     },
                     itemStyle: {
-                        areaColor: themed(GEO_MAP_COLORS.land, isDark),
+                        // The countries the scale does not colour are the ones with no data: ECharts draws them in the series' own fill.
+                        areaColor: noDataFill(isDark, chartContainer),
                         borderColor: neutrals.geoMap.border,
                         borderWidth: 0.5,
                     },

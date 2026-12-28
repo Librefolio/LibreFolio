@@ -18,8 +18,9 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {shadePoles} from '$lib/theme/chartShades';
     import {chartNeutrals} from '$lib/theme/chartTheme';
+    import {NO_DATA_BACKGROUND, noDataFill} from '$lib/theme/missingHatch';
     import {chartRoles} from '$lib/theme/roleColors';
-    import {actualColours, idealColour} from './exposureBarColours';
+    import {actualColours, idealColour, isMissingWeight} from './exposureBarColours';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -83,6 +84,7 @@
         const card = roles.color('--lf-surface-card');
         const shown = [...rows];
         const actual = actualColours(shown, dimension, dark, shadePoles(dark, card));
+        const missing = shown.map((row) => isMissingWeight(row.id));
         const tooltipText = text;
         const label = (format: (row: WeightRow) => string) => ({
             show: true,
@@ -119,7 +121,7 @@
                     const first = Array.isArray(params) ? params[0] : params;
                     const index = (first as {dataIndex?: number} | undefined)?.dataIndex ?? -1;
                     const row = shown[index];
-                    return row ? exposureTooltipHtml(row, tooltipText, theme, {target: ideal, final: actual[index]}) : '';
+                    return row ? exposureTooltipHtml(row, tooltipText, theme, {target: ideal, final: missing[index] ? NO_DATA_BACKGROUND : actual[index]}) : '';
                 },
             },
             xAxis: {type: 'value', min: 0, show: false},
@@ -147,7 +149,7 @@
                     barMaxWidth: 14,
                     itemStyle: {borderRadius: [0, 3, 3, 0]},
                     label: label(finalText),
-                    data: shown.map((row, index) => ({value: chartPercent(row.final) ?? '-', itemStyle: {color: actual[index]}})),
+                    data: shown.map((row, index) => ({value: chartPercent(row.final) ?? '-', itemStyle: {color: missing[index] ? noDataFill(dark, container ?? null) : actual[index]}})),
                 },
             ],
         };
