@@ -4,7 +4,7 @@ anchor, and every anchor the long pages had before they were split is still reac
 DOC-1 split the long English admin pages by section (``configuration`` into four, ``email`` into three, ``service_exposure``,
 ``sleep_wake`` and ``connection_checks`` into two each; pass 2 did ``hosting_providers`` into four, ``backup_restore`` into
 three and ``cli_tools`` into two). The address of the guide is data the app spells in code (``checkGuides.json``, ``cspNotice.ts``, a ``DocsLink``,
-the README), and a split moves anchors from one page to another without any compiler noticing. Three halves:
+the README), and a split moves anchors from one page to another without any compiler noticing. Four parts:
 
 (a) **The references scan.** Every ``admin/<page>/#<anchor>`` and ``admin/<page>/`` of the NON-test sources of
     ``frontend/src`` (``.ts``, ``.svelte``, ``.json``), ``backend/app``, ``scripts``, ``dev.py`` and the README of the repository
@@ -30,8 +30,13 @@ sub-page ``<page>/<sub>.en.md`` (``backup_restore`` and ``cli_backup`` since the
     ``mkdocs_src/site/admin/`` does not exist. The site is a build of a past tree: until ``./dev.py mkdocs build`` runs on the
     split, these are red, and say which page and anchor the old build lacks.
 
-PURE: reads files (the sources above, ``mkdocs_src/docs/admin/``, ``mkdocs_src/mkdocs.yml``, the fixture, and read only the
-built ``mkdocs_src/site/``) and renders pages in memory with MkDocs; synthetic samples live under ``tmp_path``. No DB, no
+(d) **The workflow the image check names** (``TestVerifyImageWorkflow``). The page ``docker_advanced/verify_image`` tells the
+    reader to verify an image with ``--signer-workflow <owner>/<repo>/<path>``: in each of its four languages the command is
+    there once, all four name the same workflow, and that file exists in the repository. A renamed workflow would leave every
+    reader with a command that refuses genuine images.
+
+PURE: reads files (the sources above, ``mkdocs_src/docs/admin/``, ``mkdocs_src/mkdocs.yml``, the fixture,
+``.github/workflows/``, and read only the built ``mkdocs_src/site/``) and renders pages in memory with MkDocs; synthetic samples live under ``tmp_path``. No DB, no
 server, no network, no writes outside ``tmp_path``.
 """
 
@@ -57,6 +62,10 @@ SITE = MKDOCS_SRC / "site"
 SITE_ADMIN = SITE / "admin"
 CHECK_GUIDES = PROJECT_ROOT / "frontend" / "src" / "lib" / "features" / "instance" / "checkGuides.json"
 PAGE_ANCHORS_DIR = MKDOCS_SRC / "aphra-pipeline"
+
+VERIFY_IMAGE_PAGES = [ADMIN_DOCS / "docker_advanced" / f"verify_image.{lang}.md" for lang in ("en", "it", "fr", "es")]
+#: ``--signer-workflow <owner>/<repo>/<path in the repository>`` of ``gh attestation verify``.
+SIGNER_WORKFLOW = re.compile(r"--signer-workflow[ \t]+[^\s/]+/[^\s/]+/(\S+)")
 
 #: The pages DOC-1 added (pass 1 and pass 2); every one must exist in the source and in the built site.
 NEW_PAGES = [
@@ -629,3 +638,45 @@ class TestBuiltSite:
         assert built.read_bytes() == MOVED_JS.read_bytes(), "the built script differs from the source"
         loaders = [page for page in ("configuration", "connection_checks", "email") if built_page_file(page).is_file() and "javascripts/moved-anchors.js" in built_page_file(page).read_text(encoding="utf-8")]
         assert loaders, "no built admin page loads javascripts/moved-anchors.js"
+
+
+# ---------------------------------------------------------------------------
+# (d) The workflow the image check names
+# ---------------------------------------------------------------------------
+
+
+def signer_workflow_problems(pages: Iterable[Path], root: Path) -> list[str]:
+    """What is wrong with the workflows the verify pages name: none or several in a page, pages that disagree, a missing file."""
+    problems: list[str] = []
+    named: set[str] = set()
+    for page in pages:
+        paths = SIGNER_WORKFLOW.findall(page.read_text(encoding="utf-8"))
+        if len(paths) != 1:
+            problems.append(f"{page.name}: {len(paths)} --signer-workflow, one is expected")
+        named.update(paths)
+    if len(named) > 1:
+        problems.append(f"the pages name different workflows: {sorted(named)}")
+    problems += [f"{path}: not a file of the repository" for path in sorted(named) if not (root / path).is_file()]
+    return problems
+
+
+class TestVerifyImageWorkflow:
+    """(d) The command of the verify page points at a workflow that exists."""
+
+    def test_the_named_workflow_exists_in_every_language(self) -> None:
+        problems = signer_workflow_problems(VERIFY_IMAGE_PAGES, PROJECT_ROOT)
+        assert problems == [], "the image check names a wrong workflow:\n" + "\n".join(problems)
+
+    def test_the_check_refuses_each_defect(self, tmp_path: Path) -> None:
+        _write(tmp_path / ".github" / "workflows" / "build.yml", "name: build\n")
+        command = "gh attestation verify x \\\n  --signer-workflow Owner/Repo/.github/workflows/{} \\\n  --source-ref r\n"
+        _write(tmp_path / "good.md", command.format("build.yml"))
+        _write(tmp_path / "renamed.md", command.format("gone.yml"))
+        _write(tmp_path / "silent.md", "gh attestation verify x --owner Owner\n")
+
+        assert signer_workflow_problems([tmp_path / "good.md"], tmp_path) == [], "control: an existing workflow passes"
+        text = "\n".join(signer_workflow_problems([tmp_path / name for name in ("good.md", "renamed.md", "silent.md")], tmp_path))
+        assert "silent.md: 0 --signer-workflow" in text, "a page without the command"
+        assert "different workflows" in text, "two pages that disagree"
+        assert ".github/workflows/gone.yml: not a file" in text, "a renamed workflow"
+        assert ".github/workflows/build.yml: not a file" not in text
