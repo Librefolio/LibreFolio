@@ -223,11 +223,12 @@ forkserver is preloaded with the BRIM module and its plugins, so the first parse
 | `providers` | The asset, FX and BRIM providers |
 | `brim-parse-pool` | The BRIM parse pool (`blocking=True`) |
 | `quant-pools` | The quant worker pools |
+| `calculation-pool` | A calculation shared out among processes: the one at work is ended with all of them (`services/platform/calculation_pool.py`) |
 | `portfolio-engine` | The portfolio replay's threads: a queued replay is cancelled, never waited for |
 | `icons` | The fetches of icons, cancelled; a name being resolved is not waited for ([Icons Served by the Instance](../security/icons.md)) |
 | `market-holidays` | Any holiday build, ended at once |
 | `caches` | The TTL caches |
-| `child-processes` | The child processes still alive (parse, risk, Tool workers), so none outlives the server; only where the watchdog is installed |
+| `child-processes` | The child processes still alive (parse, risk, calculation, Tool workers), so none outlives the server; only where the watchdog is installed |
 
 When the shutdown budget runs out, the watchdog logs `Shutdown budget exhausted: ending the process`, ends the child
 processes and exits with status 75, whatever still holds the server.
