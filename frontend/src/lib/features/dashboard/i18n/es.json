@@ -38,7 +38,7 @@
     "cashValueStart": "Efectivo inicio del período",
     "marketValueStart": "Valor de mercado inicial",
     "netDepositedCapital": "Capital depositado en el período",
-    "netDepositedCapitalTooltip": "Saldo entre los fondos depositados y retirados durante el período seleccionado.\n\n🟢 Total depositado: {deposited}\n🔴 Total retirado: {withdrawn}",
+    "netDepositedCapitalTooltip": "Saldo entre los fondos depositados y retirados durante el período seleccionado.",
     "totalDeposited": "Total depositado",
     "totalWithdrawn": "Total retirado",
     "bookValueStart": "Coste de compra inicial",
