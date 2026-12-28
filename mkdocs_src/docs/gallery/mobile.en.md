@@ -1573,3 +1573,59 @@ The proof behind the outcome: its badges and the first exact objective values.
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Proof and Solver">
 </div>
+
+### ⚖️ Rebalancer — Your positions
+
+Each asset with what you hold: quantity, average price paid, value and unrealised gain.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Rebalancer — Your positions">
+</div>
+
+### ⚖️ Rebalancer — Targets
+
+Today's split beside the targets, with a limit on one asset.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Rebalancer — Targets">
+</div>
+
+### ⚖️ Rebalancer — Strategy
+
+Invest only or invest and sell, and the most you accept to pay for it.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Rebalancer — Strategy">
+</div>
+
+### ⚖️ Rebalancer — Taxes
+
+The tax rules of the calculation: a preset and the basket of each asset.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Rebalancer — Taxes">
+</div>
+
+### ⚖️ Rebalancer — Result
+
+The outcome, the main figures and the allocation after the plan.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Rebalancer — Result">
+</div>
+
+### ⚖️ Rebalancer — Operational plan
+
+The numbered steps: sales first, then purchases.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Rebalancer — Operational plan">
+</div>
+
+### ⚖️ Rebalancer — Taxes of the plan
+
+What the sales cost in tax and what to set aside.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Rebalancer — Taxes of the plan">
+</div>

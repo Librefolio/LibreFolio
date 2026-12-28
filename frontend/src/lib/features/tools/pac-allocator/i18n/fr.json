@@ -309,7 +309,7 @@
             "zero_selected_funding": "Les liquidités sélectionnées sont nulles.",
             "fx_rate_inconsistent": "Ce taux de change ne concorde pas avec les taux de {source_currency} et {destination_currency} par rapport à {valuation_currency} : convertir {source_currency} en {destination_currency} créerait de la valeur. Alignez les taux ou définissez un spread de conversion.",
             "saved_fx_skipped": "Le taux {pair} enregistré du {skipped_date} n’est pas valide et a été ignoré : celui du {used_date} a été utilisé à la place. Corrigez-le dans l’éditeur du taux {pair} (Modifier les taux) ; d’ici là, les résultats peuvent être légèrement approximatifs.",
-            "bound_max_below_current": "Le maximum est inférieur à ce que le plan détient déjà et les ventes sont désactivées.",
+            "bound_max_below_current": "Le maximum est inférieur à ce que le plan détient déjà : seule la stratégie « Investir et vendre » peut le respecter.",
             "bound_min_above_max": "Le minimum est supérieur au maximum.",
             "bounds_min_sum_exceeds_reference": "Les minimums totalisent {minimums} : plus que l’argent que le plan peut investir, {reference}.",
             "bounds_unsatisfiable": "Aucun plan ne respecte les minimums et maximums fixés ici.",
@@ -325,7 +325,7 @@
           "portfolio_rebalancer": {
             "carried_loss_negative": "La perte reportée ne peut pas être négative.",
             "cost_basis_negative": "Le prix de revient ne peut pas être négatif.",
-            "holdings_missing": "Les positions sont manquantes.",
+            "holdings_missing": "Ce scénario ne contient aucune position : le Rééquilibreur de portefeuille part de ce que vous détenez déjà. Pour investir en partant de zéro, utilisez l'Allocateur PAC.",
             "nonpositive_current_portfolio": "Le portefeuille actuel n’a aucune valeur.",
             "sell_fee_missing": "Les frais de vente sont manquants.",
             "sell_inventory_exceeded": "La vente dépasse la quantité détenue.",

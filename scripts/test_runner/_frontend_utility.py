@@ -1574,6 +1574,18 @@ def front_broker_operating_profile(verbose: bool = False, ui: bool = False, head
     return _run_playwright("tools/broker-operating-profile.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_sales(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's sales and taxes on real data (S7, S18 and S19 of lot T1b, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Sales Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-sales.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the portfolio Rebalancer's «No solution with these limits» banner end to end on real data (S8 of lot T1a, project 67) on the desktop project, the runner default."""
     print_section("Frontend Rebalancer Limits Banner Tests")
@@ -2457,6 +2469,15 @@ def populate_registry(registry: dict) -> None:
         desc="«Save to broker profile» from the Rebalancer's Broker editor, read back through the Broker's API (S15 of lot T1a, project 67): on a Broker with rules in euros and dollars a new euro purchase fee is announced as updated, written, and the dollar rule stays as it was; on a Broker with no profile the euros are announced as created and written",
         prereq="Populated DB + test users (registration enabled)",
         tests="tools/broker-operating-profile.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-sales",
+        front_rebalancer_sales,
+        name="Rebalancer Sales Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest and sell», end to end on real data (S7, S18 and S19 of lot T1b, project 67), each test with its own account, Broker and three held manual Assets, no cash: the loss is sold before the gain and the figures on screen are the answer's; the tax step appears only with «Invest and sell», starts at 26 % and «Apply to all…» reaches every Asset; losses of earlier years are sent for the Broker and shown used.",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-sales.spec.ts",
     )
     add_test(
         cat,
