@@ -31,6 +31,7 @@ from backend.app.schemas.common import (
     StrictModel,
     _decimal_fixed_point,
     is_fiat_currency,
+    iso_currency_code,
 )
 
 # ============================================================================
@@ -612,15 +613,34 @@ class TestIsFiatCurrency:
         # the crypto leg. A stablecoin ticker is still not an ISO 4217 currency.
         assert is_fiat_currency(ticker) is False
 
-    @pytest.mark.parametrize("ticker", ["SOL", "ALL"])
-    def test_tickers_that_collide_with_iso_4217_are_reported_as_fiat(self, ticker):
-        # Documents current behaviour, it is not an endorsement. SOL is both Solana
-        # and the Peruvian Sol; ALL is both a token and the Albanian Lek. pycountry
-        # answers yes, so a Solana leg is classified as the fiat leg of the trade.
-        # All four BRIM copies behaved this way before the unification, so nothing
-        # changed here -- but the collision is real and needs a product decision
-        # (a crypto denylist) rather than a silent tweak inside a shared helper.
-        assert is_fiat_currency(ticker) is True
+    def test_a_ticker_that_is_also_a_currency_code_is_fiat(self):
+        # ALL is both a token and the Albanian lek. The code alone cannot tell them apart, and the lek is real money.
+        assert is_fiat_currency("ALL") is True
+
+    def test_the_name_of_a_currency_is_not_its_code(self):
+        # «Sol» is the name of PEN: Solana's ticker is no currency code.
+        assert is_fiat_currency("SOL") is False
+        assert is_fiat_currency("PEN") is True
+
+    @pytest.mark.parametrize("code", ["XXX", "xxx", " XXX ", "XTS"])
+    def test_a_code_that_names_no_money_is_not_fiat(self, code):
+        # ISO 4217 lists XXX («no currency») and XTS («for testing»): valid codes, and no money. RED before the change.
+        assert is_fiat_currency(code) is False
+
+    @pytest.mark.parametrize("text", ["EURO", "Euro", "won", "US Dollar", "978", "999", " 978 "])
+    def test_a_name_or_a_numeric_code_is_not_fiat(self, text):
+        # pycountry looks a currency up by its name and its number too; a file's cell must hold the three letters. RED before the change.
+        assert is_fiat_currency(text) is False
+
+    @pytest.mark.parametrize("code", ["EUR", " eur ", "ALL", "PEN", "XAU"])
+    def test_an_alphabetic_code_that_names_money_is_fiat(self, code):
+        # Guard, green before and after: the strict rule loses no real code.
+        assert is_fiat_currency(code) is True
+
+    def test_the_validators_of_the_models_still_take_xxx(self):
+        # Guard, green before and after: only the question of the importers became strict.
+        assert iso_currency_code("XXX") == "XXX"
+        assert Currency.validate_code("XXX") == "XXX"
 
     @pytest.mark.parametrize("value", [None, 123, 12.5, Decimal("1"), b"EUR", ["EUR"]])
     def test_a_non_string_is_not_fiat_instead_of_raising(self, value):

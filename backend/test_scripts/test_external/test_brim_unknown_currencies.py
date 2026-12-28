@@ -1,7 +1,8 @@
 """
 Test Suite: a currency code that is no currency stops one row, never the whole file — seventeen BRIM importers
 
-A row whose currency cell says «ZZZ» or «NaN» used to make the whole file fail. What must happen depends on what the currency is for:
+A row whose currency cell says «ZZZ» or «NaN» used to make the whole file fail. «XXX» (ISO 4217's «no currency»), a currency written by its
+name («EURO») and by its number («978») are no currency of a file either. What must happen depends on what the currency is for:
 
 - money the row books (``LISTED``): the row is left out whole and listed under ``rows_unreadable`` with the code, and leaves nothing
   behind (no security of its own in the extracted assets); so does a charge that is money beside the amount («invalid fee», «invalid tax»);
@@ -11,14 +12,19 @@ A row whose currency cell says «ZZZ» or «NaN» used to make the whole file fa
 An EMPTY currency cell is not here: each plugin keeps its own rule for it (some take the account's currency, some list the row). Crédit
 Agricole, which pairs two files, is in ``test_brim_credit_agricole.py``; Rabobank, Saxo and the coin importers are in ``test_brim_broken_rows.py``.
 
-RED before the change: every ``LISTED`` case refused the file.
+A coin importer takes any other code for a coin: there only what is written like a currency and is none is listed (the Crypto.com reward
+here, the others in ``test_brim_broken_rows.py``).
+
+RED before the change: every ``LISTED`` case refused the file. The second change, the strict rule: a row in «XXX» was imported in it, one in
+«EURO» or «978» was a refused row that left its security behind, or lost its fee; RED for those codes, but where a plugin already read
+nothing in a code that is not three letters (``reasons``: BUX's trade, Revolut's coins, Trade Republic), which are guards.
 
 Every row is INVENTED, on the columns of the plugin's sample, and written in ``tmp_path``. No server, no database.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -49,8 +55,10 @@ from backend.test_scripts.test_external.test_brim_unreadable_charges import (
     _types,
 )
 
-#: Codes that name no currency.
-NO_CURRENCY = ("ZZZ", "NaN")
+#: What names no currency: a code nobody has, a cell that is no text, ISO 4217's «no currency», a currency's name and its number.
+NO_CURRENCY = ("ZZZ", "NaN", "XXX", "EURO", "978")
+#: Written like a currency, and none: a coin importer, which reads «ZZZ» as a coin, reads neither a coin nor money in these.
+NEITHER_COIN_NOR_MONEY = ("XXX", "EURO", "978")
 
 
 @dataclass(frozen=True)
@@ -60,9 +68,14 @@ class CurrencyCase(Case):
     reason: str = "invalid currency: '{code}'"
     #: How the column writes the code (Revolut's crypto export writes it after the figure).
     cell: str = "{code}"
+    #: The codes this plugin refuses before it asks whether they are a currency, with the reason it gives.
+    reasons: Dict[str, str] = field(default_factory=dict)
 
     def broken(self, code: str) -> Dict[str, str]:
         return {**self.row, self.column: self.cell.format(code=code)}
+
+    def reason_of(self, code: str) -> str:
+        return self.reasons.get(code, self.reason).format(code=code.upper())
 
 
 BUX_TRADE = {
@@ -134,7 +147,18 @@ TRADE_REPUBLIC = {
 #: The code is that of money the row books.
 LISTED = (
     CurrencyCase("avanza", "broker_avanza", "avanza-export.csv", ";", AVANZA, "Transaktionsvaluta", ("BUY", "FEE"), {"ISIN": "SE0000000002"}),
-    CurrencyCase("bux, a trade", "broker_bux", "bux-export.csv", ",", BUX_TRADE, "Transaction Currency", ("BUY",), {"Asset Id": "NL0000000002"}),
+    CurrencyCase(
+        "bux, a trade",
+        "broker_bux",
+        "bux-export.csv",
+        ",",
+        BUX_TRADE,
+        "Transaction Currency",
+        ("BUY",),
+        {"Asset Id": "NL0000000002"},
+        # Only a cell of three letters is a code for BUX
+        reasons={"EURO": "unreadable currency", "978": "unreadable currency"},
+    ),
     CurrencyCase("bux, a dividend", "broker_bux", "bux-export.csv", ",", BUX_DIVIDEND, "Dividend Currency", ("DIVIDEND", "TAX"), {"Asset Id": "NL0000000002"}),
     CurrencyCase("coinbase", "broker_coinbase", "coinbase-export.csv", ",", COINBASE, "Price Currency", ("BUY", "FEE"), {"Asset": "BTC"}),
     CurrencyCase("coinbase, a reward's value", "broker_coinbase", "coinbase-export.csv", ",", COINBASE_REWARD, "Price Currency", ("REWARD",), {"Asset": "BTC"}),
@@ -155,10 +179,33 @@ LISTED = (
     CurrencyCase("relai, the fee", "broker_relai", "relai-export.csv", ",", RELAI, "Fee Currency", ("BUY", "FEE"), reason="invalid fee"),
     CurrencyCase("revolut", "broker_revolut", "revolut-invest-export.csv", ",", REVOLUT, "Currency", ("BUY",), {"Ticker": "OTHR"}),
     CurrencyCase("revolut, a split", "broker_revolut", "revolut-invest-export.csv", ",", {**REVOLUT, "Type": "STOCK SPLIT", "Total Amount": "€0"}, "Currency", ("ADJUSTMENT",), {"Ticker": "OTHR"}),
-    CurrencyCase("revolut, crypto", "broker_revolut", "revolut-x-account-statement.csv", ",", REVOLUT_COINS, "Value", ("BUY", "FEE"), {"Symbol": "ETH"}, cell="180.00 {code}"),
+    CurrencyCase(
+        "revolut, crypto",
+        "broker_revolut",
+        "revolut-x-account-statement.csv",
+        ",",
+        REVOLUT_COINS,
+        "Value",
+        ("BUY", "FEE"),
+        {"Symbol": "ETH"},
+        cell="180.00 {code}",
+        # Only three letters after the figure are a code for Revolut: with anything else there the cell is no figure
+        reasons={"EURO": "invalid cash value", "978": "invalid cash value"},
+    ),
     CurrencyCase("revolut, the fee of a coin", "broker_revolut", "revolut-x-account-statement.csv", ",", REVOLUT_COINS, "Fees", ("BUY", "FEE"), {"Symbol": "ETH"}, reason="invalid fee", cell="1.50 {code}"),
     CurrencyCase("swissquote", "broker_swissquote", "swissquote-export.csv", ";", SWISSQUOTE, "Currency", ("BUY", "FEE"), {"ISIN": "CH0000000002"}),
-    CurrencyCase("traderepublic", "broker_traderepublic", "traderepublic-transactions.csv", ",", TRADE_REPUBLIC, "currency", ("BUY", "FEE"), {"symbol": "IE0000000002"}),
+    CurrencyCase(
+        "traderepublic",
+        "broker_traderepublic",
+        "traderepublic-transactions.csv",
+        ",",
+        TRADE_REPUBLIC,
+        "currency",
+        ("BUY", "FEE"),
+        {"symbol": "IE0000000002"},
+        # A cell that is not three letters has a reason of its own, without the code
+        reasons={"EURO": "invalid currency", "978": "invalid currency"},
+    ),
     CurrencyCase("trading212", "broker_trading212", "trading212-export.csv", ",", TRADING212, "Currency (Total)", ("DIVIDEND", "TAX"), {"ISIN": "US0000000002"}),
     CurrencyCase("trading212, the tax", "broker_trading212", "trading212-export.csv", ",", TRADING212, "Currency (Withholding tax)", ("DIVIDEND", "TAX"), {"ISIN": "US0000000002"}, reason="invalid tax"),
 )
@@ -201,7 +248,7 @@ def test_a_row_in_a_code_that_is_no_currency_is_listed_whole(tmp_path: Path, cas
     out = _parse(tmp_path, case, case.row, {**case.broken(code), **case.other}, case.row)
 
     assert _types(out) == [*case.types] * 2, "the row is left out whole, the rows beside it are imported"
-    assert_left_out(out, {case.header_line + 2: case.reason.format(code=code.upper())}, ROWS_UNREADABLE)
+    assert_left_out(out, {case.header_line + 2: case.reason_of(code)}, ROWS_UNREADABLE)
     assert _notices(out) == [(ROWS_UNREADABLE, {"count": 1, "report_issue": True})]
     assert out.extracted_assets == good.extracted_assets, "the security of a row left out is not offered"
 
@@ -246,7 +293,7 @@ class TestTheCodeAfterTheSlash:
     BUY = {**ETORO_FEE, "Type": "Open Position", "Details": "SYN/EUR", "Amount": "200", "Units": "2", "Position ID": "1001"}
     CASE = Case("etoro", "broker_etoro", "etoro-export.csv", ",", BUY, "Details", ("BUY",))
 
-    @pytest.mark.parametrize("code", ["ZZZ", "GBX"])
+    @pytest.mark.parametrize("code", ["ZZZ", "GBX", "XXX"])
     def test_the_row_is_listed_whole(self, tmp_path: Path, code: str):
         good = _parse(tmp_path, self.CASE, self.BUY, self.BUY)
         assert _types(good) == ["BUY", "BUY"]
@@ -285,7 +332,17 @@ class TestTwoRowsThatAreOneOperation:
         assert _types(out) == ["DIVIDEND", "TAX", "ADJUSTMENT"]
         assert out.transactions[-1].cost_basis_override.code == "USD"
 
-    @no_currency
+    @pytest.mark.parametrize(("column", "currency"), [("Currency (Total)", "USD"), ("Currency (Price / share)", "EUR")])
+    @pytest.mark.parametrize("code", ["EURO", "978"])
+    def test_a_cell_that_is_not_three_letters_says_nothing_about_a_split(self, tmp_path: Path, column: str, currency: str, code: str):
+        """Guard, green before and after: the zero cost of a split has no figure to lose, so the next column names its currency, else EUR."""
+        out = _parse(tmp_path, self.SPLIT, TRADING212, self.CLOSE, {**self.OPEN, column: code})
+
+        assert _types(out) == ["DIVIDEND", "TAX", "ADJUSTMENT"]
+        assert out.transactions[-1].cost_basis_override.code == currency
+        assert _notices(out) == []
+
+    @pytest.mark.parametrize("code", ["ZZZ", "NaN", "XXX"])
     @pytest.mark.parametrize("column", ["Currency (Total)", "Currency (Price / share)"])
     def test_both_rows_of_a_split_are_listed(self, tmp_path: Path, column: str, code: str):
         good = _parse(tmp_path, self.SPLIT, TRADING212)
@@ -295,4 +352,32 @@ class TestTwoRowsThatAreOneOperation:
         assert _types(out) == ["DIVIDEND", "TAX"]
         reason = f"invalid currency: '{code.upper()}'"
         assert_left_out(out, {3: reason, 4: reason}, ROWS_UNREADABLE)
+        assert out.extracted_assets == good.extracted_assets
+
+
+class TestTheCoinOfAReward:
+    """Crypto.com writes the coin of a reward in ``Currency``: a code nobody has is a coin there, a currency's name or number is not."""
+
+    REWARD = {**CRYPTOCOM, "Transaction Kind": "crypto_earn_interest_paid"}
+    CASE = Case("cryptocom, a reward", "broker_cryptocom", "cryptocom-export.csv", ",", REWARD, "Currency", ("REWARD",))
+
+    @pytest.mark.parametrize(("amount", "tx_type"), [("0.5", "REWARD"), ("-0.5", "ADJUSTMENT")])
+    def test_a_coin_nobody_lists_is_imported(self, tmp_path: Path, amount: str, tx_type: str):
+        """Guard, green before and after, and the presence barrier of the case below."""
+        out = _parse(tmp_path, self.CASE, self.REWARD, {**self.REWARD, "Currency": "ZZZ", "Amount": amount})
+
+        assert _types(out) == ["REWARD", tx_type]
+        assert [asset.extracted_symbol for asset in out.extracted_assets.values()] == ["ETH", "ZZZ"]
+
+    @pytest.mark.parametrize("code", NEITHER_COIN_NOR_MONEY)
+    @pytest.mark.parametrize("amount", ["0.5", "-0.5"], ids=["received", "taken back"])
+    def test_a_reward_in_what_is_neither_is_listed(self, tmp_path: Path, amount: str, code: str):
+        """RED before the change: units received were cash interest, units taken back a notice of their own."""
+        good = _parse(tmp_path, self.CASE, self.REWARD, self.REWARD)
+
+        out = _parse(tmp_path, self.CASE, self.REWARD, {**self.REWARD, "Currency": code, "Amount": amount}, self.REWARD)
+
+        assert _types(out) == ["REWARD", "REWARD"]
+        assert_left_out(out, {3: f"invalid currency: '{code}'"}, ROWS_UNREADABLE)
+        assert _notices(out) == [(ROWS_UNREADABLE, {"count": 1, "report_issue": True})]
         assert out.extracted_assets == good.extracted_assets

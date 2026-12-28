@@ -266,6 +266,8 @@ class DeltaBrokerProvider(BRIMProvider):
                         if not quote_symbol:
                             skips.unreadable(row_num, row, f"{way} without a quote currency")
                             continue
+                        if skips.invalid_symbol(row_num, row, quote_symbol):
+                            continue
                         if not io.is_money(quote_symbol):
                             # Two crypto legs and no cash: one trade cannot hold them, and half of it would leave a balance wrong.
                             # The row is left out whole, with its fee (D1, 15/12/2026).
@@ -300,6 +302,9 @@ class DeltaBrokerProvider(BRIMProvider):
                             continue
                         if base_type == "FIAT" and not io.is_money(base_symbol):
                             skips.unreadable(row_num, row, f"invalid currency: '{base_symbol}'")
+                            continue
+                        # A stock's ticker is no currency code: GOLD is a share there, not the metal.
+                        if base_type in ("", "CRYPTO") and skips.invalid_symbol(row_num, row, base_symbol):
                             continue
                         if io.is_money(base_symbol):
                             tx_type = TransactionType.DEPOSIT if way == "DEPOSIT" else TransactionType.WITHDRAWAL
