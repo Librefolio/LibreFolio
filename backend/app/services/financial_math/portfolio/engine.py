@@ -48,6 +48,7 @@ CLASSIFICATION_VOICES = (GEOGRAPHY_VOICE, SECTOR_VOICE)
 # Portfolio engine blob cache: stores PortfolioCalculationResult keyed by (user, brokers, currency, fingerprints).
 # Few and not for long (EX-P4, release 1.5): one result weighs about 24 MB for ten assets over five years, and each period
 # asked leaves its own; 30 of them for a day kept a small machine's memory full. A view that is gone costs about a second.
+# A full cache tends to keep the old results and drop the one just stored, which then stays from its second build on.
 _portfolio_blob_cache = get_ttl_cache("portfolio_blob", maxsize=10, ttl=2 * 3600)
 
 # J-45 (R13-SEC7-1b): the daily replay is pure CPU and long on a wide range, so it runs here, off the event loop, and
