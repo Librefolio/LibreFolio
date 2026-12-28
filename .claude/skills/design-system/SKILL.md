@@ -104,7 +104,7 @@ means a helper both halves read.
 
 | File | What it holds | A component uses it when… | Owner | To add an entry |
 |---|---|---|---|---|
-| `tokens.css` | The 164 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 154 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
+| `tokens.css` | The 160 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 150 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
 | `components/media.css`, `table.css` | The last component tokens `--lf-cmp-<component>-<role>` (with `-dark` twins) that workstream R moved out of the `<style>` blocks at pixel parity, all categorical and waiting for the categorical roles: the image icon of `FileUploader` (`media.css`, 2 tokens, one colour per file type, AF-11) and the portfolio and benchmark row tints of `RiskReturnLevel` (`table.css`, 4, the designer's point 2.5). The dialogs, the files, the rest of the media and the tables, `CompactCashCell` included, read the roles | it is `FileUploader` or `RiskReturnLevel`; it loads its file with a side-effect import (`import '$lib/theme/components/table.css'`) | T | **Never a new token**: a new colour is a role. Migrating such a component replaces its `var(--lf-cmp-…)` with roles, deletes the tokens nobody reads any more, and deletes the file once it holds none (`src/themeComponentTokens.gate.test.ts`: each token defined once, imported where read, read by someone; every area file defines tokens) |
 | `toneClasses.ts` | Whole class strings on the roles: signed figures (`SIGN_TEXT`, `SIGN_BAR`, `SIGN_BADGE`), diverging measures (`POLARITY_TONES`), states (`STATUS_TONES`: sync, PAC, toasts, the chips and buttons inside a banner (`bannerChip`), import report and file sets, risk chips, data quality, live updates; `DATA_QUALITY_TONE`, the state a data-quality severity is drawn in). The kinds told apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the nearest category's roles | it colours a sign, a polarity, a state or a kind: it takes the entry by name; a signed figure's text goes through `signTone` (zero neutral); elsewhere the threshold (`>= 0`, `> 0`) stays with the caller | T | A new named entry, a whole literal string of role utilities (never assembled), in the table of its meaning. An entry keeps its own name even when its classes equal another's |
 | `chartCategories.ts` | The fixed colour of every sector and the fourteen colours of the countries, in both themes (GR1–GR3, GR-D9), and the roles of the asset types, the cash and «unclassified» (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `countryColors`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
@@ -114,7 +114,7 @@ means a helper both halves read.
 | `chartTheme.ts` | The colours of the ECharts charts, by meaning. **The neutrals on roles** (B4): `chartNeutrals(dark, scope)` reads, at each draw and on the chart's own element, the roles of the axes, grids and rules, labels, tooltip boxes, pointers and the gaps and rings in the card's colour, under the names of the tables they left. **The rest as named pairs**, `{light, dark}` or one string for both themes, each the nearest role of `tokens.css` through `seriesRoles.ts` (D-T28, «da rivedere» with the designer): series (prices, signals, income events, growth, performance, risk overlays, lots), gain and loss, states, the points of the risk-return chart, the map's land and highlight, divergences kept under two names | a neutral: `chartNeutrals`; a series, a state or a sign: `themed(pair, dark)` | DV | Reuse a name. A new neutral is a role in `chartNeutrals`, never a hex; a new series name only through DV; never a category: categories go to `chartCategories.ts` |
 | `seriesRoles.ts` | The roles the series of `chartTheme.ts` stand on, as tokens.css resolves them per theme (`SERIES_ROLE_VALUES`, kept equal by `seriesRoles.test.ts`) and the helpers: `rolePair`, `rolePairSplit` (a fill dark enough for white text in both themes), `rolePairAlpha`, and `roleNow`/`pairNow` for a string the same in both themes | `chartTheme.ts` builds a pair or a getter; a component never calls it | DV (C2) | A new series reuses a row; a role not yet in the table is added to it with its parity |
 | `roleColors.ts` | The bridge from roles to whatever draws outside CSS: `chartRoles(dark, scope)` reads `--lf-*` on the drawing's own element, once per draw. `color(role)` is always sRGB, `#rrggbb` or `rgba()` for a translucent role (`--lf-selected`), whatever the canvas reports (`oklab()`, `oklch()` and `color(srgb …)` are converted, anything else stands in); `readableText(background)` picks the primary or the inverse text. Stand-ins equal to `tokens.css` answer where no stylesheet is loaded. **46 roles (`ChartRole`):** the card, panel, neutral, field and hover surfaces; the primary, secondary, muted and inverse texts; the subtle, raised and input borders; focus, selected, checked; the primary button and its text; the text on a state fill; warning, danger, info; the mark; the four quadrant tints of the moving risk/return chart; the twelve categories and «unclassified»; the chart grid, the map's empty country, the track and the period of the coupons. **Read by** the charts — the neutrals (`chartNeutrals`), the GR4 shades and the broker lines (the card), the correlation scale (danger, panel, info), the PAC's ideal weight (the secondary text), `readableText` — and by the colours drawn outside CSS (`drawnColors.ts`, 18 of them) | a canvas chart or a drawn colour needs a role: take `chartRoles(dark, element)` once per draw and read `roles.color('--lf-…')` | DV | A missing role is added to `ChartRole` with its stand-in (an `rgba()` if translucent), which the parity test `roleColors.test.ts` keeps equal to `tokens.css`, channels and alpha, and **with its first reader**: production code must read every role through a literal `.color('--lf-…')` or `readableText` — a read through a variable or a loop is invisible — or the test's dead-role check fails. A role declared ahead of its reader waits in the test's `PENDING_READERS`, named with the batch that will read it; the list only shrinks: once the role is read, the test goes red until that batch removes the line. Ask as «Asking for a new role» says |
-| `drawnColors.ts` | Colours drawn outside CSS — handed to a canvas library or baked into an SVG data URL, where a `var(--lf-…)` cannot reach: the spreadsheet preview (cheetah-grid, `FilePreviewModal`: the rows the caller points at, the light theme's borders, the whole dark theme), the `LazyImage` placeholders, the initial of an uploader's avatar (`FilesTable`); no chart. **Each colour is a role**, read when the caller draws, through the `chartRoles` it takes once per drawing: 18 of the roles of `roleColors.ts`, and `readableText` for the initial (AF, 17/10). In the light theme the spreadsheet keeps cheetah-grid's `MATERIAL_DESIGN` theme, with only its two borders on roles (AF-14). Provisional choices, point 35 of the designer's collection: the pointed rows on the mark, the initial by `readableText`, the light spreadsheet | it draws one of those: it takes `chartRoles(dark, element)` and passes it in | T | Only for a colour that cannot be a `var()`, and then as a role read through the caller's `chartRoles`, never a hex. A translucent role is composited over its surface (`over()`) where the library does not clear what it fills, as cheetah-grid does. A role `roleColors.ts` lacks comes through DV, as its row says |
+| `drawnColors.ts` | Colours drawn outside CSS — handed to a canvas library or baked into an SVG data URL, where a `var(--lf-…)` cannot reach: the spreadsheet preview (cheetah-grid, `FilePreviewModal`: the rows the caller points at and the whole sheet, in both themes), the `LazyImage` placeholders, the initial of an uploader's avatar (`FilesTable`); no chart. **Each colour is a role**, read when the caller draws, through the `chartRoles` it takes once per drawing: 18 of the roles of `roleColors.ts`, and `readableText` for the initial (AF, 17/10). The CSV sheet reads the roles in the light theme too, and a placeholder's figure is in the secondary text (round 5, D8). Provisional choices, point 35 of the designer's collection: the pointed rows on the mark, the initial by `readableText` | it draws one of those: it takes `chartRoles(dark, element)` and passes it in | T | Only for a colour that cannot be a `var()`, and then as a role read through the caller's `chartRoles`, never a hex. A translucent role is composited over its surface (`over()`) where the library does not clear what it fills, as cheetah-grid does. A role `roleColors.ts` lacks comes through DV, as its row says |
 | `colorAlpha.ts` | Alpha for a computed colour: `parseRgb`, `parseRgba`, `toRgba`, `withAlpha`, `withHexAlpha` | a chart or canvas colour needs transparency. Never build an `rgba(…)` string by hand | T and DV | With its test |
 | `contrast.ts` | WCAG contrast at run time: `relativeLuminance`, `over`, `contrastRatio`, `readableOn` | a chart picks a readable text over a fill it computed | T and DV | With its test |
 | `themeMode.ts` | The one read and watch of the theme: `isDarkTheme`, `onThemeClassChange`; the Designer Lab's signal `onChartColorsChange`, `notifyChartColorsChange` (C4) | it draws by theme (charts, canvas) and redraws on a change | T and DV | Never read `document.documentElement.classList` yourself (`src/themeModeReads.gate.test.ts`) |
@@ -128,13 +128,13 @@ What to reach for, family by family. **Every role, with its value in both themes
 
 | Family | Utilities | What for |
 |---|---|---|
-| Surfaces | `bg-lf-app`, `bg-lf-page`, `bg-lf-card`, `bg-lf-panel`, `bg-lf-field`, `hover:bg-lf-hover`, `hover:bg-lf-panel-hover`, `bg-lf-neutral`, `bg-lf-logo` | behind the shell; standalone pages (login, error, offline); cards, modals, menus; panels, table heads, secondary buttons, inline code; inside a field; hover on a card or a page; the hover made for a panel (D7); tracks, skeletons, hover on a panel; the logo tile |
+| Surfaces | `bg-lf-app`, `bg-lf-page`, `bg-lf-card`, `bg-lf-panel`, `bg-lf-field`, `hover:bg-lf-hover`, `hover:bg-lf-panel-hover`, `bg-lf-neutral`, `bg-lf-logo` | behind the shell; standalone pages (login, error, offline); cards, modals, menus; panels, table heads, secondary buttons, inline code; inside a field; hover on a card or a page; the hover of a panel (D7); tracks, skeletons, neutral chips; the logo tile |
 | Text | `text-lf-primary`, `text-lf-secondary`, `text-lf-muted`, `placeholder:text-lf-placeholder` | body, titles, values (on every component's root); labels, captions; hints, inactive and disabled; placeholders |
 | Borders | `border-lf-subtle`, `border-lf-raised`, `border-lf-input`, `hover:border-lf-input-hover` | dividers; floating surfaces (N3); fields at rest, 3:1; fields under the pointer (D-T18) |
 | Brand and action | `bg-lf-brand` with `text-lf-on-brand`; `bg-lf-action`, `hover:bg-lf-action-hover`, `text-lf-on-action` | the login card header; the primary button |
 | Focus, links, selection | `focus-visible:outline-lf-focus`, `focus:ring-lf-focus`, `focus:border-lf-focus`; `text-lf-link`; `bg-lf-selected`; `bg-lf-checked` with `text-lf-on-checked`; `ring-lf-tour-glow` | keyboard focus (rule 8); links and accents; a selected row, item or range; a selected control (D-T16); the guided tour's glow (Q9) |
 | States, X = `success`, `warning`, `danger`, `info` | `text-lf-X`; `bg-lf-X-soft`, `border-lf-X-line`, `text-lf-X-on-soft`; `bg-lf-X` with `text-lf-on-status`, hovered `hover:bg-lf-X-hover`; `bg-lf-danger-solid`, `hover:bg-lf-danger-hover`, `text-lf-on-danger-solid` | a state as text or icon, and the edge of a chip or button inside a banner (rule 12); an alert, banner, toast, badge or row; a solid fill (a solid badge) and a solid button hovered (warning Q3; success and info provisional); a solid destructive button (Q3) |
-| Gain, loss, donation | `text-lf-gain`, `text-lf-loss`; `bg-lf-gain-soft` with `text-lf-gain-on-soft`, `bg-lf-loss-soft` with `text-lf-loss-on-soft` (`SIGN_BADGE`); `border-lf-gain-line`, `border-lf-loss-line`; `text-lf-donate`, `hover:text-lf-donate-hover` | signed figures, never states (rule 7); a sign on a tint, a badge or a chip; the edge of a badge with a sign on the card (D9); the donation link |
+| Gain, loss, donation | `text-lf-gain`, `text-lf-loss`; `border-lf-gain-line`, `border-lf-loss-line` (`SIGN_BADGE`); `text-lf-donate`, `hover:text-lf-donate-hover` | signed figures, never states (rule 7); the edge of a badge with a sign, an outline on the card (D9); the donation link |
 | Categories, X = `stock`, `etf`, `bond`, `crypto`, `fund`, `hold`, `crowdfund`, `commodity`, `real-estate`, `index`, `other`, `liquidity` | `bg-lf-cat-X-soft` with `text-lf-cat-X-on-soft`; `bg-lf-cat-X-on-soft`; `bg-lf-cat-X` | an asset type's badge, through `assetTypeBadgeClass()` (rule 11); a subtype's content dot, through `assetTypeBadgeDotClass()`; the type's colour as a fill or a mark |
 | What has no category | `bg-lf-cat-unclassified` | «Not classified» in a chart (D11): a mark or a fill, never a badge |
 | Series, X = `series-nav`, `series-book-value`, `series-cash-in` | `text-lf-X`, `bg-lf-X` | the net worth and a price line; the book value; the cash that comes in, while what goes out is `text-lf-secondary` (D14, D2) |
@@ -223,7 +223,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 | `link` | `app`, `page`, `card`, `panel` | 4.5 |
 | `success`, `warning`, `danger`, `info` | `app`, `page`, `header`, `card`, `panel`, `field` | 4.5 |
 | `gain`, `loss` | `app`, `page`, `header`, `card`, `panel`, `field` | 4.5 |
-| `X`, `X-on-soft`, `text-muted`, `text-primary` | the tint `X-soft` of each state X, and of `gain` and `loss` | 4.5 |
+| `X`, `X-on-soft`, `text-muted`, `text-primary` | the tint `X-soft` of each state X | 4.5 |
 | `donate` | `app`, `page`, `header`, `hover` | 4.5 |
 | `on-brand` | `brand`, the sidebar | 4.5 |
 | `on-action` | `action`, `action-hover` | 4.5 |
@@ -253,7 +253,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 | `series-nav`, `series-book-value`, `series-cash-in` | `card` | 4.5 |
 | `side-long`, `side-short`, `kind-garnet`, `kind-cocoa` | `card`, and their own tint `-soft` | 4.5 |
 | `cat-unclassified`, `track-line` | `card` | 3 |
-| `text-primary`, `text-secondary` | `panel-hover` | 4.5 |
+| `text-primary`, `text-secondary` | `panel-hover`, `neutral` | 4.5 |
 | `bar-text` | the sidebar, its hover, the active item, the logout button and its hover | 4.5 |
 | `bar-text-muted`, `bar-warning` | the sidebar and its hover | 4.5 |
 | `bar-active-text` | the active item, the sidebar, its hover | 4.5 |
@@ -262,18 +262,24 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 | `bar-success`, `bar-danger` | the sidebar and its hover | 3 |
 
 - **A pair not in the list is not promised:** a state on another state's tint (but a row's icon in a banner of a worse
-  state, above), any text on `neutral`, a text on a translucent colour. If your design needs one, ask for the pair to
-  be measured and added.
+  state, above), a text on a translucent colour. If your design needs one, ask for the pair to be measured and added.
+- **On `neutral` and on the hover of a panel** (`panel-hover`) the text is `text-lf-primary` or `text-lf-secondary`: the
+  muted text falls to 4.01 and 3.69:1 there (D6, D7), and `link`, `info`, `gain` and `loss` fall short too. A muted caption
+  inside a hovered panel turns secondary with it: `group/<name>` on the panel, `group-hover/<name>:text-lf-secondary` on
+  the caption, `group-hover/<name>:text-lf-primary` on a link or a signed figure. The gate refuses `text-lf-muted` on
+  `bg-lf-neutral` in one class string, and `hover:bg-lf-neutral` anywhere.
 - **On a selected row, option or chip** (`bg-lf-selected`), the text is `text-lf-primary`, `text-lf-secondary` or
-  `text-lf-link`, and `link` never on a `selected` that lies on a `panel` (4.21:1 in dark). **The muted text, the
-  statuses and the signs fail there** (3.95–4.37:1 on most surfaces; a lighter tint would not cure it): a muted caption
-  of a row becomes `text-lf-secondary` while the row is selected or highlighted (TC-15). The selects of `ui/select` do
+  `text-lf-link`, and `link` never on a `selected` that lies on a `panel` (4.21:1 in dark): there a link is primary,
+  underlined. **The muted text fails there** (4.37:1 over the dark card, 3.95:1 over a panel; a lighter tint would not
+  cure it): a muted caption of a row becomes `text-lf-secondary` while the row is selected or highlighted (D5), with one
+  ternary on the caption (`HINT_ON_TINT` in the planner). Over a panel a warning, a danger, an info and a sign fail
+  too (3.95–4.02:1 in light): a status takes its `-on-soft`, a signed figure the primary text. The selects of `ui/select` do
   it for every option, a caller's snippet included, with one rule in their `<style>`:
   `[data-highlighted='true'] :global(.text-lf-muted) { color: var(--lf-text-secondary) }` (`TreeSelect`: its active and
   hovered options); so does `DataTable` for its selected, highlighted and analyzed rows, HtmlCell cells included. A new
   list that tints its rows does the same, and publishes the state it keys on. A selected chip
   under the pointer: `hover:bg-lf-checked/20 hover:text-lf-primary` — the link green on that deeper tint falls to
-  3.99:1.
+  3.98:1.
 - **A translucent background** is measured composited over the opaque surfaces it lies on (the `over` field of a pair,
   as the backdrop is).
 - **A translucent tint under a fixed cell** (a sticky column) lets what scrolls beneath show through, and is painted
@@ -299,8 +305,10 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 - `text-lf-gain` and `text-lf-loss`: the sign of a financial figure, such as a P&L, a return, a price change or the
   timing effect. A signed figure takes its text colour from `signTone(value, surface)` of `toneClasses.ts`, never from
   a ternary of its own: zero is neutral, neither gain nor loss, and a missing figure is the caller's. The classes are in
-  `SIGN_TEXT` (the bars in `SIGN_BAR`); a sign on a tint (a badge, a chip) takes `SIGN_BADGE`, on `bg-lf-gain-soft`
-  and `bg-lf-loss-soft`.
+  `SIGN_TEXT` (the bars in `SIGN_BAR`).
+- **A badge with a sign is an outline on the card; only a state fills its badge** (D9): `SIGN_BADGE`, the figure's
+  colour with `border-lf-gain-line` or `border-lf-loss-line` on `bg-lf-card`. So «Income» beside «Saved» never reads as a
+  state.
 - **An arrow or a sign, never both**: where an arrow or a trend icon says the direction, the figure has no `+` or `-`
   (`▲ 1.23%`, `▼ 1.23%`); where there is none, the sign stays (tables, the amount in brackets beside a price). Draw it with
   `TrendFigure` (`ui/display/`), which also gives a screen reader the direction in words.
@@ -650,6 +658,7 @@ The sources:
 | GR-D18, GR-D25 | Two named exceptions under ΔE00 10, both the designer's values: the cash and the success in dark (9.5), never in one chart or legend; the PAC's grey «ideal» and the third ETF shade in light (7.9), where the ideal is always the upper bar, named by the legend | round 5, GR |
 | D2, D3, D4, D14 | One role for one thing: the net worth and the price, the book value, the cash in, LONG and SHORT, two kinds of the forms (`--lf-series-*`, `--lf-side-*`, `--lf-kind-*`) | round 5 |
 | D5, D7, D9 | The selection at 10 %; a hover made for a panel, `--lf-surface-panel-hover`; a gain with a green of its own, and the edge of a badge with a sign, `--lf-gain-line` and `--lf-loss-line` | round 5 |
+| D6, D8, D9, GR-D5 | No muted text on a neutral fill; the CSV sheet reads the roles in both themes; a sign is an outline, only a state fills its badge. The states of a lot: open success, partial warning, closed «Other» (`cat-other`), in transit info, distributed «Stock» (`cat-stock`); in its history a transfer is info, a split «Stock» | round 5, GR |
 | D11, D12, D15 | «Unclassified» a neutral that steps back; a country with no data, always hatched (GR-D10); the grid of the charts, `--lf-chart-grid` | round 5 |
 | GR-D4 | In light every shade of a subtype goes toward white, so the six ETFs stay apart (ΔE00 4.3, 2.3 with the old rule) | round 5, GR |
 | GR-D9 | The countries have fourteen colours of their own | round 5, GR |
@@ -662,8 +671,9 @@ Some roles carry a value nobody has confirmed with the designer yet: the comment
 
 1. **Use a provisional role as it is.** Its value changes only through T, like any role («Asking for a new role», point
    4); a component never works around it with a value of its own.
-2. **On a panel, hover with `neutral`.** `--lf-surface-hover` equals `--lf-surface-panel` in both themes, so
-   `hover:bg-lf-hover` shows nothing on a panel: a secondary button there is `bg-lf-panel hover:bg-lf-neutral`.
+2. **On a panel, hover with `panel-hover`** (D7, confirmed). `--lf-surface-hover` equals `--lf-surface-panel` in both
+   themes, so `hover:bg-lf-hover` shows nothing on a panel: `bg-lf-panel hover:bg-lf-panel-hover`, its text primary or
+   secondary (rule 5).
 3. **A switch turned on is `bg-lf-checked`** (D-T16), with the Q2 rows of [`palette.md`](palette.md).
 4. **On a selected row** follow rule 5: the captions turn secondary while the row is selected, `link` never over a
    `panel`, and a selected chip under the pointer takes `hover:bg-lf-checked/20 hover:text-lf-primary`.
