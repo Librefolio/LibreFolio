@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * A money amount in the planner's tables wraps when its column is too narrow and is never cut, and it breaks in one
- * place only: between the number with its symbol (`449.00 $`) and the flag with the code (`🇺🇸 USD`).
+ * A money amount in the planner's tables wraps when its column is too narrow and is never cut. It breaks between the
+ * number with its symbol (`449.00 $`) and the flag with the code (`🇺🇸 USD`); the first half breaks inside only when
+ * it alone is wider than the cell, the second never.
  *
  * jsdom lays nothing out, so each cell type is held to the structure the browser breaks by: each half is one unit
  * (`data-money-part`), one plain space stands between them, and the cell's text is the formatter's, unchanged.
@@ -76,6 +77,17 @@ function result(cell: ResultCellContent): HTMLElement {
 }
 
 describe('a money amount breaks only between the number with its symbol and the flag with its code', () => {
+    it('unless the number with its symbol alone is wider than the cell: then that half breaks too, as a last resort', () => {
+        const node = result({type: 'money', amount: '449', currency: 'USD', digits});
+        const [amount, currency] = [...node.querySelectorAll<HTMLElement>('[data-money-part]')];
+
+        // jsdom lays nothing out: what can be held here is the classes the browser acts on. An inline block moves to the
+        // next line whole and breaks inside only when it cannot fit a line of its own.
+        expect([...amount.classList]).toEqual(expect.arrayContaining(['inline-block', 'max-w-full', '[overflow-wrap:anywhere]']));
+        expect([...amount.classList]).not.toContain('whitespace-nowrap');
+        expect([...currency.classList]).toContain('whitespace-nowrap');
+    });
+
     it('a posted amount (sales, purchases, ledger)', () => {
         const node = result({type: 'money', amount: '449', currency: 'USD', digits});
         const text = formatPlannerMoneyPlain('449', 'USD', {digits});

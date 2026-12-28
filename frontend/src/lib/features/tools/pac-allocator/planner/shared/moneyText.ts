@@ -4,7 +4,7 @@
  */
 import {currencyParts} from '$lib/utils/currency/currencyFormat';
 
-/** A run of a cell's text; a run with a `part` is a unit the line never breaks inside. */
+/** A run of a cell's text; a run with a `part` is one half of an amount, which a line keeps together. */
 export interface MoneyRun {
     text: string;
     part: 'amount' | 'currency' | null;
