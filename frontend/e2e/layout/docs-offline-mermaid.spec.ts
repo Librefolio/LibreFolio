@@ -6,7 +6,8 @@
  * Material's bundle (which draws as soon as it runs and, when `window.mermaid` is not defined, fetches its own copy
  * from unpkg) asked unpkg instead. Now the site carries `mermaid.min.js` (exact version, pinned by SHA-256 in
  * `scripts/update_js_cache.py`, filled into `javascripts/vendor/mermaid/`) and `overrides/main.html` writes it, then
- * `javascripts/mermaid-early.js` (adds `securityLevel: "loose"` to Material's `initialize`), in `<head>` BEFORE
+ * `javascripts/mermaid-early.js` (adds `securityLevel: "loose"` and the app's colours to Material's `initialize`, and
+ * registers the ELK layout from the site's copy, `javascripts/vendor/mermaid-layout-elk/`), in `<head>` BEFORE
  * Material's bundle, on the pages that have a diagram.
  *
  * On a page with a diagram, with every origin but the lane's refused — jsDelivr and unpkg included:
@@ -22,8 +23,9 @@
  *      recorded — from the page both are out of reach. unpkg is the one Material's own bundle asks when the template
  *      did not define Mermaid first: that was the failure of the first design.
  *
- * Two pages: a diagram without frontmatter, and one whose frontmatter asks for `layout: elk`. ELK is dropped (its ESM
- * build needs ~100 chunks): that diagram must still be drawn, with the default layout, not left as an error.
+ * Two pages: a diagram without frontmatter, and one whose frontmatter asks for `layout: elk`. That diagram must be
+ * drawn, not left as an error, and its layout comes from the site too: should the local copy fail to load,
+ * `mermaid-early.js` asks jsDelivr for it, and step 4 is red.
  *
  * Selectors: `.mermaid`, `svg` — not styling but the contract: the class `mkdocs.yml` gives the custom fence, and the
  * SVG Mermaid draws. Material draws it inside a CLOSED shadow root, unreachable from a test; an init script makes the
@@ -33,7 +35,7 @@
  * Waiting: on the answer that is the subject (recorded from before the navigation), then on the SVG becoming visible —
  * Playwright retries both. Never on the clock, never on the console. Public and read-only.
  *
- * Needs: `./dev.py cache js` fetches Mermaid (and MathJax), then `./dev.py mkdocs build`. The lane's server rebuilds a
+ * Needs: `./dev.py cache js` fetches Mermaid, its ELK layout (and MathJax), then `./dev.py mkdocs build`. The lane's server rebuilds a
  * site older than a `.md`, not one older than a script, a template or a vendored file alone: after a change to
  * `mermaid-early.js` or `overrides/main.html`, or with Mermaid cached after the site was built, `./dev.py mkdocs build` first. A site without the
  * vendored file is a red precondition here with a message saying so, never a skip.
