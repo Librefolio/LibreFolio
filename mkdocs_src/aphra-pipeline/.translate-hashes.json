@@ -18123,7 +18123,7 @@
     }
   },
   "admin/docker_advanced/verify_image.en.md": {
-    "md5": "cdebe36aaef00d84599f995ef97c82d4",
+    "md5": "f93d5de2a717ca04048dcc6cb2ca9230",
     "langs_done": [
       "es",
       "fr",
@@ -18132,15 +18132,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T21:06:28.665497+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T21:06:28.665497+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-28T21:06:28.665497+00:00",
         "stamped_by": "translate-stamp"
       }
     }
