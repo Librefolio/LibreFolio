@@ -1495,10 +1495,7 @@ def _safety_copy(data_dir: Path, state) -> dict:
     from backend.app.services.platform.instance_backup.retention import list_kept  # noqa: PLC0415
 
     named = state.safety_backup.folder if state is not None and state.safety_backup is not None else None
-    try:
-        made = next((item.job.created_at for item in list_kept(data_dir) if item.folder.name == named), None) if named else None
-    except (OSError, TypeError, ValueError):  # backups/ that cannot be entered, a damaged state in it: the line is printed all the same
-        made = None
+    made = next((item.job.created_at for item in list_kept(data_dir) if item.folder.name == named), None) if named else None
     return {"present": made is not None, "at": _iso_z(made)}
 
 

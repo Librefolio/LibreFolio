@@ -73,21 +73,8 @@ class CleanupPolicy:
 
 def list_kept(data_dir: Path) -> list[KeptBackup]:
     """The backups kept in ``backups/``, the newest first. Anything that is not a finished backup in a kept folder (see the
-    module) is left out; reading never raises."""
-    root = backups_dir(data_dir)
-    if not is_plain_dir(root):
-        return []
-    found: list[KeptBackup] = []
-    try:
-        entries = list(root.iterdir())
-    except OSError:
-        return []
-    for folder in entries:
-        kept = _read_kept(folder)
-        if kept is not None:
-            found.append(kept)
-    found.sort(key=lambda item: item.job.created_at, reverse=True)
-    return found
+    module), or that cannot be read, is left out; reading never raises."""
+    return _read_all(data_dir)[0]
 
 
 def newest_kept(data_dir: Path, origin: BackupOrigin) -> tuple[KeptBackup | None, bool]:
@@ -95,13 +82,19 @@ def newest_kept(data_dir: Path, origin: BackupOrigin) -> tuple[KeptBackup | None
     read, so «none» and «nobody can tell» look the same there: here ``(None, True)`` is the first, ``(None, False)`` the
     second. ``backups/`` as a link or a file, and a kept backup as a link, which are never looked into, count as not read.
     Never raises."""
+    found, everything_read = _read_all(data_dir)
+    return next((item for item in found if item.job.origin == origin), None), everything_read
+
+
+def _read_all(data_dir: Path) -> tuple[list[KeptBackup], bool]:
+    """What ``list_kept`` lists, and whether everything was read (``newest_kept``)."""
     root = backups_dir(data_dir)
     try:
         if not is_plain_dir(root):
-            return None, not os.path.lexists(root)
+            return [], not os.path.lexists(root)
         entries = list(root.iterdir())
     except OSError:
-        return None, False
+        return [], False
     found: list[KeptBackup] = []
     everything_read = True
     for folder in entries:
@@ -111,19 +104,10 @@ def newest_kept(data_dir: Path, origin: BackupOrigin) -> tuple[KeptBackup | None
         except (jobs.BackupJobUnreadableError, OSError, TypeError, ValueError):  # the last two: a field of a type no state has
             everything_read = False
             continue
-        if kept is not None and kept.job.origin == origin:
+        if kept is not None:
             found.append(kept)
-    return max(found, key=lambda item: item.job.created_at, default=None), everything_read
-
-
-def _read_kept(folder: Path) -> KeptBackup | None:
-    """``folder`` as a kept backup, or ``None`` when it is not one or cannot be read."""
-    if not _may_be_kept(folder):
-        return None
-    try:
-        return _kept_in(folder)
-    except (jobs.BackupJobUnreadableError, OSError):
-        return None
+    found.sort(key=lambda item: item.job.created_at, reverse=True)
+    return found, everything_read
 
 
 def _may_be_kept(folder: Path) -> bool:
