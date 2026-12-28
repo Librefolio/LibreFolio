@@ -676,7 +676,9 @@ def utils_docs_admin_references(verbose: bool = False, test_names: list = None) 
     """Test that every reference to the admin guide reaches a page and an anchor, and no anchor was lost by the split (DOC-1)."""
     print_section("Utils: Docs Admin References")
     print_info("Testing: admin/<page>/#<anchor> in the non-test sources (frontend/src, backend/app, scripts, dev.py, README) vs mkdocs_src/docs/admin/*.en.md, backend/test_scripts/fixtures/docs_admin/old_anchors.json vs mkdocs_src/docs/javascripts/moved-anchors.js, the built site")
-    print_info("Tests: the scanner and the page reader on synthetic samples, the reader against MkDocs' own render, every reference reaches an existing page and anchor, every old anchor kept or moved, the map's stale entries, the built pages and ids and the built script")
+    print_info(
+        "Tests: the scanner and the page reader on synthetic samples, the reader against MkDocs' own render, every reference reaches an existing page and anchor, every old anchor kept or moved, the map's stale entries, the built pages and ids and the built script, the workflow the image check names exists"
+    )
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_admin_references.py", test_names)
     return run_command(cmd, "Docs admin references tests", verbose=verbose)
 
@@ -1421,7 +1423,7 @@ Tests for utility modules and helper functions:
         "docs-admin-references",
         utils_docs_admin_references,
         name="Docs Admin References",
-        desc="Every address of the admin guide that the app and the repository carry (admin/<page>/ and admin/<page>/#<anchor>, bare, under /mkdocs/ or as the public URL, in the non-test sources of frontend/src, backend/app, scripts, dev.py and the README) reaches an existing mkdocs_src/docs/admin/<page>.en.md that defines the anchor exactly once ({: #anchor } or the automatic slug of a heading, code fences ignored), the scanner and the page reader shown on synthetic samples (an invented page and an invented anchor both reported) and against MkDocs' own render; every anchor the five split pages had (fixture old_anchors.json) is still on its page or moved by MOVED_ANCHORS of moved-anchors.js to a page that defines it, no stale or foreign entry; the built site has each referenced id, every admin page and the built script loaded by a page (red until ./dev.py mkdocs build runs on the split)",
+        desc="Every address of the admin guide that the app and the repository carry (admin/<page>/ and admin/<page>/#<anchor>, bare, under /mkdocs/ or as the public URL, in the non-test sources of frontend/src, backend/app, scripts, dev.py and the README) reaches an existing mkdocs_src/docs/admin/<page>.en.md that defines the anchor exactly once ({: #anchor } or the automatic slug of a heading, code fences ignored), the scanner and the page reader shown on synthetic samples (an invented page and an invented anchor both reported) and against MkDocs' own render; every anchor the five split pages had (fixture old_anchors.json) is still on its page or moved by MOVED_ANCHORS of moved-anchors.js to a page that defines it, no stale or foreign entry; the built site has each referenced id, every admin page and the built script loaded by a page (red until ./dev.py mkdocs build runs on the split); docker_advanced/verify_image names in its four languages the same --signer-workflow, a file of the repository",
         # Reads files (sources, docs, fixture, read-only built site) and renders pages in memory with MkDocs; synthetic samples under
         # tmp_path. No DB, no server, no network, no writes outside tmp_path.
         isolation="pure",
