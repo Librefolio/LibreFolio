@@ -15,7 +15,7 @@ import {fileURLToPath} from 'node:url';
 import {computeStartDate} from '$lib/components/ui/date/datePresets';
 import type {DemoFrame, DemoRequest, Json} from '$lib/features/demo/demoKey';
 import {api as client} from '$lib/api/generated';
-import {RATES} from '$lib/features/demo/demoBatch';
+import {PRICES, RATES} from '$lib/features/demo/demoBatch';
 import {isComparisonCut, isYearlyCut, LOTS, PLANNER_SOURCE, yearlyAlone} from '$lib/features/demo/demoParts';
 import {RISK} from '$lib/features/demo/demoNearest';
 import {POSITIONS, REPORT, wholeReportBody} from '$lib/features/demo/demoQuestion';
@@ -112,13 +112,21 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
         }),
     );
     const firstDays = reports.map(({history}) => history[0].date);
+    // The pages of assets and pairs begin it where their own line does: earlier than any broker.
+    const priced = await api.post(PRICES, {data: assets.map(({id}) => ({asset_id: id, date_range: {start: 'min', end: today}, include_price: true}))});
+    const rated = await api.post(RATES, {data: pairs.map((pair) => ({from_amount: {code: pair.split('/')[0], amount: '1'}, to: pair.split('/')[1], date_range: {start: 'min', end: today}}))});
+    expect([priced.ok(), rated.ok()], 'the lines of the assets and of the pairs').toEqual([true, true]);
+    const {items} = (await priced.json()) as {items: Array<{prices: Array<{date: string}>}>};
+    const {results} = (await rated.json()) as {results: Array<{conversion_date: string; request_index: number}>};
+    const ofPairs = results.filter(({request_index}, index) => results[index - 1]?.request_index !== request_index).map(({conversion_date}) => conversion_date);
+    const lineDays = [...new Set([...items.flatMap(({prices}) => prices[0]?.date ?? []), ...ofPairs])];
     const positions = reports[0].positions_contribution.positions.flatMap(({asset_id, broker_id}) => (broker_id === null ? [] : [{asset_id, broker_id}]));
     const held = [...new Set(positions.map(({asset_id}) => asset_id))];
     const frame: DemoFrame = {recordedOn: today, periods: PERIODS.map((preset) => ({name: preset, start: starts[preset], ...(preset === 'MAX' ? {firstDay: firstDays[0]} : {})}))};
 
     const recorder = new DemoRecorder(api, frame, {brokers: brokerIds, pairs, benchmarks, positions}, problem);
     recorder.section = openSection(folder, {...identity, periods: frame.periods.map((one) => ({...one})), version, whole: (ask: DemoRequest) => recorder.whole(ask)});
-    say(`${assets.length} assets, ${pairs.length} pairs, brokers from ${firstDays.join(', ')}`);
+    say(`${assets.length} assets, ${pairs.length} pairs, brokers from ${firstDays.join(', ')}, lines from ${lineDays.join(', ')}`);
 
     const problems: string[] = [];
     /** One visit of the pages, in a browser of its own: the only source of the questions. */
@@ -168,7 +176,7 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     };
     const [category, part] = kind.split(' ');
     const sizes = CATEGORIES[category][part].groups ?? [brokerIds.length];
-    return {kind, read, problem, brokers, brokerIds, assets, held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, recorder, problems, visit, say, end};
+    return {kind, read, problem, brokers, brokerIds, assets, held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, lineDays, recorder, problems, visit, say, end};
 }
 type Session = Awaited<ReturnType<typeof begin>>;
 
@@ -180,10 +188,10 @@ const VALUED = new Set([REPORT, POSITIONS, '/api/v1/portfolio/allocation', RISK]
 const ofPortfolio = (requests: DemoRequest[], currency: string) => requests.filter(({url}) => VALUED.has(url) || url === ELIGIBILITY || (url === LOTS && currency === HOME));
 
 /** What the parts of the pages have in common: what was asked, then the same for every ready period the part has. */
-function variations({kind, marked, brokerIds, starts, firstDays, recorder, say, problem}: Session, currency: string) {
+function variations({kind, marked, brokerIds, starts, firstDays, lineDays, recorder, say, problem}: Session, currency: string) {
     const [benchmark] = marked;
     if (benchmark === undefined) throw new Error('No asset is a benchmark: check backend/test_scripts/test_db/populate_mock_data.py');
-    const everythingStarts = ['min', ...new Set([...firstDays, PENDING_START])];
+    const everythingStarts = ['min', ...new Set([...firstDays, ...(kind.startsWith('dashboard ') ? [] : lineDays), PENDING_START])];
     return {
         benchmark,
         /** As the pages asked: first, or the app's own defaults would not win where two answers are as close. */
@@ -279,11 +287,12 @@ async function dashboardGroups(session: Session, currency: string) {
     await session.end([]);
 }
 
-/** Each indicator alone, in every period. */
-async function everyIndicator({read, starts, recorder, say, end}: Session, catalogue: string, more: Json[], ask: (start: string, signals: Json[]) => DemoRequest[]) {
+/** Each indicator alone, in every period: «everything» also from the Dashboard's first day, which goes with the visitor, and from the line's own. */
+async function everyIndicator({read, starts, firstDays, lineDays, recorder, say, end}: Session, catalogue: string, more: Json[], ask: (start: string, signals: Json[]) => DemoRequest[]) {
     const signals: Json[] = (await read<{items: Signal[]}>(catalogue)).items.map(({signal_code, default_params}) => ({instance_id: signal_code, signal_code, params: default_params ?? {}}));
     for (const preset of PERIODS) {
-        for (const request of ask(starts[preset], [...signals, ...more])) recorder.add(request);
+        const from = preset === 'MAX' ? new Set([starts[preset], firstDays[0], ...lineDays]) : [starts[preset]];
+        for (const start of from) for (const request of ask(start, [...signals, ...more])) recorder.add(request);
         await recorder.flush();
         say(`${preset}: ${JSON.stringify(recorder.counts)}`);
     }
