@@ -42,7 +42,7 @@ produces well under 1 MB of JSON.
 | `palette` | Every colour variable a Tailwind class reaches (`text-emerald-600` → `--color-emerald-600`, `bg-libre-green` → `--color-libre-green`, `bg-lf-card` → `--color-lf-card`): uses, uses under `dark:`, classes, files, `occ`, the `[file, line, classIndex]` of every use (`classIndex` points into `Object.keys(classes)`), and `role` for the alias of a colour role |
 | `literals` | Every hand-written colour: `id`, `file`, `line`, `col`, `raw`, `kind` (`hex`, `fn`, `mix`), `key`, `alpha`, `zone`, `theme`, `layer`, `preview`, `snippet`. Stylesheet colours add `selector`, `at` (enclosing at-rules) and `property`; script colours add `chart`; markup colours add `via`; a line of a chart category table adds `category` |
 | `by_value` | Colour key → literal ids |
-| `categories` | The [chart categories](chart-categories.md#chart-categories) whose tables write a colour line, in table order: `target` (`sector:Health Care`, `bucket:Unknown`), `kind` (`type`, `sector` or `bucket`), `key` as written, and `light` and `dark`, the id of the literal holding each theme's value (`null` when none) |
+| `categories` | The [chart categories](chart-categories.md#chart-categories) whose tables write a colour line, in table order: `target` (`sector:Health Care`, `country:1`), `kind` (`type`, `sector`, `country` or `bucket`), `key` as written, and `light` and `dark`, the id of the literal holding each theme's value (`null` when none) |
 | `testids` | Every static test id → the `[file, line, via]` of each place that writes it: `attr` for `data-testid=`, `prop` for a prop a component renders as its `data-testid` (`testid=`, `optionTestId=`…), `script` for a script property or variable (`testId: 'x'`) |
 | `testid_prefixes` | The templated test ids (`row-{id}`): `[prefix, file, line, via]`, longest prefix first |
 
@@ -85,14 +85,15 @@ heuristic: a `chart-color` previews only where it reaches an ECharts option.
   neighbouring class.
 
 **Chart categories.** In `src/lib/theme/chartCategories.ts` (`CATEGORY_FILE`), `categoryLines()` reads the category
-tables line by line: `SECTOR_COLORS` and the bucket `UNCLASSIFIED_COLOR`. Each literal on one of their lines gets
+tables line by line: `SECTOR_COLORS` and `COUNTRY_COLORS`. Each literal on one of their lines gets
 `category` (the target a change names) and, as `theme`, the property it is written in (`light:` or `dark:`).
 
 - The file is a chart file by name, so these literals stay `chart-color` and the **Charts** tab still lists their
   values.
-- Asset types and the cash are roles: they appear as views of their `--lf-cat-*` roles, with no `category` lines.
-- `categoryLines()` also reads `ASSET_TYPE_COLORS` and `LIQUIDITY_COLOR` tables where a tree writes them (the tests'
-  synthetic trees).
+- Asset types, the cash and `Unknown` are roles: they appear as views of their `--lf-cat-*` roles, with no `category`
+  lines.
+- `categoryLines()` also reads `ASSET_TYPE_COLORS`, `LIQUIDITY_COLOR` and `UNCLASSIFIED_COLOR` where a tree writes
+  them (the tests' synthetic trees).
 
 ---
 

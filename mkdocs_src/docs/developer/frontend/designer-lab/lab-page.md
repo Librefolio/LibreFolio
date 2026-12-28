@@ -34,7 +34,7 @@ the checkbox **Only the picked element's colours** narrows the palette, variable
 | App variables | Variables the app defines with a colour value: brand, `--theme-*`, the colour roles, component variables; never an inline alias (`appVars()`) |
 | Stylesheets | `css-literal` colours grouped by value, alpha variants together, with occurrences, files, alphas and theme hints |
 | Charts | `chart-color` colours, grouped the same way |
-| Categories | The [chart categories](chart-categories.md#chart-categories) in three groups (asset types, sectors, cash and unclassified), each row with light and dark swatches and values. Types and cash come from `CATEGORY_ROLES` as views of their roles, sectors and `Unknown` from the catalogue's `categories`; a row opens the editor on its category |
+| Categories | The [chart categories](chart-categories.md#chart-categories) in four groups (asset types, sectors, countries by place in the order, cash and unclassified), each row with light and dark swatches and values. Types, cash and `Unknown` come from `CATEGORY_ROLES` as views of their roles, sectors and countries from the catalogue's `categories`; a row opens the editor on its category |
 | No preview | `script`, `markup` and `static` colours: proposals only |
 | Changes | The current changes, from → to, with layer, theme and note; a specialisation shows its property, and opens the editor with its anchor |
 | Contrast | WCAG ratios before and after the changes, in both themes, plus a free pair |
