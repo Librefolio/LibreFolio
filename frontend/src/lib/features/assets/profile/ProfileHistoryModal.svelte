@@ -3,10 +3,11 @@
   13 and 14). It opens from a key figure card's clock or a detail row of the «Profilo» tab.
 
   - On top, the lane of the voice from its first day (`start: 'min'`, PF-T3, `historyLane` on `TimelineLanesChart`): a
-    band per value, its text inside, and a mark on the day each is true from. The page's period (`period`) is a band
+    band per value in the tint of who wrote it, its text inside, and a mark on the day each is true from; a distribution
+    or a plan is a rail with a stretch per version. A pill over the lane says the day chosen (GR-D42). The page's period (`period`) is a band
     with its mark on the last day (PF-D41). The axis is the whole history, whatever the period.
-  - Under it, for a voice whose value is a number, the big chart: a point per step, in its source's colour; under it the
-    legend of the sources (under the lane for the other voices).
+  - Under it, for a voice whose value is a number, the big chart: a point per step, in the look of who wrote it; under it
+    the legend of who wrote them (`ProfileWhoLegend`; under the lane for the other voices).
   - **One choice** for the lane and the table: a click on a row (or Enter on it) puts the cursor on its day, a click on
     a mark tints its row. A distribution's chart shows the same change, read from the steps when its row is on another
     page.
@@ -41,10 +42,11 @@
     import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import type {ProfileChange} from './profileChanges';
     import {correctChange, forgetChanges} from './profileForget';
-    import {historyAxis, historyCharted, historyLane, historyPeriod, historyPoints} from './profileHistory';
-    import {loadProfileSources, profileSourceName, type ProfileSource} from './profileSources';
+    import {historyAxis, historyCharted, historyLane, historyPeriod, historyPoints, shownSources, whoOf} from './profileHistory';
+    import {loadProfileSources, versionAuthorName, type ProfileSource} from './profileSources';
     import {loadProfileCatalogue, profileVoice, readAssetProfile, type ProfileStep, type ProfileVoice} from './profileStore';
     import {formatProfileDay, formatProfileValue, type PagePeriod} from './profileTabState';
+    import ProfileWhoLegend from './ProfileWhoLegend.svelte';
 
     interface Props {
         open?: boolean;
@@ -111,6 +113,12 @@
     const mapChart = $derived(chosen && mapHasChart(chosen.has_previous ? chosen.previous : null, chosen.value) ? chosen : null);
 
     const cursor = $derived(picked?.day ?? mapChart?.read_on);
+    /** What the pill over the lane says: the day as the table writes it, never the one of a value from before the profile, a convention (GR-D42). */
+    const cursorLabel = $derived.by(() => {
+        if (cursor === undefined) return undefined;
+        const step = steps.find((entry) => entry.date === cursor);
+        return step && whoOf(step.source) === 'before' ? $t('assets.profile.tab.beforeProfile') : formatProfileDay(cursor, uiLocale());
+    });
     const axis = $derived(historyAxis(steps, period, todayIso()));
     const lanes = $derived.by(() => {
         // Read again when the countries' names arrive
@@ -123,6 +131,7 @@
                 whenLabel: $t('assets.profile.changes.columns.when'),
                 day: (iso) => formatProfileDay(iso, uiLocale()),
                 who: sourceName,
+                before: $t('assets.profile.tab.beforeProfile'),
                 value: formatValue,
             }),
         ];
@@ -175,15 +184,8 @@
     });
 
     function sourceName(code: string): string {
-        if (code === 'user') return $t('assets.profile.history.byHand');
-        return profileSourceName(code, (key) => $t(key), sources);
+        return versionAuthorName(code, (key) => $t(key), sources);
     }
-
-    /** The sources shown, once each, in the order they come: the legend of the line chart, else of the lane. */
-    const legend = $derived.by(() => {
-        const shown = points.length ? points.filter((point) => point.marked && point.value !== null).map((point) => point.source) : steps.map((step) => step.source);
-        return [...new Set(shown)].map((source) => ({source, name: sourceName(source), dot: source === 'user' ? 'bg-lf-info' : source === 'legacy' ? 'bg-current' : 'bg-lf-series-nav'}));
-    });
 
     /** A stored value as the profile writes it: an amount with its currency, a percentage as a percentage. */
     function formatValue(stored: unknown): string {
@@ -226,15 +228,7 @@
 </script>
 
 {#snippet sourcesLegend()}
-    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-lf-muted" data-testid="profile-history-legend">
-        {#each legend as entry (entry.source)}
-            <span class="inline-flex items-center gap-1" data-source={entry.source}>
-                <span class="inline-block h-2 w-2 rounded-full {entry.dot}" aria-hidden="true"></span>
-                {entry.name}
-            </span>
-        {/each}
-        {#if points.length && voice?.shape === 'percentage'}<span>{$t('assets.profile.history.valuesInPercent')}</span>{/if}
-    </div>
+    <ProfileWhoLegend sources={shownSources(steps)} name={sourceName} testId="profile-history-legend" note={points.length && voice?.shape === 'percentage' ? $t('assets.profile.history.valuesInPercent') : undefined} />
 {/snippet}
 
 <ModalBase {open} maxWidth={width} onRequestClose={close} {zIndex} testId="profile-history-modal" labelledBy="profile-history-title">
@@ -253,7 +247,7 @@
             {:else}
                 {#if voice && steps.length}
                     <section class="rounded-xl border border-lf-subtle bg-lf-card p-3" data-testid="profile-history-lane">
-                        <TimelineLanesChart {lanes} start={axis.start} end={axis.end} today={todayIso()} period={historyPeriod(axis, period)} {cursor} oncursor={pickDay} nameWidth={150} testId="profile-history-timeline" />
+                        <TimelineLanesChart {lanes} start={axis.start} end={axis.end} today={todayIso()} period={historyPeriod(axis, period)} {cursor} {cursorLabel} oncursor={pickDay} nameWidth={150} testId="profile-history-timeline" />
                         {#if !points.length}{@render sourcesLegend()}{/if}
                     </section>
                 {/if}
