@@ -1,8 +1,8 @@
 """Whether a recording of the public demo, begun on the CI server now, ends on the day it begins.
 
-Its parts are of one day, the test database's. `dev.py mkdocs demo` asks before it records; the release workflow also
-asks in its first steps, `python3 scripts/demo_day.py`, so a release published too late is red before the
-builds. Standard library only: nothing is installed yet by then.
+Its parts are of one day, the test database's. `dev.py mkdocs demo` asks before it records; the job `public-demo` of the
+release workflow also asks right after its checkout, `python3 scripts/demo_day.py`: too late, it is red before the
+builds and says when to run it again. Standard library only: nothing is installed yet by then.
 """
 
 from __future__ import annotations
@@ -10,28 +10,25 @@ from __future__ import annotations
 import sys
 from datetime import UTC, datetime, timedelta
 
-# From the nightly of 26/12/2026: its parts, without what is no longer recorded, take about 45 minutes for the euro and 70
-# for every currency. The first run that records fewer periods is to be measured, and these set again on it.
-WHOLE_S = 90 * 60
+# The nightly of 26/12/2026 recorded the euro in 46 minutes. These leave room for the parts still to be added: a euro alone
+# over 80 minutes, or every currency over 120, is a reason to look at what is recorded, not to raise them.
+WHOLE_S = 130 * 60
 """The time a recording of every currency may take on the CI server: then it ends by itself, and the parts cut off are missing."""
 
-ALONE_S = 60 * 60
+ALONE_S = 85 * 60
 """The same for one currency."""
 
-STEP_S = 110 * 60
+STEP_S = 160 * 60
 """The recording and the wait for midnight before it, together."""
 
 AROUND_S = 30 * 60
-"""What the step does besides, not measured there yet: the database and the builds before, the site and its visit after."""
-
-OTHERS_S = (154 + 40 + 20) * 60
-"""The other steps of the job: the gallery, the images, the installation with the builds and the guide."""
+"""What the step does besides: the database before, the site and its visit after. Seven minutes on 26/12/2026."""
 
 JOB_S = 6 * 60 * 60
-"""The most a job may take on GitHub's servers: the demo's step at its limit and the others fit in it, six minutes to spare."""
+"""The most a job may take on GitHub's servers: the limits of the steps of the demo's job fit in it, together."""
 
 REACH_S = 15 * 60
-"""How long the workflow takes to get from its start to the demo: 8 to 14 minutes in six runs of December 2026."""
+"""How long the job takes to get from its start to the demo: an estimate, to be measured on its first run. In the job of the gallery, six runs of December 2026 took 8 to 14 minutes for the installation and the same builds."""
 
 
 def room(currency: str | None) -> int:
