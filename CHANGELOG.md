@@ -109,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **For hosting panels and scripts**: the line of `backup pending --json` also says whether a safety backup is kept and when the newest one was made (`newest_safety_backup`), even when the state of the restore cannot be read, and that `--recover previous` moves no data (`previous_moves_data`).
 - **For hosting panels and scripts: why the owner has no account after a restore.** The line of `backup pending --json` and `GET /api/v1/panel/status` (in `restore`) give `owner_refusal`, one word such as `email_taken` or `no_account`, or `null`. Never a name or an address.
+- **Managed instances: `backup pending --recover new_owner` creates an account for the owner** when nobody in the restored data can be taken for them. It shows the username and the address, and asks before it writes; a script adds `--yes`. The owner receives a link by email to choose a password, and every other account stays as it is.
 
 ### 🔄 Changed
 
