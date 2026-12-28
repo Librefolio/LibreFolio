@@ -640,6 +640,20 @@ describe('an aborted request', () => {
     });
 });
 
+it.each([
+    ['asset', '/api/v1/assets/prices/query'],
+    ['fx', '/api/v1/fx/currencies/convert'],
+])('an indicator tried in the settings (%s) is left out by choice: no hole, and the bar says it until the page shows its own', async (domain, url) => {
+    const {board, fetch, log, nativeFetch} = demo();
+    const response = await fetch('/api/v1/signals/preview', sent('POST', {domain, points: [{date: '2027-02-11', value: 1}], signals: [{instance_id: 'a', signal_code: 'EMA', params: {}}]}));
+    expect([response.status, await refusalCode(response)]).toEqual([404, 'demo_not_recorded']);
+    expect(board.notice).toEqual({kind: 'missing'});
+    expect(log.map(({outcome}) => outcome)).toEqual(['left_out']);
+    expect(nativeFetch).not.toHaveBeenCalled();
+    board.answered(board.ask(), [[`${url} signals`, null]]);
+    expect(board.notice).toBeNull();
+});
+
 describe('a recorded file', () => {
     const summary = sent('POST', {...REPORT_AGAIN, include_history: false, include_allocation_history: false});
     const history = sent('POST', {...REPORT_AGAIN, max_points: 40, include_summary: false});

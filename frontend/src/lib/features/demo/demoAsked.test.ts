@@ -47,7 +47,7 @@ const ASKED: DemoRequest[] = [
     post('fx/currencies/period-changes', [{base: 'EUR', quote: 'USD', as_of: TODAY, range_start: start}]),
 ];
 /** Asked as the page wrote them: nothing in them follows the period. */
-const NEVER_VARIED = ['/api/v1/portfolio/allocation-source', '/api/v1/signals/preview', '/api/v1/tools/compute'];
+const NEVER_VARIED = ['/api/v1/portfolio/allocation-source', '/api/v1/tools/compute'];
 
 describe('the questions of the recording', () => {
     it('are tried here, every kind the demo answers but the ones no choice changes', () => {

@@ -12,7 +12,7 @@
 
 import {daysBetween} from '$lib/utils/dateOnly';
 import {createKeptChoices, PREFERENCES} from './demoChoices';
-import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomWindow} from './demoNearest';
+import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomWindow, previewFamily} from './demoNearest';
 import {createNoticeBoard, type DemoNotice} from './demoNotice';
 import {quietAnswer} from './demoQuiet';
 import {answerQuestion, readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
@@ -81,12 +81,13 @@ export const READS_BY_POST: ReadonlySet<string> = new Set([
     '/api/v1/assets/prices/period-changes',
     '/api/v1/fx/currencies/convert',
     '/api/v1/fx/currencies/period-changes',
-    '/api/v1/signals/preview',
     '/api/v1/ai-export/snapshot',
     '/api/v1/tools/compute',
 ]);
 /** The calculation that says how far it is, line by line: the same question as the one without. */
 const COMPUTE_STREAM = `${COMPUTE}/stream`;
+/** An indicator tried in the chart settings, on points the page makes up: not recorded, by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`). */
+const SIGNAL_PREVIEW = '/api/v1/signals/preview';
 const SIGN_OUT = '/api/v1/auth/logout';
 /** The files the app asks for with a request, not a link: exports and backups. */
 const DOWNLOADS = /^\/api\/v1\/backup\/(?:asset|fx)\//;
@@ -198,6 +199,11 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             say('refused');
             board.tell({kind: 'download'});
             return refusal(403, 'demo_read_only', 'download');
+        }
+        if (method === 'POST' && path === SIGNAL_PREVIEW) {
+            say('left_out');
+            board.answered(board.ask(), [[previewFamily(request.body), {kind: 'missing'}]]);
+            return refusal(404, 'demo_not_recorded', 'missing');
         }
         const isStream = method === 'POST' && path === COMPUTE_STREAM;
         if (method === 'PUT' && path === PREFERENCES) {

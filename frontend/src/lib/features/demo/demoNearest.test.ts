@@ -334,7 +334,6 @@ describe('the numbers typed by hand', () => {
     const SIGNALS: Array<[string, string, (signal: Json, range?: Json) => DemoRequest]> = [
         ['beside a price', `${PRICES} signals`, (one, date_range = MONTH) => post(PRICES, [{asset_id: 1, include_price: false, date_range, signals: [one]}])],
         ['beside a rate', `${RATES} signals`, (one, date_range = MONTH) => post(RATES, [{from_amount: {code: 'EUR', amount: '1'}, to: 'USD', date_range, signals: [one]}])],
-        ['in the settings', '/api/v1/signals/preview', (one) => post('/api/v1/signals/preview', {domain: 'asset', points: [{date: END, value: 1}], signals: [one]})],
     ];
 
     it.each(SIGNALS)('an indicator %s: the same one with the parameters of the factory', async (_case, family, ask) => {
@@ -362,9 +361,9 @@ describe('the numbers typed by hand', () => {
             expect((await answer(recorded, windowed(90)))?.told[family]).toBeNull();
         });
 
-        it('with a window none of the buttons has is told apart from a hole, but in the settings, where none is recorded', () => {
+        it('with a window none of the buttons has is told apart from a hole', () => {
             for (const {windowDays} of CALENDAR_RETURN_PRESETS) expect(isCustomWindow(signalKey(windowed(windowDays))), `${windowDays} days`).toBe(false);
-            for (const days of [1, 45, 364, 1095]) expect(isCustomWindow(signalKey(windowed(days))), `${days} days`).toBe(family !== '/api/v1/signals/preview');
+            for (const days of [1, 45, 364, 1095]) expect(isCustomWindow(signalKey(windowed(days))), `${days} days`).toBe(true);
             expect(isCustomWindow(signalKey(ask(signal({window_days: 45}, 'RISK_ROLLING_VOLATILITY')))), 'another indicator').toBe(false);
         });
     });

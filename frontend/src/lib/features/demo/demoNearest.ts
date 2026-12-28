@@ -38,7 +38,6 @@ export interface Near {
 
 export const RISK = '/api/v1/risk/query';
 export const COMPUTE = '/api/v1/tools/compute';
-export const SIGNAL_PREVIEW = '/api/v1/signals/preview';
 const PRICES = '/api/v1/assets/prices/query';
 const RATES = '/api/v1/fx/currencies/convert';
 const CHANGES = ['/api/v1/assets/prices/period-changes', '/api/v1/fx/currencies/period-changes'];
@@ -141,15 +140,15 @@ export const ROLLING_RETURN = 'ASSET_CALENDAR_ROLLING_RETURN';
 const typedParams = (signal: Json | undefined): string[] => Object.keys(signal?.params ?? {}).filter((name) => !/asset_ids?$/.test(name) && !(name === 'window_days' && signal?.signal_code === ROLLING_RETURN));
 
 /** Where a question for one indicator names it. */
-const signalOf = (route: string, body: unknown): Json | undefined => (route === post(PRICES) || route === post(RATES) ? at(body, 0, 'signals', 0) : route === post(SIGNAL_PREVIEW) ? at(body, 'signals', 0) : undefined);
+const signalOf = (route: string, body: unknown): Json | undefined => (route === post(PRICES) || route === post(RATES) ? at(body, 0, 'signals', 0) : undefined);
 
 /**
  * Whether a question asks the rolling return of an asset or a pair over a window that none of the app's buttons has: nobody
- * recorded it, by choice. The example of the settings is not recorded over the ready ones either, and stays a hole.
+ * recorded it, by choice.
  */
 export function isCustomWindow(key: string): boolean {
     const {route, body} = readKey(key);
-    const signal = route === post(SIGNAL_PREVIEW) ? undefined : signalOf(route, body);
+    const signal = signalOf(route, body);
     return signal?.signal_code === ROLLING_RETURN && !CALENDAR_RETURN_PRESETS.some(({windowDays}) => windowDays === at(signal, 'params')?.window_days);
 }
 
@@ -173,7 +172,6 @@ function looseParts(route: string, body: unknown): Loose[] {
         }
         case post(PRICES):
         case post(RATES):
-        case post(SIGNAL_PREVIEW):
             parts.push({kind: 'example', within: (one) => at(signalOf(route, one), 'params'), fields: typedParams(signalOf(route, body)), distance: apart});
             break;
         case post(COMPUTE):
@@ -219,6 +217,9 @@ export function familiesOf(key: string): string[] {
     if ((route === post(PRICES) || route === post(RATES)) && count(at(body, 0)?.signals) > 0) return [`${path} signals`];
     return [path];
 }
+
+/** The family an indicator tried in the chart settings speaks for: the indicators of the page behind, which take the notice away once they are the ones shown. */
+export const previewFamily = (body: unknown): string => `${(body as Json | null)?.domain === 'fx' ? RATES : PRICES} signals`;
 
 /** The asset a portfolio's curve is compared with, when that is what a question asks. */
 export function curveIndex(key: string): number | null {
