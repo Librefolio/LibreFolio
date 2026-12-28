@@ -444,6 +444,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el teléfono, el correo y la fecha de una cuenta se quedan dentro de su fila en la pestaña **Usuarios**, y una lista de la configuración al final de la página se abre hacia arriba.
 - **Preferencias**: cuando el servidor rechaza el guardado, la página dice el motivo, en vez de «Request failed with status code 403».
 - **Configuración Global**: también aquí, cuando el servidor rechaza, la página dice por qué, en lugar de un mensaje técnico como «Request failed with status code 400».
+- Al elegir un icono o un avatar por su dirección, el sitio que aloja la imagen ya no sabe qué instancia la pide.
 
 #### 🐳 Docker, copias de seguridad y documentación
 

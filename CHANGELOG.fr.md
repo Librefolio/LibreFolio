@@ -444,6 +444,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur un téléphone, l'adresse e-mail et la date d'un compte restent dans sa ligne dans l'onglet **Utilisateurs**, et une liste des paramètres en bas de page s'ouvre vers le haut.
 - **Préférences** : quand le serveur refuse l'enregistrement, la page en donne la raison, au lieu de « Request failed with status code 403 ».
 - **Paramètres Globaux** : ici aussi, quand le serveur refuse, la page dit pourquoi, au lieu d'un message technique comme « Request failed with status code 400 ».
+- Quand vous choisissez une icône ou un avatar par son adresse, le site qui héberge l'image n'apprend plus quelle instance la demande.
 
 #### 🐳 Docker, sauvegardes et documentation
 

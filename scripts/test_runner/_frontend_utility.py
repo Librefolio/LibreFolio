@@ -902,6 +902,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/brokers/BrokerImportFilesModal.test.ts",
             "src/lib/features/assets/AssetTable.test.ts",
             "src/lib/features/assets/AssetCard.test.ts",
+            "src/lib/features/assets/AssetIcon.test.ts",
             "src/lib/features/assets/AssetPriceSummary.test.ts",
             "src/lib/features/assets/ProviderAttributionNote.test.ts",
             "src/lib/features/assets/AssetTable.privacy.test.ts",
