@@ -62,7 +62,7 @@ export function buildAnalyzeColumns({t, heldImportPlugins}: {t: Translate; heldI
                 const plugin = heldImportPlugins().find((p) => p.code === row.pluginUsed);
                 const iconUrl = (plugin as {icon_url?: string | null} | undefined)?.icon_url;
                 const name = row.pluginName || row.pluginUsed;
-                const initialClass = 'w-5 h-5 rounded-full bg-lf-neutral items-center justify-center text-xs font-bold text-lf-muted shrink-0';
+                const initialClass = 'w-5 h-5 rounded-full bg-lf-neutral items-center justify-center text-xs font-bold text-lf-secondary shrink-0';
                 const initial = escapeHtml(name.charAt(0).toUpperCase());
                 // An icon that cannot load gives way to the initial's circle, hidden after it.
                 const icon = iconUrl ? `<img src="${escapeHtml(iconUrl)}" class="w-5 h-5 rounded-full object-cover shrink-0" alt="" data-hide-on-error="next-sibling"><span class="${initialClass}" style="display:none">${initial}</span>` : `<span class="flex ${initialClass}">${initial}</span>`;

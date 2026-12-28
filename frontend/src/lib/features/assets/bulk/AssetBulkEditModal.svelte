@@ -498,11 +498,11 @@
             <!-- Steps -->
             <ol class="flex items-center gap-3 text-xs font-medium" data-testid="asset-bulk-steps">
                 <li class="flex items-center gap-1.5 {step === 'fields' ? 'text-lf-primary' : 'text-lf-muted'}" data-testid="asset-bulk-step-fields" data-active={step === 'fields'}>
-                    <span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] {step === 'fields' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-neutral text-lf-muted'}">{step === 'fields' ? '1' : '✓'}</span>
+                    <span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] {step === 'fields' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-neutral text-lf-secondary'}">{step === 'fields' ? '1' : '✓'}</span>
                     {$t('assets.bulkEdit.stepFields')}
                 </li>
                 <li class="flex items-center gap-1.5 {step === 'summary' ? 'text-lf-primary' : 'text-lf-muted'}" data-testid="asset-bulk-step-summary" data-active={step === 'summary'}>
-                    <span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] {step === 'summary' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-neutral text-lf-muted'}">2</span>
+                    <span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] {step === 'summary' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-neutral text-lf-secondary'}">2</span>
                     {$t('assets.bulkEdit.stepSummary')}
                 </li>
             </ol>
