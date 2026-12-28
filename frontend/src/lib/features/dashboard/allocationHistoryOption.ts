@@ -24,7 +24,7 @@ import {debug} from '$lib/debug';
 import {getAssetTypeEmoji} from '$lib/features/dashboard/allocationTypeEmoji';
 import {getCountryInfo} from '$lib/stores/reference/countryStore';
 import {getSectorEmoji} from '$lib/stores/reference/sectorStore';
-import {categoryColor, countryColors, COUNTRY_SEQUENCE, CATEGORY_SEQUENCE, isUnclassifiedCountry, sequenceColor} from '$lib/theme/chartCategories';
+import {categoryColor, countryColors, COUNTRY_SEQUENCE, LINE_SEQUENCE, isUnclassifiedCountry, sequenceColor} from '$lib/theme/chartCategories';
 import {shadePoles} from '$lib/theme/chartShades';
 import {chartNeutrals} from '$lib/theme/chartTheme';
 import {withHexAlpha} from '$lib/theme/colorAlpha';
@@ -178,7 +178,7 @@ function assetStyling(dataset: AggregatedAllocationDataset, isDark: boolean, vie
     return dataset.sortedNames.map((name) => {
         const id = idByName.get(name) ?? null;
         const rank = id == null ? undefined : colorRanks?.get(id);
-        const color = id == null ? categoryColor('type', 'Liquidity', isDark, scope) : rank === undefined ? categoryColor('type', 'Unknown', isDark, scope) : sequenceColor(CATEGORY_SEQUENCE, rank, isDark, poles, scope);
+        const color = id == null ? categoryColor('type', 'Liquidity', isDark, scope) : rank === undefined ? categoryColor('type', 'Unknown', isDark, scope) : sequenceColor(LINE_SEQUENCE, rank, isDark, poles, scope);
         return {id: name, color, members: [name]};
     });
 }

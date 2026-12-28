@@ -265,7 +265,8 @@ export const CATEGORY_SEQUENCE: readonly CategoryRef[] = ['STOCK', 'ETF', 'BOND'
 
 /**
  * The lines drawn beside the net worth's, by order: the asset types in the designer's order without the «hold» one, which
- * measured ΔE00 9.8 (light) and 3.7 (dark) from `--lf-series-nav` (round 5, GR-D3). «Hold» keeps its colour as a type.
+ * measured ΔE00 9.8 (light) and 3.7 (dark) from `--lf-series-nav` (round 5, GR-D3). «Hold» keeps its colour as a type. The assets of a portfolio
+ * take it too, by weight: an asset wears one colour in its line, in the allocation pie and in its history.
  */
 export const LINE_SEQUENCE: readonly CategoryRef[] = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'CROWDFUND', 'COMMODITY', 'REAL_ESTATE'].map((key) => ({kind: 'type', key}));
 
