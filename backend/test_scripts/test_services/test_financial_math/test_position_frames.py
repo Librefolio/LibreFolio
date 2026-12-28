@@ -620,6 +620,22 @@ def _sold_short() -> dict:
     return _ledger(txs, {A: Decimal("1")}, date_to=SHORT_TO, price_map=_prices(X, "EUR", {date(2025, 4, 5): "97", date(2025, 4, 9): "103"}))
 
 
+def _dust_and_two_brokers() -> dict:
+    """X at A (share 0.6) and at B (share 1). A deposits 5000 and B 2000 (04-01); A buys 4 X for 400 (04-03) and sells
+    3.999995 for 404 (04-08), which leaves less than the dust threshold; B buys 2 X for 200 (04-07); A buys and sells 1 Y
+    within 04-10. X closes 97 (04-05) and 103 (04-09); Y never has a price."""
+    txs = [
+        _tx(id=1, dt=SHORT_FROM, amount="5000"),
+        _tx(id=2, broker_id=B, dt=SHORT_FROM, amount="2000"),
+        _tx(id=3, type="BUY", dt=date(2025, 4, 3), amount="-400", quantity="4", asset_id=X),
+        _tx(id=4, broker_id=B, type="BUY", dt=date(2025, 4, 7), amount="-200", quantity="2", asset_id=X),
+        _tx(id=5, type="SELL", dt=date(2025, 4, 8), amount="404", quantity="-3.999995", asset_id=X),
+        _tx(id=6, type="BUY", dt=date(2025, 4, 10), amount="-50", quantity="1", asset_id=Y),
+        _tx(id=7, type="SELL", dt=date(2025, 4, 10), amount="51", quantity="-1", asset_id=Y),
+    ]
+    return _ledger(txs, {A: Decimal("0.6"), B: Decimal("1")}, date_to=SHORT_TO, price_map=_prices(X, "EUR", {date(2025, 4, 5): "97", date(2025, 4, 9): "103"}))
+
+
 class TestPositionsHeldOn:
     """The positions at the end of any day, read from a run that knows no period: the Performance table's start."""
 
@@ -638,6 +654,17 @@ class TestPositionsHeldOn:
             held = positions_held_on(result, day)
             assert {key: _values(frame) for key, frame in held.items()} == {(ps.broker_id, ps.asset_id): _values(ps) for ps in snapshot}, day
             assert [frame.quantity for frame in held.values()] == ([Decimal("-5")] if SOLD_SHORT <= day < BOUGHT_BACK else []), day
+
+    def test_dust_and_a_position_closed_the_same_day_are_not_held(self):
+        """The same asset at two brokers, one at a share of 60 %: each broker's position apart, at its own share."""
+        result = _build(_dust_and_two_brokers(), date_from=SHORT_FROM, compute_position_frames=True)
+        for day in _days(SHORT_FROM, SHORT_TO):
+            snapshot = _build(_dust_and_two_brokers(), date_from=SHORT_FROM, period_start=day).position_states_start
+            held = positions_held_on(result, day)
+            assert {key: _values(frame) for key, frame in held.items()} == {(ps.broker_id, ps.asset_id): _values(ps) for ps in snapshot}, day
+            at_a = {(A, X): Decimal("2.4")} if date(2025, 4, 3) <= day < date(2025, 4, 8) else {}
+            at_b = {(B, X): Decimal("2")} if date(2025, 4, 7) <= day else {}
+            assert {key: frame.quantity for key, frame in held.items()} == at_a | at_b, day
 
     @pytest.mark.parametrize("day", [TWO_FROM - timedelta(days=1), TWO_TO + timedelta(days=1)])
     def test_outside_the_run_nothing_is_held(self, day):
