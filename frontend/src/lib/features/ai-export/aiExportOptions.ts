@@ -8,6 +8,8 @@ import type {AiExportResponseLanguageDisplayName} from './templates/promptRender
 
 export const AI_EXPORT_TOKEN_WARNING_THRESHOLD = 20_000;
 export const AI_EXPORT_TOKEN_LARGE_THRESHOLD = 60_000;
+/** After this long the menu says that the export takes longer than usual: a whole one on a slow server is about 14 s. */
+export const AI_EXPORT_SLOW_AFTER_MS = 15_000;
 export const AI_EXPORT_PERIOD_PRESETS = ['3m', '6m', '1y', 'custom'] as const;
 export const AI_EXPORT_PERIOD_UNITS = ['days', 'weeks', 'months', 'years'] as const;
 
@@ -70,6 +72,8 @@ export interface AiExportOptionsPanelLabels {
     /** The real steps of the client, in order. */
     readonly stepLabels: Readonly<Record<'request' | 'render' | 'copy', string>>;
     readonly progressLabel: string;
+    /** Said beside the step when the server has not answered for longer than usual. */
+    readonly slowLabel: string;
     readonly useCompactLabel: string;
 }
 

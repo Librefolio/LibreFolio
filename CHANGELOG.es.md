@@ -418,6 +418,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La Exportación IA de un par de divisas ya no falla cuando una posición vinculada no tiene un valor conocido: enumera esa posición y da el total de su divisa como no conocido.
 - La Exportación IA de un par de divisas ya no falla cuando falta un tipo de cambio en la aplicación: da los importes en su propia divisa e indica a la IA qué tipo falta.
 - **Exportación IA**: cuando no se puede leer la lista de tus brókeres, por ejemplo porque se corta la conexión, las opciones siguen activas. Antes se desactivaban y la página decía que no posees ningún bróker.
+- Exportación IA: varias exportaciones pedidas a la vez ya no fallan todas juntas. El servidor las prepara de una en una y la página espera hasta 90 segundos en lugar de 30; cuando tarda más de lo habitual, el panel lo indica.
 
 #### 🖥️ Interfaz y accesibilidad
 

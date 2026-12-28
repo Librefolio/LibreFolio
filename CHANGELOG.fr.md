@@ -418,6 +418,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'Export IA d'une paire de devises n'échoue plus quand une position liée n'a pas de valeur connue : il liste cette position et donne le total de sa devise comme inconnu.
 - L'Export IA d'une paire de devises n'échoue plus quand un taux de change manque dans l'application : il donne les montants dans leur devise et indique à l'IA quel taux manque.
 - **Export IA** : quand la liste de vos courtiers ne peut pas être lue, par exemple parce que la connexion est coupée, les choix restent actifs. Avant, ils se désactivaient et la page disait que vous ne possédez aucun courtier.
+- Export IA : plusieurs exports demandés en même temps n'échouent plus tous ensemble. Le serveur les prépare un par un et la page attend jusqu'à 90 secondes au lieu de 30 ; quand c'est plus long que d'habitude, le panneau l'indique.
 
 #### 🖥️ Interface et accessibilité
 
