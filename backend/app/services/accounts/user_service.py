@@ -5,7 +5,9 @@ Business logic for user management, used by both API and CLI.
 """
 
 import asyncio
+import itertools
 import string
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
@@ -205,6 +207,15 @@ async def get_user_by_username_or_email(session: AsyncSession, identifier: str) 
         if user is not None:
             return user
     return await get_user_by_username(session, identifier)
+
+
+def username_candidates(wanted: str) -> Iterator[str]:
+    """The names to try for a new account that somebody else names, until one is free: ``wanted``, then the same with
+    ``-2``, ``-3``… at its end, shortened where the number would make it too long."""
+    yield wanted
+    for number in itertools.count(2):
+        suffix = f"-{number}"
+        yield wanted[: USERNAME_MAX_LENGTH - len(suffix)] + suffix
 
 
 async def username_is_taken(session: AsyncSession, username: str, *, other_than: int | None = None) -> bool:
