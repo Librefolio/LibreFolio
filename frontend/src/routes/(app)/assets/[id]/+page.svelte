@@ -61,7 +61,7 @@
     import {readsRiskFreeRate, type RenderedSignal, type SignalConfig} from '$lib/features/signals';
     import {detailModesForPrimaryView, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
     import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {currencyStoreVersion, ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {loadAssetCatalogue, loadCatalogueAsset, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {extractErrorMessage} from '$lib/utils/trySave';
@@ -615,10 +615,13 @@
         untrack(() => void pageBusy.join('asset-detail-range-delta', () => loadSeriesRangeDelta(assetId, start, end, targetCurrency)));
     });
 
-    let currencyFlag = $derived.by(() => {
-        if (!assetInfo?.currency) return '';
-        return getCurrencyInfo(assetInfo.currency).flag_emoji;
+    // A currency's flag. On a page opened directly the currency list arrives after the asset: reading the store's version
+    // lets every flag turn from the white placeholder into the currency's own.
+    let flagOf = $derived.by(() => {
+        void $currencyStoreVersion;
+        return (code: string) => getCurrencyInfo(code).flag_emoji;
     });
+    let currencyFlag = $derived(assetInfo?.currency ? flagOf(assetInfo.currency) : '');
 
     let userUrl = $derived(assetInfo?.user_url || null);
     let providerExternalUrl = $derived(providerAssignment?.provider_url || null);
@@ -1846,9 +1849,9 @@
                     {mainSignalInfo}
                     {viewMode}
                     displayCurrency={displayCurrency !== assetInfo?.currency ? displayCurrency : undefined}
-                    displayCurrencyFlag={displayCurrency !== assetInfo?.currency ? getCurrencyInfo(displayCurrency).flag_emoji : undefined}
+                    displayCurrencyFlag={displayCurrency !== assetInfo?.currency ? flagOf(displayCurrency) : undefined}
                     mainCurrency={assetInfo?.currency ?? undefined}
-                    mainCurrencyFlag={assetInfo?.currency ? getCurrencyInfo(assetInfo.currency).flag_emoji : undefined}
+                    mainCurrencyFlag={assetInfo?.currency ? flagOf(assetInfo.currency) : undefined}
                     preserveUnavailableMeasures={true}
                 />
             </div>
