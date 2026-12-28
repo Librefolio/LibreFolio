@@ -248,14 +248,21 @@ export type CompositionLabel = {kind: 'source_date' | 'opened_on'; day: string} 
  * The label of the composition of one day (PROF, 17/11): the source's date when it gives one («dati al 30/09»), else the
  * true day of the read («dal 04/10»), never the step's `date`, which the period cuts. A value from before the profile
  * (`legacy`) gets no date: its day is a convention (A4b), and showing it would date the data. Of the two parts, the
- * newest; null when the day has no composition.
+ * newest. A day on which both are empty says the day the last one was emptied: with no words the stepper would vanish, and
+ * with it the way back to the older versions. Null when the day has no version at all.
  */
 export function compositionLabel(voices: ProfileVoices, day: string): CompositionLabel | null {
     let best: {kind: 'source_date' | 'opened_on'; day: string} | null = null;
     let legacy = false;
+    let emptied: string | null = null;
     for (const key of COMPOSITION_KEYS) {
         const point = valueAt(voices[key] ?? [], day);
-        if (!point || point.value === null || point.value === undefined) continue;
+        if (!point) continue;
+        if (point.value === null || point.value === undefined) {
+            const opened = String(point.opened_on ?? point.date);
+            if (emptied === null || opened > emptied) emptied = opened;
+            continue;
+        }
         if (point.source === 'legacy') {
             legacy = true;
             continue;
@@ -263,7 +270,9 @@ export function compositionLabel(voices: ProfileVoices, day: string): Compositio
         const candidate = point.source_date ? {kind: 'source_date' as const, day: String(point.source_date)} : {kind: 'opened_on' as const, day: String(point.opened_on ?? point.date)};
         if (best === null || candidate.day > best.day) best = candidate;
     }
-    return best ?? (legacy ? {kind: 'legacy'} : null);
+    if (best) return best;
+    if (legacy) return {kind: 'legacy'};
+    return emptied === null ? null : {kind: 'opened_on', day: emptied};
 }
 
 // =============================================================================

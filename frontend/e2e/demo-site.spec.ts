@@ -71,7 +71,10 @@ const still = async (page: Page) => {
 };
 /** At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops. */
 const askedAtRest = async (page: Page) => {
-    const before = (await logOf(page)).length;
+    // A question is in the log once it is answered: on a slow computer the last ones are still on their way when nothing is busy.
+    let before = -1;
+    const isLast = async () => before === (before = (await logOf(page)).length);
+    await expect.poll(isLast, {message: 'the last question is answered', timeout: 60_000, intervals: [1_000]}).toBe(true);
     await page.clock.runFor(5_000);
     await still(page);
     return (await logOf(page))
@@ -166,6 +169,7 @@ test('a ready period is the one recorded; one left out for the portfolio is the 
     for (const [path, recorded] of [
         ['/dashboard', PORTFOLIO_PERIODS[3]],
         ['/assets', PERIODS],
+        ['/assets?tab=correlation', PERIODS],
         ['/fx', PERIODS],
     ] as Array<[string, readonly string[]]>) {
         await page.goto(path);
@@ -179,6 +183,23 @@ test('a ready period is the one recorded; one left out for the portfolio is the 
             `${path}: the periods it always offers`,
         ).toEqual([]);
         wrong.push(...(await choosePeriods(page, path, [...others.filter((name) => offered.has(name)), opening], recorded)));
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('the risk of a broker says when a period is the closest, and no more once a recorded one is chosen', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    await page.goto('/brokers');
+    await still(page);
+    const brokers = await page.evaluate(async () => ((await (await fetch('/api/v1/brokers?include_inaccessible=true')).json()) as {items: Array<{id: number}>}).items.map(({id}) => id));
+    expect(brokers.length).toBeGreaterThan(0);
+    for (const id of brokers) {
+        await page.goto(`/brokers/${id}`);
+        await page.getByTestId('broker-tab-risk').first().click();
+        await expect(page.getByTestId('risk-levels-panel')).toHaveAttribute('data-busy', 'false');
+        await still(page);
+        wrong.push(...(await choosePeriods(page, `broker ${id}`, ['1Y', '6M', 'MAX', '6M', '3M'], PORTFOLIO_PERIODS[1])));
     }
     expect([...new Set(wrong)]).toEqual([]);
 });

@@ -29,12 +29,15 @@
  *
  * Registered in `scripts/test_runner/_frontend_utility.py`, `front_component_unit` (action `component-unit`).
  */
-import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {tick} from 'svelte';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {_ as t} from '$lib/i18n';
 import {get} from 'svelte/store';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
+import {rolePair} from '$lib/theme/seriesRoles';
+import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
 
 const api = vi.hoisted(() => ({
     upsertPrices: vi.fn(),
@@ -78,8 +81,9 @@ function storedPrice(date: string, values: Record<string, string>) {
 function mount() {
     const onsave = vi.fn();
     const chartData = [storedPrice(DAY, {close: '10', open: '9', high: '11', low: '8', volume: '1000'})];
-    const {container} = render(AssetDataEditorSection, {props: {assetId: ASSET_ID, chartData, events: [], onsave}});
-    return {onsave, container};
+    const onpendingchange = vi.fn<(signal: RenderedSignal | null) => void>();
+    const {container} = render(AssetDataEditorSection, {props: {assetId: ASSET_ID, chartData, events: [], onsave, onpendingchange}});
+    return {onsave, onpendingchange, container};
 }
 
 /** The editor's row of `rowId` (a price row's id is its date), or null before it is rendered. */
@@ -330,5 +334,45 @@ describe('AssetDataEditorSection — the prices deleted are the ones the server 
 
         expect(api.deletePrices).toHaveBeenCalledTimes(1);
         expect(savedSince(since)?.detail).toMatchObject({pricesDeleted: 3});
+    });
+});
+
+describe('AssetDataEditorSection — the line of the prices not saved yet (round 5, D4)', () => {
+    afterEach(() => document.documentElement.classList.remove('dark'));
+
+    it('takes the stock violet of the theme in use, and the other theme’s when it changes with the editor open', async () => {
+        const {onpendingchange, container} = mount();
+        const line = () => onpendingchange.mock.lastCall?.[0];
+        await waitFor(() => expect(rowOf(container, DAY), 'premise: the editor is rendered').not.toBeNull());
+
+        await importCsv(['date;currency;close', `${DAY};USD;12`, '2024-06-11;USD;13'].join('\n'), 2);
+
+        await waitFor(() => expect(line()).toMatchObject({id: '__preview__', color: rolePair('--lf-cat-stock').light}));
+        const points = [
+            {date: DAY, value: 12},
+            {date: '2024-06-11', value: 13},
+        ];
+        expect(line()?.data).toEqual(points);
+
+        document.documentElement.classList.add('dark');
+
+        await waitFor(() => expect(line()?.color).toBe(rolePair('--lf-cat-stock').dark));
+        expect(line()?.data, 'the same points, drawn again').toEqual(points);
+    });
+
+    it('is gone after a cancel, and a theme changed later does not bring it back', async () => {
+        const {onpendingchange, container} = mount();
+        await waitFor(() => expect(rowOf(container, DAY), 'premise: the editor is rendered').not.toBeNull());
+        await importCsv(['date;currency;close', `${DAY};USD;12`].join('\n'), 1);
+        await waitFor(() => expect(onpendingchange.mock.lastCall?.[0], 'premise: the line is drawn').toMatchObject({id: '__preview__'}));
+
+        await fireEvent.click(screen.getByTestId('asset-editor-cancel-btn'));
+        expect(onpendingchange).toHaveBeenLastCalledWith(null);
+
+        document.documentElement.classList.add('dark');
+        // The theme's watchers run in a microtask of the class change, the effect after them.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await tick();
+        expect(onpendingchange).toHaveBeenLastCalledWith(null);
     });
 });

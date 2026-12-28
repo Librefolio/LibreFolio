@@ -155,7 +155,7 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
 | `admin_setup` | `none`, `pending`, `done`, `expired` | Where the setup of the [initial administrator](../architecture/access_control/initial_admin.md#initial-admin) stands, as [`admin_setup_status()`](../architecture/access_control/setup_link.md#setup-status) reads it |
 | `setup_expires_at` | UTC time or `null` | When the setup link stops working; only while `pending` |
 | `mode` | `normal`, `awaiting_restore` | The instance's mode |
-| `restore` | `PanelRestoreSummary` or `null` | `state`, `reason`, `waiting`, `backup_created_at`, `stage_id`; `null` when no restore was ever recorded |
+| `restore` | `PanelRestoreSummary` or `null` | `state`, `reason`, `waiting`, `backup_created_at`, `stage_id`, `owner_refusal`; `null` when no restore was ever recorded |
 | `users_used` | count | The places the users take, as [`user_usage()`](../architecture/access_control/registration.md#user-limit) counts them |
 | `users_limit` | count or `null` | `LIBREFOLIO_MAX_USERS`; `null` when not set or not usable (the route never answers `500` because of it) |
 | `owner_email_change` | `pending`, `blocked`, `null` | Where the change of the owner's address a hosting provider started stands, as `instance_owner.owner_change_status()` reads it |
@@ -171,7 +171,9 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
     - When the state of the restore cannot be read, `state` is `unreadable` with `reason` `io`, `not_a_file` or
       `invalid`, still in a `200`.
     - `state` is `committed` with `reason` `owner_assignment` when the restore is done but the owner of the restored
-      data has no account yet.
+      data has no account yet. `owner_refusal` says why ([the owner's account](../architecture/security/instance-block.md#restore-interrupted-owner)).
+    - `owner_refusal` `no_account` is different: the instance serves and `reason` is `null`, but nobody is recorded as its
+      owner.
 
 ---
 

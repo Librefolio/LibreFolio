@@ -127,7 +127,7 @@ What is your portfolio worth at the end of the period, and what has it gained si
 - **Market Value** — what the assets you hold are worth at market prices → [NAV / Net Worth](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Purchase Cost** — what the positions you still hold cost you, each purchase at its own date's exchange rate → [Book Value](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
 - **Cash** — the cash at your brokers; hover it to split the capital you deposited from the returns you made → [Cash pools](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
-- **Deposited Capital (Period)** — deposits minus withdrawals in the period, green to the right and red to the left; hover it for the totals → [Deposited Capital](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
+- **Deposited Capital (Period)** — deposits minus withdrawals in the period, blue to the right and grey to the left; hover it for the totals → [Deposited Capital](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
 
 $$
 \text{Total P}\&\text{L} = \text{Net Worth} - \text{Capital put in since the start}

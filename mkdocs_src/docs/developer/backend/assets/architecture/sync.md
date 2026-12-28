@@ -27,11 +27,6 @@ graph TD
     end
 
     Persist -- "FARefreshResult per asset" --> API
-
-    style P1 fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style P2 fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style DB1 fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
-    style DB2 fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
 ```
 
 1. **PREPARE** reads with the caller's `AsyncSession`, and only reads. It resolves assets, assignments, provider

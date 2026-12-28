@@ -39,7 +39,7 @@
         <Button label={$t('common.measures')} variant="ghost-strong" spread expanded={open} class="min-w-0 flex-1" leading={measuresIcon} data-testid={`${idPrefix}-detail-measures-toggle`} onclick={ontoggle}>
             {$t('common.measures')}
             {#if measureModeActive}
-                <span class="ml-1.5 text-[10px] px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 rounded-full" data-testid={`${idPrefix}-detail-measures-active`}>{$t('measure.active')}</span>
+                <span class="ml-1.5 text-[10px] px-1.5 py-0.5 bg-lf-cat-stock-soft text-lf-cat-stock-on-soft rounded-full" data-testid={`${idPrefix}-detail-measures-active`}>{$t('measure.active')}</span>
             {/if}
         </Button>
         <Button
@@ -67,5 +67,5 @@
 </div>
 
 {#snippet measuresIcon()}
-    <Ruler class="text-violet-500" size={15} aria-hidden="true" />
+    <Ruler class="text-lf-cat-stock" size={15} aria-hidden="true" />
 {/snippet}

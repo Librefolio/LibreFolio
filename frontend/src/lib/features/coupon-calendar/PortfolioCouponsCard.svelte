@@ -33,7 +33,7 @@
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
-    import {daysWords} from './couponCalendar';
+    import {daysWords, inPeriod, periodRowClass} from './couponCalendar';
     import {formatPer100} from './couponFormat';
     import CouponHeader from './CouponHeader.svelte';
     import {nextPayment} from './couponHeader';
@@ -175,13 +175,13 @@
     const column = (id: PortfolioCouponsColumn, header: () => string, minWidth: number, align?: 'right'): ColumnDef<MineRow> => ({id, header, type: 'custom', sortable: false, filterable: false, minWidth, align, cell: cell(id)});
     const columns: ColumnDef<MineRow>[] = $derived([
         column('date', () => $t('common.date'), 130),
-        column('days', () => $t('couponCalendar.columns.days'), 100),
         column('bond', () => $t('couponCalendar.mine.columns.bond'), 170),
+        column('state', () => $t('couponCalendar.columns.state'), 100),
+        column('days', () => $t('couponCalendar.columns.days'), 100),
         column('per100', () => $t('couponCalendar.columns.per100'), 100, 'right'),
         column('nominal', () => $t('couponCalendar.mine.columns.nominal'), 100, 'right'),
         column('expected', () => $t('couponCalendar.mine.columns.expected'), 110, 'right'),
         column('collected', () => $t('couponCalendar.mine.tip.collected'), 110, 'right'),
-        column('state', () => $t('couponCalendar.columns.state'), 100),
     ]);
 
     const amountsMissing = $derived((calendar.bonds ?? []).filter((bond: PortfolioCouponBond) => (bond.amounts_missing ?? []).length > 0));
@@ -217,20 +217,27 @@
     {/if}
 
     {#if form === 'bonds'}
-        <TimelineLanesChart {lanes} start={axis.start} end={axis.end} today={calendar.today} period={axis.period} periodBand={true} {selected} open={axis.open} onpick={pickTick} nameWidth={140} testId="portfolio-coupons-lanes" />
+        <TimelineLanesChart {lanes} start={axis.start} end={axis.end} today={calendar.today} period={axis.period} periodBand={true} periodLabel={$t('couponCalendar.legend.period')} {selected} open={axis.open} onpick={pickTick} nameWidth={140} testId="portfolio-coupons-lanes" />
     {:else}
         <CouponMonthBars {bars} currency={calendar.currency} selected={month} open={barsOpen} reference={calendar.period_to} onpick={pickMonth} testId="portfolio-coupons-bars" />
     {/if}
     <CouponLegend form={form === 'bonds' ? 'bonds' : 'months'} clickable={rows.length > 0} />
 
     {#if rows.length > 0}
-        <h3 class="text-sm font-semibold text-lf-secondary">{$t('couponCalendar.mine.tableTitle', {values: {date: formatDay(tableFrom)}})}</h3>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <h3 class="text-sm font-semibold text-lf-secondary">{$t('couponCalendar.mine.tableTitle', {values: {date: formatDay(tableFrom)}})}</h3>
+            {#if rows.some(inPeriod)}
+                <!-- The card opens on «Per mese», which does not draw the period: here is what the background of its rows means. -->
+                <span class="inline-flex items-center gap-1.5 text-xs text-lf-muted" data-testid="portfolio-coupons-table-period"><span class="inline-block h-3 w-3 shrink-0 rounded-sm border border-lf-period-line bg-lf-period" aria-hidden="true"></span>{$t('couponCalendar.legend.period')}</span>
+            {/if}
+        </div>
         <div class="coupon-table min-w-0" data-testid="portfolio-coupons-table">
             <DataTable
                 bind:this={table}
                 data={rows}
                 {columns}
                 getRowId={(row) => row.id}
+                getRowClass={periodRowClass}
                 storageKey="portfolio-coupons-table"
                 tableLayout="auto"
                 enableSelection={false}

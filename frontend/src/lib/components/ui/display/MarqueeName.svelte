@@ -1,6 +1,6 @@
 <!--
-  R11.6: a name inside a table cell. When it does not fit, it scrolls by itself (the project
-  marquee, `scrollOnOverflow`) instead of being cut; the full text is then also in the tooltip.
+  R11.6: a name inside a table cell. When it does not fit, it ends with an ellipsis and scrolls by
+  itself (the project marquee, `scrollOnOverflow`); the full text is then also in the tooltip.
   C21 (67 BTN-1): the tooltip only while the name is not all in view, measured on the still container — the span whose
   box stays put while the text scrolls inside it (`scrollWidth` against `clientWidth`), never on the moving text.
 -->

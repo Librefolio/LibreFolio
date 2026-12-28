@@ -35,8 +35,7 @@ flowchart TD
         PASS --> RES["restauration de backup.lfbk"]
     end
     STORE --> RES
-    style KEY fill:#fff3cd,color:#1b1b1b,stroke:#d39e00
-    style TAR fill:#d4edda,color:#1b1b1b,stroke:#28a745
+    class TAR,KEY lf-main
 ```
 
 ### 📦 Ce que contient le `.tar` {: #sealed-contents }

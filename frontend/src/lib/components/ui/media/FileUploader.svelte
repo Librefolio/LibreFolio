@@ -17,7 +17,6 @@
     import {isImageFile} from '$lib/utils/files/imageCrop';
     import {formatBytes} from '$lib/utils/files/upload';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
-    import '$lib/theme/components/media.css';
     import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
@@ -399,11 +398,7 @@
     }
 
     .file-item > :global(svg.image) {
-        color: var(--lf-cmp-file-uploader-image-icon-text);
-    }
-
-    :global(.dark) .file-item > :global(svg.image) {
-        color: var(--lf-cmp-file-uploader-image-icon-text-dark);
+        color: var(--lf-cat-etf);
     }
 
     .file-name {

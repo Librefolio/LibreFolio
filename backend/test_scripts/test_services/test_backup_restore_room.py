@@ -19,8 +19,9 @@ rules remove old backups without asking; anything more goes only with the admini
     enough: with a yes the restore is rolled back (``allowed_backups_not_enough``), without one it waits (``no_space``);
     nothing removed and the data as before either way. On one disk the archive is tried first; stopped by the disk, the
     backups go by the estimate, once, and it is tried again: the same outcomes, by who confirmed, the yes and the rules.
-(e) What goes wrong: an approved backup already gone, a start killed after the removal, a backup that cannot be removed, a
-    work folder without room (nothing removed, the restore waits even with a yes).
+(e) What goes wrong: an approved backup already gone, a kept one with a damaged state (left out, never removed, and the
+    start goes on), a start killed after the removal, a backup that cannot be removed, a work folder without room
+    (nothing removed, the restore waits even with a yes).
 (f) The reminder to back up: on at once when the restore removed backups and no sound one is left, applied or rolled back,
     until the next sound backup.
 (g) The clean-up's rules read from the data directory's own database, and the growth of the restored data.
@@ -870,6 +871,19 @@ def test_an_approved_backup_already_gone_is_no_error(tmp_path, databases, checke
     state = start(instance)
     assert (state.status, left(instance, planted)) == ("applied", [True, False, False]), f"the next oldest goes: {state}"
     print_success("already gone: the others are enough")
+
+
+def test_a_kept_backup_with_a_damaged_state_does_not_stop_the_start(tmp_path, databases, checked, volume):
+    """Its state is still JSON, with a field of a type no state has: it is left out and stays, the start goes on."""
+    instance = replace_cases.build(tmp_path / "instance", databases, checked)
+    planted = three(instance)
+    allow(instance, planted[2])
+    state_file = planted[1].folder / "state.json"
+    state_file.write_text(json.dumps({**json.loads(state_file.read_text(encoding="utf-8")), "file_name": 5}), encoding="utf-8")
+    volume(instance.root, short=MIB)
+    state = start(instance)
+    assert (state.status, state.removed_backups, left(instance, planted)) == ("applied", 1, [True, True, False]), f"{state}"
+    print_success("the restore is applied, the damaged backup is still there")
 
 
 def test_a_start_killed_after_the_removal_is_finished_by_the_next(tmp_path, databases, checked, volume, monkeypatch):

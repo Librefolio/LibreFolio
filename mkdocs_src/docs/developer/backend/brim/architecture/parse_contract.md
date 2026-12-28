@@ -92,10 +92,14 @@ What each plugin sends there:
 - the charge is money of its own, so the cash would be wrong without it → `rows_unreadable`, nothing of the row is imported;
 - the amount already holds the charge → the row is imported, with the shared warning `charge_unreadable` naming its line.
 
-**A currency code that does not exist** (`ZZZ`, `NaN`) never refuses the file for one row (`skips.invalid_currency`):
+**A cell that names no currency** never refuses the file for one row (`skips.invalid_currency`). It is a code that does not exist
+(`ZZZ`, `NaN`), a name or a number in place of the code (`EURO`, `978`), or a code of no money (`XXX`, `XTS`). One rule for every
+importer, `is_fiat_currency`; `ALL` is a currency, the Albanian lek:
 
 - the code of the row's amount → `rows_unreadable`, nothing of the row is imported;
 - the code of its fee or tax only → the two rules above, as for a charge that cannot be read;
+- in a crypto report, a cell that may hold a coin or a currency → `rows_unreadable` when it is neither (`skips.invalid_symbol`), so no
+  coin called `EURO` is created;
 - the code of a balance in the file's header → the file is refused, naming the code: it is the account's currency, and there is no
   single row to leave out.
 

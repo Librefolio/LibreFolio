@@ -16,9 +16,11 @@ LibreFolio e il browser aggiunge uno script alla pagina ([Uno script che non hai
 | Le pagine della web app | `connect-src 'self'`, e l'origine di [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) quando è impostata | Dove la pagina può inviare richieste: solo alla tua istanza. |
 | Ogni risposta, con la [Protezione dei frame](frame_protection.md#frame-protection) attiva (l'impostazione predefinita) | `frame-ancestors 'self'`, poi gli indirizzi di `LIBREFOLIO_FRAME_ANCESTORS` | Solo le pagine di LibreFolio stesso, e quelle che elenchi, possono mostrarla in un frame. |
 
-**Non** applica `default-src`, `style-src`, `img-src`, `font-src` e `frame-src`: immagini (le icone di asset e broker
-sono un link a qualsiasi indirizzo), stili, font e frame restano liberi. Se un'altra pagina può mostrare LibreFolio in
-un frame lo decide solo la [Protezione dei frame](frame_protection.md#frame-protection).
+**Non** applica `default-src`, `style-src`, `img-src`, `font-src` e `frame-src`: immagini, stili, font e frame
+restano liberi. Le icone e gli avatar che stanno su altri siti arrivano al browser attraverso la tua istanza;
+[Cosa contatta il browser di chi guarda](../privacy_for_hosts.md#browser-requests) elenca le eccezioni. Se un'altra
+pagina può mostrare LibreFolio in un frame lo decide solo la
+[Protezione dei frame](frame_protection.md#frame-protection).
 
 Quando ricostruisci la web app dai sorgenti mentre LibreFolio è in esecuzione, gli hash seguono la nuova build: non
 devi riavviarlo.

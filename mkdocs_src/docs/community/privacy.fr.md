@@ -3,6 +3,10 @@
 Cette page concerne le guide que vous lisez : le site web public et la copie incluse dans une installation de LibreFolio sous
 `/mkdocs/`. L'application conserve ses propres données et établit ses propres connexions, que cette page ne traite pas.
 
+Qui gère une installation peut lire tout ce qu'elle contient. Vous pouvez prendre une copie de vos données avec
+**Télécharger mes données**, dans votre [profil](../user/settings/profile/index.md#your-data). Si vous gérez une
+installation, lisez [Confidentialité pour les hébergeurs](../admin/privacy_for_hosts.md).
+
 Le guide n'a aucun outil d'analyse d'audience et ne dépose aucun cookie. La recherche s'exécute dans votre navigateur.
 
 ---

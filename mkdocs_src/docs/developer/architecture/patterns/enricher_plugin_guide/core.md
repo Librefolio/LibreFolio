@@ -22,11 +22,9 @@ graph LR
     L --> K
     F -->|"different ISIN or LEI"| C["Conflict:<br/>shown, adds nothing"]
 
-    style K fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style F fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style L fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style S fill:#ffebee,color:#1b1b1b,stroke:#c62828
-    style C fill:#fff3e0,color:#1b1b1b,stroke:#e65100
+    class F,L lf-ok
+    class S lf-no
+    class C lf-warn
 ```
 
 - The strong identifier types are `STRONG_IDENTIFIER_TYPES` (`ISIN`, `LEI`). A strong identifier your `recognize`
@@ -220,11 +218,7 @@ flowchart LR
     E --> G
     S --> C["CoinGecko"]
 
-    style P fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style E fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style S fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style G fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style C fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
+    class S lf-main
 ```
 
 - **The account is a settings group.** Both plugins declare `settings_groups = ("coingecko",)`

@@ -12,12 +12,16 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     ``unreadable``), ``reason`` (the rollback reason of ``rolled_back``, the unreadable reason ``io`` / ``not_a_file`` /
     ``invalid`` of ``unreadable``, else ``null``), ``waiting``, ``backup_created_at`` (ISO 8601 UTC with ``Z``;
     ``null`` for ``none`` and ``unreadable``), ``safety_copy`` (``{"present", "at"}``: whether the safety backup
-    the readable state names is still kept, and when it was made; ``.restore/previous/`` never counts) and ``choices`` (``[]``, ``["cancel"]`` for ``pending``, ``["previous"]`` for ``unreadable``). Exit 0
+    the readable state names is still kept, and when it was made; ``.restore/previous/`` never counts), ``choices`` (``[]``,
+    ``["cancel"]`` for ``pending``, ``["previous"]`` for ``unreadable``), ``newest_safety_backup`` (``{"present", "at"}``:
+    the newest safety backup in ``backups/``, of any restore, whatever the state; ``present`` is ``null`` when none was
+    found and something there could not be read), ``previous_moves_data`` (``false``: what ``--recover previous`` does to
+    the data) and ``owner_refusal`` (why the owner has no account after a committed restore, or ``null``: (h)). Exit 0
     whenever the line was printed, an unreadable state included; nothing is written to the data directory. The log lines
     of the modules the command calls (the unreadable state logs an error; the standard output is where a logging handler
     of the application writes) never reach standard output.
-(b) Privacy: ``confirmed_by`` (``alice@example.test``), the data directory (a distinctively named folder) and the stage
-    id are in neither the line nor, for ``pending --json``, standard error.
+(b) Privacy: ``confirmed_by`` (``alice@example.test``), the data directory (a distinctively named folder), the stage
+    id and the names of the safety backups are in neither the line nor, for ``pending --json``, standard error.
 (c) A data directory that is missing, or is no folder: standard output stays empty, the cause is on standard error, exit
     5. Usage errors are argparse's (exit 2): ``--json`` with ``--cancel``, ``--recover`` without an argument,
     ``--recover`` with ``--cancel``. The choice word is not an argparse ``choices``: an unknown word is exit 4.
@@ -54,6 +58,12 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     previous`` and ``cancel``, ``pending --json`` alone, a state that already records an outcome included. No reason key
     beside it, and ``recover`` stays ``{"choice", "done"}``.
 
+(h) ``owner_refusal`` (request 161 of the cloud): one word for each refusal of the assignment (``email_taken``,
+    ``user_not_found``, ``not_managed``, ``owner_email_not_set``; ``unknown`` for a code this version does not know),
+    ``pending`` until a start gives the account, ``no_account`` when a managed instance restored a backup and nobody is
+    recorded as its owner now, by its database and not by what the restore recorded; ``null`` otherwise, and when the
+    database cannot tell. ``reason`` and ``choices`` stay as they were. A read: nothing written.
+
 Pure, as ``test_backup_cli_restore.py``, whose fixtures and helpers are imported: data directories under ``tmp_path`` seen
 through ``LIBREFOLIO_DATA_DIR`` (production mode, checked); the commands run in this process through the parser
 ``register_subparser`` builds, standard output and standard error told apart by ``capsys``; the cases that must not hang
@@ -72,9 +82,10 @@ import logging
 import os
 import re
 import shutil
+import sqlite3
 import sys
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, timezone
 from enum import StrEnum
@@ -84,7 +95,9 @@ from typing import Any
 
 import pytest
 
-from backend.app.services.platform.instance_backup.paths import restore_dir, stage_data_dir, stage_dir
+from backend.app.services.platform.instance_backup.last_backup import SAFETY_ORIGIN
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STATE_FILE, restore_dir, stage_data_dir, stage_dir
+from backend.test_scripts.test_services import test_backup_retention as kept_backups
 from backend.test_scripts.test_utilities import test_backup_cli as cli
 from backend.test_scripts.test_utilities import test_backup_cli_restore as base
 from backend.test_scripts.test_utils import print_section, print_success
@@ -101,7 +114,10 @@ no_inherited_restore_limit = base.no_inherited_restore_limit
 within_the_24_hours = base.within_the_24_hours
 
 #: The keys of the line, always present (interface, ``backup pending --json``).
-KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices", "space"}
+KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices", "space", "newest_safety_backup", "previous_moves_data", "owner_refusal"}
+#: ``newest_safety_backup`` where ``backups/`` could be read and holds none, and where nobody can tell.
+NO_SAFETY_BACKUP = {"present": False, "at": None}
+NOT_KNOWN = {"present": None, "at": None}
 #: What a state's ``choices`` are, by ``state``.
 CHOICES = {"none": [], "pending": ["cancel"], "in_progress": [], "committed": [], "rolled_back": [], "unreadable": ["previous"]}
 #: The backup the states ``base.write_state`` writes were made from.
@@ -323,6 +339,8 @@ def test_pending_json_is_one_line_with_the_state_and_writes_nothing(tmp_path, mo
     else:
         assert line["backup_created_at"] is None, f"no backup named: {line}"
     assert line["safety_copy"] == {"present": False, "at": None}, f"no data of before kept: {line}"
+    assert line["newest_safety_backup"] == NO_SAFETY_BACKUP, f"no backups/ at all: none: {line}"
+    assert line["previous_moves_data"] is False, f"said in every state: {line}"
     assert base.everything(root) == before, "a read writes, moves and removes nothing"
     print_success(f"{state}/{reason}: exit 0, one line")
 
@@ -429,8 +447,217 @@ def test_safety_copy_is_the_safety_backup_the_state_names(tmp_path, monkeypatch,
 
 
 # =============================================================================
+# (a) newest_safety_backup, previous_moves_data
+# =============================================================================
+
+#: When the planted safety backup was made, and what the line says of it.
+SAFETY_AT = datetime(2026, 11, 3, 21, 4, 5, tzinfo=UTC)
+SAFETY_BACKUP = {"present": True, "at": "2026-11-03T21:04:05Z"}
+DAY = timedelta(days=1)
+
+
+def plant_safety(root: Path, created: datetime = SAFETY_AT) -> kept_backups.Planted:
+    """A safety backup kept in ``backups/``, as the start of a restore leaves it."""
+    return kept_backups.plant_kept(root, created=created, origin=SAFETY_ORIGIN)
+
+
+@pytest.mark.parametrize("reason", base.REASONS)
+def test_the_newest_safety_backup_is_said_before_and_after_previous(tmp_path, monkeypatch, capsys, reason):
+    """(a)(d) The unreadable state names no backup, and ``previous`` leaves no state at all: the safety backup in ``backups/``
+    is said by both lines, and by the one of a second run."""
+    print_section("newest_safety_backup")
+    root = instance(tmp_path, monkeypatch)
+    plant_safety(root)
+    base.unreadable_as(monkeypatch, root, reason)
+    said = [the_line(go(capsys, "pending", "--json", *more)) for more in ((), ("--recover", "previous"), ("--recover", "previous"), ())]
+    assert [line["state"] for line in said] == ["unreadable", "none", "none", "none"], f"precondition: set aside once: {said}"
+    assert [line["newest_safety_backup"] for line in said] == [SAFETY_BACKUP] * 4, f"before and after: {said}"
+    print_success(f"{reason}: the same safety backup before and after previous")
+
+
+@pytest.mark.parametrize("state", [_none, _status("pending"), _status("committed"), _unreadable("invalid")], ids=["none", "pending", "committed", "unreadable"])
+def test_of_two_safety_backups_the_newest_is_said_whatever_the_state(tmp_path, monkeypatch, capsys, state):
+    """(a) By when they were made, not by the order they were written; a more recent ordinary backup does not count."""
+    root = instance(tmp_path, monkeypatch)
+    plant_safety(root)
+    plant_safety(root, SAFETY_AT - 7 * DAY)
+    kept_backups.plant_kept(root, created=SAFETY_AT + DAY, origin="ui")
+    state(monkeypatch, root)
+    line = the_line(go(capsys, "pending", "--json"))
+    assert line["newest_safety_backup"] == SAFETY_BACKUP, f"the newest of the two: {line}"
+    print_success("the newest safety backup")
+
+
+def test_ordinary_backups_are_no_safety_backup(tmp_path, monkeypatch, capsys):
+    """(a) One kept backup of every other origin: none is a safety backup, and all were read."""
+    root = instance(tmp_path, monkeypatch)
+    ordinary = [origin for origin in kept_backups.ORIGINS if origin != SAFETY_ORIGIN]
+    assert len(ordinary) == len(kept_backups.ORIGINS) - 1 > 0, f"precondition: the safety origin is one of {kept_backups.ORIGINS}"
+    for origin in ordinary:
+        kept_backups.plant_kept(root, created=SAFETY_AT, origin=origin)
+    base.unreadable_as(monkeypatch, root, "invalid")
+    line = the_line(go(capsys, "pending", "--json"))
+    assert line["newest_safety_backup"] == NO_SAFETY_BACKUP, f"known: none: {line}"
+    print_success(f"{', '.join(ordinary)}: no safety backup")
+
+
+def _mode(of: Callable[[Path, Path], Path], mode: int) -> Callable[[Path, Path], None]:
+    return lambda root, folder: of(root, folder).chmod(mode)
+
+
+def _state_replaced(content: bytes | None) -> Callable[[Path, Path], None]:
+    """The state of the kept backup holding ``content``, or a folder in its place."""
+
+    def damage(root: Path, folder: Path) -> None:
+        path = folder / STATE_FILE
+        path.unlink()
+        if content is None:
+            path.mkdir()
+        else:
+            path.write_bytes(content)
+
+    return damage
+
+
+def _field_replaced(**fields: object) -> Callable[[Path, Path], None]:
+    """The state of the kept backup still a JSON object with every field, but ``fields`` of a type no state has."""
+
+    def damage(root: Path, folder: Path) -> None:
+        path = folder / STATE_FILE
+        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **fields}), encoding="utf-8")
+
+    return damage
+
+
+def _entry_a_link(root: Path, folder: Path) -> None:
+    folder.symlink_to(folder.rename(root.parent / "entry-elsewhere"))
+
+
+def _backups_a_link(root: Path, folder: Path) -> None:
+    folder.parent.rename(root.parent / "backups-elsewhere")
+    folder.parent.symlink_to(root.parent / "backups-elsewhere")
+
+
+def _backups_a_file(root: Path, folder: Path) -> None:
+    shutil.rmtree(folder.parent)
+    folder.parent.write_text("no folder", encoding="utf-8")
+
+
+#: What happens to the only safety backup (its folder is given), and what the line says then.
+DAMAGES = [
+    pytest.param(_mode(lambda root, folder: folder.parent, 0o000), NOT_KNOWN, id="backups-without-permission", marks=cli.needs_permission_checks),
+    pytest.param(_mode(lambda root, folder: folder.parent, 0o400), NOT_KNOWN, id="backups-listed-but-not-entered", marks=cli.needs_permission_checks),
+    pytest.param(_mode(lambda root, folder: folder, 0o000), NOT_KNOWN, id="entry-without-permission", marks=cli.needs_permission_checks),
+    pytest.param(_state_replaced(b'{"job_id": '), NOT_KNOWN, id="entry-with-a-damaged-state"),
+    pytest.param(_state_replaced(b"{}"), NOT_KNOWN, id="entry-with-an-empty-state"),
+    pytest.param(_field_replaced(file_name=5), NOT_KNOWN, id="entry-with-a-number-for-file-name"),
+    pytest.param(_field_replaced(file_name="a\0b"), NOT_KNOWN, id="entry-with-a-file-name-no-path-can-have"),
+    pytest.param(_field_replaced(job_id=None), NOT_KNOWN, id="entry-without-a-job-id"),
+    pytest.param(_state_replaced(None), NOT_KNOWN, id="entry-with-a-folder-for-state"),
+    pytest.param(_entry_a_link, NOT_KNOWN, id="entry-a-link-never-followed"),
+    pytest.param(_backups_a_link, NOT_KNOWN, id="backups-a-link-never-followed"),
+    pytest.param(_backups_a_file, NOT_KNOWN, id="backups-a-file"),
+    pytest.param(lambda root, folder: shutil.rmtree(folder.parent), NO_SAFETY_BACKUP, id="backups-absent"),
+    pytest.param(lambda root, folder: shutil.rmtree(folder), NO_SAFETY_BACKUP, id="entry-gone"),
+    pytest.param(lambda root, folder: next(folder.glob("*.zip")).unlink(), NO_SAFETY_BACKUP, id="entry-without-its-archive"),
+]
+
+
+@contextmanager
+def modes_given_back(root: Path) -> Iterator[None]:
+    """The folders of ``backups/`` searchable again at the end, so that ``tmp_path`` can be removed."""
+    try:
+        yield
+    finally:
+        for folder in (root / "backups", *((root / "backups").iterdir() if os.access(root / "backups", os.R_OK) and (root / "backups").is_dir() else ())):
+            if folder.is_dir() and not folder.is_symlink():
+                folder.chmod(0o700)
+
+
+@pytest.mark.parametrize(("damage", "expected"), DAMAGES)
+def test_a_safety_backup_that_cannot_be_read_is_not_known_never_absent(tmp_path, monkeypatch, capsys, damage, expected):
+    """(a) ``null`` where ``backups/`` or a kept backup in it could not be read, ``false`` only where everything was read and
+    there is none. The same directory says ``true`` before."""
+    root = instance(tmp_path, monkeypatch)
+    planted = plant_safety(root)
+    base.unreadable_as(monkeypatch, root, "invalid")
+    assert the_line(go(capsys, "pending", "--json"))["newest_safety_backup"] == SAFETY_BACKUP, "control: read as it is, it is there"
+    with modes_given_back(root):
+        damage(root, planted.folder)
+        ran = go(capsys, "pending", "--json")
+    line = the_line(ran)
+    assert (ran.code, line["newest_safety_backup"]) == (0, expected), f"exit {ran.code}: {line}"
+    print_success(f"{expected['present']}")
+
+
+@pytest.mark.parametrize("unreadable", ["older", "newer"])
+def test_a_safety_backup_that_can_be_read_is_said_beside_one_that_cannot(tmp_path, monkeypatch, capsys, unreadable):
+    """(a) One is enough to say ``true``: the newest of those that can be read."""
+    root = instance(tmp_path, monkeypatch)
+    plant_safety(root)
+    _state_replaced(b"{")(root, plant_safety(root, SAFETY_AT + (DAY if unreadable == "newer" else -DAY)).folder)
+    line = the_line(go(capsys, "pending", "--json"))
+    assert line["newest_safety_backup"] == SAFETY_BACKUP, f"the one that can be read: {line}"
+    print_success(f"beside an unreadable {unreadable} one")
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        pytest.param(_mode(lambda root, folder: folder.parent, 0o400), id="backups-listed-but-not-entered", marks=cli.needs_permission_checks),
+        pytest.param(_field_replaced(file_name=5), id="entry-with-a-number-for-file-name"),
+    ],
+)
+def test_the_line_is_printed_when_the_backup_its_state_names_cannot_be_read(tmp_path, monkeypatch, capsys, damage):
+    """(a) A state that names its safety backup, which cannot be read: the line is printed all the same, with no
+    ``safety_copy`` and a safety backup that is not known."""
+    from backend.app.services.platform.instance_backup.replace import SafetyBackupRef  # noqa: PLC0415
+
+    root = instance(tmp_path, monkeypatch)
+    planted = plant_safety(root)
+    base.write_state(root, "committed", mode="replace", safety_backup=SafetyBackupRef(folder=planted.folder.name, file_name=planted.job.file_name, sha256=planted.job.file_sha256))
+    line = the_line(go(capsys, "pending", "--json"))
+    assert (line["safety_copy"], line["newest_safety_backup"]) == (SAFETY_BACKUP, SAFETY_BACKUP), f"control: both name it: {line}"
+    with modes_given_back(root):
+        damage(root, planted.folder)
+        ran = go(capsys, "pending", "--json")
+    line = the_line(ran)
+    assert (ran.code, line["state"], line["safety_copy"], line["newest_safety_backup"]) == (0, "committed", {"present": False, "at": None}, NOT_KNOWN), f"exit {ran.code}: {line}"
+    print_success("the line is printed")
+
+
+@pytest.mark.parametrize("reason", base.REASONS)
+def test_previous_moves_data_says_what_previous_does_to_the_data(tmp_path, monkeypatch, capsys, reason):
+    """(d) The key is a constant: this ties it to ``recover_unreadable_restore``. Every path of the data directory, the backups and
+    the copies in ``.restore/`` included, has the same bytes before and after ``previous``; only the state changes its name."""
+    root = instance(tmp_path, monkeypatch)
+    plant_safety(root)
+    kept_backups.plant_kept(root, created=SAFETY_AT - DAY)
+    base.checked_copies(root, 1)
+    base.unreadable_as(monkeypatch, root, reason)
+
+    def but_the_state() -> dict[str, tuple]:
+        return {name: found for name, found in base.everything(root).items() if not name.startswith(".restore/restore.json")}
+
+    before = but_the_state()
+    assert {"sqlite/app.db", "backups"} <= set(before) and any(name.startswith(".restore/stage/") for name in before), f"precondition: the data, the backups, a copy: {sorted(before)}"
+    line = the_line(go(capsys, "pending", "--json", "--recover", "previous"))
+    assert line["recover"] == {"choice": "previous", "done": True}, f"precondition: done: {line}"
+    moved = but_the_state() != before
+    assert line["previous_moves_data"] is moved is False, f"the key says what happened (moved: {moved}): {line}"
+    print_success(f"{reason}: no data moved, and the line says so")
+
+
+# =============================================================================
 # (a)(b) what never reaches standard output
 # =============================================================================
+
+
+def plant_canary_backups(root: Path) -> tuple[str, ...]:
+    """A safety backup that can be read and one that cannot: what names them, which nothing printed may hold."""
+    sound, damaged = plant_safety(root), plant_safety(root, SAFETY_AT + DAY)
+    _state_replaced(b"{")(root, damaged.folder)
+    return tuple(name for kept in (sound, damaged) for name in (kept.folder.name, kept.job.job_id[:8], kept.archive.name))
 
 
 @pytest.mark.parametrize("arrange", CANARY_STATES)
@@ -438,11 +665,13 @@ def test_pending_json_names_neither_the_administrator_nor_the_data_directory_nor
     """(b) A state whose ``confirmed_by`` is an email, in a data directory with a distinctive name, with a distinctive
     stage id: none of the three is in the line, nor on standard error; no key named after them either."""
     root = instance(tmp_path, monkeypatch, CANARY_FOLDER)
+    names = plant_canary_backups(root)
     arrange(monkeypatch, root)
     ran = go(capsys, "pending", "--json")
     line = the_line(ran)
     assert ran.code == 0, f"exit 0: {ran.out}"
-    for canary in CANARIES:
+    assert line["newest_safety_backup"] == SAFETY_BACKUP, f"precondition: the line says the safety backup: {line}"
+    for canary in (*CANARIES, *names):
         assert canary not in ran.out, f"{canary!r} must not be on standard output: {ran.out}"
         assert canary not in ran.err, f"{canary!r} must not be on standard error: {ran.err}"
     assert os.fspath(root) not in ran.out and not ({"confirmed_by", "data_dir", "stage_id", "path"} & set(line)), f"no path, no confirmed_by, data_dir or stage_id key: {line}"
@@ -453,6 +682,7 @@ def test_pending_json_names_neither_the_administrator_nor_the_data_directory_nor
 def test_recover_json_names_neither_the_administrator_nor_the_data_directory_nor_the_stage(tmp_path, monkeypatch, capsys, choice):
     """(b) The same for the line an action prints."""
     root = instance(tmp_path, monkeypatch, CANARY_FOLDER)
+    names = plant_canary_backups(root)
     if choice == "previous":
         canary_state("invalid")(monkeypatch, root)
     else:
@@ -461,9 +691,10 @@ def test_recover_json_names_neither_the_administrator_nor_the_data_directory_nor
         (stage_dir(root, CANARY_STAGE) / "report.json").write_text("{}\n", encoding="utf-8")
         base.write_state(root, "pending", confirmed_by=CANARY_USER, stage_id=CANARY_STAGE)
     ran = go(capsys, "pending", "--json", "--recover", choice)
-    the_line(ran)
+    line = the_line(ran)
     assert ran.code == 0, f"precondition: {choice} done: exit {ran.code}: {ran.out}"
-    for canary in CANARIES:
+    assert line["newest_safety_backup"] == SAFETY_BACKUP, f"precondition: the line says the safety backup: {line}"
+    for canary in (*CANARIES, *names):
         assert canary not in ran.out, f"{canary!r} must not be on standard output: {ran.out}"
     print_success(f"--recover {choice} --json: no canary")
 
@@ -716,6 +947,7 @@ def test_recover_exits_with_the_code_of_the_interface_with_or_without_json(tmp_p
         assert line["recover"] == {"choice": case.choice, "done": case.code == 0}, f"recover says what was asked and whether it was done: {line}"
         assert line.get("error") == case.error, f"error {case.error!r} (absent when the exit code is 0): {line}"
         assert "owner_link" not in line, f"previous and cancel never set the owner's account: no owner_link: {line}"
+        assert (line["newest_safety_backup"], line["previous_moves_data"]) == (NO_SAFETY_BACKUP, False), f"said beside a recovery too, an earlier version's data set aside or not: {line}"
         if case.code == 0:
             assert "error" not in line, f"no error when done: {line}"
     else:
@@ -974,6 +1206,120 @@ def test_the_owner_assignment_snapshot_names_no_code_name_address_id_or_link(tmp
     shown = [secret for secret in secrets if secret in ran.out or secret in ran.err]
     assert shown == [], f"the line and standard error hold {shown}: {ran.out}{ran.err}"
     print_success("owner_assignment: names nothing")
+
+
+# --- (h) owner_refusal: why the owner has no account ---------------------------------
+
+#: (how the state is written, ``owner_refusal``, ``reason``, ``choices``): ``reason`` and ``choices`` as before the key.
+REFUSALS = [
+    *(pytest.param(owner_state(code=code), code.lower(), "owner_assignment", ["owner"], id=f"refused-{code}") for code in ("EMAIL_TAKEN", "USER_NOT_FOUND", "NOT_MANAGED", "OWNER_EMAIL_NOT_SET")),
+    pytest.param(owner_state(code="A_CODE_OF_TOMORROW"), "unknown", "owner_assignment", ["owner"], id="refused-by-a-code-not-known"),
+    pytest.param(owner_state(code=None), "pending", None, [], id="waits-for-the-next-start"),
+    *(pytest.param(owner_state(outcome=value), None, None, [], id=value) for value in ("sent", "link_only", "kept")),
+    pytest.param(owner_state("applied", code=None), None, None, [], id="not-committed-yet"),
+    pytest.param(owner_state("rolled_back"), None, "first_start_failed", [], id="rolled_back"),
+    pytest.param(_none, None, None, [], id="no-restore"),
+    pytest.param(_unreadable("invalid"), None, "invalid", ["previous"], id="unreadable"),
+]
+
+
+def an_owner_column(root: Path, *owners: int) -> None:
+    """The small database of the data directory given the column that marks the owner, with ``owners`` marked."""
+    with closing(sqlite3.connect(root / DATABASE_ENTRY)) as conn, conn:
+        conn.execute("ALTER TABLE users ADD COLUMN is_instance_owner BOOLEAN NOT NULL DEFAULT 0")
+        conn.executemany("UPDATE users SET is_instance_owner = 1 WHERE id = ?", [(owner,) for owner in owners])
+
+
+@pytest.mark.parametrize(("arrange", "refusal", "reason", "choices"), REFUSALS)
+def test_pending_json_says_why_the_owner_has_no_account(tmp_path, monkeypatch, capsys, arrange, refusal, reason, choices):
+    """(h) One word for each refusal, ``pending`` until a start gives the account, ``null`` in any other state; ``reason``
+    and ``choices`` do not move. The instance has an owner, so ``no_account`` is out of the question."""
+    print_section(f"(h) owner_refusal {refusal}")
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    root = instance(tmp_path, monkeypatch)
+    an_owner_column(root, 1)
+    arrange(monkeypatch, root)
+    before = base.everything(root)
+    line = the_line(go(capsys, "pending", "--json"))
+    assert (line.get("owner_refusal", "<missing>"), line["reason"], line["choices"]) == (refusal, reason, choices), f"owner_refusal, reason, choices: {line}"
+    assert base.everything(root) == before, "a read writes nothing"
+    print_success(f"{refusal}")
+
+
+#: (the profile, the state, the accounts marked as the owner, ``owner_refusal``).
+OWNERLESS = [
+    pytest.param("managed", owner_state(owner_user_id=None, outcome="none", confirmed_via="cli"), (), "no_account", id="nobody-could-be-picked"),
+    pytest.param("managed", owner_state(owner_user_id=None, outcome="none", confirmed_via="cli"), (2,), None, id="nobody-was-picked-then-one-was-named"),
+    pytest.param("managed", owner_state(owner_user_id=None, code=None, confirmed_via="cli"), (), "no_account", id="confirmed-without-the-owner-s-address"),
+    pytest.param("managed", _status("rolled_back"), (), None, id="rolled_back"),
+    pytest.param("managed", _none, (), None, id="no-restore"),
+    pytest.param("selfhosted", owner_state(owner_user_id=None, outcome="none", confirmed_via="cli"), (), None, id="not-managed"),
+]
+
+
+@pytest.mark.parametrize(("profile", "arrange", "owners", "refusal"), OWNERLESS)
+def test_pending_json_says_no_account_from_the_database_not_from_the_restore(tmp_path, monkeypatch, capsys, profile, arrange, owners, refusal):
+    """(h) ``no_account``: a managed instance whose restore is committed and whose database marks no owner **now**. The
+    outcome ``none`` stays in the state for ever, so an owner named afterwards must turn the word off. The instance
+    serves: no ``owner_assignment``, no choice."""
+    print_section(f"(h) owner_refusal {refusal}, {profile}")
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", profile)
+    root = instance(tmp_path, monkeypatch)
+    an_owner_column(root, *owners)
+    arrange(monkeypatch, root)
+    before = base.everything(root)
+    line = the_line(go(capsys, "pending", "--json"))
+    assert line.get("owner_refusal", "<missing>") == refusal, f"owner_refusal: {line}"
+    assert line["reason"] != "owner_assignment" and "owner" not in line["choices"], f"the instance serves, nothing to recover: {line}"
+    assert base.everything(root) == before, "a read writes nothing, beside the database neither"
+    print_success(f"{refusal}")
+
+
+@pytest.mark.parametrize("damage", ["not_a_database", "missing", "no_column"])
+def test_pending_json_says_nothing_of_the_owner_when_the_database_cannot_tell(tmp_path, monkeypatch, capsys, damage):
+    """(h) Not known is never said as ``no_account``: a database that cannot be read, is gone, or knows no owner's mark
+    (an older version's) gives ``null``; the line is printed, exit 0."""
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    root = instance(tmp_path, monkeypatch)
+    owner_state(owner_user_id=None, outcome="none", confirmed_via="cli")(monkeypatch, root)
+    if damage == "not_a_database":
+        (root / DATABASE_ENTRY).write_bytes(b"no database at all, only text" * 100)
+    elif damage == "missing":
+        (root / DATABASE_ENTRY).unlink()
+    ran = go(capsys, "pending", "--json")
+    assert (ran.code, the_line(ran).get("owner_refusal", "<missing>")) == (0, None), f"{damage}: {ran.out}"
+    print_success(damage)
+
+
+def test_pending_json_sees_an_owner_named_while_the_server_runs(tmp_path, monkeypatch, capsys):
+    """(h) The server's database keeps its last writes in a file beside it (WAL) until it gathers them: an owner named a
+    moment ago is there, and is seen."""
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    root = instance(tmp_path, monkeypatch)
+    an_owner_column(root)
+    owner_state(owner_user_id=None, outcome="none", confirmed_via="cli")(monkeypatch, root)
+    with closing(sqlite3.connect(root / DATABASE_ENTRY)) as server:
+        assert server.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        server.execute("PRAGMA wal_autocheckpoint=0")
+        assert the_line(go(capsys, "pending", "--json")).get("owner_refusal") == "no_account", "barrier: nobody yet"
+        with server:
+            server.execute("UPDATE users SET is_instance_owner = 1 WHERE id = 2")
+        assert the_line(go(capsys, "pending", "--json")).get("owner_refusal", "<missing>") is None, "the owner just named is seen"
+    print_success("WAL read")
+
+
+def test_pending_json_leaves_nothing_beside_a_wal_database_at_rest(tmp_path, monkeypatch, capsys):
+    """(h) The server is off and its database still says WAL: reading it leaves no ``-wal`` nor ``-shm`` file behind."""
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    root = instance(tmp_path, monkeypatch)
+    an_owner_column(root)
+    owner_state(owner_user_id=None, outcome="none", confirmed_via="cli")(monkeypatch, root)
+    with closing(sqlite3.connect(root / DATABASE_ENTRY)) as server:
+        assert server.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+    before = base.everything(root)
+    assert the_line(go(capsys, "pending", "--json")).get("owner_refusal") == "no_account"
+    assert base.everything(root) == before, "nothing beside the database, nothing written"
+    print_success("nothing left")
 
 
 def test_the_help_and_the_choices_name_owner():

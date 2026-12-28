@@ -407,6 +407,9 @@ test.describe('AssetPickerModal', () => {
         // Click URL tab
         await page.getByTestId('asset-picker-url-tab').click();
 
+        // The preview asks for the typed address: answered here, so no test asks the real site
+        await page.route('https://example.com/**', (route) => route.fulfill({status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a3cAAAAASUVORK5CYII=', 'base64')}));
+
         // Type a URL
         const urlInput = page.locator('input[type="text"], input[type="url"]').last();
         await urlInput.fill('https://example.com/icon.png');

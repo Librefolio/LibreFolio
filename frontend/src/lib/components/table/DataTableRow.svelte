@@ -174,8 +174,8 @@
 {/if}
 
 <style>
-    /* Body. A row paints the card and, over it, the tint of its state, `--dt-row-tint`, as one image layer: whatever
-       its tint, the row is opaque, so a fixed cell (`background: inherit`) shows what the other cells of its row show
+    /* Body. A row paints its base, `--dt-row-base` (the card, unless a row class says another opaque role), and, over it,
+       the tint of its state, `--dt-row-tint`, as one image layer: whatever its tint, the row is opaque, so a fixed cell (`background: inherit`) shows what the other cells of its row show
        and hides what scrolls under it. A translucent tint is the selection's: it is composited by the browser, over the
        card, from the role itself. A list that tints its own rows sets `--dt-row-tint`, never the row's background
        (AssetTable). Registered, so that a change of state fades and the highlight pulses.
@@ -201,9 +201,16 @@
     }
 
     :global(tbody) tr {
+        --dt-row-base: var(--lf-surface-card);
         --dt-row-tint: transparent;
-        background: linear-gradient(var(--dt-row-tint), var(--dt-row-tint)) var(--lf-surface-card);
+        background: linear-gradient(var(--dt-row-tint), var(--dt-row-tint)) var(--dt-row-base);
         transition: --dt-row-tint 0.15s;
+    }
+
+    /* A coupon of the page's period (getRowClass of the coupon tables): the background the period has in the chart, under
+       every state of the row and never in its place (GR-D37). */
+    :global(tbody) tr.row-in-period {
+        --dt-row-base: var(--lf-period);
     }
 
     :global(tbody) tr:hover {
@@ -270,7 +277,9 @@
     }
 
     /* On the selection tint the muted text falls under 4.5:1 (design system, rule 5; TC-15): inside a selected,
-       highlighted or analyzed row, a muted caption, a cell's own or one an HtmlCell writes, turns secondary. */
+       highlighted or analyzed row, a muted caption, a cell's own or one an HtmlCell writes, turns secondary. So does it
+       under the pointer on a row of the period, whose base is darker than the card. */
+    :global(tbody) tr.row-in-period:hover :global(.text-lf-muted),
     :global(tbody) tr.selected :global(.text-lf-muted),
     :global(tbody) tr.highlighted :global(.text-lf-muted),
     :global(tbody) tr.row-analyzed :global(.text-lf-muted) {
@@ -315,7 +324,7 @@
         z-index: 10;
     }
 
-    /* The row's two layers, card and tint, so the cell is opaque and the same colour as its row (see «Body»). */
+    /* The row's two layers, base and tint, so the cell is opaque and the same colour as its row (see «Body»). */
     .td-fixed {
         position: sticky;
         z-index: 5;

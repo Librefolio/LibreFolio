@@ -1486,22 +1486,27 @@ def _write_restore_state(status: str, *, owner_user_id: int | None = None, owner
 # red today: the committed restore with a pending or refused owner answers reason null
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("owner_user_id", "owner_outcome", "problem", "reason"),
+    ("owner_user_id", "owner_outcome", "problem", "reason", "refusal"),
     [
-        pytest.param(7, None, "pending", OWNER_ASSIGNMENT, id="owner-pending"),
-        pytest.param(7, "error:OWNER_EMAIL_TAKEN", "OWNER_EMAIL_TAKEN", OWNER_ASSIGNMENT, id="owner-refused"),
-        pytest.param(7, "sent", None, None, id="owner-assigned-sent"),
-        pytest.param(7, "link_only", None, None, id="owner-assigned-link-only"),
-        pytest.param(None, None, None, None, id="restore-names-no-owner"),
-        pytest.param(None, "none", None, None, id="nobody-could-be-picked"),
+        pytest.param(7, None, "pending", OWNER_ASSIGNMENT, "pending", id="owner-pending"),
+        pytest.param(7, "error:EMAIL_TAKEN", "EMAIL_TAKEN", OWNER_ASSIGNMENT, "email_taken", id="owner-refused-email-taken"),
+        pytest.param(7, "error:USER_NOT_FOUND", "USER_NOT_FOUND", OWNER_ASSIGNMENT, "user_not_found", id="owner-refused-user-not-found"),
+        pytest.param(7, "error:NOT_MANAGED", "NOT_MANAGED", OWNER_ASSIGNMENT, "not_managed", id="owner-refused-not-managed"),
+        pytest.param(7, "error:OWNER_EMAIL_NOT_SET", "OWNER_EMAIL_NOT_SET", OWNER_ASSIGNMENT, "owner_email_not_set", id="owner-refused-email-not-set"),
+        pytest.param(7, "error:A_CODE_OF_TOMORROW", "A_CODE_OF_TOMORROW", OWNER_ASSIGNMENT, "unknown", id="owner-refused-by-a-code-not-known"),
+        pytest.param(7, "sent", None, None, None, id="owner-assigned-sent"),
+        pytest.param(7, "link_only", None, None, None, id="owner-assigned-link-only"),
+        pytest.param(None, None, None, None, None, id="restore-names-no-owner"),
+        pytest.param(None, "none", None, None, None, id="nobody-could-be-picked"),
     ],
 )
-async def test_a_committed_restore_says_owner_assignment_while_the_owner_has_no_account(in_process, monkeypatch, owner_user_id, owner_outcome, problem, reason):
+async def test_a_committed_restore_says_owner_assignment_while_the_owner_has_no_account(in_process, monkeypatch, owner_user_id, owner_outcome, problem, reason, refusal):
     """CL-6a: ``restore`` of the panel's status for a committed restore: ``state`` ``committed`` and ``reason`` ``owner_assignment`` while
     ``apply.owner_assignment_problem`` is not None (the owner is ``pending``, or the first start refused them with ``error:<CODE>``); the
     reason stays what the state file says (null for a plain committed restore) when the owner was assigned (``sent``, ``link_only``) or the
     restore names nobody. Barrier: ``owner_assignment_problem`` itself says what the case claims; the other fields of the summary are the
-    state file's."""
+    state file's. ``owner_refusal`` (request 161) says why, in one word: the refusal, ``pending``, or null; the instance is not
+    managed here, so it never says ``no_account``."""
     print_section(f"CL-6a: committed restore, owner_user_id {owner_user_id!r}, outcome {owner_outcome!r}")
     _write_restore_state("committed", owner_user_id=owner_user_id, owner_outcome=owner_outcome)
     from backend.app.config import get_data_dir  # noqa: PLC0415
@@ -1514,8 +1519,37 @@ async def test_a_committed_restore_says_owner_assignment_while_the_owner_has_no_
     assert isinstance(summary, dict), f"Barrier: the answer carries the restore: {response.text}"
     assert summary.get("state") == "committed", f"a committed restore stays committed: {response.text}"
     assert summary.get("reason") == reason, f"owner {owner_outcome!r} for owner_user_id {owner_user_id!r}: restore.reason is {reason!r}: {response.text}"
+    assert summary.get("owner_refusal", "<missing>") == refusal, f"restore.owner_refusal is {refusal!r}, always there: {response.text}"
     assert summary.get("stage_id") == RESTORE_STAGE_ID and summary.get("waiting") is None, f"the rest of the summary is the state file's: {response.text}"
     print_success(f"reason {reason!r}")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("profile", "status", "marked", "refusal"),
+    [
+        pytest.param("managed", "committed", False, "no_account", id="nobody-recorded"),
+        pytest.param("managed", "committed", True, None, id="an-owner-recorded-since"),
+        pytest.param("managed", "rolled_back", False, None, id="rolled-back"),
+        pytest.param("selfhosted", "committed", False, None, id="not-managed"),
+    ],
+)
+async def test_an_instance_that_serves_without_an_owner_says_no_account(in_process, monkeypatch, profile, status, marked, refusal):
+    """Request 161: ``owner_refusal`` ``no_account`` on a managed instance whose restore is committed (the outcome ``none``, which
+    the state file keeps for ever) while its database marks no owner; null once an owner is recorded. The instance serves:
+    ``reason`` never says ``owner_assignment``."""
+    print_section(f"161: owner_refusal {refusal!r}, {profile}, {status}")
+    in_process.session.add(User(username="someone161", email="someone161@example.com", hashed_password="x", is_superuser=True, is_active=True, is_instance_owner=marked))
+    await in_process.session.commit()
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", profile)
+    _write_restore_state(status, owner_outcome="none" if status == "committed" else None)
+
+    response, body = await _status_body(in_process, monkeypatch)
+
+    summary = body.get("restore") or {}
+    assert summary.get("owner_refusal", "<missing>") == refusal, f"restore.owner_refusal is {refusal!r}: {response.text}"
+    assert summary.get("reason") is None, f"the instance serves: no reason: {response.text}"
+    print_success(f"{refusal!r}")
 
 
 # guard: green today and to stay green
@@ -1555,6 +1589,16 @@ def test_openapi_lists_owner_assignment_among_the_restore_reasons(app):
     assert OWNER_ASSIGNMENT in values, f"PanelRestoreSummary.reason lists {OWNER_ASSIGNMENT!r}: {sorted(values)}"
     assert any(variant == {"type": "null"} for variant in reason.get("anyOf", [])) or reason.get("default") is None, f"reason stays nullable: {reason}"
     print_success(f"reasons: {sorted(values)}")
+
+
+def test_openapi_lists_the_words_of_the_owner_s_refusal(app):
+    """Request 161: ``PanelRestoreSummary.owner_refusal`` in the document: a closed list of words, nullable."""
+    document = app.openapi()
+    refusal = document["components"]["schemas"]["PanelRestoreSummary"]["properties"].get("owner_refusal", {})
+
+    assert _enum_values(refusal, document) == {"email_taken", "user_not_found", "not_managed", "owner_email_not_set", "pending", "no_account", "unknown"}, refusal
+    assert {"type": "null"} in refusal.get("anyOf", []), f"nullable: {refusal}"
+    print_success("owner_refusal documented")
 
 
 # =============================================================================

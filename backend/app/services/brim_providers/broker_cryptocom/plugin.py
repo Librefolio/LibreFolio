@@ -215,6 +215,8 @@ class CryptoComBrokerProvider(BRIMProvider):
                             tags=["import", "cryptocom", "crypto"],
                         )
                     elif self._is_reward_kind(kind):
+                        if skips.invalid_symbol(row_num, row, symbol):
+                            continue
                         if io.is_coin(symbol) and amount > 0:
                             # A reward in kind: its value on receipt per unit from the Native Amount (decision S4-Q1); a
                             # blank Native Amount or Currency leaves the value to the user, with a blocking todo.

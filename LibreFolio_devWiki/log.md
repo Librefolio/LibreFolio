@@ -4410,3 +4410,7 @@ Updated: [[decisions/gallery-webp-with-png-fallback]] (WebP-only loader and site
 ## [2026-12-26] file | The gh-pages branch holds only the latest site
 Created: [[decisions/gh-pages-holds-only-the-latest-site]]. Updated: [[concepts/ci-release-pipeline]] (the deploy step).
 Graph: update queued, not run.
+
+## [2026-12-28] update | A diagram of the guide writes no colour
+Updated: [[decisions/mermaid-elk-layout-and-node-text-colour]] (resolved: ELK is served; the text-colour rule is
+superseded by the four names and the app's roles; the «;» gotcha of sequence diagrams). Graph: update queued, not run.

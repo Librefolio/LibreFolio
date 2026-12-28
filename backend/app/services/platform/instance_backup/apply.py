@@ -78,6 +78,7 @@ except ImportError:  # pragma: no cover - not POSIX: the restores of one process
 from backend.app.config import get_data_dir
 from backend.app.config.platform import boot_generation, instance_blocked
 from backend.app.logging_config import get_logger
+from backend.app.schemas.backup import OwnerRefusal
 from backend.app.services.platform import data_mark
 from backend.app.services.platform.instance_backup import earlier_restore, jobs, replace, restart, restore_room, retention, space_needed
 from backend.app.services.platform.instance_backup.jobs import _lock_held
@@ -628,6 +629,12 @@ def restore_state_problem(data_dir: Path | None = None) -> RestoreStateUnreadabl
     return None
 
 
+#: Whether ``recover_unreadable_restore`` moves data. ``backup pending --json`` says it (``previous_moves_data``) to the
+#: hosting panel, which reads it before it runs ``--recover previous``. It becomes true only if that function ever moves
+#: data: a test compares the two.
+RECOVERY_MOVES_DATA = False
+
+
 def recover_unreadable_restore(data_dir: Path | None = None, *, now: datetime | None = None) -> str:
     """Set aside a state of the restore that cannot be read (B-33), so that LibreFolio serves the data again and another
     restore can be confirmed; the name it is kept under, ``restore.json.unreadable-<UTC time>``, never read again. No folder
@@ -827,6 +834,11 @@ def owner_assignment_problem(data_dir: Path | None = None) -> str | None:
         state = read_restore(data_dir or get_data_dir())
     except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
         return None
+    return _owner_problem(state)
+
+
+def _owner_problem(state: RestoreState | None) -> str | None:
+    """``owner_assignment_problem`` of a state already read."""
     if state is None or state.status != "committed" or state.owner_user_id is None:
         return None
     if state.owner_outcome is None:
@@ -834,6 +846,57 @@ def owner_assignment_problem(data_dir: Path | None = None) -> str | None:
     if state.owner_outcome.startswith("error:"):
         return state.owner_outcome.removeprefix("error:")
     return None
+
+
+#: The word a program reads for each answer of ``owner_assignment_problem``; any other code is ``unknown``.
+_OWNER_REFUSALS: dict[str, OwnerRefusal] = {
+    "pending": "pending",
+    "EMAIL_TAKEN": "email_taken",
+    "USER_NOT_FOUND": "user_not_found",
+    "NOT_MANAGED": "not_managed",
+    "OWNER_EMAIL_NOT_SET": "owner_email_not_set",
+}
+
+
+def owner_refusal(state: RestoreState | None, *, without_owner: bool) -> OwnerRefusal | None:
+    """Why the owner has no account after the restore ``state``, in one word for a program (``backup pending --json``, the
+    panel's status): the refusal, ``pending`` until a start gives it, or ``no_account`` when the restore is committed and
+    the instance serves ``without_owner``. ``None`` when there is nothing to say. Never a name, an address or an id.
+
+    ``without_owner``: whether this is a managed instance whose database records no owner now. It is the caller's to
+    read, and never told from the outcome ``none``, which stays in the state after an owner is named."""
+    problem = _owner_problem(state)
+    if problem is not None:
+        return _OWNER_REFUSALS.get(problem, "unknown")
+    return "no_account" if without_owner and state is not None and state.status == "committed" else None
+
+
+def _awaits_owner(state: RestoreState | None) -> bool:
+    """Whether the restore still waits for its owner: not given yet, refused, or nobody could be picked."""
+    return _owner_problem(state) is not None or (state is not None and state.status == "committed" and state.owner_outcome == OWNER_OUTCOME_NONE)
+
+
+def restore_awaiting_owner(data_dir: Path) -> str | None:
+    """The stage of the committed restore that still waits for its owner; ``None`` when there is none, or when the state
+    cannot be read. Never raises."""
+    try:
+        state = read_restore(data_dir)
+    except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
+        return None
+    return state.stage_id if state is not None and _awaits_owner(state) else None
+
+
+def record_owner_by_hand(data_dir: Path, stage_id: str, user_id: int, outcome: str) -> bool:
+    """Record in the restore ``stage_id`` the account the operator made the owner's (``user reassign-owner``), and that it is
+    done: no start gives it to another account nor keeps the instance closed. Whether it kept the instance closed until
+    now. Nothing is written when the restore no longer waits for its owner."""
+    with _apply_lock(data_dir):
+        state = _read_state(data_dir)
+        if state is None or state.stage_id != stage_id or not _awaits_owner(state):
+            return False
+        _write_state(data_dir, state.model_copy(update={"owner_user_id": user_id, "owner_outcome": outcome}))
+    logger.warning("The owner of the restored data was set by hand", stage_id=stage_id, user_id=user_id, outcome=outcome)
+    return _owner_problem(state) is not None
 
 
 def owner_pending(data_dir: Path) -> tuple[str, int] | None:

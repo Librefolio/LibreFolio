@@ -81,7 +81,7 @@ export function locate(lines, line, needle) {
 
 /**
  * Where a chart category's value stands now (`category` changes): its line found by key and theme in the tables of
- * `chartCategories.ts` (`categoryLines`), never by value — categories share values (`ETF` and `Technology`), and a
+ * `chartCategories.ts` (`categoryLines`), never by value — categories share values (`Technology` and `country:1`), and a
  * value search would land on another category's line. `ok` at the same line, `moved` to the line its key and theme are
  * written at now, `missing` when the key is gone or its line holds another value (the export's starting value is stale).
  * @param {string[]} lines

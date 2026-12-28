@@ -10,9 +10,12 @@ A script, or a machine that reaches the server over `ssh`, reads the state with 
 | `reason` | The rollback reason of a `rolled_back` state (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`, `stage_expired`, `allowed_backups_not_enough`), `owner_assignment` for a `committed` state whose owner's account failed, or `io`, `not_a_file`, `invalid` for an `unreadable` one; `null` otherwise |
 | `waiting` | Why a start did not apply a restore that waits: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, `no_space` (no room for the safety backup), or `null` |
 | `backup_created_at` | When the backup of the restore was made, as `2026-10-23T03:00:12Z` (UTC); `null` with no state, or an unreadable one |
-| `safety_copy` | `{"present": true, "at": "<date>Z"}` while the safety backup of this very restore is kept, `at` being when it was made; otherwise `{"present": false, "at": null}`. With `unreadable`, `false` means that it is not known: look for a `pre-restore` backup in `backups/` |
+| `safety_copy` | `{"present": true, "at": "<date>Z"}` while the safety backup of this very restore is kept, `at` being when it was made; otherwise `{"present": false, "at": null}`. With `unreadable`, `false` means that it is not known: read `newest_safety_backup` |
 | `choices` | The words `--recover` accepts now, in the table below |
 | `space` | With `"waiting":"no_space"`, what the restore needs now, in the table below; `null` otherwise, and when it cannot be measured |
+| `newest_safety_backup` | The newest safety backup in `backups/`, of any restore and in any `state`: `{"present": true, "at": "<date>Z"}`, or `{"present": false, "at": null}` when there is none. `"present": null` means that it is not known: something in `backups/` could not be read, and what could holds none |
+| `previous_moves_data` | Whether `--recover previous` moves data: always `false` |
+| `owner_refusal` | On a managed instance, why the owner has no account after a completed restore, in the table below; `null` otherwise, and when it is not known |
 
 **`space`.** An object with three keys: `remedy`, in the table below; `missing_bytes`, how much to free for the next start to apply the restore with no other permission, `0` with `restart`; `backups`, how many kept backups the permission lets the restore delete, or would let it.
 
@@ -23,6 +26,18 @@ A script, or a machine that reaches the server over `ssh`, reads the state with 
 | `restart` | There is room now, or what may go is enough | Restart LibreFolio |
 
 After a `--recover`, the line describes the state **after** it and adds `recover`, `{"choice": "<word>", "done": true}` or `false`, and, with an exit code other than `0`, `error`, the word of the exit-code table.
+
+**`owner_refusal`.** One word. With `no_account` LibreFolio serves; with any other it serves no data until the owner has an account.
+
+| `owner_refusal` | It means | What to do |
+| --- | --- | --- |
+| `email_taken` | Another account has the address of `LIBREFOLIO_ADMIN_EMAIL`, or has it as its username | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) with that account, or free the address with [`user set-email`](../users/command_line/set_email.md#set-email), then `--recover owner` |
+| `user_not_found` | The account chosen at the restore is no longer there | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) with another account |
+| `not_managed` | The instance no longer has the `managed` profile | Set `LIBREFOLIO_PROFILE=managed` again, then `--recover owner` |
+| `owner_email_not_set` | `LIBREFOLIO_ADMIN_EMAIL` is not set | Set it, then `--recover owner` |
+| `pending` | The next start gives the account | Restart LibreFolio |
+| `no_account` | Nobody is recorded as the owner now | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) |
+| `unknown` | A refusal this version cannot name | `backup pending` shows its code |
 
 **`owner_link`.** A `--recover owner` that sets the owner's account also adds this key, with exit code `0`:
 
@@ -41,9 +56,10 @@ The key is absent when the account is set at the next start, and when the recove
 | `unreadable` | The state cannot be read: [An Unreadable Restore State](pending.md#backup-pending-unreadable) | `previous` |
 
 ```json
-{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null}
-{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null}
-{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4}}
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null}
+{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null}
+{"state":"committed","reason":"owner_assignment","waiting":null,"backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["owner"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":"email_taken"}
 ```
 
 The line never holds a username, an email, a path or an identifier: who confirmed, the data directory and the checked copy are not in it.

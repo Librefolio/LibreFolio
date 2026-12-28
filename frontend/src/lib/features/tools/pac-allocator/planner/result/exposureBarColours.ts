@@ -6,7 +6,7 @@
  *   - An Asset type by its family. A subtype takes a shade of the family, ranked as in the pie's outer ring (GR4):
  *     the generic member keeps the family's colour, the others take `familyShade` by rank of ideal weight, largest
  *     first, ties by id, and never the family's own colour.
- *   - The uncategorised remainder reads «Non classificato».
+ *   - The uncategorised remainder reads «Non classificato», and the chart hatches it ({@link isMissingWeight}).
  * - **The ideal weight** is a neutral grey of its own, {@link idealColour}, so the colour on a row belongs to the actual
  *   weight alone.
  *
@@ -14,7 +14,7 @@
  *
  * @module features/tools/pac-allocator/planner/result/exposureBarColours
  */
-import {categoryColor, countryColors} from '$lib/theme/chartCategories';
+import {categoryColor, countryColors, isMissingCategory} from '$lib/theme/chartCategories';
 import {familyShade, type ShadePoles} from '$lib/theme/chartShades';
 import {PAC_EXPOSURE_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
@@ -33,6 +33,14 @@ export function idealColour(dark: boolean): string {
 
 /** The engine's bucket the uncategorised remainder reads as, in both tables. */
 const UNCLASSIFIED_KEY = 'Unknown';
+
+/**
+ * Whether a row's weight has no category behind it: the uncategorised remainder, or an `Unknown` bucket of the data. Its
+ * bar is hatched (`theme/missingHatch`), over the colour {@link actualColours} gives it. Never «Other».
+ */
+export function isMissingWeight(id: string): boolean {
+    return id === UNCATEGORISED_CATEGORY_ID || isMissingCategory(fromPlannerId(id));
+}
 
 /**
  * The colour of each row's actual weight, in the order of `rows`. `dimension` is the exposure dimension of the bars:

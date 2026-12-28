@@ -53,8 +53,8 @@ pregunta primero, ya que no se puede deshacer.
 El reloj 🕘 abre la ventana **Historial de** para un dato. Lo encuentras en una tarjeta de cifra clave, junto a los títulos de la
 distribución sectorial, la distribución geográfica y la descripción; hacer clic en una fila de detalle con un valor también la abre.
 
-- Para un **número** (un porcentaje, un importe, una duración…), un gráfico desde el primer día del dato: un punto marca cada nuevo
-  valor, coloreado según quién lo proporcionó: una fuente o un valor escrito a mano.
+- Para un **número** (un porcentaje, un importe, una duración…), un gráfico desde el primer día del dato: una marca abre cada nuevo
+  valor: un círculo para una fuente, un rombo para uno escrito a mano, un rombo hueco para uno anterior al perfil.
 - Para los **países** y los **sectores**, un gráfico de un cambio, el más reciente primero; haz clic en otra fila de la tabla para
   ver ese cambio. **Barras** muestra solo las entradas cuyo peso cambió, el cambio más grande primero: el peso anterior en gris,
   el peso posterior en el color de la entrada y la diferencia en puntos porcentuales. Diez al principio, luego **Mostrar N más**.
@@ -62,14 +62,14 @@ distribución sectorial, la distribución geográfica y la descripción; hacer c
   ventana recuerda tu elección en este navegador.
   Una participación con un solo país o sector no tiene gráfico.
 - Debajo, la misma tabla que en **Últimos cambios**, con todos los cambios de este dato, y el mismo **Olvidar**.
-- Un texto solo tiene la tabla.
+- Un texto no tiene gráfico.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="El historial del coste anual: un gráfico escalonado con un punto por cada nuevo valor, el escrito a mano en su propio color, y todos los cambios debajo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="El historial del coste anual: una línea con una banda por valor en el color de quien lo escribió, un gráfico escalonado con un círculo por cada valor de una fuente y un rombo por el escrito a mano, su leyenda, y todos los cambios debajo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="El historial de los países: las barras del cambio más reciente, el peso anterior de cada país en gris y el posterior en su color, con la diferencia en puntos, y todos los cambios debajo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="El historial de los países: la línea de sus versiones con su leyenda, las barras del cambio más reciente, el peso anterior de cada país en gris y el posterior en su color, con la diferencia en puntos, y todos los cambios debajo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 Para escribir un nuevo valor, cierra la ventana y usa **Editar los datos**.

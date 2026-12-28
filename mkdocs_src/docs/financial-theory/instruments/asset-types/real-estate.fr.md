@@ -71,7 +71,7 @@ La règle porte sur ce que le prêt finance, et non sur la plateforme. En cas de
 | ![](../../../static/icons/asset-types/etf-real-estate.png){: width="32" } | `ETF_REAL_ESTATE` | Une part d'un ETF détenant de tels véhicules | Actions, via un panier |
 | ![](../../../static/icons/asset-types/crowdfunding-real-estate.png){: width="32" } | `CROWDFUND_REAL_ESTATE` | Un prêt à un projet immobilier, via une plateforme | Dette : des intérêts et le principal vous sont dus, remboursés par le projet |
 
-Les trois contiennent de l'immobilier, de sorte que la [vue contenu](index.md#two-views-of-one-instrument) les place dans la même classe, et leur badge est bleu sarcelle. Les créances, toutefois, se comportent très différemment lorsque les marchés chutent — et c'est là que les scénarios de stress divergent.
+Les trois contiennent de l'immobilier, de sorte que la [vue contenu](index.md#two-views-of-one-instrument) les place dans la même classe, et chaque badge montre du brun : tout le badge pour le REIT, un point pour les deux autres. Les créances, toutefois, se comportent très différemment lorsque les marchés chutent — et c'est là que les scénarios de stress divergent.
 
 ---
 

@@ -237,16 +237,16 @@
                 border: none;
                 border-radius: 4px;
                 cursor: pointer;
-                color: var(--md-header-fg-color, white);
+                color: var(--lf-on-brand);
                 font-size: 0.8rem;
                 transition: all 0.2s;
             }
             .site-lang-btn:hover {
-                background: rgba(255, 255, 255, 0.1);
+                background: var(--lf-bar-hover);
             }
             .lang-chevron {
                 transition: transform 0.2s;
-                color: var(--md-header-fg-color, white);
+                color: var(--lf-on-brand);
             }
             .site-lang-selector.open .lang-chevron {
                 transform: rotate(180deg);
@@ -258,7 +258,7 @@
                 margin-top: 4px;
                 background: var(--md-default-bg-color);
                 border-radius: 4px;
-                box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                box-shadow: 0 4px 12px var(--lf-shadow-raised);
                 opacity: 0;
                 visibility: hidden;
                 transform: translateY(-8px);
@@ -289,8 +289,8 @@
                 background: var(--md-code-bg-color);
             }
             .site-lang-option.active {
-                background: var(--md-primary-fg-color--transparent);
-                color: var(--md-primary-fg-color);
+                background: var(--lf-selected);
+                color: var(--lf-link);
             }
             .site-lang-option:first-child {
                 border-radius: 4px 4px 0 0;

@@ -172,8 +172,9 @@ export interface MineLaneTexts {
 
 /**
  * One lane per bond, named after it: its life from the interest start (or its first payment) to maturity (`life`), the
- * stretches it is the holder's (`held`), a tick per payment day (tone by state; `pre` and no id on a day not held; `big` on
- * «next»), the maturity tick (`end`, no id). A tick's id is its row's only when the row is in `rowIds`.
+ * stretches it is the holder's (`held`), a tick per payment day (tone by state; `pre` and no id on a day not held), the
+ * maturity tick (`end`, no id). A tick's id is its row's only when the row is in `rowIds`. A day to come whose amount is not
+ * known is `unknown` even when its date is certain, as the month counts it (PF-D64).
  */
 export function mineLanes(calendar: PortfolioCouponCalendar, rowIds: ReadonlySet<string>, texts: MineLaneTexts): TimelineLane[] {
     return (calendar.bonds ?? []).map((bond) => {
@@ -185,7 +186,7 @@ export function mineLanes(calendar: PortfolioCouponCalendar, rowIds: ReadonlySet
             const state = rowState(day);
             if (state === null) return {id: null, day: day.pay_date, tone: 'pre', tip: texts.dayTip(bond, day)};
             const id = couponRowId(bond.asset_id, day.pay_date);
-            return {id: rowIds.has(id) ? id : null, day: day.pay_date, tone: tickToneOf(state), big: day.is_next, tip: texts.dayTip(bond, day)};
+            return {id: rowIds.has(id) ? id : null, day: day.pay_date, tone: state === 'expected' && one(day.expected) === null ? 'unknown' : tickToneOf(state), tip: texts.dayTip(bond, day)};
         });
         ticks.push({id: null, day: bond.maturity_date, tone: 'end', tip: texts.maturityTip(bond)});
         return {id: `bond-${bond.asset_id}`, label: bond.name, segments, ticks};

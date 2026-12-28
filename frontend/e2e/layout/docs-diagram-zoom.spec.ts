@@ -25,7 +25,7 @@
  *   g. keyboard: Enter or Space on the focused diagram opens it, Tab and Shift+Tab stay on the overlay's four buttons
  *      (wrapping), the close button closes;
  *   h. light and dark: the overlay opens in both, the stage takes the page's `--md-default-bg-color` of that scheme, and
- *      the diagram still opens after Material's palette toggle re-draws it (the patch holds);
+ *      the diagram still opens after Material's palette toggle (the drawing stays: its colours follow the scheme);
  *   i. every test ends clean: no console error, no page error, no failed request to the lane, and every request to
  *      another origin was refused and is recorded, expected to be only what the list below tolerates. One exception on
  *      the lane: the 404 of the footer's optional coffee button image (`../fixtures/docs-optional-image.ts`).
@@ -470,7 +470,6 @@ test.describe('Documentation diagrams: full screen with zoom and pan (H6-4)', ()
     /** Opens the first flowchart, checks the overlay against the page's scheme, closes it. Returns the stage's background. */
     async function openAndCheckScheme(page: Page, scheme: 'default' | 'slate'): Promise<string> {
         await expect(page.locator('body'), 'the page is in that scheme').toHaveAttribute('data-md-color-scheme', scheme);
-        // Re-read the host: Material draws the diagram again when the palette changes.
         const host = hostOf(page.locator('div.mermaid'), 'flowchart');
         await openByClick(page, host);
         const stage = page.locator('.dz-stage');
@@ -490,7 +489,7 @@ test.describe('Documentation diagrams: full screen with zoom and pan (H6-4)', ()
         await expect(toggle, 'the header offers exactly one palette toggle').toHaveCount(1);
         await toggle.click();
         await expect(page.locator('body')).toHaveAttribute('data-md-color-scheme', to);
-        // The diagram is drawn again in the new scheme, with the script's attributes.
+        // Not drawn again: the same SVG, with the script's attributes, takes the colours of the new scheme.
         const host = hostOf(page.locator('div.mermaid'), 'flowchart');
         await expect(host.locator('svg').first()).toBeVisible({timeout: DIAGRAM_TIMEOUT_MS});
         await expect(host).toHaveAttribute('tabindex', '0');

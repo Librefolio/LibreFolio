@@ -1122,10 +1122,10 @@ def _complete_order(order_id: int, symbol: str, day: str) -> List[str]:
     ]
 
 
-def _without_currency(row: str) -> str:
-    """The row with an account name that names no currency (no «[RON]»)."""
+def _without_currency(row: str, brackets: str = "") -> str:
+    """The row with an account name that names no currency: no «[RON]», or ``brackets`` in its place."""
     assert "TEST ACCOUNT [RON]" in row
-    return row.replace("TEST ACCOUNT [RON]", "TEST ACCOUNT")
+    return row.replace("TEST ACCOUNT [RON]", f"TEST ACCOUNT {brackets}".rstrip())
 
 
 #: Orders the plugin knows it may drop (rule 10, «a cancelled order is safe to drop»): name -> their rows. Before G6 each gave «Order <id>:
@@ -1201,6 +1201,24 @@ UNREADABLE_ORDERS: Dict[str, UnreadableOrder] = {
             _without_currency(_order_row(93102, "Buy", "INVX", "10.000000", 10, "0.000000", "0", 9102, "Inactive", "Fil", "2024-11-11 11:05:00")),
         ),
         "2024-11-11 11:05:00",
+        "missing date/side/symbol/currency",
+    ),
+    # the brackets hold ISO 4217's «no currency»: RED before the strict rule, when the order was imported in XXX
+    "currency-xxx": UnreadableOrder(
+        (
+            _without_currency(_order_row(93104, "Buy", "INVQ", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-11 14:00:00"), "[XXX]"),
+            _without_currency(_order_row(93104, "Buy", "INVQ", "10.000000", 10, "0.000000", "0", 9104, "Inactive", "Fil", "2024-11-11 14:05:00"), "[XXX]"),
+        ),
+        "2024-11-11 14:05:00",
+        "missing date/side/symbol/currency",
+    ),
+    # the brackets hold a currency's name: a guard, already listed before the strict rule
+    "currency-by-name": UnreadableOrder(
+        (
+            _without_currency(_order_row(93105, "Buy", "INVR", "10.000000", 10, "100.000000", "0", 0, "Active", "New", "2024-11-11 15:00:00"), "[EURO]"),
+            _without_currency(_order_row(93105, "Buy", "INVR", "10.000000", 10, "0.000000", "0", 9105, "Inactive", "Fil", "2024-11-11 15:05:00"), "[EURO]"),
+        ),
+        "2024-11-11 15:05:00",
         "missing date/side/symbol/currency",
     ),
     # an executed order with no Value and no price: its amount cannot be read

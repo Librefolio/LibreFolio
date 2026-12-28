@@ -1,0 +1,111 @@
+{
+  "contexts": {
+    "asset-types": {
+      "title": "Tipi di asset",
+      "where": "La torta dell'allocazione, il suo storico, le etichette dei tipi"
+    },
+    "form-kinds": {
+      "title": "Famiglie di colore dei moduli",
+      "where": "I passi, i generi e i fornitori che una tinta distingue",
+      "members": {
+        "cat-stock": "Viola",
+        "cat-etf": "Blu",
+        "cat-fund": "Indaco",
+        "cat-crypto": "Oro",
+        "cat-commodity": "Rosso mattone"
+      }
+    },
+    "countries": {
+      "title": "Paesi, nel loro ordine",
+      "where": "Lo storico della geografia: conta chi sta vicino"
+    },
+    "sectors": {
+      "title": "Settori",
+      "where": "La torta dei settori, il suo storico, il profilo di un asset",
+      "catalogue": "sectors"
+    },
+    "lots": {
+      "title": "Tabella dei lotti",
+      "where": "I sei stati, LONG e SHORT",
+      "members": {
+        "success": "=brokers.lots.modal.state.open",
+        "warning": "=brokers.lots.modal.state.partially_closed",
+        "cat-other": "=brokers.lots.modal.state.closed",
+        "cat-stock": "=brokers.lots.modal.state.distributed",
+        "info": "=brokers.lots.modal.state.in_transit",
+        "danger": "Incompleto"
+      }
+    },
+    "gain-success": {
+      "title": "Guadagno e successo",
+      "where": "Una cifra cresciuta e un'operazione riuscita: due verdi"
+    },
+    "price-signals": {
+      "title": "Prezzo e primi sei segnali",
+      "where": "Il grafico di sempre: ogni segnale accanto alla linea del prezzo"
+    },
+    "signals": {
+      "title": "I venti segnali, nel loro ordine",
+      "where": "Un segnale nuovo prende il primo colore libero: conta chi sta vicino"
+    },
+    "growth-pnl": {
+      "title": "Crescita: P&L",
+      "where": "Le prime otto linee dei broker e il totale"
+    },
+    "growth-value": {
+      "title": "Crescita: valore",
+      "where": "Le tre aree sovrapposte, come si vedono sulla card"
+    },
+    "growth-income": {
+      "title": "Crescita: proventi",
+      "where": "Gli eventi, i costi, i versamenti e gli acquisti"
+    },
+    "world-map": {
+      "title": "Mappe del mondo",
+      "where": "I paesi senza un peso fanno da sfondo: conta che si stacchi il blu più chiaro",
+      "members": {
+        "map-empty": "Paese senza peso",
+        "map-hatch": "Righe del tratteggio",
+        "map-border": "Confini",
+        "palest blue": "Blu più chiaro"
+      }
+    }
+  },
+  "members": {
+    "cat-stock": "=assets.types.STOCK",
+    "cat-etf": "=assets.types.ETF",
+    "cat-bond": "=assets.types.BOND",
+    "cat-crypto": "=assets.types.CRYPTO",
+    "cat-fund": "=assets.types.FUND",
+    "cat-hold": "=assets.types.HOLD",
+    "cat-crowdfund": "=assets.types.CROWDFUND",
+    "cat-commodity": "=assets.types.COMMODITY",
+    "cat-real-estate": "=assets.types.REAL_ESTATE",
+    "cat-index": "=assets.types.INDEX",
+    "cat-other": "=assets.types.OTHER",
+    "cat-liquidity": "=assets.types.LIQUIDITY",
+    "cat-unclassified": "=sectors.Unknown",
+    "kind-garnet": "Melograno",
+    "kind-cocoa": "Cacao",
+    "side-long": "=brokers.lots.modal.direction.long",
+    "side-short": "=brokers.lots.modal.direction.short",
+    "gain": "Guadagno",
+    "success": "Successo",
+    "warning": "Avviso",
+    "danger": "Errore",
+    "info": "Informazione",
+    "price": "Prezzo",
+    "series-nav": "=dashboard.totalPnl",
+    "signal": "Segnale",
+    "country": "Paese",
+    "broker line": "Broker",
+    "dividend": "=transactions.types.DIVIDEND",
+    "interest": "=transactions.types.INTEREST",
+    "reward": "=transactions.types.REWARD",
+    "deposit": "=transactions.types.DEPOSIT",
+    "costs": "=dashboard.costs",
+    "bookAssetLike": "=dashboard.assetsAtCost",
+    "cashContributed": "=dashboard.cashFromContributedCapital",
+    "cashGenerated": "=dashboard.cashFromGeneratedReturns"
+  }
+}

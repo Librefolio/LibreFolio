@@ -17,6 +17,9 @@ The rest of Trading 212 (helpers, rows left out, stock splits) is pinned in ``te
   except ``ref``/``parent_ref``, and reimporting the sample over the previous version's rows adds nothing;
 - the plugin version goes up.
 
+The last part pins what a file that imports nothing gives: the notice of the rows left out, when there are any; the refusal
+``no_valid_transactions`` only when there is nothing to say (no row, or only rows known to have no effect).
+
 Not tested here (amounts are not P4's): whether ``Total`` of a dividend is gross or net (doubt 7 of the census). If it is
 net, the TAX would count the withholding twice; the sample's 0.03 EUR rows cannot tell.
 
@@ -36,8 +39,10 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import pytest
 
-from backend.app.services.brim.brim_provider import BRIMProvider
+from backend.app.schemas.brim import BRIMParseOutput
+from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers._brim_io import ROWS_NOT_RECOGNIZED, ROWS_UNREADABLE
 from backend.test_scripts.brim_charge_links import (
     RowKey,
     assert_charge_link_structure,
@@ -47,6 +52,7 @@ from backend.test_scripts.brim_charge_links import (
     load_previous_snapshot,
     version_tuple,
 )
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_trading212"
@@ -185,3 +191,55 @@ class TestTrading212LinkedCharges:
         for sample in SAMPLES:
             previous = load_previous_snapshot(PLUGIN_CODE, sample, BROKER_ID)
             assert version_tuple(plugin.plugin_version) > version_tuple(previous.plugin_version), f"{PLUGIN_CODE} {plugin.plugin_version}: not above the snapshot's {previous.plugin_version} ({sample})"
+
+
+def _line(action: str, stamp: str = "2024-02-12 14:14:14", shares: str = "") -> str:
+    """An invented row of Apple with no amount, in the sample's 19 columns."""
+    return f"{action},{stamp},{APPLE},AAPL,Apple,{shares},,USD,,,,,,,,,,,"
+
+
+_UNKNOWN = _line("Zorglub")
+_NO_DATE = _line("Market buy", stamp="not-a-date", shares="1")
+_LONE_SPLIT = _line("Stock split open", shares="10")
+_SILENT = _line("Transfer in", shares="1")
+
+
+class TestAFileThatImportsNothing:
+    def _output(self, tmp_path: Path, rows: Sequence[str]) -> BRIMParseOutput:
+        """The parse of ``rows``; a refused file fails the test with its details."""
+        try:
+            return _plugin().parse(_write(tmp_path, rows), BROKER_ID)
+        except BRIMParseError as error:
+            pytest.fail(f"the file is refused: {error.details}")
+
+    @pytest.mark.parametrize(
+        ("rows", "code", "reasons"),
+        [
+            pytest.param([_UNKNOWN], ROWS_NOT_RECOGNIZED, {2: "unknown action: 'zorglub'"}, id="unknown-action"),
+            pytest.param([_NO_DATE], ROWS_UNREADABLE, {2: "invalid date"}, id="unreadable-date"),
+            pytest.param([_LONE_SPLIT], ROWS_NOT_RECOGNIZED, {2: "not imported yet: stock split open"}, id="half-a-split"),
+            pytest.param([_SILENT, _UNKNOWN], ROWS_NOT_RECOGNIZED, {3: "unknown action: 'zorglub'"}, id="beside-a-silent-row"),
+        ],
+    )
+    def test_the_rows_left_out_are_said(self, tmp_path: Path, rows: List[str], code: str, reasons: Dict[int, str]):
+        """RED before the change: the file was refused, and the user never saw which rows and why."""
+        out = self._output(tmp_path, rows)
+
+        assert (out.transactions, out.validation_issues, out.extracted_assets) == ([], [], {})
+        assert_left_out(out, reasons, code)
+        assert [notice.code for notice in out.warnings] == [code], "the notice alone, without «no valid transactions»"
+
+    def test_both_notices_are_said(self, tmp_path: Path):
+        """RED before the change, as above."""
+        out = self._output(tmp_path, [_UNKNOWN, _NO_DATE])
+
+        assert out.transactions == []
+        assert [notice.code for notice in out.warnings] == [ROWS_NOT_RECOGNIZED, ROWS_UNREADABLE]
+
+    @pytest.mark.parametrize("rows", [[], [_SILENT], [_SILENT, _SILENT]], ids=["no-row", "a-silent-row", "two-silent-rows"])
+    def test_a_file_with_nothing_to_say_is_refused(self, tmp_path: Path, rows: List[str]):
+        """Guard, green before and after."""
+        with pytest.raises(BRIMParseError) as error:
+            _plugin().parse(_write(tmp_path, rows), BROKER_ID)
+
+        assert error.value.details["code"] == "no_valid_transactions"

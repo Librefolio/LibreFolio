@@ -237,6 +237,8 @@ class BitvavoBrokerProvider(BRIMProvider):
                         if not symbol:
                             skips.unreadable(row_num, row, f"{tx_type_raw} without a currency")
                             continue
+                        if skips.invalid_symbol(row_num, row, symbol):
+                            continue
                         if io.is_money(symbol):
                             tx_type = TransactionType.DEPOSIT if tx_type_raw == "deposit" else TransactionType.WITHDRAWAL
                             cash_amount_for_type = abs(quantity) if tx_type == TransactionType.DEPOSIT else -abs(quantity)

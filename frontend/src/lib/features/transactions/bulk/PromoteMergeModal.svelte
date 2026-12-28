@@ -7,7 +7,7 @@
   Works on both desktop and mobile.
 
   Plan D2 Step C5 + F7 redesign (2026-05-13).
-  Plan D2 Bugfix 2 Step 6 — blue/pink sides, dirty guard (2026-05-13).
+  Plan D2 Bugfix 2 Step 6 — blue/garnet sides, dirty guard (2026-05-13).
   Plan D2 Bugfix 3 Step 5 — removed green bg, top global buttons, no clickToSelect, textarea resize-none (2026-05-14).
   SP-C Step 5 — removed date/cost_basis sections, moved global buttons below fields (2026-05-15).
 -->
@@ -144,7 +144,7 @@
                             </div>
                             <!-- 2 readonly boxes side by side — clickable to select -->
                             <div class="grid grid-cols-2 gap-2 mb-2">
-                                <!-- The side's colour is the box around the button (A blue, B pink): no button variant draws a side. -->
+                                <!-- The side's colour is the box around the button (A blue, B garnet): no button variant draws a side. -->
                                 <div class="rounded-lg border bg-lf-info-soft border-lf-info-line">
                                     <Button
                                         label={$t('transactions.promote.useSideDescription', {values: {label: txA.label}})}
@@ -159,11 +159,11 @@
                                         }}
                                         data-testid="promote-merge-desc-left"
                                     >
-                                        <span class="text-[10px] text-lf-muted block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txA.label}})}</span>
+                                        <span class="text-[10px] text-lf-secondary block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txA.label}})}</span>
                                         <span class="block break-words whitespace-pre-wrap font-normal">{txA.description || '—'}</span>
                                     </Button>
                                 </div>
-                                <div class="rounded-lg border bg-pink-50 dark:bg-pink-900/20 border-pink-200 dark:border-pink-800">
+                                <div class="rounded-lg border bg-lf-kind-garnet-soft border-lf-kind-garnet/40">
                                     <Button
                                         label={$t('transactions.promote.useSideDescription', {values: {label: txB.label}})}
                                         variant="ghost-strong"
@@ -177,7 +177,7 @@
                                         }}
                                         data-testid="promote-merge-desc-right"
                                     >
-                                        <span class="text-[10px] text-lf-muted block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txB.label}})}</span>
+                                        <span class="text-[10px] text-lf-secondary block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txB.label}})}</span>
                                         <span class="block break-words whitespace-pre-wrap font-normal">{txB.description || '—'}</span>
                                     </Button>
                                 </div>
@@ -236,7 +236,7 @@
                                         }}
                                         data-testid="promote-merge-tags-left"
                                     >
-                                        <span class="text-[10px] text-lf-muted block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txA.label}})}</span>
+                                        <span class="text-[10px] text-lf-secondary block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txA.label}})}</span>
                                         {#if (txA.tags ?? []).length > 0}
                                             <span class="flex flex-wrap gap-1 font-normal"
                                                 >{#each txA.tags as tag}<span class="merge-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}</span
@@ -246,7 +246,7 @@
                                         {/if}
                                     </Button>
                                 </div>
-                                <div class="rounded-lg border bg-pink-50 dark:bg-pink-900/20 border-pink-200 dark:border-pink-800">
+                                <div class="rounded-lg border bg-lf-kind-garnet-soft border-lf-kind-garnet/40">
                                     <Button
                                         label={$t('transactions.promote.useSideTags', {values: {label: txB.label}})}
                                         variant="ghost-strong"
@@ -260,7 +260,7 @@
                                         }}
                                         data-testid="promote-merge-tags-right"
                                     >
-                                        <span class="text-[10px] text-lf-muted block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txB.label}})}</span>
+                                        <span class="text-[10px] text-lf-secondary block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txB.label}})}</span>
                                         {#if (txB.tags ?? []).length > 0}
                                             <span class="flex flex-wrap gap-1 font-normal"
                                                 >{#each txB.tags as tag}<span class="merge-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}</span

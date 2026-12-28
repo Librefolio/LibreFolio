@@ -170,9 +170,9 @@
     const taxesOnlyStr = $derived(taxesOnlyCur ? formatMoneyExact(taxesOnlyCur.code, taxesOnlyCur.amount, {negate: true}) : '—');
 
     const netDepositedTooltipHtml = $derived(
-        tooltipRows($_('dashboard.netDepositedCapitalTooltip', {values: {deposited: '', withdrawn: ''}}).split('\n')[0], [
-            {emoji: '🟢', label: $_('dashboard.totalDeposited'), value: totalDepositedStr},
-            {emoji: '🔴', label: $_('dashboard.totalWithdrawn'), value: totalWithdrawnStr},
+        tooltipRows($_('dashboard.netDepositedCapitalTooltip'), [
+            {emoji: '📥', label: $_('dashboard.totalDeposited'), value: totalDepositedStr},
+            {emoji: '📤', label: $_('dashboard.totalWithdrawn'), value: totalWithdrawnStr},
         ]),
     );
     // The three kinds of income and their figures come from the backend and add up to the row: never sum the history here.
@@ -189,7 +189,7 @@
         );
     });
     const feesTooltipHtml = $derived(
-        tooltipRows($_('dashboard.feesAndTaxesTooltip', {values: {fees: '', taxes: ''}}).split('\n')[0], [
+        tooltipRows($_('dashboard.feesAndTaxesTooltip'), [
             {emoji: '🏦', label: $_('dashboard.feesLabel') || 'Commissions', value: feesOnlyStr},
             {emoji: '🏛️', label: $_('dashboard.taxesLabel') || 'Taxes', value: taxesOnlyStr},
         ]),
@@ -341,7 +341,17 @@
                         barColor={SIGN_BAR.kpi.gain}
                         valueColor={incomeAmt === 0 ? SIGN_TEXT.kpi.zero : SIGN_TEXT.kpi.gain}
                     />
-                    <KpiMetricBar label={$_('dashboard.feesAndTaxes')} tooltipHtml={feesTooltipHtml} value={feesStr} numericValue={feesAmt} formatValue={fmtMoney} barPct={pnlBarPct(feesAmt)} barColor={SIGN_BAR.kpi.loss} valueColor={feesAmt === 0 ? SIGN_TEXT.kpi.zero : SIGN_TEXT.kpi.loss} />
+                    <KpiMetricBar
+                        testid="kpi-fees-taxes"
+                        label={$_('dashboard.feesAndTaxes')}
+                        tooltipHtml={feesTooltipHtml}
+                        value={feesStr}
+                        numericValue={feesAmt}
+                        formatValue={fmtMoney}
+                        barPct={pnlBarPct(feesAmt)}
+                        barColor={SIGN_BAR.kpi.loss}
+                        valueColor={feesAmt === 0 ? SIGN_TEXT.kpi.zero : SIGN_TEXT.kpi.loss}
+                    />
                 </div>
                 <p class="text-[10px] text-lf-muted mt-1 italic">{$_('dashboard.cashFlowAdjustedResult')}</p>
             </div>

@@ -1,6 +1,6 @@
 # 🔀 2. Routing and targets
 
-Where each Asset can be bought, and the share of the whole portfolio it should reach.
+Where each Asset can be bought or sold, and the share of the whole portfolio it should reach.
 
 ## 🔀 Routing
 
@@ -9,12 +9,19 @@ only where you need them, a **Minimum purchase**, a **Maximum purchase**, a
 **Priority**, and a **Price margin**. See
 [Routing](../pac-allocator/routing-targets.md#routing) in the PAC allocator.
 
-A route never forces a purchase: **Minimum purchase** applies only if the plan
-buys there. To make the plan reach a given value of an Asset, give the Asset
+The Rebalancer adds a second switch beside **Buy**: **Sell**, on every route
+where you hold something. It is on by default, has its own **Minimum sale** and
+**Maximum sale**, and counts only with [**Invest and sell**](strategy.md#strategy).
+
+A route never forces a trade: **Minimum purchase** applies only if the plan buys
+there, **Minimum sale** only if it sells there. To make the plan reach a given
+value of an Asset, give the Asset
 itself a minimum in the **Limits** column of the **Targets** step (see
 [Targets](#targets)).
 
 ## ⚖️ Targets {: #targets }
+
+<!-- [Screenshot Placeholder: tools/rebalancer-step-targets — the Now column, the targets and a limit] -->
 
 Here the targets split the **total that enters the plan**, which the step names
 in its first line: the positions at today's price, plus the cash and the
@@ -64,10 +71,14 @@ the cent can push a cash entry with a very narrow band slightly past its limit,
 and a note on the result then says by how much. **Check the limits** and the
 **Total** row work as in the PAC, on the same total.
 
-The value at the end of the plan includes what you already hold, and with
-**Invest only** nothing is sold. So a minimum on an Asset makes the plan buy
-only when it is above the Asset's value today, and a maximum below the Asset's
-value today leaves no possible plan.
+The value at the end of the plan includes what you already hold. With
+**Invest only** nothing is sold: a minimum on an Asset makes the plan buy only
+when it is above the Asset's value today, and a maximum below that value leaves
+no possible plan.
+
+With **Invest and sell**, the same maximum makes the plan sell, on the routes
+where **Sell** is on; a maximum of `0` sells all you hold there. While the
+strategy does not sell, the **Targets** step warns you about such a maximum.
 
 ### 🚫 Never buy an Asset {: #never-buy }
 
@@ -75,8 +86,9 @@ As in the PAC, a 0 % target or an empty box does not stop the plan from
 [buying an Asset with money left over](../pac-allocator/routing-targets.md#never-buy).
 
 - **You hold none of it**: give it a max of `0`.
-- **You hold some**: exclude it on every Broker in **Routing**, so no more of it is bought. A max of `0` would ask to sell it all:
-  with **Invest only** there is then no plan.
+- **You hold some**: turn **Buy** off for it on every Broker in **Routing**, so
+  no more of it is bought. A max of `0` would ask to sell it all: with **Invest
+  only** there is then no plan, and with **Invest and sell** the plan sells it.
 
 ---
 

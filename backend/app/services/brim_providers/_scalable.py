@@ -43,10 +43,9 @@ from pydantic import ValidationError
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMRefusal, BRIMValidationIssue
-from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
-from backend.app.services.brim_providers._brim_io import RowSkips, charge_unreadable, fee_is_unreadable, label_index, read_rows, to_date, to_decimal_it
+from backend.app.services.brim_providers._brim_io import RowSkips, charge_unreadable, fee_is_unreadable, label_index, money, read_rows, to_date, to_decimal_it
 
 logger = structlog.get_logger(__name__)
 
@@ -479,7 +478,7 @@ class _Reader:
         """One row of the output, or ``None`` when it is refused. A charge given a ``parent`` (the operation of its own row)
         is linked to it (project 66, ``_create_linked_charge``)."""
         try:
-            cash = Currency(code=row.get("currency").upper(), amount=amount)
+            cash = money(row.get("currency").upper(), amount)
         except (ValueError, ValidationError):
             self._flag("scalable_unreadable_rows", row)  # not an ISO 4217 currency
             return None

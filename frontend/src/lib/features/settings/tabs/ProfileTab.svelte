@@ -628,7 +628,7 @@
         <!-- Avatar Preview -->
         <div class="relative group">
             {#if editedAvatarUrl && failedAvatar !== editedAvatarUrl}
-                <img src={editedAvatarUrl} alt="Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-lf-subtle" onerror={() => (failedAvatar = editedAvatarUrl)} />
+                <img src={editedAvatarUrl} alt="Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-lf-subtle" referrerpolicy="no-referrer" onerror={() => (failedAvatar = editedAvatarUrl)} />
             {:else}
                 <div class="w-20 h-20 rounded-full bg-lf-neutral flex items-center justify-center">
                     <User size={32} class="text-lf-muted" />

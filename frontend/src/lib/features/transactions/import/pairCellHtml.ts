@@ -5,7 +5,8 @@
 import type {FxConversionInfo} from '$lib/features/fx/fxConversionHelper';
 import {canonicalDecimal} from '$lib/utils/core/exactDecimal';
 
-export const IMPORT_PAIR_RATE_CHIP = 'gap-0.5 text-xs text-violet-600 dark:text-violet-400';
+/** Information, in the darker step: it stands on the rows and the banner that carry a state's tint, or the selection's. */
+export const IMPORT_PAIR_RATE_CHIP = 'gap-0.5 text-xs text-lf-info-on-soft';
 
 /** One entry of the parse's `pair_rates`: the rate a linked pair implies, computed by the backend (DF-8h-8). */
 export interface ParsedPairRate {

@@ -19,8 +19,7 @@ flowchart TD
     NAME -->|"superado"| WAIT
     INST -->|"sí"| WAIT
     INST -->|"no"| RESP["La misma respuesta<br>para todos"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class NOPE,WAIT no
+    class NOPE,WAIT lf-no
 ```
 
 **Después de la respuesta, en silencio:**
@@ -40,8 +39,7 @@ flowchart TD
     ACC -->|"no"| BOX{"Por bandeja de entrada:<br>¿3 por hora superados?"}
     BOX -->|"sí"| STOP2
     BOX -->|"no"| SEND["Correo con el enlace:<br>30 minutos, una vez"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class SEND ok
+    class SEND lf-ok
 ```
 
 El correo con el enlace está en el idioma de la cuenta.

@@ -11,8 +11,7 @@ flowchart TD
     W -->|"24 horas: el enlace caduca"| E["En espera, enlace caducado<br>(lugar libre)"]
     E -->|"Enviar el enlace de nuevo"| W
     E -->|"Reactivar, o user activate"| A
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class A ok
+    class A lf-ok
 ```
 
 **Para rechazarla:**

@@ -7,8 +7,11 @@
  * Pinned with the profile memory mocked and ECharts stubbed (jsdom has no canvas):
  *   - closed it reads nothing; open, it reads the voice's steps from its first day and the voice's changes;
  *   - every voice has its lane (PF-T3); a number voice has the line chart too, with a point per step;
- *   - «Dimentica» sends the `as_of` of the changes read, tells the page (`onchanged`) and reads again.
+ *   - «Dimentica» sends the `as_of` of the changes read, tells the page (`onchanged`) and reads again;
+ *   - the legend has one entry for each sign, the sources' names in a row, and the lane is handed the words of its pill: the
+ *     day chosen, or «value from before the profile» with no date (GR-8, GR-D42, GR-D46).
  */
+import {get} from 'svelte/store';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const readAssetProfile = vi.fn();
@@ -43,13 +46,24 @@ const CATALOGUE = [
 ];
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {_} from '$lib/i18n';
+import {uiLocale} from '$lib/stores/app/uiLocale';
 import ProfileHistoryModal from './ProfileHistoryModal.svelte';
+import {formatProfileDay} from './profileTabState';
 import {countryColors} from '$lib/theme/chartCategories';
 import {shadePoles} from '$lib/theme/chartShades';
 
 // The lane timeline is its own subject (PF-T1, drawn on ECharts): here what it is handed, and its click on a mark
 const lanes = vi.hoisted(() => ({
-    props: null as null | {lanes: Array<{id: string; segments?: Array<{kind: string; text?: string}>; marks?: Array<{day: string; who: string}>}>; start: string; end: string; period?: {from: string; to: string}; cursor?: string; oncursor?: (day: string) => void},
+    props: null as null | {
+        lanes: Array<{id: string; segments?: Array<{kind: string; text?: string; who?: string; whoName?: string}>; marks?: Array<{day: string; who: string}>}>;
+        start: string;
+        end: string;
+        period?: {from: string; to: string};
+        cursor?: string;
+        cursorLabel?: string;
+        oncursor?: (day: string) => void;
+    },
 }));
 vi.mock('$lib/components/charts/TimelineLanesChart.svelte', () => ({
     default: (_anchor: unknown, props: NonNullable<typeof lanes.props>) => {
@@ -442,5 +456,101 @@ describe('ProfileHistoryModal — the lane of a distribution (PF-T3)', () => {
         lanes.props!.oncursor!('2026-08-31');
         await waitFor(() => expect(lanes.props!.cursor).toBe('2026-08-31'));
         expect((await screen.findByTestId('profile-map-chart-bars-bar-CHN')).dataset).toMatchObject({before: '', after: '60'});
+    });
+});
+
+describe('ProfileHistoryModal — who wrote each value, and the day chosen (GR-8)', () => {
+    // One value from before the profile, two sources, one by hand; the days are inside a year, the first is a convention
+    const WRITTEN = [
+        {date: '2026-01-01', through: '2026-08-13', value: '0.0350', source: 'legacy', update_id: 1},
+        {date: '2026-08-14', through: '2026-09-30', value: '0.0352', source: 'borsa_italiana', update_id: 2},
+        {date: '2026-10-01', through: '2026-10-31', value: '0.0340', source: 'user', update_id: 3},
+        {date: '2026-11-01', through: '2026-11-07', value: '0.0355', source: 'justetf', update_id: 4},
+        {date: '2026-11-08', through: '2026-12-16', value: '0.0361', source: 'borsa_italiana', update_id: 5},
+    ];
+    function answerSteps(key: string, steps: Array<{date: string; value: unknown; source: string; update_id: number}>) {
+        const rows = steps.map((step) => ({...change(step.update_id, key), value: step.value, previous: null, has_previous: false, source: step.source, read_on: step.date})).reverse(); // the newest first
+        readAssetProfile.mockImplementation((_id: number, _range: unknown, options: {keys?: string[]}) =>
+            Promise.resolve(options.keys && options.keys.length ? {kind: 'found', asOf: 'A', voices: {[key]: steps}, changes: null} : {kind: 'found', asOf: 'A', voices: {}, changes: {items: rows, total: rows.length, page: 0, page_size: 20}}),
+        );
+    }
+    async function ready() {
+        await waitFor(() => expect(screen.getByTestId('profile-history')).toHaveAttribute('data-status', 'ready'));
+        await waitFor(() => expect(lanes.props).not.toBeNull());
+    }
+    const legend = () => screen.getByTestId('profile-history-legend');
+    const signs = () => Object.fromEntries([...legend().querySelectorAll<HTMLElement>('[data-who]')].map((entry) => [entry.dataset.who, [...entry.querySelectorAll<HTMLElement>('[data-source]')].map((name) => name.dataset.source).sort()]));
+
+    it.each([
+        ['under the line chart of a figure', 'yield_gross'],
+        ['under the lane of a text', 'description'],
+    ])('the legend %s has one entry for each sign, the names of two sources in a row', async (_name, key) => {
+        answerSteps(key, WRITTEN);
+        mount(key);
+        await ready();
+        expect(signs()).toEqual({source: ['borsa_italiana', 'justetf'], hand: ['user'], before: ['legacy']});
+        await waitFor(() => expect(legend().querySelector('[data-source="borsa_italiana"]')).toHaveTextContent('Borsa Italiana'));
+        expect(legend().querySelector('[data-source="user"]')).toHaveTextContent(get(_)('assets.profile.history.byHand'));
+        expect(legend().querySelector('[data-source="legacy"]')).toHaveTextContent(get(_)('assets.profile.edit.sourceLegacy'));
+    });
+
+    it('keeps the note of a percentage beside it, and only there', async () => {
+        const note = get(_)('assets.profile.history.valuesInPercent');
+        answerSteps('yield_gross', WRITTEN);
+        mount('yield_gross');
+        await ready();
+        expect(legend()).toHaveTextContent(note);
+        cleanup();
+        answerSteps('description', WRITTEN);
+        mount('description');
+        await ready();
+        expect(legend()).not.toHaveTextContent(note);
+    });
+
+    it('names who wrote each band of the lane with the same words', async () => {
+        answerSteps('description', WRITTEN.slice(0, 3));
+        mount('description');
+        await ready();
+        await waitFor(() =>
+            expect(lanes.props!.lanes[0].segments?.map(({who, whoName}) => [who, whoName])).toEqual([
+                ['before', get(_)('assets.profile.edit.sourceLegacy')],
+                ['source', 'Borsa Italiana'],
+                ['hand', get(_)('assets.profile.history.byHand')],
+            ]),
+        );
+    });
+
+    it('writes the day chosen on the lane’s pill, as the profile writes a day, and nothing while none is', async () => {
+        answerSteps('description', WRITTEN);
+        mount('description');
+        await ready();
+        expect(lanes.props!.cursor, 'precondition: no day is chosen at opening').toBeUndefined();
+        expect(lanes.props!.cursorLabel).toBeUndefined();
+        lanes.props!.oncursor!('2026-10-01');
+        await waitFor(() => expect(lanes.props!.cursor).toBe('2026-10-01'));
+        expect(lanes.props!.cursorLabel).toBe(formatProfileDay('2026-10-01', uiLocale()));
+    });
+
+    it('writes no date for a value from before the profile: its day is a convention', async () => {
+        answerSteps('description', WRITTEN);
+        mount('description');
+        await ready();
+        lanes.props!.oncursor!('2026-01-01');
+        await waitFor(() => expect(lanes.props!.cursor).toBe('2026-01-01'));
+        expect(lanes.props!.cursorLabel).toBe(get(_)('assets.profile.tab.beforeProfile'));
+    });
+
+    it('has them at opening for a distribution, whose newest change is already chosen', async () => {
+        answerSteps(
+            'geography',
+            [
+                {date: '2026-08-31', value: {CHN: '0.6', IND: '0.4'}, source: 'justetf', update_id: 1},
+                {date: '2026-09-30', value: {CHN: '0.5', IND: '0.5'}, source: 'justetf', update_id: 2},
+            ].map((step) => ({...step, through: '2026-12-16'})),
+        );
+        mount('geography');
+        await ready();
+        await waitFor(() => expect(lanes.props!.cursor).toBeDefined());
+        expect(lanes.props!.cursorLabel).toBe(formatProfileDay(lanes.props!.cursor!, uiLocale()));
     });
 });

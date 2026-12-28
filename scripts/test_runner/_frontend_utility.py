@@ -203,6 +203,9 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/components/charts/scatterTrajectory.test.ts",
             "src/lib/components/charts/scatterTrajectoryOption.test.ts",
             "src/lib/components/charts/timelineLanes.test.ts",
+            "src/lib/components/charts/timelineLanes.unchanged.test.ts",
+            "src/lib/components/charts/timelineLanes.versions.test.ts",
+            "src/lib/components/charts/textWidth.test.ts",
             "src/lib/components/charts/returnHistogramChartHelpers.test.ts",
             "src/lib/components/charts/ReturnHistogramChart.test.ts",
             "src/lib/features/risk/horizonExpression.test.ts",
@@ -351,10 +354,12 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/theme/chartCategories.test.ts",
             "src/lib/theme/chartShades.test.ts",
             "src/lib/theme/colourContexts.test.ts",
+            "src/lib/theme/reviewWorkbench.test.ts",
             "src/lib/theme/contrast.test.ts",
             "src/lib/theme/roleColors.test.ts",
             "src/lib/theme/drawnColors.test.ts",
             "src/lib/theme/missingHatch.test.ts",
+            "src/lib/theme/expectedTint.test.ts",
             "src/lib/theme/roleColors.dom.test.ts",
             "src/lib/theme/seriesRoles.test.ts",
             "src/lib/theme/seriesRoles.reactive.svelte.test.ts",
@@ -673,6 +678,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/DataTable.focusableRows.test.ts",
             "src/lib/components/table/DataTable.opensPage.test.ts",
             "src/lib/components/table/DataTable.rowDeleted.test.ts",
+            "src/lib/components/table/DataTable.rowInPeriod.test.ts",
             "src/lib/components/table/DataTable.cellRules.test.ts",
             "src/lib/components/table/DataTablePagination.test.ts",
             "src/lib/components/table/DataTable.selectionPanel.test.ts",
@@ -706,6 +712,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/transactions/EventReconciliationModal.test.ts",
             "src/lib/features/assets/AssetDataEditorSection.test.ts",
             "src/lib/features/assets/ProviderComparisonModal.test.ts",
+            "src/lib/features/assets/IdentifierPrimaryChooser.test.ts",
             "src/lib/features/assets/profile/ProfileEditModal.test.ts",
             "src/lib/features/assets/profile/ProfileKeyFigureCard.test.ts",
             "src/lib/features/assets/profile/ProfileDetails.test.ts",
@@ -720,6 +727,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/assets/profile/ProfileMapBars.test.ts",
             "src/lib/features/assets/profile/ProfileChangesPanel.test.ts",
             "src/lib/features/assets/profile/ProfileHistoryModal.test.ts",
+            "src/lib/features/assets/profile/ProfileWhoLegend.test.ts",
             "src/lib/features/assets/profile/profileAutoAsk.test.ts",
             "src/lib/features/assets/profile/AssetModalProfileRow.test.ts",
             "src/lib/features/assets/enrichers/AssetEnrichersModal.test.ts",
@@ -894,6 +902,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/brokers/BrokerImportFilesModal.test.ts",
             "src/lib/features/assets/AssetTable.test.ts",
             "src/lib/features/assets/AssetCard.test.ts",
+            "src/lib/features/assets/AssetIcon.test.ts",
             "src/lib/features/assets/AssetPriceSummary.test.ts",
             "src/lib/features/assets/ProviderAttributionNote.test.ts",
             "src/lib/features/assets/AssetTable.privacy.test.ts",
@@ -1014,6 +1023,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/ToolAboutPanel.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/StateNotice.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ResultCell.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/shared/moneyWrap.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ExposureBars.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ExposureSection.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ExposureMaps.test.ts",
@@ -1065,6 +1075,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/result/TaxSummary.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OrderDetail.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ProofPanel.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/BackendTimingBar.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerExposureBullets.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/rebalancerExposureTooltip.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OutcomeHeader.rebalancer.test.ts",
@@ -1540,6 +1551,42 @@ def front_rebalancer_invest_only(verbose: bool = False, ui: bool = False, headed
     return _run_playwright("tools/rebalancer-invest-only.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_plans(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's plans on real data (S10-S13 and S16 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Plans Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/portfolio-rebalancer.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_broker_operating_profile(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run «Save to broker profile» from the Rebalancer, read back through the API (S15 of lot T1a, project 67), on the desktop project."""
+    print_section("Frontend Broker Operating Profile Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/broker-operating-profile.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_rebalancer_sales(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's sales and taxes on real data (S7, S18 and S19 of lot T1b, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Sales Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-sales.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the portfolio Rebalancer's «No solution with these limits» banner end to end on real data (S8 of lot T1a, project 67) on the desktop project, the runner default."""
     print_section("Frontend Rebalancer Limits Banner Tests")
@@ -1692,6 +1739,18 @@ def front_docs_diagram_zoom(verbose: bool = False, ui: bool = False, headed: boo
     if not _ensure_test_users():
         return False
     return _run_playwright("layout/docs-diagram-zoom.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_docs_diagram_colours(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the documentation's diagrams in the app's colours: only the listed roles painted, each name on its box, both themes, the enlarged copy too (GR-10)."""
+    print_section("Frontend Docs Diagram Colours Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("layout/docs-diagram-colours.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_docs_search_language(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -2396,6 +2455,33 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "rebalancer-plans",
+        front_rebalancer_plans,
+        name="Rebalancer Plans Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest only», end to end on real data (S10-S13 and S16 of lot T1a, project 67), each test with its own account, Brokers and manual Assets copied from LibreFolio: cash with a target is an entry with a weight and a maximum, on the wire and on the result row; money on one Broker and a purchase allowed only on another give one transfer numbered before it; a dollar Asset bought with euros gives one numbered conversion at the rate typed in the draft; cash too small to pay an order and its fee gives «nothing to do» with no order or step; a custom fidelity sends its lambda, and a zero or empty field stops «Continue»",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/portfolio-rebalancer.spec.ts",
+    )
+    add_test(
+        cat,
+        "broker-operating-profile",
+        front_broker_operating_profile,
+        name="Broker Operating Profile From The Rebalancer Tests",
+        desc="«Save to broker profile» from the Rebalancer's Broker editor, read back through the Broker's API (S15 of lot T1a, project 67): on a Broker with rules in euros and dollars a new euro purchase fee is announced as updated, written, and the dollar rule stays as it was; on a Broker with no profile the euros are announced as created and written",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/broker-operating-profile.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-sales",
+        front_rebalancer_sales,
+        name="Rebalancer Sales Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest and sell», end to end on real data (S7, S18 and S19 of lot T1b, project 67), each test with its own account, Broker and three held manual Assets, no cash: the loss is sold before the gain and the figures on screen are the answer's; the tax step appears only with «Invest and sell», starts at 26 % and «Apply to all…» reaches every Asset; losses of earlier years are sent for the Broker and shown used.",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-sales.spec.ts",
+    )
+    add_test(
+        cat,
         "rebalancer-limits-banner",
         front_rebalancer_limits_banner,
         name="Rebalancer Limits Banner Real-Data Tests",
@@ -2498,7 +2584,7 @@ def populate_registry(registry: dict) -> None:
         "docs-offline-mermaid",
         front_docs_offline_mermaid,
         name="Docs Offline Mermaid",
-        desc="The documentation draws its diagrams without internet: on a page with a default-layout diagram and one whose frontmatter asks for layout: elk (ELK is dropped, the default layout draws it), every origin but the lane's refused, the template writes the site's own pinned Mermaid copy before Material's bundle (/mkdocs/javascripts/vendor/mermaid/mermaid.min.js, 200), Material's rendered SVG is visible with nodes and is not Mermaid's error drawing, no source block is left as code, and neither cdn.jsdelivr.net nor unpkg.com is ever requested (H6-3, M-22)",
+        desc="The documentation draws its diagrams without internet: on a page with a default-layout diagram and one whose frontmatter asks for layout: elk (ELK from the site's own copy too, javascripts/vendor/mermaid-layout-elk/), every origin but the lane's refused, the template writes the site's own pinned Mermaid copy before Material's bundle (/mkdocs/javascripts/vendor/mermaid/mermaid.min.js, 200), Material's rendered SVG is visible with nodes and is not Mermaid's error drawing, no source block is left as code, and neither cdn.jsdelivr.net nor unpkg.com is ever requested (H6-3, M-22)",
         prereq="Docs site built with the Mermaid copy (dev.py cache js, then dev.py mkdocs build)",
         tests="layout/docs-offline-mermaid.spec.ts",
     )
@@ -2510,6 +2596,15 @@ def populate_registry(registry: dict) -> None:
         desc="A Mermaid diagram of the documentation opens full screen (H6-4): Material's closed shadow root is opened by diagram-zoom.js (attachShadow patch, written in <head> ahead of Material's bundle); every diagram is a focusable button with a label in the page's language (English, Italian); a click opens a flowchart and a sequence diagram in a dialog; the wheel zooms around the pointer (the point under it stays still), + and - zoom, 0 and a double click fit; a drag pans without closing, a click on the diagram keeps it open, a click on the backdrop closes; Esc closes and the focus returns to the diagram; Enter and Space open, Tab and Shift+Tab stay on the four buttons and wrap; light and dark, the stage takes the page's background of that scheme and the diagram still opens after the palette toggle; every request to another origin refused and none made, no console or page error",
         prereq="Docs site built with the script and the stylesheet (dev.py mkdocs build)",
         tests="layout/docs-diagram-zoom.spec.ts",
+    )
+    add_test(
+        cat,
+        "docs-diagram-colours",
+        front_docs_diagram_colours,
+        name="Docs Diagram Colours",
+        desc="The documentation's diagrams wear the app's colours (GR-10), read from what the browser paints, in the light and the dark theme: on seven pages (flowcharts, sequence diagrams, an ER diagram, two XY charts) every fill, stroke and text is one of a short list of roles of lf-tokens.css, and no diagram is Mermaid's error drawing; each of lf-ok, lf-no, lf-warn and lf-main gives its box its own fill, border and label colour (lf-main thick), a box with no name is neutral; a control proves the reading sees a foreign colour; the palette toggle recolours the drawing that is there without drawing it again; the copy enlarged by diagram-zoom.js has the colours of the page. Callouts (GR-11): each of the theme's twelve types, every name the guide's pages write, an unknown name and a <details> with none takes tint, border, icon and arrow from the roles of its meaning, open and closed, on the boxes of two real pages too, and the halo of a focused one takes its tint. Home page: the version dates of the download box, drawn from invented data, are not faded",
+        prereq="Docs site built from these sources (dev.py mkdocs build)",
+        tests="layout/docs-diagram-colours.spec.ts",
     )
     add_test(
         cat,

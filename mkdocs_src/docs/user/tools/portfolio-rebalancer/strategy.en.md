@@ -10,6 +10,8 @@ rule. See [FX](../pac-allocator/fx.md) in the PAC allocator.
 
 ## 🧠 Strategy {: #strategy }
 
+<!-- [Screenshot Placeholder: tools/rebalancer-step-strategy — the two strategies and the Maximum acceptable cost table] -->
+
 There are two strategies:
 
 - **Invest only**: it uses the cash to buy what is below target. It sells
@@ -19,7 +21,8 @@ There are two strategies:
 
 To estimate the taxes on sales, **Invest and sell** needs the **Average cost** of
 the positions it may sell, in the **Assets** step, and your tax rules, in the
-**Tax** step. These are cautious estimates, not a tax calculation.
+**Tax** step: see [Taxes on sales](tax.md). These are cautious estimates, not a
+tax calculation.
 
 Below them you choose the **Target fidelity**, with the same five choices as
 in the PAC: **Cost-aware**, **Balanced** (the default), **Faithful to the
@@ -80,9 +83,11 @@ maximum. With **Custom**, the figure you write is the cell of the reference
 row.
 
 Among plans with the same score, the calculation prefers the fewest operations
-(orders, deposits, transfers, and currency exchanges), then the smallest sum of
-the **Priority** numbers of the routes the plan uses, then a fixed order of
-Assets and Brokers.
+(orders, deposits, transfers, and currency exchanges).
+
+Next, if a tax you set aside could stay on more than one account, it prefers
+the account where you sold. Then come the smallest sum of the **Priority** numbers of the routes the
+plan uses, and a fixed order of Assets and Brokers.
 
 ## ✅ Review, copies, and the wait
 
@@ -103,7 +108,7 @@ stays as you typed it.
 ## 🧮 What the calculation engine does
 
 The engine is the PAC allocator's, with your positions in it. Its three
-properties hold here too: it buys in each Broker's increments, its published
+properties hold here too: it trades in each Broker's increments, its published
 numbers come from exact arithmetic, and it never passes off an unproven plan as
 optimal.
 

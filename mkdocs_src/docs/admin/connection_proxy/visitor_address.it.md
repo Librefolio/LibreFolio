@@ -11,10 +11,8 @@ flowchart LR
     P -->|"nuova connessione"| U["📊 uvicorn"]
     U -->|"prima"| B["vede il proxy"]
     U -->|"dopo"| A["vede 203.0.113.7"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class B no
-    class A ok
+    class B lf-no
+    class A lf-ok
 ```
 
 Il visitatore si connette al proxy. Il proxy apre una sua connessione verso LibreFolio e scrive l'indirizzo del

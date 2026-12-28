@@ -54,8 +54,8 @@ chiede prima conferma, poiché l'operazione non può essere annullata.
 L'orologio 🕘 apre la finestra **Cronologia di** per una voce. La trovi su una scheda di un dato chiave, accanto ai titoli della
 distribuzione settoriale, della distribuzione geografica e della descrizione; anche un clic su una riga di dettaglio con un valore la apre.
 
-- Per un **numero** (una percentuale, un importo, una durata…), un grafico dal primo giorno della voce: un punto contrassegna ogni nuovo
-  valore, colorato in base a chi l'ha fornito — una fonte, o un valore scritto a mano.
+- Per un **numero** (una percentuale, un importo, una durata…), un grafico dal primo giorno della voce: un segno apre ogni nuovo
+  valore: un cerchio per una fonte, un rombo per uno scritto a mano, un rombo vuoto per uno di prima del profilo.
 - Per i **paesi** e i **settori**, un grafico di una singola modifica, a partire dalla più recente; fai clic su un'altra riga della tabella per
   vedere quella. **Barre** mostra solo le voci il cui peso è cambiato, la variazione più grande per prima: il peso prima in grigio,
   il peso dopo nel colore della voce, e la differenza in punti percentuali. Dieci all'inizio, poi **Mostra altri N**.
@@ -63,14 +63,14 @@ distribuzione settoriale, della distribuzione geografica e della descrizione; an
   finestra ricorda la tua scelta in questo browser.
   Una quota con un solo paese o settore non ha grafico.
 - Sotto, la stessa tabella di **Ultime variazioni**, con ogni modifica di questa singola voce, e lo stesso comando **Dimentica**.
-- Un testo ha soltanto la tabella.
+- Un testo non ha grafico.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="La cronologia del costo annuo: un grafico a gradini con un punto per ogni nuovo valore, quello scritto a mano nel proprio colore, e ogni modifica di seguito" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="La cronologia del costo annuo: una linea con una fascia per valore nel colore di chi l'ha scritto, un grafico a gradini con un cerchio per ogni valore di una fonte e un rombo per quello scritto a mano, la loro legenda e ogni modifica di seguito" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="La cronologia dei paesi: le barre della modifica più recente, il peso di ogni paese prima in grigio e dopo nel suo colore, con la differenza in punti, e ogni modifica di seguito" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="La cronologia dei paesi: la linea delle sue versioni con la legenda, le barre della modifica più recente, il peso di ogni paese prima in grigio e dopo nel suo colore, con la differenza in punti, e ogni modifica di seguito" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 Per scrivere un nuovo valore, chiudi la finestra e usa **Modifica i dati**.

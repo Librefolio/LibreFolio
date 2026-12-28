@@ -338,6 +338,14 @@ export function sequenceColor(sequence: readonly CategoryRef[], rank: number, da
     return familyShade(categoryColor(kind, key, dark, scope), Math.floor(rank / sequence.length), poles);
 }
 
+/**
+ * Whether a category stands for missing data, the engine's `Unknown`: drawn hatched (`missingHatch`). Not `Other`, a
+ * category of its own.
+ */
+export function isMissingCategory(key: string): boolean {
+    return lookupKey(key) === 'UNKNOWN';
+}
+
 /** Whether a country key is the unclassified one of the geography: the engine's `Unknown`, or a provider's `Other`. */
 export function isUnclassifiedCountry(key: string): boolean {
     const normalised = lookupKey(key);
