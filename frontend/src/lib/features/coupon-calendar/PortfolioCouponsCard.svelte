@@ -217,7 +217,7 @@
     {/if}
 
     {#if form === 'bonds'}
-        <TimelineLanesChart {lanes} start={axis.start} end={axis.end} today={calendar.today} period={axis.period} periodBand={true} {selected} open={axis.open} onpick={pickTick} nameWidth={140} testId="portfolio-coupons-lanes" />
+        <TimelineLanesChart {lanes} start={axis.start} end={axis.end} today={calendar.today} period={axis.period} periodBand={true} periodLabel={$t('couponCalendar.legend.period')} {selected} open={axis.open} onpick={pickTick} nameWidth={140} testId="portfolio-coupons-lanes" />
     {:else}
         <CouponMonthBars {bars} currency={calendar.currency} selected={month} open={barsOpen} reference={calendar.period_to} onpick={pickMonth} testId="portfolio-coupons-bars" />
     {/if}

@@ -10,7 +10,8 @@
  * - `togglePick`: the same ids again choose nothing;
  * - the axis runs from the first known day to the maturity and opens on «da» … «a» + 24 months, clamped;
  * - the rate bands merge equal neighbours and an unknown rate opens none;
- * - the profile's lanes: «Piano» (bands, the one holding «a» on) and «Cedole» (a tick per payment day, the maturity `end`).
+ * - the profile's lanes: «Piano» (bands, the one holding «a» on) and «Cedole» (a tick per payment day, the maturity `end`, on a
+ *   track as long as the bond's life).
  *
  * Invented figures only. No translated text: the lanes' texts are the test's own stand-ins.
  */
@@ -350,10 +351,28 @@ describe('profileLanes', () => {
         expect(byDay('2027-12-31').tone).toBe('expected');
     });
 
-    it('draws «next» big, and no other tick', () => {
+    it('draws «next» as any other expected day', () => {
         const [, coupons] = lanes();
-        const big = coupons.ticks!.filter((tick) => tick.big);
-        expect(big.map((tick) => tick.day)).toEqual(['2026-12-31']);
+        for (const tick of coupons.ticks!) expect(tick, tick.day).not.toHaveProperty('big');
+    });
+
+    describe('the track of the coupons', () => {
+        /** The stretches of the «Cedole» lane, for a bond with this rule and these occurrences. */
+        function track(occurrences: CouponOccurrence[], rule: Partial<CouponCalendarData['rule']> = {}) {
+            const [, coupons] = profileLanes(calendar(occurrences, {}, rule), all, new Set(), view, texts);
+            return (coupons.segments ?? []).map(({kind, from, to}) => ({kind, from, to}));
+        }
+
+        it('is one stretch, from the interest start to the maturity', () => {
+            expect(track(fixedOccurrences(), {interest_start_date: '2025-12-20'})).toEqual([{kind: 'held', from: '2025-12-20', to: '2028-06-30'}]);
+        });
+
+        it('starts on the first day that is known when there is no interest start', () => {
+            const rule = {interest_start_date: null};
+            expect(track(fixedOccurrences(), rule), 'the first coupon’s period').toEqual([{kind: 'held', from: '2026-01-01', to: '2028-06-30'}]);
+            const datesOnly = [occ('2026-06-30'), occ('2026-12-31'), occ('2028-06-30', {kind: 'redemption', amount_per_100: '100.0000', annual_rate: null})];
+            expect(track(datesOnly, rule), 'the first payment').toEqual([{kind: 'held', from: '2026-06-30', to: '2028-06-30'}]);
+        });
     });
 
     it('gives a tick the id of its row and the tip of the caller', () => {

@@ -9,7 +9,7 @@
  * Everything the component decides without drawing lives here, so it is proved with no ECharts and no DOM
  * (`timelineLanes.test.ts`): which marks fuse into a «3», where a click on a group zooms to, how the window follows a
  * chosen tick, what the second click on a tick means, what the vertical mark on «to» says, how a lane is laid out on a
- * phone, what the axis calls a day.
+ * phone, what the axis calls a day, how wide a coupon's capsule is at this zoom.
  *
  * Days are `YYYY-MM-DD` strings, read as UTC midnights: the axis never depends on the machine's time zone.
  *
@@ -40,7 +40,7 @@ export interface TimelineTip {
     note?: string;
 }
 
-/** `thin`: a version's span; `text`: a band with its value written inside; `life`: a hairline for a bond's life; `held`: the stretch where the bond is yours. */
+/** `thin`: a version's span; `text`: a band with its value written inside; `life`: the line of a bond's life; `held`: the track, the stretch where the bond is yours. */
 export type SegmentKind = 'thin' | 'text' | 'life' | 'held';
 
 export interface LaneSegment {
@@ -55,8 +55,9 @@ export interface LaneSegment {
 }
 
 /**
- * How a tick looks: `collected` full, `expected` hollow with an edge, `unknown` dashed (a coupon still to be fixed),
- * `notRecorded` in the warning colour, `past` muted (paid, in the profile), `pre` a day the bond was not yours, `end` the maturity.
+ * How a tick looks. Five are capsules: `collected` full with a check, `expected` a tint with an edge and a dot, `unknown`
+ * dashed with «?» (its amount still to be fixed), `notRecorded` in the warning colour with «!», `past` muted (paid by the
+ * issuer, in the profile). `pre`, a day the bond was not yours, is a dot; `end`, the maturity, a flag.
  */
 export type TickTone = 'collected' | 'expected' | 'unknown' | 'notRecorded' | 'past' | 'pre' | 'end';
 
@@ -65,8 +66,6 @@ export interface LaneTick {
     id: string | null;
     day: string;
     tone: TickTone;
-    /** The next one: drawn taller. */
-    big?: boolean;
     tip?: TimelineTip;
 }
 
@@ -149,6 +148,78 @@ export function groupZoomRange(group: readonly {day: string}[]): {startMs: numbe
     const last = dayMs(group[group.length - 1].day);
     const pad = Math.max((last - first) * 1.5, 10 * DAY_MS);
     return {startMs: first - pad, endMs: last + pad};
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Capsules
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** A capsule: its width with its sign inside, its height, the distance between two coupons under which it narrows and loses the sign. */
+export const CAPSULE_WIDTH = 20;
+export const CAPSULE_HEIGHT = 18;
+const CAPSULE_NARROW_GAP_PX = 22;
+/** A narrow capsule: its widest and its thinnest, and the air it leaves to the next one. */
+const NARROW_MAX_PX = 6;
+const NARROW_MIN_PX = 2;
+const CAPSULE_AIR_PX = 2;
+/** The click area of a tick, as wide as the neighbour allows. */
+const REACH_PX = 24;
+
+/** Whether the lanes are drawn with the coupons' track and capsules: they hold a tick, or a stretch of a bond's life. */
+export function drawsCapsules(lanes: readonly TimelineLane[]): boolean {
+    return lanes.some((lane) => (lane.ticks?.length ?? 0) > 0 || lane.segments?.some((segment) => segment.kind === 'held' || segment.kind === 'life'));
+}
+
+export interface CapsuleSize {
+    /** The capsule's width: {@link CAPSULE_WIDTH}, or less when it is narrow. */
+    width: number;
+    /** The width of a tick's click area. */
+    reach: number;
+}
+
+/** The smallest distance between two neighbours, in pixels; infinite with fewer than two. */
+function smallestGap(days: readonly string[], pxOf: (day: string) => number): number {
+    const at = days.map(pxOf).sort((a, b) => a - b);
+    return at.slice(1).reduce((gap, px, index) => Math.min(gap, px - at[index]), Infinity);
+}
+
+/**
+ * How wide the capsules of each lane are, at the zoom `pxOf` tells. Two coupons closer than 22 px make them narrow: 6 px, or
+ * as much as leaves 2 px of air, never under 2. `group` says whose distance counts: the whole chart's closest two (the
+ * approved form, GR-D11) or each lane's own (GR-D23, waiting for the developer's yes). A click area never reaches past the
+ * middle between two ticks of its lane.
+ */
+export function capsuleSizes(lanes: readonly TimelineLane[], pxOf: (day: string) => number, group: 'chart' | 'lane' = 'chart'): CapsuleSize[] {
+    const gapsOf = (left: readonly TickTone[]) =>
+        lanes.map((lane) =>
+            smallestGap(
+                (lane.ticks ?? []).filter((entry) => !left.includes(entry.tone)).map((entry) => entry.day),
+                pxOf,
+            ),
+        );
+    const capsules = gapsOf(['pre', 'end']);
+    const reaches = gapsOf(['end']);
+    const closest = Math.min(...capsules);
+    return capsules.map((own, index) => {
+        const gap = group === 'chart' ? closest : own;
+        const width = gap >= CAPSULE_NARROW_GAP_PX ? CAPSULE_WIDTH : clamp(gap - CAPSULE_AIR_PX, NARROW_MIN_PX, NARROW_MAX_PX);
+        return {width, reach: Math.max(width, Math.min(REACH_PX, reaches[index]))};
+    });
+}
+
+/** The air between the words of the period and the pill of its last day. */
+const PERIOD_LABEL_AIR_PX = 6;
+
+/**
+ * Where the words of the period start under the plot, in pixels from its left edge: at the period's first visible day.
+ * `null` when the period is out of sight, or when they would touch the pill centred on its last day (`markerWidth` wide;
+ * with that day out of the window, the period's visible end).
+ */
+export function periodLabelLeft(at: {from: number; to: number; plotWidth: number; labelWidth: number; markerWidth: number}): number | null {
+    if (at.to < 0 || at.from > at.plotWidth) return null;
+    const left = Math.max(at.from, 0) + 2;
+    const right = at.to <= at.plotWidth ? at.to - at.markerWidth / 2 : at.plotWidth;
+    return left + at.labelWidth + PERIOD_LABEL_AIR_PX <= right ? left : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -267,13 +338,14 @@ export interface LaneLayout {
 
 /**
  * How the lanes sit in a chart `width` pixels wide. On a phone the name goes **above** its lane so the whole width is the
- * axis, and nothing leaves the box; on a wide card the name is a column at the left (`nameWidth`, 96 by default).
+ * axis, and nothing leaves the box; on a wide card the name is a column at the left (`nameWidth`, 96 by default). Lanes with
+ * `capsules` are taller, for the flag over a capsule, and leave room for the pill of «today» under the plot.
  */
-export function laneLayout(width: number, laneCount: number, nameWidth: number = 96): LaneLayout {
+export function laneLayout(width: number, laneCount: number, nameWidth: number = 96, capsules: boolean = false): LaneLayout {
     const narrow = width <= NARROW_WIDTH;
-    const laneHeight = narrow ? 54 : 36;
+    const laneHeight = capsules ? (narrow ? 56 : 44) : narrow ? 54 : 36;
     const gridTop = 24;
-    const gridBottom = 20;
+    const gridBottom = capsules ? 24 : 20;
     return {
         narrow,
         nameAbove: narrow,
@@ -282,7 +354,7 @@ export function laneLayout(width: number, laneCount: number, nameWidth: number =
         gridRight: 24,
         gridTop,
         gridBottom,
-        laneOffset: narrow ? 9 : 0,
+        laneOffset: narrow ? (capsules ? 10 : 9) : 0,
         height: gridTop + laneCount * laneHeight + gridBottom,
     };
 }

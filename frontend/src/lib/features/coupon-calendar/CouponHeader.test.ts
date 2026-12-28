@@ -23,6 +23,9 @@ import CouponHeader from './CouponHeader.svelte';
 
 const WAIT = {timeout: 2_000};
 
+/** GR-D31: what an expected coupon wears in the HTML, 28 % of its colour on the card, as `expectedBackground` writes it (`expectedTint.test.ts`). */
+const EXPECTED_BACKGROUND = 'color-mix(in oklab, var(--lf-cat-stock) 28%, var(--lf-surface-card))';
+
 function mount(calendar: PortfolioCouponCalendar) {
     return render(CouponHeader, {calendar, rows: mineRows(calendar)});
 }
@@ -241,5 +244,20 @@ describe('CouponHeader — privacy', () => {
         setPrivacyEnabled(false);
 
         await waitFor(() => expect(FIGURES.filter((figure) => text().includes(figure))).toEqual(FIGURES), WAIT);
+    });
+});
+
+describe('GR-D31 — the tint of what is expected, in the header', () => {
+    it('is the drawing’s own on the bar’s expected piece', () => {
+        mount(withFigures());
+        expect(byId('bar-expected').style.background).toBe(EXPECTED_BACKGROUND);
+    });
+
+    it('is not the pill’s: what is to be fixed keeps its soft role, whose text can be read on it', () => {
+        mount(withFigures());
+        // The role is the subject here, and a pill says it by its utility alone
+        expect(byId('to-be-fixed')).toHaveClass('bg-lf-cat-stock-soft', 'text-lf-cat-stock-on-soft');
+        expect(byId('to-be-fixed').style.background).toBe('');
+        expect(byId('bar-expected')).not.toHaveClass('bg-lf-cat-stock-soft');
     });
 });

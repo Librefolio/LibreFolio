@@ -6,8 +6,11 @@
  * `chartTheme.test.ts`; what is pinned here is what the plan asks of these:
  *
  * - **every mark of the chart stands at 3:1 or more on the card, in both themes** (rule 5 of the design system, PF-D42):
- *   a version's mark, a coupon's tick, the «not recorded» tick, the stretch where the bond is yours, the edge of a
- *   hollow tick. A less important mark is smaller or hollow with an edge, never a transparency that drops it under 3:1;
+ *   a version's mark, the maturity, the edge of the stretch where the bond is yours. A less important mark is smaller or
+ *   hollow with an edge, never a transparency that drops it under 3:1. One exception, written with its date and reason
+ *   ({@link TRACK_OUTER_EXCEPTION}): the line of the bond's life outside that stretch;
+ * - **a coupon's capsule stands at 3:1 on the track it lies on**, not only on the card, and its sign at 4.5:1 on its fill
+ *   (GR-7c);
  * - the colours come from roles that exist: the coupon is the interest violet (`INCOME_EVENT_COLORS.lotInterest`, PF-D27),
  *   a version written by a source is the colour the history chart gives a source, one written by hand its blue, the
  *   chosen tick the band of the lots' Gantt;
@@ -29,8 +32,16 @@ const THEMES = [
 ] as const;
 
 const MARK_MINIMUM = 3;
+const SIGN_MINIMUM = 4.5;
 
-describe.each(THEMES)('the lane timeline marks, $name theme', ({dark}) => {
+/**
+ * GR-D15, 26/12/2026: the line of the bond's life outside the stretch where it is yours stands at 1.9:1 on the card, under the 3:1
+ * of a mark. It is the value the designer approved, and nothing is said by the line alone: the capsules and the flag of the
+ * maturity say the same thing. Its contrast in each theme, to two decimals: a darker or a lighter line is a new decision.
+ */
+const TRACK_OUTER_EXCEPTION = {light: 1.92, dark: 1.84} as const;
+
+describe.each(THEMES)('the lane timeline marks, $name theme', ({name, dark}) => {
     const card = chartRoles(dark).color('--lf-surface-card');
     const neutrals = chartNeutrals(dark).timeline;
 
@@ -40,20 +51,46 @@ describe.each(THEMES)('the lane timeline marks, $name theme', ({dark}) => {
         'value from before the profile': themed(PROFILE_TIMELINE_COLORS.before, dark),
         'the cursor line': themed(PROFILE_TIMELINE_COLORS.cursor, dark),
         'chosen tick, its edge': themed(PROFILE_TIMELINE_COLORS.selectedBand.stroke, dark),
-        'collected coupon': themed(COUPON_CALENDAR_COLORS.coupon, dark),
-        'expected coupon, the edge of the hollow tick': themed(COUPON_CALENDAR_COLORS.coupon, dark),
-        'coupon not recorded': themed(COUPON_CALENDAR_COLORS.notRecorded, dark),
-        'the stretch where the bond is yours': neutrals.heldSegment,
-        'the life of the bond': neutrals.lifeLine,
-        'a paid coupon, in the profile': neutrals.pastTick,
-        'a coupon of a day the bond was not yours': neutrals.preTick,
-        'a coupon still to be fixed': neutrals.unknownTick,
+        'the edge of the stretch where the bond is yours': neutrals.trackLine,
         'the maturity': neutrals.endTick,
         'the today line': neutrals.todayLine,
     };
 
     it.each(Object.entries(marks))('%s stands at 3:1 or more on the card', (_name, colour) => {
+        expect(colour, 'the entry is there').toBeDefined();
         expect(contrastRatio(colour, card)).toBeGreaterThanOrEqual(MARK_MINIMUM);
+    });
+
+    const coupon = themed(COUPON_CALENDAR_COLORS.coupon, dark);
+    const notRecorded = themed(COUPON_CALENDAR_COLORS.notRecorded, dark);
+    /** What tells a capsule from what is under it: its fill, or its edge when its fill is a tint or the card. */
+    const capsules: Record<string, string> = {
+        'a collected coupon, its fill': coupon,
+        'an expected or a still to be fixed coupon, its edge': coupon,
+        'a coupon not recorded, its fill': notRecorded,
+        'a paid coupon, in the profile, its fill; the dot of a day the bond was not yours': neutrals.pastTick,
+        'the maturity': neutrals.endTick,
+    };
+
+    it.each(Object.entries(capsules))('%s stands at 3:1 or more on the track', (_name, colour) => {
+        expect(neutrals.track, 'the track has a colour').toBeDefined();
+        expect(contrastRatio(colour, neutrals.track)).toBeGreaterThanOrEqual(MARK_MINIMUM);
+        expect(contrastRatio(colour, card), 'and on the card: a day the bond was not yours is outside the track').toBeGreaterThanOrEqual(MARK_MINIMUM);
+    });
+
+    it.each([
+        ['a collected coupon', coupon],
+        ['a coupon not recorded', notRecorded],
+    ])('the sign of %s stands at 4.5:1 or more on it', (_name, fill) => {
+        expect(neutrals.capsuleSign, 'the sign has a colour').toBeDefined();
+        expect(contrastRatio(neutrals.capsuleSign, fill)).toBeGreaterThanOrEqual(SIGN_MINIMUM);
+    });
+
+    it('the line of the bond’s life is the one exception, at the contrast that was decided (GR-D15)', () => {
+        expect(neutrals.trackOuter, 'the line has a colour').toBeDefined();
+        const ratio = contrastRatio(neutrals.trackOuter, card);
+        expect(ratio).toBeCloseTo(TRACK_OUTER_EXCEPTION[name], 2);
+        expect(ratio, 'at 3:1 it would be no exception: remove it').toBeLessThan(MARK_MINIMUM);
     });
 });
 
@@ -66,13 +103,19 @@ describe('where the colours come from', () => {
         expect(PROFILE_TIMELINE_COLORS.selectedBand).toBe(LOT_GANTT_COLORS.highlightBand);
     });
 
-    it('the stretch where the bond is yours is neutral: no green on a large surface', () => {
-        const held = chartNeutrals(false).timeline.heldSegment;
-        const roles = chartRoles(false);
-        expect(held).toBe(roles.color('--lf-border-input'));
+    it.each(THEMES)('the track and the period read the roles made for them, $name theme', ({dark}) => {
+        const {track, trackLine, trackOuter, period, periodLine} = chartNeutrals(dark).timeline;
+        const roles = chartRoles(dark);
+        expect({track, trackLine, trackOuter, period, periodLine}).toEqual({
+            track: roles.color('--lf-track'),
+            trackLine: roles.color('--lf-track-line'),
+            trackOuter: roles.color('--lf-track-outer'),
+            period: roles.color('--lf-period'),
+            periodLine: roles.color('--lf-period-line'),
+        });
     });
 
-    it('the period of the page is a tint, not a mark: it never carries information alone', () => {
+    it('the period of a chart without coupons is a tint, not a mark: it never carries information alone', () => {
         // a band behind everything; the mark on «to» says where it ends. Pinned so nobody gives it a series colour.
         expect(chartNeutrals(false).timeline.periodBand).toMatch(/^rgba\(/);
         expect(chartNeutrals(true).timeline.periodBand).toMatch(/^rgba\(/);
