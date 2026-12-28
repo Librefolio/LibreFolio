@@ -59,6 +59,8 @@ Una línea por bono, desde su primer día de intereses hasta su vencimiento: qu�
 Una pista marca el tiempo en que tienes el bono. Un cupón pagado fuera de ella no era tuyo: es un punto que puedes
 leer, y no tiene fila en la tabla.
 
+En una línea con los cupones demasiado juntos, las cápsulas se estrechan y pierden el signo. Amplía para volver a verlo.
+
 ---
 
 ## 📋 Los días de pago {: #payment-days }
@@ -66,6 +68,8 @@ leer, y no tiene fila en la tabla.
 La tabla enumera cada cupón de tus bonos desde el inicio del rango de fechas hasta el vencimiento, y se abre en el
 próximo. **Tu nominal** es lo que tenías al inicio del día de pago; para un cupón futuro, lo que tienes hoy. El importe
 esperado se deriva de él.
+
+Las filas del rango de fechas tienen un fondo de color, el mismo que el rango tiene en el gráfico **Por bono**.
 
 !!! example "De 100 a tu nominal"
 

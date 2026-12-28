@@ -166,7 +166,7 @@ test.describe('The «Cedole» card of a bond’s profile (plan PF, PF-C4)', () =
 
             const measured = await measureTableCells(table);
 
-            const columns = ['date', 'days', 'period', 'per100'];
+            const columns = ['date', 'period', 'days', 'per100'];
             expect(measured.headers).toEqual(columns);
             expect(Object.keys(measured.cells).sort()).toEqual([...columns].sort());
             expect(measured.cut).toEqual([]);

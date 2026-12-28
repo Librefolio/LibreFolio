@@ -1,8 +1,8 @@
 <!--
-  PortfolioCouponsCell — one cell of the holder's coupon table (plan PF, PF-C6): the date with the «next» pill, the days from
-  «a», the bond, the amount per 100 (each part of the day with its own amount, never a sum), your nominal, the expected gross,
-  the collected (the net under it when taxes are linked) and the state. Every cell publishes what it shows on a stable handle
-  (`data-days`, `data-state`, `data-parts`, `data-known`, `data-net`), so a test never reads the translated text.
+  PortfolioCouponsCell — one cell of the holder's coupon table (plan PF, PF-C6): the date with the «next» pill, the bond, the
+  state, the days from «a», the amount per 100 (each part of the day with its own amount, never a sum), your nominal, the
+  expected gross and the collected (the net under it when taxes are linked). Every cell publishes what it shows on a stable handle
+  (`data-in-period`, `data-days`, `data-state`, `data-parts`, `data-known`, `data-net`), so a test never reads the translated text.
 
   - The bond is the asset as our tables draw it (`AssetNameLabel`, its icon from the catalogue); the state is a table badge.
   - The loyalty bonus counts only the nominal held from the issue (PF-C8): when it is not the day's, the bonus says it.
@@ -21,7 +21,7 @@
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
-    import {daysWords} from './couponCalendar';
+    import {daysWords, inPeriod} from './couponCalendar';
     import {formatPer100} from './couponFormat';
     import type {MineRow} from './portfolioCoupons';
 
@@ -58,7 +58,7 @@
 </script>
 
 {#if column === 'date'}
-    <span class="inline-flex items-center gap-2 whitespace-nowrap">
+    <span class="inline-flex items-center gap-2 whitespace-nowrap" data-in-period={inPeriod(row)}>
         <span>{formatDay(row.payDate)}</span>
         {#if row.isNext}
             <span class="rounded-full border border-lf-info-line bg-lf-info-soft px-2 py-px text-xs font-medium text-lf-info-on-soft" data-testid="portfolio-coupons-next-pill-{row.id}">{$t('couponCalendar.nextPill')}</span>

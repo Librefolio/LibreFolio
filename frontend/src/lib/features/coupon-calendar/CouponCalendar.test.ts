@@ -8,6 +8,9 @@
  * - the table opens on the page of the «next» row, and a tick chosen on the chart takes it to the page of that row;
  * - Enter on a focused row chooses it (PF-D24: what the mouse does, the keyboard does);
  * - what a row says comes from the route: days, parts and the «next» pill, as data attributes;
+ * - the columns are date, period, days, per 100 (GR-D35), and no order of them is kept in the browser: an old one would hide it;
+ * - a row whose day is not after «a» is in the period (GR-D36): its date cell says so (`data-in-period`), the row wears the
+ *   state `DataTableRow` paints, and a chosen one stays chosen;
  * - the loyalty bonus explains who has the right to it (plan PF-C8): its name is a help button, on that part only, and asking
  *   for the help does not choose the row;
  * - the table has no state column (every column declares its phone width): the state is said by the chart's tooltip;
@@ -87,6 +90,7 @@ import {_} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {drawCustomSeries, wordsOf} from '$test/customSeries';
 import {setRoleReader} from '$lib/theme/roleColors';
+import {getUserStorageKey} from '$lib/utils/storage';
 import type {CouponCalendarData, CouponOccurrence} from './couponCalendarApi';
 import {couponRowId} from './couponCalendar';
 import CouponCalendar from './CouponCalendar.svelte';
@@ -105,13 +109,14 @@ function occ(payDate: string, extra: Partial<CouponOccurrence> = {}): CouponOccu
 
 /**
  * Fourteen monthly coupons of invented dates, the 28th of each: the first eleven are paid, so «next» (2026-12-28) is the
- * twelfth row, on the second page of ten. The last one is the maturity, with a loyalty bonus and the redemption.
+ * twelfth row, on the second page of ten. The last one is the maturity, with a loyalty bonus and the redemption. With another
+ * «a» the days and «next» are counted from it, as the route does; what is paid stays paid.
  */
-function monthly(): CouponCalendarData {
+function monthly(to = TODAY): CouponCalendarData {
     const pays: string[] = [];
     for (let month = 1; month <= 12; month++) pays.push(`2026-${String(month).padStart(2, '0')}-28`);
     pays.push('2027-01-28', '2027-02-28');
-    const dayNumber = (day: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${TODAY}T00:00:00Z`)) / 86_400_000);
+    const dayNumber = (day: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${to}T00:00:00Z`)) / 86_400_000);
     const occurrences: CouponOccurrence[] = pays.map((payDate, index) => {
         const start = index === 0 ? '2026-01-01' : `${pays[index - 1]}`;
         return occ(payDate, {period_start: start, period_end: payDate, is_past: payDate < TODAY, days_from_reference: dayNumber(payDate)});
@@ -121,7 +126,7 @@ function monthly(): CouponCalendarData {
     occurrences.push(occ(last, {kind: 'redemption', amount_per_100: '100.0000', annual_rate: null, days_from_reference: dayNumber(last)}));
     return {
         occurrences,
-        next_payment: '2026-12-28',
+        next_payment: pays.find((payDate) => payDate >= to) ?? null,
         remaining: 3,
         past_known: true,
         amounts_missing: [],
@@ -372,6 +377,81 @@ describe('CouponCalendar — what the rows say, from the route', () => {
     });
 });
 
+describe('CouponCalendar — the order of the columns (GR-D35)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const headers = () => Array.from(document.querySelectorAll('[data-testid="coupon-calendar-table"] th[data-testid^="dt-header-"]')).map((th) => th.getAttribute('data-testid')!.slice('dt-header-'.length));
+    const ORDER_KEY = 'dataTable_coupon-calendar-table_columnOrder';
+
+    it('is date, period, days, per 100, in the head and in the rows', async () => {
+        mount();
+        const target = id('2026-12-28');
+        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+        const columns = ['date', 'period', 'days', 'per100'];
+        expect(headers()).toEqual(columns);
+        expect(Array.from(rowEl(target)!.querySelectorAll('td[data-column-id]')).map((td) => td.getAttribute('data-column-id'))).toEqual(columns);
+    });
+
+    it('is not kept in the browser by opening the table: a saved one would win over the next', async () => {
+        // The tests' jsdom has no `localStorage` (see `L4WhatIf.test.ts`), and the table goes on without one: a stand-in, for this case
+        const stored = new Map<string, string>();
+        vi.stubGlobal('localStorage', {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key)});
+        mount();
+        await waitFor(() => expect(rowEl(id('2026-12-28'))).not.toBeNull(), WAIT);
+        expect([...stored.keys()].filter((key) => key.includes('columnOrder'))).toEqual([]);
+
+        // Control: that is the key a saved order is read from, and it does win
+        cleanup();
+        stored.set(getUserStorageKey(ORDER_KEY), JSON.stringify(['per100', 'days', 'period', 'date']));
+        mount();
+        await waitFor(() => expect(headers()).toEqual(['per100', 'days', 'period', 'date']), WAIT);
+    });
+});
+
+describe('CouponCalendar — the rows of the period (GR-D36, GR-D37)', () => {
+    /** The rows from June on, all on one page, with «a» on this day; the coupons up to 2026-11-28 are paid. */
+    async function seen(to: string): Promise<void> {
+        mount(monthly(to), {from: '2026-06-01', to});
+        await waitFor(() => expect(pageIds()).toHaveLength(9), WAIT);
+    }
+    const saysInPeriod = (rowId: string) => rowEl(rowId)!.querySelector('td[data-column-id="date"] [data-in-period]')?.getAttribute('data-in-period') ?? null;
+    const daysOf = (rowId: string) => Number(screen.getByTestId(`coupon-calendar-days-${rowId}`).getAttribute('data-days'));
+
+    it.each([
+        {name: 'the day before it', to: '2026-11-27', inside: 'false', next: true},
+        {name: 'that same day', to: '2026-11-28', inside: 'true', next: true},
+        {name: 'the day after it', to: '2026-11-29', inside: 'true', next: false},
+    ])('a paid coupon, «a» $name: in the period $inside, «next» $next', async ({to, inside, next}) => {
+        await seen(to);
+        const row = id('2026-11-28');
+        expect(saysInPeriod(row)).toBe(inside);
+        expect(screen.queryByTestId(`coupon-calendar-next-pill-${row}`) !== null, 'the pill of «next»').toBe(next);
+        expect(saysInPeriod(id('2026-10-28')), 'the one before').toBe('true');
+        expect(saysInPeriod(id('2026-12-28')), 'the one after').toBe('false');
+    });
+
+    it('are the ones whose days are not after «a», and the row wears the state the table paints', async () => {
+        await seen('2026-11-28');
+        const said = Object.fromEntries(pageIds().map((rowId) => [rowId, saysInPeriod(rowId!)]));
+        expect(new Set(Object.values(said)), 'both kinds are on the page').toEqual(new Set(['true', 'false']));
+        expect(said).toEqual(Object.fromEntries(pageIds().map((rowId) => [rowId, String(daysOf(rowId!) <= 0)])));
+        // The class is the contract with the stylesheet of `DataTableRow` (`DataTable.rowInPeriod.test.ts`)
+        for (const rowId of pageIds()) expect(rowEl(rowId!)!.classList.contains('row-in-period'), rowId!).toBe(said[rowId!] === 'true');
+    });
+
+    it('a chosen one stays chosen, and in the period', async () => {
+        await seen('2026-11-28');
+        const target = id('2026-10-28');
+
+        await fireEvent.click(rowEl(target)!);
+
+        await waitFor(() => expect(rowEl(target)).toHaveAttribute('data-selected', 'true'), WAIT);
+        expect(rowEl(target)).toHaveClass('row-in-period');
+        expect(saysInPeriod(target)).toBe('true');
+        expect(root()).toHaveAttribute('data-selected', target);
+    });
+});
+
 describe('CouponCalendar — a zero coupon', () => {
     it('says it pays no coupon and lists no row', async () => {
         mount(zeroCoupon());
@@ -409,6 +489,13 @@ describe('CouponCalendar — the legend', () => {
         };
         expect(entries()).toEqual(Object.keys(KEYS));
         for (const [name, key] of Object.entries(KEYS)) expect(screen.getByTestId(`${ENTRY}${name}`), name).toHaveTextContent(words(key));
+    });
+
+    it('writes the period in lower case, as the words beside it: the class is the subject, no key of its own', async () => {
+        mount();
+        await firstDraw();
+        const cased = entries().filter((name) => screen.getByTestId(`${ENTRY}${name}`).classList.contains('lowercase'));
+        expect(cased).toEqual(['period']);
     });
 
     it('the chart names the period in the same words', async () => {

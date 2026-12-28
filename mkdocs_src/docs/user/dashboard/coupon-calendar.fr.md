@@ -60,6 +60,8 @@ est à vous.
 Une piste marque le temps où vous détenez l'obligation. Un coupon payé en dehors n'était pas à vous : c'est un point
 que vous pouvez lire, et il n'a pas de ligne dans le tableau.
 
+Sur une ligne aux coupons trop proches, les capsules se resserrent et perdent leur signe. Zoomez pour le revoir.
+
 ---
 
 ## 📋 Les jours de paiement {: #payment-days }
@@ -67,6 +69,8 @@ que vous pouvez lire, et il n'a pas de ligne dans le tableau.
 Le tableau liste chaque coupon de vos obligations, du début de la période à l'échéance, et s'ouvre sur le prochain.
 **Votre nominal** est ce que vous déteniez au début du jour de paiement ; pour un coupon futur, ce que vous détenez
 aujourd'hui. Le montant attendu en découle.
+
+Les lignes de la période ont un fond teinté, le même que la période dans le graphique **Par obligation**.
 
 !!! example "De 100 à votre nominal"
 

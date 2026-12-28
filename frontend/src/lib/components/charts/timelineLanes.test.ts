@@ -6,8 +6,8 @@
  * click on a tick means, what the vertical mark on «to» says when «to» is not today (PF-D40, PF-D41), how a lane is laid
  * out on a phone, and what the axis calls a day.
  *
- * Of a chart with coupons (GR-7c): when it draws capsules at all, how wide each lane's are and how far their click reaches
- * (`capsuleSizes`), the taller lanes they need, and whether the period's words have room beside the pill of its last day.
+ * Of a chart with coupons (GR-7c): when it draws capsules at all, how wide each lane's are, by its own coupons alone
+ * (GR-D23), and how far their click reaches (`capsuleSizes`), the taller lanes they need, and whether the period's words have room beside the pill of its last day.
  *
  * Of the versions of a profile (GR-8): how far a mark goes into its own band (`markShift`), that marks group where they are
  * drawn (`markGroupsOf`), and that a rail is no reason for capsules.
@@ -423,14 +423,18 @@ describe('capsuleSizes — wide with its sign, or narrow', () => {
         for (const tone of tones) expect(capsuleSizes([lane(0, [12, tone])], at(1))[0].width, tone).toBe(6);
     });
 
-    it('decides for the whole chart: one crowded lane makes every lane narrow', () => {
-        const lanes = [lane(0, 40), lane(0, 12), lane(5)];
-        expect(capsuleSizes(lanes, at(1)).map(({width}) => width)).toEqual([6, 6, 6]);
-        expect(capsuleSizes(lanes, at(1), 'chart')).toEqual(capsuleSizes(lanes, at(1)));
+    it('decides lane by lane: a crowded one is narrow, the others keep the width of their sign (GR-D23)', () => {
+        expect(capsuleSizes([lane(0, 40), lane(0, 12), lane(5)], at(1)).map(({width}) => width)).toEqual([20, 6, 20]);
     });
 
-    it('or lane by lane, when asked', () => {
-        expect(capsuleSizes([lane(0, 40), lane(0, 12), lane(5)], at(1), 'lane').map(({width}) => width)).toEqual([20, 6, 20]);
+    it('thins each crowded lane by its own distance', () => {
+        const widths = capsuleSizes([lane(0, 12), lane(0, 5), lane(0, 21), lane(0, 22)], at(1)).map(({width}) => width);
+        expect(widths).toEqual([6, expect.closeTo(3, 6), 6, 20]);
+    });
+
+    it('gives a lane the size it has alone, whatever stands beside it', () => {
+        const lanes = [lane(0, 12), lane(0, [23, 'pre'], 60), {id: 'plan', label: 'plan'}, lane([7, 'pre'], [9, 'end']), lane(0, 200), lane(0, 3)];
+        expect(capsuleSizes(lanes, at(1))).toEqual(lanes.flatMap((alone) => capsuleSizes([alone], at(1))));
     });
 });
 
@@ -442,7 +446,7 @@ describe('capsuleSizes — how far the click reaches', () => {
         expect(apart(1)).toEqual({width: 2, reach: 2});
     });
 
-    it('is its own lane’s, also when the width is the chart’s', () => {
+    it('is its own lane’s too', () => {
         expect(capsuleSizes([lane(0, 40), lane(0, 12)], at(1)).map(({reach}) => reach)).toEqual([24, 12]);
     });
 

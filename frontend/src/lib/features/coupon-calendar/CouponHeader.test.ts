@@ -6,7 +6,8 @@
  * Pinned (through test ids and `data-*`; a text only against its own message of the catalogue):
  * - the bar has a piece for each figure above zero, and what of the expected is already collected stands inside its piece,
  *   never beside it (PF-D64 c); with every figure at zero there is no bar;
- * - the pills count what is not recorded up to «a» and what is still to be fixed, and are there only for something to count;
+ * - the pills count what is not recorded in the period, the rows the table shows as such (`inPeriod`), and what is still to
+ *   be fixed, and are there only for something to count;
  * - the next coupon says its own amount, or in words that it has none yet, and how many other bonds pay on that day (GR-D21);
  * - who cannot see the bar hears the same figures, in its accessible name;
  * - privacy: no amount is written anywhere, the accessible name included; the counts are no amount and stay.
@@ -17,7 +18,7 @@ import {_} from '$lib/i18n';
 import {cleanup, render, screen, setupI18n, waitFor} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
-import {ALPHA, BETA, day, invented} from './portfolioCoupons.fixture';
+import {ALPHA, BETA, day, invented, seenFrom} from './portfolioCoupons.fixture';
 import {mineRows, type PortfolioCouponCalendar, type PortfolioCouponPaymentDay} from './portfolioCoupons';
 import CouponHeader from './CouponHeader.svelte';
 
@@ -169,10 +170,28 @@ describe('CouponHeader — the pills', () => {
         expect(maybe('to-be-fixed')).toBeNull();
     });
 
-    it('counts as not recorded only the days up to «a», the period it speaks of', () => {
-        // Alpha's day without an income is 2026-11-28, before today and after this «a»
-        mount({...withFigures(), period_to: '2026-06-30'});
+    // Alpha's day without an income is 2026-11-28, before today whatever «a» is
+    it.each([
+        {name: 'the day before it', to: '2026-11-27', count: null},
+        {name: 'that same day', to: '2026-11-28', count: '1'},
+        {name: 'the day after it', to: '2026-11-29', count: '1'},
+    ])('counts as not recorded only the days up to «a», the period it speaks of: «a» is $name', ({to, count}) => {
+        mount(seenFrom(withFigures(), to));
         expect(byId('to-be-fixed')).toHaveAttribute('data-count', '1');
+        if (count === null) expect(maybe('not-recorded')).toBeNull();
+        else expect(byId('not-recorded')).toHaveAttribute('data-count', count);
+    });
+
+    it('asks the rows whether they are in the period, as the table does: by their days, not by a rule of its own on the dates', () => {
+        // Rows the route never writes, on purpose: their dates say one thing and their days the other
+        const calendar = withFigures();
+        const rows = mineRows(calendar).map((row) => ({...row, daysFromReference: 1}));
+        expect(
+            rows.some((row) => row.state === 'notRecorded' && row.payDate <= calendar.period_to),
+            'precondition: a day not recorded, by its date in the period',
+        ).toBe(true);
+        render(CouponHeader, {calendar, rows});
+        expect(byId('to-be-fixed')).toBeInTheDocument();
         expect(maybe('not-recorded')).toBeNull();
     });
 });
