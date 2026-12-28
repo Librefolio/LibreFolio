@@ -351,6 +351,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/theme/chartCategories.test.ts",
             "src/lib/theme/chartShades.test.ts",
             "src/lib/theme/colourContexts.test.ts",
+            "src/lib/theme/reviewWorkbench.test.ts",
             "src/lib/theme/contrast.test.ts",
             "src/lib/theme/roleColors.test.ts",
             "src/lib/theme/drawnColors.test.ts",
