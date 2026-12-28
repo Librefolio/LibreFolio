@@ -81,6 +81,28 @@ export function requestProblem({method, url, body}, {paths, components}) {
     return wrong === null ? null : `${method} ${path}: ${wrong}`;
 }
 
+/** @typedef {{key: string, secret?: boolean, default?: unknown, value?: unknown, is_set?: boolean, source?: string, locked?: boolean, env_variable?: string | null, updated_at?: string | null}} PluginField */
+
+/**
+ * The settings of the plugins, as an administrator reads them, hold only their defaults: anything else was set on this
+ * computer. Each problem names the field, never its value.
+ * @param {any} answer Of `GET /api/v1/settings/plugins`, before it is cleaned.
+ */
+export function pluginSettingsProblems(answer) {
+    const found = (answer?.plugins ?? []).flatMap((/** @type {{plugin_code: string, fields?: PluginField[]}} */ {plugin_code, fields = []}) =>
+        fields.flatMap((field) => {
+            const reasons = [
+                field.source === 'env' || field.locked || field.env_variable ? 'an environment variable sets it' : null,
+                field.source === 'db' || field.is_set || field.updated_at ? 'a value is saved' : null,
+                field.secret && (field.value ?? null) !== null ? 'a secret is in the answer' : null,
+                JSON.stringify(field.value ?? null) !== JSON.stringify(field.default ?? null) ? 'it is not its default' : null,
+            ].filter((reason) => reason !== null);
+            return reasons.length > 0 ? [`${plugin_code}.${field.key}: ${reasons.join(', ')}`] : [];
+        }),
+    );
+    return /\bLIBREFOLIO_[A-Z]/.test(JSON.stringify(answer ?? null)) ? [...found, 'an environment variable is named'] : found;
+}
+
 /** @type {(report: any) => string[]} */
 const worthOf = (report) => [report?.summary?.net_worth, ...(report?.history ?? []).map((/** @type {any} */ day) => day.nav_value)].map((money) => String(money?.amount ?? 0)).filter((amount) => Number(amount) !== 0);
 

@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {describe, expect, it} from 'vitest';
 import {api} from '$lib/api/generated';
 import english from '$lib/i18n/en.json';
+import {pluginSettingsProblems} from '../../../../scripts/demo/checks.mjs';
 import {asAdministrator, ASKED_AS_ADMIN, basketOf, NAMES, NEVER_ASKED, QUIET, WRITTEN, writtenAnswers} from '../../../../scripts/demo/adminAnswers.mjs';
 import {scrub} from '../../../../scripts/demo/scrub.mjs';
 import {leftovers, showcase} from '../../../../scripts/demo/showcase.mjs';
@@ -189,6 +190,31 @@ it('the visitor is shown as an administrator, and nothing else of the answer cha
     expect(me.user.is_superuser).toBe(false);
     expect(asAdministrator('/api/v1/users', me)).toBe(me);
     expect(asAdministrator('/api/v1/auth/me', undefined)).toBeUndefined();
+});
+
+describe('the settings of the plugins, read as an administrator', () => {
+    const plain = {key: 'calls_per_day', secret: false, default: 100, value: 100, is_set: false, source: 'default', locked: false, env_variable: null, updated_at: null};
+    const secret = {key: 'api_key', secret: true, default: null, value: null, is_set: false, source: 'none', locked: false, env_variable: null, updated_at: null};
+    const problems = (...fields: object[]) => pluginSettingsProblems({plugins: [{plugin_code: 'ecb', description: 'Rates', fields}]});
+
+    it('pass when everything is as installed', () => {
+        expect(problems(plain, secret)).toEqual([]);
+        expect(pluginSettingsProblems({plugins: []})).toEqual([]);
+    });
+
+    it.each([
+        ['a value written in the app', {...plain, value: 7, is_set: true, source: 'db', updated_at: '2026-01-01T00:00:00Z'}, 'ecb.calls_per_day: a value is saved, it is not its default'],
+        ['the default, saved', {...plain, is_set: true, source: 'db'}, 'ecb.calls_per_day: a value is saved'],
+        ['a value of the environment', {...plain, value: 7, is_set: true, source: 'env', locked: true, env_variable: 'X'}, 'ecb.calls_per_day: an environment variable sets it, a value is saved, it is not its default'],
+        ['a secret that is set', {...secret, is_set: true, source: 'db'}, 'ecb.api_key: a value is saved'],
+        ['a secret that is shown', {...secret, value: 'hush'}, 'ecb.api_key: a secret is in the answer, it is not its default'],
+    ])('%s is named, never written', (_name, field, problem) => {
+        expect(problems(secret, plain, field)).toEqual([problem]);
+    });
+
+    it('an environment variable is not named even in a text', () => {
+        expect(problems({...plain, description: 'Set LIBREFOLIO_ECB_KEY'})).toEqual(['an environment variable is named']);
+    });
 });
 
 it('knows the saves of an administrator from the others', () => {

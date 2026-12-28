@@ -5,8 +5,12 @@
  * come from the visit: each is asked to the test backend by the name the demo looks it up with (`demoQuestion.ts`), and
  * goes to disk through `scripts/demo/recording.mjs`, which refuses what a public demo must not hold. What the page
  * received is then compared with what the demo would hand out.
+ *
+ * «Demo» is shown as an administrator without being one: `adminAnswers.mjs` says who answers those questions, and the page
+ * and the recorder ask it the same way.
  */
-import type {APIRequestContext, BrowserContext, Page, Request} from '@playwright/test';
+import type {APIRequestContext, APIResponse, BrowserContext, Page, Request} from '@playwright/test';
+import {cutPeople, PEOPLE} from '$lib/features/demo/demoAdmin';
 import type {DemoFrame, DemoRequest, Json} from '$lib/features/demo/demoKey';
 import {READS_BY_POST} from '$lib/features/demo/demoBackend';
 import {PRICES, RATES} from '$lib/features/demo/demoBatch';
@@ -14,6 +18,7 @@ import {COMPUTE, ELIGIBILITY, RISK} from '$lib/features/demo/demoNearest';
 import {quietAnswer} from '$lib/features/demo/demoQuiet';
 import {answerQuestion, POSITIONS, readQuestion, wholeBody, type DemoEverything, type DemoPiece} from '$lib/features/demo/demoQuestion';
 import {joinComparisons, splitComparisons} from '$lib/features/demo/demoParts';
+import {asAdministrator, basketOf} from '../../scripts/demo/adminAnswers.mjs';
 import {withoutAssets} from '../../scripts/demo/assets.mjs';
 import {differences} from '../../scripts/demo/compare.mjs';
 import {packRisk, unpackRisk} from '../../scripts/demo/vary.mjs';
@@ -33,11 +38,14 @@ const FX_PROVIDERS = '/api/v1/fx/providers';
  */
 const NEVER = /^\/api\/v1\/(?:assets\/provider\/(?:search|probe|impact)|assets\/prices\/sync|fx\/currencies\/sync)/;
 
+/** Who gave an answer (`recording.mjs`). */
+type Origin = 'backend' | 'offline' | 'written' | 'admin';
+
 /** What `recording.mjs` opens. */
 export interface DemoSection {
     has(key: string): boolean;
-    keep(piece: DemoPiece, answer: unknown, from: 'backend' | 'offline'): void;
-    refuse(piece: DemoPiece, refusal: {status: number; body: unknown}, from: 'backend' | 'offline'): void;
+    keep(piece: DemoPiece, answer: unknown, from: Origin): void;
+    refuse(piece: DemoPiece, refusal: {status: number; body: unknown}, from: Origin): void;
     recorded(): {answers: Record<string, string>};
     close(): {answers: number; refusals: number};
 }
@@ -54,9 +62,25 @@ export interface Seen {
     status: number;
 }
 
+/** Who answers for the administration. */
+export interface DemoAdministration {
+    /** Signed in as the test administrator. */
+    api: Pick<APIRequestContext, 'fetch'>;
+    /** The answers written by hand, whole, by address (`writtenAnswers`). */
+    written: Readonly<Record<string, unknown>>;
+}
+const NOBODY: DemoAdministration = {
+    api: {
+        fetch: () => Promise.reject(new Error('no administrator is signed in')),
+    },
+    written: {},
+};
+
 /** The index of a question of `splitComparisons`. */
 const indexOf = (body: Json): number => (body.analytics as Array<{parameters: {comparison_asset_id: number}}>)[0].parameters.comparison_asset_id;
 const pathOf = (url: string) => new URL(url, 'http://demo.invalid').pathname;
+/** What the demo shows of a live answer, before anything reads it. */
+const shownOf = (path: string, answer: unknown, hidden: ReadonlySet<number>): unknown => asAdministrator(path, withoutAssets(path, answer, hidden));
 /** An icon of the instance is an image: one it does not have is refused with data, and the demo asks for none. */
 const ICONS = '/api/v1/icons/';
 const isRead = ({method, url}: DemoRequest) => (method === 'GET' && !pathOf(url).startsWith(ICONS)) || (method === 'POST' && (READS_BY_POST.has(pathOf(url)) || pathOf(url) === `${COMPUTE}/stream`));
@@ -86,6 +110,7 @@ export class DemoVisit {
         readonly page: Page,
         /** The assets the page must not know of (`assets.mjs`). */
         private readonly hidden: ReadonlySet<number> = new Set(),
+        private readonly administration: DemoAdministration = NOBODY,
     ) {
         page.setDefaultTimeout(CONTROL_MS);
         page.setDefaultNavigationTimeout(PAGE_MS);
@@ -112,16 +137,28 @@ export class DemoVisit {
                 this.seen.push({step: this.step, request, answer: OFFLINE_FX_PROVIDERS, status: 200});
                 return route.fulfill({json: OFFLINE_FX_PROVIDERS});
             }
+            const basket = basketOf(request.method, url.pathname);
+            const {written} = this.administration;
+            if (basket === 'written' && Object.hasOwn(written, url.pathname)) {
+                const whole = written[url.pathname];
+                const answer = url.pathname === PEOPLE ? cutPeople(whole, url.searchParams) : whole;
+                this.seen.push({step: this.step, request, answer, status: 200});
+                return route.fulfill({json: answer});
+            }
+            if (basket === 'written' || basket === 'never') {
+                this.problems.push(`${this.step}: ${request.method} ${url.pathname}: the demo has no answer for this question of the administration`);
+                return route.abort();
+            }
             if (NEVER.test(url.pathname)) return route.abort();
             try {
                 // The page receives a calculation whole: a pause would wait for a reply nobody can give.
                 url.searchParams.delete('pausable');
-                const answer = await route.fetch({url: url.href, timeout: 120_000});
+                const answer: APIResponse = basket === 'admin' ? await this.administration.api.fetch(url.href, {timeout: 120_000}) : await route.fetch({url: url.href, timeout: 120_000});
                 if (answer.status() === 429 || answer.status() >= 500) this.problems.push(`${this.step}: ${request.method} ${url.pathname} → ${answer.status()}`);
                 // An image is a file of the instance: the demo has none of them, and publishes its own icons (`icons.mjs`).
                 if (!isRead(request) || /^(?:image|font)\//.test(answer.headers()['content-type'] ?? '')) return await route.fulfill({response: answer});
                 const received = answer.ok() ? parse(await answer.text()) : undefined;
-                const shown = withoutAssets(url.pathname, received, this.hidden);
+                const shown = shownOf(url.pathname, received, this.hidden);
                 this.seen.push({step: this.step, request, answer: shown, status: answer.status()});
                 await route.fulfill({response: answer, ...(shown === received ? {} : {json: shown})});
             } catch {
@@ -237,6 +274,7 @@ export class DemoRecorder {
         private readonly problem: (request: DemoRequest) => string | null,
         /** The assets the demo does not show (`assets.mjs`). */
         private readonly hidden: ReadonlySet<number> = new Set(),
+        private readonly administration: DemoAdministration = NOBODY,
     ) {}
 
     private fail(request: DemoRequest, error: unknown): void {
@@ -250,18 +288,22 @@ export class DemoRecorder {
         return wholeBody(ask, this.everything);
     }
 
-    /** The test backend's answer; its refusal is an answer too. */
+    /** The test backend's answer, or the one written in its place; its refusal is an answer too. */
     async ask({method, url, body}: DemoRequest): Promise<{status: number; body: unknown}> {
+        const {api, written} = this.administration;
+        const basket = basketOf(method, pathOf(url));
+        if (basket === 'written' && Object.hasOwn(written, pathOf(url))) return {status: 200, body: written[pathOf(url)]};
+        if (basket !== 'demo' && basket !== 'admin') throw new Error(`${method} ${pathOf(url)}: the demo has no answer for this question of the administration`);
         const wrong = this.problem({method, url, body});
         if (wrong !== null) throw new Error(`not sent: ${wrong}`);
         this.counts.asked += 1;
         const started = performance.now();
-        const answer = await this.api.fetch(url, {method, ...(body === null || body === undefined ? {} : {data: body}), timeout: 180_000});
+        const answer = await (basket === 'admin' ? api : this.api).fetch(url, {method, ...(body === null || body === undefined ? {} : {data: body}), timeout: 180_000});
         const time = (this.timings[kindOf(url, body)] ??= {requests: 0, ms: 0});
         time.requests += 1;
         time.ms += Math.round(performance.now() - started);
         if (answer.status() >= 500 || [401, 403, 422, 429].includes(answer.status())) throw new Error(`${method} ${pathOf(url)} → ${answer.status()}${reasonOf(parse(await answer.text()))}`);
-        return {status: answer.status(), body: withoutAssets(pathOf(url), parse(await answer.text()), this.hidden)};
+        return {status: answer.status(), body: shownOf(pathOf(url), parse(await answer.text()), this.hidden)};
     }
 
     /** Puts the questions of a request on the list; a question already there, or recorded, is not asked again. */
@@ -362,7 +404,8 @@ export class DemoRecorder {
             const answer = answers[index];
             if (!answer) return;
             const {status, body} = answer;
-            const from = pathOf(piece.ask.url) === FX_PROVIDERS ? 'offline' : 'backend';
+            const basket = basketOf(piece.ask.method, pathOf(piece.ask.url));
+            const from: Origin = pathOf(piece.ask.url) === FX_PROVIDERS ? 'offline' : basket === 'written' || basket === 'admin' ? basket : 'backend';
             try {
                 if (status < 400) return this.section.keep(piece, piece.keep(body), from);
                 this.counts.refused += 1;

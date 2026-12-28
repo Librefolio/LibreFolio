@@ -8,13 +8,15 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {gunzipSync, gzipSync} from 'node:zlib';
+import {basketOf} from './adminAnswers.mjs';
+import {pluginSettingsProblems} from './checks.mjs';
 import {differences} from './compare.mjs';
 import {scrub} from './scrub.mjs';
 import {leftovers, showcase} from './showcase.mjs';
 
 /** @typedef {{method: string, url: string, body: unknown}} Request */
 /** @typedef {{key: string, ask: Request}} Piece What `demoQuestion.readQuestion` reads in a request. */
-/** @typedef {'backend' | 'offline'} Origin Who answered: the test backend, or the script in place of a route that calls a supplier. */
+/** @typedef {'backend' | 'offline' | 'written' | 'admin'} Origin Who answered: the test backend to «Demo», the script in place of a route that calls a supplier, the answers written by hand (`adminAnswers.mjs`), or the test backend to its administrator. */
 /** @typedef {{status: number, body: unknown}} Refusal */
 /** @typedef {{recordedOn: string, periods: {name: string, start: string, firstDay?: string}[], api: string, version: string, database: string}} Head `database`: when the one that answered was made; every new test database is another. */
 /** @typedef {Head & {answers: Record<string, string>, refusals: Record<string, Refusal>}} Section */
@@ -22,8 +24,9 @@ import {leftovers, showcase} from './showcase.mjs';
 
 /** Written last: a folder without it was not finished. */
 export const INDEX = 'section.json';
-/** The only answers that may not be the backend's: it would ask the suppliers for them. */
+/** The only answers, besides the administration's, that may not be the backend's to «Demo»: it would ask the suppliers for them. */
 const OFFLINE = new Set(['GET /api/v1/fx/providers']);
+const PLUGIN_SETTINGS = 'GET /api/v1/settings/plugins';
 
 export const digest = (/** @type {string} */ text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
@@ -78,7 +81,10 @@ export function openSection(folder, {recordedOn, periods, api, version, database
      */
     function check({key, ask}, from) {
         const route = `${ask.method.toUpperCase()} ${pathOf(ask)}`;
-        if (from !== 'backend' && !(from === 'offline' && OFFLINE.has(route))) throw new Error(`${route}: only the real backend's answers are recorded`);
+        const basket = basketOf(ask.method, pathOf(ask));
+        if (basket === 'demo' && from !== 'backend' && !(from === 'offline' && OFFLINE.has(route))) throw new Error(`${route}: only the real backend's answers are recorded`);
+        // Asked as «Demo» the administration is refused, and asked for real it speaks of this computer.
+        if (basket !== 'demo' && (from !== basket || (basket !== 'written' && basket !== 'admin'))) throw new Error(`${route}: this answer of the administration is «${basket}», and came as «${from}»`);
         const {searchParams} = new URL(ask.url, 'http://demo.invalid');
         const values = [...searchParams].map(([name, value]) => ({[name]: value}));
         const said = [values, ask.body ?? null];
@@ -97,7 +103,8 @@ export function openSection(folder, {recordedOn, periods, api, version, database
          * @param {Origin} from
          */
         keep(piece, answer, from) {
-            check(piece, from);
+            const set = check(piece, from) === PLUGIN_SETTINGS ? pluginSettingsProblems(answer) : [];
+            if (set.length > 0) throw new Error(`${PLUGIN_SETTINGS}: settings of this computer, not the defaults:\n  ${set.slice(0, 10).join('\n  ')}`);
             const text = JSON.stringify(shown(piece.key, pathOf(piece.ask), answer));
             const name = `${digest(text)}.json.gz`;
             const before = answers.get(piece.key);
