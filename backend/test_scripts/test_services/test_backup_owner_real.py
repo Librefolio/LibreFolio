@@ -33,6 +33,11 @@ calls the real ``instance_owner.assign_owner_and_send_reset`` on the restored da
     writes the account in the state, a start never does; ``owner_changed`` says it, and does not say «done». While the
     chosen account is there the choice stays. The username is said to a person at a terminal, never with ``--json``, in a
     pipe or in the log, which names no account by its id either.
+(h) Nobody can be taken, refused or open without an owner (request 161, point 2): ``--recover new_owner`` creates the
+    owner's account, an administrator with a password nobody knows, and closes the restore. Offered alone, exactly where the
+    transaction would create it. Only the command does it: no start, no route. A person at a terminal reads the username and
+    the address and types ``create``; a program says ``--yes``, and then nobody is named. Killed at any step and run again,
+    there is one account, one owner and one live link.
 
 Pure: the data directory is under ``tmp_path`` (the helpers of ``test_backup_apply.py``), the restore is real, only the
 mail is fake. No lane database, no server, no network.
@@ -40,6 +45,7 @@ mail is fake. No lane database, no server, no network.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import hashlib
 import importlib
@@ -67,7 +73,7 @@ from backend.test_scripts.test_services import test_backup_staging as cases
 from backend.test_scripts.test_services import test_session_version as sessions
 from backend.test_scripts.test_utilities import test_backup_cli as cli
 from backend.test_scripts.test_utilities import test_backup_cli_recover as recover
-from backend.test_scripts.test_utilities.test_cli_output import assert_shape
+from backend.test_scripts.test_utilities.test_cli_output import assert_shape, last_message
 from backend.test_scripts.test_utils import print_section, print_success
 from scripts import backup_cli, user_cli
 
@@ -95,6 +101,8 @@ CLEAN_NAMES = ("LIBREFOLIO_PUBLIC_URL", "LIBREFOLIO_REGISTRATION", "LIBREFOLIO_M
 #: The account the owner chooses, the one that holds the address (case c), and the planted token's date.
 CHOSEN = base.ADA
 FAR_FUTURE = datetime(2126, 1, 1, tzinfo=UTC)
+#: The username the hosting provider asks for the owner (``LIBREFOLIO_ADMIN_USERNAME``), one no text says by chance.
+WANTED = "zq_wanted_owner"
 
 
 # =============================================================================
@@ -676,21 +684,31 @@ def gone(restored: Restored) -> None:
     cases.execute(restored.database, f"DELETE FROM users WHERE id = {restored.chosen_id}")
 
 
-def refused(tmp_path: Path, databases: cases.Databases, checked: base.Checked, monkeypatch: pytest.MonkeyPatch, *, code: str = "USER_NOT_FOUND", holder: str | None = None) -> Restored:
-    """A closed instance: the chosen account is gone and the restore recorded ``error:<code>``."""
+def nobody_there(tmp_path: Path, databases: cases.Databases, checked: base.Checked, monkeypatch: pytest.MonkeyPatch, *, outcome: str, named: bool = True, holder: str | None = None) -> Restored:
+    """The chosen account is gone, and the restore recorded ``outcome``; ``named``: whether its state names that account."""
     email_ready(monkeypatch)
     restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=holder)
     gone(restored)
-    with_outcome(restored, user_id=restored.chosen_id, outcome=f"error:{code}")
+    with_outcome(restored, user_id=restored.chosen_id if named else None, outcome=outcome)
+    monkeypatch.setenv("LIBREFOLIO_ADMIN_USERNAME", WANTED)
     cli.point_at(monkeypatch, restored.root)
     return restored
 
 
-def recover_owner(capsys: pytest.CaptureFixture[str], *options: str) -> tuple[recover.Ran, list[dict[str, Any]]]:
-    """``backup pending --recover owner``, and every line it logged at any level."""
+def refused(tmp_path: Path, databases: cases.Databases, checked: base.Checked, monkeypatch: pytest.MonkeyPatch, *, code: str = "USER_NOT_FOUND", holder: str | None = None) -> Restored:
+    """A closed instance: the chosen account is gone and the restore recorded ``error:<code>``."""
+    return nobody_there(tmp_path, databases, checked, monkeypatch, outcome=f"error:{code}", holder=holder)
+
+
+def recover_with(capsys: pytest.CaptureFixture[str], choice: str, *options: str) -> tuple[recover.Ran, list[dict[str, Any]]]:
+    """``backup pending --recover <choice>``, and every line it logged at any level."""
     with capture_logs() as events:
-        ran = recover.go(capsys, "pending", *options, "--recover", "owner")
+        ran = recover.go(capsys, "pending", *options, "--recover", choice)
     return ran, list(events)
+
+
+def recover_owner(capsys: pytest.CaptureFixture[str], *options: str) -> tuple[recover.Ran, list[dict[str, Any]]]:
+    return recover_with(capsys, "owner", *options)
 
 
 def names_nobody(text: str, events: list[dict[str, Any]]) -> None:
@@ -698,7 +716,7 @@ def names_nobody(text: str, events: list[dict[str, Any]]) -> None:
     assert events, "barrier: the command logged"
     logged = [event for event in events if {"user_id", "username", "email", "owner_id", "account_id"} & set(event)]
     assert logged == [], f"a line of the log names an account: {logged}"
-    said = [name for name in (CHOSEN["username"], NAMED["username"], OWNER_EMAIL) if name in text or name in repr(events)]
+    said = [name for name in (CHOSEN["username"], NAMED["username"], OWNER_EMAIL, WANTED) if name in text or name in repr(events)]
     assert said == [], f"an account named: {said}\n{text}\n{events}"
 
 
@@ -736,8 +754,8 @@ def test_recover_owner_names_the_account_it_took_only_to_a_person_at_a_terminal(
 def test_the_account_a_backup_marks_as_its_owner_is_never_taken(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
     """(g) The chosen account is gone and nobody holds the owner's address, but the backup marked zoe as its owner: by rule
     nobody takes a colleague's address and password away. Refused as before, zoe exactly as she was; the state still names
-    the restore's choice, so the instance stays closed."""
-    restored = refused(tmp_path, databases, checked, monkeypatch)
+    the restore's choice, so the instance stays closed, and what is offered then is a new account."""
+    restored = refused(tmp_path, databases, checked, monkeypatch, code="EMAIL_TAKEN")
     cases.execute(restored.database, f"UPDATE users SET is_instance_owner = 1 WHERE id = {NAMED['user_id']}")
     data = snapshot(restored.database)
     ran, _events = recover_owner(capsys, "--json")
@@ -747,6 +765,7 @@ def test_the_account_a_backup_marks_as_its_owner_is_never_taken(tmp_path, databa
     assert (state.owner_user_id, state.owner_outcome) == (restored.chosen_id, "error:USER_NOT_FOUND"), "the restore's choice stays"
     assert base.apply_module().owner_assignment_problem(restored.root) == "USER_NOT_FOUND", "the instance stays closed"
     assert (snapshot(restored.database), outbox.attempts) == (data, []), "not a row changed, no email"
+    assert line["choices"] == ["new_owner"], line
     print_success("the mark takes nobody")
 
 
@@ -766,7 +785,8 @@ def test_while_the_chosen_account_is_there_the_choice_stays(tmp_path, databases,
 
 def test_an_address_that_is_an_old_username_is_said_until_it_is_freed(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
     """(g) Nobody holds the address, but an account from before that rule has it as its username: ``email_taken``, so the
-    operator knows what to free, and the same word at every run. Freed, the word is the true one: nobody is there to take."""
+    operator knows what to free, and the same word at every run. Freed, the word is the true one: nobody is there to take,
+    and a new account is offered."""
     restored = refused(tmp_path, databases, checked, monkeypatch)
     cases.execute(restored.database, f"UPDATE users SET username = '{OWNER_EMAIL.upper()}' WHERE id = {NAMED['user_id']}")
     data = snapshot(restored.database)
@@ -776,7 +796,7 @@ def test_an_address_that_is_an_old_username_is_said_until_it_is_freed(tmp_path, 
     assert snapshot(restored.database) == data, "nothing changed"
     cases.execute(restored.database, f"UPDATE users SET username = 'zoe_renamed' WHERE id = {NAMED['user_id']}")
     ran, _events = recover_owner(capsys, "--json")
-    assert (ran.code, recover.the_line(ran)["owner_refusal"]) == (5, "user_not_found"), f"freed: {ran.out}"
+    assert (ran.code, recover.the_line(ran)["owner_refusal"], recover.the_line(ran)["choices"]) == (5, "user_not_found", ["new_owner"]), f"freed: {ran.out}"
     print_success("said, then freed")
 
 
@@ -833,6 +853,455 @@ def test_reassign_owner_says_whether_the_account_is_the_restore_s_choice(tmp_pat
     line = recover.the_line(recover.go(capsys, "pending", "--json"))
     assert line.get("owner_changed", "<missing>") is changed, line
     print_success(f"{changed}")
+
+
+# =============================================================================
+# (h) Nobody can be taken: --recover new_owner creates the owner's account
+# =============================================================================
+
+#: The states where nobody is the owner and nobody can be taken: what the restore recorded, whether it names an account,
+#: and whether the instance is closed.
+NOBODY = [
+    pytest.param("error:USER_NOT_FOUND", True, True, id="refused"),
+    pytest.param("none", False, False, id="nobody-picked"),
+    pytest.param("sent", True, False, id="the-owner-was-deleted-later"),
+]
+WAYS = {True: "owner_assignment", False: None}
+
+
+class Killed(BaseException):
+    """The process dies here: nothing of the command runs after it."""
+
+
+def new_owner(capsys: pytest.CaptureFixture[str], *options: str) -> tuple[recover.Ran, list[dict[str, Any]]]:
+    """``backup pending --recover new_owner``; as a program runs it unless ``options`` say otherwise."""
+    return recover_with(capsys, "new_owner", *(options or ("--yes", "--json")))
+
+
+def everything_else(database: Path, new_id: int | None) -> dict[str, list[tuple]]:
+    """Every row of every table, but the account ``new_id`` and its tokens: what no command may touch."""
+    kept: dict[str, list[tuple]] = {}
+    for (table,) in cases.rows_of(database, "SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'sqlite_sequence' ORDER BY name"):
+        but = {"users": "id", "account_tokens": "user_id"}.get(table)
+        kept[table] = cases.rows_of(database, f'SELECT * FROM "{table}"' + (f" WHERE {but} IS NOT {new_id or 0}" if but else "") + " ORDER BY 1")
+    return kept
+
+
+def with_the_address(database: Path) -> list[int]:
+    return [row[0] for row in cases.rows_of(database, f"SELECT id FROM users WHERE lower(email) = '{OWNER_EMAIL.lower()}' OR lower(username) = '{OWNER_EMAIL.lower()}'")]
+
+
+def assert_one_new_owner(restored: Restored) -> int:
+    """One account has the owner's address, it alone is the owner, and one link of its opens it. Its id."""
+    found = with_the_address(restored.database)
+    assert len(found) == 1 and owners(restored.database) == found, f"one account, the only owner: {found}, {owners(restored.database)}"
+    live = [row for row in reset_links(restored.database, found[0]) if row[2] is None and row[3] is None]
+    assert len(live) == 1 and live[0][1] == OWNER_EMAIL, f"one live link, for the owner's address: {live}"
+    return found[0]
+
+
+def at_a_terminal(monkeypatch: pytest.MonkeyPatch, answer: str | None) -> list[str]:
+    """A person at a terminal who types ``answer`` (``None``: end of input). The questions asked, each with nothing after it."""
+    asked: list[str] = []
+
+    def typed(prompt: str = "") -> str:
+        asked.append(prompt)
+        if answer is None:
+            raise EOFError
+        return answer
+
+    monkeypatch.setattr("builtins.input", typed)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True, raising=False)
+    return asked
+
+
+@pytest.mark.parametrize(("outcome", "named", "closed"), NOBODY)
+def test_new_owner_gives_the_instance_to_an_account_of_its_own(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, named, closed):
+    """(h) Offered alone, it creates the account at once (the limit of accounts does not stop it) and closes the restore:
+    ``reason`` and ``owner_refusal`` null, ``owner_changed`` true, the next start serves and calls nobody. One email, a link
+    of 30 minutes. Not a row of another account, a portfolio or a setting moves; nobody is named. Run again: exit 4."""
+    print_section(f"(h) new_owner, {outcome}")
+    monkeypatch.setenv("LIBREFOLIO_MAX_USERS", "1")
+    restored = nobody_there(tmp_path, databases, checked, monkeypatch, outcome=outcome, named=named)
+    apply = base.apply_module()
+    assert left_open(restored, monkeypatch, capsys) == {"reason": WAYS[closed], "choices": ["new_owner"], "owner_refusal": "user_not_found" if closed else "no_account"}
+    before = everything_else(restored.database, None)
+
+    ran, events = new_owner(capsys)
+
+    line = recover.the_line(ran)
+    assert (ran.code, line["recover"], line.get("error", "<absent>")) == (0, {"choice": "new_owner", "done": True}, "<absent>"), f"{line}\n{ran.err}"
+    assert {key: line[key] for key in ("reason", "choices", "owner_refusal", "owner_changed", "owner_link")} == {**NOTHING_LEFT, "owner_changed": True, "owner_link": "sent"}, line
+    new_id = assert_one_new_owner(restored)
+    row = user_row(restored.database, new_id)
+    assert (row["username"], row["email"], row["is_superuser"], row["is_active"]) == (WANTED, OWNER_EMAIL, 1, 1)
+    assert auth_service.has_password(row["hashed_password"]) and not auth_service.verify_password(base.BACKUP_PASSWORD, row["hashed_password"])
+    lives = cases.rows_of(restored.database, f"SELECT CAST(round((julianday(expires_at) - julianday(created_at)) * 1440) AS INTEGER) FROM account_tokens WHERE user_id = {new_id}")
+    assert lives == [(30,)], f"minutes: {lives}"
+    assert everything_else(restored.database, new_id) == before, "nothing of the others moved"
+    assert [mail.to for mail in outbox.attempts] == [OWNER_EMAIL]
+    names_nobody(ran.out + ran.err, events)
+    state = apply.read_restore(restored.root)
+    assert (state.owner_user_id, state.owner_outcome, state.owner_changed, apply.owner_assignment_problem(restored.root)) == (new_id, "sent", True, None)
+    after, text = snapshot(restored.database), state_text(restored.root)
+    assert step(owner, restored)[0] is None, "the next start has nobody to give anything to"
+    again, _events = new_owner(capsys)
+    line = recover.the_line(again)
+    assert (again.code, line["error"], line["choices"], line["owner_changed"], line.get("owner_link", "<absent>")) == (4, "choice_not_valid", [], True, "<absent>"), line
+    assert (snapshot(restored.database), state_text(restored.root), len(outbox.attempts)) == (after, text, 1), "the second run changed nothing"
+    print_success("one account, one owner, one link")
+
+
+def test_a_new_owner_whose_email_did_not_go_is_a_success_that_says_so(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(h) ``owner_link`` ``not_sent``, exit 0: the account is there. The text names the command that sends the link."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    outbox.failure = RuntimeError("b51e smtp down")
+    ran, events = new_owner(capsys, "--yes")
+    assert ran.code == 0 and ran.out.startswith("⚠️  The owner has a new account, but the email with the link could not go\n"), ran.out
+    assert_shape(ran.out.rstrip().splitlines())
+    assert "👉 Restart LibreFolio: it serves again\n" in ran.out and ran.out.endswith("\n      ./dev.py user owner-link\n"), ran.out
+    names_nobody(ran.out + ran.err, events)
+    assert base.apply_module().read_restore(restored.root).owner_outcome == "link_only"
+    assert_one_new_owner(restored)
+    print_success("not_sent")
+
+
+@pytest.mark.parametrize("closed", [True, False], ids=["closed", "open"])
+def test_new_owner_says_what_it_did_and_the_restart_only_where_one_is_needed(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, closed):
+    """(h) Without ``--json`` the same, in words, and nobody named: whoever reads the output of a script is not the owner."""
+    restored = refused(tmp_path, databases, checked, monkeypatch) if closed else nobody_there(tmp_path, databases, checked, monkeypatch, outcome="none", named=False)
+    ran, events = new_owner(capsys, "--yes")
+    assert ran.code == 0 and ran.out.startswith("✅ The owner has a new account\n"), ran.out
+    assert_shape(ran.out.rstrip().splitlines())
+    assert ("👉 Restart LibreFolio: it serves again" in ran.out) is closed, ran.out
+    names_nobody(ran.out + ran.err, events)
+    assert_one_new_owner(restored)
+    print_success("said")
+
+
+def test_the_question_shows_the_address_and_create_goes_on(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(h) A person at a terminal reads the username and the address before anything is written; ``create`` goes on. After
+    the answer nobody is named any more, and the log names nobody at all."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    cases.execute(restored.database, f"UPDATE users SET username = '{WANTED.upper()}' WHERE id = {base.BOB_ID}")
+    asked = at_a_terminal(monkeypatch, "create")
+    ran, events = recover_with(capsys, "new_owner")
+    assert ran.code == 0 and asked == ['   Type "create" to go on, or press Enter to stop here: '], f"{asked}\n{ran.out}"
+    question, _, done = ran.out.partition("👉 Is the address right?\n")
+    assert question == f"""⚠️  A new administrator will be created for the owner
+   No account of the restored data can be taken for the owner.
+
+   Username   {WANTED}-2
+   Address    {OWNER_EMAIL}   (LIBREFOLIO_ADMIN_EMAIL)
+
+   Whoever reads that mailbox becomes administrator and can reach every portfolio here.
+
+"""
+    assert "✅ The owner has a new account" in done, ran.out
+    names_nobody(done, events)
+    assert user_row(restored.database, assert_one_new_owner(restored))["username"] == f"{WANTED}-2", "the one it showed"
+    print_success("shown, then created")
+
+
+@pytest.mark.parametrize("answer", ["", "yes", "CREATE", None], ids=["enter", "another-word", "other-capitals", "end-of-input"])
+def test_any_other_answer_changes_nothing(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, answer):
+    """(h) Only the word ``create`` is a yes: exit 5, and not a byte moves."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    before, data = state_text(restored.root), snapshot(restored.database)
+    asked = at_a_terminal(monkeypatch, answer)
+    ran, _events = recover_with(capsys, "new_owner")
+    assert (ran.code, len(asked)) == (5, 1) and ran.out.rstrip().endswith("Nothing changed: no account was created"), ran.out
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    print_success("nothing")
+
+
+def test_with_the_server_on_the_account_is_there_at_once(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(h) A server serves the data directory: the account is created now, not at the next start; a closed instance still
+    needs one to serve, and the text says it."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    with recover.serving(restored.root):
+        ran, _events = new_owner(capsys, "--yes")
+    assert ran.code == 0 and "👉 Restart LibreFolio: it serves again" in ran.out, ran.out
+    assert_one_new_owner(restored)
+    assert left_open(restored, monkeypatch, capsys) == NOTHING_LEFT
+    print_success("at once")
+
+
+# --- When it is offered: by the rule the transaction follows ----------------------
+
+
+def _as_it_is(_restored: Restored, _monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nothing in the way."""
+
+
+def _changed(statement: str) -> Any:
+    return lambda restored, _monkeypatch: cases.execute(restored.database, statement)
+
+
+def _without_the_address(_restored: Restored, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LIBREFOLIO_ADMIN_EMAIL")
+    monkeypatch.delenv("LIBREFOLIO_ADMIN_USERNAME")
+
+
+def _names_a_colleague(restored: Restored, _monkeypatch: pytest.MonkeyPatch) -> None:
+    with_outcome(restored, user_id=NAMED["user_id"], outcome=json.loads(state_text(restored.root))["owner_outcome"])
+
+
+#: What stands in the way of a new account, and whether it is offered then.
+SCENES = [
+    pytest.param(_as_it_is, True, id="nobody-to-take"),
+    pytest.param(_changed(f"UPDATE users SET is_instance_owner = 1, is_superuser = 1 WHERE id = {NAMED['user_id']}"), None, id="a-colleague-marked-as-the-owner"),
+    pytest.param(_changed(f"UPDATE users SET email = '{OWNER_EMAIL.upper()}' WHERE id = {NAMED['user_id']}"), False, id="the-address-is-somebody-s"),
+    pytest.param(_changed(f"UPDATE users SET email = '{OWNER_EMAIL}', is_active = 0, is_superuser = 0 WHERE id = {NAMED['user_id']}"), False, id="the-address-is-a-closed-account-s"),
+    pytest.param(_changed(f"UPDATE users SET username = '{OWNER_EMAIL.upper()}' WHERE id = {NAMED['user_id']}"), False, id="the-address-is-a-username"),
+    pytest.param(_names_a_colleague, False, id="the-restore-s-choice-is-there"),
+    pytest.param(_without_the_address, False, id="no-address-of-the-owner"),
+    pytest.param(lambda _restored, monkeypatch: monkeypatch.setenv("LIBREFOLIO_ADMIN_USERNAME", "an@address"), False, id="a-username-nobody-can-have"),
+    pytest.param(lambda _restored, monkeypatch: monkeypatch.setenv("LIBREFOLIO_PROFILE", "selfhosted"), False, id="not-managed"),
+]
+
+
+@pytest.mark.parametrize("closed", [True, False], ids=["closed", "open"])
+@pytest.mark.parametrize(("arrange", "offered"), SCENES)
+def test_new_owner_is_offered_exactly_where_the_transaction_would_create(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner, arrange, offered, closed):
+    """(h) One rule, two readers: ``choices`` names ``new_owner`` where the transaction, run on a copy of the same database,
+    creates the account, and nowhere else. Always alone. Where it is not offered the command exits 4 and changes nothing."""
+    restored = refused(tmp_path, databases, checked, monkeypatch) if closed else nobody_there(tmp_path, databases, checked, monkeypatch, outcome="none", named=False)
+    arrange(restored, monkeypatch)
+    choices = left_open(restored, monkeypatch, capsys)["choices"]
+    # A mark without the address: an open instance has an owner, a closed one still waits for its own.
+    expected = closed if offered is None else offered
+    assert choices == (["new_owner"] if expected else ["owner"] if closed else []), choices
+
+    copy = tmp_path / "parity.db"
+    with closing(sqlite3.connect(restored.database)) as source, closing(sqlite3.connect(copy)) as target:
+        source.backup(target)
+    chosen = json.loads(state_text(restored.root))["owner_user_id"]
+
+    async def transaction() -> bool:
+        engine = create_async_engine(f"sqlite+aiosqlite:///{copy}", poolclass=NullPool)
+        try:
+            async with AsyncSession(engine, expire_on_commit=False) as session:
+                await instance_owner.create_owner_and_send_reset(session, chosen)
+        except instance_owner.OwnerAssignmentError:
+            return False
+        finally:
+            await engine.dispose()
+        return True
+
+    creates = run(transaction())
+    assert creates is (True if offered is None else offered), "the transaction agrees with the offer"
+    if not expected:
+        before, data = state_text(restored.root), snapshot(restored.database)
+        ran, _events = new_owner(capsys)
+        assert (ran.code, recover.the_line(ran)["error"], recover.the_line(ran)["choices"]) == (4, "choice_not_valid", choices), ran.out
+        assert (state_text(restored.root), snapshot(restored.database)) == (before, data), "nothing changed"
+    print_success(f"{choices}")
+
+
+@pytest.mark.parametrize("code", ["EMAIL_TAKEN", "NOT_MANAGED", "OWNER_EMAIL_NOT_SET", "A_CODE_OF_TOMORROW"])
+def test_after_another_refusal_owner_comes_first(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, code):
+    """(h) The refusal recorded is another one: ``owner`` alone, which records the true reason; the new account after it."""
+    restored = refused(tmp_path, databases, checked, monkeypatch, code=code)
+    assert left_open(restored, monkeypatch, capsys)["choices"] == ["owner"]
+    assert new_owner(capsys)[0].code == 4 and with_the_address(restored.database) == []
+    ran, _events = recover_owner(capsys, "--json")
+    assert (ran.code, recover.the_line(ran)["choices"]) == (5, ["new_owner"]), ran.out
+    print_success("owner, then new_owner")
+
+
+# --- Never by itself, never twice, never half ---------------------------------------
+
+
+@pytest.mark.parametrize(("outcome", "named", "closed"), NOBODY)
+def test_no_start_ever_creates_an_account(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner, outcome, named, closed):
+    """(h) Three starts in a row, the owner's step and the owner's address after it: the state and the database byte for
+    byte as they were."""
+    restored = nobody_there(tmp_path, databases, checked, monkeypatch, outcome=outcome, named=named)
+    before, data = state_text(restored.root), snapshot(restored.database)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{restored.database}", poolclass=NullPool)
+    for _turn in range(3):
+        assert step(owner, restored)[0] is None
+        assert run(instance_owner.startup_owner_sync(engine)).action == "no_owner", "barrier: the step ran and found nobody"
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    print_success("three starts, nobody")
+
+
+def test_only_the_command_reaches_the_function_that_creates_the_account():
+    """(h) No route, no start, no other service names it: in the server's code the function is in its own module and in the
+    one of the command, whose function nothing in the server calls."""
+    app = Path(importlib.import_module("backend.app").__file__).parent
+    named: dict[str, set[str]] = {}
+    for path in app.rglob("*.py"):
+        used: set[str] = set()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Name):
+                used.add(node.id)
+            elif isinstance(node, ast.Attribute):
+                used.add(node.attr)
+            elif isinstance(node, ast.ImportFrom):
+                used |= {alias.name for alias in node.names}
+            elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+                used.add(node.name)
+        for name in ("create_owner_and_send_reset", "create_owner_by_command", "assign_restored_owner"):
+            if name in used:
+                named.setdefault(name, set()).add(path.relative_to(app).as_posix())
+    command = "services/platform/instance_backup/owner.py"
+    assert named["assign_restored_owner"] == {command, "services/platform/app_lifespan.py"}, "barrier: the scan sees what a start calls"
+    assert named["create_owner_and_send_reset"] == {"services/accounts/instance_owner.py", command}, named
+    assert named["create_owner_by_command"] == {command}, named
+    print_success("the command only")
+
+
+def test_the_address_taken_at_the_last_moment_creates_nobody(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner):
+    """(h) Somebody takes the address between the offer and the transaction: exit 5, ``owner_assignment_failed``, and what
+    is offered now is what the database says now."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    real = instance_owner.create_owner_and_send_reset
+
+    async def late(*args: Any, **keywords: Any) -> Any:
+        cases.execute(restored.database, f"UPDATE users SET email = '{OWNER_EMAIL}' WHERE id = {NAMED['user_id']}")
+        return await real(*args, **keywords)
+
+    monkeypatch.setattr(instance_owner, "create_owner_and_send_reset", late)
+    before = state_text(restored.root)
+    ran, events = new_owner(capsys)
+    line = recover.the_line(ran)
+    assert (ran.code, line["error"], line["choices"], line["owner_changed"], line.get("owner_link", "<absent>")) == (5, "owner_assignment_failed", ["owner"], False, "<absent>"), line
+    assert_shape(ran.err.rstrip().splitlines())
+    assert ran.err.startswith("❌ No account was created") and "(owner_assignment_failed)" in ran.err.splitlines()[0], ran.err
+    assert (state_text(restored.root), with_the_address(restored.database), outbox.attempts) == (before, [NAMED["user_id"]], [])
+    names_nobody(ran.out + ran.err, events)
+    print_success("nobody created")
+
+
+@pytest.mark.parametrize("closed", [True, False], ids=["closed", "open"])
+@pytest.mark.parametrize("moment", ["before-the-commit", "while-the-email-goes", "before-the-state-is-written"])
+def test_killed_half_way_and_run_again_there_is_one_account(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner, moment, closed):
+    """(h) Before the commit nothing happened, and the same word is offered. After it the account is the owner: a closed
+    instance offers ``owner``, which finishes the job on that account; an open one has nothing left to do but the link, which
+    ``user owner-link`` sends. In the end one account, one owner, one live link."""
+    print_section(f"(h) killed {moment}")
+    restored = refused(tmp_path, databases, checked, monkeypatch) if closed else nobody_there(tmp_path, databases, checked, monkeypatch, outcome="none", named=False)
+    before, data = state_text(restored.root), snapshot(restored.database)
+
+    def dies(*_args: Any, **_keywords: Any) -> Any:
+        raise Killed
+
+    with monkeypatch.context() as broken:
+        if moment == "before-the-commit":
+            broken.setattr(user_service, "create_password_reset", dies)
+        elif moment == "while-the-email-goes":
+            broken.setattr(instance_owner, "send_email", dies)
+        else:
+            broken.setattr(base.apply_module(), "record_owner_by_hand", dies)
+        with pytest.raises(Killed):
+            new_owner(capsys)
+    assert state_text(restored.root) == before, "the state was not written"
+    if moment == "before-the-commit":
+        assert snapshot(restored.database) == data, "nothing happened"
+        ran, _events = new_owner(capsys)
+    else:
+        created = assert_one_new_owner(restored)
+        assert new_owner(capsys)[0].code == 4, "never a second account"
+        left = left_open(restored, monkeypatch, capsys)
+        if closed:
+            assert left == {"reason": "owner_assignment", "choices": ["owner"], "owner_refusal": "user_not_found"}
+            ran, _events = recover_owner(capsys, "--json")
+        else:
+            assert left == NOTHING_LEFT and recover.the_line(recover.go(capsys, "pending", "--json"))["owner_changed"] is False
+            engine = create_async_engine(f"sqlite+aiosqlite:///{restored.database}", poolclass=NullPool)
+            monkeypatch.setattr(user_cli, "get_async_engine", lambda: engine)
+            assert user_cli.cmd_owner_link() == 0, capsys.readouterr().out
+            ran = None
+        assert with_the_address(restored.database) == [created], "the same account"
+    assert ran is None or ran.code == 0, ran
+    assert_one_new_owner(restored)
+    assert left_open(restored, monkeypatch, capsys) == NOTHING_LEFT
+    print_success("one account")
+
+
+def test_one_command_at_a_time(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(h) A start or another command is setting the owner: exit 5, ``restore_in_use``, nothing changes; then it works."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    before, data = state_text(restored.root), snapshot(restored.database)
+    with recover.owner_lock_held(restored.root):
+        ran, _events = new_owner(capsys)
+    assert (ran.code, recover.the_line(ran)["error"], recover.the_line(ran)["choices"]) == (5, "restore_in_use", ["new_owner"]), ran.out
+    assert "(restore_in_use)" in ran.err.splitlines()[0], ran.err
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    assert new_owner(capsys)[0].code == 0, "then it works"
+    print_success("one at a time")
+
+
+def test_a_database_that_refuses_the_write_creates_nobody_and_says_no_name(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(h) Any other failure: exit 5, ``failed``, no account, and the message holds no value of the row (a database error
+    would print them)."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+    cases.execute(restored.database, "CREATE TRIGGER no_more BEFORE INSERT ON users BEGIN SELECT RAISE(ABORT, 'no more accounts'); END")
+    before, data = state_text(restored.root), snapshot(restored.database)
+    ran, events = new_owner(capsys)
+    assert (ran.code, recover.the_line(ran)["error"]) == (5, "failed"), ran.out
+    assert ran.err.startswith("❌ No account was created"), ran.err
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    names_nobody(ran.out + ran.err, events)
+    print_success("no name")
+
+
+def test_a_new_account_the_state_could_not_record_is_finished_by_owner(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(h) A closed instance, the account created, the state not written (a full disk): exit 5 and the command that
+    finishes, which gives the instance to that very account."""
+    restored = refused(tmp_path, databases, checked, monkeypatch)
+
+    def full(*_args: Any) -> None:
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(base.apply_module(), "_write_state", full)
+        ran, events = new_owner(capsys)
+    line = recover.the_line(ran)
+    assert (ran.code, line["error"], line["choices"]) == (5, "failed", ["owner"]), line
+    assert_shape(ran.err.rstrip().splitlines())
+    assert ran.err.startswith("⚠️") and "No space left on device" in ran.err and ran.err.endswith("\n      ./dev.py backup pending --recover owner\n"), ran.err
+    names_nobody(ran.out + ran.err, events)
+    created = assert_one_new_owner(restored)
+    assert recover_owner(capsys, "--json")[0].code == 0 and assert_one_new_owner(restored) == created
+    assert left_open(restored, monkeypatch, capsys) == NOTHING_LEFT
+    print_success("finished by owner")
+
+
+def test_an_open_instance_whose_state_cannot_be_written_has_its_owner_all_the_same(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(h) An open instance waits for nothing: the record that failed is in the log, and the command is a success."""
+    restored = nobody_there(tmp_path, databases, checked, monkeypatch, outcome="none", named=False)
+
+    def full(*_args: Any) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(base.apply_module(), "_write_state", full)
+    ran, events = new_owner(capsys)
+    line = recover.the_line(ran)
+    assert (ran.code, line["owner_refusal"], line["owner_changed"], line["owner_link"]) == (0, None, False, "sent"), line
+    assert [event for event in events if event["log_level"] == "error" and event.get("error") == "OSError"], "said in the log"
+    assert_one_new_owner(restored)
+    print_success("an owner")
+
+
+# --- What a person reads before ------------------------------------------------------
+
+
+@pytest.mark.parametrize(("outcome", "named", "closed"), NOBODY)
+def test_pending_names_the_command_that_creates_the_account(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, named, closed):
+    """(h) ``backup pending`` names the choice that is offered, not ``--recover owner``, which would be refused here; before
+    it, the command that gives the instance to an account that is there."""
+    nobody_there(tmp_path, databases, checked, monkeypatch, outcome=outcome, named=named)
+    ran = recover.go(capsys, "pending")
+    assert ran.code == 0 and ran.out.endswith("\n      ./dev.py backup pending --recover new_owner\n"), ran.out
+    message = last_message(ran.out)
+    assert "      ./dev.py user reassign-owner <username>" in message, message  # the one name nobody but the reader knows
+    assert_shape([line for line in message if "<username>" not in line])
+    assert "--recover owner" not in ran.out and ("(USER_NOT_FOUND)" in ran.out) is closed, ran.out
+    print_success("named")
 
 
 # =============================================================================
