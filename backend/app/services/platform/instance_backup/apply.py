@@ -1640,10 +1640,14 @@ def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None =
       are the links up to ``token_watermark``, the largest id the database held at the swap (B5-1d): a link with a
       greater id was issued by this start, before the commit, and stays (the setup link of the first administrator of
       data without an account). Without a watermark every live link is revoked.
+    - Among the same links, those the host issued to an owner and that were opened are deleted, of any account (the mark of
+      the owner is cleared here, and the one recorded later may be another): they vouch for the owner's address
+      (``instance_owner.owner_email_confirmed``), and the backup's author wrote them.
     - The account the owner chose (a restore confirmed from the app of a managed instance, B5-1) is closed:
       ``_close_owner_account``.
     - ``kept_owner_user_id`` (B5-1l, a restore from the hosting panel whose backup has one owner holding the owner's
-      address): that account keeps its session version, its password and its owner flag; every other account is as above.
+      address): that account keeps its session version, its password, its owner flag and its opened links; every other
+      account is as above.
     """
     unusable = _unusable_hash() if owner_user_id is not None else None
     owner_email = None
@@ -1665,14 +1669,14 @@ def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None =
                 conn.execute("UPDATE users SET session_version = ?", (value,))
             else:
                 conn.execute("UPDATE users SET session_version = ? WHERE id != ?", (value, kept_owner_user_id))
-            if token_watermark is None:
-                revoked = conn.execute("UPDATE account_tokens SET revoked_at = ? WHERE consumed_at IS NULL AND revoked_at IS NULL", (revoked_at,)).rowcount
-            else:
-                # An id that is not an integer is never one this start issued: revoked with the rest.
-                revoked = conn.execute(
-                    "UPDATE account_tokens SET revoked_at = ? WHERE consumed_at IS NULL AND revoked_at IS NULL AND NOT (typeof(id) = 'integer' AND id > ?)",
-                    (revoked_at, token_watermark),
-                ).rowcount
+            # An id that is not an integer is never one this start issued: it goes with the rest.
+            came_with_the_backup = "(:watermark IS NULL OR NOT (typeof(id) = 'integer' AND id > :watermark))"
+            values = {"watermark": token_watermark, "revoked_at": revoked_at, "kept": kept_owner_user_id}
+            revoked = conn.execute(f"UPDATE account_tokens SET revoked_at = :revoked_at WHERE consumed_at IS NULL AND revoked_at IS NULL AND {came_with_the_backup}", values).rowcount
+            conn.execute(
+                f"DELETE FROM account_tokens WHERE purpose IN ('email_change', 'password_reset') AND created_by_user_id IS NULL AND email IS NOT NULL AND consumed_at IS NOT NULL AND user_id IS NOT :kept AND {came_with_the_backup}",
+                values,
+            )
             _clear_owner_flag(conn, keep=kept_owner_user_id)
             if owner_user_id is not None:
                 _close_owner_account(conn, owner_user_id, unusable, owner_email, stage_id)

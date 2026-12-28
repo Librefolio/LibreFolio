@@ -21,6 +21,7 @@ by an outbox. No server, no lane database, no SMTP. ``test_user_cli_owner_link.p
 """
 
 import os
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -597,6 +598,7 @@ async def test_a_change_of_address_comes_before_a_reset(engine: AsyncEngine, out
 # THE ADDRESS CONFIRMED
 # =============================================================================
 
+REPOSITORY = Path(__file__).resolve().parents[3]
 THIRD_EMAIL = "third@zq-link.example.com"
 
 
@@ -872,3 +874,25 @@ async def test_asking_whether_the_address_is_confirmed_writes_nothing(engine: As
     with capture_logs() as events:
         assert await _confirmed(engine) is True
     assert await everything() == before and events == []
+
+
+#: Every way the code deletes links: SQLAlchemy's ``delete()`` on the model or its table, and SQL.
+_DELETES_LINKS = re.compile(r"\bdelete\(\s*AccountToken\b|AccountToken\.__table__\.delete\b|DELETE\s+FROM\s+[\"'`\[]?account_tokens\b", re.IGNORECASE)
+
+
+def _deletions(sources: dict[str, str]) -> dict[str, int]:
+    return {name: found for name, source in sorted(sources.items()) if (found := len(_DELETES_LINKS.findall(source)))}
+
+
+def test_nothing_else_deletes_a_link_that_was_opened() -> None:
+    """An opened link is the proof of the owner's address: a clean-up of old links would turn True into None. Two places
+    delete some, each because what the row says is not to be believed: the hand-over and the commit of a restore. Another
+    one here: decide first what becomes of the owner's opened links. A row deleted one by one (``session.delete``) is not
+    seen by this search, nor an account deleted with its links: the owner's cannot be."""
+    assert _deletions({"a": "delete(AccountToken)", "b": "AccountToken.__table__.delete()", "c": 'conn.execute("delete from account_tokens")', "d": "select(AccountToken)"}) == {"a": 1, "b": 1, "c": 1}, "the search finds each form"
+    files = [REPOSITORY / "dev.py", *(path for folder in ("backend/app", "backend/alembic", "scripts") for path in (REPOSITORY / folder).rglob("*.py"))]
+    assert len(files) > 500, "the search reads the code"
+    assert _deletions({str(path.relative_to(REPOSITORY)): path.read_text(encoding="utf-8") for path in files}) == {
+        "backend/app/services/accounts/instance_owner.py": 1,
+        "backend/app/services/platform/instance_backup/apply.py": 1,
+    }
