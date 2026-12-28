@@ -3998,7 +3998,7 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
         expect(answered[0].analytics.map((analytic) => analytic.parameters?.window_days)).toEqual(answered[0].analytics.map(() => 91));
     });
 
-    // TJ-F9, B46: from 896 px of the section the yearly bars stand beside the moving chart, 2 to 3; below, above it.
+    // TJ-F9, B46: from 800 px of the section the yearly bars stand beside the moving chart, 2 to 3; below, above it.
     test('the yearly bars stand beside the chart on a wide section, above it on a narrow one', async ({page}) => {
         const benchmarkId = await unheldBenchmarkId(page);
         await installRiskMocks(page, {trajectory: true});
@@ -4054,5 +4054,62 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
         } finally {
             await clearRiskBenchmark(page);
         }
+    });
+
+    // The developer, 28/12/2026: beside also on a screen of 1180 px, a tablet lying down. No figures over the bars there, so the
+    // tooltip must give them all, under the mouse and under a finger.
+    test.describe('on a tablet lying down', () => {
+        test.use({viewport: {width: 1180, height: 820}, hasTouch: true});
+
+        test('the yearly bars are beside the chart, and their tooltip gives every figure of the year, by mouse and by tap', async ({page}) => {
+            const benchmarkId = await unheldBenchmarkId(page);
+            await installRiskMocks(page, {trajectory: true});
+            await seedRiskBenchmark(page, benchmarkId);
+            try {
+                const panel = await openDashboardRisk(page);
+                const bars = panel.getByTestId('risk-l3-bars');
+                const barsChart = bars.getByTestId('risk-l3-bars-chart');
+                await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect(bars).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? []).toContain(`benchmark-${benchmarkId}`);
+                const [left, right] = await Promise.all([bars.boundingBox(), panel.getByTestId('risk-l3-risk-return').boundingBox()]);
+                expect(left!.x + left!.width, 'the bars are not on the left of the chart').toBeLessThanOrEqual(right!.x);
+                await expect(bars).toHaveAttribute('data-figures', 'false');
+
+                await barsChart.evaluate((element) => element.scrollIntoView({block: 'center', behavior: 'instant'}));
+                const box = (await barsChart.boundingBox())!;
+                const lit = (await bars.getAttribute('data-series'))!.split(',').length;
+                // The mocks answer 2025 whole and 2026 to its 30 June, the same two years for every benchmark.
+                const years = {
+                    2025: {at: 0.35, portfolio: 5, benchmark: 3, partial: 0},
+                    2026: {at: 0.8, portfolio: 7.5, benchmark: 6.3, partial: lit},
+                } as const;
+                /** What the tooltip says: its year, its figures, the notes under them, and whether it is seen, inside the chart. */
+                const told = () =>
+                    barsChart.evaluate((chart) => {
+                        const rows = [...chart.querySelectorAll<HTMLElement>('[data-tooltip-row]')];
+                        let tip = rows[0]?.parentElement ?? null;
+                        while (tip && tip.parentElement !== chart) tip = tip.parentElement;
+                        const [frame, area] = [tip?.getBoundingClientRect(), chart.getBoundingClientRect()];
+                        return {
+                            seen: !!tip && getComputedStyle(tip).visibility === 'visible' && Number(getComputedStyle(tip).opacity) > 0.9,
+                            inside: !!frame && frame.left >= area.left - 1 && frame.right <= area.right + 1,
+                            year: tip?.textContent?.match(/20\d\d/)?.[0] ?? null,
+                            figures: rows.map((row) => Number.parseFloat((row.querySelector('b')?.textContent ?? '').replace(',', '.'))),
+                            partial: rows.filter((row) => row.nextElementSibling && !row.nextElementSibling.matches('[data-tooltip-row]')).length,
+                        };
+                    });
+                // The mouse first: a tap pins the box, which then no longer follows it (J-5).
+                for (const gesture of ['mouse', 'tap'] as const) {
+                    for (const [year, {at, portfolio, benchmark, partial}] of Object.entries(years)) {
+                        const [x, y] = [box.x + box.width * at, box.y + 200];
+                        await (gesture === 'tap' ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
+                        await expect.poll(told, {message: `${gesture}, ${year}`}).toEqual({seen: true, inside: true, year, figures: [portfolio, ...Array(lit - 1).fill(benchmark)], partial});
+                    }
+                }
+            } finally {
+                await clearRiskBenchmark(page);
+            }
+        });
     });
 });

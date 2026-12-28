@@ -1,5 +1,5 @@
 <!--
-  L3's yearly bars beside the risk/return chart (TJ-F9, B46): from 56 rem (896 px) of the section's own width the bars
+  L3's yearly bars beside the risk/return chart (TJ-F9, B46): from 50 rem (800 px) of the section's own width the bars
   stand on the left and the chart on the right, 2 to 3; below, one above the other, the bars first.
 
   The width that counts is the section's, not the screen's: the app's sidebar takes its share. The container is named, so
@@ -21,7 +21,7 @@
 </script>
 
 <div class="@container/risk-beside" style:--risk-beside-height={chartHeight}>
-    <div class="grid grid-cols-1 items-start gap-4 @4xl/risk-beside:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @4xl/risk-beside:gap-7" data-testid="risk-bars-beside">
+    <div class="grid grid-cols-1 items-start gap-4 @[50rem]/risk-beside:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @[50rem]/risk-beside:gap-7" data-testid="risk-bars-beside">
         <div class="min-w-0">{@render bars()}</div>
         <div class="min-w-0">
             {#if chart}
