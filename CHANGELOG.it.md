@@ -462,6 +462,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Dopo **Ripristina e riavvia**, un ripristino che è ancora in attesa lo dice, invece di «Il ripristino non è riuscito».
 - Quando lo stato di un ripristino non si può leggere, `backup pending` scrive un comando che ripristina il backup di sicurezza così com'è.
 - Nel rapporto del ripristino, i due campi di **Verifica una password prima di ripristinare** ora sono allineati quando stanno affiancati.
+- **Un backup conservato di cui non si leggono i dettagli non blocca più gli altri.** Quando il file con i suoi dettagli, `state.json`, era danneggiato in un certo modo, l'elenco dei backup non si caricava, la pulizia automatica si fermava e, con un ripristino in attesa, LibreFolio non si avviava. Quel backup non compare nell'elenco e resta sul disco; gli altri funzionano come sempre.
 
 #### 🛠️ Server, API e riga di comando
 

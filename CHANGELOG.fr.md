@@ -462,6 +462,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Après **Restaurer et redémarrer**, une restauration encore en attente le dit, au lieu de « La restauration n'a pas abouti ».
 - Quand l'état d'une restauration ne peut pas être lu, `backup pending` affiche une commande qui restaure la sauvegarde de sécurité telle quelle.
 - Dans le rapport de restauration, les deux champs de **Vérifiez un mot de passe avant de restaurer** sont maintenant alignés quand ils sont côte à côte.
+- **Une sauvegarde conservée dont les détails sont illisibles ne bloque plus les autres.** Quand le fichier de ses détails, `state.json`, était endommagé d'une certaine façon, la liste des sauvegardes ne se chargeait pas, le nettoyage automatique s'arrêtait et, avec une restauration en attente, LibreFolio ne démarrait pas. Cette sauvegarde n'apparaît pas dans la liste et reste sur le disque ; les autres fonctionnent comme d'habitude.
 
 #### 🛠️ Serveur, API et ligne de commande
 

@@ -462,6 +462,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - After **Restore and restart**, a restore that is still waiting says so, instead of «The restore did not go through».
 - When the state of a restore cannot be read, `backup pending` prints a command that restores the safety backup as it is.
 - In the restore report, the two fields of **Check a password before you restore** now line up when they stand side by side.
+- **A kept backup whose details cannot be read no longer blocks the others.** When the file with its details, `state.json`, was damaged in a certain way, the list of backups failed to load, the automatic clean-up stopped, and LibreFolio did not start while a restore was waiting. That backup is left out of the list and stays on the disk; the others work as usual.
 
 #### 🛠️ Server, API and command line
 

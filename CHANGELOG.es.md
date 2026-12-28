@@ -462,6 +462,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Después de **Restaurar y reiniciar**, una restauración que sigue en espera lo dice, en lugar de «La restauración no se completó».
 - Cuando no se puede leer el estado de una restauración, `backup pending` muestra un comando que restaura la copia de seguridad previa tal como está.
 - En el informe de la restauración, los dos campos de **Comprueba una contraseña antes de restaurar** ahora quedan alineados cuando están uno al lado del otro.
+- **Una copia de seguridad conservada cuyos detalles no se pueden leer ya no bloquea las demás.** Cuando el archivo con sus detalles, `state.json`, estaba dañado de cierta manera, la lista de copias no se cargaba, la limpieza automática se detenía y, con una restauración en espera, LibreFolio no arrancaba. Esa copia no aparece en la lista y se queda en el disco; las demás funcionan como siempre.
 
 #### 🛠️ Servidor, API y línea de comandos
 
