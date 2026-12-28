@@ -9,7 +9,6 @@
  * @module features/demo/demoBoot
  */
 
-import {reloadOnceForChunkError} from '$lib/utils/core/chunkReload';
 import {localIso} from '$lib/utils/dateOnly';
 import {readStorage} from '$lib/utils/storedValue';
 import {createDemoBackend, type DemoLogLine, type DemoManifest} from './demoBackend';
@@ -27,6 +26,8 @@ interface DemoGlobals {
 }
 
 const page = globalThis as unknown as DemoGlobals;
+/** The site this tab was read again for. */
+const READ_AGAIN = 'lf-demo-read-again';
 const RealDate = page.Date;
 const visitorToday = localIso(new RealDate());
 const manifest = page.__LF_DEMO_MANIFEST__ ?? {recordedOn: visitorToday, periods: [], answers: {}};
@@ -42,6 +43,22 @@ function language(): string {
     return speaks(own) ? own : 'en';
 }
 
+/**
+ * A tab left open, or a page the browser kept, while the site was published again: read again, it names the files there
+ * are. Once for each site, known by the address of its manifest: one that lacks a file of its own would never stop.
+ */
+function readAgain(): void {
+    const site = document.querySelector('script[src^="/demo/manifest.js"]')?.getAttribute('src') ?? '';
+    try {
+        if (sessionStorage.getItem(READ_AGAIN) === site) return;
+        sessionStorage.setItem(READ_AGAIN, site);
+    } catch {
+        // Without a memory of the first time there would be no last one.
+        return;
+    }
+    location.reload();
+}
+
 const backend = createDemoBackend({
     manifest,
     visitorToday,
@@ -50,8 +67,7 @@ const backend = createDemoBackend({
     filesPath: '/demo/answers/',
     language,
     onNotice: (detail) => dispatchEvent(new CustomEvent(DEMO_NOTICE_EVENT, {detail})),
-    // A tab left open, or a page the browser kept: read again it names the files there are. As for a missing chunk of the app, once.
-    onFileGone: () => reloadOnceForChunkError(),
+    onFileGone: readAgain,
 });
 
 page.Date = lateDate(RealDate, lagMs(RealDate, backend.clockLagDays));

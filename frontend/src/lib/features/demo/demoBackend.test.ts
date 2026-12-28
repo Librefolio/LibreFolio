@@ -668,9 +668,16 @@ describe('a recorded file', () => {
     });
 
     it('that the site does not have any more is told: the page is of an older recording', async () => {
-        const {fetch, nativeFetch, gone} = demo();
+        const {board, fetch, log, nativeFetch, gone} = demo();
         nativeFetch.mockResolvedValueOnce(new Response('', {status: 404}));
         await expect(fetch('/api/v1/brokers'), 'never a refusal, which a page keeps as «there is none»').rejects.toBeInstanceOf(TypeError);
         expect(gone).toHaveBeenCalledOnce();
+        expect(board.notice).toEqual({kind: 'missing'});
+        expect(
+            log.map(({outcome}) => outcome),
+            'a hole for whoever checks the site',
+        ).toEqual(['unknown']);
+        expect((await fetch('/api/v1/brokers')).status).toBe(200);
+        expect(board.notice).toBeNull();
     });
 });
