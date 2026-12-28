@@ -278,6 +278,11 @@ async def _assign_locked(data_dir: Path):
 # =============================================================================
 
 
+class SecondRestoreHalfWayError(RuntimeError):
+    """The owner cannot be named by hand: a restore confirmed over the one that still waits for its owner is past its
+    confirmation, and only a start of the server ends it."""
+
+
 class RestoreNotWritableError(RuntimeError):
     """The owner cannot be named by hand: the restore that waits for one cannot be written, and the text says why."""
 
@@ -301,12 +306,28 @@ async def assign_owner_by_hand(session, user_id: int, data_dir: Path | None = No
     A's ``OwnerAssignmentError`` as it is, with nothing changed. ``RestoreInUseError``, nothing changed either, while a start
     or another command sets the owner; ``RestoreNotWritableError``, the same, when the restore's folder keeps it out. The
     account is given before it is recorded: a command that dies between the two leaves the restore waiting, and run again it
-    finishes."""
-    from backend.app.services.platform.instance_backup.apply import RestoreInUseError, RestoreStateUnreadableError, record_owner_by_hand, restore_awaiting_owner  # noqa: PLC0415
+    finishes.
+
+    While another restore, confirmed over the one that still waits for its owner, has not ended, the data of now may be
+    replaced, or a start may give the instance to somebody else once that one is cancelled: ``RestoreAlreadyPendingError``
+    while it can be cancelled, ``SecondRestoreHalfWayError`` after, nothing changed."""
+    from backend.app.services.platform.instance_backup.apply import (  # noqa: PLC0415
+        RestoreAlreadyPendingError,
+        RestoreInUseError,
+        RestoreStateUnreadableError,
+        record_owner_by_hand,
+        restore_awaiting_owner,
+        restore_over_owed_owner,
+    )
     from backend.app.services.platform.instance_backup.paths import BackupPathError  # noqa: PLC0415
 
     data_dir = data_dir or get_data_dir()
     assign, _refusal = _assign_owner()
+    over = restore_over_owed_owner(data_dir)
+    if over is not None:
+        if over.status == "pending":
+            raise RestoreAlreadyPendingError("another restore waits for the next start")
+        raise SecondRestoreHalfWayError("another restore has not ended yet")
     stage_id = restore_awaiting_owner(data_dir)
     if stage_id is None:
         return AssignmentByHand(await assign(session, user_id))

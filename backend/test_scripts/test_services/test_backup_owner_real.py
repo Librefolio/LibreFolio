@@ -38,6 +38,9 @@ calls the real ``instance_owner.assign_owner_and_send_reset`` on the restored da
     transaction would create it. Only the command does it: no start, no route. A person at a terminal reads the username and
     the address and types ``create``; a program says ``--yes``, and then nobody is named. Killed at any step and run again,
     there is one account, one owner and one live link.
+(i) A second restore confirmed over one whose owner still has no account carries it inside its state: cancelled, rolled back
+    or out of time, the first is there again as it was; meanwhile the guard reads through, and the instance never opens.
+    Whoever asks about the second reads that it was undone.
 
 Pure: the data directory is under ``tmp_path`` (the helpers of ``test_backup_apply.py``), the restore is real, only the
 mail is fake. No lane database, no server, no network.
@@ -47,11 +50,13 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import errno
 import hashlib
 import importlib
 import json
 import os
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -60,13 +65,19 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from fastapi import Response
+from pydantic import create_model
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 from structlog.testing import capture_logs
 
+from backend.app.api.v1 import panel
+from backend.app.api.v1.backup import panel_restore
+from backend.app.api.v1.backup import restore as routes
 from backend.app.services.accounts import auth_service, token_service, user_service
 from backend.app.services.email import delivery, smtp
 from backend.app.services.email.messages import EmailContent
+from backend.app.services.platform import admin_notices, restore_guard
 from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY
 from backend.test_scripts.test_services import test_backup_apply as base
 from backend.test_scripts.test_services import test_backup_staging as cases
@@ -75,7 +86,7 @@ from backend.test_scripts.test_utilities import test_backup_cli as cli
 from backend.test_scripts.test_utilities import test_backup_cli_recover as recover
 from backend.test_scripts.test_utilities.test_cli_output import assert_shape, last_message
 from backend.test_scripts.test_utils import print_section, print_success
-from scripts import backup_cli, user_cli
+from scripts import backup_cli, backup_restart, user_cli
 
 # The module fixtures of the restore tests, re-exported (autouse there, so here): the real databases and the checked copy,
 # the configured data directory that must stay absent, the JWT secret, the boots cache, no inherited block.
@@ -1302,6 +1313,598 @@ def test_pending_names_the_command_that_creates_the_account(tmp_path, databases,
     assert_shape([line for line in message if "<username>" not in line])
     assert "--recover owner" not in ran.out and ("(USER_NOT_FOUND)" in ran.out) is closed, ran.out
     print_success("named")
+
+
+# =============================================================================
+# (i) A second restore never loses an owner still owed
+# =============================================================================
+
+#: What the first restore recorded, where its owner still has no account, and what the restore guard says of it (``None``:
+#: the instance serves).
+OWED = [
+    pytest.param("error:EMAIL_TAKEN", "EMAIL_TAKEN", id="refused"),
+    pytest.param("error:USER_NOT_FOUND", "USER_NOT_FOUND", id="refused-and-nobody-to-take"),
+    pytest.param(None, "pending", id="not-given-yet"),
+    pytest.param("none", None, id="nobody-picked"),
+    pytest.param("sent", None, id="the-owner-was-deleted-later"),
+]
+CLOSED = [case for case in OWED if case.values[1] is not None]
+#: How long after its confirmation a restore waits no more.
+OVER = timedelta(hours=25)
+
+
+def owing(tmp_path: Path, databases: cases.Databases, checked: base.Checked, monkeypatch: pytest.MonkeyPatch, outcome: str | None) -> Restored:
+    """A committed restore that recorded ``outcome``, its owner without an account; a second checked copy beside it."""
+    if outcome in ("error:EMAIL_TAKEN", None):
+        email_ready(monkeypatch)
+        restored = restored_instance(tmp_path, databases, checked, monkeypatch, holder=NAMED["username"] if outcome else None)
+        with_outcome(restored, user_id=restored.chosen_id, outcome=outcome)
+        cli.point_at(monkeypatch, restored.root)
+    else:
+        restored = nobody_there(tmp_path, databases, checked, monkeypatch, outcome=outcome, named=outcome != "none")
+    another_copy(restored, checked, base.OTHER_STAGE)
+    return restored
+
+
+def another_copy(restored: Restored, checked: base.Checked, stage_id: str) -> None:
+    base.add_stage(restored.instance, checked, stage_id)
+    path = base.stage_dir(restored.root, stage_id) / base.STAGE_REPORT_FILE
+    record = {**json.loads(path.read_text(encoding="utf-8")), "owner_candidates": [], "owner_email_checked": OWNER_EMAIL, "owner_conflicts": []}
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+
+
+def confirm_over(restored: Restored, stage_id: str = base.OTHER_STAGE, *, earlier: timedelta = timedelta(0)) -> Any:
+    """The other copy confirmed at a terminal over the restore there; ``earlier``: so long ago."""
+    state = base.apply_module().confirm_restore(stage_id, confirmed_by="cli", confirmed_via="cli", data_dir=restored.root, now=restored.instance.confirm_at - earlier)
+    assert (state.status, state.stage_id) == ("pending", stage_id), "precondition: confirmed"
+    return state
+
+
+def start(restored: Restored, n: int, *, dies: bool = False) -> Any:
+    """The restore's steps of the ``n``-th start: apply or undo, then commit; ``dies``: before the commit."""
+    apply = base.apply_module()
+    boot = base.never_ran(apply, n)
+    state = apply.apply_pending_restore(restored.root, boot=boot, now=restored.instance.applied_at)
+    return state if dies else apply.finish_pending_restore(restored.root, boot=boot, now=restored.instance.committed_at)
+
+
+def word(restored: Restored) -> str | None:
+    """What the restore guard reads at a start: any word keeps the instance closed."""
+    return base.apply_module().owner_assignment_problem(restored.root)
+
+
+def read_by_a_program(restored: Restored, capsys: pytest.CaptureFixture[str]) -> dict[str, Any]:
+    """The line of ``backup pending --json``, but what it says of the safety backups: a second restore makes one."""
+    line = recover.the_line(recover.go(capsys, "pending", "--json"))
+    return {key: value for key, value in line.items() if key not in ("safety_copy", "newest_safety_backup", "space")}
+
+
+def cancelled(restored: Restored) -> None:
+    base.apply_module().cancel_restore(data_dir=restored.root, drop_copy=True)
+
+
+def first_start_failed(restored: Restored) -> None:
+    assert start(restored, 1, dies=True).status == "applied", "precondition: applied"
+    start(restored, 2)
+
+
+def not_put_in_place(restored: Restored) -> None:
+    with base.running(base.apply_module(), fail_at=frozenset({3})):
+        start(restored, 1)
+
+
+def copy_gone(restored: Restored) -> None:
+    base.shutil.rmtree(base.stage_work_dir(restored.root, base.OTHER_STAGE))
+    start(restored, 1)
+
+
+#: How a second restore ends without replacing the data: the reason it records (``None``: cancelled, it records nothing).
+ENDS = [
+    pytest.param(cancelled, None, id="cancelled"),
+    pytest.param(first_start_failed, "first_start_failed", id="first-start-failed"),
+    pytest.param(not_put_in_place, "swap_failed", id="not-put-in-place"),
+    pytest.param(copy_gone, "stage_missing", id="copy-gone"),
+]
+
+
+@pytest.mark.parametrize(("outcome", "closing"), OWED)
+@pytest.mark.parametrize(("end", "reason"), ENDS)
+def test_a_second_restore_that_ends_gives_the_first_one_back(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, end, reason, outcome, closing):
+    """(i) Cancelled, or rolled back for any reason: a program reads the same line as before it was confirmed, the instance
+    is closed by the same word, or open as it was, and nothing of the second restore is left on disk."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    apply = base.apply_module()
+    first, line, data = apply.read_restore(restored.root), read_by_a_program(restored, capsys), snapshot(restored.database)
+    assert (word(restored), line["state"]) == (closing, "committed"), "precondition"
+    confirm_over(restored)
+    end(restored)
+    assert word(restored) == closing, "closed by the same word, or open as before"
+    assert read_by_a_program(restored, capsys) == line
+    state = apply.read_restore(restored.root)
+    assert state.model_copy(update={"undone": None}) == first, "the state of before, whole"
+    assert (state.undone.reason if state.undone is not None else None) == reason
+    assert (snapshot(restored.database), outbox.attempts) == (data, []), "the data of before, and nobody was written to"
+    left = [path for path in (base.stage_dir(restored.root, base.OTHER_STAGE), base.stage_work_dir(restored.root, base.OTHER_STAGE)) if base.lexists(path)]
+    assert (left, base.safety_backups_of(restored.root)) == ([], []), "nothing of the second restore is left"
+    assert start(restored, 5) == state and word(restored) == closing, "a later start changes nothing"
+    print_success(f"{outcome}, {reason}")
+
+
+@pytest.mark.parametrize(("outcome", "closing"), OWED)
+@pytest.mark.parametrize("started", [False, True], ids=["read", "started"])
+def test_a_second_restore_whose_time_is_over_gives_the_first_one_back(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, started, outcome, closing):
+    """(i) Confirmed more than a day ago and never applied: every reader finds the first restore again, before any start."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    line = read_by_a_program(restored, capsys)
+    confirm_over(restored, earlier=OVER)
+    if started:
+        start(restored, 1)
+        assert base.OTHER_STAGE not in {path.name for path in base.stage_dir(restored.root, base.OTHER_STAGE).parent.iterdir()}, "its copy is gone"
+    assert (word(restored), read_by_a_program(restored, capsys)) == (closing, line)
+    assert told_to_the_app(restored, monkeypatch) == ("rolled_back", base.OTHER_STAGE, "stage_expired")
+    print_success(f"{outcome}")
+
+
+def test_the_owner_given_after_the_second_restore_s_time_is_over_stays_theirs(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(i) No start yet: the command works at once, on the first restore; the state it writes is the one a start would have
+    written, and the next start changes nothing."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    confirm_over(restored, earlier=OVER)
+    assert reassign(restored, monkeypatch, capsys)[0] is True
+    stored = json.loads(state_text(restored.root))
+    assert (stored["status"], stored["stage_id"], stored["owner_outcome"], stored["undone"]["stage_id"], stored["undone"]["reason"]) == ("committed", restored.instance.stage_id, "sent", base.OTHER_STAGE, "stage_expired")
+    start(restored, 1)
+    assert json.loads(state_text(restored.root)) == stored
+    assert step(owner, restored)[0] is None and (word(restored), owners(restored.database)) == (None, [NAMED["user_id"]])
+    assert told_to_the_app(restored, monkeypatch) == ("rolled_back", base.OTHER_STAGE, "stage_expired"), "the last one tried, until another is confirmed"
+    print_success("given")
+
+
+@pytest.mark.parametrize(("outcome", "closing"), OWED)
+def test_while_a_second_restore_waits_it_can_only_be_cancelled(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(i) A start that cannot apply it goes on: the instance stays closed. ``choices`` is ``cancel`` alone, and neither way
+    to give the owner an account is accepted: the data is about to be replaced."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    confirm_over(restored)
+    monkeypatch.setenv("LIBREFOLIO_BLOCKED", "1")
+    assert start(restored, 1).waiting == "instance_blocked", "precondition: it waits"
+    assert word(restored) == closing
+    line = read_by_a_program(restored, capsys)
+    assert {key: line[key] for key in ("state", "reason", "choices", "owner_refusal")} == {"state": "pending", "reason": None, "choices": ["cancel"], "owner_refusal": None}
+    before, data = state_text(restored.root), snapshot(restored.database)
+    for choice, options in (("owner", ("--json",)), ("new_owner", ("--yes", "--json"))):
+        ran, _events = recover_with(capsys, choice, *options)
+        assert (ran.code, recover.the_line(ran)["error"]) == (4, "choice_not_valid"), ran.out
+    assert run(owner.assign_restored_owner(restored.root)) is None, "the start's own step gives nothing"
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nothing changed"
+    print_success("cancel, and nothing else")
+
+
+@pytest.mark.parametrize(("outcome", "closing"), OWED)
+def test_a_second_cancel_finds_the_first_restore_and_changes_nothing(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(i) The first cancel gives the restore of before back, so a second one is what it was before the second restore: not
+    a choice of a completed restore, exit 4. Its line still says that nothing waits any more."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    offered = read_by_a_program(restored, capsys)["choices"]
+    confirm_over(restored)
+    first, _events = recover_with(capsys, "cancel", "--json")
+    line = recover.the_line(first)
+    assert (first.code, line["state"], line["choices"], line["recover"]["done"]) == (0, "committed", offered, True), line
+    after = state_text(restored.root)
+    again, _events = recover_with(capsys, "cancel", "--json")
+    line = recover.the_line(again)
+    assert (again.code, line["error"], line["state"], line["choices"]) == (4, "choice_not_valid", "committed", offered), line
+    assert (state_text(restored.root), word(restored)) == (after, closing), "nothing changed"
+    print_success(f"cancel twice, {outcome}")
+
+
+@pytest.mark.parametrize(("meanwhile", "code", "error"), [pytest.param(cancelled, 3, "nothing_to_recover", id="dropped"), pytest.param(copy_gone, 5, "failed", id="undone-by-a-start")])
+def test_a_cancel_that_comes_second_says_whether_the_restore_was_dropped(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, meanwhile, code, error):
+    """(i) Somebody else, or a start, ends the second restore while this command cancels it: dropped is «already done», exit
+    3, as with no restore before it; undone by a start is not."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    confirm_over(restored)
+    apply = base.apply_module()
+    real = apply.cancel_restore
+
+    def too_late(**options: Any) -> Any:
+        monkeypatch.setattr(apply, "cancel_restore", real)
+        meanwhile(restored)
+        return real(**options)
+
+    monkeypatch.setattr(apply, "cancel_restore", too_late)
+    ran, _events = recover_with(capsys, "cancel", "--json")
+    line = recover.the_line(ran)
+    assert (ran.code, line["error"], line["state"], line["reason"]) == (code, error, "committed", "owner_assignment"), line
+    assert word(restored) == "EMAIL_TAKEN"
+    print_success(f"exit {code}")
+
+
+@pytest.mark.parametrize(("outcome", "closing"), OWED)
+def test_reassign_owner_waits_for_the_end_of_a_second_restore(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(i) ``user reassign-owner`` would give the account in data about to be replaced, or that a start may give to another
+    once the second is cancelled: refused, with the way out, which works."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    account = NAMED if outcome is not None else CHOSEN  # the commit gave the chosen one the owner's address already
+    confirm_over(restored)
+    before, data = state_text(restored.root), snapshot(restored.database)
+    answer, printed = reassign(restored, monkeypatch, capsys, account["username"])
+    assert answer is False and printed.startswith("❌ Nothing changed: ") and "(restore_already_pending)" in printed.splitlines()[0], printed
+    assert printed.endswith(f"\n      ./dev.py backup pending --cancel\n      ./dev.py user reassign-owner {account['username']}\n"), printed
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, []), "nobody got the instance"
+    cancelled(restored)
+    assert reassign(restored, monkeypatch, capsys, account["username"])[0] is True, "the way out works"
+    assert (word(restored), left_open(restored, monkeypatch, capsys), owners(restored.database)) == (None, NOTHING_LEFT, [account["user_id"]])
+    print_success("one owner")
+
+
+def test_reassign_owner_says_to_start_the_server_while_a_second_restore_is_half_way(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(i) A second restore already in place, its start dead before the commit: there is nothing to cancel, the next start
+    ends it."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    confirm_over(restored)
+    assert start(restored, 1, dies=True).status == "applied"
+    before, data = state_text(restored.root), snapshot(restored.database)
+    answer, printed = reassign(restored, monkeypatch, capsys)
+    assert answer is False and printed.startswith("❌ Nothing changed: ") and "(restore_in_use)" in printed.splitlines()[0], printed
+    assert "👉 Start LibreFolio" in printed and "--cancel" not in printed, printed
+    assert (state_text(restored.root), snapshot(restored.database), outbox.attempts) == (before, data, [])
+    print_success("half way")
+
+
+def confirmed_in_the_middle(monkeypatch: pytest.MonkeyPatch, owner: ModuleType, instance_owner: ModuleType, restored: Restored) -> list[int]:
+    """The other copy is confirmed right after the account was given to the owner, before anybody recorded it."""
+    given: list[int] = []
+
+    def then_confirmed(give: Callable[..., Any]) -> Callable[..., Any]:
+        async def both(*args: Any) -> Any:
+            result = await give(*args)
+            confirm_over(restored)
+            given.append(1)
+            return result
+
+        return both
+
+    assign, refusal = owner._assign_owner()
+    monkeypatch.setattr(owner, "_assign_owner", lambda: (then_confirmed(assign), refusal))
+    monkeypatch.setattr(instance_owner, "create_owner_and_send_reset", then_confirmed(instance_owner.create_owner_and_send_reset))
+    return given
+
+
+@pytest.mark.parametrize(
+    ("who", "outcome"),
+    [
+        pytest.param("reassign", "error:EMAIL_TAKEN", id="reassign-owner"),
+        pytest.param("reassign", "none", id="reassign-owner-where-it-serves"),
+        pytest.param("new_owner", "error:USER_NOT_FOUND", id="new-owner"),
+        pytest.param("start", None, id="the-start"),
+    ],
+)
+def test_an_owner_given_while_a_second_restore_is_confirmed_is_recorded_all_the_same(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner, who, outcome):
+    """(i) The confirmation does not wait for the owner's lock: the account given is recorded in the restore it belongs to,
+    where that one is now, and no later start gives the instance to anybody else."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    given = confirmed_in_the_middle(monkeypatch, owner, instance_owner, restored)
+    if who == "reassign":
+        assert reassign(restored, monkeypatch, capsys)[0] is True
+    elif who == "new_owner":
+        assert new_owner(capsys)[0].code == 0
+    else:
+        step(owner, restored)
+    assert given == [1], "barrier: confirmed in the middle"
+    state = base.apply_module().read_restore(restored.root)
+    (now,) = owners(restored.database)
+    assert (state.status, state.owner_owed.owner_user_id, state.owner_owed.owner_outcome) == ("pending", now, "sent")
+    assert word(restored) is None, "nothing keeps it closed any more"
+    cancelled(restored)
+    assert step(owner, restored)[0] is None and (word(restored), owners(restored.database)) == (None, [now])
+    assert (left_open(restored, monkeypatch, capsys), len(outbox.attempts)) == (NOTHING_LEFT, 1)
+    print_success("recorded")
+
+
+@pytest.mark.parametrize("end", ["cancelled", "undone"])
+def test_killed_after_any_write_no_start_serves(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, end):
+    """(i) The process dies right after each write of the state in turn, from the confirmation of the second restore to its
+    end: what is on disk keeps the instance closed, and so does every start that follows, but one that ends the second
+    restore well."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    apply = base.apply_module()
+    real = apply._write_state
+    saved = {folder: tmp_path / name for name, folder in (("data", restored.root), ("copy", base.stage_work_dir(restored.root, base.OTHER_STAGE)))}
+    for folder, kept in saved.items():
+        base.shutil.copytree(folder, kept, symlinks=True)
+    left: list[str] = []
+    for nth in range(1, 40):
+        for folder, kept in saved.items():
+            base.shutil.rmtree(folder, ignore_errors=True)
+            base.shutil.copytree(kept, folder, symlinks=True)
+        writes = 0
+
+        def write(data_dir: Path, state: Any, last: int = nth) -> None:
+            nonlocal writes
+            real(data_dir, state)
+            writes += 1
+            if writes == last:
+                raise Killed
+
+        with monkeypatch.context() as killing:
+            killing.setattr(apply, "_write_state", write)
+            try:
+                confirm_over(restored)
+                (cancelled if end == "cancelled" else first_start_failed)(restored)
+            except Killed:
+                pass
+            else:
+                break
+        left.append(apply.read_restore(restored.root).status)
+        assert word(restored) == "EMAIL_TAKEN", f"killed after write {nth}, {left[-1]}"
+        with monkeypatch.context() as blocked:
+            blocked.setenv("LIBREFOLIO_BLOCKED", "1")  # one that still waits is not applied: that would settle its own owner
+            start(restored, 5)
+        assert word(restored) == "EMAIL_TAKEN", f"the start after write {nth}, {left[-1]}"
+        if left[-1] != "pending":
+            assert left_open(restored, monkeypatch, capsys) == {"reason": "owner_assignment", "choices": ["owner"], "owner_refusal": "email_taken"}
+    else:
+        pytest.fail("the writes never ended")
+    expected = {"cancelled": {"pending", "committed"}, "undone": {"pending", "applying", "applied", "rolling_back", "rolled_back", "committed"}}[end]
+    assert set(left) == expected, f"barrier: killed in every state: {left}"
+    print_success(f"{len(left)} writes")
+
+
+@pytest.mark.parametrize(("outcome", "closing"), [case for case in OWED if case.id in ("refused", "nobody-picked")])
+def test_a_first_restore_that_cannot_be_written_back_comes_back_at_the_next_start(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(i) A full disk is one reason a restore is undone, and the last write may fail too: the second one stays, rolled back,
+    the instance as closed as before, and nobody reads that a restore succeeded."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    line = read_by_a_program(restored, capsys)
+    confirm_over(restored)
+    apply = base.apply_module()
+    real = apply._write_state
+
+    def full(data_dir: Path, state: Any) -> None:
+        if state.status == "committed":
+            raise OSError(errno.ENOSPC, "No space left on device")
+        real(data_dir, state)
+
+    with monkeypatch.context() as disk:
+        disk.setattr(apply, "_write_state", full)
+        not_put_in_place(restored)
+    assert json.loads(state_text(restored.root))["status"] == "rolled_back", "barrier: not written back"
+    assert word(restored) == closing
+    assert told_to_the_app(restored, monkeypatch) == ("rolled_back", base.OTHER_STAGE, "swap_failed")
+    start(restored, 5)
+    assert (word(restored), read_by_a_program(restored, capsys)) == (closing, line)
+    assert told_to_the_app(restored, monkeypatch) == ("rolled_back", base.OTHER_STAGE, "swap_failed")
+    print_success("written at the next start")
+
+
+@pytest.mark.parametrize(("outcome", "closing"), OWED)
+def test_a_second_restore_that_succeeds_forgets_the_first(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(i) Its data replaced the other's: from the commit only its own owner counts, and the state holds nothing of the
+    first."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    confirm_over(restored)
+    assert start(restored, 1, dies=True).status == "applied" and word(restored) == closing, "before the commit, still closed"
+    state = start(restored, 1)
+    assert (state.status, state.stage_id, state.owner_user_id, state.owner_outcome) == ("committed", base.OTHER_STAGE, None, "none")
+    assert restored.instance.stage_id not in state_text(restored.root), state_text(restored.root)
+    assert (state.owner_owed, state.undone, word(restored)) == (None, None, None)
+    print_success("the first is forgotten")
+
+
+@pytest.mark.parametrize("half_way", [True, False], ids=["half-way", "at-rest"])
+def test_a_third_restore_carries_the_same_owner(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, half_way):
+    """(i) Confirmed over a second one rolled back, whether or not a start gave the first back in between; and what is
+    carried never grows."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    line = read_by_a_program(restored, capsys)
+    confirm_over(restored)
+    with base.running(base.apply_module(), fail_at=frozenset({3})):
+        state = start(restored, 1, dies=half_way)
+    assert state.status == ("rolled_back" if half_way else "committed"), "precondition"
+    third = "a" * 32
+    another_copy(restored, checked, third)
+    state = confirm_over(restored, third)
+    assert (state.owner_owed.stage_id, state.owner_owed.owner_owed, state.owner_owed.undone, state.undone) == (restored.instance.stage_id, None, None, None)
+    assert base.OTHER_STAGE not in state_text(restored.root) and word(restored) == "EMAIL_TAKEN"
+    cancelled(restored)
+    assert (word(restored), read_by_a_program(restored, capsys)) == ("EMAIL_TAKEN", line)
+    assert base.OTHER_STAGE not in state_text(restored.root), "no trace of the second"
+    print_success("the same owner")
+
+
+def test_a_state_does_not_grow_at_every_restore_undone(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(i) Ten restores undone in a row: the state holds the first and the last one tried, and nothing of the others."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    sizes: list[int] = []
+    for stage_id in ("0123456789"[n] * 32 for n in range(10)):
+        another_copy(restored, checked, stage_id)
+        confirm_over(restored, stage_id)
+        not_put_in_place(restored)
+        assert told_to_the_app(restored, monkeypatch) == ("rolled_back", stage_id, "swap_failed")
+        sizes.append(len(state_text(restored.root)))
+    assert max(sizes) - min(sizes) < 100, sizes
+    assert word(restored) == "EMAIL_TAKEN"
+    print_success(f"{sizes[-1]} bytes")
+
+
+def test_a_restore_that_owes_nobody_is_not_carried(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(i) The first gave the owner their account: a second one cancelled leaves no state, one undone says so, as ever."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch)
+    assert step(owner, restored)[0].owner_outcome == "sent", "precondition"
+    cli.point_at(monkeypatch, restored.root)
+    for end, name in ((cancelled, "none"), (not_put_in_place, "rolled_back")):
+        another_copy(restored, checked, base.OTHER_STAGE)
+        assert confirm_over(restored).owner_owed is None
+        end(restored)
+        assert read_by_a_program(restored, capsys)["state"] == name
+    print_success("nobody carried")
+
+
+def test_the_start_that_undoes_a_second_restore_gives_the_owner_the_account_not_given_yet(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(i) The first restore was never refused, only interrupted: that same start finishes it."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, None)
+    confirm_over(restored)
+    first_start_failed(restored)
+    assert step(owner, restored)[0].owner_outcome == "sent" and word(restored) is None
+    assert_the_owner(restored)
+    assert [mail.to for mail in outbox.attempts] == [OWNER_EMAIL]
+    print_success("given")
+
+
+# --- Who asks about the second restore ------------------------------------------------
+
+
+def told_to_the_app(restored: Restored, monkeypatch: pytest.MonkeyPatch) -> tuple[str, str | None, str | None]:
+    """What the app's status route says of the last restore."""
+    monkeypatch.setattr(routes, "get_data_dir", lambda: restored.root)
+    status = routes.get_restore_status(None)
+    return status.state, status.stage_id, status.reason
+
+
+def told_to_the_panel(restored: Restored, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | None, str | None]]:
+    """What the hosting panel reads of the last restore: the instance's status, then the restore's own route."""
+    monkeypatch.setattr(panel, "get_data_dir", lambda: restored.root)
+    monkeypatch.setattr(panel_restore, "get_data_dir", lambda: restored.root)
+
+    async def summary() -> Any:
+        engine = create_async_engine(f"sqlite+aiosqlite:///{restored.database}", poolclass=NullPool)
+        async with AsyncSession(engine) as session:
+            return await panel._restore_summary(session)
+
+    return [(read.state, read.stage_id, read.reason) for read in (run(summary()), panel_restore.get_panel_restore_status(None))]
+
+
+@pytest.mark.parametrize(("outcome", "closing"), OWED)
+def test_the_hosting_panel_reads_the_first_restore_again(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(i) Its two routes say what they said before the second restore, never what became of that one."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    before = told_to_the_panel(restored, monkeypatch)
+    assert before == [("committed", restored.instance.stage_id, "owner_assignment" if closing else None), ("committed", restored.instance.stage_id, None)], "precondition"
+    confirm_over(restored)
+    assert [read[:2] for read in told_to_the_panel(restored, monkeypatch)] == [("pending", base.OTHER_STAGE)] * 2
+    not_put_in_place(restored)
+    assert told_to_the_panel(restored, monkeypatch) == before
+    print_success("the first again")
+
+
+@pytest.mark.parametrize("first", ["settled", "none"])
+def test_without_an_owner_still_owed_the_hosting_panel_reads_the_restore_undone(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, first):
+    """(i) GUARD: nothing to give back, so ``rolled_back`` stays, with its stage and its reason, on both routes and at every
+    later start: a panel counts on it to try that restore again."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch)
+    assert step(owner, restored)[0].owner_outcome == "sent", "precondition"
+    if first == "none":
+        base.state_file(restored.root).unlink()
+    cli.point_at(monkeypatch, restored.root)
+    another_copy(restored, checked, base.OTHER_STAGE)
+    confirm_over(restored)
+    not_put_in_place(restored)
+    for _again in range(2):
+        assert told_to_the_panel(restored, monkeypatch) == [("rolled_back", base.OTHER_STAGE, "swap_failed")] * 2
+        start(restored, 5)
+    print_success("rolled back, at rest")
+
+
+@pytest.mark.parametrize(("outcome", "closing"), [case for case in OWED if case.id in ("refused", "nobody-picked")])
+def test_whoever_asks_about_the_second_restore_reads_that_it_was_undone(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(i) The page that restarted the server (its ticket), the Restore card, the administrator's notice, the terminal that
+    waits and ``backup pending`` say «rolled back», never that a restore succeeded."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    capsys.readouterr()
+    confirm_over(restored)
+    apply = base.apply_module()
+    monkeypatch.setattr(routes, "get_data_dir", lambda: restored.root)
+    _state, ticket = apply.prepare_restart(data_dir=restored.root)
+    not_put_in_place(restored)
+    told = routes.get_restore_outcome(Response(), ticket)
+    assert (told.state, told.reason) == ("rolled_back", "swap_failed")
+    status = routes.get_restore_status(None)
+    assert (status.state, status.stage_id, status.reason, status.safety_backup_restored) == ("rolled_back", base.OTHER_STAGE, "swap_failed", True)
+    undone = apply.read_restore(restored.root).undone
+    assert [(notice.notice_id, notice.event) for notice in admin_notices.restore_notices(restored.root)] == [("backup.restore_rolled_back", undone.finished_at.isoformat())]
+    capsys.readouterr()
+    assert backup_restart._follow(restored.root, base.OTHER_STAGE, float("inf"), None) == 1
+    assert "The restore was rolled back" in capsys.readouterr().out
+    printed = recover.go(capsys, "pending").out
+    assert printed.startswith("⚠️  The last restore was rolled back on ") and "(swap_failed)" in printed.splitlines()[0], printed
+    assert "\n✅ The restore before it was applied on " in printed and "The last restore was applied" not in printed, printed
+    # The numbers of one that cancelled itself for room are of the same restore.
+    first = apply.read_restore(restored.root)
+    apply._write_state(restored.root, first.model_copy(update={"undone": undone.model_copy(update={"reason": "allowed_backups_not_enough", "removed_backups": 2})}))
+    assert (routes.get_restore_status(None).removed_backups, routes.get_restore_outcome(Response(), ticket).removed_backups) == (2, 2)
+    print_success("rolled back")
+
+
+def test_what_is_kept_inside_the_state_is_shown_to_no_program(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(i) Neither what is carried nor what was undone adds a key or a value to the line of ``pending --json``."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, "none")
+    keys = set(recover.the_line(recover.go(capsys, "pending", "--json")))
+    carried = confirm_over(restored)
+    inside = {str(value) for value in carried.owner_owed.model_dump(mode="json").values()} - {str(value) for value in carried.model_dump(mode="json", exclude={"owner_owed"}).values()}
+    assert restored.instance.stage_id in inside, "barrier: values of the first restore alone"
+    for shown in ("waiting", "undone"):
+        if shown == "undone":
+            not_put_in_place(restored)
+        line = recover.the_line(recover.go(capsys, "pending", "--json"))
+        text = json.dumps(line)
+        assert set(line) == keys and "owner_owed" not in text and "undone" not in text
+        assert (restored.instance.stage_id in text, base.OTHER_STAGE in text) == (False, False), text
+        if shown == "waiting":
+            assert carried.owner_owed.finished_at.strftime("%Y-%m-%dT%H:%M") not in text, text
+    print_success("nothing more")
+
+
+def test_an_earlier_version_reads_the_state_and_drops_what_it_does_not_know(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(i) Going back to a version without the two inner fields: the state is readable there, and rewritten it has neither."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    confirm_over(restored)
+    state = base.apply_module().RestoreState
+    new = {"owner_owed", "undone"}
+    assert new <= set(state.model_fields)
+    before = create_model("RestoreStateOfBefore", __config__=state.model_config, **{name: (info.annotation, info) for name, info in state.model_fields.items() if name not in new})
+    read = before.model_validate_json(state_text(restored.root))
+    assert (read.status, read.stage_id) == ("pending", base.OTHER_STAGE)
+    base.state_file(restored.root).write_text(read.model_dump_json(), encoding="utf-8")
+    assert base.apply_module().read_restore(restored.root).owner_owed is None
+    print_success("readable")
+
+
+# --- What a person reads --------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("outcome", "closing"), OWED)
+def test_pending_says_that_the_instance_stays_closed_and_the_cancel_what_comes_back(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(i) While the second waits: why LibreFolio serves nothing, and how to give the owner an account first. After the
+    cancel: what the first restore still waits for, in the same words as ``backup pending``."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    first = recover.go(capsys, "pending").out
+    confirm_over(restored)
+    waiting = recover.go(capsys, "pending").out
+    assert waiting.startswith("⏳ A restore waits for the next start of the server\n"), waiting
+    assert ("LibreFolio serves no data" in waiting) is (closing is not None), waiting
+    if closing is not None:
+        assert_shape(last_message(waiting))
+        assert waiting.endswith("\n\n👉 To give the owner an account first, drop this restore:\n      ./dev.py backup pending --cancel\n"), waiting
+    ran = recover.go(capsys, "pending", "--cancel")
+    assert ran.code == 0 and ran.out.startswith("✅ The restore waiting for the next start was dropped"), ran.out
+    dropped, _blank, back = ran.out.partition("\n\n")
+    assert "\n" not in dropped and back and first.endswith(back), f"{ran.out}\n---\n{first}"
+    print_success("said")
+
+
+def test_the_guard_stays_shut_through_a_second_restore(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner):
+    """(i) The real probe of a start, before the second restore, while it waits, and after its cancel."""
+    for name in ("_owner_problem", "_interrupted", "_owner_checked_at"):
+        monkeypatch.setattr(restore_guard, name, getattr(restore_guard, name))
+    restored = owing(tmp_path, databases, checked, monkeypatch, "error:EMAIL_TAKEN")
+    for act in (lambda: None, lambda: confirm_over(restored), lambda: cancelled(restored)):
+        act()
+        assert restore_guard.probe_owner_assignment(restored.root) == "EMAIL_TAKEN"
+        assert (restore_guard.restore_interrupted(), restore_guard.restore_interrupted_reason()) == (True, "owner_assignment")
+    print_success("shut")
 
 
 # =============================================================================
