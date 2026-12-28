@@ -110,8 +110,8 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     const brokerIds = brokers.map(({id}) => id);
     const everyone = await read<Asset[]>('/api/v1/assets/query');
     const moved = (await read<Array<{asset_id: number | null}>>('/api/v1/transactions')).map(({asset_id}) => asset_id);
-    const info = await read<{version: string}>('/api/v1/system/info');
-    const {version} = info;
+    const info = await read<{app_version: string}>('/api/v1/system/info');
+    const {app_version: version} = info;
     const administration: DemoAdministration = {api: office.request, written: writtenAnswers({recordedOn: today, visitorId: user.id, versions: info})};
     const routes = (await read<{items: Array<{base: string; quote: string}>}>('/api/v1/fx/providers/routes')).items;
     const pairs = [...new Set(routes.map(({base, quote}) => `${base}/${quote}`))];
