@@ -134,18 +134,51 @@ it("axios, with no XMLHttpRequest, asks through the page's fetch", async () => {
     expect(data).toEqual([{opened_on: '2026-02-11'}]);
 });
 
-it('a page older than the site is read again, once: a second failure is left to the page', async () => {
-    const kept = new Map<string, string>();
-    const reload = vi.fn();
-    vi.stubGlobal('sessionStorage', {getItem: (name: string) => kept.get(name) ?? null, setItem: (name: string, value: string) => kept.set(name, value)});
-    vi.stubGlobal('location', {origin: 'https://demo.example', reload});
-    vi.stubGlobal('window', globalThis);
-    await open();
-    network.mockImplementation(async () => new Response('', {status: 404}));
-    await expect(fetch('/api/v1/brokers')).rejects.toBeInstanceOf(TypeError);
-    expect(reload).toHaveBeenCalledOnce();
-    await expect(fetch('/api/v1/brokers')).rejects.toBeInstanceOf(TypeError);
-    expect(reload).toHaveBeenCalledOnce();
+describe('a file the site does not have any more', () => {
+    /** The page opened in a tab, with the list of the answers at that address. */
+    async function opened(list: string, kept: Pick<Storage, 'getItem' | 'setItem'>) {
+        const reload = vi.fn();
+        vi.stubGlobal('sessionStorage', kept);
+        vi.stubGlobal('location', {origin: 'https://demo.example', reload});
+        vi.stubGlobal('document', {querySelector: () => ({getAttribute: () => list})});
+        const demo = await open();
+        network.mockImplementation(async () => new Response('', {status: 404}));
+        return {demo, reload};
+    }
+    const tab = () => {
+        const kept = new Map<string, string>();
+        return {getItem: (name: string) => kept.get(name) ?? null, setItem: (name: string, value: string) => void kept.set(name, value)};
+    };
+    const ask = () => expect(fetch('/api/v1/brokers')).rejects.toBeInstanceOf(TypeError);
+
+    it('has the page read again, once for each site: still gone, however late, the page stays and the bar says it', async () => {
+        const kept = tab();
+        const before = await opened('/demo/manifest.js?v=1', kept);
+        await ask();
+        expect(before.reload).toHaveBeenCalledOnce();
+
+        const after = await opened('/demo/manifest.js?v=1', kept);
+        for (const minutes of [0, 2, 60]) {
+            vi.setSystemTime(VISIT.getTime() + minutes * 60_000);
+            await ask();
+        }
+        expect(after.reload, 'the same site: never again').not.toHaveBeenCalled();
+        expect(after.demo.notice).toEqual({kind: 'missing'});
+
+        const newer = await opened('/demo/manifest.js?v=2', kept);
+        await ask();
+        expect(newer.reload, 'published once more').toHaveBeenCalledOnce();
+    });
+
+    it('is left to the page where the tab keeps nothing: it could not tell the first time from the next', async () => {
+        const refuse = () => {
+            throw new Error('denied');
+        };
+        const {demo, reload} = await opened('/demo/manifest.js?v=1', {getItem: refuse, setItem: refuse});
+        await ask();
+        expect(reload).not.toHaveBeenCalled();
+        expect(demo.notice).toEqual({kind: 'missing'});
+    });
 });
 
 it('/sw.js is not registered', async () => {

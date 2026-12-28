@@ -140,6 +140,9 @@ async function readRequest(input: RequestInfo | URL, init: RequestInit | undefin
     return {url, method: (init?.method ?? request?.method ?? 'GET').toUpperCase(), body, signal: init?.signal ?? request?.signal ?? null};
 }
 
+/** The site has no more a file the manifest names. For the app the network failed: a refusal would be kept as «there is none». */
+class FileGone extends TypeError {}
+
 export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, filesPath, language = () => 'en', onNotice = () => {}, onFileGone = () => {}}: DemoBackendInputs) {
     const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods, portfolioPeriods: manifest.portfolioPeriods};
     /** How many days the app's clock runs late: it stands on the day of the recording. */
@@ -153,7 +156,7 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         let content = files.get(name);
         if (!content) {
             content = nativeFetch(`${filesPath}${name}`).then((answer) => {
-                if (answer.status === 404) onFileGone();
+                if (answer.status === 404) throw new FileGone(`The site has no recorded file ${name}`);
                 if (!answer.ok) throw new TypeError(`The recorded file ${name} answered ${answer.status}`);
                 return readFile(answer);
             });
@@ -229,7 +232,18 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             say('recorded');
             return json(refused.status, refused.body);
         }
-        const found = await answerQuestion(question, recorded, nearest, decline);
+        const found = await answerQuestion(question, recorded, nearest, decline).catch((failure: unknown) => {
+            if (failure instanceof FileGone) {
+                const {key: gone} = question.pieces[0];
+                board.answered(
+                    asked,
+                    familiesOf(gone).map((family) => [family, {kind: 'missing'}] as const),
+                );
+                say('unknown', {key: gone});
+                onFileGone();
+            }
+            throw failure;
+        });
         if ('missing' in found) {
             // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and it says that too.
             const isOtherCurrency = currenciesIn(found.missing).some(isUnknownCurrency);
