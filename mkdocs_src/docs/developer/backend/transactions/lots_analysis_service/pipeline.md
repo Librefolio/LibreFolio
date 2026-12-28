@@ -20,32 +20,50 @@ async def get_lots_analysis_methods(
 ) -> LotsAnalysisMethodsResponse:
 ```
 
-It works in two steps: `_load_inputs()` reads once what no matching method changes and returns `LotsAnalysisInputs`;
-`_derive()` replays the lots once per method and builds the answer.
+It is the case of one asset of `get_assets_lots_analysis_methods()`, which takes `asset_ids` and answers a dictionary by
+asset, in the order asked. The AI Export's lot tables ask every asset at once. It works in three steps:
+
+- `read_lots_rows()` reads the rows of every asset: `LotsRows`;
+- `_build_inputs()` makes of them, for one asset, what no matching method changes: `LotsAnalysisInputs`;
+- `_derive()` replays the asset's lots once per method and builds the answer.
 
 ---
 
-## 📥 Load: `_load_inputs()` {: #load-inputs }
+## 🗃️ Read: `read_lots_rows()` {: #read-rows }
 
-1. **Scope.** The report currency (the user's base by default), `actual_to` (see
-   [Estimated-at-Cost Fallback](estimated-at-cost.md)), the asset, and the brokers in scope (`_get_scope_broker_ids()`).
-   No broker or no transaction answers at once with the empty response, one empty block per method.
-2. **Rows.** The scope's transactions up to `actual_to`, the split ratios, the broker shorting flags, and the
-   `price_history` rows (`_load_prices()`) from the first transaction's date.
-3. **Price series.** One series, `build_asset_price_series()`, from the price rows and the loaded transactions (see
+One read per kind of row, whatever the number of assets: the assets, the brokers in scope, the movements, the split
+links, the short-selling flags, the prices (`_load_prices()`), the transfer partners, the late legs, the income, the
+costs, the linked parents, the shares with `apply_ownership_share` (see [At the owner's share](#owner-share)). The report
+currency (the user's base by default) and `actual_to` (see [Estimated-at-Cost Fallback](estimated-at-cost.md)) are set
+here too. A long list of ids or price windows is split into a few statements. Only the rates stay a read of each asset
+that converts something.
+
+- **An asset sees its own rows only.** `_build_inputs()` takes from the common rows those of its asset, so asked together
+  or alone an asset answers the same.
+- **Nothing outlives the call.** The next request reads the user's brokers again, so a right taken away counts at once.
+- **Three empty cases stay apart.** A missing asset raises `ValueError` when its turn comes; no visible broker and no
+  movement each answer with the empty response.
+
+---
+
+## 📥 Build: `_build_inputs()` {: #load-inputs }
+
+1. **Rows.** The asset's own among those read: its transactions in the scope up to `actual_to`, its split ratios, its
+   prices from the first transaction's date and the last close before it. No broker or no transaction answers at once
+   with the empty response, one empty block per method.
+2. **Price series.** One series, `build_asset_price_series()`, from the price rows and the loaded transactions (see
    [Unified Price Resolver](prices.md)). It comes before the engine, which reads it for reference prices.
-4. **Edges.** The transfer legs that cross the scope's edge (`_read_at_scope_boundary()`); every later step reads the
-   list it returns. Then the partners of legs still in transit after `actual_to` (`_load_late_transfer_legs()`; see
+3. **Edges.** The transfer legs that cross the scope's edge (`read_transfers_at_scope_boundary()`); every later step
+   reads the list it returns. Then the partners of legs still in transit after `actual_to` (see
    [Transfers](transfers.md)).
-5. **Income and costs.** The income and FEE / TAX rows. In `OWN_LOT`, the scope's `REWARD` rows join the income as
+4. **Income and costs.** The asset's income and FEE / TAX rows. In `OWN_LOT`, the scope's `REWARD` rows join the income as
    income in kind. `reference_price_lookup()` is built over the series (see [Reference Price](prices.md#reference-price)).
-6. **Economic inputs**, when an analysis reads income, fees or taxes (`LOT_SUMMARY`, `VALUE_HISTORY`,
+5. **Economic inputs**, when an analysis reads income, fees or taxes (`LOT_SUMMARY`, `VALUE_HISTORY`,
    `RETURN_HISTORY`, `INCOME_EVENTS`). The rates of the income, the costs and the `BUY` / `SELL` amounts that weight
    the FEE / TAX split are loaded once. Then `build_income_economic_events()`, `build_cost_economic_events()` (with
    the linked parents) and `build_engine_transactions()`.
-7. **Average-cost lines**, when a WAC analysis is requested: one `compute_average_costs()` call (see
+6. **Average-cost lines**, when a WAC analysis is requested: one `compute_average_costs()` call (see
    [WAC Lines](histories.md#wac-lines)).
-8. **Shares**, with `apply_ownership_share` (see [At the owner's share](#owner-share)).
 
 **Broker scope.** Every broker the user can access, in any role, intersected with `broker_ids` when that list is not
 empty. By default no owner share applies: quantities, values and P&L are each broker's full figures, unlike the
@@ -84,7 +102,7 @@ One request, and the backend never runs the same query twice for the second meth
 
 ```mermaid
 flowchart LR
-  L[_load_inputs<br/>once] --> R1[_replay FIFO]
+  L[_build_inputs<br/>once] --> R1[_replay FIFO]
   L --> R2[_replay LIFO]
   R1 & R2 --> N[needs of both<br/>on one resolver]
   N --> O[one load]
