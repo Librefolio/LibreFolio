@@ -256,9 +256,9 @@ The same route serves the changes a user asks for from Profile; `email_change.li
 
 ### ✉️ The Owner's Link {: #owner-link }
 
-Two links are the owner's: the confirmation above, and the password link `assign_owner_and_send_reset()` issues after a
-restore. Either opens the owner's account, so neither is ever logged, printed or returned: it reaches the owner by email
-only.
+Two links are the owner's: the confirmation above, and the password link `assign_owner_and_send_reset()` or
+`create_owner_and_send_reset()` issues after a restore. Either opens the owner's account, so neither is ever logged, printed
+or returned: it reaches the owner by email only.
 
 - **`account_tokens.sent_at`** is written by whoever emails the link, once the email went. An email that went whose mark
   cannot be written still counts as sent in the answer; the failure is logged.
