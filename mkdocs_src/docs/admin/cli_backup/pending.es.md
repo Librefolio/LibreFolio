@@ -34,6 +34,8 @@ Resultado: sin opciones, `backup pending` no cambia nada y sale con `0`, excepto
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completada |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Deshecha, por el motivo de la tabla de abajo |
 | `   The data of before was put back from the safety backup the start made before the restore` | Bajo la línea anterior, cuando los datos volvieron desde la copia de seguridad previa |
+| `✅ The restore before it was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | En una instancia gestionada, bajo una restauración deshecha: la anterior vuelve a ser la última, porque su propietario aún no tenía cuenta. Sigue la línea sobre la cuenta del propietario |
+| `⚠️ LibreFolio serves no data meanwhile: the owner has no account in the data of now` | En una instancia gestionada, bajo una restauración confirmada mientras el propietario no tenía cuenta: entretanto la instancia sigue cerrada. Las líneas de debajo dicen qué hacer |
 | `⚠️ The last restore cancelled itself: the data is as it was, and no backup was deleted (allowed_backups_not_enough)` | Las copias de seguridad que permitiste eliminar no bastaban: las líneas de abajo dicen cuánto espacio liberar antes de restaurar de nuevo |
 | `⚠️ The last restore cancelled itself: the data is as it was (allowed_backups_not_enough)`, con una lista | Las copias de la lista no se pudieron eliminar, por ejemplo por sus permisos: elimínalas tú, o libera el espacio que indican las líneas, y restaura de nuevo |
 

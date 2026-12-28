@@ -34,6 +34,8 @@ Result: without options, `backup pending` changes nothing and exits with `0`, ex
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completed |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Undone, for the reason in the table below |
 | `   The data of before was put back from the safety backup the start made before the restore` | Under the line above, when the data came back from the safety backup |
+| `✅ The restore before it was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | On a managed instance, below a restore that was undone: the one before it is the last again, because its owner had no account yet. The line on the owner's account follows |
+| `⚠️ LibreFolio serves no data meanwhile: the owner has no account in the data of now` | On a managed instance, below a restore confirmed while the owner had no account: the instance stays closed meanwhile. The lines under it say what to do |
 | `⚠️ The last restore cancelled itself: the data is as it was, and no backup was deleted (allowed_backups_not_enough)` | The backups you allowed deleting were not enough: the lines below say how much space to free before you restore again |
 | `⚠️ The last restore cancelled itself: the data is as it was (allowed_backups_not_enough)`, with a list | The backups in the list could not be deleted, for example for their permissions: delete them yourself, or free the space the lines name, then restore again |
 
