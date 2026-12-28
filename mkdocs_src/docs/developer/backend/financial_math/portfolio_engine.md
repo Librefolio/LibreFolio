@@ -55,8 +55,9 @@ turns it into `INVALID_SPLIT_RATIO`.
 
 **Two outputs of the run.**
 
-- `position_states_start` holds the positions at the end of `calculate(period_start=…)` — the caller's period start,
-  while the daily states run from `date_from` (t=0 for the Dashboard) — or of `date_from` when it is not named.
+- `position_states_start` holds the positions at the end of `calculate(period_start=…)`, or of `date_from` when it is
+  not named. The app does not ask it any more ([one run per page](#one-run-per-page)): the tests compare the position
+  frames with it.
 - `internal_asset_transfers` lists each linked TRANSFER of a security between two brokers of the scope, with its value
   on arrival and the cost the sender moved: the Performance table's transfer split (`contributions.py`).
 
@@ -178,20 +179,23 @@ request with a later start builds on its own. The map is per process, like the c
 
 ## 📄 One Run per Page {: #one-run-per-page }
 
-The Portfolio page asks the report (with the Performance table) and the positions chart for the same period. Their
-requests share one blob key, so the page builds the engine once.
+The Portfolio page asks the report (with the Performance table) and the positions chart. Their requests share one blob
+key, so the page builds the engine once. The key has no start of the period: another period up to the same day reads
+the same run.
 
 `PortfolioService._engine_run()` (`services/portfolio/data_access.py`) is the one engine call of `get_report()`,
 `get_positions_contribution()`, `get_positions_series()`, `get_acquisition_funding_history()` and `get_allocation()`
-(the «Allocazione» tab, `POST /portfolio/allocation`: a change of its filters replays nothing).
+(the «Allocazione» tab, `POST /portfolio/allocation`: a change of its filters replays nothing). The risk of a portfolio
+reads it too (`risk/scope.py`, `risk/portfolio_track.py`), so an AI export that asks the report and the drawdown
+builds the engine once.
 
-- It runs always from t=0, with `include_positions`, `include_acquisition_funding` and `period_start` = the period's
-  start. The first request builds; the others read the cache or wait on the [flight](#single-flight).
+- It runs always from t=0, with `include_positions` and `include_acquisition_funding`. The first request builds; the others read
+  the cache or wait on the [flight](#single-flight).
 - Each caller still serializes only what its query asks: a report without `include_acquisition_funding` has no funding
   series. The extra outputs cost little, pure bookkeeping during the same replay.
 - The candles stay a flag of their own (`include_candles`), so their OHLC work stays off the ordinary reports.
-- `period_start` stays in the key: a position frame does not carry everything a `DailyPositionState` does (reference
-  prices, average cost, stale and missing-rate marks).
+- The Performance table needs the positions at the start of its period: `held_spans.positions_held_on(result, day)`
+  reads them from the position frames, for any day of the run.
 
 ---
 

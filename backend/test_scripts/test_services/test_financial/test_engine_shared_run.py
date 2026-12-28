@@ -8,7 +8,7 @@ report: funding only if asked, ``period_start`` only with the contribution, no p
 Those flags are part of the engine's blob-cache key and of its single-flight key (``financial_math/portfolio/engine.py``,
 step 5b, ``_IN_FLIGHT``), so the page's report and positions-series requests built the engine twice. The cure
 (``backend/app/services/portfolio/portfolio_service.py``, ``PortfolioService._engine_run``): every one of them asks the same run —
-from t=0, ``period_start=date_from``, ``include_positions=True``, ``include_acquisition_funding=True`` — the candles
+from t=0, ``include_positions=True``, ``include_acquisition_funding=True`` — the candles
 alone staying a flag of the caller.
 
 - ``TestOneBuildPerPage`` — red before FB-14 (the report and the series make two builds; the guard
@@ -18,6 +18,8 @@ alone staying a flag of the caller.
   window after the report → no new build; the «Allocazione» views (lane 80) of every dimension, with filters and
   history, after the report → no new build, and their total is the report's net worth. Each call is first proved to answer with data (series points, contribution
   rows, history points), so a «no build» can never come from an early empty return.
+- ``TestOneBuildForEveryPeriod`` (EX-P2, release 1.5) — the run takes no start of the period: other periods, an empty or a
+  full cache, any order of the pages → one build, and the numbers each output gives alone.
 - ``TestOutputsUnchanged`` — the parity: each public output computed with the shared run equals, field by field
   (``model_dump(mode="json")``), the same output computed with the old flags of its caller. The old flags are put back
   by patching ``PortfolioService._engine_run`` with ``_OldEngineRun``, which the test tells which caller it stands for
@@ -61,7 +63,7 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -154,7 +156,7 @@ async def _seed(engine: AsyncEngine) -> _Book:
         session.add_all([BrokerUserAccess(broker_id=broker.id, user_id=user.id, role=UserRole.OWNER, share_percentage=Decimal("1")) for broker in brokers.values()])
         session.add_all(
             [
-                *(PriceHistory(asset_id=assets[asset].id, date=day, open=Decimal(close), high=Decimal(close), low=Decimal(close), close=Decimal(close), volume=Decimal("1"), currency=currency, source_plugin_key="fb14_shared_run_test") for asset, day, close, currency in _CLOSES),
+                *(PriceHistory(asset_id=assets[asset].id, date=day, open=Decimal(close), high=Decimal(close) + 2, low=Decimal(close) - 3, close=Decimal(close), volume=Decimal("1"), currency=currency, source_plugin_key="fb14_shared_run_test") for asset, day, close, currency in _CLOSES),
                 *(FxRate(date=day, base=EUR, quote=USD, rate=Decimal(rate), source="TEST") for day, rate in _EUR_USD),
             ]
         )
@@ -278,14 +280,19 @@ class _RecordedFlights(dict):
 
 class _OldEngineRun:
     """``PortfolioService._engine_run`` with the flags each caller passed before FB-14. ``caller`` is set by the test
-    before each public call; ``query`` is the report's query (its include flags chose the report's engine flags)."""
+    before each public call; ``query`` is the report's query (its include flags chose the report's engine flags) and
+    ``period_start`` the start of the period it asks, which the shared run no longer takes (EX-P2).
 
-    def __init__(self) -> None:
+    One flag is not the old one: the Performance table reads its start from the position frames since EX-P2, so its callers
+    ask them here too."""
+
+    def __init__(self, period_start: date | None) -> None:
+        self.period_start = period_start
         self.caller: str | None = None
         self.query: PortfolioReportQuery | None = None
         self.calls: list[str] = []
 
-    async def __call__(self, service: PortfolioService, *, user_id, broker_ids, date_from, date_to, target_currency, include_candles: bool = False, apply_ownership_share: bool = True):
+    async def __call__(self, service: PortfolioService, *, user_id, broker_ids, date_to, target_currency, include_candles: bool = False, apply_ownership_share: bool = True):
         assert self.caller is not None, "the test did not say which caller the old run stands for"
         self.calls.append(self.caller)
         flags: dict[str, Any]
@@ -294,13 +301,13 @@ class _OldEngineRun:
             flags = {
                 "include_candles": include_candles,
                 "include_acquisition_funding": self.query.include_acquisition_funding,
-                "period_start": date_from if self.query.include_positions_contribution else None,
-                "include_positions": False,
+                "period_start": self.period_start if self.query.include_positions_contribution else None,
+                "include_positions": self.query.include_positions_contribution,
             }
         elif self.caller == "series":
-            flags = {"period_start": date_from, "include_positions": True}
+            flags = {"period_start": self.period_start, "include_positions": True}
         elif self.caller == "contribution":
-            flags = {"period_start": date_from}
+            flags = {"period_start": self.period_start, "include_positions": True}
         elif self.caller == "funding":
             flags = {"include_acquisition_funding": True}
         else:  # pragma: no cover — a typo in the test
@@ -381,6 +388,10 @@ def _assert_report_has_data(report) -> None:
     assert report.broker_pnl_history is not None and len(report.broker_pnl_history) == 2, "the report has not the P&L history of both brokers"
 
 
+def _assert_report_has_summary(report) -> None:
+    assert report.summary is not None and report.history, "the report has no summary or no history: the engine run answered empty"
+
+
 def _assert_series_has_data(series) -> None:
     assert len(series.series) == 4, "the series do not answer the four positions asked"
     assert all(entry.points for entry in series.series), f"a position asked has no point: {[(entry.key, len(entry.points)) for entry in series.series]}"
@@ -409,7 +420,7 @@ class TestOneBuildPerPage:
     async def test_the_old_flags_build_twice(self, book, builds, monkeypatch):
         """Guard of the count above: with the old per-caller flags the same two requests make two builds."""
         print_section("FB-14 guard: the old flags — the report and the series build twice")
-        old = _OldEngineRun()
+        old = _OldEngineRun(WINDOW[0])
         monkeypatch.setattr(PortfolioService, "_engine_run", old.as_method())
         async with AsyncSession(book.engine, expire_on_commit=False) as session:
             service = PortfolioService(session)
@@ -505,7 +516,7 @@ async def _series(book: _Book, window: tuple[date, date] | None):
         return await PortfolioService(session).get_positions_series(book.user_id, _series_query(book, window))
 
 
-async def _contribution(book: _Book, window: tuple[date, date] | None):
+async def _contribution(book: _Book, window: tuple[date | None, date] | None):
     async with AsyncSession(book.engine, expire_on_commit=False) as session:
         date_from, date_to = window if window else (None, None)
         return await PortfolioService(session).get_positions_contribution(book.user_id, broker_ids=sorted(book.broker_ids.values()), date_from=date_from, date_to=date_to, target_currency_override=EUR)
@@ -517,9 +528,81 @@ async def _funding(book: _Book, window: tuple[date, date] | None):
         return await PortfolioService(session).get_acquisition_funding_history(book.user_id, broker_ids=sorted(book.broker_ids.values()), date_from=date_from, date_to=date_to, target_currency_override=EUR)
 
 
-async def _old_and_new(monkeypatch: pytest.MonkeyPatch, caller: str, compute, query: PortfolioReportQuery | None = None):
+def _fill_the_blob_cache() -> None:
+    """Leave no free place in the engine's cache: ten results of other people, asked more than once."""
+    cache = portfolio_engine_module._portfolio_blob_cache
+    for number in range(cache.maxsize):
+        cache.set(("someone else", number), object())
+        for _ in range(3):
+            cache.get(("someone else", number))
+    assert len(cache) == cache.maxsize, "precondition: the cache is not full"
+
+
+class TestOneBuildForEveryPeriod:
+    """EX-P2 (release 1.5): the replay always starts from the first movement, so its result does not depend on the start of
+    the period asked. Before, the start day was in the cache key: each period left a result of its own, and an AI export
+    built the engine twice (the report on the period, the risk on the whole history)."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("full", [False, True], ids=["empty-cache", "full-cache"])
+    async def test_two_periods_make_one_build(self, book, builds, full):
+        """Also with a full cache, which refuses most newcomers: the last one stored is still there for the next request."""
+        print_section("EX-P2: the page on two periods — one build")
+        if full:
+            _fill_the_blob_cache()
+        assert (await _contribution(book, WINDOW)).positions
+        for start in (D0, D3, D5):
+            _assert_report_has_summary(await _report(book, _page_report_query(book, (start, END))))
+            _assert_series_has_data(await _series(book, (start, END)))
+        assert (await _contribution(book, (None, END))).positions, "since ever, up to the same day"
+        assert builds.count == 1, f"{builds.count} builds for the same portfolio and end day"
+        print_success("one build for every period")
+
+    @pytest.mark.asyncio
+    async def test_the_answer_is_the_same_whatever_was_asked_first(self, book):
+        """Each output of each period, computed alone, equals the one read from the run another period built."""
+        print_section("EX-P2: the order of the pages changes no number")
+        outputs = {
+            "report": lambda window: _report(book, _page_report_query(book, window)),
+            "contribution": lambda window: _contribution(book, window),
+            "series": lambda window: _series(book, window),
+            "funding": lambda window: _funding(book, window),
+        }
+        windows = [None, *((day, END) for day in (D0 - timedelta(days=3), D0, D1, D2, date(2024, 3, 9), D4, END))]
+        alone = {}
+        for window in windows:
+            for name, compute in outputs.items():
+                _clear_caches()
+                alone[name, window] = await compute(window)
+        for first in (None, (D2, END), (END, END)):
+            _clear_caches()
+            await outputs["report"](first)
+            for (name, window), expected in alone.items():
+                _assert_same(f"{name} of {window} after the report of {first}", expected, await outputs[name](window))
+        print_success("the same numbers in every order")
+
+    @pytest.mark.asyncio
+    async def test_the_candle_of_a_quiet_day_does_not_depend_on_the_period(self, book):
+        """A quiet day carries the candle of the last computed day, also when the period starts on it. Before, the start of
+        the period was computed again, and its candle came out flat: open, high and low equal to the close."""
+        print_section("EX-P2: one candle for a quiet day")
+        saturday = date(2024, 3, 9)  # the Sunday is computed: X is still in transit that day
+
+        async def candle(start: date):
+            query = _page_report_query(book, (start, END)).model_copy(update={"include_pnl_candles": True})
+            points = (await _report(book, query)).pnl_candles.points
+            step = next(point for point in points if point.date <= saturday <= point.through)
+            return step.open, step.high, step.low, step.close
+
+        carried = await candle(D0)
+        assert carried[2].amount < carried[3].amount < carried[1].amount, "Friday's quote has a range"
+        assert await candle(saturday) == carried
+        print_success("the Saturday shows Friday's candle whatever the period starts on")
+
+
+async def _old_and_new(monkeypatch: pytest.MonkeyPatch, caller: str, window: tuple[date, date] | None, compute, query: PortfolioReportQuery | None = None):
     """The output under the old flags of ``caller``, then under the shared run, each on empty caches."""
-    old_run = _OldEngineRun()
+    old_run = _OldEngineRun(window[0] if window else None)
     old_run.caller, old_run.query = caller, query
     _clear_caches()
     with monkeypatch.context() as patch:
@@ -543,7 +626,7 @@ class TestOutputsUnchanged:
     async def test_the_page_report(self, book, monkeypatch, window):
         print_section(f"FB-14 parity: the page's report, window {window}")
         query = _page_report_query(book, window)
-        old, new = await _old_and_new(monkeypatch, "report", lambda: _report(book, query), query)
+        old, new = await _old_and_new(monkeypatch, "report", window, lambda: _report(book, query), query)
         _assert_report_has_data(new)
         assert new.summary is not None and new.allocation_history is not None
         assert new.income_history is not None and new.cost_history is not None and new.deposit_history is not None
@@ -555,7 +638,7 @@ class TestOutputsUnchanged:
     async def test_the_report_with_summary_and_history_only(self, book, monkeypatch, window):
         print_section(f"FB-14 parity: the report with summary and history only, window {window}")
         query = _summary_history_query(book, window)
-        old, new = await _old_and_new(monkeypatch, "report", lambda: _report(book, query), query)
+        old, new = await _old_and_new(monkeypatch, "report", window, lambda: _report(book, query), query)
         assert new.summary is not None and new.history, "the report has no summary or no history"
         assert new.positions_contribution is None, "the contribution was not asked"
         assert new.acquisition_funding is None, "the BUY funding was not asked"
@@ -566,7 +649,7 @@ class TestOutputsUnchanged:
     @_WINDOWS
     async def test_the_positions_series(self, book, monkeypatch, window):
         print_section(f"FB-14 parity: the positions series, window {window}")
-        old, new = await _old_and_new(monkeypatch, "series", lambda: _series(book, window))
+        old, new = await _old_and_new(monkeypatch, "series", window, lambda: _series(book, window))
         _assert_series_has_data(new)
         _assert_same("get_positions_series", old, new)
         print_success("the positions series are unchanged")
@@ -575,7 +658,7 @@ class TestOutputsUnchanged:
     @_WINDOWS
     async def test_the_positions_contribution(self, book, monkeypatch, window):
         print_section(f"FB-14 parity: the positions contribution, window {window}")
-        old, new = await _old_and_new(monkeypatch, "contribution", lambda: _contribution(book, window))
+        old, new = await _old_and_new(monkeypatch, "contribution", window, lambda: _contribution(book, window))
         assert new.positions, "the contribution has no row"
         _assert_same("get_positions_contribution", old, new)
         print_success("the positions contribution is unchanged")
@@ -584,7 +667,7 @@ class TestOutputsUnchanged:
     @_WINDOWS
     async def test_the_acquisition_funding_history(self, book, monkeypatch, window):
         print_section(f"FB-14 parity: the BUY funding history, window {window}")
-        old, new = await _old_and_new(monkeypatch, "funding", lambda: _funding(book, window))
+        old, new = await _old_and_new(monkeypatch, "funding", window, lambda: _funding(book, window))
         assert new.points, "the BUY funding has no point"
         _assert_same("get_acquisition_funding_history", old, new)
         print_success("the BUY funding history is unchanged")

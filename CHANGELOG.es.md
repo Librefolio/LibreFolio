@@ -155,6 +155,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En la asignación por tipo, el porcentaje de una familia se toma sobre el total de la familia, así que puede diferir en 0,01 de la suma de sus partes (66,67 % en lugar de 66,66 %).
 - El mapa del mundo de la distribución geográfica ahora pasa suavemente a los nuevos colores cuando cambian los valores, en lugar de saltar.
 - En la tabla «Otros efectos del período», la insignia de un ingreso o de un coste es ahora un contorno del color de la ganancia o de la pérdida: la insignia rellena es solo para un estado.
+- Cambiar de periodo en el panel y en la página de un bróker es más rápido: la cartera ya no se calcula de nuevo para cada nueva fecha de inicio.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -195,6 +196,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Exportación IA: las tablas de lotes muestran FIFO y LIFO en paralelo; la IA pregunta cuál usan tus normas fiscales.
 - AI Export: **Estrategias de protección** y **Régimen de mercado** dan dos veces el mal mes y la volatilidad de la cartera, sobre las posiciones actuales y sobre el historial de la cartera. Antes solo se medían las posiciones actuales. La IA decide según las posiciones actuales; tras una compra, una venta o un depósito importante, las dos cifras pueden ser muy distintas.
 - AI Export: **Reequilibrio de la cartera** y **Régimen de mercado** saben que la herramienta de reequilibrio también puede vender. La IA indica «Invertir y vender» solo si permites las ventas, y deja a la herramienta el número de participaciones y la estimación de los impuestos; los pasos que te da incluyen el paso Fiscalidad.
+- AI Export: para la exportación de una cartera o de un bróker, la aplicación calcula la cartera una sola vez, y ya no de dos a cuatro. La exportación está lista un poco antes, sobre todo **Estrategias de protección** y **Régimen de mercado**.
 
 #### 🖥️ Interfaz y accesibilidad
 
@@ -262,7 +264,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🛠️ Servidor, API y línea de comandos
 
 - Los comandos de copia de seguridad, restauración y base de datos dicen primero qué ha pasado y luego qué hacer, con cada comando solo en su línea. Los colores aparecen solo en una terminal, y nunca cuando `NO_COLOR` está definida.
-- **Menos memoria en las máquinas pequeñas:** el servidor conserva hasta 10 resultados del cálculo de cartera, durante 2 horas; antes guardaba 30 durante un día entero. Un periodo que ya no se conserva se calcula de nuevo cuando lo abres, en aproximadamente un segundo.
+- **Menos memoria en las máquinas pequeñas:** el servidor conserva hasta 10 resultados del cálculo de cartera, durante 2 horas; antes guardaba 30 durante un día entero. Un solo resultado sirve ahora para todos los periodos que terminan el mismo día.
 
 ### 🐛 Corregido
 
@@ -324,6 +326,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📊 Panel y Asignación
 
 - Las velas de pérdidas y ganancias del fin de semana ya no dependen de un activo que todavía no posees.
+- Un periodo que empieza en fin de semana o en otro día sin precios ahora se abre con la misma vela de pérdidas y ganancias que un periodo más largo muestra para ese día. Antes, su primera vela era plana.
 - Panel › Tus posiciones › Mapa: el valor y el peso en el NAV de un bróker o de un tipo de activo son ahora los totales de la cartera — el peso ya no es una suma de porcentajes redondeados, y se cuenta una posición con valor negativo.
 - En el teléfono, el título de la tarjeta Asignación queda en una línea: el botón «Analizar» pasa a su propia línea, debajo del título.
 - La tabla de Asignación ahora se puede usar con el teclado: Tab llega a una fila, Intro o Espacio abre una porción.
