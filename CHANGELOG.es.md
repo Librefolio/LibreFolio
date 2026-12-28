@@ -110,6 +110,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Para los paneles de hosting y los scripts**: la línea de `backup pending --json` dice también si se conserva una copia de seguridad previa y cuándo se hizo la más reciente (`newest_safety_backup`), incluso cuando el estado de la restauración no se puede leer, y que `--recover previous` no mueve datos (`previous_moves_data`).
 - **Para los paneles de alojamiento y los scripts: por qué el propietario no tiene cuenta tras una restauración.** La línea de `backup pending --json` y `GET /api/v1/panel/status` (en `restore`) dan `owner_refusal`, una palabra como `email_taken` o `no_account`, o `null`. Nunca un nombre ni una dirección.
 - **Instancias gestionadas: `backup pending --recover new_owner` crea una cuenta para el propietario** cuando en los datos restaurados no hay nadie a quien tomar por él. Muestra el nombre de usuario y la dirección, y pregunta antes de escribir; un script añade `--yes`. El propietario recibe por correo un enlace para elegir una contraseña, y todas las demás cuentas quedan como están.
+- **Para los paneles de alojamiento: si el propietario ha confirmado su dirección.** `GET /api/v1/panel/status` da `owner_email_confirmed`: `true` cuando el propietario abre un enlace enviado por correo a la dirección de `LIBREFOLIO_ADMIN_EMAIL`, `false` hasta entonces, `null` cuando no se puede decir nada. Nunca la dirección.
 
 ### 🔄 Cambios
 

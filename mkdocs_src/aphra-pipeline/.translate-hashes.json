@@ -25905,7 +25905,7 @@
     }
   },
   "admin/users/command_line/owner_link.en.md": {
-    "md5": "53000106a84a4ee0c580790a5cb70731",
+    "md5": "d6e665420d758c5ee432d7239cbab9dd",
     "langs_done": [
       "es",
       "fr",
@@ -25914,15 +25914,15 @@
     "last_translated": "2026-12-22T14:20:15.893644+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_at": "2026-12-28T21:51:10.928735+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_at": "2026-12-28T21:51:10.928735+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_at": "2026-12-28T21:51:10.928735+00:00",
         "stamped_by": "translate-stamp"
       }
     }
