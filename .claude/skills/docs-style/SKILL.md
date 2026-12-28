@@ -344,10 +344,45 @@ Content under `=== "Tab"` is indented by exactly **4 spaces**, inner code blocks
 - Keep each small: few nodes, short labels, `flowchart LR` or `TD`, or several small diagrams instead of one big one.
 - The site serves Mermaid and its **ELK layout** from pinned copies (`./dev.py cache js`). Write `layout: elk` in the
   frontmatter only when it reads better than the default (many nodes, nested subgraphs).
-- A node that sets its own `fill` (`style X fill:#…` or a `classDef`) also sets `color:` — `#1b1b1b` on a light fill,
-  `#ffffff` on a dark one. The gate `utils docs-mermaid-colours` fails otherwise.
+- Colours: see «Colour in a diagram» below.
 - A script that must see a diagram's SVG goes in the head of `overrides/main.html`, before Material's bundle, never in
   `extra_javascript` (Material draws into a closed shadow root).
+
+#### Colour in a diagram
+
+**It depends on what the diagram shows. Ask: would the reader understand less if this box were grey?** If not, leave it
+neutral; a diagram with no colour at all is fine. The page says what a box means, `class A,B lf-ok`, and never writes a
+colour: the values come from the app's palette, in both themes (`javascripts/mermaid-early.js`). The gate
+`utils docs-mermaid-colours` refuses a hand-written one.
+
+| Meaning | Class | For |
+|---|---|---|
+| Neutral | none | a step, a datum, an actor: most boxes |
+| Positive | `lf-ok` | where the reader wants to arrive: sent, active, found |
+| Negative | `lf-no` | where the road ends badly: refused, failed, not reachable |
+| Warning | `lf-warn` | it goes on, but somebody must look: a conflict, a missing part |
+| Main | `lf-main` | what the page is about: a thick edge, no colour |
+
+| The diagram shows | Colour | ✅ Good | ❌ Bad |
+|---|---|---|---|
+| A flow with outcomes | its ends | «Email sent» `lf-ok`, «Refused: …» `lf-no` (`admin/email_flows/public_url`) | the steps in between in green because they go well |
+| A yes/no choice | the two exits, only if one is good and the other bad for the reader | «sees 203.0.113.7» `lf-ok`, «sees the proxy» `lf-no` (`admin/connection_proxy/visitor_address`) | «Skip» in red when a file belongs to another plugin: nothing failed |
+| States | the states that settle it | «Active» `lf-ok` (`admin/email_flows/verification_waiting`) | «Waiting» in amber: waiting is not a problem |
+| Who calls what, who does what | `lf-main` on the one to three boxes the page explains | the methods a plugin writes, the core's steps neutral (`asset_plugin_guide`) | a colour per component or per owner: with three owners or more, use subgraphs or a sequence |
+| Phases | none | «Phase 1 — Search» in the subgraph's title | phase 1 blue, phase 2 green |
+| A network | `lf-main` on LibreFolio, `lf-no` on what cannot be reached | «Other Local Services» `lf-no`, with «Cannot expose» on its arrow (`admin/service_exposure_funnel`) | a colour per machine |
+| A sequence, a database schema | none | the `else` line says «refused» | a coloured `rect` band behind the messages |
+| A chart with lines or bars | automatic, in order; two lines at most | «The upper line is the tax paid at the end» (`fundamentals/taxation`) | «the blue line»: the value changes with the theme |
+| A callout (admonition) | the type is the colour, chosen by meaning (rule 9) | `warning`: «A sync overwrites rates you edited by hand» | `danger` or `tip` to make a plain note stand out |
+
+- **The words say it too.** Take the colour away: the box still reads «Refused», «Sent», ✅.
+- **Colour the ends of the road, not the road.** An arrow or a subgraph never has a colour: its label or title speaks.
+- **«No» is not always bad.** Red is for what stops the reader; an ordinary other way stays neutral.
+- Shape is free: a dashed outline (`classDef soft stroke-dasharray: 5 5`) or a thicker one, explained in the text.
+
+**A box that invites.** On the home page, one box that invites the reader to act, «Stay updated?», wears the app's
+accent green (`--lf-selected`, `--lf-focus`, `--lf-link`). It is an invitation, not a success: one per page, and never
+the `success` roles.
 
 ### Tables
 
