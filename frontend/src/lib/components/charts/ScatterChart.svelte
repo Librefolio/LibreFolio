@@ -44,7 +44,7 @@
     import type {ECharts} from './echarts';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
     import {buildTooltipTheme, tooltipPositionAboveFinger} from './echartsTooltipHelpers';
-    import {buildScatterOption, type RiskReturnPoint} from './scatterChartHelpers';
+    import {buildScatterOption, SCATTER_CHART_HEIGHT, type RiskReturnPoint} from './scatterChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {buildXYDataZoom, readZoomPercent} from './chartCoreHelpers';
@@ -77,7 +77,7 @@
         onpointclick?: (id: string) => void;
     }
 
-    let {points = [], trajectory, labels, height = '420px', testId = 'risk-return-scatter', emptyLabel = '—', selectedId = null, onpointclick}: Props = $props();
+    let {points = [], trajectory, labels, height = SCATTER_CHART_HEIGHT, testId = 'risk-return-scatter', emptyLabel = '—', selectedId = null, onpointclick}: Props = $props();
 
     const moving = $derived(trajectory !== undefined);
     /** The drawing's size, known once there is a chart: a narrow one gets short names and smaller marks. */

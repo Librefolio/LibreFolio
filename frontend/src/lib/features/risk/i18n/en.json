@@ -515,7 +515,9 @@
             "benchmark": "Benchmark",
             "heldBenchmark": "Benchmark · in the portfolio, weight {share}"
           },
-          "portfolioName": "Portfolio"
+          "portfolioName": "Portfolio",
+          "chartTitle": "Risk and return, through time",
+          "chartTitleStill": "Risk and return"
         },
         "table": {
           "weight": "Weight",

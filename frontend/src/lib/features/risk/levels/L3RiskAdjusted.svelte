@@ -5,6 +5,7 @@
     import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 
     import {resultByCode} from '../riskAnalysisHelpers';
+    import RiskBarsBeside from '../RiskBarsBeside.svelte';
     import RiskReturnLevel from '../RiskReturnLevel.svelte';
     import type {RiskReturnRow} from '../riskReturnLevel';
     import {buildRiskAdjusted, uncoveredWeight} from './levelHelpers';
@@ -46,11 +47,11 @@
         loading?: boolean;
         /** The table's instance, for the column menu the panel draws beside the level's manual icon. */
         tableRef?: DataTable<RiskReturnRow>;
-        /** CF-6c: drawn between the table and the scatter — the yearly bars, which the panel owns (they ask the engine). */
-        afterTable?: Snippet;
+        /** CF-6c: the yearly bars, beside the scatter; the panel owns them (they ask the engine). */
+        bars?: Snippet;
     }
 
-    let {historicalResults, currentResults = [], comparisonResult, benchmarkName = null, assetNames = {}, assetIcons = new Map(), loading = false, tableRef = $bindable(), afterTable}: Props = $props();
+    let {historicalResults, currentResults = [], comparisonResult, benchmarkName = null, assetNames = {}, assetIcons = new Map(), loading = false, tableRef = $bindable(), bars}: Props = $props();
     let perimeter = $derived(kpiPerimeter(historicalResults));
     let portfolioLabel = $derived($t('risk.levels.l3.scatter.portfolioName'));
     let figures = $derived(buildRiskAdjusted(historicalResults, comparisonResult));
@@ -109,11 +110,13 @@
 <div class="space-y-4" data-testid="risk-l3" data-perimeter={perimeter ?? ''} data-risk-free-rate={chargedRate}>
     {#if loading && rows.length === 0}
         <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-l3-loading"></div>
-        <!-- What stands after the table does not wait for it: the yearly bars ask on their own (TJ-F7). -->
-        {@render afterTable?.()}
+        <!-- The yearly bars do not wait for the table: they ask on their own (TJ-F7). -->
+        {#if bars}
+            <RiskBarsBeside {bars} />
+        {/if}
     {:else if rows.length === 0}
         <p class="text-sm text-lf-muted" data-testid="risk-l3-empty">{$t('risk.states.unavailable')}</p>
-        {@render afterTable?.()}
+        {@render bars?.()}
     {:else}
         <!-- The table, the chart and their notes are the shared level's (`RiskReturnLevel`, with
              the lab's L3°). This page declares the weight, the ratios and — with a benchmark —
@@ -136,7 +139,8 @@
             riskFreeRate={chargedRate}
             {outside}
             bind:tableRef
-            {afterTable}
+            {bars}
+            chartTitle={bars ? $t('risk.levels.l3.scatter.chartTitleStill') : undefined}
         />
     {/if}
 </div>
