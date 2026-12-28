@@ -562,6 +562,14 @@ Due vecchie note generiche sono già coperte: i doppioni all'import li trova BRI
 quantità posseduta la ferma la validazione del lotto di transazioni (`BALANCE_ASSET_NEGATIVE`), da cui passa anche
 l'import.
 
+**Spese e tasse senza collegamento: togliere i gradini che indovinano** (domanda del developer, 15/12/2026).
+Una spesa o una tassa non collegata a una transazione segue una scala: stesso giorno, giorno prima, posizioni in
+portafoglio, poi «orfana» (`financial_math/fifo/economics.py`, `_allocate_cost_pools`). I gradini «stesso giorno» e
+«giorno prima» indovinano un collegamento. Servono ancora perché solo una parte dei plugin di import collega le
+spese (10 su 34 al 15/12), alcune spese non hanno per natura una compravendita (custodia, bollo) e ci sono i dati
+inseriti prima dei collegamenti. Da decidere quando tutti i plugin collegheranno: togliere i due gradini, con un
+test sui dati vecchi.
+
 ## 💱 L'effetto del cambio sul rendimento (FX Impact)
 
 **Origine**: [discussione #24](https://github.com/Librefolio/LibreFolio/discussions/24#discussioncomment-18584139), un utente
@@ -1242,6 +1250,13 @@ Già in lizza, diciassette, ognuno cercato nel codice:
 Un campo nuovo che nessuno legge si aggiunge a questo elenco. Prima di toglierne uno: cercarlo di nuovo, chiedere al
 developer se serve, e scriverlo fra i «Breaking changes» del CHANGELOG. L'analisi campo per campo è nel journal,
 `Release_2/Phase_1.5/11_contractFields/plan-phase1.5ContractFields.prompt.md`, lotto CF-11.
+
+**Due risposte con un campo calcolato che non si rileggono** (CF-7a-bis, 16/12/2026).
+`DataQualityReport.data_quality_status` e `ToolComputeBatchResponse.success_count`/`failed_count` sono `computed_field`
+su modelli che rifiutano chiavi in più: la risposta, rimandata indietro, viene rifiutata. Sono elencate in
+`KNOWN_NOT_READABLE` di `backend/test_scripts/test_schemas/test_excluded_fields_gate.py`, e un test diventa rosso il
+giorno in cui una di loro si rilegge. Da decidere: farle rileggere (accettare la chiave calcolata in ingresso),
+oppure lasciarle così. Nessun effetto per l'utente.
 
 ## 📏 Coverage E2E: i conteggi persi alle navigazioni piene (corsia 71, 20/11/2026)
 
