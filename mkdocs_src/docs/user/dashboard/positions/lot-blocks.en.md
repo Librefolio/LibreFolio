@@ -30,7 +30,7 @@ How does the price compare with what you paid, and where does each lot stand?
 ## 🕒 2. Lot Life & Custody
 
 When was each lot open, and which broker held it? One **bar** per lot, coloured by the broker holding it and as thick
-as the quantity held. It is dashed violet while in transit, with a lane per broker after a transfer.
+as the quantity held. It is dashed blue while in transit, with a lane per broker after a transfer.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-gantt-chart" alt="The Lot Life & Custody chart: one horizontal bar per lot from opening to closing, coloured by the broker holding it" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

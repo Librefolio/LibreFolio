@@ -34,7 +34,7 @@ Comment le prix se compare-t-il à ce que vous avez payé, et où se situe chaqu
 ## 🕒 2. Vie du lot et conservation
 
 Sur quelle période chaque lot était-il ouvert, et quel courtier le détenait ? Une **barre** par lot, colorée selon le
-courtier qui le détient et dont l'épaisseur correspond à la quantité détenue. Elle est violette en pointillés
+courtier qui le détient et dont l'épaisseur correspond à la quantité détenue. Elle est bleue en pointillés
 lorsqu'elle est en transit, avec une voie par courtier après un transfert.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">

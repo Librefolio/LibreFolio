@@ -77,7 +77,7 @@ difference between **owning** and **lending**:
 | ![](../../../static/icons/asset-types/crowdfunding-real-estate.png){: width="32" } | `CROWDFUND_REAL_ESTATE` | A loan to a property project, through a platform | Debt: you are owed interest and principal, repaid by the project |
 
 All three contain real estate, so the [content view](index.md#two-views-of-one-instrument) puts them
-in the same class, and their badge is teal. The claims, however, behave very differently when
+in the same class, and each badge shows brown: the whole badge on the REIT, a dot on the other two. The claims, however, behave very differently when
 markets fall — and that is where the stress scenarios part ways.
 
 ---

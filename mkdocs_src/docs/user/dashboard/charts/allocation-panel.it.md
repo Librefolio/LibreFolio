@@ -43,6 +43,10 @@ una, o premila a lungo, per leggerne il nome.
 - **Storico** mostra come è cambiata la suddivisione, utile per vedere il ribilanciamento. Per tipo, ogni famiglia è un'area;
   passando il mouse su una data vengono elencati i suoi sottotipi, come *ETF generico* e *ETF azionario*.
 
+**Senza dato**, la parte senza settore o paese registrato, è **a righe** nel donut e in **Storico**
+([Non classificato](../allocation.md#filters-outside)). Sulla mappa di **Area**, a righe sono i paesi in cui non hai
+nulla.
+
 Il pannello ricorda la vista e la scheda in questo browser, per ciascun utente, e le condivide con le pagine dei broker.
 
 Per esaminare solo una parte del tuo portafoglio, con filtri, una tabella e una matrice classi per dimensione, fai clic sul
