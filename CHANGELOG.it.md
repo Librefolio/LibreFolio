@@ -205,6 +205,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Aggiornata la libreria dei grafici (ECharts 6.1): l'asse delle date di alcuni grafici, tra cui quelli dei lotti, ora mostra date leggermente diverse.
 - I testi che un grafico scrive da sé — i nomi dei mesi sugli assi delle date, la barra dello zoom — seguono la lingua dell'app invece di quella del browser.
 - **Nuovi colori per i tipi di asset e per i paesi**, nei grafici e nei badge: più intensi, e più facili da distinguere nei due temi. La liquidità ora è verde acqua e le obbligazioni sono verde oliva. Nel tema chiaro i tipi di ETF sono tutti sfumature più chiare del blu degli ETF. La parte senza dati è un grigio discreto, e così una correlazione vicina a zero.
+- **Un colore per ogni cosa, nelle card e nei grafici:** il patrimonio e la linea di un prezzo sono blu ardesia, non più del verde di un guadagno; il valore di acquisto è bronzo nella card **Patrimonio Netto** e nel grafico di crescita; il denaro versato è blu e quello prelevato grigio, né guadagno né perdita. Un dividendo, un interesse e un premio hanno lo stesso colore nel grafico di crescita, nei lotti e nel tooltip del grafico dei prezzi. Un lotto aperto è verde, uno in transito blu. Le linee dei broker non usano più l'ardesia dei beni «detenuti», troppo vicina al totale. Gli assi e le griglie dei grafici si vedono un po' meglio.
 
 #### 🗂️ File e spazio di archiviazione
 

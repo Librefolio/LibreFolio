@@ -205,6 +205,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Charts library updated (ECharts 6.1): the date axis of some charts, the lot charts among them, now labels slightly different days.
 - The texts a chart writes by itself — month names on date axes, the zoom bar — follow the app language instead of the browser's.
 - **New colours for the asset types and the countries**, in charts and badges: deeper, and easier to tell apart in both themes. Liquidity is now teal and bonds are olive green. In the light theme the types of ETF are all lighter shades of the ETF blue. The part with no data is a quiet grey, and so is a correlation near zero.
+- **One colour for one thing, in the cards and in the charts:** the net worth and a price line are slate blue, no longer the green of a gain; the purchase cost is bronze in the **Net Worth** card and in the growth chart; money paid in is blue and money taken out grey, neither a gain nor a loss. A dividend, an interest and a reward keep their colour in the growth chart, in the lots and in the price chart's tooltip. An open lot is green, and one in transit is blue. The lines of the brokers no longer use the slate of the «held» assets, too close to the total. The axes and the grids of the charts are a little easier to see.
 
 #### 🗂️ Files and storage
 
