@@ -56,6 +56,8 @@ La clé est absente lorsque le compte est configuré au prochain démarrage, et 
 | `rolled_back` | La dernière restauration a été annulée, avec sa `reason` | aucun |
 | `unreadable` | L’état ne peut pas être lu : [Un état de restauration illisible](pending.md#backup-pending-unreadable) | `previous` |
 
+**Une seconde restauration, confirmée alors que le propriétaire de la première n’a pas de compte.** Une instance fermée pour son propriétaire reste fermée jusqu’à ce que la seconde soit terminée, et `choices` ne contient que `cancel` : annulez-la pour donner d’abord un compte au propriétaire. Une fois annulée, par vous ou par un démarrage, la ligne redevient celle de la première restauration, jamais `rolled_back` ; `backup pending` sans `--json` dit aussi pourquoi un démarrage l’a annulée.
+
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
 {"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null,"owner_changed":false}
@@ -82,6 +84,8 @@ La ligne ne contient jamais de nom d’utilisateur, d’adresse e-mail, de chemi
 | `5` | Elle a échoué : LibreFolio tourne sur ce répertoire de données (`restore_in_use`), une version antérieure a laissé des données dans `.restore/previous/` et rien n’a été touché (`restore_apply_failed` : [que faire](../configuration_security/shutdown.md#exit-78)), la restauration ne peut pas être annulée (`failed`), un autre processus est en train de configurer le compte du propriétaire (`restore_in_use`), ou le compte du propriétaire a été refusé (`owner_assignment_failed`) : rien n’est annoncé comme fait. Avec un répertoire de données manquant, `5` aussi, mais aucune ligne : stdout vide, stderr en explique la raison | `restore_in_use`, `restore_apply_failed`, `owner_assignment_failed` ou `failed` |
 
 Relancé, un choix ne change rien : le second `--recover previous` ne trouve aucun état illisible, ne change rien et sort avec `3` ; de même pour un second `--recover cancel`. Un script peut répéter `previous` ou `cancel` jusqu’à lire `0` ou `3`.
+
+Lorsque la restauration annulée était confirmée par-dessus une autre dont le propriétaire n’a pas de compte, un second `cancel` sort avec `4` : la ligne dit `committed`, et plus rien n’attend.
 
 Un second `owner` ou `new_owner` sort avec `4` : deux exécutions ne créent jamais deux comptes. Après une exécution interrompue, relisez la ligne et faites ce que dit `choices`. Le propriétaire a son compte lorsque `reason` et `owner_refusal` valent tous deux `null`.
 

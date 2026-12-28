@@ -19,3 +19,4 @@ Para una instancia `managed` cuya dirección de propietario se confirmó por err
     - un nombre de usuario desconocido: `User '<username>' not found`;
     - otra cuenta que ya tiene esa dirección, o la tiene como su nombre de usuario: `Another account already has the address of LIBREFOLIO_ADMIN_EMAIL, or has it as its username: free it first with user set-email`. Libera primero esa dirección con [`user set-email`](set_email.md#set-email).
     - el propietario se está configurando en ese momento, por un arranque o por otro comando (`restore_in_use`): ejecuta el comando de nuevo.
+    - otra restauración, confirmada sobre la que espera a su propietario, no ha terminado (`restore_already_pending`; `restore_in_use` cuando un arranque se interrumpió a medias): haz lo que dice el comando y ejecútalo de nuevo.
