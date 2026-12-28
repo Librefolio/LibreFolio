@@ -166,6 +166,7 @@ test('a ready period is the one recorded; one left out for the portfolio is the 
     for (const [path, recorded] of [
         ['/dashboard', PORTFOLIO_PERIODS[3]],
         ['/assets', PERIODS],
+        ['/assets?tab=correlation', PERIODS],
         ['/fx', PERIODS],
     ] as Array<[string, readonly string[]]>) {
         await page.goto(path);
