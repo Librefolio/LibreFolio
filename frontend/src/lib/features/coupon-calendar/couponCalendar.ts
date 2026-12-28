@@ -105,6 +105,19 @@ export function nextRow(rows: readonly CouponRow[]): CouponRow | null {
     return rows.find((row) => row.isNext) ?? null;
 }
 
+/**
+ * A row lies in the page's period: its day is not after «a» (GR-D36). The days are the route's, counted from «a»; a row before
+ * «da» is not in the tables. Not «before today»: with «a» in the past, a coupon collected after it is out of the period.
+ */
+export function inPeriod(row: {daysFromReference: number}): boolean {
+    return row.daysFromReference <= 0;
+}
+
+/** The class of a row of the coupon tables: the period's background (`DataTableRow`, `row-in-period`), or none. */
+export function periodRowClass(row: {daysFromReference: number}): string {
+    return inPeriod(row) ? 'row-in-period' : '';
+}
+
 /** The words of a count of days from «a»: an i18n key under `couponCalendar.days` and its count. */
 export interface DaysWords {
     key: 'couponCalendar.days.future' | 'couponCalendar.days.past' | 'couponCalendar.days.today' | 'couponCalendar.days.thatDay';

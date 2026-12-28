@@ -22,7 +22,7 @@
     import {hatchBackground, missingHatchOfRole} from '$lib/theme/missingHatch';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
-    import {daysWords} from './couponCalendar';
+    import {daysWords, inPeriod} from './couponCalendar';
     import {headerBar, nextPayment} from './couponHeader';
     import type {MineRow, PortfolioCouponCalendar} from './portfolioCoupons';
 
@@ -44,7 +44,7 @@
     const next = $derived(nextPayment(rows, calendar.today));
     const nextWords = $derived(next ? daysWords(next.row.daysFromReference, calendar.period_to === calendar.today) : null);
     /** Rows of the period not recorded: a past payment day with no income found. */
-    const notRecorded = $derived(rows.filter((row) => row.state === 'notRecorded' && row.payDate <= calendar.period_to).length);
+    const notRecorded = $derived(rows.filter((row) => row.state === 'notRecorded' && inPeriod(row)).length);
 
     /** The bar in words, with the texts of the figures beside it. */
     const barWords = $derived.by(() => {

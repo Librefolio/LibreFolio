@@ -23,7 +23,7 @@ import {ALPHA_ID, BETA_ID, couponRowKey, dayFromToday, serveDashboardCoupons, ty
  */
 
 const NAV = 20_000;
-const COLUMNS = ['date', 'days', 'bond', 'per100', 'nominal', 'expected', 'collected', 'state'];
+const COLUMNS = ['date', 'bond', 'state', 'days', 'per100', 'nominal', 'expected', 'collected'];
 
 async function openDashboard(page: Page, options: ServeDashboardCouponsOptions = {}) {
     await serveDashboardCoupons(page, options);
