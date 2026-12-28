@@ -1,6 +1,7 @@
 <!--
   CF-6c, over the whole life of the portfolio (TJ-F7): the return of each calendar year, the portfolio beside the
-  benchmarks (mockup `mockup-L3-benchmark-barre.html`, approved by the developer on 15/12/2026). Under L3's table.
+  benchmarks (mockup `mockup-L3-benchmark-barre.html`, approved by the developer on 15/12/2026). Beside L3's
+  risk/return chart, or above it on a narrow section (`RiskBarsBeside`).
 
   Every number is the engine's (`yearly_returns`): the state (`l3YearlyBarsState.svelte.ts`) asks for them and keeps
   which bars are lit and which years the reader is looking at. The bars do not follow the period on screen: the chart
@@ -117,11 +118,12 @@
         return bars.order.find((item) => benchmarkBarsId(item.id) === id)?.name ?? id;
     }
 
-    function option(drawn: YearBarsModel, window: {first: number; last: number}, chartWidth: number, isDark: boolean): echarts.EChartsOption {
+    /** The figures stand over the bars only with room for them; without, a benchmark's partial year keeps its star. */
+    let figures = $derived(width >= 480 && (model?.series.length ?? 0) <= 3);
+
+    function option(drawn: YearBarsModel, window: {first: number; last: number}, isDark: boolean): echarts.EChartsOption {
         const grid = buildGridColors(isDark, container ?? null);
         const box = buildTooltipTheme(isDark, container ?? null);
-        // No room for the figures over the bars: a benchmark's partial year keeps its star.
-        const figures = chartWidth >= 480 && drawn.series.length <= 3;
         const percent = (value: number) => formatPercent(value, {scale: 100, digits: 1});
         return {
             animationDuration: 250,
@@ -200,7 +202,7 @@
             untrack(() => bars.readerSpan),
             openingYears(chartWidth, drawn.series.length),
         );
-        const next = option(drawn, window, chartWidth, isDark);
+        const next = option(drawn, window, isDark);
         const generation = ++renderGeneration;
         tick().then(() => {
             if (generation !== renderGeneration) return;
@@ -214,22 +216,23 @@
 </script>
 
 {#if bars.phase === 'waiting'}
-    <div class="mt-4 h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-l3-bars-loading" aria-hidden="true"></div>
+    <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-l3-bars-loading" aria-hidden="true"></div>
 {:else if bars.phase === 'failed' || bars.phase === 'unmeasured'}
-    <section class="mt-4 flex flex-col gap-1">
+    <section class="flex flex-col gap-1">
         <h4 class="text-sm font-semibold text-lf-secondary">{$t('risk.levels.l3.bars.title')}</h4>
         <p class="text-xs text-lf-muted" data-testid="risk-l3-bars-{bars.phase}">{$t(bars.phase === 'failed' ? 'risk.states.loadFailed' : 'risk.states.unavailable')}</p>
     </section>
 {:else if model && shown}
     <!-- The `data-*` and each badge's `data-state` are the chart's contract for the tests: the canvas has no DOM. -->
     <section
-        class="mt-4 flex flex-col gap-2 transition-opacity {bars.refreshing ? 'opacity-60' : ''}"
+        class="flex flex-col gap-2 transition-opacity {bars.refreshing ? 'opacity-60' : ''}"
         data-testid="risk-l3-bars"
         data-state={bars.refreshing ? 'refreshing' : 'ready'}
         aria-busy={bars.refreshing}
         data-years={model.years.join(',')}
         data-incomplete={model.years.filter((_, index) => model?.incomplete[index]).join(',')}
         data-series={model.series.map((series) => series.id).join(',')}
+        data-figures={figures}
         data-window="{model.years[shown.first]}-{model.years[shown.last]}"
     >
         <h4 class="text-sm font-semibold text-lf-secondary">{$t('risk.levels.l3.bars.title')}</h4>
@@ -257,7 +260,7 @@
                 </Button>
             {/each}
         </div>
-        <div bind:this={container} bind:clientWidth={width} class="h-64 w-full sm:h-72" data-testid="risk-l3-bars-chart" aria-hidden="true"></div>
+        <div bind:this={container} bind:clientWidth={width} class="h-64 w-full sm:h-72 @4xl/risk-beside:h-(--risk-beside-height)" data-testid="risk-l3-bars-chart" aria-hidden="true"></div>
         {#if hidesYears}
             <p class="text-xs leading-snug text-lf-secondary" data-testid="risk-l3-bars-hidden">{$t('risk.levels.l3.bars.hidden', {values: {count: shown.last - shown.first + 1, total: model.years.length}})}</p>
         {/if}

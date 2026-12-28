@@ -20,6 +20,7 @@
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {formatPercent} from '$lib/utils/core/formatPercent';
 
+    import RiskBarsBeside from '../RiskBarsBeside.svelte';
     import RiskReturnLevel from '../RiskReturnLevel.svelte';
     import type {RiskReturnRow} from '../riskReturnLevel';
     import {usedRiskFreeRate} from '../riskFreeRate';
@@ -32,8 +33,8 @@
         assetNames?: Record<number, string>;
         assetIcons?: ReadonlyMap<number, string>;
         tableRef?: DataTable<RiskReturnRow>;
-        /** The page's yearly bars, under the table. */
-        afterTable?: Snippet;
+        /** The page's yearly bars, beside the chart. */
+        bars?: Snippet;
         /** Prefix of the blocks' test ids, and the table's storage key. */
         testIdPrefix?: string;
         /** Prefix of the cells' test ids. */
@@ -48,7 +49,7 @@
         note?: string;
     }
 
-    let {trajectory, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), afterTable: bars, testIdPrefix = 'risk-l3', cellTestIdPrefix = 'risk-l3-row', returnAxis, relative = false, order, note}: Props = $props();
+    let {trajectory, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), bars, testIdPrefix = 'risk-l3', cellTestIdPrefix = 'risk-l3-row', returnAxis, relative = false, order, note}: Props = $props();
 
     /** A short window: the dots' vertical movement is mostly chance. */
     const A_YEAR = 365;
@@ -175,7 +176,9 @@
     {#if !tracks}
         <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="{testIdPrefix}-loading"></div>
         <!-- The yearly bars ask on their own: they do not wait for the tracks (TJ-F7). -->
-        {@render bars?.()}
+        {#if bars}
+            <RiskBarsBeside {bars} />
+        {/if}
     {:else}
         <div class={trajectory.busy ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             <RiskReturnLevel
@@ -195,6 +198,8 @@
                 }}
                 riskFreeRate={chargedRate}
                 {outside}
+                {bars}
+                chartTitle={bars ? $t('risk.levels.l3.scatter.chartTitle') : undefined}
                 lineNote={$t(centre === 'portfolio' ? 'risk.levels.l3.trajectory.linePortfolio' : 'risk.levels.l3.trajectory.lineBenchmark')}
                 bind:tableRef
             >
@@ -216,7 +221,6 @@
                     {#if note}
                         <p class="text-xs text-lf-muted" data-testid="{testIdPrefix}-period-annualized">{note}</p>
                     {/if}
-                    {@render bars?.()}
                 {/snippet}
                 {#snippet afterChart()}
                     <TimeBar dates={[...instants]} bind:position bind:moving testId="{testIdPrefix}-time" />

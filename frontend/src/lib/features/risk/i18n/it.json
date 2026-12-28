@@ -515,7 +515,9 @@
             "benchmark": "Benchmark",
             "heldBenchmark": "Benchmark · in portafoglio, peso {share}"
           },
-          "portfolioName": "Portafoglio"
+          "portfolioName": "Portafoglio",
+          "chartTitle": "Rischio e rendimento, nel tempo",
+          "chartTitleStill": "Rischio e rendimento"
         },
         "table": {
           "weight": "Peso",

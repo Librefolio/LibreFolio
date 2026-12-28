@@ -15,7 +15,7 @@ Risk is worth taking only if it pays. This block sets the return of your portfol
 - **Beta** — how much a holding moves when the benchmark moves → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlation** — how closely a holding moves with the benchmark → [Correlation](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 - **Difference**, **Tracking error** and **Information ratio** — with a benchmark, in the three boxes under **Compared with**, each with a sentence that reads it and the period it covers: how far your portfolio ended above or below it over the period, in percentage points; how far the two drifted apart, over a year; and how regular that gap was. If a holding has its first price inside the period, the boxes still cover all of it, while the **Beta** and **Correlation** of each holding start on the day all of them have a price. → [Beta & Active Return](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
-- **Return by year** — the bars under the table: your portfolio's return in each calendar year beside the benchmarks' → [Return by year](#by-year)
+- **Return by year** — the bars beside the risk/return chart: your portfolio's return in each calendar year beside the benchmarks' → [Return by year](#by-year)
 - **Compared with** and the dashed line — your benchmark, and the line between better and worse paid → [Benchmark Selection](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **How to read it**
@@ -31,7 +31,7 @@ Risk is worth taking only if it pays. This block sets the return of your portfol
 
 ## 📊 Return by year {: #by-year }
 
-The bars answer «how did each year go?», since your portfolio exists. They **do not follow the period** chosen at the top of the page.
+The bars answer «how did each year go?», since your portfolio exists. They **do not follow the period** chosen at the top of the page. On a wide screen they stand beside the risk/return chart; on a narrower one they come first, above it.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="The Return by year bars: one group per calendar year, the portfolio beside the benchmarks, a badge above the chart for each series, and a star on a year that is not whole" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

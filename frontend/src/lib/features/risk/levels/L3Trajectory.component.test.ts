@@ -6,7 +6,7 @@
  * the props it was given; the last block draws the real state over a memory it answers by hand. Every figure is invented.
  */
 import {afterEach, beforeAll, describe, expect, it, onTestFinished, vi} from 'vitest';
-import {flushSync} from 'svelte';
+import {createRawSnippet, flushSync} from 'svelte';
 import {fromStore, writable} from 'svelte/store';
 
 const chart = vi.hoisted(() => {
@@ -158,6 +158,30 @@ describe('L3Trajectory — one instant of the time bar', () => {
     });
 });
 
+describe('L3Trajectory — the yearly bars beside the chart (TJ-F9)', () => {
+    const bars = createRawSnippet(() => ({render: () => '<section data-testid="probe-bars">bars</section>'}));
+
+    it('draws them in the chart’s row, «measured on» above both, and titles the chart «through time»', () => {
+        render(L3Trajectory, {props: {trajectory: state(TRACKS, null), bars}});
+
+        const beside = screen.getByTestId('risk-bars-beside');
+        expect(beside).toContainElement(screen.getByTestId('probe-bars'));
+        expect(beside).toContainElement(screen.getByTestId('risk-l3-risk-return'));
+        expect(beside).toContainElement(screen.getByTestId('risk-l3-time'));
+        expect(beside).not.toContainElement(screen.getByTestId('risk-l3-measured'));
+        expect(screen.getByTestId('risk-l3-chart-title')).toHaveTextContent(en.risk.levels.l3.scatter.chartTitle);
+    });
+
+    it('keeps them in the same row while the tracks are awaited, so they do not change width', () => {
+        render(L3Trajectory, {props: {trajectory: state(null, null), bars}});
+
+        expect(screen.getByTestId('risk-l3-loading')).toBeInTheDocument();
+        const beside = screen.getByTestId('risk-bars-beside');
+        expect(beside.children).toHaveLength(2);
+        expect(beside.children[0]).toContainElement(screen.getByTestId('probe-bars'));
+    });
+});
+
 describe('L3Trajectory — a selection of assets, without a portfolio (the lab)', () => {
     const {portfolio: _portfolio, ...SELECTION} = TRACKS;
 
@@ -184,6 +208,14 @@ describe('L3Trajectory — a selection of assets, without a portfolio (the lab)'
 
         expect(document.querySelector('[data-testid="risk-asset-set-l3-weight"]')).toBeNull();
         expect(screen.queryByTestId('risk-asset-set-l3-title')).toBeNull();
+    });
+
+    it('has no yearly bars: no row for them, no title over the chart (TJ-F9)', () => {
+        lab();
+
+        expect(screen.getByTestId('risk-asset-set-l3-risk-return')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-bars-beside')).toBeNull();
+        expect(screen.queryByTestId('risk-asset-set-l3-chart-title')).toBeNull();
     });
 });
 
