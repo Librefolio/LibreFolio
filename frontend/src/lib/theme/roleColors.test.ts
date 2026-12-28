@@ -51,7 +51,6 @@ const OPAQUE = 1 - 1e-9;
  * goes red until the reading batch removes its line.
  */
 const PENDING_READERS: Readonly<Record<string, string>> = {
-    '--lf-map-empty': 'GR-5, the countries with no data',
     '--lf-track': 'GR-7c, the coupons’ timeline',
     '--lf-track-line': 'GR-7c, the coupons’ timeline',
     '--lf-track-outer': 'GR-7c, the coupons’ timeline',
