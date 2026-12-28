@@ -177,7 +177,7 @@ function looseParts(route: string, body: unknown): Loose[] {
         case post(COMPUTE):
             for (let index = 0; index < count((body as Json | null)?.items); index++) {
                 const names = Object.keys(at(body, 'items', index, 'parameters') ?? {}).filter((name) => name !== 'operation');
-                parts.push({kind: 'example', within: (one) => at(one, 'items', index, 'parameters'), fields: names});
+                parts.push({kind: 'example', within: (one) => at(one, 'items', index, 'parameters'), fields: names, family: COMPUTE});
             }
             break;
     }
@@ -207,6 +207,16 @@ function strict(parts: readonly Loose[], question: [query: string[], body: unkno
     return JSON.stringify([query, body]);
 }
 
+/** The assets whose weights of today a planner asks, in the order of the name; null for any other question. */
+export function weightedAssets(key: string): number[] | null {
+    const {route, body} = readKey(key);
+    const {requested_sections, asset_ids} = (route === post(PLANNER_SOURCE) ? at(body) : undefined) ?? {};
+    return Array.isArray(requested_sections) && requested_sections.includes('current_distribution') ? ((asset_ids ?? []) as number[]) : null;
+}
+
+/** The family of those weights. A calculation speaks for it too: the visitor has gone on with the plan, and the notice about them goes. */
+const WEIGHTS = `${PLANNER_SOURCE} weights`;
+
 /** The families a question speaks for: its address, and for the risk each analysis, for an indicator the indicators apart. */
 export function familiesOf(key: string): string[] {
     const {route, path, body} = readKey(key);
@@ -215,7 +225,8 @@ export function familiesOf(key: string): string[] {
         return [...new Set(codes)];
     }
     if ((route === post(PRICES) || route === post(RATES)) && count(at(body, 0)?.signals) > 0) return [`${path} signals`];
-    return [path];
+    if (weightedAssets(key) !== null) return [WEIGHTS];
+    return route === post(COMPUTE) ? [COMPUTE, WEIGHTS] : [path];
 }
 
 /** The family an indicator tried in the chart settings speaks for: the indicators of the page behind, which take the notice away once they are the ones shown. */

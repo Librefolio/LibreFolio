@@ -640,6 +640,55 @@ describe('an aborted request', () => {
     });
 });
 
+describe('the weights of today of some assets', () => {
+    const SOURCE = '/api/v1/portfolio/allocation-source';
+    const COMPUTE = '/api/v1/tools/compute';
+    const weights = (asset_ids: number[], more: object = {}) => ({as_of: '2027-02-11', target_currency: 'EUR', requested_sections: ['assets', 'current_distribution'], broker_ids: [1, 2], asset_ids, fx_pairs: [], ...more});
+    const calculation = (amount: string) => ({request_id: 'a', items: [{correlation_id: 'a', tool_code: 'pac_allocator', contract_version: '1', parameters: {operation: 'plan', amount}}]});
+    const manifest: DemoManifest = {
+        ...MANIFEST,
+        currencies: ['EUR', 'USD'],
+        weightSets: [[4, 7, 12], [4]],
+        answers: {...MANIFEST.answers, [recordedKey('POST', SOURCE, weights([12, 4, 7]))]: 'brokers.json', [recordedKey('POST', COMPUTE, calculation('100'))]: 'plan.json'},
+    };
+    const respond = (async (input: RequestInfo | URL) => (String(input).endsWith('plan.json') ? Response.json({request_id: 'recorder', results: [{correlation_id: 'recorder', status: 'success'}]}) : serve(input))) as typeof fetch;
+    const ask = async (body: object, one = demo({manifest, respond})) => ({...one, response: await one.fetch(SOURCE, sent('POST', body))});
+    const outcomes = (log: Array<{outcome: string}>) => log.map(({outcome}) => outcome);
+
+    it('are those of a recorded set, in whatever order it is ticked', async () => {
+        const {board, log, response} = await ask(weights([7, 12, 4]));
+        expect([response.status, board.notice, outcomes(log)]).toEqual([200, null, ['recorded']]);
+    });
+
+    it('of any other set are left out by choice, and the bar says it until the visitor goes on and calculates', async () => {
+        const {board, fetch, log, response} = await ask(weights([4, 7]));
+        expect([response.status, await refusalCode(response)]).toEqual([404, 'demo_not_recorded']);
+        expect([board.notice, outcomes(log)]).toEqual([{kind: 'missing'}, ['left_out']]);
+        expect((await fetch(COMPUTE, sent('POST', calculation('250')))).status).toBe(200);
+        expect(board.notice).toEqual({kind: 'example'});
+    });
+
+    it('give the bar back to a calculation made before them too', async () => {
+        const {board, fetch} = demo({manifest, respond});
+        const calculate = () => fetch(COMPUTE, sent('POST', calculation('250')));
+        await calculate();
+        await fetch(SOURCE, sent('POST', weights([4, 7])));
+        expect(board.notice).toEqual({kind: 'missing'});
+        await calculate();
+        expect(board.notice).toEqual({kind: 'example'});
+    });
+
+    it.each<[string, object, DemoManifest]>([
+        ['a ready set in some brokers', weights([4, 7, 12], {broker_ids: [2]}), manifest],
+        ['a ready set in the other currency', weights([4], {target_currency: 'USD'}), manifest],
+        ['a recording that does not say its sets', weights([4, 7]), {...manifest, weightSets: undefined}],
+        ['the prices of the same assets', weights([4, 7], {requested_sections: ['assets', 'prices']}), manifest],
+    ])('%s: it is a hole', async (_case, body, recording) => {
+        const {board, log, response} = await ask(body, demo({manifest: recording, respond}));
+        expect([response.status, board.notice, outcomes(log)]).toEqual([404, {kind: 'missing'}, ['unknown']]);
+    });
+});
+
 it.each([
     ['asset', '/api/v1/assets/prices/query'],
     ['fx', '/api/v1/fx/currencies/convert'],

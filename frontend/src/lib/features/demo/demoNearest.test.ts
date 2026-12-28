@@ -386,11 +386,13 @@ describe('the numbers typed by hand', () => {
 
     it('of a tool: its recorded plan or preview, whatever the draft', async () => {
         const url = '/api/v1/tools/compute';
+        // The visitor has gone on: what the bar said of the weights of today goes.
+        const weights = {'/api/v1/portfolio/allocation-source weights': null};
         const compute = (parameters: Json, more: Json = {}, request_id = 'a') => post(url, {request_id, items: [{correlation_id: `${request_id}-1`, tool_code: 'planner', contract_version: '2', implementation_version: '3', schema_fingerprint: 'f', parameters, ...more}]});
         const recorded = [compute({operation: 'plan', targets: [60, 40]}), compute({operation: 'preview', targets: [60, 40]})];
-        expect(await answer(recorded, compute({operation: 'plan', targets: [10], written_tomorrow: 1}, {}, 'b'))).toEqual({from: [0], told: {[url]: EXAMPLE}});
-        expect(await answer(recorded, compute({operation: 'preview', targets: []}, {}, 'c'))).toEqual({from: [1], told: {[url]: EXAMPLE}});
-        expect(await answer(recorded, compute({operation: 'plan', targets: [60, 40]}, {}, 'd'))).toEqual({from: [0], told: {[url]: null}});
+        expect(await answer(recorded, compute({operation: 'plan', targets: [10], written_tomorrow: 1}, {}, 'b'))).toEqual({from: [0], told: {[url]: EXAMPLE, ...weights}});
+        expect(await answer(recorded, compute({operation: 'preview', targets: []}, {}, 'c'))).toEqual({from: [1], told: {[url]: EXAMPLE, ...weights}});
+        expect(await answer(recorded, compute({operation: 'plan', targets: [60, 40]}, {}, 'd'))).toEqual({from: [0], told: {[url]: null, ...weights}});
         expect(await answer(recorded, compute({operation: 'explain'}))).toBeNull();
         for (const more of [{tool_code: 'rebalancer'}, {contract_version: '9'}, {implementation_version: '9'}, {schema_fingerprint: 'x'}]) expect(await answer(recorded, compute({operation: 'plan'}, more)), JSON.stringify(more)).toBeNull();
     });
