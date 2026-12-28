@@ -595,7 +595,9 @@ For whoever proposes a value or checks the designer's; a component never needs i
 - **The distance is ΔE00:** under 5 two colours are confused; from 5 to 9.9 they are near, acceptable only when the
   shape differs too; from 10 they are distinct. The functions are in
   `src/__tests__/colorDistance.ts`; the limits a test holds and its named exceptions in `chartCategories.test.ts`; the
-  places where colours meet, each with its list and its limit, in `colourContexts.test.ts`: a new place is a new row there.
+  places where colours meet, each with its list and its limit, in `src/__tests__/colourContexts.ts`: a new place is a new
+  row there. `colourContexts.test.ts` judges them, and the designer's workbench draws them, with the values to judge
+  beside the ones in use (`scripts/visual_review/README.md`, «The designer's workbench»).
 - **A list used in order** (countries, new signals) is judged by its neighbours: each colour against the three before
   and the three after, and against whatever is always on that chart, such as the price line.
 - **The contrast is measured on the real surface:** the card, the panel, the tint, the selected row, the inverted
