@@ -149,7 +149,7 @@ hand-written value in an asset profile's changes.
   preview of an uploaded file goes through the preview cache (`imagePreviewCache`).
 - **Without an avatar** (`null` or empty): the first character of the trimmed username, upper-cased
   (`?` for an empty name), on a neutral disc: the scheme of the user pickers (`UserSearchSelect`),
-  the roles `bg-lf-neutral` and `text-lf-muted`, with no colour of its own per user; the letter is
+  the roles `bg-lf-neutral` and `text-lf-secondary`, with no colour of its own per user; the letter is
   `aria-hidden`.
 - **Tests**: `lib/features/settings/users/UserRow.avatar.test.ts` (URA-01 to URA-04, in
   `./dev.py test front-utility component-unit`) mounts it through the row, with the real
