@@ -281,7 +281,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Saxo: una cantidad como `1,250` se lee 1250 cuando el precio de al lado tiene punto decimal (`Buy 1,250 @ 2.00 EUR`); antes se leía 1,25. Cuando la fila no dice cuál de las dos es, se queda fuera y se lista en un aviso.
 - Revolut (cuenta de inversión): una fila que termina demasiado pronto ya no hace fallar la importación de todo el archivo, y una fila sin divisa, ni en su columna ni junto al importe, ya no se lee en dólares. Solo esa fila se queda fuera y se lista en un aviso.
 - Trading 212: cuando ninguna fila de un archivo se puede importar, ahora ves el aviso que lista las filas que se quedan fuera. Antes el archivo se rechazaba con «El archivo no contiene transacciones válidas.» y nada más.
-- Deblock y el Banco Central de Kenia vuelven a mostrar su logotipo.
+- Deblock vuelve a mostrar su logotipo.
 - Bitvavo, CoinTracking, Crypto.com y Delta: SOL ahora se lee como Solana. Es también el código de una antigua moneda peruana, así que un depósito, una retirada, una recompensa o una comisión en SOL se rechazaba con un error, y CoinTracking y Crypto.com dejaban fuera las compras y ventas de Solana. Para añadir esas filas, importa el archivo de nuevo y omite las que ya tienes.
 - Saxo: se reconoce un archivo con un espacio junto a los nombres de las columnas. Bitvavo: una fila sin tipo se lista en un aviso, ya no se deja fuera en silencio. En 23 importadores CSV, incluido el genérico, un aviso indica la línea correcta del archivo también después de una línea vacía.
 - Investimental (beta): una orden con una cantidad, un importe, una comisión, una hora o un número de ejecución que no se puede leer ya no se importa a partir de sus otras filas. Antes, una venta ejecutada en varias partes podía guardarse con solo una parte de sus participaciones. La orden entera se lista en un aviso con un enlace para abrir una incidencia, y las demás órdenes se importan.
@@ -350,6 +350,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El tipo implícito de un cambio de divisa conserva todas sus cifras.** En el formulario de la transacción y el editor masivo se calcula de forma exacta a partir de los dos importes (un tipo de 0.0000412 ya no se lee 0.0000), y la vista previa de la importación muestra el tipo calculado por la propia importación, o el de los nuevos importes cuando cambias uno.
 - Página de un par de divisas: si abres un par recién añadido antes de que lleguen sus tipos, ahora las comparaciones aparecen al terminar la primera sincronización, sin «Recargar».
 - El archivo CSV de tipos de cambio que exporta la aplicación se vuelve a importar tal cual: las columnas «base» y «quote» indican el sentido.
+- El Banco Central de Kenia vuelve a mostrar su logotipo.
 
 #### 🧮 Análisis de lotes
 
@@ -488,6 +489,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Freetrade**: en las nuevas importaciones, el Stamp Duty y la FX Fee de una compra o venta pasan a ser una TAX y una FEE vinculadas a la operación, y el importe de la operación ya no las incluye. Las transacciones importadas antes no cambian.
 - **Crédit Agricole 2.2.0**: para obtener el historial anterior a tu exportación de la cuenta, borra las transacciones de Crédit Agricole del bróker y vuelve a importar.
 - **Rabobank y Saxo (🧪 Beta)**: un importe importado con el signo invertido se queda como está: por ejemplo, un dividendo revertido guardado como dividendo recibido, un abono guardado como comisión o, en Rabobank, intereses cargados guardados como intereses recibidos y un impuesto sobre dividendo guardado como dividendo. Borra primero esas transacciones y luego vuelve a importar el archivo: los intereses y el impuesto sobre dividendo de Rabobank entran bien; cualquier otra fila de este tipo, de ambos brókeres, aparece en un aviso, para que la añadas a mano.
+- **Saxo (🧪 Beta)**: una cantidad como `1,250` importada como 1,25 se queda como está, y volver a importar el archivo añade al lado la fila correcta. Borra primero esa transacción y luego vuelve a importar.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
