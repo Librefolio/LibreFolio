@@ -504,20 +504,22 @@ async def test_planted_future_tokens_do_not_block_forgot_password(engine: AsyncE
 
 
 @pytest.mark.asyncio
-async def test_the_live_tokens_of_every_other_purpose_of_the_account_are_revoked(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A52-033: the account's live ``email_verification``, ``admin_setup`` and ``email_change`` tokens are revoked; another account's tokens are not touched."""
+async def test_the_live_tokens_of_every_other_purpose_of_the_account_stop_working(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A52-033: the account's live ``email_verification`` and ``admin_setup`` tokens are revoked, its ``email_change`` one is deleted; another account's tokens are not touched."""
     user_id = await _scene(engine, monkeypatch)
     bystander = await _add_user(engine, "assign_bystander", STRANGER_EMAIL)
-    planted = [await _plant(engine, user_id, purpose=purpose, email=None, created=NOW) for purpose in (AccountTokenPurpose.EMAIL_VERIFICATION, AccountTokenPurpose.ADMIN_SETUP, AccountTokenPurpose.EMAIL_CHANGE)]
-    other = await _plant(engine, bystander, purpose=AccountTokenPurpose.EMAIL_VERIFICATION, email=None, created=NOW)
+    ends = {AccountTokenPurpose.EMAIL_VERIFICATION: token_service.TokenStatus.REVOKED, AccountTokenPurpose.ADMIN_SETUP: token_service.TokenStatus.REVOKED, CHANGE: token_service.TokenStatus.UNKNOWN}
+    planted = [await _plant(engine, user_id, purpose=purpose, email=None, created=NOW) for purpose in ends]
+    others = [await _plant(engine, bystander, purpose=purpose, email=None, created=NOW) for purpose in ends]
 
     await _assign(owner, engine, user_id, now=NOW + timedelta(minutes=1))
 
     async with AsyncSession(engine, expire_on_commit=False) as session:
         for token in planted:
             status = (await token_service.inspect_token(session, token.token, token.record.purpose, now=NOW + timedelta(minutes=2))).status
-            assert status == token_service.TokenStatus.REVOKED, token.record.purpose
-        assert (await token_service.inspect_token(session, other.token, AccountTokenPurpose.EMAIL_VERIFICATION, now=NOW + timedelta(minutes=2))).status == token_service.TokenStatus.VALID
+            assert status == ends[token.record.purpose], token.record.purpose
+        for token in others:
+            assert (await token_service.inspect_token(session, token.token, token.record.purpose, now=NOW + timedelta(minutes=2))).status == token_service.TokenStatus.VALID, token.record.purpose
 
 
 @pytest.mark.asyncio
@@ -715,8 +717,7 @@ async def test_reassign_owner_takes_the_account_back_and_emails_one_link(engine:
     assert after.session_version == before.session_version + 1
     assert auth_service.verify_password(OLD_PASSWORD, after.hashed_password) is False, "the intruder's password no longer opens the account"
     async with AsyncSession(engine) as session:
-        row = (await session.execute(select(AccountToken).where(AccountToken.id == pending.record.id))).scalar_one()
-    assert row.revoked_at is not None, "the wrong address's change link is dead"
+        assert (await token_service.inspect_token(session, pending.token, CHANGE)).status == token_service.TokenStatus.UNKNOWN, "the wrong address's change link is dead"
     assert [(mail.to, mail.content.kind) for mail in outbox.attempts] == [(OWNER_EMAIL, "password_reset")]
     assert len([r for r in await _resets(engine, owner_id) if _live(r, datetime.now(UTC))]) == 1
     link = next(line.strip() for line in outbox.attempts[0].content.text.splitlines() if line.startswith("http"))
