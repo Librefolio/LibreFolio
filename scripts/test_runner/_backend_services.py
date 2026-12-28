@@ -451,6 +451,10 @@ def services_asset_source_refresh(verbose: bool = False, test_names: list = None
 
 
 #: X-R55's ceiling (N75) and Z-25's bulk caps (N77): one family of denial of service, one action, both files PURE.
+CALCULATION_POOL_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_calculation_pool.py",
+)
+
 RANGE_CEILING_TEST_PATHS = (
     "backend/test_scripts/test_services/test_range_ceiling.py",
     "backend/test_scripts/test_services/test_bulk_limits.py",
@@ -1123,6 +1127,18 @@ def services_owned_workers(verbose: bool = False, test_names: list = None) -> bo
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_spawn_worker_owned.py", test_names)
     return run_command(cmd, "Owned workers tests", verbose=verbose)
+
+
+def services_calculation_pool(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a calculation shared out among processes, with small tasks in place of the real ones."""
+    print_section("Services: Calculation Pool")
+    print_info("Testing: backend/app/services/platform/calculation_pool.py and calculation_chief.py")
+    print_info("Tests: who works and in which order, a process killed, a call cancelled, two calls, the memory")
+
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *CALCULATION_POOL_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Calculation pool tests", verbose=verbose)
 
 
 def services_broker(verbose: bool = False, test_names: list = None) -> bool:
@@ -4375,6 +4391,16 @@ Note: No backend server required.
         name="Owned Workers",
         desc="SpawnWorkerPool(owns_workers=True): the worker stays between jobs, in a process group of its own; a job cancelled, twice too or while the worker starts with an 8 MB request, returns within a second and leaves no process; timeout, crash and the handler's error; the shutdown ends the job at work and the ones in line; a group that cannot be ended keeps its place; a server killed takes the worker with it, idle or at work",
         # PURE: every process is started by the test, one worker at a time; no lane port, no DB.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "calculation-pool",
+        services_calculation_pool,
+        name="Calculation Pool",
+        desc="platform/calculation_pool.py and calculation_chief.py with small tasks: who works by CPUs, caller and memory; the answers' order, more than 255 tasks; a helper or the chief killed, an error with its class; a cancelled call, the shutdown, the idle time; two calls at once share one chief in line; the ceiling half way; nothing but numbers in the log.",
+        # PURE: every process is started by the test (four at most); its own servers on a Unix socket in a short folder
+        # under /tmp, their data and logs in tmp_path; no lane port, no DB. Whatever is left is killed by its identity.
         isolation="pure",
     )
     add_test(cat, "broker", services_broker, name="Broker Service", desc="CRUD, initial deposits, summaries")
