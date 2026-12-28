@@ -276,8 +276,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   a hover anywhere, as `hover:bg-lf-neutral` or in a CSS rule on `:hover`.
 - **On a selected row, option or chip** (`bg-lf-selected`), the text is `text-lf-primary`, `text-lf-secondary` or
   `text-lf-link`, and `link` never on a `selected` that lies on a `panel` (4.21:1 in dark): there a link is primary,
-  underlined. A badge with that tint on a selected row is the same case, 4.04:1 over the dark card: its text is primary
-  (`IdentifierPrimaryChooser`). **The muted text fails there** (4.37:1 over the dark card, 3.95:1 over a panel; a lighter tint would not
+  underlined. A badge with that tint on a selected row is the same case, 4.04:1 over the dark card: its text is primary, and on a
+  row not chosen it turns primary under the pointer, `group-hover/<name>:text-lf-primary` (4.21:1 on the hover's colour,
+  GR-D41; `IdentifierPrimaryChooser`). **The muted text fails there** (4.37:1 over the dark card, 3.95:1 over a panel; a lighter tint would not
   cure it): a muted caption of a row becomes `text-lf-secondary` while the row is selected or highlighted (D5), with one
   ternary on the caption (`HINT_ON_TINT` in the planner). Over a panel a warning, a danger, an info and a sign fail
   too (3.95–4.02:1 in light): a status takes its `-on-soft`, a signed figure the primary text. The selects of `ui/select` do
@@ -374,11 +375,14 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 
   | Colour | The kinds it marks |
   |---|---|
-  | `cat-stock` (violet) | a split, a measurement, the preview line of the data editors, an installed signal |
+  | `cat-stock` (violet) | a pair being split (Bulk), a measurement, the preview line of the data editors, an installed signal |
   | `cat-fund` (indigo) | a pair whose two rows are both new; the Frankfurter exchange rates |
   | `cat-etf` (blue) | an image file; the ECB's exchange rates |
   | `kind-garnet` | the second transaction of a merge, beside the first in `info` |
   | `kind-cocoa` | a fixed exchange rate |
+
+  An asset's event is no kind of this table: its tile wears the colour of the price tooltip, a dividend `cat-crypto`, an
+  interest `cat-stock`, a split, an adjustment and a maturity neutral (D17, GR-D40).
 
   A colour with a meaning keeps its role: a rate written by hand is `warning`, the portfolio and the benchmark of a table
   `info` and `warning`. The bar «Where the time went» has eight steps, each with its role in `BackendTimingBar.svelte`.
