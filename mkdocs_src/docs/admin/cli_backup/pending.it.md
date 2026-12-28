@@ -34,6 +34,8 @@ Risultato: senza opzioni, `backup pending` non cambia nulla ed esce con `0`, tra
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completato |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Annullato, per la motivazione nella tabella sotto |
 | `   The data of before was put back from the safety backup the start made before the restore` | Sotto la riga precedente, quando i dati sono tornati dal backup di sicurezza |
+| `✅ The restore before it was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Su un'istanza gestita, sotto un ripristino annullato: quello di prima torna a essere l'ultimo, perché il suo proprietario non aveva ancora un account. Segue la riga sull'account del proprietario |
+| `⚠️ LibreFolio serves no data meanwhile: the owner has no account in the data of now` | Su un'istanza gestita, sotto un ripristino confermato mentre il proprietario non aveva un account: intanto l'istanza resta chiusa. Le righe sotto dicono cosa fare |
 | `⚠️ The last restore cancelled itself: the data is as it was, and no backup was deleted (allowed_backups_not_enough)` | I backup che hai consentito di eliminare non bastavano: le righe sotto dicono quanto spazio liberare prima di ripristinare di nuovo |
 | `⚠️ The last restore cancelled itself: the data is as it was (allowed_backups_not_enough)`, con un elenco | I backup dell'elenco non si sono potuti eliminare, ad esempio per i loro permessi: eliminali tu, o libera lo spazio che le righe indicano, poi ripristina di nuovo |
 

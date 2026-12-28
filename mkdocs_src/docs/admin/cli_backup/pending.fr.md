@@ -34,6 +34,8 @@ Résultat : sans options, `backup pending` ne change rien et sort avec `0`, sauf
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Terminée |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Annulée, pour la raison indiquée dans le tableau ci-dessous |
 | `   The data of before was put back from the safety backup the start made before the restore` | Sous la ligne ci-dessus, lorsque les données sont revenues de la sauvegarde de sécurité |
+| `✅ The restore before it was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Sur une instance gérée, sous une restauration annulée : la précédente redevient la dernière, car son propriétaire n’avait pas encore de compte. La ligne sur le compte du propriétaire suit |
+| `⚠️ LibreFolio serves no data meanwhile: the owner has no account in the data of now` | Sur une instance gérée, sous une restauration confirmée alors que le propriétaire n’avait pas de compte : l’instance reste fermée en attendant. Les lignes en dessous disent quoi faire |
 | `⚠️ The last restore cancelled itself: the data is as it was, and no backup was deleted (allowed_backups_not_enough)` | Les sauvegardes que vous avez accepté de supprimer ne suffisaient pas : les lignes ci-dessous disent combien d’espace libérer avant de restaurer à nouveau |
 | `⚠️ The last restore cancelled itself: the data is as it was (allowed_backups_not_enough)`, avec une liste | Les sauvegardes de la liste n’ont pas pu être supprimées, par exemple à cause de leurs permissions : supprimez-les vous-même, ou libérez l’espace que nomment les lignes, puis restaurez à nouveau |
 
