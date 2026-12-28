@@ -56,13 +56,15 @@ class ScalableBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
-        """1.3.0: the fee and tax columns of a trade, a dividend or an interest are linked to that row's booking (project 66, P2a).
+        """1.3.1: a trade whose fee or tax cannot be read is left out whole; a tax that cannot be read on a dividend or an interest stays inside the amount, with a ``charge_unreadable`` notice.
+
+        1.3.0: the fee and tax columns of a trade, a dividend or an interest are linked to that row's booking (project 66, P2a).
 
         1.2.0: a tax refund is an INTEREST «Tax refund», no longer a DEPOSIT (lane 73, the developer's rule of 11/11/2026).
 
         1.1.0: a status the file shows that the importer does not know is reported; the known ones that are not movements are dropped quietly (W-B86).
         """
-        return "1.3.0"
+        return "1.3.1"
 
     @property
     def docs_url(self) -> Optional[str]:

@@ -20,6 +20,11 @@
  * plain string the same in both themes is a getter that reads the active theme's role at each access. Two values are
  * not roles: the map's land and the PAC's ideal weight are the designer's own (round 3).
  *
+ * **One series, one role (the designer's round 5, 26/12/2026).** What a screen draws in two places reads one name: the net
+ * worth and a price `--lf-series-nav`, the book value `--lf-series-book-value` in the card and in the chart, an income
+ * event its entry of {@link INCOME_EVENT_COLORS}, a lot's state its status role. The axes and the grids have a role of
+ * their own, `--lf-chart-grid`.
+ *
  * @module lib/theme/chartTheme
  */
 
@@ -29,8 +34,8 @@ import {pairNow, rolePair, rolePairAlpha, rolePairSplit, roleNow, roleNowAlpha} 
 
 /** The price family: line chart, full price chart, candlestick chart, and the compact chart of the cards. */
 export const PRICE_SERIES = {
-    /** The price line when it is not coloured against the baseline: the app's green (was a dark forest in light, a bright green in dark). */
-    line: rolePair('--lf-focus'),
+    /** The price line when it is not coloured against the baseline: the slate of the net worth (round 5, D14), away from the gain's green. */
+    line: rolePair('--lf-series-nav'),
     /** Points with unsaved edits, the same in both themes: the warning, read at each access. */
     get pendingEditPoint() {
         return roleNow('--lf-warning');
@@ -74,8 +79,9 @@ export const CHART_GAIN_LOSS = {
  * - **Text,** by its legacy shade, as the interface's classes were migrated: `primary`, `secondary`, `muted`.
  * - **A tooltip box is a popover:** the card, the raised border (N3), the primary and the muted text. The stale-data
  *   warning in it is the warning state, the one state among the neutrals: its amber was 2.1:1 on the light card.
- * - **A line** takes the role nearest to the contrast it had: the structure (axes, grids, separators, frames)
- *   `subtle`; reference lines, pointers and leader lines `input`.
+ * - **The axes and the grids** take their own role, `--lf-chart-grid` (round 5, D15): discreet on purpose, 1.7:1 on the card.
+ * - **Any other line** takes the role nearest to the contrast it had: separators, dividers and frames `subtle`; reference
+ *   lines, pointers and leader lines `input`.
  * - **Gaps and rings in the card's colour,** `card`; halos and label backgrounds, the card at the alpha they had; the
  *   hover band and the pointer's shadow, the muted text at the alpha they had (ECharts draws the pointer over the bars).
  *
@@ -86,6 +92,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
     const primary = roles.color('--lf-text-primary');
     const secondary = roles.color('--lf-text-secondary');
     const muted = roles.color('--lf-text-muted');
+    const grid = roles.color('--lf-chart-grid');
     const subtle = roles.color('--lf-border-subtle');
     const raised = roles.color('--lf-border-raised');
     const input = roles.color('--lf-border-input');
@@ -94,9 +101,9 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
     const translucent = (color: string, light: number, darkAlpha: number = light) => toRgba(color, dark ? darkAlpha : light);
     return {
         /** Axes of the price charts (`getChartColors`, and the line, full price and candlestick charts). */
-        priceAxis: {line: subtle, label: muted, gridLine: subtle},
+        priceAxis: {line: grid, label: muted, gridLine: grid},
         /** Axis and legend text, and split lines, of the dashboard charts (`buildGridColors`, allocation, maps). */
-        dashboard: {text: muted, gridLine: subtle},
+        dashboard: {text: muted, gridLine: grid},
         /** The greyed arrow of a paged legend that cannot go further: the muted text, dimmed as a disabled control is. */
         legendPageIconInactive: translucent(muted, 0.4),
         /** A secondary axis with no signal colour to borrow. */
@@ -119,7 +126,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
         /** The price charts: the dashed line that baseline colouring compares against, the ring around unsaved-edit points. */
         price: {baseline: input, pendingEditPointRing: card},
         /** The risk-return scatter chart: its axes and the capital market line. Its points: `RISK_RETURN_COLORS`. */
-        riskReturn: {axis: subtle, axisText: secondary, capitalMarketLine: input},
+        riskReturn: {axis: grid, axisText: secondary, capitalMarketLine: input},
         /**
          * The moving risk/return chart, beside `riskReturn`: the four quadrant tints and their captions, the 0 % line and
          * the lines through the centre, the names beside the dots and their halo, the fill of a dot not held that day.
@@ -137,7 +144,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             hollow: translucent(card, 0),
         },
         /** The returns histogram: the bars outside the tail and the cut, the axis, and the band behind the bar under the pointer. The cut and the tail: `RETURN_HISTOGRAM_COLORS`. */
-        returnHistogram: {bar: roles.color('--lf-surface-neutral'), axis: subtle, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
+        returnHistogram: {bar: roles.color('--lf-surface-neutral'), axis: grid, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
         /** The allocation charts: the gap between slices and rings, the captions outside the outer ring, the labels on the history's areas and their halo. */
         allocation: {sliceBorder: card, caption: secondary, historyAreaLabel: primary, historyAreaLabelShadow: card},
         /**
@@ -235,13 +242,14 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
 /** What the tooltips draw that is not a neutral. Their boxes and text: `chartNeutrals().tooltip`. */
 export const CHART_TOOLTIP_COLORS = {
     /**
-     * The badge that names an event's type in the event tooltip: its text, and its fill, the same role at 15 %. A dividend is the
-     * warning, an interest the info, a maturity the gain; the price adjustment and the split have no state role, so they stay
-     * the neutral secondary text (the designer's call, not a borrowed category colour).
+     * The badge that names an event's type in the event tooltip: its text, and its fill, the same colour at 15 %. An income
+     * wears the colour the other charts give it ({@link INCOME_EVENT_COLORS}; round 5, D17: amber says «missing data», not
+     * «dividend»); a maturity, a price adjustment and a split are no income, so they stay the neutral secondary text.
      */
     eventBadge(type: string): {text: string; background: string} {
-        const role = type === 'DIVIDEND' ? '--lf-warning' : type === 'INTEREST' ? '--lf-info' : type === 'MATURITY_SETTLEMENT' ? '--lf-gain' : '--lf-text-secondary';
-        return {text: roleNow(role), background: roleNowAlpha(role, 0.15)};
+        const income = type === 'DIVIDEND' ? INCOME_EVENT_COLORS.dividend : type === 'INTEREST' ? INCOME_EVENT_COLORS.lotInterest : type === 'REWARD' ? INCOME_EVENT_COLORS.reward : null;
+        const text = income ? pairNow(income) : roleNow('--lf-text-secondary');
+        return {text, background: toRgba(text, 0.15)};
     },
     candlestickBox: {
         /** An overlay series that reports no colour, the same in both themes. */
@@ -332,17 +340,17 @@ export const SIGNAL_COLORS = {
             return roleNow('--lf-loss');
         },
     },
-    /** The measure tool's line: an orange, the commodity's. */
+    /** The measure tool's line: the violet of the stock type (round 5), apart from the price line it is drawn on. */
     get measure() {
-        return roleNow('--lf-cat-commodity');
+        return roleNow('--lf-cat-stock');
     },
 };
 
-/** Income events, shared by the Growth chart's income bars and the lot comparison chart. */
+/** Income events, one colour each (round 5, D17): the Growth chart's income bars, the lot charts and the event tooltip's badge. */
 export const INCOME_EVENT_COLORS = {
     /** Dividends: the gold of the crypto type (was a gold at 3:1 on the card), kept apart from the deposit and the returns cash. */
     dividend: rolePair('--lf-cat-crypto'),
-    /** Interest in the lot comparison chart: since D-T28 the same violet as the Growth chart's (`GROWTH_SERIES.interest`). */
+    /** Interest: the violet of the stock type, in the Growth chart (`GROWTH_SERIES.interest`) and in the lot charts. */
     lotInterest: rolePair('--lf-cat-stock'),
     /** Rewards in kind (REWARD, project 79): the magenta of the index type, the farthest from the dividend gold, the
      *  interest violet, the costs orange, the deposit blue and gain/loss (consultant Q-1, 23/11/2026). On the card
@@ -352,12 +360,12 @@ export const INCOME_EVENT_COLORS = {
 
 /** The Growth chart's series, read as `cc(key)` in `GrowthChart.svelte`. */
 export const GROWTH_SERIES = {
-    /** NAV — the prominent line. */
-    nav: rolePair('--lf-focus'),
-    /** Assets at cost — blue area. */
-    bookAssetLike: rolePair('--lf-info'),
-    /** Capital cash — subdued green area. */
-    cashContributed: rolePair('--lf-border-input'),
+    /** NAV — the prominent line: a slate of its own (round 5, D14). */
+    nav: rolePair('--lf-series-nav'),
+    /** Assets at cost — the bronze of the book value, as in the Net Worth card (round 5, n. 41). */
+    bookAssetLike: rolePair('--lf-series-book-value'),
+    /** Capital cash — the blue of the money paid in, as `deposit` and the Net Worth card (GR-D27); the colour of the cash, at 27 %, is too near the returns' green. */
+    cashContributed: rolePair('--lf-series-cash-in'),
     /** Returns cash — bright emerald area. */
     cashGenerated: rolePair('--lf-gain'),
     /** Capital baseline — grey dashed. */
@@ -367,17 +375,17 @@ export const GROWTH_SERIES = {
     /** ROI (% mode). */
     pctCash: rolePair('--lf-border-input'),
     /** P&L mode — the total line, as prominent as NAV. */
-    totalPnl: rolePair('--lf-focus'),
+    totalPnl: rolePair('--lf-series-nav'),
     /** P&L income submode — dividend stacked bar: the same gold as the lot comparison chart's dividends. */
     dividend: INCOME_EVENT_COLORS.dividend,
     /** P&L income submode — interest stacked bar. */
-    interest: rolePair('--lf-cat-stock'),
+    interest: INCOME_EVENT_COLORS.lotInterest,
     /** P&L income submode — rewards in kind stacked bar: the lot markers' magenta. */
     reward: INCOME_EVENT_COLORS.reward,
     /** P&L income submode — costs (fees and taxes): orange here, red in the Performance chart. */
     costs: rolePair('--lf-cat-commodity'),
-    /** P&L income submode — deposit-size bar. */
-    deposit: rolePair('--lf-cat-liquidity'),
+    /** P&L income submode — deposit-size bar: the blue of the money that comes in, as in the Net Worth card (round 5, D2). */
+    deposit: rolePair('--lf-series-cash-in'),
 } as const;
 
 /** The Performance chart's series and badges (`palette()` in `PerformanceChart.svelte`). Its rows and rules: `chartNeutrals().performance`. */
@@ -429,19 +437,19 @@ export const RISK_OVERLAY_COLORS = {
     },
 };
 
-/** The state of a lot: fill of its markers and of the Gantt filter buttons. */
+/** The state of a lot: fill of its markers and of the Gantt filter buttons, the status roles its badge in the table wears (round 5, D3). */
 export const LOT_STATE_COLORS = {
-    open: rolePair('--lf-info'),
+    open: rolePair('--lf-success'),
     partial: rolePair('--lf-warning'),
     closed: rolePair('--lf-cat-other'),
 } as const;
 
 /** The lots Gantt chart. Broker segments take the broker's colour (`getBrokerColor`); its neutrals: `chartNeutrals().lots`. */
 export const LOT_GANTT_COLORS = {
-    /** A segment in transit between two brokers. */
-    inTransit: rolePair('--lf-cat-stock'),
-    /** A segment with no broker. */
-    noBroker: rolePair('--lf-info'),
+    /** A segment in transit between two brokers: the information, as the transfer that opens it. */
+    inTransit: rolePair('--lf-info'),
+    /** A segment with no broker: neutral, as its bubble in the WAC chart. */
+    noBroker: rolePair('--lf-text-secondary'),
     /** The tooltip's estimated current value, and its costs. */
     estimatedValue: rolePair('--lf-warning'),
     cost: rolePair('--lf-loss'),
@@ -460,8 +468,8 @@ export const LOT_GANTT_COLORS = {
     /** Event symbols on the segments. */
     events: {
         sell: rolePair('--lf-loss'),
-        transfer: rolePair('--lf-cat-stock'),
-        split: rolePair('--lf-cat-crypto'),
+        transfer: rolePair('--lf-info'),
+        split: rolePair('--lf-cat-stock'),
         buy: rolePair('--lf-gain'),
         /** A lot opened by a reward in kind (project 79): the income magenta. */
         reward: INCOME_EVENT_COLORS.reward,
@@ -476,7 +484,7 @@ export const LOT_WAC_COLORS = {
     markers: {
         buy: rolePair('--lf-gain'),
         sell: rolePair('--lf-loss'),
-        transfer: rolePair('--lf-info-on-soft'),
+        transfer: rolePair('--lf-info'),
         adjustment: rolePair('--lf-warning'),
         split: rolePair('--lf-cat-stock'),
         /** A lot opened by a reward in kind (project 79): the income magenta. */
@@ -485,8 +493,8 @@ export const LOT_WAC_COLORS = {
     /** The bubble of a lot with no broker, and of a lot whose P&L is zero. */
     noBrokerBubble: rolePair('--lf-text-secondary'),
     bubbleZero: rolePair('--lf-cat-other'),
-    /** The market price line. */
-    marketLine: rolePair('--lf-gain'),
+    /** The market price line: a price wears one colour in every chart (round 5, D14). In dark ΔE00 9.8 from the secondary text of the lines and bubbles with no broker, accepted (GR-D6). */
+    marketLine: rolePair('--lf-series-nav'),
 } as const;
 
 /** The lots comparison chart. Its lot lines are generated by id (`lotColor`). */
@@ -524,4 +532,7 @@ export const PROFILE_TIMELINE_COLORS = {
 export const COUPON_CALENDAR_COLORS = {
     coupon: INCOME_EVENT_COLORS.lotInterest,
     notRecorded: rolePair('--lf-warning'),
+    /** The tint of an amount not recorded, and the sign on it. */
+    notRecordedSoft: rolePair('--lf-warning-soft'),
+    notRecordedText: rolePair('--lf-warning-on-soft'),
 } as const;

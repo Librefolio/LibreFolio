@@ -41,7 +41,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency, is_fiat_currency
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -86,18 +86,6 @@ _REQUIRED_HEADERS = frozenset(
 _PLAIN_NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
 
 _TAGS = ["import", "deblock", "crypto"]
-
-#: Coin tickers that are also (historic) ISO 4217 codes: SOL is Solana here, not the old Peruvian sol.
-_COINS_WITH_AN_ISO_CODE = frozenset({"SOL"})
-
-
-def _is_coin(code: str) -> bool:
-    """A crypto ticker: not a fiat currency nor a metal (XAU, XAG… are ISO 4217 codes), or a known collision."""
-    return bool(code) and (code in _COINS_WITH_AN_ISO_CODE or not is_fiat_currency(code))
-
-
-def _is_fiat(code: str) -> bool:
-    return bool(code) and code not in _COINS_WITH_AN_ISO_CODE and is_fiat_currency(code)
 
 
 def _number(value: Optional[str]) -> Tuple[Optional[Decimal], bool]:
@@ -236,8 +224,8 @@ class DeblockBrokerProvider(BRIMProvider):
             gas_code, processing_code = _code(row.get(COL_GAS_FEE_CURRENCY)), _code(row.get(COL_PROCESSING_FEE_CURRENCY))
 
             # Seen: coins received (a metal or a fiat currency received has not been seen), fiat sent on an onramp
-            is_deposit = kind == "deposit" and what == "crypto transfer in" and not sent_code and _is_coin(received_code)
-            is_onramp = kind == "trade" and what == "onramp" and _is_fiat(sent_code) and _is_coin(received_code)
+            is_deposit = kind == "deposit" and what == "crypto transfer in" and not sent_code and io.is_coin(received_code)
+            is_onramp = kind == "trade" and what == "onramp" and io.is_money(sent_code) and io.is_coin(received_code)
             if not (is_deposit or is_onramp):
                 skips.unknown(line, row, f"{row.get(COL_TYPE, '')} / {row.get(COL_DESCRIPTION, '')}: not seen in a Deblock export yet")
                 continue

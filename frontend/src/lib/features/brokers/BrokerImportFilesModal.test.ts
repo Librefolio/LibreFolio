@@ -39,6 +39,8 @@
  * — and the selection the barrier reads — stays mounted throughout.
  */
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import {AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig} from 'axios';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {axiosInstance, zodiosApi} from '$lib/api';
@@ -428,6 +430,19 @@ describe('BrokerImportFilesModal — 66 TL-13b: several brokers', () => {
         }
     });
 
+    it('a section’s «Refresh» reads that broker’s list alone', async () => {
+        const {modal} = await openSections([A, B], [listed(A_1, true, A.id), listed(B_1, true, B.id)]);
+        const section = within(modal).getByTestId(`${SECTION}${A.id}`);
+        await within(section).findByTestId(`${ROW_CHECKBOX}${A_1}`);
+        server.files = [...server.files, listed(A_2, true, A.id)];
+        server.listQueries.length = 0;
+
+        await fireEvent.click(within(section).getByRole('button', {name: get(_)('common.refresh')}));
+
+        await within(section).findByTestId(`${ROW_CHECKBOX}${A_2}`);
+        expect(server.listQueries.map((ids) => JSON.stringify(ids))).toEqual([JSON.stringify([A.id])]);
+    });
+
     it('each section publishes its load: data-busy="false" once its list is in', async () => {
         const {modal} = await openSections([A, B], [listed(A_1, true, A.id), listed(B_1, true, B.id)]);
         for (const broker of [A, B]) {
@@ -489,6 +504,33 @@ describe('BrokerImportFilesModal — 66 TL-13b: several brokers', () => {
         expect(within(modal).getByTestId('import-files-upload-toggle')).toBeInTheDocument();
         expect(sectionIds(modal)).toEqual([]);
         expect(server.listQueries.map((ids) => JSON.stringify(ids))).toEqual([JSON.stringify([BROKER_ID])]);
+    });
+});
+
+describe('BrokerImportFilesModal — the columns of the one section', () => {
+    it('a column hidden from the window’s header leaves the table', async () => {
+        const modal = await openModal([listed(DELETABLE_1, true)]);
+        expect(within(modal).getByTestId('dt-header-size')).toBeInTheDocument();
+
+        await fireEvent.click(within(modal).getByTestId('column-visibility-toggle'));
+        await fireEvent.click(await screen.findByTestId('column-visibility-item-size'));
+
+        await waitFor(() => expect(within(modal).queryByTestId('dt-header-size')).toBeNull());
+
+        await fireEvent.click(screen.getByTestId('column-visibility-item-size'));
+        await waitFor(() => expect(within(modal).getByTestId('dt-header-size')).toBeInTheDocument());
+    });
+});
+
+describe('BrokerImportFilesModal — «Refresh»', () => {
+    it('the one window’s footer reads the list again', async () => {
+        const modal = await openModal([listed(DELETABLE_1, true)]);
+        // A report that arrived meanwhile, from another tab or person.
+        server.files = [...server.files, listed('arrived-later', true)];
+
+        await fireEvent.click(within(modal).getByRole('button', {name: get(_)('common.refresh')}));
+
+        await waitFor(() => expect(listedIds(modal)).toEqual(['arrived-later', DELETABLE_1].sort()), {timeout: 3_000});
     });
 });
 

@@ -62,7 +62,8 @@ backend/app/services/financial_math/
 │                            counted back from the maturity, amounts per 100 of nominal, redemption and
 │                            loyalty bonus, how much of each payment is known; and the holder's figures:
 │                            income ↔ payment match, state, totals by month and of the summary
-│                            (holder_calendar, payment_lines), the taxes linked to an income; no database
+│                            (holder_calendar, payment_lines), the loyalty bonus on the nominal held
+│                            since the issue, the taxes linked to an income; no database
 ├── price_marks.py           daily mark of an asset: MARKET, TRADE_AVG, CARRIED or MISSING; the days with
 │                            an observation (observation_dates); an incoming TRANSFER's cost as an
 │                            estimated trade observation while the asset has nothing else
@@ -87,7 +88,8 @@ backend/app/services/financial_math/
 │                            orphan, the split a share change implies (exact_split_ratio)
 ├── holding_window.py        how long a position has been held at its broker: oldest open lot, a closed
 │                            position's window, its exits, the move that closed it (closing_move);
-│                            owned or sold short
+│                            owned or sold short; the quantity held at the start of a day and the one
+│                            held without a break between two days (lowest_quantity_between)
 ├── fifo/                    the lots, matched in FIFO or LIFO (the package keeps the name fifo/)
 │   ├── __init__.py          docstring only
 │   ├── models.py            input transactions, events, lots, fragments, closures, result;

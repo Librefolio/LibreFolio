@@ -402,7 +402,7 @@ def _row_costs(row: Dict[str, str], column_map: Dict[str, str], tx_type: Transac
         if not written:
             continue
         value = parse_decimal(written)
-        if value is None or not value.is_finite():
+        if value is None:
             message = f"Row {row_num}: the {column} '{written}' is not a number, no {column} imported"
             warnings.append(_cost_notice("cost_unreadable", message, row=row_num, column=column, value=written))
         elif value and tx_type in charge_types():
@@ -708,7 +708,8 @@ class GenericCSVBrokerProvider(BRIMProvider):
                     )
 
                 # Parse rows
-                for row_num, row in enumerate(reader, start=2):  # Start at 2 (1 is header)
+                for row in reader:
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     tx_count_before = len(transactions)
                     ref = _cell(row, column_map, "ref")
                     if ref:
@@ -1080,7 +1081,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
         if not cost_text:
             return None, mode
         amount = parse_decimal(cost_text)
-        if amount is None or not amount.is_finite():
+        if amount is None:
             raise CodedRowRefusal(
                 io.coded(
                     "generic_cost_basis_unreadable",

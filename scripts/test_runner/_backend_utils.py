@@ -933,8 +933,8 @@ Tests for utility modules and helper functions:
         "gallery-webp",
         utils_gallery_webp,
         name="Gallery WebP",
-        desc="scripts/gallery_webp.py: the gallery's PNGs get a WebP beside them (quality 85, alpha kept); only a PNG with no WebP or newer than it is converted, a second run does nothing, a broken PNG is reported and stops nothing and leaves no WebP; dev.py counts it as a failure of the gallery",
-        # Throwaway PNG trees in tmp_path, Pillow only: no DB, no server, no network, no repo writes.
+        desc="scripts/gallery_webp.py: the gallery's PNGs get a WebP beside them (quality 75, alpha kept); only a PNG with no WebP or newer than it is converted, a second run does nothing, a broken PNG is reported and stops nothing and leaves no WebP; dev.py counts it as a failure of the gallery; the built site publishes the gallery as WebP alone, except the PNGs README.md shows",
+        # Throwaway PNG trees in tmp_path (Pillow), plus read-only mkdocs.yml, README.md and git ls-files: no DB, no server, no network, no repo writes.
         isolation="pure",
     )
     add_test(
@@ -1015,7 +1015,7 @@ Tests for utility modules and helper functions:
         "release-image-contract",
         utils_release_image_contract,
         name="Release Image Contract",
-        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage",
+        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy is one gh-deploy --force --no-history of mkdocs_src/mkdocs.yml with its exit code returned (gh-pages holds only the latest site)",
         # Reads .github/workflows/release.yml and Dockerfile, mutates copies in
         # memory: no DB, no server, no network, no writes.
         isolation="pure",

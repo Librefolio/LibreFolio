@@ -205,6 +205,8 @@ class FinecoBrokerProvider(BRIMProvider):
         # 1.5.0 — the rows it cannot read or recognise are listed in the two shared notices, with the link to open an issue (W-B86).
         # 1.6.0 — the commission of a row is linked to the operation of that row (project 66, P2a).
         # 1.6.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
+        # 1.6.1, also — a fee that cannot be read stays inside the amount, with a ``charge_unreadable`` notice; a row whose amount does not hold it is left out whole.
+        # 1.6.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.6.1"
 
     @property
@@ -345,14 +347,24 @@ class FinecoBrokerProvider(BRIMProvider):
                     skips.unknown(row_num, row, f"unknown operation: '{descrizione}'")
                     continue
 
+                # A trade's Controvalore holds the commission: one that cannot be read stays inside it, with a notice once the row is booked.
+                # On any other row, or without a Controvalore, the commission is money of its own, so the row is left out whole.
+                fee_unreadable = has_commissions and self._commission_unreadable(row)
+                fee_inside = "compravendita" in descrizione.lower() and _parse_fineco_number(row[COL_CONTROVALORE]) is not None
+                if fee_unreadable and not fee_inside:
+                    skips.unreadable(row_num, row, "invalid fee")
+                    continue
+
+                # Verbatim currency from the Divisa column (no FX involvement)
+                currency = row[COL_CURRENCY].strip() or "EUR"
+                if tx_type != TransactionType.ADJUSTMENT and skips.invalid_currency(row_num, row, currency):
+                    continue
+
                 # W-B83: a column the transaction is built from that gives no number. The row is imported as before (an
                 # empty Controvalore reads 0, an empty Quantita stays the validation refusal it was); a note names it.
                 missing = [header[col] if col < len(header) and header[col] else str(col) for col in REQUIRED_NUMBER_COLUMNS.get(tx_type, ()) if _parse_fineco_number(row[col]) is None]
                 if missing:
                     incomplete.append((row_num, row, missing))
-
-                # Verbatim currency from the Divisa column (no FX involvement)
-                currency = row[COL_CURRENCY].strip() or "EUR"
 
                 quantity = _parse_fineco_number(row[COL_QUANTITY]) or Decimal("0")
                 controvalore = _parse_fineco_number(row[COL_CONTROVALORE]) or Decimal("0")
@@ -379,7 +391,7 @@ class FinecoBrokerProvider(BRIMProvider):
                 # sale). The BUY/SELL is booked net of it, and the commission is its own FEE below, so the two together are
                 # exactly the Controvalore.
                 fee_total = self._sum_commissions(row) if has_commissions else Decimal("0")
-                if fee_total > 0 and _parse_fineco_number(row[COL_CONTROVALORE]) is not None and "compravendita" in descrizione.lower():
+                if fee_total > 0 and fee_inside:
                     controvalore = self._net_of_commission(tx_type, controvalore, fee_total)
 
                 # Apply per-type sign conventions (verbatim magnitude from source)
@@ -419,6 +431,9 @@ class FinecoBrokerProvider(BRIMProvider):
                         description=f"Rimborso a scadenza — premio/rivalutazione oltre la pari: {name}" if name else "Premio/rivalutazione a scadenza",
                         tags=["import", "fineco", "maturity_premium"],
                     )
+
+                if fee_unreadable and operation is not None:
+                    warnings.append(io.charge_unreadable(row_num))
 
                 # Variant B: emit a separate FEE transaction for total commissions, linked to the operation of its row
                 # (project 66). A row refused above leaves its commission free, as before.
@@ -550,6 +565,11 @@ class FinecoBrokerProvider(BRIMProvider):
         if tx_type == TransactionType.SELL:
             return controvalore + fee
         return controvalore
+
+    @staticmethod
+    def _commission_unreadable(row: List[str]) -> bool:
+        """Whether a Variant-B commission column holds something that is no number."""
+        return any(io.fee_is_unreadable(row[col], _parse_fineco_number(row[col]), None) for col in COMMISSION_COLS if col < len(row))
 
     @staticmethod
     def _sum_commissions(row: List[str]) -> Decimal:

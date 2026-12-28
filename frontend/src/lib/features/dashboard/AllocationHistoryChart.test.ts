@@ -191,7 +191,7 @@ import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {debug} from '$lib/debug';
-import {categoryColor, CATEGORY_SEQUENCE, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
+import {categoryColor, LINE_SEQUENCE, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
 import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
@@ -552,11 +552,13 @@ const UNTOUCHED: ReadonlyArray<{title: string; dimension: Dimension; weights: re
 // Mounting
 // =============================================================================
 
-type ChartComponent = typeof import('./AllocationHistoryChart.svelte').default;
-type Taxonomy = typeof import('$lib/utils/assetTypes');
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.');
 
-let AllocationHistoryChart: ChartComponent;
-let K: Taxonomy;
+// Loaded here, not in a hook: compiling the chart may take longer than a hook's 10 s when this file runs first.
+const K = await import('$lib/utils/assetTypes');
+const {default: AllocationHistoryChart} = await import('./AllocationHistoryChart.svelte');
+type ChartComponent = typeof AllocationHistoryChart;
+
 let restoreLayout: (() => void) | undefined;
 
 /** The colour a family is drawn in (GR1): its key's, through the one read point of the category colours. */
@@ -590,10 +592,7 @@ function layOutChartContainer(): () => void {
 }
 
 beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
     await setupI18n();
-    K = await import('$lib/utils/assetTypes');
-    AllocationHistoryChart = (await import('./AllocationHistoryChart.svelte')).default;
     restoreLayout = layOutChartContainer();
 });
 
@@ -1909,7 +1908,7 @@ describe('AllocationHistoryChart — the tooltip header writes its dates in the 
  * The «By Asset» tab of the allocation panel draws the history of `allocation_history.asset`: each component is an asset
  * (`id`, `name`) or the cash (`Liquidity`, no id). A series is named by the component's name and coloured like the pie:
  * the rank of its asset id in `colorRanks` picks the colour from the designer's sequence (`sequenceColor` over
- * `CATEGORY_SEQUENCE`), the cash keeps the colour of the Liquidity type. An asset that was sold is positive only on the
+ * `LINE_SEQUENCE`), the cash keeps the colour of the Liquidity type. An asset that was sold is positive only on the
  * days it was held; it stays a series of its own, at zero on the other days (the chart aggregates by name, as for every
  * dimension). The tooltip is not under test here.
  */
@@ -1946,7 +1945,7 @@ describe('AllocationHistoryChart — the asset dimension: a series per asset, in
         await mountAssetChart(dark);
         const series = drawnSeries();
         const poles = polesFor(dark);
-        const rankColour = (rank: number) => sequenceColor(CATEGORY_SEQUENCE, rank, dark, poles);
+        const rankColour = (rank: number) => sequenceColor(LINE_SEQUENCE, rank, dark, poles);
 
         expect(series.map(({name}) => name).sort()).toEqual(['Alpha', 'Beta', 'Gamma', CASH_BUCKET]);
         const colourOf = new Map(series.map(({name, itemStyle}) => [name, itemStyle?.color]));

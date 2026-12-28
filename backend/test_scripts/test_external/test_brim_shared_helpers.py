@@ -21,6 +21,7 @@ import pytest
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import BRIMNotice, BRIMParseOutput
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError
@@ -527,3 +528,98 @@ def test_find_header_row_scans_every_row_without_a_limit():
     rows = [["summary"]] * 80 + [["Ticker", "Category", "Volume"]]
     assert _brim_io.find_header_row(rows, ["Ticker"], exact=True) is None
     assert _brim_io.find_header_row(rows, ["Ticker"], exact=True, max_scan=None) == 80
+
+
+# =============================================================================
+# A row the plugin cannot read
+# =============================================================================
+
+
+@pytest.mark.parametrize(
+    ("number", "expected"),
+    [(None, None), (Decimal("NaN"), None), (Decimal("sNaN"), None), (Decimal("Infinity"), None), (Decimal("-Infinity"), None), (Decimal("0"), Decimal("0")), (Decimal("-1.50"), Decimal("-1.50"))],
+)
+def test_finite_keeps_only_a_number(number, expected):
+    assert _brim_io.finite(number) == expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [("", ""), (None, ""), (" eur ", "EUR"), ("btc", "BTC"), ("NaN", ""), (" nan ", ""), ("NANO", "NANO")])
+def test_read_code(text, expected: str):
+    assert _brim_io.read_code(text) == expected
+
+
+@pytest.mark.parametrize("code", ["EUR", "eur", " EUR ", "CHF", "ALL", "XXX", "ZZZ", "NaN", "USDT", "BTC", "12", "CAN", "$"])
+def test_unknown_currency_says_what_currency_would_refuse(code: str):
+    """The check stands where ``Currency`` would stop the whole file: the two must answer the same."""
+    try:
+        Currency(code=code, amount=Decimal("1"))
+        refused = False
+    except ValueError:
+        refused = True
+
+    assert _brim_io.unknown_currency(code) is refused
+
+
+@pytest.mark.parametrize("code", ["", "  ", None])
+def test_an_empty_cell_is_no_unknown_currency(code):
+    assert _brim_io.unknown_currency(code) is False
+
+
+def test_invalid_currency_lists_the_row_with_its_code():
+    skips = _brim_io.RowSkips(["Date", "Currency"])
+
+    assert skips.invalid_currency(2, ["2025-04-10", "EUR"], "EUR") is False
+    assert skips.invalid_currency(3, ["2025-04-10", ""], "") is False
+    assert skips.notices() == []
+    assert skips.invalid_currency(4, ["2025-04-10", "zzz"], "zzz") is True
+    [notice] = skips.notices()
+    assert (notice.code, notice.evidence[0].row_numbers) == (_brim_io.ROWS_UNREADABLE, [4])
+    assert notice.evidence[0].rows[0][-1] == "invalid currency: 'ZZZ'"
+
+
+@pytest.mark.parametrize(("code", "coins", "unreadable"), [("ETH", True, False), ("ETH", False, True), ("EUR", False, False), ("", False, False), ("NaN", True, True)])
+def test_a_fee_in_a_coin_is_read_only_where_a_fee_may_be_in_a_coin(code: str, coins: bool, unreadable: bool):
+    assert _brim_io.fee_is_unreadable("1.5", Decimal("1.5"), code, coins=coins) is unreadable
+    assert _brim_io.fee_is_unreadable("0", Decimal("0"), code, coins=coins) is False
+
+
+def test_lacks_a_cell_reads_only_the_columns_it_is_given():
+    row = {"Date": "2025-04-10", "Amount": None, "Notes": None}  # what ``csv.DictReader`` gives for a row of one cell
+
+    assert _brim_io.lacks_a_cell(row, ("Date", "Amount")) is True
+    assert _brim_io.lacks_a_cell(row, ("Date",)) is False
+    assert _brim_io.lacks_a_cell(row, ("Date", "Fee")) is False, "a column the file does not have is not a short row"
+    assert _brim_io.lacks_a_cell({"Date": "", "Amount": ""}, ("Date", "Amount")) is False, "an empty cell is there"
+
+
+@pytest.mark.parametrize(
+    ("amount_cell", "amount", "currency_cell", "expected"),
+    [
+        ("", None, "", False),
+        ("", None, "EUR", False),
+        ("0", Decimal("0"), "NaN", False),
+        ("1.5", Decimal("1.5"), "EUR", False),
+        ("1.5", Decimal("1.5"), "", False),
+        ("1.5", Decimal("1.5"), "NaN", True),
+        ("NaN", None, "EUR", True),
+        ("abc", None, "EUR", True),
+        ("-", None, "", False),  # a dash says «no fee», as an empty cell does
+        ("—", None, "EUR", False),
+    ],
+)
+def test_fee_is_unreadable(amount_cell, amount, currency_cell, expected: bool):
+    assert _brim_io.fee_is_unreadable(amount_cell, amount, currency_cell) is expected
+
+
+# =============================================================================
+# A coin or a currency
+# =============================================================================
+
+
+@pytest.mark.parametrize(
+    ("code", "coin", "fiat"),
+    [("BTC", True, False), ("SOL", True, False), ("EUR", False, True), ("USD", False, True), ("PEN", False, True), ("XAU", False, True), ("", False, False)],
+)
+def test_a_code_is_a_coin_or_a_currency(code: str, coin: bool, fiat: bool):
+    """«SOL» is Solana, though ISO 4217 lists it; the sol of today is PEN, and a metal is no coin."""
+    assert (_brim_io.is_coin(code), _brim_io.is_money(code)) == (coin, fiat)

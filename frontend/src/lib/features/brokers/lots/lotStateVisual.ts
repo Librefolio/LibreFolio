@@ -22,11 +22,11 @@ export function lotDisplayState(openQuantity: number, originalQuantity: number):
 export function lotStateColor(state: LotDisplayState, dark: boolean): string {
     switch (state) {
         case 'OPEN':
-            return themed(LOT_STATE_COLORS.open, dark); // sky
+            return themed(LOT_STATE_COLORS.open, dark); // the success green
         case 'PARTIAL':
             return themed(LOT_STATE_COLORS.partial, dark); // amber
         case 'CLOSED':
-            return themed(LOT_STATE_COLORS.closed, dark); // slate
+            return themed(LOT_STATE_COLORS.closed, dark); // the grey of «other»
     }
 }
 

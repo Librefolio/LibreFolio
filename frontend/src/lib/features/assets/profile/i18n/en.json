@@ -329,7 +329,9 @@
         "missing": "The calendar cannot be counted: {voices} missing.",
         "amountsMissing": "The amounts per 100 are not known: {voices} missing.",
         "referenceNote": "The period ends on {date}: «next» and the days are counted from there, as if it were today. A coupon already paid stays «paid».",
-        "loadFailed": "The coupon calendar could not be read."
+        "loadFailed": "The coupon calendar could not be read.",
+        "pastNotListed": "Past coupons are not listed: the interest start date is missing.",
+        "listedFromFirstPrice": "Coupons are listed from {date}, the day of the first stored price: the interest start date is missing."
       }
     }
   }

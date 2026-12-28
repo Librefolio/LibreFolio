@@ -2,7 +2,7 @@
  * The broker each report of a BRIM upload goes to: what is chosen already, and when the upload can start.
  */
 import {describe, expect, it} from 'vitest';
-import {allReportsAssigned, initialBrokerAssignments} from './brimAssignments';
+import {allReportsAssigned, initialBrokerAssignments, withoutSentReports} from './brimAssignments';
 
 const brokers = [{id: 11}, {id: 22}, {id: 33}];
 
@@ -46,5 +46,30 @@ describe('allReportsAssigned', () => {
 
         expect(allReportsAssigned(2, partly)).toBe(false);
         expect(allReportsAssigned(2, fully)).toBe(true);
+    });
+});
+
+describe('withoutSentReports', () => {
+    const assignments = new Map([
+        [0, 22],
+        [1, 33],
+        [2, 11],
+    ]);
+
+    it('drops the reports sent; each of the others keeps its broker', () => {
+        const left = withoutSentReports(['one', 'two', 'three'], assignments, new Set(['one']));
+
+        expect(left.files).toEqual(['two', 'three']);
+        expect([...left.assignments]).toEqual([
+            [0, 33],
+            [1, 11],
+        ]);
+    });
+
+    it('with nothing sent, the selection is as it was', () => {
+        const left = withoutSentReports(['one', 'two', 'three'], assignments, new Set<string>());
+
+        expect(left.files).toEqual(['one', 'two', 'three']);
+        expect([...left.assignments]).toEqual([...assignments]);
     });
 });

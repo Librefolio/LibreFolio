@@ -19,6 +19,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft, type DraftAsset, type DraftPosition} from '../draft.svelte';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from '../profile';
@@ -132,6 +133,19 @@ describe('RoutingStep: the sale routes of the Rebalancer', () => {
         scenario(REBALANCER_PLANNER_PROFILE, 'invest_and_sell');
 
         expect(screen.queryByTestId(`${R}-routing-sell-note`)).toBeNull();
+    });
+
+    it('the type of the Asset is in the secondary text while its card is on, in the muted one while it is off', async () => {
+        // A route with no position: nothing to sell keeps its card on.
+        const {card, second} = scenario(PAC_PLANNER_PROFILE, 'proportional');
+        const on = card('asset:1', second);
+        expect(hasTint(on), 'premise: an allowed route is tinted').toBe(true);
+        expect(mutedOnTint(on)).toEqual([]);
+
+        await fireEvent.click(within(on).getByTestId('pac-planner-route-enabled'));
+        flushSync();
+        expect(card('asset:1', second).getAttribute('data-enabled'), 'premise: the route is excluded').toBe('false');
+        expect(card('asset:1', second).querySelector('.text-lf-muted')).not.toBeNull();
     });
 
     it('the PAC card stays one switch', () => {

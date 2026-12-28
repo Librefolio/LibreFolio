@@ -50,7 +50,7 @@ import csv
 import json
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -6793,3 +6793,156 @@ class TestASecondImportOfTheSameRowsIsRecognised:
         assert second.neutral_leg_of, "premise: the second parse has legs"
         for leg_index, row_index in second.neutral_leg_of.items():
             assert ({leg_index, row_index} <= likely) or ({leg_index, row_index} <= unique), (leg_index, row_index)
+
+
+# =============================================================================
+# A CURRENCY CODE THAT IS NO CURRENCY
+# =============================================================================
+
+
+class TestACodeThatIsNoCurrency:
+    """The row is left out and listed (``rows_unreadable``), the rest of the set is imported. RED before: ``Currency`` refused the whole set."""
+
+    @staticmethod
+    def _parse(work: Work, sec: Sequence[Path] = (), acc: Sequence[Path] = (), edit: Optional[Callable[[Dict[str, str]], None]] = None) -> Tuple[List[Dict[str, str]], BRIMParseOutput]:
+        table = ca_plugin().combine({role: list(paths) for role, paths in ((ROLE_SECURITIES, sec), (ROLE_ACCOUNT, acc)) if paths})
+        if edit is not None:
+            records = records_of(table)
+            for record in records:
+                edit(record)
+            table = table.model_copy(update={"rows": [[record[header] for header in table.headers] for record in records]})
+        path = work.folder / "combined.csv"
+        write_combined_csv(path, table)
+        return records_of(table), ca_plugin().parse(path, broker_id=BROKER_ID)
+
+    @staticmethod
+    def _listed(output: BRIMParseOutput) -> List[Tuple[str, str]]:
+        """The first cell that names each row listed (the description or the security) with its reason."""
+        found = []
+        for notice in notices_of(output, "rows_unreadable"):
+            assert notice.context == {"count": len(notice.evidence[0].rows), "report_issue": True}
+            named = notice.evidence[0].headers.index("Descrizione" if "Descrizione" in notice.evidence[0].headers else "Nome")
+            found.extend((row[named], row[-1]) for row in notice.evidence[0].rows)
+        return found
+
+    @staticmethod
+    def _money(output: BRIMParseOutput) -> List[Tuple[str, Decimal]]:
+        return sorted((tx.type.value, tx.cash.amount) for tx in output.transactions if tx.cash is not None)
+
+    @pytest.mark.parametrize("code", ["ZZZ", "NaN", "12"])
+    def test_an_account_row_is_listed_and_the_others_imported(self, work, code):
+        rows = [pos_acc("2026-05-20", "-1.00", "a"), replace(pos_acc("2026-05-21", "-2.00", "b"), currency=code), pos_acc("2026-05-22", "-4.00", "c")]
+        records, output = self._parse(work, acc=[work.acc(rows)])
+
+        assert [(record["lf_row_kind"], record["lf_reason"]) for record in records] == [("standalone", ""), ("excluded", "invalid"), ("standalone", "")]
+        assert self._money(output) == [("WITHDRAWAL", Decimal("-4.00")), ("WITHDRAWAL", Decimal("-1.00"))]
+        assert self._listed(output) == [(rows[1].desc, f"valuta non valida: '{code.upper()}'")]
+        assert notices_of(output, "ca_account_invalid_amount") == []
+
+    @pytest.mark.parametrize("code", ["ZZZ", "NaN"])
+    @pytest.mark.parametrize(
+        "bad",
+        [coupon_sec("2026-05-11", "20.00", name=BOND_B), buy_sec("2026-05-11", "20.00"), Sec("2026-05-11", BOND_B, "GIRO ALTRO DOSSIER", "5000", "0")],
+        ids=["coupon", "purchase", "transfer with a price"],
+    )
+    def test_a_securities_row_is_listed_and_the_others_imported(self, work, bad, code):
+        good = coupon_sec("2026-05-10", "10.00")
+        records, output = self._parse(work, sec=[work.sec([good, replace(bad, currency=code)])])
+
+        assert [(record["lf_row_kind"], record["lf_reason"]) for record in records] == [("standalone", "no_account"), ("excluded", "invalid")]
+        assert self._money(output) == [("INTEREST", Decimal("10.00"))]
+        assert self._listed(output) == [(BOND_B, f"valuta non valida: '{code.upper()}'")]
+        assert [asset.extracted_name for asset in output.extracted_assets.values()] == [BOND_A], "the security of a row left out is not offered"
+
+    def test_a_transfer_with_no_price_has_no_figure_in_that_currency(self, work):
+        path = work.text("transfer.csv", [SECURITIES_CSV_HEADER, f"10/05/2026;{BOND_B};ZZZ;GIRO ALTRO DOSSIER;;ZZZ;1;5000;0,00;10/05/2026"])
+        _records, output = self._parse(work, sec=[path])
+
+        assert [(tx.type.value, tx.quantity) for tx in output.transactions] == [("ADJUSTMENT", Decimal("5000"))]
+        assert self._listed(output) == []
+
+    def test_a_row_of_an_unknown_causale_keeps_that_reason(self, work):
+        _records, output = self._parse(work, sec=[work.sec([coupon_sec("2026-05-10", "10.00"), Sec("2026-05-11", "NAME X", "CAUSALE SCONOSCIUTA", "1", "10.00", SAME, "ZZZ")])])
+
+        assert len(notices_of(output, "ca_securities_unknown_causale")) == 1
+        assert self._listed(output) == []
+
+    def test_the_two_halves_of_one_operation_are_both_listed(self, work):
+        sec = work.sec([coupon_sec("2026-05-10", "100.00", currency="ZZZ"), coupon_sec("2026-05-12", "50.00")])
+        acc = work.acc([coupon_acc("2026-05-10", "100.00", currency="ZZZ"), coupon_acc("2026-05-12", "50.00", ritenuta="")])
+        records, output = self._parse(work, [sec], [acc])
+
+        assert sorted(record["lf_row_kind"] for record in records) == ["excluded", "excluded", "pair"]
+        assert self._money(output) == [("INTEREST", Decimal("50.00"))]
+        assert len(notices_of(output, "rows_unreadable")) == 2, "one for each export: their columns differ"
+        assert {reason for _name, reason in self._listed(output)} == {"valuta non valida: 'ZZZ'"}
+
+    def test_the_account_half_of_a_securities_row_left_out_is_still_the_banks_money(self, work):
+        sec = work.sec([coupon_sec("2026-05-10", "100.00", currency="ZZZ")])
+        acc = work.acc([coupon_acc("2026-05-10", "100.00", ritenuta="")])
+        _records, output = self._parse(work, [sec], [acc])
+
+        assert self._money(output) == [("INTEREST", Decimal("100.00"))]
+        assert self._listed(output) == [(BOND_A, "valuta non valida: 'ZZZ'")]
+
+    def test_a_row_replaced_by_another_file_is_not_listed(self, work):
+        full = [pos_acc("2025-10-01", "-1.00", "a"), pos_acc("2025-10-01", "-2.00", "b")]
+        cut = [replace(pos_acc("2025-10-01", "-3.00", "c"), currency="ZZZ"), pos_acc("2025-10-09", "-9.00", "z")]
+        records, output = self._parse(work, acc=[work.acc(full), work.acc(cut)])
+
+        assert ("excluded", "superseded") in {(record["lf_row_kind"], record["lf_reason"]) for record in records}
+        assert self._listed(output) == []
+
+    @pytest.mark.parametrize("day", ["2026-01-05", "2026-03-10", "2026-04-20"], ids=["in the first file", "alone between the files", "in the second file"])
+    def test_the_balances_treat_it_as_a_row_whose_amount_cannot_be_read(self, work, day):
+        """Neither row is imported, so no balance may count its money: the stretch that holds it does not add up and is never corrected."""
+
+        def facts(bad: Acc) -> Tuple[Any, ...]:
+            first = [pos_acc("2026-01-10", "-10.00", "a"), *([bad] if day < "2026-03-01" else [])]
+            second = [pos_acc("2026-04-10", "-10.00", "b"), *([bad] if day > "2026-04-01" else [])]
+            files = [
+                work.acc(first, "xlsx", opening="1000.00", closing="985.00", date_from="2026-01-01", date_to="2026-01-31"),
+                work.acc(second, "xlsx", opening="900.00", closing="885.00", date_from="2026-04-01", date_to="2026-04-30"),
+            ]
+            if "2026-03-01" < day < "2026-04-01":
+                files.append(work.acc([bad]))
+            analysis = work.analysis(acc=files)
+            _records, output = self._parse(work, acc=files)
+            return (
+                [(interval.kind, interval.residual) for interval in analysis.intervals],
+                analysis.cash_spans,
+                [(checkpoint.as_of, checkpoint.kind, checkpoint.cash) for checkpoint in output.checkpoints],
+                [(verification.as_of, verification.cash) for verification in output.verifications],
+                self._money(output),
+            )
+
+        unknown = facts(replace(pos_acc(day, "-5.00", "x"), currency="ZZZ"))
+        assert unknown == facts(pos_acc(day, "n/d", "x"))
+        assert "broken" in {kind for kind, _residual in unknown[0]}, "premise: the row is inside a stretch between two balances"
+
+    @pytest.mark.parametrize("code", ["ZZZ", "NaN"])
+    def test_the_currency_of_the_banks_balance_still_refuses_the_set_and_says_which(self, work, code):
+        """The header's currency is the account's, not a row's: there is no row to leave out."""
+        path = work.acc([pos_acc("2026-01-10", "-10.00")], "xlsx", opening="1000.00", closing="990.00", date_from="2026-01-01", date_to="2026-01-31")
+        book = openpyxl.load_workbook(path)
+        for row in book.active.iter_rows(max_row=3):
+            for cell in row:
+                if isinstance(cell.value, str):
+                    cell.value = cell.value.replace(" EUR", f" {code}")
+        book.save(path)
+
+        with pytest.raises(BRIMParseError) as refused:
+            self._parse(work, acc=[path])
+        assert refused.value.details["code"] == "credit_agricole_balance_currency_unknown"
+        assert refused.value.details["context"] == {"line": 2, "currency": code.upper()}, "the first line of the combined file is the opening balance"
+
+    def test_a_combined_line_edited_to_no_currency_is_left_out_too(self, work):
+        def edit(record: Dict[str, str]) -> None:
+            if record["lf_row_kind"] == "pair":
+                record["account:Divisa"] = "ZZZ"
+
+        records, output = self._parse(work, [work.sec([coupon_sec("2026-05-10", "100.00")])], [work.acc([coupon_acc("2026-05-10", "100.00"), pos_acc("2026-05-11", "-1.00")])], edit)
+
+        assert [record["lf_row_kind"] for record in records] == ["pair", "standalone"], "premise"
+        assert self._money(output) == [("WITHDRAWAL", Decimal("-1.00"))]
+        assert [reason for _name, reason in self._listed(output)] == ["valuta non valida: 'ZZZ'"]

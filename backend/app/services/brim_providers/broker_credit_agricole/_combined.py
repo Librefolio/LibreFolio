@@ -39,6 +39,7 @@ from backend.app.schemas.brim import (
 )
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.brim_providers.broker_credit_agricole._booking import ACCOUNT_SHEET_HEADER, SECURITIES_EVIDENCE_HEADERS, Booking, sheet_row
 from backend.app.services.brim_providers.broker_credit_agricole._report_set import (
     PAIRED_ACCOUNT,
@@ -228,12 +229,21 @@ class Entry:
     account: Optional[AccountRow] = None
 
     @property
+    def currency_unknown(self) -> bool:
+        return any(row is not None and row.currency_unknown for row in (self.securities, self.account))
+
+    @property
+    def _left_out(self) -> bool:
+        """A line to import whose currency is none: the combine step leaves such a row out, a line edited since is left out here."""
+        return self.row["lf_row_kind"] in ("pair", "standalone") and self.currency_unknown
+
+    @property
     def kind(self) -> str:
-        return self.row["lf_row_kind"]
+        return "excluded" if self._left_out else self.row["lf_row_kind"]
 
     @property
     def reason(self) -> str:
-        return self.row["lf_reason"]
+        return "invalid" if self._left_out else self.row["lf_reason"]
 
 
 @dataclass
@@ -251,6 +261,14 @@ def _incomplete(number: int, row: Dict[str, str]) -> BRIMParseError:
     return BRIMParseError(
         f"Line {number} of the combined file is incomplete",
         details={"line": number, "kind": row.get("lf_row_kind", ""), "code": "credit_agricole_combined_line_incomplete", "context": {"line": number}},
+    )
+
+
+def _unknown_balance_currency(number: int, row: Dict[str, str], currency: str) -> BRIMParseError:
+    """The currency of a balance comes from the header of an export: it is the account's, so there is no single row to leave out."""
+    return BRIMParseError(
+        f"The bank's balance on line {number} of the combined file is in a currency that is not known: '{currency}'",
+        details={"line": number, "kind": row.get("lf_row_kind", ""), "code": "credit_agricole_balance_currency_unknown", "context": {"line": number, "currency": currency}},
     )
 
 
@@ -304,6 +322,8 @@ class CombinedParser:
         if value is None:
             raise _incomplete(number, row)
         currency = row["lf_currency"] or DEFAULT_CURRENCY
+        if io.unknown_currency(currency):
+            raise _unknown_balance_currency(number, row, currency)
         if kind == "truth_cash":
             self.truth_cash[day] = _TruthCash(row["lf_zone"], value, currency, row["lf_source"], number, row["lf_proof"], row["lf_reason"])
         else:
@@ -420,7 +440,11 @@ class CombinedParser:
                     evidence=self._row_evidence([entry], "Non so cosa farne di questa causale, quindi la riga non è stata importata: se contiene un movimento vero, va inserito a mano."),
                 )
             )
-        for entry in excluded.pop("invalid", []):
+        invalid = excluded.pop("invalid", [])
+        notices.extend(self._unknown_currency_notices([entry for entry in invalid if entry.currency_unknown]))
+        for entry in invalid:
+            if entry.currency_unknown:
+                continue
             causale = entry.account.causale if entry.account else ""
             notices.append(
                 BRIMNotice(
@@ -437,6 +461,17 @@ class CombinedParser:
             comment = EXCLUDED_COMMENTS.get(reason, "Queste righe non vengono importate. Se una di loro è un movimento vero, inseriscilo a mano.")
             notices.append(BRIMNotice(severity=EXCLUDED_SEVERITY.get(reason, "warning"), code=f"excluded_{reason}", message=message, evidence=self._row_evidence(entries, comment), context={"count": len(entries), "reason": reason}))
         return notices
+
+    @staticmethod
+    def _unknown_currency_notices(entries: Sequence[Entry]) -> List[BRIMNotice]:
+        """The rows left out for their currency, in the shared ``rows_unreadable`` notice: one for each export that has some."""
+        securities, account = io.RowSkips(SECURITIES_EVIDENCE_HEADERS), io.RowSkips(ACCOUNT_SHEET_HEADER)
+        for entry in entries:
+            if entry.securities is not None:
+                securities.invalid_currency(entry.number, entry.securities.cells, entry.securities.currency, "valuta non valida")
+            if entry.account is not None:
+                account.invalid_currency(entry.number, entry.account.cells, entry.account.currency, "valuta non valida")
+        return [*securities.notices(), *account.notices()]
 
     def _no_account_export_notices(self) -> List[BRIMNotice]:
         """One info note when the set holds no account row at all (a securities export imported alone): the cash is the dossier's own."""
@@ -539,7 +574,7 @@ class CombinedParser:
 def io_decimal(text: str) -> Optional[Decimal]:
     """A figure the combined file writes: a plain number with a dot (``core.money``, ``core.plain``)."""
     try:
-        return Decimal(text.strip()) if text.strip() else None
+        return io.finite(Decimal(text.strip())) if text.strip() else None
     except ArithmeticError:
         return None
 

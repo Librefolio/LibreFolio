@@ -13,19 +13,24 @@ f. ``reference`` decides the next payment and the days, ``today`` what is past: 
 g. ``known_since`` (per asset) starts the coupons without an interest start date.
 h. A step-up schedule gives each coupon the amount of its step (rate ÷ coupons a year × 100).
 i. A stored value that cannot be read as its shape is treated as absent: the calendar names the voice, no exception.
+j. ``from_first_price`` (PF-C7): without an interest start date the coupons start from the asset's first stored price,
+   when it is older than the earlier of ``reference`` and ``today``, and ``listed_from_first_price`` is that day. No
+   price, a price on that day or later, an interest start date, a ``known_since`` of the asset, or a bond with no
+   periodic coupon: the answer is the one without the switch, the field None. The prices are read once for the list, and
+   only when needed. The route turns the switch on.
 
 Every database is a private SQLite file under ``tmp_path`` built with ``SQLModel.metadata.create_all`` (aiosqlite,
 NullPool), seeded through the ``AssetProfileUpdate`` model; every day is passed in, no clock, no server. Amounts are
 per 100 of nominal; the figures are invented round numbers (maturity 2030-07-15, today 2026-12-15, so the coupons fall
-on 15 January and 15 July).
-
-Red until PF-C2: ``coupon_calendars`` raises ``NotImplementedError``; each test fails on it, never at collection.
+on 15 January and 15 July; the bonds of j mature on 2030-03-01, so theirs fall on 1 March and 1 September). One
+exception: the route of j reads the server's clock, so its past is judged on the answer's ``today``.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -37,8 +42,10 @@ from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from backend.app.api.v1.assets.coupons import query_coupons
 from backend.app.db.base import SQLModel  # imports every model
-from backend.app.db.models import Asset, AssetProfileUpdate, AssetType
+from backend.app.db.models import Asset, AssetProfileUpdate, AssetType, PriceHistory, User
+from backend.app.schemas.assets.coupons import FACouponQueryRequest
 from backend.app.services.assets.coupons import AssetCoupons, coupon_calendars
 from backend.app.services.financial_math.coupon_calendar import CouponCertainty, PaymentKind
 
@@ -329,3 +336,213 @@ async def test_a_corrupt_stored_value_is_treated_as_absent(engine):
     assert answer.calendar.amounts_missing == ("coupon_rate",), "the voice cannot be read: named as missing, no number made up"
     assert all(coupon.certainty is CouponCertainty.DATE_ONLY and coupon.amount_per_100 is None for coupon in _coupons(answer))
     assert answer.rule is not None and answer.rule.annual_rate is None
+
+
+# =============================================================================
+# j. from_first_price (PF-C7): without an interest start date, the past starts from the first stored price
+# =============================================================================
+
+#: The maturity of the bonds below: coupons on 1 March and 1 September.
+MATURITY_MARCH = D("2030-03-01")
+FIRST_PRICE = D("2022-06-10")
+
+
+async def _march_bond(engine: AsyncEngine, name: str = "Invented bond March 2030", **voices: Any) -> int:
+    return await _bond(engine, name, **{"maturity_date": MATURITY_MARCH.isoformat(), **voices})
+
+
+async def _prices(engine: AsyncEngine, asset_id: int, *rows: tuple[str, str]) -> None:
+    """One stored price for each ``(day, source)``, inserted in the order given."""
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        for day, source in rows:
+            session.add(PriceHistory(asset_id=asset_id, date=D(day), close=Decimal("98.5"), currency="EUR", source_plugin_key=source))
+            await session.flush()
+        await session.commit()
+
+
+def _march_days(first: str) -> list[date]:
+    """The payment days of a ``_march_bond`` from ``first`` (a 1 March or a 1 September) to its maturity."""
+    days = [date(year, month, 1) for year in range(D(first).year, MATURITY_MARCH.year + 1) for month in (3, 9)]
+    return [day for day in days if D(first) <= day <= MATURITY_MARCH]
+
+
+def _pay_days(answer: AssetCoupons) -> list[date]:
+    return [coupon.pay_date for coupon in _coupons(answer)]
+
+
+@contextmanager
+def _statements(engine: AsyncEngine) -> Iterator[list[str]]:
+    """Every statement ``engine`` runs inside the block."""
+    seen: list[str] = []
+
+    def _record(connection, cursor, statement, parameters, context, executemany):  # noqa: ARG001 - the listener's signature
+        seen.append(statement)
+
+    event.listen(engine.sync_engine, "before_cursor_execute", _record)
+    try:
+        yield seen
+    finally:
+        event.remove(engine.sync_engine, "before_cursor_execute", _record)
+
+
+def _price_reads(statements: list[str]) -> list[str]:
+    assert statements, "barrier: the listener saw the reads"
+    return [statement for statement in statements if "price_history" in statement.lower()]
+
+
+async def test_the_coupons_start_from_the_first_stored_price(engine):
+    asset_id = await _march_bond(engine)
+    # The oldest row is neither the first nor the last inserted, and it is the only one of its source
+    await _prices(engine, asset_id, ("2024-05-02", "yfinance"), ("2026-12-14", "yfinance"), (FIRST_PRICE.isoformat(), "MANUAL"), ("2022-09-20", "TEST"), ("2025-01-03", "yfinance"))
+
+    answer = await _one(engine, asset_id, reference=TODAY, from_first_price=True)
+
+    assert _pay_days(answer) == _march_days("2022-09-01"), "from the first coupon paid on or after the oldest price, whatever its source"
+    assert answer.listed_from_first_price == FIRST_PRICE
+    assert answer.calendar is not None and not answer.calendar.past_known, "a price is no interest start date"
+    assert answer.calendar.next_payment == D("2027-03-01")
+    assert all(coupon.is_past == (coupon.pay_date < TODAY) for coupon in _coupons(answer))
+
+
+async def test_without_a_price_the_answer_is_the_one_without_the_switch(engine):
+    asset_id = await _march_bond(engine)
+    other = await _march_bond(engine, "The one with prices")
+    await _prices(engine, other, (FIRST_PRICE.isoformat(), "TEST"))
+
+    without = await _one(engine, asset_id)
+    answer = await _one(engine, asset_id, from_first_price=True)
+
+    assert _pay_days(answer) == _march_days("2027-03-01"), "from today: another asset's price is not its own"
+    assert answer.calendar == without.calendar
+    assert answer.listed_from_first_price is None
+
+
+@pytest.mark.parametrize("first_price", [pytest.param("2026-12-14", id="yesterday"), pytest.param("2026-06-15", id="on-the-reference")])
+async def test_a_first_price_not_older_than_the_reference_does_not_shorten_the_list(engine, first_price):
+    """«a» is six months ago: the coupon of 1 September, between it and today, stays."""
+    reference = D("2026-06-15")
+    asset_id = await _march_bond(engine)
+    await _prices(engine, asset_id, (first_price, "TEST"))
+
+    without = await _one(engine, asset_id, reference=reference)
+    answer = await _one(engine, asset_id, reference=reference, from_first_price=True)
+
+    assert _pay_days(answer) == _march_days("2026-09-01")
+    assert answer.calendar == without.calendar
+    assert answer.listed_from_first_price is None
+
+
+async def test_an_interest_start_date_wins_over_an_older_price(engine):
+    asset_id = await _march_bond(engine, interest_start_date="2024-03-01")
+    await _prices(engine, asset_id, (FIRST_PRICE.isoformat(), "TEST"))
+
+    without = await _one(engine, asset_id)
+    answer = await _one(engine, asset_id, from_first_price=True)
+
+    assert _pay_days(answer) == _march_days("2024-09-01"), "the first coupon after the interest start"
+    assert answer.calendar == without.calendar
+    assert answer.calendar is not None and answer.calendar.past_known
+    assert answer.listed_from_first_price is None
+
+
+async def test_the_prices_are_read_once_for_the_whole_list(engine):
+    bonds = [await _march_bond(engine, f"Bond {number}") for number in range(3)]
+    for bond in bonds:
+        await _prices(engine, bond, (FIRST_PRICE.isoformat(), "TEST"), ("2024-05-02", "TEST"))
+
+    with _statements(engine) as statements:
+        answers = await _calendars(engine, bonds, from_first_price=True)
+
+    assert [answer.listed_from_first_price for answer in answers] == [FIRST_PRICE] * 3
+    assert len(_price_reads(statements)) == 1, f"one grouped read for the list: {_price_reads(statements)}"
+
+
+async def test_the_prices_are_not_read_when_every_bond_has_an_interest_start_date(engine):
+    bonds = [await _march_bond(engine, f"Bond {number}", interest_start_date="2024-03-01") for number in range(3)]
+    for bond in bonds:
+        await _prices(engine, bond, (FIRST_PRICE.isoformat(), "TEST"))
+
+    with _statements(engine) as statements:
+        answers = await _calendars(engine, bonds, from_first_price=True)
+
+    assert [_pay_days(answer)[0] for answer in answers] == [D("2024-09-01")] * 3
+    assert _price_reads(statements) == []
+
+
+async def test_without_the_switch_the_prices_are_not_read(engine):
+    asset_id = await _march_bond(engine)
+    await _prices(engine, asset_id, (FIRST_PRICE.isoformat(), "TEST"))
+
+    with _statements(engine) as statements:
+        answer = await _one(engine, asset_id)
+
+    assert _pay_days(answer) == _march_days("2027-03-01"), "off by default: from today"
+    assert _price_reads(statements) == []
+
+
+async def test_each_asset_starts_from_its_own_first_price(engine):
+    older = await _march_bond(engine, "Prices since 2022")
+    newer = await _march_bond(engine, "Prices since a coupon day of 2024")
+    unpriced = await _march_bond(engine, "No price")
+    started = await _march_bond(engine, "Interest start", interest_start_date="2025-03-01")
+    await _prices(engine, newer, ("2024-03-01", "TEST"), ("2026-11-02", "TEST"))
+    await _prices(engine, older, ("2025-07-07", "TEST"), (FIRST_PRICE.isoformat(), "TEST"))
+    await _prices(engine, started, ("2021-01-04", "TEST"))
+
+    answers = await _calendars(engine, [newer, unpriced, older, started], from_first_price=True)
+
+    assert [_pay_days(answer)[0] for answer in answers] == [D("2024-03-01"), D("2027-03-01"), D("2022-09-01"), D("2025-09-01")], "a coupon paid on the day of the first price is listed"
+    assert [answer.listed_from_first_price for answer in answers] == [D("2024-03-01"), None, FIRST_PRICE, None]
+
+
+async def test_known_since_of_an_asset_wins_over_its_price(engine):
+    later = await _march_bond(engine, "Known since after its first price")
+    earlier = await _march_bond(engine, "Known since before its first price")
+    priced = await _march_bond(engine, "Not in known_since")
+    for bond in (later, earlier, priced):
+        await _prices(engine, bond, (FIRST_PRICE.isoformat(), "TEST"))
+
+    answers = await _calendars(engine, [later, earlier, priced], known_since={later: D("2025-01-10"), earlier: D("2021-01-10")}, from_first_price=True)
+
+    assert [_pay_days(answer)[0] for answer in answers] == [D("2025-03-01"), D("2021-03-01"), D("2022-09-01")]
+    assert [answer.listed_from_first_price for answer in answers] == [None, None, FIRST_PRICE]
+
+
+@pytest.mark.parametrize(
+    "voices",
+    [
+        pytest.param({"coupon_type": "zero_coupon", "coupon_frequency": None}, id="zero-coupon"),
+        pytest.param({"coupon_type": "zero_coupon"}, id="zero-coupon-with-a-frequency"),
+        pytest.param({"coupon_frequency": "at_maturity"}, id="at-maturity"),
+    ],
+)
+async def test_a_bond_without_periodic_coupons_has_nothing_listed_from_its_price(engine, voices):
+    asset_id = await _march_bond(engine, **voices)
+    await _prices(engine, asset_id, (FIRST_PRICE.isoformat(), "TEST"))
+
+    without = await _one(engine, asset_id)
+    answer = await _one(engine, asset_id, from_first_price=True)
+
+    assert answer.calendar is not None and [occurrence.kind for occurrence in answer.calendar.occurrences] == [PaymentKind.REDEMPTION]
+    assert answer.calendar == without.calendar
+    assert answer.calendar.past_known, "no past coupon is missing: it pays none"
+    assert answer.listed_from_first_price is None
+
+
+async def test_the_route_starts_from_the_first_price_and_answers_its_day(engine):
+    """``query_coupons`` called in process on the private database (no login, no server): the switch is on."""
+    priced = await _march_bond(engine, "Priced")
+    unpriced = await _march_bond(engine, "Unpriced")
+    await _prices(engine, priced, ("2024-05-02", "TEST"), (FIRST_PRICE.isoformat(), "MANUAL"))
+    nobody = User(username="pfc7", email="pfc7@test.com", hashed_password="unused")
+
+    async with AsyncSession(engine) as session:
+        response = await query_coupons(FACouponQueryRequest(asset_ids=[priced, unpriced]), session, nobody)
+
+    assert response.reference == response.today > D("2022-09-01"), "barrier: the coupon expected below is past"
+    with_price, without_price = (item.calendar for item in response.items)
+    assert with_price is not None and without_price is not None
+    assert with_price.occurrences[0].pay_date == D("2022-09-01") and with_price.occurrences[0].is_past
+    assert with_price.listed_from_first_price == FIRST_PRICE and not with_price.past_known
+    assert not any(occurrence.is_past for occurrence in without_price.occurrences if occurrence.kind is PaymentKind.COUPON), "no price: from today"
+    assert without_price.listed_from_first_price is None

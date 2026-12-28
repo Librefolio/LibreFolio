@@ -239,6 +239,7 @@
       "demerger_old_leg": "Ligne {row} : {name} sort lors d’une scission — le capital investi ne baisse pas tout seul.",
       "values_rounded": "{count, plural, one {# valeur a} other {# valeurs ont}} plus de 15 chiffres significatifs et {count, plural, one {a été arrondie} other {ont été arrondies}} au 15e chiffre.",
       "no_valid_transactions": "Aucune transaction valide trouvée dans le fichier",
+      "charge_unreadable": "Ligne {row} : des frais ou un impôt ne peuvent pas être séparés du montant, car un nombre est illisible. Le total en espèces est juste, mais cette charge n’est pas importée à part : vérifiez-la sur votre relevé.",
       "row_discarded_quantity": "Ligne {row} : quantité ignorée pour {type}",
       "dividend_without_ticker_as_interest": "Ligne {row} : le dividende « {name} » n’a pas de ticker ; il est donc enregistré comme des Intérêts.",
       "reward_without_units": "Ligne {row} : la récompense « {name} » du {date}, d’une valeur de {amount}, n’a aucun montant en crypto à créditer ; elle n’est donc pas importée. Si vous l’avez reçue, ajoutez-la à la main comme Récompense.",
@@ -621,7 +622,9 @@
       "credit_agricole_combined_line_incomplete": "La ligne {line} du fichier combiné est incomplète.",
       "credit_agricole_no_dated_rows": "Les exports n'ont aucune ligne datée : il n'y a rien à combiner.",
       "xtb_account_currency_missing": "La devise du compte est introuvable : la feuille Open Positions du rapport XTB manque ou n'a pas de résumé.",
-      "xtb_account_currency_ambiguous": "Le rapport XTB indique plus d'une devise de compte ({currencies}) : générez un rapport par compte."
+      "xtb_account_currency_ambiguous": "Le rapport XTB indique plus d'une devise de compte ({currencies}) : générez un rapport par compte.",
+      "credit_agricole_balance_currency_unknown": "Le solde de la banque à la ligne {line} du fichier combiné est dans une devise inconnue ({currency}).",
+      "xtb_account_currency_unknown": "La devise du compte dans la feuille Open Positions du rapport XTB est inconnue ({currency})."
     },
     "brimEvidence": {
       "scalable_unreadable_rows": "Sur ces lignes, une date, un montant, une devise, les parts ou le titre manque ou est illisible.",

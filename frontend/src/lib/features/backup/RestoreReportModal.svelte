@@ -265,6 +265,10 @@
                     <span>{$_('backup.restore.report.admins', {values: {names: report.administrators.join(', ')}})}</span>
                 </p>
                 <p class="text-lf-secondary">{$_('backup.restore.report.signInAgain')}</p>
+                {#if ownerChoice !== null}
+                    <!-- The restore closes the password of whoever becomes the owner: a new one comes from the link sent to them. -->
+                    <p class="text-lf-secondary" data-testid="restore-report-owner-sign-in">{$_('backup.restore.report.ownerSignIn')}</p>
+                {/if}
                 {#if stageId}
                     <!-- C9-10: each administrator with the avatar of the backup's copy; the name stays text, for the eye and the screen reader. -->
                     <ul class="flex flex-wrap gap-2 pt-1" data-testid="restore-report-admin-list">

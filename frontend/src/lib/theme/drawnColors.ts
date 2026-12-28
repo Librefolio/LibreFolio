@@ -4,9 +4,8 @@
  * `./roleColors`: the caller takes `chartRoles(dark, element)` once per drawing and passes it here, so a theme switch or
  * a Designer Lab edit shows at the next build.
  *
- * Provisional choices, in the designer's collection (point 35): the rows a caller points at on `mark`, the avatar
- * initial by `readableText`, and the light spreadsheet on cheetah-grid's `MATERIAL_DESIGN` with only its two borders on
- * roles.
+ * Provisional choices, in the designer's collection (point 35): the rows a caller points at on `mark` and the avatar
+ * initial by `readableText`.
  */
 
 import {parseRgba} from './colorAlpha';
@@ -35,20 +34,13 @@ export function spreadsheetTargetRowBg(roles: ChartRoles): string {
 }
 
 /**
- * Spreadsheet preview, light theme: firmer grid lines over cheetah-grid's `MATERIAL_DESIGN` theme — the dividers, and
- * under the header the edge of an input. The rest of the light theme is the library's.
+ * Spreadsheet preview, both themes: a fresh cheetah-grid theme object at every call, on the roles alone, so the sheet
+ * is the app's in light too. The cells are a field and the header a panel, its lower line the edge of an input; the
+ * active cell is lifted to the hover surface with the focus edge, a range selection takes the selected tint.
+ * Checkboxes, radios, buttons, trees and cell messages are not used by the preview: they follow the same roles so that
+ * the theme stays whole.
  */
-export function spreadsheetLightBorders(roles: ChartRoles): {borderColor: string; frozenRowsBorderColor: string} {
-    return {borderColor: roles.color('--lf-border-subtle'), frozenRowsBorderColor: roles.color('--lf-border-input')};
-}
-
-/**
- * Spreadsheet preview, dark theme: a fresh cheetah-grid theme object at every call. The cells are a field and the
- * header a panel; the active cell is lifted to the hover surface with the focus edge, a range selection takes the
- * selected tint. Checkboxes, radios, buttons, trees and cell messages are not used by the preview: they follow the
- * same roles so that the theme stays whole.
- */
-export function buildDarkSpreadsheetTheme(roles: ChartRoles) {
+export function buildSpreadsheetTheme(roles: ChartRoles) {
     const field = roles.color('--lf-surface-field');
     const subtle = roles.color('--lf-border-subtle');
     const input = roles.color('--lf-border-input');
@@ -98,9 +90,12 @@ export function buildDarkSpreadsheetTheme(roles: ChartRoles) {
     };
 }
 
-/** Placeholder images of `LazyImage` (SVG data URLs): a skeleton fill and its muted figure. */
+/**
+ * Placeholder images of `LazyImage` (SVG data URLs): a skeleton fill and its figure, in the secondary text (the muted one
+ * is too faint on a neutral).
+ */
 export function imagePlaceholderColors(roles: ChartRoles): {background: string; shape: string} {
-    return {background: roles.color('--lf-surface-neutral'), shape: roles.color('--lf-text-muted')};
+    return {background: roles.color('--lf-surface-neutral'), shape: roles.color('--lf-text-secondary')};
 }
 
 /**

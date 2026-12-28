@@ -11,8 +11,12 @@
  * - the table opens on the page of «next», and what a row says (days, state, parts, net) comes from the route;
  * - the state is a table badge (its variant per state), the bond is its icon and name (the icon from the asset catalogue);
  * - every column declares the width it keeps on a phone (real widths: the e2e spec);
- * - the notices under the table, the reference note, the summary;
- * - privacy: the personal amounts and the nominal are masked, the per 100 is public.
+ * - the notices under the table, the reference note, the summary (its bar and its next coupon: `CouponHeader.test.ts`), the
+ *   legend of the form shown;
+ * - the loyalty bonus says the nominal it is counted on when it is not the day's, zero included, and a bond whose interest
+ *   start is missing for it says so in the page's own words (plan PF-C8): alone, that its coupons are counted and the bonus
+ *   is not; with other reasons, that its amounts can't be counted, and every reason;
+ * - privacy: the personal amounts and the nominals are masked, the per 100 is public.
  *
  * How it is tested: the real card, the real table, the real chart components; only `echarts` is replaced by a recorder. A click
  * is delivered the way ECharts does: on a bar `{componentType: 'series', dataIndex}` (the position in the bars), on a lanes tick
@@ -88,6 +92,8 @@ vi.mock('echarts', () => echartsModule);
 const {gotoMock} = vi.hoisted(() => ({gotoMock: vi.fn(() => Promise.resolve())}));
 vi.mock('$app/navigation', async (original) => ({...(await original<Record<string, unknown>>()), goto: gotoMock}));
 
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {setRoleReader} from '$lib/theme/roleColors';
@@ -113,6 +119,8 @@ const rowEl = (rowId: string) => document.querySelector(`[data-testid="portfolio
 const pageIds = () => Array.from(document.querySelectorAll('[data-testid="portfolio-coupons-table"] tbody tr[data-row-id]')).map((tr) => tr.getAttribute('data-row-id'));
 const cell = (name: string, rowId: string) => screen.getByTestId(`portfolio-coupons-${name}-${rowId}`);
 const digitsOf = (element: HTMLElement) => (element.textContent ?? '').replace(/\D/g, '');
+/** The figures an element writes, each as its digits: «8,123.40 · 0» → ['812340', '0']. */
+const figuresOf = (element: HTMLElement) => (element.textContent?.match(/\d(?:[\d.,\u00a0\u202f]*\d)?/g) ?? []).map((figure) => figure.replace(/\D/g, ''));
 
 /** The chart drawn inside the element with this test id, the latest one. */
 function chartIn(testId: string): FakeChart {
@@ -135,6 +143,36 @@ function clickMonth(chart: FakeChart, calendar: PortfolioCouponCalendar, key: st
 
 function clickTick(chart: FakeChart, rowId: string | null): void {
     for (const listener of [...(chart.listeners.get('click') ?? [])]) listener({componentType: 'series', seriesId: 'ticks', data: {tick: {id: rowId}}});
+}
+
+/** `calendar` with Alpha's maturity day (a coupon and a loyalty bonus) on this nominal, its bonus counted on this other. */
+function withBonusOn(calendar: PortfolioCouponCalendar, dayNominal: string, bonusNominal: string | null): PortfolioCouponCalendar {
+    return {
+        ...calendar,
+        bonds: calendar.bonds!.map((bond) => ({
+            ...bond,
+            payment_days: bond.payment_days!.map((entry) => {
+                if (bond.asset_id !== ALPHA || entry.pay_date !== '2027-02-28') return entry;
+                const parts = entry.parts!.map((part) => (part.kind === 'loyalty_bonus' ? {...part, nominal: bonusNominal} : part));
+                return day({...entry, nominal: dayNominal, parts});
+            }),
+        })),
+    };
+}
+
+/** The words of a key, never the key itself: a key the catalogue lacks is a failure here, not a text. */
+function words(key: string): string {
+    const text = get(_)(key);
+    expect(text, `${key} is not in the catalogue`).not.toBe(key);
+    return text;
+}
+
+/** What «your amounts can't be counted» says before its list of reasons. */
+function amountsMissingLead(): string {
+    const [lead] = get(_)('couponCalendar.mine.amountsMissing', {values: {missing: '§'}}).split('§');
+    expect(lead.trim(), 'the sentence has words before its reasons').not.toBe('');
+    expect(lead, 'not the raw key').not.toContain('couponCalendar.');
+    return lead.trim();
 }
 
 beforeAll(async () => {
@@ -190,6 +228,27 @@ describe('PortfolioCouponsCard — the two forms', () => {
         await fireEvent.click(screen.getByTestId('portfolio-coupons-form-months'));
         await waitFor(() => expect(root()).toHaveAttribute('data-form', 'months'), WAIT);
         expect(screen.queryByTestId('portfolio-coupons-lanes')).toBeNull();
+    });
+});
+
+describe('PortfolioCouponsCard — the legend', () => {
+    const ENTRY = 'portfolio-coupons-legend-';
+    const entries = () => Array.from(screen.getByTestId('portfolio-coupons-legend').querySelectorAll(`[data-testid^="${ENTRY}"]`)).map((entry) => entry.getAttribute('data-testid')!.slice(ENTRY.length));
+
+    it('names every piece of the bars, in their order', async () => {
+        mount();
+        await barsDrawn();
+        expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'months');
+        expect(entries()).toEqual(['collected', 'notRecorded', 'expected', 'unknown']);
+        for (const name of entries()) expect(screen.getByTestId(`${ENTRY}${name}`), name).toHaveTextContent(words(`couponCalendar.mine.legend.${name}`));
+    });
+
+    it('follows the form shown', async () => {
+        mount();
+        await lanesDrawn();
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'bonds'), WAIT);
+        await fireEvent.click(screen.getByTestId('portfolio-coupons-form-months'));
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'months'), WAIT);
     });
 });
 
@@ -412,6 +471,36 @@ describe('PortfolioCouponsCard — the table', () => {
         expect(cell('per100', id(ALPHA, '2026-12-28'))).toHaveAttribute('data-parts', 'coupon');
     });
 
+    for (const [name, bonusNominal, digits] of [
+        ['a part of the nominal', '4321.00', '4321'],
+        ['no nominal at all: a zero is said', '0', '0'],
+    ] as const) {
+        it(`the loyalty bonus says the nominal it is counted on when it is not the day’s: ${name}`, async () => {
+            mount(withBonusOn(long(), '9876.00', bonusNominal));
+            const maturity = id(ALPHA, '2027-02-28');
+            await waitFor(() => expect(rowEl(maturity)).not.toBeNull(), WAIT);
+
+            expect(figuresOf(cell('loyalty-nominal', maturity))).toContain(digits);
+            expect(cell('per100', maturity)).toContainElement(cell('loyalty-nominal', maturity));
+            expect(digitsOf(cell('nominal', maturity)), 'the day’s own nominal stays in its column').toBe('9876');
+            expect(document.querySelectorAll('[data-testid^="portfolio-coupons-loyalty-nominal-"]'), 'on no other row').toHaveLength(1);
+        });
+    }
+
+    for (const [name, bonusNominal] of [
+        ['it is the day’s', '9876'],
+        ['the bonus has none', null],
+    ] as const) {
+        it(`the loyalty bonus names no nominal when ${name}`, async () => {
+            mount(withBonusOn(long(), '9876.00', bonusNominal));
+            const maturity = id(ALPHA, '2027-02-28');
+            await waitFor(() => expect(rowEl(maturity)).not.toBeNull(), WAIT);
+
+            expect(cell('per100', maturity), 'precondition: the bonus is on the row').toHaveAttribute('data-parts', 'coupon,loyalty_bonus');
+            expect(document.querySelectorAll('[data-testid^="portfolio-coupons-loyalty-nominal-"]')).toHaveLength(0);
+        });
+    }
+
     it('the collected amount says when a net is shown under it', async () => {
         mount();
         const withNet = id(BETA, '2026-11-28');
@@ -491,6 +580,15 @@ describe('PortfolioCouponsCard — the summary', () => {
         expect(screen.getByTestId('portfolio-coupons-collected')).toBeInTheDocument();
     });
 
+    it('draws the header’s bar and the next coupon’s amount from the section it is given', async () => {
+        const calendar = long();
+        mount({...calendar, next_12_months: {expected: '120.00', collected: '60.00', unknown: 0}});
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-bar-already')).toHaveAttribute('data-share', '0.500'), WAIT);
+        expect(root()).toContainElement(screen.getByTestId('portfolio-coupons-bar'));
+        expect(screen.getByTestId('portfolio-coupons-next-amount')).toHaveAttribute('data-amount', 'known');
+        expect(screen.getByTestId('portfolio-coupons-not-recorded')).toHaveAttribute('data-count', '1');
+    });
+
     it('has no reference note when «a» is today', async () => {
         mount();
         await barsDrawn();
@@ -520,6 +618,37 @@ describe('PortfolioCouponsCard — the notices under the table', () => {
         expect(screen.queryByTestId(`portfolio-coupons-amounts-missing-${BETA}`)).toBeNull();
     });
 
+    it('says in its own words that the interest start is missing for the loyalty bonus, with a link to the profile', async () => {
+        const calendar = long();
+        calendar.bonds = calendar.bonds!.map((bond) => (bond.asset_id === ALPHA ? {...bond, amounts_missing: ['nominal', 'loyalty_interest_start']} : bond));
+        mount(calendar);
+        await waitFor(() => expect(screen.getByTestId(`portfolio-coupons-amounts-missing-${ALPHA}`)).toBeInTheDocument(), WAIT);
+        const notice = screen.getByTestId(`portfolio-coupons-amounts-missing-${ALPHA}`);
+
+        expect(notice).toHaveAttribute('data-missing', 'nominal,loyalty_interest_start');
+        expect(notice.textContent, 'no profile voice has this name: its raw key would show').not.toContain('assets.profile.voices.');
+        expect(notice).toHaveTextContent(words('couponCalendar.mine.loyaltyStartVoice'));
+        expect(notice, 'the other reasons keep their words').toHaveTextContent(words('couponCalendar.mine.nominalVoice'));
+        expect(screen.getByTestId(`portfolio-coupons-profile-link-${ALPHA}`)).toHaveAttribute('href', `/assets/${ALPHA}?tab=profile`);
+        expect(notice, 'its amounts cannot be counted').toHaveTextContent(amountsMissingLead());
+        expect(notice, 'not only the bonus').not.toHaveTextContent(words('couponCalendar.mine.loyaltyNotCounted'));
+    });
+
+    it('says that only the loyalty bonus is not counted when the interest start is all that is missing', async () => {
+        const calendar = long();
+        calendar.bonds = calendar.bonds!.map((bond) => (bond.asset_id === ALPHA ? {...bond, amounts_missing: ['loyalty_interest_start']} : bond));
+        mount(calendar);
+        await waitFor(() => expect(screen.getByTestId(`portfolio-coupons-amounts-missing-${ALPHA}`)).toBeInTheDocument(), WAIT);
+        const notice = screen.getByTestId(`portfolio-coupons-amounts-missing-${ALPHA}`);
+
+        expect(notice).toHaveAttribute('data-missing', 'loyalty_interest_start');
+        expect(screen.getByTestId(`portfolio-coupons-profile-link-${ALPHA}`)).toHaveAttribute('href', `/assets/${ALPHA}?tab=profile`);
+        expect(notice, 'its coupons are counted').not.toHaveTextContent(amountsMissingLead());
+        expect(notice).not.toHaveTextContent(words('couponCalendar.mine.loyaltyStartVoice'));
+        expect(notice.textContent, 'no raw key').not.toMatch(/couponCalendar\.|assets\.profile\.voices\./);
+        expect(notice).toHaveTextContent(words('couponCalendar.mine.loyaltyNotCounted'));
+    });
+
     it('counts the incomes that found no coupon, and says nothing when none', async () => {
         const {unmount} = mount({...long(), unmatched_income: 4});
         await waitFor(() => expect(screen.getByTestId('portfolio-coupons-unmatched')).toHaveAttribute('data-count', '4'), WAIT);
@@ -541,12 +670,12 @@ describe('PortfolioCouponsCard — the notices under the table', () => {
 });
 
 /**
- * Privacy: what the holder owns is hidden (the nominal, the amounts expected and collected), what the bond is is not (the
- * per 100). Distinctive invented figures: no other number on screen shares their digits.
+ * Privacy: what the holder owns is hidden (the nominal, the loyalty bonus's too, the amounts expected and collected), what
+ * the bond is is not (the per 100). Distinctive invented figures: no other number on screen shares their digits.
  */
 describe('PortfolioCouponsCard — privacy', () => {
     function withAmounts(): PortfolioCouponCalendar {
-        const calendar = long();
+        const calendar = withBonusOn(long(), '9876.50', '3456.70');
         calendar.bonds = calendar.bonds!.map((bond) => ({
             ...bond,
             payment_days: bond.payment_days!.map((entry) => {
@@ -559,6 +688,7 @@ describe('PortfolioCouponsCard — privacy', () => {
     }
     const expectedRow = id(ALPHA, '2026-12-28');
     const collectedRow = id(BETA, '2026-11-28');
+    const bonusRow = id(ALPHA, '2027-02-28');
 
     it('shows the amounts and the nominal with privacy off', async () => {
         mount(withAmounts());
@@ -577,5 +707,30 @@ describe('PortfolioCouponsCard — privacy', () => {
         expect(digitsOf(cell('collected', collectedRow))).not.toContain('6543');
         expect(digitsOf(cell('collected', collectedRow)), 'the net under it is personal too').not.toContain('5432');
         expect(digitsOf(cell('per100', expectedRow)), 'the rate of the bond is public').toMatch(/2/);
+    });
+
+    it('shows the nominal the loyalty bonus is counted on with privacy off', async () => {
+        mount(withAmounts());
+        await waitFor(() => expect(rowEl(bonusRow)).not.toBeNull(), WAIT);
+        expect(digitsOf(cell('loyalty-nominal', bonusRow))).toContain('3456');
+    });
+
+    it('hides the nominal the loyalty bonus is counted on with privacy on: its place stays, the figure goes', async () => {
+        setPrivacyEnabled(true);
+        mount(withAmounts());
+        await waitFor(() => expect(rowEl(bonusRow)).not.toBeNull(), WAIT);
+        expect(digitsOf(cell('loyalty-nominal', bonusRow))).not.toContain('3456');
+        expect(digitsOf(cell('nominal', bonusRow))).not.toContain('9876');
+        expect(cell('per100', bonusRow).textContent, 'nowhere else in the cell').not.toMatch(/3\D?456/);
+    });
+
+    it('hides it on a table already drawn, when privacy is switched on', async () => {
+        mount(withAmounts());
+        await waitFor(() => expect(rowEl(bonusRow)).not.toBeNull(), WAIT);
+        expect(digitsOf(cell('loyalty-nominal', bonusRow))).toContain('3456');
+
+        setPrivacyEnabled(true);
+
+        await waitFor(() => expect(digitsOf(cell('loyalty-nominal', bonusRow))).not.toContain('3456'), WAIT);
     });
 });

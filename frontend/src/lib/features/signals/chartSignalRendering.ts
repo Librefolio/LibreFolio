@@ -18,6 +18,7 @@ import type {SignalInstanceResult} from '$lib/features/signals/resultMapper';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {displayFxRate} from '$lib/features/fx/fxStoreRegistry';
 import {extractDaysBack} from '$lib/features/assets/assetPriceDerived';
+import {drawnSignalColour} from './signalColour';
 
 type ViewMode = 'absolute' | 'percentage';
 
@@ -174,7 +175,7 @@ export function renderCalendarComparisons(
             id: `${config.id}:calendar-return`,
             label: names?.displayName ?? fallbackName(assetId, config),
             data: view.points,
-            color: config.style.color,
+            color: drawnSignalColour(config.style.color),
             lineWidth: config.style.lineWidth,
             lineType: config.style.lineType,
             markerStart: config.style.markerStart,
@@ -208,7 +209,7 @@ export function renderCalendarPairComparisons(configs: readonly SignalConfig[], 
             id: `${config.id}:calendar-return`,
             label: instance.getLabel(),
             data: view.points,
-            color: config.style.color,
+            color: drawnSignalColour(config.style.color),
             lineWidth: config.style.lineWidth,
             lineType: config.style.lineType,
             markerStart: config.style.markerStart,

@@ -69,6 +69,15 @@ El valor al final del plan incluye lo que ya tienes y, con
 solo cuando ese mínimo está por encima del valor actual del activo, y un máximo por debajo del valor
 actual del activo no deja ningún plan posible.
 
+### 🚫 No comprar nunca un activo {: #never-buy }
+
+Como en el PAC, un objetivo del 0 % o un campo vacío no impide que el plan
+[compre un activo con el dinero que sobra](../pac-allocator/routing-targets.md#never-buy).
+
+- **No tienes ninguno**: ponle un máximo de `0`.
+- **Ya tienes**: exclúyelo en cada bróker en **Rutas**, para que no se compre más. Un máximo de `0` pediría venderlo todo: con
+  **Solo invertir** no hay entonces ningún plan.
+
 ---
 
 <nav class="lf-step-nav" markdown>

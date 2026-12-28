@@ -19,7 +19,7 @@
  * `load` whose `fetchConfig` the test owns; the proxy's `GET /system/instance` refuses, so a `load()` of the
  * component's own would reach no network either.
  *
- * Written red-first, before the card exists. The tab is imported once, in a `beforeAll` with a long budget: its first
+ * Written red-first, before the card exists. The tab is imported once, at module level, outside a hook's 10 s: its first
  * `lucide-svelte` import may take ~27 s under load.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -64,7 +64,7 @@ vi.mock('$lib/features/signals/catalogMapper', () => ({mapBackendSignalDefinitio
 import {zodiosApi} from '$lib/api';
 import {instanceConfig, type InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
-let AboutTab: typeof import('./AboutTab.svelte').default;
+const {default: AboutTab} = await import('./AboutTab.svelte');
 
 // --- Fixtures -------------------------------------------------------------
 
@@ -165,10 +165,9 @@ async function mountAboutTab(): Promise<HTMLElement> {
 
 // --- Lifecycle --------------------------------------------------------------
 
-beforeAll(async () => {
+beforeAll(() => {
     // The reactivity case and the absences below would pass vacuously where effects never run.
     assertEffectsRun();
-    AboutTab = (await import('./AboutTab.svelte')).default;
 });
 
 beforeEach(() => {

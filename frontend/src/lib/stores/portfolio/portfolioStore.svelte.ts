@@ -187,7 +187,7 @@ let cacheGeneration = 0;
 /** Bumped by `invalidate()`: entries and requests from before it are stale, and kept. */
 let markSeq = 0;
 
-let _error = $state<string | null>(null);
+let _error = $state.raw<unknown>(null);
 
 // ============================================================================
 // HELPERS
@@ -231,8 +231,8 @@ function reportKey(
 // PUBLIC API
 // ============================================================================
 
-/** Last error message, or null if no error. */
-export function portfolioError(): string | null {
+/** The failure of the last report request, or null. The page puts it in words (`extractErrorMessage`). */
+export function portfolioError(): unknown {
     return _error;
 }
 
@@ -356,7 +356,7 @@ async function requestReport(key: CacheKey, body: Record<string, unknown>, slot:
         if (!stored || stored.seq <= slot.seq) reportCache = new Map(reportCache).set(key, {report: data, seq: slot.seq});
         return data;
     } catch (err) {
-        if (!discarded()) _error = err instanceof Error ? err.message : 'Failed to fetch portfolio report';
+        if (!discarded()) _error = err;
         return null;
     } finally {
         if (reportInflight.get(key) === slot) reportInflight.delete(key);

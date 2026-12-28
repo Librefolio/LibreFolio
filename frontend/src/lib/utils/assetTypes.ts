@@ -124,7 +124,7 @@ const BADGE_CLASS_MAP: Record<string, string> = {
     // Explicit, not left to the fallback: an OTHER asset is a deliberate
     // classification and must not look identical to a type nobody mapped.
     OTHER: 'bg-lf-cat-other-soft text-lf-cat-other-on-soft',
-    // Not an AssetType: the cash bucket the backend adds; slate blue, never green (§1.1).
+    // Not an AssetType: the cash bucket the backend adds; a teal, far enough from the full green (§1.1).
     LIQUIDITY: 'bg-lf-cat-liquidity-soft text-lf-cat-liquidity-on-soft',
     // The subtypes, in their family's colour; their content is the dot.
     ETF_STOCK: 'bg-lf-cat-etf-soft text-lf-cat-etf-on-soft',

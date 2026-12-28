@@ -135,7 +135,8 @@
         const reference = level === 'misplaced' && row.row.reference ? ` <span class="${BADGE.neutral}">${escapeHtml($t(`${T}.reference`))}</span>` : '';
         // The «Custom» column stands out only while it is the choice; kept for comparison (TL-1), it reads as a level.
         const highlight = level === 'custom' && customChosen;
-        const tone = stale ? 'text-lf-muted' : level === 'misplaced' || highlight ? 'text-lf-primary' : 'text-lf-secondary';
+        // Stale, a figure goes quiet: on the tint no further than the secondary text, the muted one is too faint there.
+        const tone = stale ? (highlight ? 'text-lf-secondary' : 'text-lf-muted') : level === 'misplaced' || highlight ? 'text-lf-primary' : 'text-lf-secondary';
         // G6-2: the «Custom» column in the chosen cards' shade, bold, as the mockup.
         const shade = highlight ? ' rounded-md bg-lf-selected px-2 py-0.5 font-semibold' : '';
         return `<span class="whitespace-nowrap tabular-nums ${tone}${shade}" data-testid="${testId('fidelity-cell', profile)}" data-level="${level}" data-row="${row.index}" data-reference="${row.row.reference ? 'true' : 'false'}" data-highlight="${highlight ? 'true' : 'false'}">${cellContentHtml(level, amount)}${reference}</span>`;

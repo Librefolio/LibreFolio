@@ -47,7 +47,8 @@ There is no `push: main` trigger and no `force_gallery` input (both appear in ol
 8. mkdocs build again, now with the screenshots
 9. Nightly report of soft-failed steps (dev only)
 10. Docker metadata → build+push LIGHT first, then FULL (each only if it has tags)
-11. gh-pages deploy (main or release), artifacts, release-notes append (release)
+11. gh-pages deploy (main or release; one commit, no history — [[decisions/gh-pages-holds-only-the-latest-site]]), artifacts,
+    release-notes append (release)
 ```
 
 > *2026-11-07 lint:* steps added to `release.yml` since this list was written — each image is published for

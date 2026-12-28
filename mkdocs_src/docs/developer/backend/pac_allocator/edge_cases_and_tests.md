@@ -45,7 +45,8 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | Suite (under `backend/test_scripts/`) | Runner action | Covers |
 |---|---|---|
 | `test_schemas/test_pac_planner_schemas.py` | `schemas pac-planner` | The wire contracts, defaults, discriminators, cross-field validators |
-| `test_services/test_pac_planner_exact.py`, `test_pac_planner_normalize.py`, `test_pac_planner_engine_boundaries.py` | `services pac-planner-core` | `ExactRatio` and the money formulas; the normalizer; no database import in the engine |
+| `test_schemas/test_pac_planner_refusals.py` | `schemas refusals` | The rules of a result and of the source facts, broken one at a time from an accepted payload |
+| `test_services/test_pac_planner_exact.py`, `test_pac_planner_normalize.py`, `test_pac_planner_engine_boundaries.py`, `test_pac_planner_model_refusals.py` | `services pac-planner-core` | `ExactRatio` and the money formulas; the normalizer; no database import in the engine; what each exact record refuses |
 | `test_services/test_pac_planner_evaluator.py` | `services pac-planner-evaluator` | Policy view, evaluator, ledgers, rounding top-ups |
 | `test_services/test_pac_planner_policies.py` | `services pac-planner-policies` | `constraints/`, `objectives.py`, `compiler.py` |
 | `test_services/test_pac_planner_solver.py` | `services pac-planner-solver` | The lexicographic search of one run |

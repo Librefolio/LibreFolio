@@ -39,13 +39,16 @@ export const LABEL = 'block text-xs font-medium text-lf-secondary';
 /** A label with a «?» beside it: one fixed height, so the fields of a row line up. */
 export const LABEL_ROW = 'mb-1 flex min-h-5 items-center gap-0.5 text-xs font-medium text-lf-secondary';
 
-/** The unit written after an input: `€ 🇪🇺 EUR`, `%`, `units`. One width for all, so the inputs of a row line up. */
-export const INPUT_SUFFIX = 'w-20 shrink-0 text-xs text-lf-muted';
+/** The unit written after an input (`€ 🇪🇺 EUR`) in a ticked card: on the tint of `TOGGLE_ON`, so never in the muted text. */
+export const INPUT_SUFFIX = 'w-20 shrink-0 text-xs text-lf-secondary';
 
 /** A unit inside the right edge of an input (`%`, `units`): the input keeps its full width and reserves the room with `pr-*`. */
 export const INPUT_ADORNMENT = 'pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-lf-muted';
 
 export const HINT = 'text-xs text-lf-muted';
+
+/** `HINT` on the selection tint (`TOGGLE_ON`, a ticked tile or row): the muted text is too faint there. */
+export const HINT_ON_TINT = 'text-xs text-lf-secondary';
 
 /** A choice switched on and off by clicking its whole header (a funding source, a Broker for an Asset): tinted green when on. */
 export const TOGGLE_CARD = 'overflow-hidden rounded-lg border text-sm transition-colors';

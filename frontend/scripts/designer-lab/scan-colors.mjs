@@ -194,19 +194,19 @@ const CHART_PATH_RE = /\/(components\/charts|charts|features\/(brokers\/lots|das
 
 /**
  * The chart categories with a fixed colour written in a file (contract C1–C2 with DV): the file that holds them, its
- * table of the sectors and its bucket «Unknown», which `categoryColor` adds to both kinds. One literal per line, under
- * its key, its theme the `light:` / `dark:` property it is written in. The asset types and the cash are roles of
- * tokens.css since DV-11 (`CATEGORY_ROLES`): the Lab shows them as views of those variables.
+ * tables of the sectors and of the countries (by their place in the order, `country:1`). One literal per line, under
+ * its key, its theme the `light:` / `dark:` property it is written in. The asset types, the cash and «Unknown» are
+ * roles of tokens.css (`CATEGORY_ROLES`): the Lab shows them as views of those variables.
  */
 export const CATEGORY_FILE = 'src/lib/theme/chartCategories.ts';
-// The type table and the cash's pair are still read where a tree writes them (an older tree, the synthetic ones of the
-// tests): the real file holds neither since DV-11.
-const CATEGORY_TABLES = /** @type {Record<string, string>} */ ({ASSET_TYPE_COLORS: 'type', SECTOR_COLORS: 'sector'});
+// The type table and the pairs of the two buckets are still read where a tree writes them (an older tree, the synthetic
+// ones of the tests): the real file holds none of them since DV-11 and round 5.
+const CATEGORY_TABLES = /** @type {Record<string, string>} */ ({ASSET_TYPE_COLORS: 'type', SECTOR_COLORS: 'sector', COUNTRY_COLORS: 'country'});
 const CATEGORY_BUCKETS = /** @type {Record<string, string>} */ ({LIQUIDITY_COLOR: 'Liquidity', UNCLASSIFIED_COLOR: 'Unknown'});
 
 /**
  * The category each line of the categories file writes a colour for: line (1-based) → the target a `category` change
- * names (`type:ETF`, `sector:Health Care`, `bucket:Liquidity`) and the theme of the value.
+ * names (`type:ETF`, `sector:Health Care`, `country:1`, `bucket:Liquidity`) and the theme of the value.
  * @param {string} text
  * @returns {Map<number, {target: string, theme: 'light' | 'dark'}>}
  */

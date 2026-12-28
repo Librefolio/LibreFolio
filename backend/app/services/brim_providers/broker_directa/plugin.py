@@ -129,10 +129,8 @@ def _parse_directa_number(value: Any) -> Optional[Decimal]:
     """
     if value is None or isinstance(value, bool):
         return None
-    if isinstance(value, Decimal):
-        return value
-    if isinstance(value, (int, float)):
-        return Decimal(str(value))
+    if isinstance(value, (int, float, Decimal)):
+        return io.finite(Decimal(str(value)))
     return io.read_decimal(str(value), comma="decimal")
 
 
@@ -335,6 +333,9 @@ class DirectaBrokerProvider(BRIMProvider):
             if not currency:
                 currency = "EUR"
 
+            if amount and skips.invalid_currency(row_num, row, currency, "valuta non valida"):
+                continue
+
             # Get description
             description = io.cell_str(row[COL_DESC]) if len(row) > COL_DESC else ""
 
@@ -454,6 +455,7 @@ class DirectaBrokerProvider(BRIMProvider):
         # 1.1.0 — the rows left out (unreadable, unknown type) are reported with the shared notices and the link to open an issue (W-B86).
         # 1.2.0 — «Rit.provento etf» is a TAX, no longer a positive DIVIDEND; each charge is linked to its one parent (project 66, P3).
         # 1.2.1 — «no valid transactions» carries a code (``io.coded``); its fallback text is the shared English one, no longer Italian.
+        # 1.2.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.2.1"
 
     @property

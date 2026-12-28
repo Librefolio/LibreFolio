@@ -27,7 +27,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency, is_fiat_currency
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -94,7 +94,9 @@ class CryptoComBrokerProvider(BRIMProvider):
         # 1.1.0 — a reward in a crypto asset is a REWARD at its Native Amount; a reward with no crypto units is no longer
         # cash INTEREST but a warning (project 79, STK-4a).
         # 1.1.1 — the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
-        #   internal transfers and lockups are left out in silence (D3); the reward without units is a coded warning (D5).
+        #   internal transfers and lockups are left out in silence (D3); the reward without units is a coded warning (D5);
+        #   SOL is Solana, no longer the old Peruvian sol: its rows are imported, no longer left out or refused.
+        # 1.1.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.1.1"
 
     @property
@@ -145,10 +147,8 @@ class CryptoComBrokerProvider(BRIMProvider):
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
-
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     kind = row.get(COL_KIND, "").strip().lower()
                     if not kind:
                         continue
@@ -167,11 +167,13 @@ class CryptoComBrokerProvider(BRIMProvider):
                     native_amount = io.to_decimal_symbols(row.get(COL_NATIVE_AMOUNT, "")) or Decimal("0")
 
                     if kind in BUY_KINDS:
-                        if not symbol or is_fiat_currency(symbol):
+                        if not io.is_coin(symbol):
                             skips.unreadable(row_num, row, "buy without a crypto currency")
                             continue
                         if native_amount == 0 or not native_currency:
                             skips.unreadable(row_num, row, "buy without a native amount")
+                            continue
+                        if skips.invalid_currency(row_num, row, native_currency):
                             continue
                         asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
@@ -189,11 +191,13 @@ class CryptoComBrokerProvider(BRIMProvider):
                             tags=["import", "cryptocom", "crypto"],
                         )
                     elif kind in SELL_KINDS:
-                        if not symbol or is_fiat_currency(symbol):
+                        if not io.is_coin(symbol):
                             skips.unreadable(row_num, row, "sell without a crypto currency")
                             continue
                         if native_amount == 0 or not native_currency:
                             skips.unreadable(row_num, row, "sell without a native amount")
+                            continue
+                        if skips.invalid_currency(row_num, row, native_currency):
                             continue
                         asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
@@ -211,11 +215,13 @@ class CryptoComBrokerProvider(BRIMProvider):
                             tags=["import", "cryptocom", "crypto"],
                         )
                     elif self._is_reward_kind(kind):
-                        if symbol and not is_fiat_currency(symbol) and amount > 0:
+                        if io.is_coin(symbol) and amount > 0:
                             # A reward in kind: its value on receipt per unit from the Native Amount (decision S4-Q1); a
                             # blank Native Amount or Currency leaves the value to the user, with a blocking todo.
                             raw_native = io.to_decimal_symbols(row.get(COL_NATIVE_AMOUNT, ""))
                             unit_value = reward_unit_value(raw_native, amount) if native_currency else None
+                            if unit_value is not None and skips.invalid_currency(row_num, row, native_currency):
+                                continue
                             asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             created = self._create_transaction(
                                 row_num=row_num,
@@ -234,7 +240,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                             )
                             if created is not None and unit_value is None:
                                 field_todos.append(reward_value_todo(len(transactions) - 1, row_num, symbol))
-                        elif symbol and not is_fiat_currency(symbol) and amount < 0:
+                        elif io.is_coin(symbol) and amount < 0:
                             # Units taken back from a reward (a reversal): an outgoing ADJUSTMENT, as before 1.1.0
                             asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             self._create_transaction(
@@ -251,7 +257,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                                 description=f"{description} (Value: {native_amount} {native_currency}){desc_suffix}" if native_amount and native_currency else f"{description}{desc_suffix}",
                                 tags=["import", "cryptocom", "reward", "crypto"],
                             )
-                        elif symbol and is_fiat_currency(symbol) and amount > 0:
+                        elif io.is_money(symbol) and amount > 0:
                             self._create_transaction(
                                 row_num=row_num,
                                 transactions=transactions,

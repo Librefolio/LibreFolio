@@ -20,6 +20,7 @@ import {afterEach, describe, expect, it} from 'vitest';
 import {flushSync} from 'svelte';
 
 import {CHART_GAIN_LOSS, RISK_OVERLAY_COLORS, SIGNAL_COLORS} from './chartTheme';
+import {rolePair} from './seriesRoles';
 
 const html = document.documentElement;
 
@@ -64,10 +65,11 @@ describe('a getter read inside a $derived follows the theme with no reload', () 
             });
         });
         flushSync();
-        expect(seen).toBe('#18794e|#c82838|#7041c6|#18794e');
+        const [gain, loss, stock] = [rolePair('--lf-gain'), rolePair('--lf-loss'), rolePair('--lf-cat-stock')];
+        expect(seen).toBe([gain.light, loss.light, stock.light, gain.light].join('|'));
 
         await switchTheme(true);
-        expect(seen).toBe('#5ed69a|#ff7a86|#b69af0|#5ed69a');
+        expect(seen).toBe([gain.dark, loss.dark, stock.dark, gain.dark].join('|'));
         dispose();
     });
 });

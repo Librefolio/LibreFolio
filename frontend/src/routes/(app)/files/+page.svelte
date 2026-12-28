@@ -23,6 +23,7 @@
     import {t} from '$lib/i18n';
     import {axiosInstance, zodiosApi} from '$lib/api';
     import {generateUUID} from '$lib/utils/core/uuid';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {auth} from '$lib/stores/app/auth';
     import BackupsSection from '$lib/features/backup/BackupsSection.svelte';
@@ -34,7 +35,9 @@
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import {globalSettings} from '$lib/stores/app/globalSettings';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {ensureBrokersLoaded, getEditableBrokers, brokerStoreVersion, type BrokerInfo as StoreBrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {getEditableBrokers, brokerStoreVersion, type BrokerInfo as StoreBrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {createBrokerListRead} from '$lib/features/brokers/brokerListRead.svelte';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import {ensurePluginIconsLoaded} from '$lib/utils/broker/brokerHelpers';
     import FileUploader from '$lib/components/ui/media/FileUploader.svelte';
     import {FileEditModal, ImageEditModal} from '$lib/components/ui/media';
@@ -51,7 +54,7 @@
     import {buildUrlFilters, parseUrlFilters, type UrlFilterConfig} from '$lib/features/files/urlFilters';
     import {createFilePreview} from '$lib/features/files/filePreview.svelte';
     import BrimUploadModal from '$lib/features/files/BrimUploadModal.svelte';
-    import {allReportsAssigned, initialBrokerAssignments, type BrokerAssignments} from '$lib/features/files/brimAssignments';
+    import {allReportsAssigned, initialBrokerAssignments, withoutSentReports, type BrokerAssignments} from '$lib/features/files/brimAssignments';
     import {createImageEdit} from '$lib/features/files/imageEdit.svelte';
     import type {BrimFile, BrokerInfo, FileData, UploadedFile, UploadScope} from '$lib/types';
     import type {BulkAction} from '$lib/components/table/types';
@@ -112,6 +115,8 @@
     /** C9-1: the space limit refused an upload: said inside the uploader, or the report dialog, where the user is. */
     let uploadRefusal = $state.raw<StorageLimitNumbers | null>(null);
     let brimRefusal = $state.raw<StorageLimitNumbers | null>(null);
+    /** Any other failure of the report upload: said in its dialog too, never behind it. */
+    let brimError = $state<string | null>(null);
     // C9-1: `?storage=limit` (an «Open the settings» link) opens the «Advanced» panel of the space bar.
     const storageLimitOpen = $derived($page.url.searchParams.get('storage') === 'limit');
     let pendingStaticFiles = $state.raw<globalThis.File[]>([]); // Track files in static uploader
@@ -148,11 +153,20 @@
     let pendingBrimFiles = $state.raw<globalThis.File[]>([]);
     // Map of file index -> broker_id for per-file assignment
     let fileBrokerAssignments = $state.raw<BrokerAssignments>(new Map());
+    /** One selection is one report set, a retry included. */
+    let brimBatchId: string | null = null;
+    let sendingReports = $state(false);
 
     // The image of the static uploader being edited
     const imageEdit = createImageEdit((index, file) => fileUploaderRef?.replaceFile(index, file));
     // Reference to FileUploader for replacing files
     let fileUploaderRef = $state.raw<ReturnType<typeof FileUploader>>();
+    /** The static files are on their way: the area is out of reach meanwhile, or those it still lists would be sent twice. */
+    let uploadingStatic = $state(false);
+    // Whatever closes the upload area (another tab, «Close») also drops the picked files: the next one opens empty.
+    $effect(() => {
+        if (!fileUploaderRef) pendingStaticFiles = [];
+    });
 
     // Grid search & copy — now handled internally by FileGrid component
 
@@ -312,16 +326,12 @@
         maxUploadSizeMB = settings.max_file_upload_mb || 10;
     }
 
+    /** BRK-2: whether the Broker list arrived; without it there is no «Upload» and no Broker column on the reports. */
+    const brokerList = createBrokerListRead();
+
+    /** `brokers` and `brokerMap` follow through the store's version (below). */
     async function loadBrokers() {
-        try {
-            await ensureBrokersLoaded();
-            // brokers/brokerMap are kept in sync via the brokerStoreVersion
-            // subscription (see below). Default-select-all runs only on the
-            // first hydration when no filter is active.
-            const list = getEditableBrokers();
-        } catch (e) {
-            console.error('Failed to load brokers:', e);
-        }
+        await brokerList.read();
     }
 
     /** Keep `brokers` + `brokerMap` reactive on the shared store: any cache
@@ -356,13 +366,15 @@
                 brimFiles = (await zodiosApi.list_files_api_v1_brokers_import_files_get()) as BrimFile[];
             }
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to load files';
+            error = extractErrorMessage(e, $t('common.errorOccurred'));
         } finally {
             loading = false;
         }
     }
 
     async function handleUpload({files}: {files: globalThis.File[]}) {
+        if (uploadingStatic) return;
+        uploadingStatic = true;
         uploadRefusal = null;
 
         try {
@@ -370,6 +382,8 @@
             for (const file of files) {
                 // A file uploaded here is personal: its owner shares it from the list (decision 36)
                 await uploadFile(file, undefined, 'personal');
+                // It has arrived: it leaves the uploader, so «Upload» after a failure sends only the others.
+                fileUploaderRef?.removeSent(file);
             }
 
             // Close uploader and refresh
@@ -379,11 +393,15 @@
             // No toast: the new rows appear in the list, which is the confirmation.
             notify({name: 'file.uploaded', detail: {count: files.length}});
         } catch (e) {
+            // The files sent before this one are in the list now.
+            await reloadFiles('files-reload', {soft: true});
             uploadRefusal = storageLimitNumbersOfError(e);
-            const reason = e instanceof Error ? e.message : 'Upload failed';
+            const reason = extractErrorMessage(e, $t('uploads.uploadFailed'));
             // No toast: a refusal of the space limit is said in the uploader; any other error in the page.
             if (uploadRefusal === null) error = reason;
             notify({name: 'file.upload.failed', detail: {reason}});
+        } finally {
+            uploadingStatic = false;
         }
     }
 
@@ -422,6 +440,7 @@
     // BRIM Upload handlers
     function handleBrimFileSelect({files}: {files: globalThis.File[]}) {
         pendingBrimFiles = files;
+        brimBatchId = null;
 
         // If no files, close the modal
         if (files.length === 0) {
@@ -437,14 +456,17 @@
     }
 
     async function confirmBrimUpload() {
-        if (!allReportsAssigned(pendingBrimFiles.length, fileBrokerAssignments)) return;
+        if (sendingReports || !allReportsAssigned(pendingBrimFiles.length, fileBrokerAssignments)) return;
+        sendingReports = true;
         brimRefusal = null;
+        brimError = null;
+        const sent = new Set<globalThis.File>();
 
         try {
             // Collect broker IDs used in upload
             const usedBrokerIds = new Set<number>();
             // Files uploaded together form one report set: they share a batch id.
-            const batchId = generateUUID();
+            const batchId = (brimBatchId ??= generateUUID());
 
             for (let i = 0; i < pendingBrimFiles.length; i++) {
                 const file = pendingBrimFiles[i];
@@ -458,20 +480,28 @@
                 formData.append('batch_id', batchId);
                 // Use axios directly - Zodios doesn't handle FormData correctly
                 await axiosInstance.post(`/api/v1/brokers/import/upload`, formData);
+                sent.add(file);
             }
-
-            // Reset state
-            closeBrimUploadModal();
-            await reloadFiles('files-reload', {soft: true});
         } catch (e) {
-            // The space limit refused a report: said in the dialog, with what to do (C9-1); any other error in the page.
+            // The list shows the reports that arrived; then they leave the dialog, so «Upload» again sends only the others.
+            await reloadFiles('files-reload', {soft: true});
+            ({files: pendingBrimFiles, assignments: fileBrokerAssignments} = withoutSentReports(pendingBrimFiles, fileBrokerAssignments, sent));
+            // Said in the dialog: the space limit with what to do (C9-1), any other error in the server's words.
             brimRefusal = storageLimitNumbersOfError(e);
-            if (brimRefusal === null) error = e instanceof Error ? e.message : 'Upload failed';
+            if (brimRefusal === null) brimError = extractErrorMessage(e, $t('uploads.uploadFailed'));
+            return;
+        } finally {
+            sendingReports = false;
         }
+
+        // All sent: the dialog closes, free before the list is read, so the next selection is not born locked.
+        closeBrimUploadModal();
+        await reloadFiles('files-reload', {soft: true});
     }
 
     function closeBrimUploadModal() {
         brimRefusal = null;
+        brimError = null;
         showBrimUploadModal = false;
         showBrimUploader = false;
         pendingBrimFiles = [];
@@ -484,6 +514,8 @@
 
     /** The ✕, the backdrop and Escape of the assignment dialog: with reports selected, they ask first. */
     function requestCloseBrimModal() {
+        // The backdrop and Escape still arrive while the reports are on their way.
+        if (sendingReports) return;
         if (pendingBrimFiles.length > 0) {
             showCloseUploaderConfirm = true;
             closeUploaderCallback = () => {
@@ -568,7 +600,7 @@
             await reloadFiles('files-reload', {soft: true});
             notify({name: 'file.deleted', detail: {fileId, isBrim}});
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Delete failed';
+            error = extractErrorMessage(e, $t('uploads.deleteFailed'));
             notify({name: 'file.delete.failed', detail: {fileId, isBrim, reason: error}});
         }
     }
@@ -603,7 +635,7 @@
             await reloadFiles('files-reload', {soft: true});
             notify({name: 'file.deleted.bulk', detail: {count: deletedCount, isBrim}});
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Delete failed';
+            error = extractErrorMessage(e, $t('uploads.deleteFailed'));
             notify({name: 'file.delete.failed', detail: {isBrim, reason: error}});
         }
     }
@@ -687,9 +719,9 @@
             {/if}
 
             {#if activeTab === 'static'}
-                <Button label={showUploader ? $t('common.close') : $t('uploads.upload')} variant={showUploader ? 'secondary' : 'primary'} onclick={toggleStaticUploader} data-testid="upload-button" />
+                <Button label={showUploader ? $t('common.close') : $t('uploads.upload')} variant={showUploader ? 'secondary' : 'primary'} disabled={uploadingStatic} onclick={toggleStaticUploader} data-testid="upload-button" />
             {:else if activeTab === 'brim' && brokers.length > 0}
-                <Button label={showBrimUploader ? $t('common.close') : $t('uploads.upload')} variant={showBrimUploader ? 'secondary' : 'primary'} onclick={toggleBrimUploader} data-testid="upload-button" />
+                <Button label={showBrimUploader ? $t('common.close') : $t('uploads.upload')} variant={showBrimUploader ? 'secondary' : 'primary'} disabled={sendingReports} onclick={toggleBrimUploader} data-testid="upload-button" />
             {/if}
             <Button label={$t('common.refresh')} icon={RefreshCw} display="icon" busy={pageBusy.busy} onclick={() => reloadFiles('files-refresh', {soft: true})} data-testid="files-refresh-button" data-busy={pageBusy.busy ? 'true' : 'false'} />
             <DocsLink path="user/files/" label={$t('uploads.docsHelp')} icon="book" size={16} testId="files-docs" />
@@ -711,11 +743,19 @@
 
     <!-- Upload area (static only) -->
     {#if showUploader && activeTab === 'static'}
-        <div class="upload-area">
+        <div class="upload-area" hidden={uploadingStatic}>
             {#if uploadRefusal}
                 <StorageLimitRefusal numbers={uploadRefusal} />
             {/if}
-            <FileUploader bind:this={fileUploaderRef} onupload={handleUpload} onchange={handleStaticFileChange} oneditImage={imageEdit.open} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} maxSizeMB={maxUploadSizeMB} />
+            <FileUploader bind:this={fileUploaderRef} onupload={handleUpload} onchange={handleStaticFileChange} oneditImage={imageEdit.open} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} maxSizeMB={maxUploadSizeMB} keepOnUpload={true} />
+        </div>
+    {/if}
+    {#if uploadingStatic && activeTab === 'static'}
+        <div class="upload-area">
+            <div class="flex items-center justify-center gap-2 py-8 text-lf-muted">
+                <RefreshCw size={20} class="animate-spin" />
+                <span>{$t('common.uploading')}</span>
+            </div>
         </div>
     {/if}
 
@@ -724,6 +764,11 @@
         <div class="upload-area brim-upload-area">
             <FileUploader onchange={handleBrimFileSelect} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} maxSizeMB={maxUploadSizeMB} accept=".csv,.xlsx,.xls" />
         </div>
+    {/if}
+
+    <!-- BRK-2: the Broker list matters to the broker reports only. -->
+    {#if activeTab === 'brim' && brokerList.failed}
+        <BrokerListNotice incomplete={!loading && brimFiles.length > 0} onretry={loadBrokers} class="mb-4" />
     {/if}
 
     <!-- Error message -->
@@ -807,6 +852,8 @@
     {viewerBrokerIds}
     bind:assignments={fileBrokerAssignments}
     refusal={brimRefusal}
+    error={brimError}
+    busy={sendingReports}
     onRequestClose={requestCloseBrimModal}
     onCancel={cancelBrimUpload}
     onConfirm={confirmBrimUpload}

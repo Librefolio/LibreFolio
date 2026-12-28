@@ -1,0 +1,9 @@
+Date,Way,Base amount,Base currency (name),Base type,Quote amount,Quote currency,Exchange,Sent/Received from,Sent to,Fee amount,Fee currency (name),Broker,Notes
+2025-04-09 10:00:00+02:00,TRANSFER,0.02,BTC,CRYPTO,,,,MY_WALLET,OTHER,,,,Between two own wallets
+2025-04-08 10:00:00+02:00,AIRDROP,12,ADA (Cardano),CRYPTO,,,,,,,,,A way the plugin does not know
+2025-04-07 10:00:00+02:00,BUY,0.5,ETH,CRYPTO,900,,Kraken,,,,,,A buy without its quote currency
+2025-04-06 10:00:00+02:00,DEPOSIT,3,DOT (Polkadot),CRYPTO,,,,OTHER,MY_WALLET,0.4,EUR,,A crypto deposit with a fee in euros
+2025-04-05 10:00:00+02:00,WITHDRAW,120,EUR,FIAT,,,,,,1.5,EUR,Kraken,A fiat withdrawal with its fee
+2025-04-04 10:00:00+02:00,DIVIDEND,,SYNT,STOCK,3.4,USD,Nasdaq,,,,,eToro,A dividend without a fee
+2025-04-03 10:00:00+02:00,SELL,0.01,BTC,CRYPTO,"1,250.50",EUR,Kraken,,,2.5,EUR,,A crypto sell for euros with its fee
+2025-04-02,BUY,0.03,BTC,CRYPTO,2400,EUR,Binance,,,0.002,BNB,,A crypto buy for euros with a fee in crypto

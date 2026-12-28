@@ -302,8 +302,8 @@ class TestUnitDirectories:
 
 
 def _coverage_database(path: Path, measured_files: int) -> Path:
-    """A coverage.py data file as the check reads it: the ``file`` table, with ``measured_files`` rows (0 = the schema of a writer
-    stopped while saving, nothing measured)."""
+    """A coverage.py data file as the check reads it: the ``file`` table, with ``measured_files`` rows (0 = the schema alone,
+    nothing measured)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(path)
     try:
@@ -358,8 +358,8 @@ class TestCompleteness:
         assert _cli._finish_coverage(False) == 1
 
     def test_an_empty_server_database_is_a_red_row(self, run_root: SimpleNamespace) -> None:
-        """CC-02 — the E2E server's data (``.coverage_data/frontend``) exists but measured no file — the shape a writer stopped
-        while saving leaves: a red row. With one measured file the row is green. The database is read, never written."""
+        """CC-02 — the E2E server's data (``.coverage_data/frontend``) exists but measured no file: a red row. With
+        one measured file the row is green. The database is read, never written."""
         run_root.ledger.expect_python("frontend")
         database = _coverage_database(run_root.root / ".coverage_data" / "frontend", 0)
 

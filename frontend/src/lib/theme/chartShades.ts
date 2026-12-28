@@ -6,11 +6,12 @@
  * **GR4, the subtypes of a family**: the designer's round 2, mixing rule (developer, D-T17, 15/10/2026).
  * - Light theme: toward white, at 15, 30 and 45 %.
  * - Dark theme: toward the card (`--lf-surface-card`), at 18, 32 and 45 %, so a shade never washes out.
- * - From the fourth subtype on (the ETF family has six), the same steps toward the opposite pole: in the light theme
- *   `#1C2420`, the round-2 primary text of the designer's role table; white in the dark theme (decision 2,
- *   15/10/2026). Both light poles are literals, as the designer wrote them, so the shades do not move with
- *   tokens.css; only the dark theme's near pole is a role, read live. Between the seven members of a full family
- *   CIEDE2000 falls to 3.2–6.0 at worst: a known limit, for round 3.
+ * - From the fourth subtype on (the ETF family has six), in the light theme toward white again, halfway between the
+ *   first ones, at 7.5, 22.5 and 37.5 % (GR-D4, 26/12/2026): the types of round 5 are dark, and toward a dark pole two
+ *   subtypes of the ETF fell to CIEDE2000 2.3. In the dark theme the same steps as the first ones, toward white
+ *   (decision 2, 15/10/2026). White is a literal, so the light shades do not move with tokens.css; only the dark theme's
+ *   near pole is a role, read live. Between the seven members of the ETF family the closest two are 4.3 apart in light
+ *   and 3.4 in dark.
  *
  * The mix is computed in OKLab, like the derived roles of tokens.css (`color-mix(in oklab, …)`, D-T5): the first step
  * moves a shade 6.5–9.9 CIEDE2000 from its base, against 5.6–8.6 for the same mix in sRGB.
@@ -29,14 +30,16 @@ export interface ShadePoles {
     far: string;
     /** Share of the pole in each shade, step by step. */
     steps: readonly number[];
+    /** Share of the far pole in its shades, as many as `steps`; the same as `steps` where it is absent. */
+    farSteps?: readonly number[];
 }
 
-const LIGHT_SHADES = {near: '#FFFFFF', far: '#1C2420', steps: [0.15, 0.3, 0.45]} as const;
+const LIGHT_SHADES = {near: '#FFFFFF', far: '#FFFFFF', steps: [0.15, 0.3, 0.45], farSteps: [0.075, 0.225, 0.375]} as const;
 const DARK_SHADES = {far: '#FFFFFF', steps: [0.18, 0.32, 0.45]} as const;
 
 /** The GR4 poles of the active theme. `card` is the dark theme's near pole, the card the chart sits on. */
 export function shadePoles(dark: boolean, card: string): ShadePoles {
-    return dark ? {near: card, far: DARK_SHADES.far, steps: DARK_SHADES.steps} : {near: LIGHT_SHADES.near, far: LIGHT_SHADES.far, steps: LIGHT_SHADES.steps};
+    return dark ? {near: card, far: DARK_SHADES.far, steps: DARK_SHADES.steps} : LIGHT_SHADES;
 }
 
 function toChannel(linear: number): number {
@@ -83,14 +86,14 @@ export function mixOklab(from: string, to: string, amount: number): string {
 
 /**
  * The colour of the member of rank `rank` in a family whose base colour is `base` (GR4): 0 is the base itself, 1–3 the
- * steps toward the near pole, 4–6 the same steps toward the far pole. Past the sixth the cycle starts again. A sequence
+ * steps toward the near pole, 4–6 those toward the far pole. Past the sixth the cycle starts again. A sequence
  * that runs out of colours takes its next round from here too (GR5, `sequenceColor` in `./chartCategories`).
  */
 export function familyShade(base: string, rank: number, poles: ShadePoles): string {
     if (rank <= 0) return base;
     const count = poles.steps.length;
     const cycle = (rank - 1) % (2 * count);
-    return mixOklab(base, cycle < count ? poles.near : poles.far, poles.steps[cycle % count]);
+    return cycle < count ? mixOklab(base, poles.near, poles.steps[cycle]) : mixOklab(base, poles.far, (poles.farSteps ?? poles.steps)[cycle - count]);
 }
 
 /**

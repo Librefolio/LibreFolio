@@ -63,6 +63,13 @@
       "next12": "Esperados en los próximos 12 meses, bruto",
       "alreadyCollected": "ya cobrados:",
       "toBeFixedCount": "{count, plural, one {# cupón aún por fijar} other {# cupones aún por fijar}}",
+      "bar": {
+        "period": "en el periodo",
+        "next12": "en los próximos 12 meses"
+      },
+      "gross": "bruto",
+      "amountNotKnown": "importe desconocido",
+      "moreBonds": "{count, plural, one {y otro bono} other {y otros # bonos}}",
       "tableTitle": "Cupones del {date} al vencimiento",
       "columns": {
         "bond": "Bono",
@@ -78,28 +85,38 @@
       },
       "legend": {
         "collected": "cobrado",
+        "notRecorded": "no registrado",
         "expected": "esperado",
         "unknown": "un cupón aún por fijar",
-        "held": "mientras la tienes",
+        "held": "mientras lo tienes",
         "clickMonth": "clic en un mes: se resaltan sus filas",
         "clickTick": "clic en una marca: se resalta su fila"
       },
       "tip": {
         "collected": "Cobrado",
+        "notRecorded": "No registrado",
+        "notRecordedUnknown": "No registrados, importe desconocido",
         "expected": "Esperado",
         "toBeFixed": "Por fijar",
+        "total": "Total",
+        "row": "{label}: {value}",
         "otherCurrencies": "De otras divisas: {collected} cobrado, {expected} esperado",
-        "heldFrom": "Tuya desde el {from}",
-        "heldSpan": "Tuya del {from} al {to}",
+        "otherCurrenciesNotRecorded": "De otras divisas: {collected} cobrado, {notRecorded} no registrado, {expected} esperado",
+        "heldFrom": "Tuyo desde el {from}",
+        "heldSpan": "Tuyo del {from} al {to}",
         "nominal": "Nominal",
-        "notHeld": "ese día no era tuya"
+        "notHeld": "ese día no era tuyo"
       },
       "without": "sin calendario; faltan: {missing}",
       "amountsMissing": "tus importes no se pueden calcular; faltan: {missing}",
+      "loyaltyNotCounted": "prima de fidelidad no contada en los importes esperados: falta la fecha de devengo",
       "nominalVoice": "la cantidad en nominal",
       "profileLink": "Abrir el perfil",
       "unmatched": "{count, plural, one {# cobro de intereses no encontró su cupón} other {# cobros de intereses no encontraron su cupón}}",
-      "fxMissing": "Faltan los tipos de cambio {pairs}: los cupones que los necesitan quedan fuera de los totales."
-    }
+      "fxMissing": "Faltan los tipos de cambio {pairs}: los cupones que los necesitan quedan fuera de los totales.",
+      "loyaltyPart": "prima de fidelidad, sobre el nominal mantenido desde la emisión ({nominal})",
+      "loyaltyStartVoice": "la fecha de devengo para la prima de fidelidad"
+    },
+    "loyaltyHint": "Solo para quien mantiene el título desde la emisión hasta el vencimiento."
   }
 }

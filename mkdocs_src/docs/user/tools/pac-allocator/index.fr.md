@@ -79,7 +79,7 @@ ne stocke rien.
 
 ## 📊 Lire le résultat {: #reading-the-result }
 
-Les résultats d'un calcul et la présentation d'un plan : [Lire le résultat](result.md).
+Les résultats d'un calcul et la présentation d'un plan : [Lire le résultat](result.md), [Comment un plan est organisé](plan-layout.md).
 
 ## 🔗 Voir aussi
 

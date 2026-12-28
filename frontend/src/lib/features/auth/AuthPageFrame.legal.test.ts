@@ -23,7 +23,7 @@
  * is the real store, its answer set per test by a forced `load` whose `fetchConfig` the test owns; the generated alias
  * of `GET /system/instance` is spied and refuses, so no case reaches a network.
  *
- * Written red-first, before the line exists. The frame is imported once, in a `beforeAll` with a long budget: its first
+ * Written red-first, before the line exists. The frame is imported once, at module level, outside a hook's 10 s: its first
  * `lucide-svelte` import may take ~27 s under load.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -46,7 +46,7 @@ vi.mock('$lib/components/ui/AnimatedBackground.svelte', () => ({default: () => {
 import {zodiosApi} from '$lib/api';
 import {instanceConfig, type InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
-let AuthPageFrame: typeof import('./AuthPageFrame.svelte').default;
+const {default: AuthPageFrame} = await import('./AuthPageFrame.svelte');
 
 // --- Fixtures -------------------------------------------------------------
 
@@ -135,10 +135,9 @@ function legalLine(frame: HTMLElement): {line: HTMLElement; links: HTMLElement} 
 
 // --- Lifecycle --------------------------------------------------------------
 
-beforeAll(async () => {
+beforeAll(() => {
     // The reactivity case and the absences below would pass vacuously where effects never run.
     assertEffectsRun();
-    AuthPageFrame = (await import('./AuthPageFrame.svelte')).default;
 });
 
 beforeEach(() => {

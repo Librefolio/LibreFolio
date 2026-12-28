@@ -52,7 +52,7 @@ export interface ExportChange {
     /** The element the change was decided on (always for `element`). */
     anchor?: LabAnchor;
     /** `category`: the chart category the change colours, as its table writes it; the occurrences are its lines. */
-    category?: {kind: 'type' | 'sector' | 'bucket'; key: string};
+    category?: {kind: 'type' | 'sector' | 'country' | 'bucket'; key: string};
     occurrences: ExportOccurrence[];
     note?: string;
     shots?: string[];
@@ -307,7 +307,7 @@ export function parseImport(text: string, base: LabState, catalog: ColorCatalog)
             if (property === 'chart') change.colorKey = c.color_key;
         } else if (change.layer === 'category') {
             // A category of this catalogue only: its key names lines of the tables the app is built with.
-            if (!/^(type|sector|bucket):[A-Za-z0-9 _&.-]{1,60}$/.test(c.target) || (catalog.categories && !catalog.categories.some((x) => x.target === c.target))) {
+            if (!/^(type|sector|country|bucket):[A-Za-z0-9 _&.-]{1,60}$/.test(c.target) || (catalog.categories && !catalog.categories.some((x) => x.target === c.target))) {
                 errors.push(`change ${i}: unknown category ${c.target.slice(0, 80)}`);
                 return;
             }

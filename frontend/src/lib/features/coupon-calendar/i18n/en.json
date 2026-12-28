@@ -63,6 +63,13 @@
       "next12": "Expected in the next 12 months, gross",
       "alreadyCollected": "already collected:",
       "toBeFixedCount": "{count, plural, one {# coupon still to be fixed} other {# coupons still to be fixed}}",
+      "bar": {
+        "period": "in the period",
+        "next12": "in the next 12 months"
+      },
+      "gross": "gross",
+      "amountNotKnown": "amount not known",
+      "moreBonds": "{count, plural, one {and one more bond} other {and # more bonds}}",
       "tableTitle": "Coupons from {date} to maturity",
       "columns": {
         "bond": "Bond",
@@ -78,6 +85,7 @@
       },
       "legend": {
         "collected": "collected",
+        "notRecorded": "not recorded",
         "expected": "expected",
         "unknown": "a coupon still to be fixed",
         "held": "while you hold it",
@@ -86,9 +94,14 @@
       },
       "tip": {
         "collected": "Collected",
+        "notRecorded": "Not recorded",
+        "notRecordedUnknown": "Not recorded, amount not known",
         "expected": "Expected",
         "toBeFixed": "To be fixed",
+        "total": "Total",
+        "row": "{label}: {value}",
         "otherCurrencies": "From other currencies: {collected} collected, {expected} expected",
+        "otherCurrenciesNotRecorded": "From other currencies: {collected} collected, {notRecorded} not recorded, {expected} expected",
         "heldFrom": "Yours from {from}",
         "heldSpan": "Yours from {from} to {to}",
         "nominal": "Nominal",
@@ -96,10 +109,14 @@
       },
       "without": "no calendar; missing: {missing}",
       "amountsMissing": "your amounts can't be counted; missing: {missing}",
+      "loyaltyNotCounted": "loyalty bonus not counted in the expected amounts: the interest start date is missing",
       "nominalVoice": "the quantity as a nominal",
       "profileLink": "Open the profile",
       "unmatched": "{count, plural, one {# interest income found no coupon} other {# interest incomes found no coupon}}",
-      "fxMissing": "Exchange rates missing for {pairs}: the coupons that need them are left out of the totals."
-    }
+      "fxMissing": "Exchange rates missing for {pairs}: the coupons that need them are left out of the totals.",
+      "loyaltyPart": "loyalty bonus, on the nominal held since issue ({nominal})",
+      "loyaltyStartVoice": "the interest start date for the loyalty bonus"
+    },
+    "loyaltyHint": "Only for those who hold the bond from its issue to its maturity."
   }
 }

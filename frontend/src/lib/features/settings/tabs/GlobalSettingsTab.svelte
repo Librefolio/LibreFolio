@@ -21,6 +21,7 @@
     import {signInDoor} from '$lib/features/auth/signInDoor';
     import ReasonRemedy from '$lib/features/auth/ReasonRemedy.svelte';
     import {logLocalError} from '$lib/api/apiErrorConsole';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -297,7 +298,7 @@
             await loadPasswordLogin();
         } catch (e) {
             if (isAxiosError(e)) {
-                error = e.message;
+                error = extractErrorMessage(e, 'Failed to load settings');
             } else {
                 error = 'Failed to load settings';
             }
@@ -442,7 +443,7 @@
         if (refusal) return `${$_(refusal.reason, {values: {provider: providerLabel}})} ${$_(refusal.remedy, {values: {provider: providerLabel}})}`;
         // A choice this page never offers
         if (detail?.error_code === 'PASSWORD_LOGIN_OFF_MANAGED') return $_('settings.saveFailed');
-        return e.message;
+        return extractErrorMessage(e, $_('settings.saveFailed'));
     }
 
     /** The public configuration carries the registration mode, the rule on passwords and the update check's switch: ask for it again once one has changed. */
@@ -914,7 +915,7 @@
                 {#if selectedCategory === 'sync' || selectedCategory === 'all'}
                     <!-- Scheduler Status Row (clickable → opens log modal) -->
                     <div
-                        class="bg-lf-panel rounded-lg px-4 py-3 cursor-pointer hover:bg-lf-neutral transition-colors"
+                        class="group/status bg-lf-panel rounded-lg px-4 py-3 cursor-pointer hover:bg-lf-panel-hover transition-colors"
                         data-testid="scheduler-status-row"
                         onclick={() => (showLogModal = true)}
                         role="button"
@@ -936,7 +937,7 @@
                                             <span class="sr-only">{$_('settings.attention.count', {values: {count: securityChecks.noticeCount('admin', 'sync')}})}</span>
                                         </span>
                                     {/if}
-                                    <p class="text-xs text-lf-muted mt-0.5">
+                                    <p class="text-xs text-lf-muted group-hover/status:text-lf-secondary mt-0.5">
                                         {#if schedulerState?.current_price?.last_run_at}
                                             {$_('settings.global.scheduler.status.lastRun')}: {new Date(schedulerState.current_price.last_run_at).toLocaleString(uiLocale())}
                                             <span class="inline-block w-2 h-2 rounded-full ml-1 {schedulerState.current_price.last_status === 'ok' ? 'bg-lf-success' : schedulerState.current_price.last_status === 'partial' ? 'bg-lf-warning' : 'bg-lf-danger'}"></span>
@@ -946,19 +947,19 @@
                                     </p>
                                     {#if failingRuns > 0}
                                         <!-- CF-7b: how many runs in a row raised, as the backend counts them (`consecutive_failures`). -->
-                                        <p class="text-xs text-lf-danger mt-0.5" data-testid="scheduler-status-failures" data-count={failingRuns}>
+                                        <p class="text-xs text-lf-danger group-hover/status:text-lf-danger-on-soft mt-0.5" data-testid="scheduler-status-failures" data-count={failingRuns}>
                                             {$_('settings.global.scheduler.status.consecutiveFailures', {values: {count: failingRuns}})}
                                         </p>
                                     {/if}
                                     {#if schedulerRetry}
-                                        <p class="text-xs text-lf-warning mt-0.5" data-testid="scheduler-status-retry" data-kind={schedulerRetry.kind}>
+                                        <p class="text-xs text-lf-warning group-hover/status:text-lf-warning-on-soft mt-0.5" data-testid="scheduler-status-retry" data-kind={schedulerRetry.kind}>
                                             {$_(schedulerRetry.kind === 'failure' ? 'settings.global.scheduler.status.nextAttemptAt' : 'settings.global.scheduler.status.retryAt', {values: {time: schedulerRetry.at.toLocaleString(uiLocale())}})}
                                         </p>
                                     {/if}
                                 </div>
                             </div>
                             <!-- Only a word: the whole row is the control that opens the log -->
-                            <span class="text-xs text-lf-link font-medium shrink-0">{$_('settings.global.scheduler.status.details')}</span>
+                            <span class="text-xs text-lf-link group-hover/status:text-lf-primary group-hover/status:underline font-medium shrink-0">{$_('settings.global.scheduler.status.details')}</span>
                         </div>
                     </div>
 

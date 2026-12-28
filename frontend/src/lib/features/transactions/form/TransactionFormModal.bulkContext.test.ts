@@ -34,6 +34,8 @@ vi.mock('$lib/api', () => {
 vi.mock('$lib/stores/reference/brokerStore', async (importOriginal) => ({
     ...(await importOriginal<typeof import('$lib/stores/reference/brokerStore')>()),
     ensureBrokersLoaded: vi.fn().mockResolvedValue(undefined),
+    // The stubbed load «reads» the list (BRK-2).
+    areBrokersLoaded: vi.fn(() => true),
     refreshAllBrokers: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('$lib/stores/reference/currencyStore', async (importOriginal) => ({

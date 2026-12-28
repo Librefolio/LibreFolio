@@ -24,8 +24,8 @@ import {compareExact, UNCATEGORISED_CATEGORY_ID, type WeightRow} from './model';
 
 /**
  * The colour of the ideal weight: the designer's neutral grey (round 3, §1.7), `PAC_EXPOSURE_COLORS.ideal`. It stays at
- * least ΔE00 10 from every colour a row can draw, with two recorded exceptions in the light theme: «Non classificato»
- * at 8.0 and «Other» at 8.7.
+ * least ΔE00 10 from every colour a row can draw, but for the exceptions `exposureBarColours.test.ts` records, all in the
+ * light theme.
  */
 export function idealColour(dark: boolean): string {
     return themed(PAC_EXPOSURE_COLORS.ideal, dark);

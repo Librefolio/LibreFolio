@@ -68,6 +68,15 @@ La valeur à la fin du plan inclut ce que vous détenez déjà, et avec
 que si ce minimum est supérieur à la valeur actuelle de l'Actif, et un maximum inférieur à la valeur
 actuelle de l'Actif ne laisse aucun plan possible.
 
+### 🚫 Ne jamais acheter un Actif {: #never-buy }
+
+Comme dans le PAC, une cible de 0 % ou un champ vide n'empêche pas le plan
+[d'acheter un Actif avec l'argent qui reste](../pac-allocator/routing-targets.md#never-buy).
+
+- **Vous n'en détenez pas** : donnez-lui un maximum de `0`.
+- **Vous en détenez** : excluez-le chez chaque courtier dans **Routes**, pour ne plus en acheter. Un maximum de `0` demanderait de tout
+  vendre : avec **Investir seulement**, il n'y a alors aucun plan.
+
 ---
 
 <nav class="lf-step-nav" markdown>

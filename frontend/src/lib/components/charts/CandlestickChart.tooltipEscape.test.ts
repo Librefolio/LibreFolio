@@ -117,17 +117,14 @@ const DAYS = ['2024-03-04', '2024-03-05', '2024-03-06'];
 const CANDLES: LineDataPoint[] = DAYS.map((date, index) => ({date, value: 101 + index, open: 100 + index, high: 103 + index, low: 99 + index, close: 101 + index}));
 const HOVERED_DAY = DAYS[1];
 
-type CandlestickComponent = typeof import('./CandlestickChart.svelte').default;
-type CandlestickProps = ComponentProps<CandlestickComponent>;
+if (!existsSync(GENERATED_TS)) throw new Error('src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.');
+
+// Loaded here, not in a hook: compiling the chart may take longer than a hook's 10 s when this file runs first.
+const {default: CandlestickChart} = await import('./CandlestickChart.svelte');
+type CandlestickProps = ComponentProps<typeof CandlestickChart>;
 type Formatter = (params: unknown) => string;
 
-let CandlestickChart: CandlestickComponent;
-
-beforeAll(async () => {
-    expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts — and the chart that imports it — cannot be loaded. Run `./dev.py api sync`.').toBe(true);
-    await setupI18n('en');
-    CandlestickChart = (await import('./CandlestickChart.svelte')).default;
-});
+beforeAll(() => setupI18n('en'));
 
 beforeEach(() => {
     chartInstances.length = 0;

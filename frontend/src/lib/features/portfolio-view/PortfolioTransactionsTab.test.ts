@@ -4,11 +4,13 @@
  * `PortfolioTransactions` (PERF-5a/5c; Vitest + jsdom).
  *
  * What the tab draws of the state of its rows:
- *   - the container of the table, `<testId>-list`, always: `data-stale="true|false"`, and `inert` while
+ *   - the container of the table, `<testId>-list` (but for the failed read below): `data-stale="true|false"`, and `inert` while
  *     `transactions.stale` (the rows come from an entry that is old, or their read failed): seen, not acted on;
  *   - while `transactions.stale && !transactions.refreshing` (nothing on the way will replace them): a notice,
  *     `<testId>-stale-notice`, an `InfoBanner` with the sentence `transactions.reloadFailed`, outside the locked container;
  *   - `transactions.loading && no rows`: the spinner, and no table, as before;
+ *   - `transactions.failed` (the read failed with no rows to show): in place of the list, `<testId>-load-failed`, the
+ *     sentence `dashboard.reportLoadFailed` with «Retry» (`<testId>-load-retry`);
  *   - the bar (`bar` snippet) stays outside the locked container: its buttons work on old rows too;
  *   - the existing `tableTestId` stays on a `div` around the table.
  *
@@ -23,7 +25,7 @@ import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {createRawSnippet, tick} from 'svelte';
 import {get} from 'svelte/store';
 import {_} from 'svelte-i18n';
-import {cleanup, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 
 vi.mock('$lib/api', () => ({zodiosApi: {}, ApiError: class ApiError extends Error {}, axiosInstance: {}}));
 vi.mock('$lib/features/transactions/TransactionsTable.svelte', async () => ({default: (await import('$test/TransactionsTableStub.svelte')).default}));
@@ -50,6 +52,7 @@ interface State {
     refreshing: boolean;
     loading: boolean;
     rows: number;
+    failed: boolean;
 }
 
 /** The fields the tab reads, as `PortfolioTransactions` publishes them; `stale` and `refreshing` are new there. */
@@ -62,7 +65,8 @@ function transactions(state: Partial<State> = {}): Fields {
 }
 
 function apply(ctl: Fields, state: Partial<State>) {
-    const {rows = 3, stale = false, refreshing = false, loading = false} = state;
+    const {rows = 3, stale = false, refreshing = false, loading = false, failed = false} = state;
+    ctl.failed = failed;
     ctl.mainRows = Array.from({length: rows}, (_unused, index) => row(index + 1));
     ctl.stale = stale;
     ctl.refreshing = refreshing;
@@ -238,5 +242,25 @@ describe('PortfolioTransactionsTab · the spinner', () => {
         const root = await screen.findByTestId(ID);
         expect(tableStub()).toHaveAttribute('data-rows', '3');
         expect(root.querySelector('svg.animate-spin')).toBeNull();
+    });
+});
+
+describe('PortfolioTransactionsTab · a read that failed with no rows to show', () => {
+    it('says so with «Retry», in place of the table and of its empty-list message; the bar stays', async () => {
+        const ctl = transactions({rows: 0, failed: true});
+        const retry = vi.spyOn(ctl, 'retry').mockResolvedValue(undefined);
+        mount(ctl);
+
+        const said = await screen.findByTestId(`${ID}-load-failed`);
+        const sentence = get(_)('dashboard.reportLoadFailed');
+        expect(sentence, 'precondition: the catalogue holds the sentence').not.toBe('dashboard.reportLoadFailed');
+        expect(said).toHaveTextContent(sentence);
+        expect(screen.queryByTestId(`${ID}-list`)).toBeNull();
+        expect(tableStub()).toBeNull();
+        expect(notice()).toBeNull();
+        expect(screen.getByTestId('perf5-bar')).toBeInTheDocument();
+
+        await fireEvent.click(within(said).getByTestId(`${ID}-load-retry`));
+        expect(retry).toHaveBeenCalledTimes(1);
     });
 });

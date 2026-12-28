@@ -20,11 +20,14 @@
     import {withRequestId} from '$lib/api/requestIdMessage';
     import type {AiExportRequestContext} from '$lib/features/ai-export/aiExportClipboard';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
 
     import {invalidate, portfolioError} from '$lib/stores/portfolio/portfolioStore.svelte';
-    import {brokerStoreVersion, ensureBrokersLoaded, getAllBrokers, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
+    import {areBrokersLoaded, brokerStoreVersion, ensureBrokersLoaded, getAllBrokers, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
+    import RetryNotice from '$lib/components/ui/feedback/RetryNotice.svelte';
     import {registerPortfolioMutationListener, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {createScopeReloadDebounce} from './scopeReloadDebounce';
@@ -132,7 +135,7 @@
         rollingPeriod: () => ({start: dateRangeCtl.start, end: dateRangeCtl.end || undefined}),
         rollingWindow: () => (rollingSelection ? (calendarReturnWindowDays(rollingSelection) ?? undefined) : undefined),
         onFirstDay: (day) => dateRangeCtl.markMaxResolved(day),
-        onRefreshFailed: () => toasts.error(`${$_('common.refresh')} — ${escapeHtml(portfolioError() ?? $_('common.error'))}`),
+        onRefreshFailed: () => toasts.error(`${$_('common.refresh')} — ${escapeHtml(extractErrorMessage(portfolioError(), $_('common.error')))}`),
         failureMessage: () => $_('common.error'),
         initialLoading: true,
         grouping: () => grouping,
@@ -160,6 +163,9 @@
     /** F2: the owned brokers are known. Until then nothing is asked: a request without them would be
      *  widened by the backend to every broker the user can see, viewer and editor ones included. */
     let brokersReady = $state(isBrokerScope || knownOwnedBrokers !== null);
+    /** BRK-2: the Broker list could not be read. It is not «you own none»: a box stands in place of the contents, nothing
+     *  is asked and the saved Broker filter is kept. */
+    let brokersUnread = $state(false);
     /** Bumped by «Aggiorna»: the risk levels and the lots panel ask again too (E4). */
     let refreshVersion = $state(0);
 
@@ -315,6 +321,9 @@
 
     // Read at init too, so a return to another tab does not first mount the overview and tear it down.
     let activeTab = $state<PortfolioTabId>(getResolvedTabParam($page.url.searchParams, TAB_IDS, DEFAULT_PORTFOLIO_TAB));
+    /** The tabs that draw the main report. The others ask their own, and stay when it cannot be loaded. */
+    const REPORT_TABS: ReadonlySet<PortfolioTabId> = new Set(['panoramica', 'posizioni', 'rischio']);
+    const reportMissing = $derived($data.reportFailed && REPORT_TABS.has(activeTab));
     const tabLabels: Record<PortfolioTabId, () => string> = {
         panoramica: () => $_('brokers.overview'),
         posizioni: () => $_('brokers.positions'),
@@ -372,6 +381,8 @@
         onDataChanged: () => (refreshVersion += 1),
         translate: (key, options) => $_(key, options as never),
     });
+    /** The page's busy state. An unread Broker list ends the load: the report behind it is never asked. */
+    const pageLoading = $derived(!brokersUnread && (reportLoading || contributionLoading || contributionRefreshing || refreshing || banners.syncLoading));
 
     /** URL of the «See all» link of the positions: it keeps the date range on screen. */
     const assetsHref = $derived(`/assets?start=${urlDateFrom}&end=${urlDateTo}`);
@@ -445,7 +456,8 @@
         try {
             await pageBusy.track(busy('refresh'), async () => {
                 await Promise.all([extraLoad?.(), loadAll(true)]);
-                await txCtl.reload();
+                // A failed read is said by the tab itself: it is not an error nobody handles.
+                await txCtl.reload().catch(() => undefined);
             });
         } finally {
             refreshing = false;
@@ -510,6 +522,26 @@
     setTweenHydration(() => summary !== null);
     hydrateFromCache();
 
+    /** The dashboard's first load: the Brokers, then the report of the ones owned. «Retry» runs it again (BRK-2). */
+    async function loadOwnedBrokers() {
+        await Promise.all([ensureBrokersLoaded(), ensureAssetsLoaded()]);
+        if (!pageAlive) return;
+        brokersUnread = !areBrokersLoaded();
+        if (brokersUnread) return;
+        // F2: dashboard scope = owned brokers only (share > 0). A user who owns
+        // nothing (viewer/editor elsewhere, or fresh install) gets an empty
+        // dashboard — no fetch, so viewer/editor data never leaks into totals.
+        allBrokers = getOwnedBrokers();
+        const kept = selectedBrokerIds.filter((id) => allBrokers.some((broker) => broker.id === id));
+        if (kept.length !== selectedBrokerIds.length) {
+            selectedBrokerIds = kept;
+            writeDashboardView({brokerIds: kept});
+        }
+        brokersReady = true;
+        // A user who owns nothing is asked nothing: `loadAll` only stops the page from being busy.
+        await loadAll();
+    }
+
     onMount(() => {
         void (async () => {
             // The first load holds the Refresh button (Y11), from the reference lists to the report.
@@ -519,34 +551,14 @@
                     await Promise.all([extraLoad?.(), loadAll(), ensureBrokersLoaded(), ensureAssetsLoaded()]);
                     return;
                 }
-                await Promise.all([ensureBrokersLoaded(), ensureAssetsLoaded()]);
-                if (!pageAlive) return;
-                // F2: dashboard scope = owned brokers only (share > 0). A user who owns
-                // nothing (viewer/editor elsewhere, or fresh install) gets an empty
-                // dashboard — no fetch, so viewer/editor data never leaks into totals.
-                allBrokers = getOwnedBrokers();
-                const kept = selectedBrokerIds.filter((id) => allBrokers.some((broker) => broker.id === id));
-                if (kept.length !== selectedBrokerIds.length) {
-                    selectedBrokerIds = kept;
-                    writeDashboardView({brokerIds: kept});
-                }
-                brokersReady = true;
-                // A user who owns nothing is asked nothing: `loadAll` only stops the page from being busy.
-                await loadAll();
+                await loadOwnedBrokers();
             });
             if (pageAlive) onFirstLoaded?.();
         })();
     });
 </script>
 
-<div
-    class="{profile.rootSpacing} text-lf-primary"
-    data-testid={testIds.root}
-    use:guideAnchor={profile.rootGuideAnchor ?? []}
-    aria-busy={reportLoading || contributionLoading || contributionRefreshing || refreshing || banners.syncLoading}
-    data-busy={reportLoading || contributionLoading || contributionRefreshing || refreshing || banners.syncLoading ? 'true' : 'false'}
-    data-live-updates={$data.liveState}
->
+<div class="{profile.rootSpacing} text-lf-primary" data-testid={testIds.root} use:guideAnchor={profile.rootGuideAnchor ?? []} aria-busy={pageLoading} data-busy={pageLoading ? 'true' : 'false'} data-live-updates={$data.liveState}>
     {#if isBrokerScope}
         {@render header?.()}
     {:else}
@@ -555,6 +567,8 @@
 
     {#if gated}
         {@render gate?.()}
+    {:else if brokersUnread}
+        <BrokerListNotice layout="box" onretry={() => pageBusy.track(busy('first-load'), loadOwnedBrokers)} />
     {:else}
         <PortfolioToolbar
             {profile}
@@ -576,10 +590,18 @@
             {actionsBefore}
         />
 
-        <!-- The banner is shown to every role, a viewer's included: its buttons sync shared prices and rates, not the broker. -->
+        <!-- The banner is shown to every role, a viewer's included: its buttons sync shared prices and rates, not the broker. It
+             stays without a report too: it holds the «add pair» dialog of the toolbar's currency selector. -->
         <PortfolioBanners issues={dataQualityIssues} actions={banners} />
 
-        {#if activeTab === 'panoramica'}
+        {#if reportMissing}
+            <!-- With no report these tabs would draw the figures of an empty account: the notice stands in their place. -->
+            <div data-testid="report-load-failed">
+                <RetryNotice onretry={() => pageBusy.track(busy('retry'), () => loadAll())} retryTestId="report-load-retry">
+                    <p>{$_('dashboard.reportLoadFailed')}</p>
+                </RetryNotice>
+            </div>
+        {:else if activeTab === 'panoramica'}
             <PortfolioOverviewTab snapshot={$data} displayCurrency={appliedCurrency} brokerIds={activeBrokerIds} {testIds} onRequestPnlCandles={() => void pageBusy.join(busy('pnl-candles'), loadPnlCandles)} onAnalyzeAllocation={() => handleTabChange('allocazione')} />
         {:else if activeTab === 'posizioni'}
             <PortfolioPositionsTab

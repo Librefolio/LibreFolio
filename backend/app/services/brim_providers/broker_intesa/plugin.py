@@ -142,6 +142,8 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.1.1 — the notes of the movements list and of the snapshot carry a code, with an English fallback instead of
         #   the Italian text: the wizard words them in the user's language (D6, 15/12/2026).
+        # 1.1.1, also — a holding whose number of shares cannot be read is listed, no longer dropped in silence.
+        # 1.1.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.1.1"
 
     @property
@@ -229,6 +231,8 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
                 continue
 
             currency = io.cell_str(io.row_get(row, col, "ccy")) or "EUR"
+            if amount and skips.invalid_currency(offset, row, currency):
+                continue
             dettagli = io.cell_str(io.row_get(row, col, "dettagli"))
 
             # Sign conventions: INTEREST/DIVIDEND cash > 0; FEE/TAX cash < 0.
@@ -293,6 +297,7 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
         # most recent quote date to use as the snapshot (seed) date.
         quote_dates: List[date_type] = []
         pending_assets: List[Dict] = []
+        skips = io.RowSkips(next((row for row in rows if any(io.cell_str(c).lower() == "isin" for c in row)), None))
 
         n = len(rows)
         i = 0
@@ -328,7 +333,9 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
                 isin = io.cell_str(io.row_get(drow, col, "isin"))
                 qty = io.to_decimal_it(io.row_get(drow, col, "qty"))
                 cost = io.to_decimal_it(io.row_get(drow, col, "cost"))
-                if isin and qty is not None and qty > 0:
+                if isin and qty is None and io.cell_str(io.row_get(drow, col, "qty")).strip("-–—"):
+                    skips.unreadable(j + 1, drow, "quantity")  # an empty cell is the «Var.%» line below the header
+                elif isin and qty is not None and qty > 0:
                     pending_assets.append({"name": name, "isin": isin, "qty": qty, "cost": cost})
                     qdate = io.to_date(io.row_get(drow, col, "quotedate"))
                     if qdate is not None:
@@ -402,8 +409,8 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
         if not transactions:
             warnings.append(io.coded("intesa_snapshot_empty", "No position or cash found in the holdings snapshot"))
 
-        logger.info("Intesa patrimonio parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets), snapshot_date=str(snapshot_date))
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)
+        logger.info("Intesa patrimonio parsed", transaction_count=len(transactions), warning_count=len(warnings), rows_left_out=skips.count(), asset_count=len(extracted_assets), snapshot_date=str(snapshot_date))
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets)
 
     @staticmethod
     def _extract_liquidity(rows: List[List]) -> Optional[Decimal]:

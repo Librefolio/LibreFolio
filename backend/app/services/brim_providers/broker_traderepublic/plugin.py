@@ -117,6 +117,8 @@ class TradeRepublicBrokerProvider(BRIMProvider):
         # 1.3.0 — the fee and tax of a row of the Transaction export are linked to that row's booking (project 66, P2a).
         # 1.2.0 — the Transaction export (23 columns, also re-saved by Excel): each amount, fee and tax column is its own transaction (lane 73 TR).
         # 1.1.0 — the rows left out, and the fee and tax columns not imported, are listed in shared notices with the link to open an issue (W-B87).
+        # 1.4.0, also — a fee or a tax of the Dutch export that cannot be read is listed as a readable one is.
+        # 1.4.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.4.0"
 
     @property
@@ -166,13 +168,11 @@ class TradeRepublicBrokerProvider(BRIMProvider):
             with self._open_text(file_path, newline="") as f:
                 reader = csv.DictReader(f, delimiter=";")
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
-
                 if reader.fieldnames != EXPECTED_HEADER:
                     raise BRIMParseError("Unexpected Trade Republic CSV header", details={"code": "header_mismatch"})
 
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
                     tx_type_raw = row.get(COL_TYPE, "").strip()
                     tx_type = TYPE_MAPPINGS.get(tx_type_raw.lower())
                     if not tx_type:
@@ -224,10 +224,10 @@ class TradeRepublicBrokerProvider(BRIMProvider):
                     if tx_type in (TransactionType.WITHDRAWAL, TransactionType.FEE, TransactionType.TAX) and amount > 0:
                         amount = -amount
 
-                    fee = _parse_traderepublic_number(row.get(COL_FEE, "")) or Decimal("0")
-                    tax = _parse_traderepublic_number(row.get(COL_TAX, "")) or Decimal("0")
-                    if fee != Decimal("0") or tax != Decimal("0"):
-                        # The row is imported, its fee and tax are not (W-B87): listed, so the user adds them by hand.
+                    fee = _parse_traderepublic_number(row.get(COL_FEE, ""))
+                    tax = _parse_traderepublic_number(row.get(COL_TAX, ""))
+                    if fee or tax or io.fee_is_unreadable(row.get(COL_FEE), fee, None) or io.fee_is_unreadable(row.get(COL_TAX), tax, None):
+                        # The row is imported, its fee and tax are not (W-B87), readable or not: listed, so the user adds them by hand.
                         skips.unknown(row_num, row, "fee/tax columns (Kosten/Belasting) not imported")
 
                     description = f"{tx_type_raw}: {note}" if note else tx_type_raw

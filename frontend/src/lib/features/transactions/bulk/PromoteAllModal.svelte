@@ -56,7 +56,7 @@
                     <input type="radio" class="mt-1 accent-lf-checked" name="promote-all-strategy" value={choice.value} checked={strategy === choice.value} onchange={() => (strategy = choice.value)} />
                     <span class="min-w-0">
                         <span class="block text-sm font-medium text-lf-primary">{choice.label}</span>
-                        <span class="block text-xs text-lf-muted">{choice.hint}</span>
+                        <span class="block text-xs {strategy === choice.value ? 'text-lf-secondary' : 'text-lf-muted'}">{choice.hint}</span>
                     </span>
                 </label>
             {/each}
