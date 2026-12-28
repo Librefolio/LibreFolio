@@ -1,7 +1,7 @@
 # 🧰 Runner, Caches and Setup
 
 The first part of the job: the runner and its toolchains, the three caches, the dependency install and the first
-frontend build.
+frontend build. All but the last are a local action, shared with [the public demo's job](public-demo.md).
 
 ```mermaid
 flowchart TD
@@ -21,8 +21,16 @@ Hexagons are the warning-only [checkout checks](version-stamps.md#checkout-check
 ## 🖥️ Runner and toolchains
 
 The job runs on `ubuntu-latest`, deliberately left unpinned. It checks out the full history (`fetch-depth: 0`),
-because the version stamp needs the tags. It then sets up Python 3.13, Pipenv and
-Node.js 24.
+because the version stamp needs the tags. The shared action then sets up Python 3.13, Pipenv and Node.js 24.
+
+### ♻️ The shared action {: #shared-setup }
+
+`.github/actions/setup` holds every step from Python to `dev.py install`. `release-pipeline` and `public-demo` each use it
+once, after their own checkout.
+
+- **A step added there runs in both jobs.** Each of its scripts needs `shell: bash`, and none can have a
+  `timeout-minutes`: the step that uses the action has one.
+- **Its `version` output** is the frozen version, the one the demo is published as.
 
 ---
 
@@ -55,13 +63,13 @@ key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-py${{ steps.setup-python.output
 
 ## 📦 Install and first build
 
-The installation runs, in the job:
+The shared action runs the installation, then the job runs the first build:
 
 ```bash
 pipenv install --dev
 # «Generate VERSION file for Docker», «Freeze the app version for the frontend builds»
 pipenv run ./dev.py install        # pipenv install --dev again, npm ci at the root and in frontend/, Playwright Chromium
-# «[CHECK] Checkout after dev.py install» (warning only)
+# «[CHECK] Checkout after dev.py install» (warning only); the shared action ends here
 pipenv run ./dev.py front build
 # «[CHECK] Checkout after the frontend build» (warning only)
 ```

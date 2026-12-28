@@ -141,6 +141,13 @@ Shot PAC: dati scenario, non scritti nel DB.
 | tools/pac-result | entrambi / 4 | idem | Bozza completa → «Calcola» → sezione allocazione del risultato | idem (solver locale) | `PacPlannerTool.svelte` |
 | tools/pac-result-plan | entrambi / 4 | idem | Risultato → «Piano operativo» | idem | idem |
 | tools/pac-result-proof | entrambi / 4 | idem | Risultato → «Prova e solver» | idem | idem |
+| tools/rebalancer-step-assets | entrambi / 4 | `/tools/portfolio_rebalancer` | Strumenti → card «Ribilanciatore» → compilare lo scenario → passo «Asset», posizioni di Microsoft | admin + bozza digitata | `pac-allocator/planner/steps/AssetsStep.svelte` |
+| tools/rebalancer-step-targets | entrambi / 4 | idem | Passo «Obiettivi» | idem | `pac-allocator/planner/steps/TargetsStep.svelte` |
+| tools/rebalancer-step-strategy | entrambi / 4 | idem | Passo «Strategia», «Investi e vendi» | idem | `pac-allocator/planner/steps/RebalancerStrategyStep.svelte` |
+| tools/rebalancer-step-tax | entrambi / 4 | idem | Passo «Tasse», preset «Personalizzato» | idem | `pac-allocator/planner/steps/TaxStep.svelte` |
+| tools/rebalancer-result | entrambi / 4 | idem | Bozza completa → «Calcola» → sezione allocazione del risultato | idem (solver locale) | `pac-allocator/planner/result/ResultView.svelte` |
+| tools/rebalancer-result-plan | entrambi / 4 | idem | Risultato → «Piano operativo» | idem (solver locale) | `pac-allocator/planner/result/OperationalPlan.svelte` |
+| tools/rebalancer-result-taxes | entrambi / 4 | idem | Risultato → «Tasse del piano» | idem (solver locale) | `pac-allocator/planner/result/TaxSummary.svelte` |
 
 ## support
 

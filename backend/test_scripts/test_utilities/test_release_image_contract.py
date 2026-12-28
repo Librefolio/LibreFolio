@@ -91,9 +91,12 @@ does not hide the PNGs from the conversion (``avatar_webp_violations``).
   ``:1.2.0`` and ``:1.2.0-light``, and the comment by ``:latest`` names the light
   variant; a prerelease pulls only its own two tags.
 
-**The public demo's leftovers**: the demo's step marks what it starts (``LF_CI_STEP``), and the step right after it stops
-that by the mark, also after a failed release step: ended by its time limit, the demo leaves its test server up, and
-the gallery finds the port taken. The script is run on real processes of the test's own.
+**The public demo has jobs of its own** (release 1.5): with the gallery it does not fit in the six hours of one job.
+``public-demo`` records it beside ``release-pipeline``, which does not wait for it, so a broken demo stops neither the
+images nor the guide; ``publish-demo`` waits for both, on a stable release alone, and is the only one that sees
+``DEMO_DEPLOY_KEY``. It installs nothing, and publishes with the version of the images. Its script is run in bash with a
+stand-in ``node``: a nightly never reaches it. The two jobs that build share one local action, ``.github/actions/setup``:
+every check here reads its steps in the place of the step that uses it.
 
 **Batch 34** pins the version the app shows and what dirties the checkout. The 1.1 release
 screenshots read ``v1.1.0-dirty``: ``VERSION`` froze the backend's version only, and
@@ -141,10 +144,10 @@ Each check is a function over the file's text that returns the list of violation
 the same functions are run on mutated copies too: a check that cannot fail proves
 nothing.
 
-PURE: reads ``.github/workflows/release.yml``, ``Dockerfile``, ``dev.py``,
+PURE: reads ``.github/workflows/release.yml``, ``.github/actions/setup``, ``Dockerfile``, ``dev.py``,
 ``frontend/vite.config.ts``, the scripts of ``scripts/ci/`` and the committed icons, and mutates
-copies in memory; the release-notes script runs in bash with the stand-in ``gh``, the tag
-guard's in bash alone, the tree check in sh, the version's function in node, and dev.py's
+copies in memory; the release-notes script runs in bash with the stand-in ``gh``, the
+demo's publishing with a stand-in ``node``, the tag guard's in bash alone, the tree check in sh, the version's function in node, and dev.py's
 icon generators and its docs deploy in child interpreters (dev.py is never imported here: its import changes
 directory and ``sys.path``, in a pytest process other units share). No DB, no server, no
 network; writes only under ``tmp_path``.
@@ -181,7 +184,10 @@ DOCKERFILE = PROJECT_ROOT / "Dockerfile"
 DEV_PY = PROJECT_ROOT / "dev.py"
 VITE_CONFIG = PROJECT_ROOT / "frontend" / "vite.config.ts"
 
-JOB = "release-pipeline"
+JOB, DEMO_JOB, PUBLISH_JOB = "release-pipeline", "public-demo", "publish-demo"
+BUILDING_JOBS = (JOB, DEMO_JOB)
+LOCAL_ACTIONS = "./.github/actions/"
+SETUP_ACTION = f"{LOCAL_ACTIONS}setup"
 DOCS_REBUILD_ID = "rebuild-mkdocs"
 GUARD = "check_frontend_build.sh"
 GUARD_STAGE = "frontend"
@@ -193,8 +199,23 @@ OUTCOME_REF = re.compile(r"steps\.([A-Za-z0-9_-]+)\.outcome")
 # ---------------------------------------------------------------------------
 
 
-def pipeline_steps(workflow_text: str) -> list[dict]:
-    return yaml.safe_load(workflow_text)["jobs"][JOB]["steps"]
+def local_action(uses: str) -> dict:
+    """The local action a step uses, ``./.github/actions/<name>``; empty when there is none."""
+    file = PROJECT_ROOT / uses / "action.yml"
+    return yaml.safe_load(file.read_text(encoding="utf-8")) if file.exists() else {}
+
+
+def job_steps(document: dict, job: str = JOB) -> list[dict]:
+    """The steps ``job`` runs: a local action's own in the place of the step that uses it. None for a job there is not."""
+    steps = []
+    for step in document["jobs"].get(job, {}).get("steps", []):
+        uses = step.get("uses") or ""
+        steps += local_action(uses).get("runs", {}).get("steps", []) if uses.startswith(LOCAL_ACTIONS) else [step]
+    return steps
+
+
+def pipeline_steps(workflow_text: str, job: str = JOB) -> list[dict]:
+    return job_steps(yaml.safe_load(workflow_text), job)
 
 
 def _command_lines(step: dict) -> list[list[str]]:
@@ -330,8 +351,8 @@ def _cache_keys(step: dict) -> list[tuple[str, str]]:
     return [("key", str(inputs.get("key") or "")), *restore]
 
 
-def cache_key_violations(workflow_text: str) -> list[str]:
-    steps = pipeline_steps(workflow_text)
+def cache_key_violations(workflow_text: str, job: str = JOB) -> list[str]:
+    steps = pipeline_steps(workflow_text, job)
     caches, exports = _indexes(steps, is_cache), _indexes(steps, exports_runner_image)
     if not caches:
         return ["no step uses actions/cache"]
@@ -437,59 +458,6 @@ def gallery_evidence_violations(workflow_text: str) -> list[str]:
             problems.append(f"the gallery evidence upload has if: {steps[i].get('if')!r}, not exactly !cancelled() && steps.{gallery_id}.outcome == 'failure' (step {i})")
         if i < gallery:
             problems.append(f"the gallery evidence upload runs before the gallery (step {i} < {gallery}): steps.{gallery_id}.outcome is still empty there")
-    return problems
-
-
-# ---------------------------------------------------------------------------
-# release.yml: what the public demo leaves running never reaches the gallery
-# ---------------------------------------------------------------------------
-
-STOP_MARKED = "scripts/ci/stop_marked.sh"
-STOP_MARKED_SCRIPT = PROJECT_ROOT / STOP_MARKED
-STEP_MARK = "LF_CI_STEP"
-
-
-def is_demo(step: dict) -> bool:
-    return bool(_runs_dev_py(step, "mkdocs", "demo"))
-
-
-def demo_gate_violations(workflow_text: str) -> list[str]:
-    """A nightly goes on without the parts that are missing, a candidate and a release do not."""
-    step = next(step for step in pipeline_steps(workflow_text) if is_demo(step))
-    problems = [] if only_on_ref(step.get("continue-on-error")) == "dev" else [f"the demo is continue-on-error {step.get('continue-on-error')!r}, not {DEV_ONLY}"]
-    if "${{ github.ref_name == 'dev' && '--currency EUR' || '--strict' }}" not in (step.get("run") or ""):
-        problems.append("the demo does not record the euro alone on dev and everything, --strict, elsewhere")
-    return problems
-
-
-def demo_time_violations(workflow_text: str) -> list[str]:
-    """The step outlasts the recording that ends by itself, and at its limit still leaves the job its time."""
-    limit = next(step for step in pipeline_steps(workflow_text) if is_demo(step)).get("timeout-minutes", 0) * 60
-    problems = [] if limit >= demo_day.STEP_S + demo_day.AROUND_S else [f"the demo's step ends after {limit // 60} minutes: before its own recording does, so with no site"]
-    if limit + demo_day.OTHERS_S > demo_day.JOB_S:
-        problems.append(f"the demo's step may take {limit // 60} minutes: the job would not end in its six hours")
-    return problems
-
-
-def demo_leftover_violations(workflow_text: str) -> list[str]:
-    """The demo's step marks what it starts, and the step right after it stops that, also after a failed release step.
-
-    The runner stops only the shell of a step that ran out of its time: on 26/12/2026 the demo's test server stayed
-    up, the gallery found its port taken, and the nightly had no screenshots.
-    """
-    steps = pipeline_steps(workflow_text)
-    demos = _indexes(steps, is_demo)
-    if len(demos) != 1:
-        return [f"{len(demos)} steps run `dev.py mkdocs demo`, not one"]
-    demo = demos[0]
-    mark = (steps[demo].get("env") or {}).get(STEP_MARK)
-    problems = [] if mark else [f"the demo (step {demo}) sets no {STEP_MARK}: nothing can tell what it left running"]
-    problems += [f"step {i} has the demo's mark too: it would be stopped with it" for i, step in enumerate(steps) if i != demo and mark and (step.get("env") or {}).get(STEP_MARK) == mark]
-    after = steps[demo + 1] if demo + 1 < len(steps) else {}
-    if [_tokens(line) for line in _logical_lines(after)] != [["sh", STOP_MARKED, mark]]:
-        problems.append(f"the step right after the demo (step {demo + 1}) does not run `sh {STOP_MARKED} {mark}` alone: what the demo left takes the gallery's port")
-    elif _conjuncts(after.get("if")) != {"!cancelled()", f"steps.{steps[demo].get('id')}.outcome!='skipped'"}:
-        problems.append(f"the step that stops the demo has if: {after.get('if')!r}: it is skipped once the demo has failed")
     return problems
 
 
@@ -840,7 +808,7 @@ def _strings(node):
 
 def docker_tag_violations(workflow_text: str) -> list[str]:
     document = yaml.safe_load(workflow_text)
-    variants, problems = variant_metadata(document["jobs"][JOB]["steps"])
+    variants, problems = variant_metadata(job_steps(document))
     problems += _latest_violations(variants) + _table_violations(variants, GUIDE_TAGS)
     if any("latest-light" in text for text in _strings(document)):
         problems.append("the workflow mentions `latest-light`: there is no such tag, `latest` itself is the light variant")
@@ -1014,6 +982,236 @@ def deploy_violations(workflow_text: str) -> list[str]:
         elif expected and not deployed:
             problems.append(f"on a {run.name}, the docs site is not deployed")
     return problems
+
+
+# ---------------------------------------------------------------------------
+# release.yml: the public demo is recorded beside the pipeline, and published after it
+# ---------------------------------------------------------------------------
+
+DEMO_SITE = "frontend/demo-site"
+DEPLOY_KEY = "DEMO_DEPLOY_KEY"
+DEMO_ID = "demo"
+TIME_CHECK = "scripts/demo_day.py"
+# The demo is recorded on every run and published on a stable release alone. One on an -rc.N tag stops at the tag guard:
+# the job waits for it, and takes no status function that would let it go on.
+PUBLISHES_DEMO = {STABLE: True, RC: False, PLAIN_PRERELEASE: False, NIGHTLY: False, MAIN: False}
+STATUS_FUNCTION = re.compile(r"\b(?:always|cancelled|failure)\s*\(")
+STEP_OUTPUT = re.compile(r"\$\{\{\s*steps\.([A-Za-z0-9_-]+)\.outputs\.version\s*\}\}")
+# version=$(cat VERSION) appended to $GITHUB_OUTPUT.
+OUTPUTS_VERSION = re.compile(r"""\bversion=["']?\$\(cat\s+VERSION\)["']?\s*>>\s*["']?\$\{?GITHUB_OUTPUT\b""")
+
+
+def is_demo(step: dict) -> bool:
+    return bool(_runs_dev_py(step, "mkdocs", "demo"))
+
+
+def is_demo_publish(step: dict) -> bool:
+    return any("demo/publish.mjs" in line or "demo-publish" in line for line in _logical_lines(step))
+
+
+def is_checkout(step: dict) -> bool:
+    return (step.get("uses") or "").startswith("actions/checkout")
+
+
+def _needs(job: dict) -> set[str]:
+    needs = job.get("needs") or []
+    return {needs} if isinstance(needs, str) else set(needs)
+
+
+def _the_demo(steps: list[dict]) -> tuple[dict, list[str]]:
+    """The one step of ``steps`` that records the demo, or why there is none."""
+    demos = [step for step in steps if is_demo(step)]
+    return (demos[0], []) if len(demos) == 1 else ({}, [f"{len(demos)} steps of the job {DEMO_JOB} run `dev.py mkdocs demo`, not one"])
+
+
+def demo_place_violations(workflow_text: str) -> list[str]:
+    """The demo is recorded in a job of its own, on every run; the pipeline neither waits for it nor records it again."""
+    document = yaml.safe_load(workflow_text)
+    jobs = document["jobs"]
+    recorded = [job for job in jobs if any(is_demo(step) for step in job_steps(document, job))]
+    problems = [] if recorded == [DEMO_JOB] else [f"the demo is recorded in {recorded}, not in {DEMO_JOB} alone: with the gallery it does not fit in the six hours of a job"]
+    if DEMO_JOB in _needs(jobs[JOB]):
+        problems.append(f"{JOB} waits for the demo: a broken demo would stop the images and the guide")
+    demo = jobs.get(DEMO_JOB, {})
+    if _needs(demo):
+        problems.append(f"the demo waits for {sorted(_needs(demo))}: it runs beside the pipeline")
+    problems += [f"on a {run.name}, the demo is not recorded" for run in BUILDING_RUNS if not holds(demo.get("if"), run)]
+    if any("--no-demo" not in arguments for step in job_steps(document) for arguments in _runs_dev_py(step, "mkdocs", "gallery")):
+        problems.append("the gallery records the demo too: it lacks --no-demo")
+    return problems
+
+
+def demo_gate_violations(workflow_text: str) -> list[str]:
+    """A nightly goes on without the parts that are missing, a candidate and a release do not."""
+    step, problems = _the_demo(pipeline_steps(workflow_text, DEMO_JOB))
+    if problems:
+        return problems
+    if only_on_ref(step.get("continue-on-error")) != "dev":
+        problems.append(f"the demo is continue-on-error {step.get('continue-on-error')!r}, not {DEV_ONLY}")
+    if "${{ github.ref_name == 'dev' && '--currency EUR' || '--strict' }}" not in (step.get("run") or ""):
+        problems.append("the demo does not record the euro alone on dev and everything, --strict, elsewhere")
+    return problems
+
+
+def demo_report_violations(workflow_text: str) -> list[str]:
+    """A nightly tolerates a red demo and says it, in the demo's own job: the pipeline's report cannot see it."""
+    steps = pipeline_steps(workflow_text, DEMO_JOB)
+    reports = [step for step in steps if "GITHUB_STEP_SUMMARY" in (step.get("run") or "")]
+    if len(reports) != 1:
+        return [f"{len(reports)} steps of {DEMO_JOB} write in the job summary, not one: a red demo of a nightly goes unsaid"]
+    problems = [] if "::warning" in reports[0]["run"] else ["the demo's report raises no ::warning"]
+    if _conjuncts(reports[0].get("if")) != {"github.ref_name=='dev'", f"steps.{DEMO_ID}.outcome=='failure'"}:
+        problems.append(f"the demo's report has if: {reports[0].get('if')!r}: it does not follow a red demo of a nightly")
+    if [step.get("id") for step in steps if "continue-on-error" in step] != [DEMO_ID]:
+        problems.append(f"the demo's report reads steps.{DEMO_ID}.outcome, and that is not the one tolerated step of its job")
+    return problems
+
+
+def demo_time_violations(workflow_text: str) -> list[str]:
+    """The step outlasts the recording that ends by itself, and at its limit still leaves its job the time for the rest; the builds come before it, which reads what they write and looks at the day first."""
+    steps = pipeline_steps(workflow_text, DEMO_JOB)
+    step, problems = _the_demo(steps)
+    if problems:
+        return problems
+    if not any("--build-only" in arguments for before in steps[: steps.index(step)] for arguments in _runs_dev_py(before, "server")):
+        problems.append("nothing builds what the test server serves before the demo: its first command reads the API description, which a checkout lacks")
+    limit = step.get("timeout-minutes", 0) * 60
+    # The steps as the job writes them: those of the setup action share the limit of the step that uses it.
+    together = sum(written.get("timeout-minutes", 0) for written in yaml.safe_load(workflow_text)["jobs"][DEMO_JOB]["steps"])
+    if limit < demo_day.STEP_S + demo_day.AROUND_S:
+        problems.append(f"the demo's step ends after {limit // 60} minutes: before its own recording does, so with no site")
+    if together * 60 > demo_day.JOB_S:
+        problems.append(f"the steps of {DEMO_JOB} may take {together} minutes together: the job would not end in its six hours")
+    return problems
+
+
+def demo_time_check_violations(workflow_text: str) -> list[str]:
+    """A demo that would end tomorrow stops its own job right after the checkout, and no other; a nightly, which records less, goes on."""
+    document = yaml.safe_load(workflow_text)
+    asked = [(job, i) for job in document["jobs"] for i, step in enumerate(job_steps(document, job)) if TIME_CHECK in (step.get("run") or "")]
+    if [job for job, _ in asked] != [DEMO_JOB]:
+        return [f"{TIME_CHECK} is asked in {[job for job, _ in asked]}, not once in {DEMO_JOB}: too late for the demo is not too late for a release"]
+    steps, at = job_steps(document, DEMO_JOB), asked[0][1]
+    problems = [] if all(is_checkout(step) for step in steps[:at]) else [f"{TIME_CHECK} is asked at step {at}, after {', '.join(_what(step) for step in steps[:at])}: it comes right after the checkout"]
+    problems += [f"on a {run.name}, whether the demo ends today is {'not ' if run is not NIGHTLY else ''}asked" for run in BUILDING_RUNS if holds(steps[at].get("if"), run) is (run is NIGHTLY)]
+    return problems
+
+
+def demo_secret_violations(workflow_text: str) -> list[str]:
+    """The key that publishes the demo is in one step, the one that publishes; the two jobs of the demo only read the repository."""
+    document = yaml.safe_load(workflow_text)
+    jobs = document["jobs"]
+    problems = [f"the job {job} has permissions {jobs.get(job, {}).get('permissions')!r}, not contents: read alone" for job in (DEMO_JOB, PUBLISH_JOB) if jobs.get(job, {}).get("permissions") != {"contents": "read"}]
+    holders = [(job, step) for job in jobs for step in job_steps(document, job) if DEPLOY_KEY in str(step)]
+    if [job for job, _ in holders] != [PUBLISH_JOB] or not is_demo_publish(holders[0][1]):
+        problems.append(f"{DEPLOY_KEY} is in {[f'{job}: {_what(step)}' for job, step in holders]}, not in the step of {PUBLISH_JOB} that publishes alone")
+    around = [{key: value for key, value in document.items() if key != "jobs"}, *({key: value for key, value in job.items() if key != "steps"} for job in jobs.values())]
+    if any(DEPLOY_KEY in str(scope) for scope in around):
+        problems.append(f"{DEPLOY_KEY} is given to a whole job, or to all of them")
+    problems += [f"{_what(step)} of {DEMO_JOB} reads a secret: what records the demo runs hundreds of packages" for step in job_steps(document, DEMO_JOB) if re.search(r"\bsecrets\.|\bgithub\.token\b", str(step))]
+    problems += [f"the checkout of {job} leaves its token in the folder" for job in (DEMO_JOB, PUBLISH_JOB) for step in job_steps(document, job) if is_checkout(step) and (step.get("with") or {}).get("persist-credentials") is not False]
+    return problems
+
+
+def demo_publish_violations(workflow_text: str) -> list[str]:
+    """``publish-demo`` waits for the pipeline and the recording, runs on a stable release alone, and installs nothing."""
+    document = yaml.safe_load(workflow_text)
+    job, steps = document["jobs"].get(PUBLISH_JOB, {}), job_steps(document, PUBLISH_JOB)
+    problems = [] if _needs(job) == {JOB, DEMO_JOB} else [f"{PUBLISH_JOB} waits for {sorted(_needs(job))}, not for {JOB} and {DEMO_JOB}"]
+    if STATUS_FUNCTION.search(str(job.get("if"))):
+        return [*problems, f"{PUBLISH_JOB} has if: {job['if']!r}: it would publish after a job that failed"]
+    problems += [f"on a {run.name}, the demo is {'published' if expected is False else 'not published'}" for run, expected in PUBLISHES_DEMO.items() if holds(job.get("if"), run) is not expected]
+    publishes = _indexes(steps, is_demo_publish)
+    if len(publishes) != 1 or publishes[0] != len(steps) - 1:
+        return [*problems, f"the demo is published by the steps {publishes} of {PUBLISH_JOB}, not by its last one"]
+    before = "\n".join(line for step in steps[: publishes[0]] for line in _logical_lines(step))
+    problems += [f"no git {name} is set before the demo is published: its commit would fail" for name in ("user.name", "user.email") if f"git config --global {name}" not in before]
+    if any(re.search(r"\binstall\b|\bnpm\b|\bpipenv\b", line) for step in steps for line in _logical_lines(step)):
+        problems.append(f"{PUBLISH_JOB} installs or runs packages: it holds the key, and publishing needs node alone")
+    return problems
+
+
+def demo_artifact_violations(workflow_text: str) -> list[str]:
+    """``publish-demo`` takes the very site ``public-demo`` leaves: hidden files too (``.nojekyll``), and replaced when a failed job is run again."""
+    document = yaml.safe_load(workflow_text)
+    uploads = [step for step in job_steps(document, DEMO_JOB) if (step.get("uses") or "").startswith(UPLOAD_ACTION) and _upload_paths(step) == {DEMO_SITE}]
+    downloads = [step["with"] for step in job_steps(document, PUBLISH_JOB) if (step.get("uses") or "").startswith("actions/download-artifact")]
+    if len(uploads) != 1 or len(downloads) != 1:
+        return [f"{len(uploads)} steps leave {DEMO_SITE} and {len(downloads)} take it, not one and one"]
+    left, taken = uploads[0]["with"], downloads[0]
+    problems = [] if (taken.get("name"), posixpath.normpath(taken.get("path") or "")) == (left["name"], DEMO_SITE) else [f"{PUBLISH_JOB} downloads {taken}, not {left['name']} into {DEMO_SITE}"]
+    problems += [f"the site is left without {key}: {why}" for key, why in (("include-hidden-files", "it would lack .nojekyll"), ("overwrite", "a failed job could not be run again")) if left.get(key) is not True]
+    if _conjuncts(uploads[0].get("if")) != {"!cancelled()", f"steps.{DEMO_ID}.outcome!='skipped'"}:
+        problems.append(f"the site is left with if: {uploads[0].get('if')!r}: not after a red demo, whose parts are to be looked at")
+    return problems
+
+
+def demo_version_violations(workflow_text: str) -> list[str]:
+    """The demo is published as the version of the images: VERSION, out of the setup action, out of the pipeline's job."""
+    document = yaml.safe_load(workflow_text)
+    env = next((step.get("env") or {} for step in job_steps(document, PUBLISH_JOB) if is_demo_publish(step)), {})
+    problems = [] if env.get("DEMO_VERSION") == f"${{{{ needs.{JOB}.outputs.version }}}}" else [f"the demo is published as {env.get('DEMO_VERSION')!r}, not as the version of {JOB}"]
+    job = document["jobs"][JOB]
+    given = STEP_OUTPUT.fullmatch(str((job.get("outputs") or {}).get("version")))
+    if given is None or not any(step.get("id") == given[1] and step.get("uses") == SETUP_ACTION for step in job["steps"]):
+        problems.append(f"{JOB} gives out no version of its setup")
+    action = local_action(SETUP_ACTION)
+    inner = STEP_OUTPUT.fullmatch(str(action.get("outputs", {}).get("version", {}).get("value")))
+    if inner is None or not any(step.get("id") == inner[1] and any(OUTPUTS_VERSION.search(line) for line in _logical_lines(step)) for step in action["runs"]["steps"]):
+        problems.append(f"{SETUP_ACTION} gives out no version read from VERSION")
+    return problems
+
+
+DEMO_CHECKS = (demo_place_violations, demo_gate_violations, demo_report_violations, demo_time_violations, demo_time_check_violations, demo_secret_violations, demo_publish_violations, demo_artifact_violations, demo_version_violations)
+
+# What the publishing step runs instead of node: its arguments, the key's file as ssh finds it, and where that file is.
+FAKE_NODE = """node() {
+  key="${GIT_SSH_COMMAND#ssh -i }"; key="${key%% *}"
+  printf 'node'; printf ' %s' "$@"; printf '\\n'
+  printf 'key %s %s %s\\n' "$(stat -c %a "$key")" "$(cat "$key")" "$key"
+}
+"""
+
+
+def run_demo_publish(step: dict, runner_temp: Path, **given: str) -> subprocess.CompletedProcess[str]:
+    """The publishing step's script as GitHub runs it, with ``given`` for the values of its env and a stand-in ``node``."""
+    assert set(step["env"]) == {DEPLOY_KEY, "DEMO_REPOSITORY", "DEMO_CLOUD_URL", "DEMO_VERSION"}, "the publishing step reads something else: update this test"
+    env = {"PATH": os.environ.get("PATH", os.defpath), "RUNNER_TEMP": str(runner_temp)} | dict.fromkeys(step["env"], "") | given
+    return subprocess.run(["bash", "--noprofile", "--norc", "-e", "-c", FAKE_NODE + step["run"]], env=env, cwd=runner_temp, capture_output=True, encoding="utf-8", timeout=30, check=False)
+
+
+# ---------------------------------------------------------------------------
+# .github/actions/setup: the installation the two jobs that build share
+# ---------------------------------------------------------------------------
+
+# What GitHub reads in a step of a composite action: no timeout-minutes, which the step that uses the action has instead.
+COMPOSITE_STEP_KEYS = {"name", "id", "if", "run", "shell", "env", "working-directory", "uses", "with", "continue-on-error"}
+INSTALLS = re.compile(r"\bpip install\b|\bpipenv install\b|\bdev\.py install\b")
+
+
+def setup_action_violations(action: dict) -> list[str]:
+    """A composite action GitHub accepts: a shell for every script, no key it does not know, no secret."""
+    runs = action.get("runs", {})
+    if runs.get("using") != "composite":
+        return [f"{SETUP_ACTION} is not a composite action"]
+    problems = [f"{_what(step)} of {SETUP_ACTION} has no shell: GitHub refuses the action" for step in runs["steps"] if "run" in step and step.get("shell") != "bash"]
+    problems += [f"{_what(step)} of {SETUP_ACTION} has {sorted(set(step) - COMPOSITE_STEP_KEYS)}: GitHub does not read it there" for step in runs["steps"] if set(step) - COMPOSITE_STEP_KEYS]
+    return problems + ([f"{SETUP_ACTION} reads a secret"] if "secrets." in str(action) else [])
+
+
+def setup_use_violations(workflow_text: str) -> list[str]:
+    """Both jobs that build use the action once, on a checkout with the history, and none installs by itself."""
+    jobs, problems = yaml.safe_load(workflow_text)["jobs"], []
+    for job in BUILDING_JOBS:
+        steps = jobs.get(job, {}).get("steps", [])
+        uses = _indexes(steps, lambda step: step.get("uses") == SETUP_ACTION)
+        if len(uses) != 1:
+            problems.append(f"{job} uses {SETUP_ACTION} {len(uses)} times, not once")
+        elif not any(is_checkout(step) and (step.get("with") or {}).get("fetch-depth") == 0 for step in steps[: uses[0]]):
+            problems.append(f"{job} uses {SETUP_ACTION} without a checkout of the whole history before it: VERSION needs the tags")
+        elif not steps[uses[0]].get("timeout-minutes"):
+            problems.append(f"{job} uses {SETUP_ACTION} without a limit of time: an installation that hangs would take the six hours")
+    return problems + [f"{_what(step)} of {name} installs beside {SETUP_ACTION}" for name, job in jobs.items() for step in job.get("steps", []) if is_cache(step) or any(INSTALLS.search(line) for line in _logical_lines(step))]
 
 
 # ---------------------------------------------------------------------------
@@ -1449,8 +1647,8 @@ def writes_app_version(step: dict) -> bool:
 
 
 def builds_frontend(step: dict) -> bool:
-    """Whether the step builds or serves the frontend, which bakes ``__APP_VERSION__`` in: ``dev.py front build``, the gallery (its build step rebuilds), ``dev.py server``, ``npm run build``."""
-    runs = _runs_dev_py(step, "front", "build") or _runs_dev_py(step, "mkdocs", "gallery") or _runs_dev_py(step, "server")
+    """Whether the step builds or serves the frontend, which bakes ``__APP_VERSION__`` in: ``dev.py front build``, the gallery and the demo (their build step rebuilds), ``dev.py server``, ``npm run build``."""
+    runs = _runs_dev_py(step, "front", "build") or _runs_dev_py(step, "mkdocs", "gallery") or is_demo(step) or _runs_dev_py(step, "server")
     return bool(runs) or any(NPM_BUILD.search(line) for line in _logical_lines(step))
 
 
@@ -1465,10 +1663,9 @@ def _the_app_version_export(steps: list[dict]) -> tuple[int | None, list[str]]:
     return None, [*problems, f"no step exports {APP_VERSION}=$(cat VERSION) to $GITHUB_ENV: every frontend build of the job stamps git describe, -dirty included"]
 
 
-def _app_version_env_violations(document: dict) -> list[str]:
+def _app_version_env_violations(document: dict, job: str) -> list[str]:
     """An ``env:`` of the workflow, the job or a step that sets LF_APP_VERSION replaces the frozen value."""
-    job = document["jobs"][JOB]
-    scopes = [("the workflow", document), (f"the job {JOB}", job), *((f"step {i} ({step.get('name')!r})", step) for i, step in enumerate(job["steps"]))]
+    scopes = [("the workflow", document), (f"the job {job}", document["jobs"].get(job, {})), *((f"step {i} ({step.get('name')!r})", step) for i, step in enumerate(job_steps(document, job)))]
     return [f"{where} sets {APP_VERSION} in its env: it replaces the version frozen from VERSION" for where, scope in scopes if APP_VERSION in (scope.get("env") or {})]
 
 
@@ -1487,12 +1684,12 @@ def _app_version_position_violations(steps: list[dict], export: int) -> list[str
     return problems
 
 
-def app_version_violations(workflow_text: str) -> list[str]:
+def app_version_violations(workflow_text: str, job: str = JOB) -> list[str]:
     """One step freezes LF_APP_VERSION from VERSION, right after VERSION is written, on every run that builds, before every step that builds or serves the frontend; nothing else sets it."""
     document = yaml.safe_load(workflow_text)
-    steps = document["jobs"][JOB]["steps"]
+    steps = job_steps(document, job)
     export, problems = _the_app_version_export(steps)
-    problems += _app_version_env_violations(document)
+    problems += _app_version_env_violations(document, job)
     if export is not None:
         problems += _app_version_position_violations(steps, export)
     return problems
@@ -1944,10 +2141,19 @@ def docs_deploy_violations(report: dict) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def mutate_steps(workflow_text: str, mutation) -> str:
-    """Apply ``mutation(steps)`` to a parsed copy of the workflow and return it as text."""
-    document = copy.deepcopy(yaml.safe_load(workflow_text))
-    mutation(document["jobs"][JOB]["steps"])
+def mutate_steps(workflow_text: str, mutation, job: str = JOB) -> str:
+    """Apply ``mutation(steps)`` to the steps ``job`` runs (``job_steps``), in a parsed copy of the workflow, and return it as text."""
+    document = yaml.safe_load(workflow_text)
+    steps = copy.deepcopy(job_steps(document, job))
+    mutation(steps)
+    document["jobs"][job]["steps"] = steps
+    return yaml.safe_dump(document, sort_keys=False)
+
+
+def mutate_document(workflow_text: str, mutation) -> str:
+    """Apply ``mutation(jobs)`` to a parsed copy of the workflow, its local actions as they are written, and return it as text."""
+    document = yaml.safe_load(workflow_text)
+    mutation(document["jobs"])
     return yaml.safe_dump(document, sort_keys=False)
 
 
@@ -2392,8 +2598,9 @@ class TestReleaseWorkflow:
 
 
 class TestCacheKeys:
-    def test_every_cache_key_carries_the_runner_image(self, workflow_text):
-        assert cache_key_violations(workflow_text) == []
+    @pytest.mark.parametrize("job", BUILDING_JOBS)
+    def test_every_cache_key_carries_the_runner_image(self, workflow_text, job):
+        assert cache_key_violations(workflow_text, job) == []
 
     @pytest.mark.parametrize(
         ("mutation", "expected"),
@@ -2449,102 +2656,143 @@ class TestGalleryGate:
         assert_rejected(gallery_evidence_violations(mutate_steps(workflow_text, mutation)), *expected)
 
 
-def unmark_demo(steps: list[dict]) -> None:
-    del steps[_indexes(steps, is_demo)[0]]["env"]
+def in_job(job: str, mutation):
+    """A mutation of the whole workflow: ``mutation`` of the steps of ``job``, as they are written."""
+    return lambda jobs: mutation(jobs[job]["steps"])
 
 
-def mark_the_gallery_as_the_demo(steps: list[dict]) -> None:
-    steps[_indexes(steps, is_gallery)[0]]["env"] = dict(steps[_indexes(steps, is_demo)[0]]["env"])
+def set_in_job(job: str, key: str, value):
+    return lambda jobs: jobs[job].update({key: value})
 
 
-def drop_the_stop_after_the_demo(steps: list[dict]) -> None:
-    del steps[_indexes(steps, is_demo)[0] + 1]
+def record_the_demo_before_the_gallery(jobs: dict) -> None:
+    demo, pipeline = jobs[DEMO_JOB]["steps"], jobs[JOB]["steps"]
+    pipeline.insert(_the_index(pipeline, is_gallery), demo.pop(_the_index(demo, is_demo)))
 
 
-def stop_the_demo_only_after_a_success(steps: list[dict]) -> None:
-    del steps[_indexes(steps, is_demo)[0] + 1]["if"]
+def ask_the_time_after_the_setup(jobs: dict) -> None:
+    steps = jobs[DEMO_JOB]["steps"]
+    steps.append(steps.pop(_the_index(steps, lambda step: TIME_CHECK in (step.get("run") or ""))))
 
 
-class TestDemoGate:
-    def test_a_missing_part_fails_a_release_and_not_a_nightly(self, workflow_text):
-        assert demo_gate_violations(workflow_text) == []
+def give_the_key_to_the_recording(jobs: dict) -> None:
+    steps = jobs[DEMO_JOB]["steps"]
+    steps[_the_index(steps, is_demo)]["env"] = {"KEY": "${{ secrets.DEMO_DEPLOY_KEY }}"}
+
+
+def drop_step(predicate):
+    def mutation(steps: list[dict]) -> None:
+        del steps[_the_index(steps, predicate)]
+
+    return mutation
+
+
+def leaves_the_site(step: dict) -> bool:
+    return _upload_paths(step) == {DEMO_SITE} and (step.get("uses") or "").startswith(UPLOAD_ACTION)
+
+
+def writes_the_summary(step: dict) -> bool:
+    return "GITHUB_STEP_SUMMARY" in (step.get("run") or "")
+
+
+def sets_up(step: dict) -> bool:
+    return step.get("uses") == SETUP_ACTION
+
+
+# By test id: the check, what breaks its rule, and what it says then.
+DEMO_MUTATIONS = {
+    "with-the-gallery": (demo_place_violations, record_the_demo_before_the_gallery, "the demo is recorded in ['release-pipeline']"),
+    "pipeline-waits": (demo_place_violations, set_in_job(JOB, "needs", DEMO_JOB), "a broken demo would stop the images"),
+    "demo-waits": (demo_place_violations, set_in_job(DEMO_JOB, "needs", [JOB]), "it runs beside the pipeline"),
+    "releases-only": (demo_place_violations, set_in_job(DEMO_JOB, "if", "github.event_name == 'release'"), "on a nightly, the demo is not recorded"),
+    "recorded-twice": (demo_place_violations, in_job(JOB, rewrite(is_gallery, " --no-demo", "")), "the gallery records the demo too"),
+    "soft-everywhere": (demo_gate_violations, in_job(DEMO_JOB, set_key(is_demo, "continue-on-error", True)), "the demo is continue-on-error True"),
+    "not-strict": (demo_gate_violations, in_job(DEMO_JOB, rewrite(is_demo, "--strict", "--currency EUR")), "everything, --strict, elsewhere"),
+    "unsaid": (demo_report_violations, in_job(DEMO_JOB, drop_step(writes_the_summary)), "a red demo of a nightly goes unsaid"),
+    "said-of-no-step": (demo_report_violations, in_job(DEMO_JOB, set_key(is_demo, "id", "recording")), "not the one tolerated step"),
+    "said-after-a-green-one": (demo_report_violations, in_job(DEMO_JOB, set_key(writes_the_summary, "if", "github.ref_name == 'dev'")), "does not follow a red demo"),
+    "too-short": (demo_time_violations, in_job(DEMO_JOB, set_key(is_demo, "timeout-minutes", 180)), "with no site"),
+    "too-long": (demo_time_violations, in_job(DEMO_JOB, set_key(is_demo, "timeout-minutes", 340)), "its six hours"),
+    "built-while-it-records": (demo_time_violations, in_job(DEMO_JOB, drop_step(lambda step: "--build-only" in (step.get("run") or ""))), "its first command reads the API description"),
+    "too-long-with-the-builds": (demo_time_violations, in_job(DEMO_JOB, set_key(sets_up, "timeout-minutes", 160)), "its six hours"),
+    "asked-after-the-setup": (demo_time_check_violations, ask_the_time_after_the_setup, "it comes right after the checkout"),
+    "asked-of-a-nightly": (demo_time_check_violations, in_job(DEMO_JOB, drop_key(lambda step: TIME_CHECK in (step.get("run") or ""), "if")), "on a nightly, whether the demo ends today is asked"),
+    "stops-the-pipeline": (demo_time_check_violations, in_job(JOB, lambda steps: steps.append({"run": f"python3 {TIME_CHECK}"})), "too late for the demo is not too late for a release"),
+    "may-write": (demo_secret_violations, lambda jobs: jobs[DEMO_JOB].pop("permissions"), "the job public-demo has permissions None"),
+    "key-where-it-is-recorded": (demo_secret_violations, give_the_key_to_the_recording, "reads a secret"),
+    "key-for-the-whole-job": (demo_secret_violations, set_in_job(PUBLISH_JOB, "env", {"KEY": "${{ secrets.DEMO_DEPLOY_KEY }}"}), "is given to a whole job"),
+    "token-left": (demo_secret_violations, in_job(DEMO_JOB, lambda steps: steps[_the_index(steps, is_checkout)]["with"].pop("persist-credentials")), "leaves its token in the folder"),
+    "no-wait-for-the-guide": (demo_publish_violations, set_in_job(PUBLISH_JOB, "needs", [DEMO_JOB]), "publish-demo waits for ['public-demo']"),
+    "after-a-failure": (demo_publish_violations, set_in_job(PUBLISH_JOB, "if", "always() && github.event_name == 'release'"), "it would publish after a job that failed"),
+    "prereleases-too": (demo_publish_violations, set_in_job(PUBLISH_JOB, "if", "github.event_name == 'release'"), "on a prerelease v1.2.0-rc.1, the demo is published"),
+    "no-author": (demo_publish_violations, in_job(PUBLISH_JOB, drop_step(lambda step: "git config" in (step.get("run") or ""))), "no git user.name is set"),
+    "installs": (demo_publish_violations, in_job(PUBLISH_JOB, lambda steps: steps.insert(1, {"run": "pip install pipenv"})), "it holds the key"),
+    "another-site": (demo_artifact_violations, in_job(DEMO_JOB, rewrite(leaves_the_site, "public-demo", "demo", field="name")), "not demo into frontend/demo-site"),
+    "no-nojekyll": (demo_artifact_violations, in_job(DEMO_JOB, lambda steps: steps[_the_index(steps, leaves_the_site)]["with"].pop("include-hidden-files")), "it would lack .nojekyll"),
+    "once-only": (demo_artifact_violations, in_job(DEMO_JOB, lambda steps: steps[_the_index(steps, leaves_the_site)]["with"].pop("overwrite")), "could not be run again"),
+    "only-when-green": (demo_artifact_violations, in_job(DEMO_JOB, drop_key(leaves_the_site, "if")), "not after a red demo"),
+    "version-of-its-own": (demo_version_violations, in_job(PUBLISH_JOB, lambda steps: steps[_the_index(steps, is_demo_publish)]["env"].update(DEMO_VERSION="${{ github.ref_name }}")), "not as the version of release-pipeline"),
+    "version-not-given": (demo_version_violations, lambda jobs: jobs[JOB].pop("outputs"), "gives out no version of its setup"),
+    "setup-dropped": (setup_use_violations, in_job(DEMO_JOB, drop_step(sets_up)), "public-demo uses ./.github/actions/setup 0 times"),
+    "no-history": (setup_use_violations, in_job(DEMO_JOB, lambda steps: steps[_the_index(steps, is_checkout)]["with"].pop("fetch-depth")), "VERSION needs the tags"),
+    "no-limit": (setup_use_violations, in_job(JOB, drop_key(sets_up, "timeout-minutes")), "without a limit of time"),
+    "installed-beside": (setup_use_violations, in_job(DEMO_JOB, lambda steps: steps.append({"name": "again", "run": "pipenv install --dev"})), "installs beside"),
+}
+
+
+class TestPublicDemo:
+    @pytest.mark.parametrize("check", [*DEMO_CHECKS, setup_use_violations], ids=lambda check: check.__name__)
+    def test_the_demo_is_recorded_beside_the_pipeline_and_published_after_it(self, workflow_text, check):
+        assert check(workflow_text) == []
+
+    @pytest.mark.parametrize(("check", "mutation", "expected"), list(DEMO_MUTATIONS.values()), ids=list(DEMO_MUTATIONS))
+    def test_a_demo_check_fails_on_a_broken_copy(self, workflow_text, check, mutation, expected):
+        assert_rejected(check(mutate_document(workflow_text, mutation)), expected)
+
+    @pytest.mark.parametrize("cloud", ["", "https://cloud.example.com"], ids=["no-cloud", "cloud"])
+    def test_the_demo_is_published_with_the_key_in_a_file_that_goes_away(self, workflow_text, tmp_path, cloud):
+        step = next((step for step in pipeline_steps(workflow_text, PUBLISH_JOB) if is_demo_publish(step)), None)
+        assert step is not None, f"no step of {PUBLISH_JOB} publishes the demo"
+
+        result = run_demo_publish(step, tmp_path, DEMO_DEPLOY_KEY="invented key", DEMO_REPOSITORY="owner/demo", DEMO_CLOUD_URL=cloud, DEMO_VERSION="v1.2.0")
+
+        assert result.returncode == 0, result
+        published, key = result.stdout.splitlines()
+        assert published == "node frontend/scripts/demo/publish.mjs --to git@github.com:owner/demo.git --version v1.2.0" + (f" --cloud {cloud}" if cloud else "")
+        assert key.startswith(f"key 600 invented key {tmp_path}/"), key
+        assert list(tmp_path.iterdir()) == [], "the key is still there"
+
+    @pytest.mark.parametrize("given", [{"DEMO_REPOSITORY": "owner/demo"}, {"DEMO_DEPLOY_KEY": "invented key"}], ids=["no-key", "no-repository"])
+    def test_a_demo_with_no_place_to_go_is_not_published_and_not_an_error(self, workflow_text, tmp_path, given):
+        step = next((step for step in pipeline_steps(workflow_text, PUBLISH_JOB) if is_demo_publish(step)), None)
+        assert step is not None, f"no step of {PUBLISH_JOB} publishes the demo"
+
+        result = run_demo_publish(step, tmp_path, DEMO_VERSION="v1.2.0", **given)
+
+        assert result.returncode == 0, result
+        assert "::notice title=Public demo::" in result.stdout
+        assert "node" not in result.stdout
+
+
+class TestSetupAction:
+    def test_github_accepts_the_action(self):
+        assert setup_action_violations(local_action(SETUP_ACTION)) == []
 
     @pytest.mark.parametrize(
-        ("mutation", "expected"),
+        ("change", "expected"),
         [
-            (set_key(is_demo, "continue-on-error", True), "the demo is continue-on-error True"),
-            (rewrite(is_demo, "--strict", "--currency EUR"), "everything, --strict, elsewhere"),
+            (lambda step: step.pop("shell"), "has no shell"),
+            (lambda step: step.update({"timeout-minutes": 15}), "has ['timeout-minutes']"),
+            (lambda step: step.update(env={"TOKEN": "${{ secrets.GITHUB_TOKEN }}"}), "reads a secret"),
         ],
-        ids=["soft-everywhere", "not-strict"],
+        ids=["no-shell", "a-limit-of-its-own", "a-secret"],
     )
-    def test_gate_check_fails_on_a_broken_copy(self, workflow_text, mutation, expected):
-        assert_rejected(demo_gate_violations(mutate_steps(workflow_text, mutation)), expected)
+    def test_action_check_fails_on_a_broken_copy(self, change, expected):
+        action = local_action(SETUP_ACTION)
+        assert action, f"there is no {SETUP_ACTION}"
+        change(next(step for step in action["runs"]["steps"] if "run" in step))
 
-    def test_the_step_outlasts_the_recording_and_the_job_has_time_for_the_rest(self, workflow_text):
-        assert demo_time_violations(workflow_text) == []
-
-    @pytest.mark.parametrize(("minutes", "expected"), [(120, "with no site"), (160, "its six hours")])
-    def test_time_check_fails_on_a_broken_copy(self, workflow_text, minutes, expected):
-        assert_rejected(demo_time_violations(mutate_steps(workflow_text, set_key(is_demo, "timeout-minutes", minutes))), expected)
-
-
-class TestDemoLeftovers:
-    def test_what_the_demo_leaves_is_stopped_before_the_gallery(self, workflow_text):
-        assert demo_leftover_violations(workflow_text) == []
-
-    @pytest.mark.parametrize(
-        ("mutation", "expected"),
-        [
-            (unmark_demo, f"sets no {STEP_MARK}"),
-            (mark_the_gallery_as_the_demo, "has the demo's mark too"),
-            (drop_the_stop_after_the_demo, "takes the gallery's port"),
-            (stop_the_demo_only_after_a_success, "it is skipped once the demo has failed"),
-        ],
-    )
-    def test_leftover_check_fails_on_a_broken_copy(self, workflow_text, mutation, expected):
-        assert_rejected(demo_leftover_violations(mutate_steps(workflow_text, mutation)), expected)
-
-    @pytest.mark.parametrize(
-        ("arguments", "ci", "said"),
-        [((), {"GITHUB_ACTIONS": "true"}, "usage: stop_marked.sh <mark>"), (("",), {"GITHUB_ACTIONS": "true"}, "usage: stop_marked.sh <mark>"), (("own",), {}, "nothing was stopped"), (("own",), {"GITHUB_ACTIONS": "false"}, "nothing was stopped")],
-        ids=["no-mark", "empty-mark", "a-computer", "ci-off"],
-    )
-    def test_without_a_mark_or_outside_ci_the_script_stops_nothing(self, tmp_path, arguments, ci, said):
-        # What it would find by mistake: a process with an empty mark, and one with the mark asked.
-        mark = f"contract-{os.getpid()}-{tmp_path.name}"
-        running = [subprocess.Popen(["sleep", "60"], env=hermetic_env(tmp_path, **{STEP_MARK: value})) for value in ("", mark)]
-        try:
-            result = subprocess.run(["sh", str(STOP_MARKED_SCRIPT), *(mark if one else one for one in arguments)], env=hermetic_env(tmp_path, **ci), capture_output=True, encoding="utf-8", timeout=30, check=False)
-
-            assert result.returncode != 0, result
-            assert said in result.stderr, result
-            assert "Stopping" not in result.stdout, result.stdout
-            assert [process.poll() for process in running] == [None, None]
-        finally:
-            for process in running:
-                process.kill()
-                process.wait()
-
-    @pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="the script reads /proc, as the Linux runner has it")
-    def test_the_script_stops_only_the_marked_processes_also_in_a_session_of_their_own(self, tmp_path):
-        # A mark of this test alone: the script looks at every process of the computer.
-        mark = f"contract-{os.getpid()}-{tmp_path.name}"
-        nested = [sys.executable, "-c", "import subprocess, sys; child = subprocess.Popen(['sleep', '60'], start_new_session=True); print(child.pid, flush=True); child.wait()"]
-        marked = subprocess.Popen(nested, env=hermetic_env(tmp_path, **{STEP_MARK: mark}), stdout=subprocess.PIPE, encoding="utf-8", start_new_session=True)
-        other = subprocess.Popen(["sleep", "60"], env=hermetic_env(tmp_path, **{STEP_MARK: f"{mark}-other"}))
-        try:
-            server = int(marked.stdout.readline())
-            result = subprocess.run(["sh", str(STOP_MARKED_SCRIPT), mark], env=hermetic_env(tmp_path, GITHUB_ACTIONS="true"), capture_output=True, encoding="utf-8", timeout=30, check=False)
-
-            assert result.returncode == 0, result
-            assert f"Stopping {server}: sleep 60" in result.stdout, result.stdout
-            assert f"Nothing of {mark} is running." in result.stdout, result.stdout
-            assert marked.wait(timeout=5) != 0
-            assert other.poll() is None, "a process with another mark was stopped"
-        finally:
-            for process in (marked, other):
-                process.kill()
-                process.wait()
+        assert_rejected(setup_action_violations(action), expected)
 
 
 class TestImageTags:
@@ -2827,15 +3075,16 @@ class TestDockerfile:
 class TestAppVersion:
     """Batch 34: the version the sidebar shows is frozen from VERSION before every frontend build, and vite.config.ts takes it before git describe."""
 
-    def test_lf_app_version_is_frozen_before_every_frontend_build(self, workflow_text):
-        assert app_version_violations(workflow_text) == []
+    @pytest.mark.parametrize("job", BUILDING_JOBS)
+    def test_lf_app_version_is_frozen_before_every_frontend_build(self, workflow_text, job):
+        assert app_version_violations(workflow_text, job) == []
 
     @pytest.mark.parametrize(
         ("mutation", "expected"),
         [
             (drop_app_version_export, (f"no step exports {APP_VERSION}=$(cat VERSION) to $GITHUB_ENV",)),
             # Frozen from git describe: the -dirty of the 1.1 screenshots, frozen.
-            (rewrite(exports_app_version, re.escape("$(cat VERSION)"), "$(git describe --tags --always --dirty)"), (f"writes {APP_VERSION} to $GITHUB_ENV from something other than VERSION", f"no step exports {APP_VERSION}")),
+            (rewrite(exports_app_version, re.escape("LF_APP_VERSION=$(cat VERSION)"), "LF_APP_VERSION=$(git describe --tags --always --dirty)"), (f"writes {APP_VERSION} to $GITHUB_ENV from something other than VERSION", f"no step exports {APP_VERSION}")),
             (insert_after(is_gallery, {"name": "Refresh the app version", "run": APP_VERSION_FROM_GIT}), (f"('Refresh the app version') writes {APP_VERSION} to $GITHUB_ENV from something other than VERSION",)),
             (move_app_version_export_after_first_frontend_build, (f"('Build SvelteKit Frontend') builds or serves the frontend before {APP_VERSION} is exported",)),
             (move_app_version_export_before_version_file, ("before VERSION is written",)),

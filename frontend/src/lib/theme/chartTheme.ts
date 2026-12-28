@@ -156,7 +156,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
          */
         semiDonut: {label: primary, labelShadow: translucent(card, 0.8, 0.6), labelLine: input, avatarBorder: card, sliceGap: card, available: roles.color('--lf-surface-neutral')},
         /** World maps: the borders between countries, the labels and their background. The highlight: `GEO_MAP_COLORS`. */
-        geoMap: {border: card, label: primary, labelBackground: translucent(card, 0.72, 0.55)},
+        geoMap: {border: roles.color('--lf-map-border'), label: primary, labelBackground: translucent(card, 0.72, 0.55)},
         /**
          * The correlation heatmap and its tooltip. Its scale and the value in a cell are the designer's own
          * (`CORRELATION_SCALE` and `CORRELATION_CELL_TEXT` in `./chartPalettes`, round 3, §1.6).
@@ -294,7 +294,7 @@ export const ALLOCATION_CHART_COLORS = {
     },
 };
 
-/** World maps: the portfolio's geography and the PAC planner's exposure maps. Their scale: `GEO_CHOROPLETH_SCALE`; the countries with no data: `noDataFill`. */
+/** World maps: the portfolio's geography and the PAC planner's exposure maps. Their scale: `GEO_CHOROPLETH_SCALE`; the countries with no data: `emptyLandFill`. */
 export const GEO_MAP_COLORS = {
     /** A hovered or selected country. */
     highlight: rolePair('--lf-warning'),

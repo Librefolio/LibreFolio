@@ -9,7 +9,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.schemas.backup import RestoreMigration, RestoreSecretCounts, RestoreStage, RestoreStageReport, RestoreStatus
+from backend.app.schemas.backup import OwnerRefusal, RestoreMigration, RestoreSecretCounts, RestoreStage, RestoreStageReport, RestoreStatus
 from backend.app.schemas.system import InstanceMode
 
 # The field types of the administrator's views (workstream B), reused as they are: a code B adds to a report, a phase or
@@ -40,7 +40,7 @@ class PanelRestoreSummary(BaseModel):
     ``unreadable`` (D7): the state of the restore cannot be read, ``reason`` then says why (``io``, ``not_a_file``,
     ``invalid``), and the instance serves no data until its administrator recovers it. ``committed`` with the reason
     ``owner_assignment`` (CL-6): the restore is done, but the owner of the restored data has no account yet, and the
-    instance serves no data until it has one."""
+    instance serves no data until it has one; ``owner_refusal`` says why, in one word."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -49,6 +49,10 @@ class PanelRestoreSummary(BaseModel):
     waiting: _StatusWaiting = None
     backup_created_at: datetime | None = None
     stage_id: str | None = None
+    owner_refusal: OwnerRefusal | None = Field(
+        None,
+        description="Why the owner of a managed instance has no account after a committed restore. The instance serves no data with: email_taken, another account holds the address of LIBREFOLIO_ADMIN_EMAIL; user_not_found, the chosen account no longer exists; not_managed or owner_email_not_set, the instance lost its profile or that variable; pending, the next start gives the account; unknown, a refusal this version cannot name. It serves with no_account: nobody is recorded as its owner now. null, nothing keeps the owner out. Never a name, an address or an id",
+    )
 
 
 class PanelSpaceNeeded(BaseModel):

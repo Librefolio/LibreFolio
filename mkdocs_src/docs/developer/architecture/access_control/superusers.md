@@ -88,8 +88,9 @@ Every change that ends sessions is in [Session Revocation](../security/sessions.
 
 On a managed instance, `./dev.py user reassign-owner <username>` (`cmd_reassign_owner`) gives an account the address
 of `LIBREFOLIO_ADMIN_EMAIL`. It runs `instance_owner.assign_owner_and_send_reset()`, the treatment of a restore:
-unusable password, sessions ended, links neutralised, one reset link. It refuses on a non-managed profile. The owner's
-address in general: [The Owner's Address](admin_api.md#owner-email-change).
+unusable password, sessions ended, links neutralised, one reset link. When the last restore still waits for its owner, it also closes that
+([The Owner's Account](../security/instance-block.md#restore-interrupted-owner)). It refuses on a non-managed profile.
+The owner's address in general: [The Owner's Address](admin_api.md#owner-email-change).
 
 `./dev.py user owner-link` (`cmd_owner_link`) sends the owner's pending link again
 ([The Owner's Link](admin_api.md#owner-link)). It has exit codes of its own, so `_run_user_command()` returns them before

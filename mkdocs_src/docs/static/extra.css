@@ -59,6 +59,13 @@ body {
     --md-typeset-table-color: var(--lf-border-subtle);
     --md-typeset-table-color--light: var(--lf-surface-panel);
 
+    /* Mermaid: a box of a diagram is a card with a muted border; the numbers and labels of a sequence diagram. What a
+     * page says about a box (`class X lf-ok`…) is in javascripts/mermaid-early.js. */
+    --md-mermaid-node-bg-color: var(--lf-surface-card);
+    --md-mermaid-node-fg-color: var(--lf-text-muted);
+    --md-mermaid-sequence-number-fg-color: var(--lf-surface-card);
+    --md-mermaid-sequence-label-fg-color: var(--lf-text-primary);
+
     --md-code-bg-color: var(--lf-surface-panel);
     --md-code-fg-color: var(--lf-text-primary);
     --md-code-hl-color: var(--lf-selected);
@@ -1262,4 +1269,68 @@ div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
 .md-typeset .lf-step-nav .lf-step-nav__next {
     margin-left: auto;
     text-align: right;
+}
+
+/* The callouts (admonitions) in the app's colours: one meaning, three roles. A type with no line of its own, and a
+   plain <details>, is a note. */
+.md-typeset .admonition,
+.md-typeset details {
+    --lf-callout-soft: var(--lf-info-soft);
+    --lf-callout-line: var(--lf-info-line);
+    --lf-callout-icon: var(--lf-info);
+}
+.md-typeset .admonition.tip,
+.md-typeset details.tip {
+    --lf-callout-soft: var(--lf-selected);
+    --lf-callout-line: color-mix(in oklab, var(--lf-focus) 45%, transparent);
+    --lf-callout-icon: var(--lf-focus);
+}
+.md-typeset .admonition:is(.example, .quote),
+.md-typeset details:is(.example, .quote) {
+    --lf-callout-soft: var(--lf-surface-neutral);
+    --lf-callout-line: var(--lf-border-raised);
+    --lf-callout-icon: var(--lf-text-muted);
+}
+.md-typeset .admonition.success,
+.md-typeset details.success {
+    --lf-callout-soft: var(--lf-success-soft);
+    --lf-callout-line: var(--lf-success-line);
+    --lf-callout-icon: var(--lf-success);
+}
+.md-typeset .admonition.warning,
+.md-typeset details.warning {
+    --lf-callout-soft: var(--lf-warning-soft);
+    --lf-callout-line: var(--lf-warning-line);
+    --lf-callout-icon: var(--lf-warning);
+}
+.md-typeset .admonition:is(.danger, .failure, .bug),
+.md-typeset details:is(.danger, .failure, .bug) {
+    --lf-callout-soft: var(--lf-danger-soft);
+    --lf-callout-line: var(--lf-danger-line);
+    --lf-callout-icon: var(--lf-danger);
+}
+/* [class] gives these the weight of Material's own rule for each type, which they follow in the page. */
+.md-typeset .admonition[class],
+.md-typeset details,
+.md-typeset details[class] {
+    border-color: var(--lf-callout-line);
+}
+.md-typeset .admonition[class]:focus-within,
+.md-typeset details:focus-within,
+.md-typeset details[class]:focus-within {
+    box-shadow: 0 0 0 0.2rem var(--lf-callout-soft);
+}
+.md-typeset .admonition[class] > .admonition-title,
+.md-typeset details > summary,
+.md-typeset details[class] > summary {
+    background-color: var(--lf-callout-soft);
+}
+.md-typeset .admonition[class] > .admonition-title::before,
+.md-typeset details > summary::before,
+.md-typeset details[class] > summary::before {
+    background-color: var(--lf-callout-icon);
+}
+.md-typeset details > summary::after,
+.md-typeset details[class] > summary::after {
+    color: var(--lf-callout-icon);
 }

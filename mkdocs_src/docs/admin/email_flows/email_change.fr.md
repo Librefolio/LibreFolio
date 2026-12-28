@@ -17,8 +17,7 @@ flowchart TD
     H -->|"connecté, de retour sur la page"| E
     E -->|"connecté à ce compte"| R["Le bouton Confirmer"]
     R -->|"clic"| G["L'adresse change, vérifiée ;<br>ce navigateur reste connecté,<br>les autres sessions se terminent"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class G ok
+    class G lf-ok
 ```
 
 L'administrateur voit le compte marqué **Changement d'e-mail en attente** dans l'onglet [Utilisateurs](../users/index.md), et peut révoquer le lien. Les e-mails d'un changement **terminé** sont envoyés lorsque le clic confirme : voir ci-dessous.
@@ -87,8 +86,7 @@ flowchart TD
     EN -->|"non"| LOG["Rien : une ligne d'information<br>dans le journal, pas un avertissement"]
     EN -->|"oui"| SEND["Avis à l'ancienne adresse,<br>dans la langue du compte"]
     SEND --> NEW["Confirmation à la nouvelle adresse,<br>dans la langue du compte"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class SEND,NEW ok
+    class SEND,NEW lf-ok
 ```
 
 | | L'avis et la confirmation |

@@ -98,7 +98,7 @@ description: Free to understand, free to act. LibreFolio brings all your investm
       <div class="lf-quick-install-dev lf-quick-install-update" style="display: block; padding: 1.5rem 2rem;">
         <div class="lf-quick-install-dev-body">
           <div class="lf-quick-install-heading">
-            <span class="lf-quick-install-icon lf-quick-install-icon-update">
+            <span class="lf-quick-install-icon lf-quick-install-icon-secondary">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
             </span>
             <h4>Stay updated?</h4>
@@ -132,50 +132,6 @@ description: Free to understand, free to act. LibreFolio brings all your investm
           </div>
           <p class="lf-dl-stats__as-of"><span data-as-of="GitHub downloads as of {date}"></span> · <a href="https://github.com/Librefolio/LibreFolio/tree/stats" target="_blank" rel="noopener noreferrer">details</a></p>
         </div>
-        <style>
-          .lf-quick-install-update {
-            background: rgba(16, 185, 129, 0.03) !important;
-            border: 1px solid rgba(16, 185, 129, 0.15) !important;
-          }
-          [data-md-color-scheme="slate"] .lf-quick-install-update {
-            background: rgba(16, 185, 129, 0.08) !important;
-            border: 1px solid rgba(16, 185, 129, 0.25) !important;
-          }
-          .lf-quick-install-update h4 {
-            color: #047857 !important;
-          }
-          [data-md-color-scheme="slate"] .lf-quick-install-update h4 {
-            color: #34d399 !important;
-          }
-          .lf-quick-install-update .lf-quick-install-icon-update {
-            color: #10b981;
-            background: rgba(16, 185, 129, 0.08);
-            border: 1px solid rgba(16, 185, 129, 0.2);
-          }
-          .lf-quick-install-update .lf-quick-install-icon-update svg {
-            stroke: #10b981;
-          }
-          [data-md-color-scheme="slate"] .lf-quick-install-update .lf-quick-install-icon-update {
-            color: #34d399;
-            background: rgba(16, 185, 129, 0.12);
-            border-color: rgba(16, 185, 129, 0.24);
-          }
-          [data-md-color-scheme="slate"] .lf-quick-install-update .lf-quick-install-icon-update svg {
-            stroke: #34d399;
-          }
-          .lf-github-counter {
-            background: rgba(0, 0, 0, 0.05);
-            padding: 1px 6px;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 500;
-            margin-left: 0.25rem;
-            color: var(--md-default-fg-color--light);
-          }
-          [data-md-color-scheme="slate"] .lf-github-counter {
-            background: rgba(255, 255, 255, 0.1);
-          }
-        </style>
       </div>
     </div>
   </section>
@@ -299,7 +255,7 @@ description: Free to understand, free to act. LibreFolio brings all your investm
   <div class="deep-dive" style="margin-top: 4rem; display: block; text-align: center;">
     <h2 style="display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
       A Modular Ecosystem
-      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color: var(--lf-danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
     </h2>
     <p style="max-width: 680px; margin: 0 auto 3rem auto; color: var(--md-default-fg-color--light); font-size: 1.05rem; line-height: 1.6;">
       Free yourself from spreadsheets. LibreFolio is engineered to <b>connect seamlessly</b> with the financial tools you already use, extending its capabilities through a growing ecosystem of <b>community-driven plugins</b>.

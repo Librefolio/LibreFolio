@@ -108,6 +108,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🛠️ Server, API and command line
 
 - **For hosting panels and scripts**: the line of `backup pending --json` also says whether a safety backup is kept and when the newest one was made (`newest_safety_backup`), even when the state of the restore cannot be read, and that `--recover previous` moves no data (`previous_moves_data`).
+- **For hosting panels and scripts: why the owner has no account after a restore.** The line of `backup pending --json` and `GET /api/v1/panel/status` (in `restore`) give `owner_refusal`, one word such as `email_taken` or `no_account`, or `null`. Never a name or an address.
 
 ### 🔄 Changed
 
@@ -204,6 +205,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Icons kept on other sites (brokers, assets, data sources, avatars) now come from your instance; when one cannot be had, a generic icon takes its place.
 - Selected rows and options have a lighter background. A successful operation now has a green of its own, closer to teal, different from the green of a gain. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
 - **Forms and tables use the colours of the charts**: a pair being split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes. When you link an event, dividends and interest have the colour they have in the charts.
+- A name too long for its space, in a table or on a card, now ends with an ellipsis (…) instead of being cut mid-letter. It still scrolls by itself to show the whole of it, unless your system asks for reduced motion.
 
 #### 📈 Charts
 
@@ -248,6 +250,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Managed instances: before a restore, LibreFolio says that the new owner signs in with a new password, chosen from the link sent by email, and that their old password and their links to a sign-in provider stop working.
 - The full Docker image is about 60 MB smaller: the guide's screenshots are compressed more, and by eye they look the same.
 - The online guide is much lighter: it publishes its screenshots only as WebP. If you still run a light image of 1.2.1 or earlier, its guide shows no screenshots until you update.
+- The guide's diagrams and its note, tip, example, warning and danger boxes follow the app's colours in both themes, and its charts are readable in the dark one.
 
 #### 🛠️ Server, API and command line
 
@@ -477,6 +480,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`./dev.py db` works on the database it names**: with `LIBREFOLIO_TEST_MODE` on, or with `.env` and the shell set differently, `db create-clean` could delete one database and create another again.
 - **`./dev.py db` commands and a starting server no longer change the same database together**: `db upgrade` waits for the server's migration to end; `db downgrade` and `db create-clean` refuse and change nothing.
+- **Managed instances: `user reassign-owner` also reopens an instance whose restore could not give the owner an account.** The page «The owner's account is not ready» stayed after it, because the restore still held the refusal: now a restart is enough.
 
 ### ⚠️ Breaking changes
 

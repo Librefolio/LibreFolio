@@ -1830,7 +1830,7 @@ def test_pending_says_nothing_of_an_owner_nobody_chose(tmp_path, monkeypatch, ca
 @pytest.mark.parametrize("outcome", ["link_only", "sent", None])
 def test_pending_json_never_holds_the_owner(tmp_path, monkeypatch, capsys, outcome):
     """(m) B5-1, a guard: ``pending --json`` holds neither the owner's id, outcome or reset path, nor the owner's email,
-    whatever the state records."""
+    whatever the state records: of the owner, only the key ``owner_refusal`` and its one word."""
     monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", OWNER_EMAIL)
     root = instance(tmp_path, monkeypatch)
     committed_with_owner(root, owner_user_id=OWNER_ID, owner_outcome=outcome, **({"owner_reset_path": OWNER_RESET_PATH} if outcome == "link_only" else {}))
@@ -1839,8 +1839,9 @@ def test_pending_json_never_holds_the_owner(tmp_path, monkeypatch, capsys, outco
     assert code == 0, f"pending --json: exit 0: {captured.out} {captured.err}"
     answer = json.loads(captured.out)
     assert answer.get("state") == "committed", f"barrier: the committed restore is read: {answer}"
-    both = (captured.out + captured.err).lower()
-    shown = [secret for secret in ("owner", OWNER_RESET_PATH.lower(), "reset-password", OWNER_EMAIL) if secret in both]
+    assert answer.pop("owner_refusal", "<missing>") == (None if outcome else "pending"), f"one word for a program: {captured.out}"
+    both = (json.dumps(answer) + captured.err).lower()
+    shown = [secret for secret in ("owner", str(OWNER_ID), OWNER_RESET_PATH.lower(), "reset-password", OWNER_EMAIL) if secret in both]
     assert shown == [], f"pending --json holds {shown}: {captured.out}"
     print_success(f"{outcome}: nothing of the owner")
 
@@ -2209,7 +2210,7 @@ def test_pending_says_what_became_of_the_owner_of_a_command_line_or_panel_restor
 @pytest.mark.parametrize("via", ["cli", "panel"])
 def test_pending_json_of_a_restore_where_nobody_was_picked_holds_nothing_of_the_owner(tmp_path, monkeypatch, capsys, via):
     """(n) B5-1j, a guard: ``pending --json`` of such a restore has the usual keys, ``choices`` empty, and none of the owner's
-    words, id, outcome or address."""
+    words, id, outcome or address (``owner_refusal`` aside, null here: the instance is not managed)."""
     monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", NEW_OWNER_EMAIL)
     root = instance(tmp_path, monkeypatch)
     write_state(root, "committed", confirmed_by=via, confirmed_via=via, owner_user_id=None, owner_outcome="none")
@@ -2217,7 +2218,8 @@ def test_pending_json_of_a_restore_where_nobody_was_picked_holds_nothing_of_the_
     captured = capsys.readouterr()
     answer = json.loads(captured.out)
     assert (code, answer.get("state"), answer.get("choices"), answer.get("reason")) == (0, "committed", [], None), f"the usual line, nothing to recover: {captured.out}"
-    both = (captured.out + captured.err).lower()
+    assert answer.pop("owner_refusal", "<missing>") is None, f"not managed: nothing to say: {captured.out}"
+    both = (json.dumps(answer) + captured.err).lower()
     shown = [secret for secret in ("owner", NEW_OWNER_EMAIL, "reassign") if secret in both]
     assert shown == [], f"pending --json holds {shown}: {captured.out}"
     print_success(f"via {via}: nothing of the owner")

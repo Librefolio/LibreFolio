@@ -94,11 +94,10 @@ graph LR
     Funnel -->|WireGuard Tunneling| Server["🖥️ Local Server (tailscaled)<br>(100.a.b.c)"]
     subgraph LAN ["Local LAN Network"]
         Server -->|Local forwarding| LibreFolio["📊 LibreFolio (Port 6040)"]
-        Server -.->|"<font color='red'><b>Cannot expose</b></font>"| Other["🔌 Other Local Services (Different ports)"]
+        Server -.->|"Cannot expose"| Other["🔌 Other Local Services (Different ports)"]
     end
-    style LibreFolio fill:#d4edda,color:#1b1b1b,stroke:#28a745,stroke-width:2px;
-    style Other fill:#f8d7da,color:#1b1b1b,stroke:#dc3545,stroke-width:2px;
-    linkStyle 3 stroke:#dc3545,stroke-width:2px;
+    class LibreFolio lf-main
+    class Other lf-no
 ```
 
 ### ▶️ Passaggio 1: Avvia il Funnel sul server {: #step-1-start-the-funnel-on-the-server }

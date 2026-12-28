@@ -108,6 +108,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🛠️ Serveur, API et ligne de commande
 
 - **Pour les panneaux d'hébergement et les scripts** : la ligne de `backup pending --json` dit aussi si une sauvegarde de sécurité est conservée et quand la plus récente a été faite (`newest_safety_backup`), même quand l'état de la restauration ne peut pas être lu, et que `--recover previous` ne déplace aucune donnée (`previous_moves_data`).
+- **Pour les panneaux d’hébergement et les scripts : pourquoi le propriétaire n’a pas de compte après une restauration.** La ligne de `backup pending --json` et `GET /api/v1/panel/status` (dans `restore`) donnent `owner_refusal`, un mot comme `email_taken` ou `no_account`, ou `null`. Jamais un nom ni une adresse.
 
 ### 🔄 Modifié
 
@@ -204,6 +205,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les icônes hébergées sur d'autres sites (courtiers, actifs, sources de données, avatars) viennent désormais de votre instance ; quand l'une est introuvable, une icône générique la remplace.
 - Les lignes et les options sélectionnées ont un fond plus léger. Une opération réussie a désormais un vert à elle, proche du bleu-vert, différent du vert d'un gain. Dans le thème sombre, les gains ont un vert plus doux, et le rouge des boutons qui confirment une suppression est désormais le même dans les deux thèmes.
 - **Les formulaires et les tableaux utilisent les couleurs des graphiques** : une paire à dissocier, une mesure et la ligne d'aperçu des prix ou des taux que vous modifiez ont toutes le même violet ; dans la fenêtre qui fusionne deux transactions, la seconde est grenat ; les étapes de « Répartition du temps » ont de nouvelles couleurs. Toutes se lisent bien dans les deux thèmes. Quand vous liez un événement, les dividendes et les intérêts ont la couleur qu'ils ont dans les graphiques.
+- Un nom trop long pour sa place, dans un tableau ou sur une carte, se termine désormais par des points de suspension (…) au lieu d'être coupé au milieu d'une lettre. Il continue de défiler seul pour se montrer en entier, sauf si votre système demande de réduire les animations.
 
 #### 📈 Graphiques
 
@@ -248,6 +250,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Instances gérées : avant une restauration, LibreFolio indique que le nouveau titulaire se connecte avec un nouveau mot de passe, choisi depuis le lien envoyé par e-mail, et que son ancien mot de passe et ses associations avec un fournisseur de connexion ne sont plus valables.
 - L'image Docker complète est plus légère d'environ 60 Mo : les captures d'écran du guide sont davantage compressées et, à l'œil, identiques.
 - Le guide en ligne est beaucoup plus léger : il ne publie ses captures d'écran qu'en WebP. Avec une image allégée 1.2.1 ou antérieure, le guide n'affiche plus de captures tant que vous ne mettez pas à jour.
+- Les diagrammes du guide et ses encadrés de note, d'astuce, d'exemple, d'avertissement et de danger suivent les couleurs de l'application dans les deux thèmes, et ses graphiques restent lisibles dans le thème sombre.
 
 #### 🛠️ Serveur, API et ligne de commande
 
@@ -477,6 +480,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **`./dev.py db` travaille sur la base de données qu'il indique** : avec `LIBREFOLIO_TEST_MODE` activée, ou avec des réglages différents dans `.env` et dans le shell, `db create-clean` pouvait supprimer une base de données et en recréer une autre.
 - **Les commandes `./dev.py db` et un serveur qui démarre ne modifient plus ensemble la même base de données** : `db upgrade` attend la fin de la migration du serveur ; `db downgrade` et `db create-clean` refusent et ne changent rien.
+- **Instances gérées : `user reassign-owner` rouvre aussi une instance dont la restauration n’avait pas pu donner de compte au propriétaire.** Après la commande, la page « Le compte du propriétaire n'est pas prêt » restait, car la restauration gardait encore le refus : un redémarrage suffit désormais.
 
 ### ⚠️ Changements incompatibles
 

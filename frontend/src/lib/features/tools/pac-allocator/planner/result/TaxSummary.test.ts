@@ -313,6 +313,8 @@ describe('the taxes of a Rebalancer plan', () => {
         solution.tax_reserves.forEach((reserve, index) => {
             expect(text(rows[index])).toContain(names.broker(reserve.broker_id));
             expect(text(rows[index])).toContain(norm(formatPlannerMoneyPlain(reserve.amount.amount, reserve.amount.currency, {digits})));
+            // The amount has a handle of its own: a Broker's name may hold digits, which a reader of the whole row would join to it.
+            expect(text(within(rows[index]).getByTestId(`${P}-reserve-amount`))).toBe(norm(formatPlannerMoneyPlain(reserve.amount.amount, reserve.amount.currency, {digits})));
         });
         expect(screen.queryByTestId(`${P}-no-reserves`)).toBeNull();
     });

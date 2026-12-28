@@ -13,10 +13,8 @@ flowchart TD
     SW -->|"sí"| CAN{"¿Puede salir un correo<br>con un enlace?"}
     CAN -->|"no"| NOREG["No se crea ninguna cuenta:<br>El registro no es posible ahora mismo…"]
     CAN -->|"sí"| CREATE["Cuenta creada,<br>en espera"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class NOREG no
-    class ACTIVE ok
+    class NOREG lf-no
+    class ACTIVE lf-ok
 ```
 
 **Después, el correo de verificación:**
@@ -34,8 +32,7 @@ flowchart TD
     BOX -->|"retenido"| LOG["Solo en el registro:<br>no enviado"]
     BOX -->|"reinicio"| NOLINE["Sin correo,<br>sin línea"]
     BOX -->|"sale"| MAIL["Correo con el enlace:<br>24 horas, una vez"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class MAIL ok
+    class MAIL lf-ok
 ```
 
 **Por último, el clic en el enlace:**
@@ -45,8 +42,7 @@ flowchart TD
     MAIL["Enlace en el correo"] --> OPEN["Página con el botón<br>Confirmar mi dirección de correo electrónico"]
     OPEN -->|"solo abierto, sin clic"| NOTHING["Nada:<br>el enlace sigue válido"]
     OPEN -->|"clic"| DONE["Cuenta activa: página<br>de inicio de sesión, con una confirmación"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class DONE ok
+    class DONE lf-ok
 ```
 
 **Quién espera:** todas las cuentas creadas desde la página de registro mientras el interruptor está activado, incluidas las abiertas con una invitación.
@@ -87,8 +83,7 @@ flowchart TD
     LOGIN["Inicio de sesión con nombre de usuario<br>y contraseña"] --> PW{"¿Contraseña?"}
     PW -->|"incorrecta"| REF["El rechazo habitual del inicio de sesión:<br>nadie obtiene más información"]
     PW -->|"correcta"| MSG["Dirección aún no verificada:<br>se ofrece Enviar el enlace de nuevo"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class REF no
+    class REF lf-no
 ```
 
 **Enviar el enlace de nuevo**, las primeras comprobaciones:
@@ -106,8 +101,7 @@ flowchart TD
     L2 -->|"no"| PW2{"¿Contraseña correcta?"}
     PW2 -->|"no"| REF["El rechazo habitual<br>del inicio de sesión"]
     PW2 -->|"sí"| GO["Comprobaciones sobre la cuenta<br>(diagrama de abajo)"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class W,REF no
+    class W,REF lf-no
 ```
 
 **Con la contraseña correcta**, las comprobaciones sobre la cuenta:
@@ -127,10 +121,8 @@ flowchart TD
     L5 -->|"no"| L6{"¿Enlace caducado y<br>sin lugar libre?"}
     L6 -->|"sí"| ASK["Se le dice al propietario<br>que te lo pida"]
     L6 -->|"no"| NEW["Enlace nuevo: los anteriores<br>dejan de funcionar"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class W,ASK no
-    class NEW ok
+    class W,ASK lf-no
+    class NEW lf-ok
 ```
 
 Lo que ve la persona, paso a paso: *Si LibreFolio te pide que confirmes tu correo electrónico* en [Primeros pasos](../../user/getting-started/index.md).

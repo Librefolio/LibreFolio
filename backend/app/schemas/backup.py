@@ -257,6 +257,11 @@ RestoreErrorCode = Literal[
     "sealed_backup_needs_key",
 ]
 
+#: Why the owner of a managed instance has no account after a committed restore, one word for a program (``owner_refusal`` of
+#: ``backup pending --json`` and of the panel's status; ``apply.owner_refusal`` gives it). A closed list: whoever reads it takes a
+#: word it does not know as a refusal without a known reason.
+OwnerRefusal = Literal["email_taken", "user_not_found", "not_managed", "owner_email_not_set", "pending", "no_account", "unknown"]
+
 
 class RestoreSecretCounts(BaseModel):
     """Saved plugin secrets, by scope: the instance's settings and the users' own."""

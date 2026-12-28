@@ -12,7 +12,7 @@
  * @module __tests__/colourContexts
  */
 import {CATEGORY_BUCKETS, CATEGORY_KEYS, categoryColor, COUNTRY_SEQUENCE} from '$lib/theme/chartCategories';
-import {growthBrokerColor, SIGNAL_DEFAULT_PALETTE} from '$lib/theme/chartPalettes';
+import {GEO_CHOROPLETH_SCALE, growthBrokerColor, SIGNAL_DEFAULT_PALETTE} from '$lib/theme/chartPalettes';
 import {GROWTH_SERIES} from '$lib/theme/chartTheme';
 import {parseRgb, parseRgba, withHexAlpha} from '$lib/theme/colorAlpha';
 import {over} from '$lib/theme/contrast';
@@ -83,6 +83,21 @@ const signals = (count: number, dark: boolean): Member[] =>
         .slice(0, count)
         .map((colour, index) => [`signal ${index + 1}`, colour]);
 const price = (dark: boolean): Member => ['price', roleColour('--lf-series-nav', dark)];
+
+const QUIET_LAND = 'the designer’s sheet 12, chosen by the developer on 28/12/2026: the land with no weight is one quiet background, its parts are not told apart by colour';
+const PALEST_BLUE = 'the designer’s values (rounds 3 and 5): the palest blue is plain and the land is hatched, and pointing at a country shows its weight';
+
+/** The near pairs of the world maps, with their ΔE00: the nearest first in each theme, as the workbench lists them. */
+const WORLD_MAP_PAIRS = [
+    ['light', 'map-hatch', 'map-border', 4.8, QUIET_LAND],
+    ['light', 'map-empty', 'map-hatch', 5.0, QUIET_LAND],
+    ['light', 'map-empty', 'palest blue', 6.2, PALEST_BLUE],
+    ['light', 'map-hatch', 'palest blue', 9.6, PALEST_BLUE],
+    ['light', 'map-empty', 'map-border', 9.8, QUIET_LAND],
+    ['dark', 'map-hatch', 'map-border', 3.2, QUIET_LAND],
+    ['dark', 'map-empty', 'map-hatch', 6.2, QUIET_LAND],
+    ['dark', 'map-empty', 'map-border', 9.2, QUIET_LAND],
+] as const;
 
 export const CONTEXTS: readonly Context[] = [
     {
@@ -164,5 +179,14 @@ export const CONTEXTS: readonly Context[] = [
             measured: theme === 'dark' ? 8.7 : 8.5,
             reason: 'two approved values (GR-D28): they stand in different columns, always in the same order, and the legend and the tooltip name them',
         })),
+    },
+    {
+        // The land steps back on purpose, so its three colours are near one another; what matters is the palest blue, the
+        // country with the least weight: in light it stays 6.2 from the land and 9.6 from its lines.
+        id: 'world-map',
+        name: 'the world maps: a country with no weight, its lines, the borders, and the palest blue of the scale',
+        size: 4,
+        members: (dark) => [...roles('map-empty', 'map-hatch', 'map-border')(dark), ['palest blue', themed(GEO_CHOROPLETH_SCALE, dark)[0]]],
+        exceptions: WORLD_MAP_PAIRS.map(([theme, first, second, measured, reason]) => ({theme, pair: [first, second] as const, measured, reason})),
     },
 ];

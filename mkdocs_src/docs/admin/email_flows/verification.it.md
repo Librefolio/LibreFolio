@@ -13,10 +13,8 @@ flowchart TD
     SW -->|"sì"| CAN{"Un'email con un link<br>può partire?"}
     CAN -->|"no"| NOREG["Nessun account creato:<br>La registrazione non è possibile al momento…"]
     CAN -->|"sì"| CREATE["Account creato,<br>in attesa"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class NOREG no
-    class ACTIVE ok
+    class NOREG lf-no
+    class ACTIVE lf-ok
 ```
 
 **Poi l'email di verifica:**
@@ -34,8 +32,7 @@ flowchart TD
     BOX -->|"trattenuta"| LOG["Solo nel log:<br>non inviata"]
     BOX -->|"riavvio"| NOLINE["Nessuna email,<br>nessuna riga"]
     BOX -->|"parte"| MAIL["Email con il link:<br>24 ore, una volta"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class MAIL ok
+    class MAIL lf-ok
 ```
 
 **Infine il clic sul link:**
@@ -45,8 +42,7 @@ flowchart TD
     MAIL["Link nell'email"] --> OPEN["Pagina con il pulsante<br>Conferma il mio indirizzo email"]
     OPEN -->|"solo aperto, nessun clic"| NOTHING["Nulla:<br>il link resta valido"]
     OPEN -->|"clic"| DONE["Account attivo: pagina<br>di accesso, con una conferma"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class DONE ok
+    class DONE lf-ok
 ```
 
 **Chi attende:** ogni account creato dalla pagina di registrazione mentre l'interruttore è attivo, compresi quelli aperti con un invito.
@@ -87,8 +83,7 @@ flowchart TD
     LOGIN["Accesso con nome utente<br>e password"] --> PW{"Password?"}
     PW -->|"errata"| REF["Il solito rifiuto dell'accesso:<br>nessuno scopre di più"]
     PW -->|"corretta"| MSG["Indirizzo non ancora verificato:<br>viene offerto Invia di nuovo il link"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class REF no
+    class REF lf-no
 ```
 
 **Invia di nuovo il link**, i primi controlli:
@@ -106,8 +101,7 @@ flowchart TD
     L2 -->|"no"| PW2{"Password corretta?"}
     PW2 -->|"no"| REF["Il solito<br>rifiuto dell'accesso"]
     PW2 -->|"sì"| GO["Controlli sull'account<br>(diagramma sotto)"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class W,REF no
+    class W,REF lf-no
 ```
 
 **Con la password corretta**, i controlli sull'account:
@@ -127,10 +121,8 @@ flowchart TD
     L5 -->|"no"| L6{"Link scaduto e<br>nessun posto libero?"}
     L6 -->|"sì"| ASK["Al proprietario viene detto<br>di chiedere a te"]
     L6 -->|"no"| NEW["Nuovo link: quelli precedenti<br>smettono di funzionare"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class W,ASK no
-    class NEW ok
+    class W,ASK lf-no
+    class NEW lf-ok
 ```
 
 Cosa vede la persona, passo per passo: *Se LibreFolio ti chiede di confermare la tua email* in [Per iniziare](../../user/getting-started/index.md).

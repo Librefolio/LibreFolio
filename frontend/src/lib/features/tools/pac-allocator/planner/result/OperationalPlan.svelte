@@ -151,7 +151,10 @@
         },
     ]);
 
-    /** A sale's columns; the foreign withholding, the fee and the net are in its detail. */
+    /**
+     * A sale's columns; the foreign withholding, the fee and the net are in its detail. On a 1280 px screen they fit the
+     * card with `99,999.99 € 🇪🇺 EUR` whole in the proceeds and, signed, in the gain; the instruction wraps instead.
+     */
     const saleColumns = $derived.by((): ColumnDef<RebalancerSellRow>[] => [
         {
             id: 'asset',
@@ -180,7 +183,7 @@
             type: 'custom',
             sortable: false,
             filterable: false,
-            minWidth: 160,
+            minWidth: 120,
             cell: (order) => cell({type: 'instruction', order, digits, offset: order.reason === 'loss_offset'}),
         },
         {
@@ -202,7 +205,7 @@
             sortable: false,
             filterable: false,
             align: 'right',
-            minWidth: 130,
+            minWidth: 150,
             cell: (order) => cell({type: 'money', amount: order.gross_credit.amount, currency: order.gross_credit.currency, digits}),
         },
         {
@@ -213,7 +216,7 @@
             sortable: false,
             filterable: false,
             align: 'right',
-            minWidth: 130,
+            minWidth: 154,
             cell: (order) => cell({type: 'exactMoney', money: order.realized_gain, digits, signed: true, tone: true, testid: testId('plan-sale-gain', profile)}),
         },
         {
