@@ -140,7 +140,7 @@
     <div class="grid grid-cols-[auto_1fr] gap-4 items-center">
         <!-- Left: Icon (clickable) -->
         <!-- D15 (85): a button, reachable by keyboard and named, no longer a clickable div; the picture is its `leading` -->
-        <Button label={$t('uploads.selectIcon')} display="icon" variant="ghost" inline pill onclick={onpickicon}>
+        <Button label={$t('uploads.selectIcon')} display="icon" variant="ghost" inline pill onclick={onpickicon} data-testid="asset-modal-icon-pick">
             {#snippet leading()}
                 <span class="group relative inline-flex">
                     <AssetIcon {iconUrl} {assetType} size="lg" />
