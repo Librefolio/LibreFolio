@@ -19,3 +19,4 @@ Per un'istanza `managed` il cui indirizzo del proprietario è stato confermato p
     - un nome utente sconosciuto: `User '<username>' not found`;
     - un altro account che ha già quell'indirizzo, o lo ha come nome utente: `Another account already has the address of LIBREFOLIO_ADMIN_EMAIL, or has it as its username: free it first with user set-email`. Liberalo prima con [`user set-email`](set_email.md#set-email).
     - il proprietario viene impostato proprio in quel momento, da un avvio o da un altro comando (`restore_in_use`): esegui di nuovo il comando.
+    - un altro ripristino, confermato sopra quello che aspetta il proprietario, non è finito (`restore_already_pending`; `restore_in_use` quando un avvio si è interrotto a metà): fai ciò che dice il comando, poi eseguilo di nuovo.

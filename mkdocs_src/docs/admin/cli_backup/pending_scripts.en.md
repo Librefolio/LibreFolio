@@ -56,6 +56,8 @@ The key is absent when the account is set at the next start, and when the recove
 | `rolled_back` | The last restore was undone, with its `reason` | none |
 | `unreadable` | The state cannot be read: [An Unreadable Restore State](pending.md#backup-pending-unreadable) | `previous` |
 
+**A second restore, confirmed while the owner of the first has no account.** An instance closed for its owner stays closed until the second is completed, and `choices` holds only `cancel`: drop it to give the owner an account first. Once it is dropped or undone, the line is the first restore's again, never `rolled_back`; `backup pending` without `--json` also says why it was undone.
+
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
 {"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null,"owner_changed":false}
@@ -82,6 +84,8 @@ The line never holds a username, an email, a path or an identifier: who confirme
 | `5` | It failed: LibreFolio is running on this data directory (`restore_in_use`), an earlier version left data in `.restore/previous/`, and nothing was touched (`restore_apply_failed`: [what to do](../configuration_security/shutdown.md#exit-78)), the restore cannot be dropped (`failed`), another process is setting the owner's account (`restore_in_use`), or the owner's account was refused (`owner_assignment_failed`): nothing is claimed done. With a missing data directory, `5` too, but no line: stdout empty, stderr says why | `restore_in_use`, `restore_apply_failed`, `owner_assignment_failed` or `failed` |
 
 Run again, a choice changes nothing: the second `--recover previous` finds no unreadable state, changes nothing and exits with `3`; the same for a second `--recover cancel`. A script may repeat `previous` or `cancel` until it reads `0` or `3`.
+
+When the restore dropped was confirmed over one whose owner has no account, a second `cancel` exits with `4`: the line says `committed`, and nothing waits any more.
 
 A second `owner` or `new_owner` exits with `4`: two runs never create two accounts. After one that was interrupted, read the line again and do what `choices` says. The owner has their account when `reason` and `owner_refusal` are both `null`.
 

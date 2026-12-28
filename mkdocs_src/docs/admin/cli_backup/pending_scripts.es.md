@@ -56,6 +56,8 @@ La clave no aparece cuando la cuenta se configura en el siguiente inicio, ni cua
 | `rolled_back` | La última restauración se deshizo, con su `reason` | ninguna |
 | `unreadable` | El estado no se puede leer: [Un estado de restauración ilegible](pending.md#backup-pending-unreadable) | `previous` |
 
+**Una segunda restauración, confirmada mientras el propietario de la primera no tiene cuenta.** Una instancia cerrada por su propietario sigue cerrada hasta que la segunda se complete, y `choices` contiene solo `cancel`: descártala para dar antes una cuenta al propietario. Una vez descartada o deshecha, la línea vuelve a ser la de la primera restauración, nunca `rolled_back`; `backup pending` sin `--json` dice también por qué se deshizo.
+
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
 {"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null,"owner_changed":false}
@@ -82,6 +84,8 @@ La línea nunca contiene un nombre de usuario, un correo, una ruta ni un identif
 | `5` | Falló: LibreFolio está en marcha sobre este directorio de datos (`restore_in_use`), una versión anterior dejó datos en `.restore/previous/`, y no se tocó nada (`restore_apply_failed`: [qué hacer](../configuration_security/shutdown.md#exit-78)), la restauración no se puede descartar (`failed`), otro proceso está configurando la cuenta del propietario (`restore_in_use`), o la cuenta del propietario fue rechazada (`owner_assignment_failed`): no se declara nada hecho. Con un directorio de datos ausente, `5` también, pero sin línea: stdout vacío, stderr dice por qué | `restore_in_use`, `restore_apply_failed`, `owner_assignment_failed` o `failed` |
 
 Ejecutada de nuevo, una elección no cambia nada: el segundo `--recover previous` no encuentra ningún estado ilegible, no cambia nada y sale con `3`; lo mismo para un segundo `--recover cancel`. Un script puede repetir `previous` o `cancel` hasta que lea `0` o `3`.
+
+Cuando la restauración descartada se confirmó sobre otra cuyo propietario no tiene cuenta, un segundo `cancel` sale con `4`: la línea dice `committed`, y ya nada espera.
 
 Un segundo `owner` o `new_owner` sale con `4`: dos ejecuciones nunca crean dos cuentas. Tras una interrumpida, vuelve a leer la línea y haz lo que diga `choices`. El propietario tiene su cuenta cuando `reason` y `owner_refusal` son ambos `null`.
 

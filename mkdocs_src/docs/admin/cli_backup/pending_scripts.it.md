@@ -56,6 +56,8 @@ La chiave è assente quando l'account viene impostato al prossimo avvio, e quand
 | `rolled_back` | L'ultimo ripristino è stato annullato, con la sua `reason` | nessuna |
 | `unreadable` | Lo stato non può essere letto: [Uno stato del ripristino illeggibile](pending.md#backup-pending-unreadable) | `previous` |
 
+**Un secondo ripristino, confermato mentre il proprietario del primo non ha un account.** Un'istanza chiusa per il suo proprietario resta chiusa finché il secondo non è completato, e `choices` contiene solo `cancel`: annullalo per dare prima un account al proprietario. Una volta annullato, da te o da un avvio, la riga torna quella del primo ripristino, mai `rolled_back`; `backup pending` senza `--json` dice anche perché un avvio lo ha annullato.
+
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
 {"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null,"owner_changed":false}
@@ -82,6 +84,8 @@ La riga non contiene mai un nome utente, un'email, un percorso o un identificato
 | `5` | È fallito: LibreFolio è in esecuzione su questa directory dei dati (`restore_in_use`), una versione precedente ha lasciato dati in `.restore/previous/`, e nulla è stato toccato (`restore_apply_failed`: [cosa fare](../configuration_security/shutdown.md#exit-78)), il ripristino non può essere annullato (`failed`), un altro processo sta impostando l'account del proprietario (`restore_in_use`), oppure l'account del proprietario è stato rifiutato (`owner_assignment_failed`): nulla viene dichiarato fatto. Con una directory dei dati mancante, anche `5`, ma nessuna riga: stdout vuoto, stderr dice perché | `restore_in_use`, `restore_apply_failed`, `owner_assignment_failed` o `failed` |
 
 Eseguita di nuovo, una scelta non cambia nulla: il secondo `--recover previous` non trova alcuno stato illeggibile, non cambia nulla ed esce con `3`; lo stesso per un secondo `--recover cancel`. Uno script può ripetere `previous` o `cancel` finché non legge `0` o `3`.
+
+Quando il ripristino annullato era confermato sopra uno il cui proprietario non ha un account, un secondo `cancel` esce con `4`: la riga dice `committed`, e nulla è più in attesa.
 
 Un secondo `owner` o `new_owner` esce con `4`: due esecuzioni non creano mai due account. Dopo una interrotta, leggi di nuovo la riga e fai ciò che dice `choices`. Il proprietario ha il suo account quando `reason` e `owner_refusal` sono entrambi `null`.
 
