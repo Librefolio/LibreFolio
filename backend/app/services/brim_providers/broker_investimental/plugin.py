@@ -105,6 +105,11 @@ REQUIRED_COLUMNS = [
 ]
 
 
+#: The cells an order needs from each of its rows, in the file's order. ``Request Status`` is empty on an ordinary row and the last
+#: column read: a file saved again without its empty last cells is whole, so a row that lacks it is one with no request.
+READ_COLUMNS = (COL_SIDE, COL_EXCHANGE, COL_SYMBOL, COL_PRICE, COL_VOLUME, COL_VALUE, COL_FEE, COL_ACCOUNT_NAME, COL_LAST_TRADE_ID, COL_STATUS, COL_UPDATE_TYPE, COL_UPDATE_TIME)
+
+
 def _parse_investimental_date(value: str) -> Optional[date_type]:
     """Parse Investimental update date/time."""
     return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
@@ -347,6 +352,7 @@ class InvestimentalBrokerProvider(BRIMProvider):
         # 1.3.1 — an unreadable order or row is in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   cancelled, rejected, expired and never executed orders are left out in silence; the notes on imported orders are
         #   coded; the «Summary» lines are gone. An order with an unreadable fill or trade number is listed whole, never imported in part.
+        # 1.3.1, also — so is an order with a row that ends too early, no longer the reason the whole file is refused.
         return "1.3.1"
 
     @property
@@ -430,6 +436,12 @@ class InvestimentalBrokerProvider(BRIMProvider):
                     skips.unreadable(line_of[id(row)], row, f"order {order_id}: unreadable {bad_column} on line {line_of[id(bad_row)]}")
 
             for order_id, rows in orders.items():
+                # A row that ends too early: nobody can tell what it executed
+                cut_row = next((row for row in rows if io.lacks_a_cell(row, READ_COLUMNS)), None)
+                if cut_row is not None:
+                    list_whole_order(order_id, rows, cut_row, next(column for column in READ_COLUMNS if cut_row[column] is None))
+                    continue
+
                 unread_trade = next((row for row in rows if _trade_id_is_unreadable(row)), None)
                 if unread_trade is not None:
                     list_whole_order(order_id, rows, unread_trade, COL_LAST_TRADE_ID)
