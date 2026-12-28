@@ -33,7 +33,7 @@
  *       pair under its minimum is red unless `KNOWN_EXCEPTIONS` holds it, and an entry there is the designer's
  *       decision, not ours. And the backdrop, --lf-surface-overlay, is one colour in both themes: the pairs of the
  *       text on it hold for every theme only then;
- *   C4  every class the legacy remap rewrites (`html.dark .bg-white` …) is still written by a production source: a
+ *   C4  every class the legacy remap rewrites (`html.dark .shadow-lg` …) is still written by a production source: a
  *       rule whose class lost its last use is dead, and leaves app.css in the change that removed that use.
  * And app.css imports tokens.css, and every rule of the remap that targets a field (`input`, `select`, `textarea`),
  * its placeholder, an `option` or a rounded container (`.rounded-xl`, `.rounded-2xl`) carries the `:where(…)` that
@@ -249,6 +249,9 @@ const SURFACES = ['surface-app', 'surface-page', 'surface-header', 'surface-card
  */
 const CATEGORIES = ['stock', 'etf', 'bond', 'crypto', 'fund', 'hold', 'crowdfund', 'commodity', 'real-estate', 'index', 'other', 'liquidity'];
 
+/** The two categories a grid's cell also writes a word in (round 5, D4: a split, a pair not saved yet), on the card and on every tint a row can carry. */
+const TEXT_CATEGORIES = ['stock', 'fund'];
+
 /** Round 5 (26/12): the hues with a tint whose text is the hue itself, with no `-on-soft`: the sides of a lot, two kinds of the forms. */
 const TINTED_HUES = ['side-long', 'side-short', 'kind-garnet', 'kind-cocoa'];
 
@@ -414,15 +417,21 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
 
     // Round 3 of the designer (17/10): the categories of the asset types (§1.9) — a badge, a colour on the card, a dot
     ...CATEGORIES.flatMap((category) => pairs([`cat-${category}-on-soft`], [`cat-${category}-soft`], TEXT)),
-    ...CATEGORIES.flatMap((category) => pairs([`cat-${category}`], ['surface-card'], NON_TEXT)),
+    ...CATEGORIES.filter((category) => !TEXT_CATEGORIES.includes(category)).flatMap((category) => pairs([`cat-${category}`], ['surface-card'], NON_TEXT)),
     ...pairs(['cat-stock-on-soft', 'cat-bond-on-soft', 'cat-commodity-on-soft', 'cat-real-estate-on-soft', 'cat-crypto-on-soft', 'cat-liquidity-on-soft'], ['cat-etf-soft'], NON_TEXT),
     ...pairs(['cat-real-estate-on-soft'], ['cat-crowdfund-soft'], NON_TEXT),
 
     // Round 5 of the designer (26/12): the series that write a figure too, the sides of a lot, the kinds of the forms
     ...pairs(['series-nav', 'series-book-value', 'series-cash-in'], ['surface-card'], TEXT),
     ...TINTED_HUES.flatMap((hue) => pairs([hue], ['surface-card', `${hue}-soft`], TEXT)),
+    ...TEXT_CATEGORIES.flatMap((category) => pairs([`cat-${category}`], ['surface-card', 'surface-hover', 'info-soft', 'success-soft', 'danger-soft'], TEXT)),
+    ...pairsOver(['cat-stock', 'cat-fund', 'info-on-soft'], 'selected', ['surface-card'], TEXT),
+    ...pairs(['info-on-soft'], ['surface-hover', 'success-soft', 'warning-soft'], TEXT),
+    ...pairs(['text-primary', 'text-secondary'], ['kind-garnet-soft'], TEXT),
+    ...pairs(['focus'], ['kind-garnet-soft'], NON_TEXT),
     ...pairs(['cat-unclassified', 'track-line'], ['surface-card'], NON_TEXT),
     ...pairs(['text-primary', 'text-secondary'], ['surface-panel-hover', 'surface-neutral'], TEXT),
+    ...STATUSES.flatMap((status) => pairs([`${status}-on-soft`], ['surface-panel-hover'], TEXT)),
 ];
 
 interface KnownException {
