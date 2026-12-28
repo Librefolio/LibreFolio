@@ -140,6 +140,7 @@ import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
 import {serveProfileVersions, versionDays} from './fixtures/profileVersions';
 import {serveGalleryCoupons} from './fixtures/galleryCoupons';
 import {inventedCouponSection} from './fixtures/portfolioCoupons';
+import {growthMarks, growthOperationsDrawn, withoutGrowthOperations} from './fixtures/growthOperations';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {GALLERY_PENDING_EMAIL, GALLERY_WAITING_SIGN_IN, galleryDeletionPreview, serveGalleryDeletionPreview, serveGalleryPendingEmailChange, serveGalleryWaitingSignIn} from './fixtures/galleryAccount';
 import {GALLERY_PASSWORD_MODES, serveGalleryLinkedAccount, serveGalleryPasswordRule, serveGalleryProvider} from './fixtures/gallerySignInProvider';
@@ -1087,8 +1088,11 @@ test.describe('Gallery Screenshots', () => {
      * answer is merged with live data. Matched by URL only — the snapshot was captured with
      * other broker ids than the gallery DB's, so a request body is never a reason to fall
      * through to the backend. `adjust` edits the date-shifted copy, never the file.
+     * Signed in first: the marks of the operations are turned off for that user.
      */
     async function setupDashboardMockReport(page: Page, adjust?: (report: {summary: {data_quality: Record<string, unknown>}}) => void): Promise<void> {
+        // The snapshot's line is another person's: the signed-in user's operations would be marked on it.
+        await withoutGrowthOperations(page);
         const report = shiftDatesToToday(JSON.parse(fs.readFileSync(path.join(__dirname, 'dashboard-report.json'), 'utf8')));
         adjust?.(report);
         const body = JSON.stringify(report);
@@ -1594,9 +1598,9 @@ test.describe('Gallery Screenshots', () => {
 
         test('dashboard growth P&L submodes - all languages and themes', async ({page}, testInfo) => {
             await signInAsDemo(page);
-            // Per combination one full load, the 1 s count-up and three views, each with its render pass and its shot, ~11 s,
-            // twice that under parallel load: 8 × 22 s + 60 s.
-            test.setTimeout(240_000);
+            // Per combination one full load, the 1 s count-up and four shots, each view with its render pass, ~14 s,
+            // twice that under parallel load: 8 × 28 s + 76 s.
+            test.setTimeout(300_000);
             const viewport = getViewport(testInfo);
             const candleOpenings = new Set<string>();
 
@@ -1658,6 +1662,19 @@ test.describe('Gallery Screenshots', () => {
                 await expectGrowthChartAt(page, top);
                 await expect(growthChart, 'the whole card is in the shot').toBeInViewport({ratio: 1});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'growth-pnl-line');
+
+                // The same view with the list of a mark open: the purchase nearest to the middle of the plot, by mouse or, on a
+                // phone, by a tap. Last of the combination: the next one loads the page again, without the list.
+                await growthOperationsDrawn(growthChart);
+                const plot = (await growthDrawing(page).boundingBox())!;
+                const fromMiddle = (mark: {x: number}) => Math.abs(mark.x - (plot.x + plot.width / 2));
+                const purchase = (await growthMarks(growthChart)).filter((mark) => mark.type === 'BUY').sort((a, b) => fromMiddle(a) - fromMiddle(b))[0];
+                if (!purchase) throw new Error('Demo has no purchase marked on the growth chart in the last year');
+                if (viewport === 'mobile') await page.touchscreen.tap(purchase.x, purchase.y);
+                else await page.mouse.move(purchase.x, purchase.y, {steps: 3});
+                await expect(page.locator('[data-operation-type="BUY"]'), 'the list of the purchases under the mark').toBeVisible();
+                await expectGrowthChartAt(page, top);
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'growth-operations', {keepPointer: true});
             });
 
             // The width Candles opened on, per viewport, for the run's report.
@@ -2380,10 +2397,10 @@ test.describe('Gallery Screenshots', () => {
             const details = line.getByTestId('connection-security-details');
             const link = details.getByTestId('connection-security-docs-link');
 
-            await setupDashboardMockReport(page);
             // Registered after the all-ok route of the outer beforeEach, so tried first.
             if (findings) await serveGallerySecurityFindings(page);
             await login(page, TEST_ADMIN);
+            await setupDashboardMockReport(page);
             await keepTempDataHiddenUnder(page, lan, lane);
             await signInThroughFormUnder(page, lan, TEST_ADMIN);
             await expectGuardHoldsOnPage(page);

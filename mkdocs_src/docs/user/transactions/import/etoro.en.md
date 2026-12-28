@@ -62,7 +62,8 @@ and both are in the same currency. Otherwise the fee stays on its own. The amoun
 !!! warning "Check the currency of instruments not quoted in USD"
 
     LibreFolio records each row in the currency after the slash in **Details** (`KER/EUR` in euro),
-    and every other row in US dollars. eToro states its amounts in your account currency (usually
+    and every other row in US dollars. A row whose currency does not exist (`SYN/EURO`) is
+    left out and listed in a warning. eToro states its amounts in your account currency (usually
     USD): check the rows of instruments quoted in another currency before saving them.
 
 - **Keep eToro's dates**: day/month/year, with or without the time. A row whose date cannot be read

@@ -50,6 +50,7 @@ Ogni tipo elencato di seguito viene segnalato in un avviso ambra durante l'impor
 - **Operazioni societarie** (cambi di prodotto o ISIN, split, fusioni, dividendi in azioni e i relativi regolamenti in contanti), righe di **fondi monetari** e **rimborsi di capitale**: LibreFolio non li importa automaticamente — controlla le posizioni che interessano.
 - **Righe di prelievo flatex** (`flatex Withdrawal`): LibreFolio non può stabilire se il denaro ha davvero lasciato il tuo conto. Se è successo, aggiungi il prelievo manualmente.
 - **Righe di conversione di valuta senza una controparte**: l'altra gamba manca dal file o non può essere identificata.
+- **Tutte e due le righe di una conversione di valuta** quando una delle due non ha valuta, o ne ha una che non esiste.
 - **Righe con un segno inatteso** per il loro tipo, come un dividendo negativo.
 - **Operazioni la cui quantità non può essere letta** dalla descrizione.
 - **Righe non riconosciute**: qualsiasi altra cosa che LibreFolio non è riuscito a classificare.

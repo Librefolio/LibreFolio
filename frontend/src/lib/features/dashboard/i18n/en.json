@@ -187,6 +187,30 @@
     "positionsMode": "Positions data",
     "allocationShorts": "Short positions: {amount}",
     "allocationShortsSeries": "Short positions",
-    "reportLoadFailed": "The data could not be loaded."
+    "reportLoadFailed": "The data could not be loaded.",
+    "operations": {
+      "toggle": "Transactions on the chart",
+      "incomeReason": "In Income the bars already show them",
+      "failedHelp": "The transactions could not be read: press to try again.",
+      "more": "and {count} more",
+      "legend": {
+        "BUY": "Purchases",
+        "SELL": "Sales",
+        "DIVIDEND": "Dividends",
+        "INTEREST": "Interest",
+        "REWARD": "Rewards",
+        "DEPOSIT": "Deposits",
+        "WITHDRAWAL": "Withdrawals"
+      },
+      "many": {
+        "BUY": "{count} purchases",
+        "SELL": "{count} sales",
+        "DIVIDEND": "{count} dividends",
+        "INTEREST": "{count} interest payments",
+        "REWARD": "{count} rewards",
+        "DEPOSIT": "{count} deposits",
+        "WITHDRAWAL": "{count} withdrawals"
+      }
+    }
   }
 }

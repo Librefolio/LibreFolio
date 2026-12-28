@@ -30,7 +30,8 @@ What is pinned:
   unknown rows; continuation lines merged;
 - D. the currency conversions (D2): two ``FX_CONVERSION`` per conversion with one
   ``link_uuid``, one description and the plugin's tags; paired by Order Id, or by date and
-  time, the adjacent candidate first and a fee never; unpaired or ambiguous legs listed; a
+  time, the adjacent candidate first and a fee never; unpaired or ambiguous legs listed; both
+  legs listed when one has no currency, or a code that is none; a
   ``link_uuid`` that is the same on every parse and on a Windows-1252 copy;
 - E. the numbers (D1): value by value when certain, the file's decimal mark for the ambiguous;
 - F. the languages and the messages (D4): the header decides, English by default; the
@@ -1607,6 +1608,25 @@ class TestFxPairs:
         _assert_outcomes(out, rows, expected)
         assert {_pair_cash(group) for group in _fx_groups(out).values()} == {frozenset({("USD", "901.25"), ("EUR", "-770.16")})}
         assert [(_num(tx.cash.amount), _isin(out, tx)) for tx in _of_type(out, "FEE")] == [("-1", APPLE)]
+
+    @pytest.mark.parametrize("code", ["EURO", "ZZZ", ""])
+    @pytest.mark.parametrize("rate_on", ["leg", "partner"])
+    @pytest.mark.parametrize("bad", ["leg", "partner"])
+    @pytest.mark.parametrize("arrangement", list(FEE_ARRANGEMENTS))
+    def test_a_leg_in_no_currency_takes_its_partner_out_with_it(self, arrangement: str, bad: str, rate_on: str, code: str, tmp_path: Path):
+        """RED before the change: the other leg was imported alone. Both are unknown rows; the fee and the trade of the order are imported."""
+        roles = FEE_ARRANGEMENTS[arrangement]
+        by_role = {role: replace(row, fx="1,1702" if role == rate_on else "") for role, row in _apple_order_rows(_order(44)).items()}
+        good, expected = _scenario([(by_role[role], OUTCOME_OF_ROLE[role]) for role in roles])
+        _assert_outcomes(_parse(_write(tmp_path / "good", good)), good, expected)  # presence barrier: in a currency the two are a pair
+
+        by_role[bad] = replace(by_role[bad], currency=code)
+        rows, expected = _scenario([(by_role[role], UNKNOWN_ROWS if role in ("leg", "partner") else OUTCOME_OF_ROLE[role]) for role in roles])
+        out = _parse(_write(tmp_path, rows))
+
+        assert out.validation_issues == []
+        _assert_outcomes(out, rows, expected)
+        assert [notice.code for notice in out.warnings] == [UNKNOWN_ROWS]
 
     def test_legs_with_the_same_words_share_them_once(self, tmp_path: Path):
         """In Czech both legs read «FX vyúčtování konverze měny», the direction is in the sign alone: the pair's description is that text, not «X / X»."""

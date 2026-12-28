@@ -19,20 +19,20 @@
  * under its own key and leaves the table, `loading` and `onLoaded` alone, and so does any answer after `dispose()`.
  */
 import {untrack} from 'svelte';
-import {zodiosApi} from '$lib/api';
 import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
 import {fetchEventTooltipMap, fetchPartnerRows} from '$lib/features/transactions/loadTransactionRows';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {transactionsStamp} from '$lib/features/transactions/transactionsFreshness';
 import type {TXReadItem, AssetEvent} from '$lib/features/transactions/types';
 import {heldPortfolioTransactions, keepPortfolioTransactions, type PortfolioTransactionsList} from './portfolioTransactionsCache';
+import {fetchPortfolioTransactionRows, portfolioTransactionsKey, type PortfolioTransactionsPeriod} from './portfolioTransactionsQuery';
 
 export interface PortfolioTransactionsInputs {
     /** The brokers the user owns: nothing owned → nothing to show (F2). */
     ownedBrokerIds: () => number[];
     /** The brokers the view shows; undefined asks every broker. */
     brokerIds: () => number[] | undefined;
-    period: () => {historyStart: string; start: string; end: string; isMaxPending: boolean};
+    period: () => PortfolioTransactionsPeriod;
     /** The `pageBusy` key of the load: `dashboard-transactions` (default) or `broker-transactions`. */
     busyKey?: string;
     /** The rows and their partner legs are in: the bulk workspace of a page that writes reads them from its store (FB-17). */
@@ -138,10 +138,7 @@ export class PortfolioTransactions {
 
     /** What the request sends: the brokers (one request each), the start (none while «All» is pending), the end. */
     private key(): string {
-        const brokerIds = this.inputs.brokerIds();
-        const brokersKey = brokerIds ? [...brokerIds].sort((a, b) => a - b).join(',') : 'all';
-        const {historyStart, end} = this.inputs.period();
-        return `${historyStart}|${end}|${brokersKey}`;
+        return portfolioTransactionsKey(this.inputs.brokerIds(), this.inputs.period());
     }
 
     /** Rows that are current, or were just read: they are the table's and the bulk workspace's. */
@@ -209,19 +206,7 @@ export class PortfolioTransactions {
         const session = getClientSessionGeneration();
         const latest = () => ticket === this.ticket && isClientSessionCurrent(session);
         try {
-            // Server-side filter: date range always applied; broker_id per-broker (the endpoint
-            // only accepts a single broker_id) when a subset is selected, omitted for "all".
-            const fetchForBroker = async (brokerId?: number): Promise<TXReadItem[]> => {
-                const queries: Record<string, unknown> = {};
-                if (brokerId != null) queries.broker_id = brokerId;
-                const period = this.inputs.period();
-                if (!period.isMaxPending) queries.date_start = period.start;
-                if (period.end) queries.date_end = period.end;
-                return (await zodiosApi.query_transactions_api_v1_transactions_get({queries})) as TXReadItem[];
-            };
-
-            const brokerIds = this.inputs.brokerIds();
-            const all = brokerIds && brokerIds.length > 0 ? Array.from(new Map((await Promise.all(brokerIds.map((id) => fetchForBroker(id)))).flat().map((tx) => [tx.id, tx])).values()) : await fetchForBroker(undefined);
+            const all = await fetchPortfolioTransactionRows(this.inputs.brokerIds(), this.inputs.period());
 
             // Old rows stay until the whole answer is in: they arrive together, not in two steps.
             if (!background && !this.stale && latest()) {

@@ -65,7 +65,7 @@ from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtra
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import fold_accents, money, read_date, read_rows, to_decimal_it, to_decimal_plain
+from backend.app.services.brim_providers._brim_io import fold_accents, money, read_date, read_rows, to_decimal_it, to_decimal_plain, unknown_currency
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -413,7 +413,8 @@ def _only(items: Sequence[TXCreateItem]) -> Optional[TXCreateItem]:
 
 
 def _is_counter_leg(leg: _Row, other: _Row) -> bool:
-    return bool(other.amount) and bool(other.currency) and other.currency != leg.currency and (other.amount > 0) != (leg.amount > 0) and not _TRADE_RE.match(other.description)
+    """A leg that has lost its currency is still the partner: passed over, a fee of the order would take its place."""
+    return bool(other.amount) and other.currency != leg.currency and (other.amount > 0) != (leg.amount > 0) and not _TRADE_RE.match(other.description)
 
 
 def _pair_fx_legs(rows: Sequence[_Row]) -> Dict[int, int]:
@@ -571,6 +572,11 @@ class _StatementReader:
         self._create(row, tx_type, Decimal("0"), asset_id, row.description)
 
     def _fx_pair(self, first: _Row, second: _Row) -> None:
+        """Both legs, linked; neither when one has no currency, or a code that is none: the other alone would move money from nowhere."""
+        if any(not leg.currency or unknown_currency(leg.currency) for leg in (first, second)):
+            self._flag("degiro_unknown_rows", first)
+            self._flag("degiro_unknown_rows", second)
+            return
         same_text = _fold(first.description) == _fold(second.description)
         description = first.description if same_text else f"{first.description} / {second.description}"
         link_uuid = str(uuid.uuid5(_LINK_NAMESPACE, f"{self.digest}:{first.line}:{second.line}"))
@@ -689,7 +695,8 @@ class DegiroBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         """2.0.0: columns read by position in any language, amounts and currencies per row, FX pairs. 2.1.0: every note about rows left out asks for an issue (W-B86).
         2.2.0: the costs of an order are linked to its trade, the withholding on a dividend to its dividend (project 66, P2b).
-        2.2.1: a cell that says «NaN» or «Infinity» is no number: its row is listed, the file is still read."""
+        2.2.1: a cell that says «NaN» or «Infinity» is no number: its row is listed, the file is still read. Also: a currency conversion
+        with a leg in no currency is listed whole."""
         return "2.2.1"
 
     @property
