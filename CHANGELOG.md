@@ -249,7 +249,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Managed instances: before a restore, LibreFolio says that the new owner signs in with a new password, chosen from the link sent by email, and that their old password and their links to a sign-in provider stop working.
 - The full Docker image is about 60 MB smaller: the guide's screenshots are compressed more, and by eye they look the same.
 - The online guide is much lighter: it publishes its screenshots only as WebP. If you still run a light image of 1.2.1 or earlier, its guide shows no screenshots until you update.
-- The guide's diagrams follow the app's colours in both themes, and its charts are readable in the dark one.
+- The guide's diagrams and its note, tip, example, warning and danger boxes follow the app's colours in both themes, and its charts are readable in the dark one.
 
 #### 🛠️ Server, API and command line
 
