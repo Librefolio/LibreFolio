@@ -38,10 +38,11 @@ owner's account over (CLD-6). A link reaches the owner by email only, and ``acco
 """
 
 import asyncio
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Literal, Optional
+from typing import Literal, NamedTuple, Optional
 
 import structlog
 from sqlalchemy import delete, select, update
@@ -524,6 +525,33 @@ class OwnerAssignmentError(Exception):
         self.code = code
 
 
+class AccountNames(NamedTuple):
+    """What the choice of the owner's account reads of an account: an ORM row and a plain SQLite one give the same."""
+
+    id: int
+    username: str
+    email: str
+
+
+@dataclass(frozen=True)
+class OwnerSeat:
+    """Who can take the owner's place now. ``account``: the one to give it to, ``None`` when there is nobody;
+    ``address_is_a_username``: the owner's address is the username of another account (A-21a), which has to free it."""
+
+    account: Optional[AccountNames]
+    address_is_a_username: bool
+
+
+def owner_seat(accounts: Iterable[AccountNames], chosen_id: Optional[int], owner_email: str) -> OwnerSeat:
+    """The one rule of who becomes the owner after a restore whose assignment was refused: the account the restore chose,
+    while it exists; once it is gone, the account that holds the owner's address; else nobody. The account a backup marks as
+    its owner is not one: no rule takes a colleague's address and password away."""
+    rows = list(accounts)
+    account = next((row for row in rows if row.id == chosen_id), None) or next((row for row in rows if user_service.same_email(row.email, owner_email)), None)
+    named = any(user_service.same_email(row.username, owner_email) for row in rows if account is None or row.id != account.id)
+    return OwnerSeat(account, named)
+
+
 async def _assign_account(session: AsyncSession, user: User, owner_email: str, moment: datetime) -> None:
     """Make ``user`` the owner: every other account loses the mark first (the unique index allows one), then ``user`` gets the
     owner's address, administrator and active, the mark, and a verified address."""
@@ -587,7 +615,8 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     restored accounts. (3) The password hash is never read.
 
     Raises ``OwnerAssignmentError`` before writing anything: ``NOT_MANAGED``, ``OWNER_EMAIL_NOT_SET``, ``USER_NOT_FOUND``,
-    ``EMAIL_TAKEN`` (another account has the address, or has it as its username).
+    ``EMAIL_TAKEN`` (another account has the address, or has it as its username; the username also when ``user_id`` is gone:
+    whoever then takes its place needs it free).
     """
     moment = now or utcnow()
     if get_settings().LIBREFOLIO_PROFILE != "managed":
@@ -600,8 +629,9 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     users = User.__table__  # type: ignore[attr-defined]
     locked = await session.execute(users.update().where(users.c.id == user_id).values(updated_at=users.c.updated_at))
     if locked.rowcount == 0:
+        named = await user_service.address_is_a_username(session, owner_email)
         await session.rollback()
-        raise OwnerAssignmentError("USER_NOT_FOUND")
+        raise OwnerAssignmentError("EMAIL_TAKEN" if named else "USER_NOT_FOUND")
     user = (await session.execute(select(User).where(User.id == user_id).execution_options(populate_existing=True))).scalar_one()
     if await _address_taken(session, owner_email, user_id):
         await session.rollback()

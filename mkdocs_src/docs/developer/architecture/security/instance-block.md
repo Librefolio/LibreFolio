@@ -383,12 +383,25 @@ refusal in lower case, `pending`, or `unknown` for a code it does not know. It n
   owner is named: a managed instance, a committed restore, no account with `is_instance_owner`.
 - Not known (a database that cannot be read) is `null`, never `no_account`.
 
+**`owner_changed`** (only in `backup pending --json`) is the state's own field: a command put in `owner_user_id` an
+account other than the restore's choice while the restore waited for its owner. `confirm_restore()` writes `false`, and
+nothing turns `true` back. It never says that the work is done: that is `reason` and `owner_refusal` both `null`. `null`
+means an unreadable state, or one written without the field.
+
 A refusal code is never asked again in the process. The ways out, each with a restart:
 
-- `./dev.py backup pending --recover owner` clears the refusal, and the same account is tried again;
+- `./dev.py backup pending --recover owner` clears the refusal, and the account is tried again. The restore's choice, while
+  it is in the database; once it is gone, the account that holds the address of `LIBREFOLIO_ADMIN_EMAIL`, else nobody
+  (`instance_owner.owner_seat()`, the one rule). `apply.reset_owner_assignment()` picks and writes it under the owner and
+  apply locks: a start only gives the account the state names. The account a backup marks as its owner is never taken: no
+  rule strips a colleague of their address and password;
 - `./dev.py user reassign-owner <username>` gives another account to the owner. `owner.assign_owner_by_hand()` holds the
   owner lock over the assignment and then records the account and its outcome in the state
   (`apply.record_owner_by_hand()`). Killed between the two, it leaves the refusal: run again, it finishes.
+
+**What `backup pending` says.** The command runs inside `log_names_no_account()` (`backend/app/logging_config.py`): its log
+lines lose the fields that name an account, whatever module writes them. The username of the account it took is said only
+to a person at a terminal, never with `--json` nor into a pipe.
 
 The page (`InstanceRestoreInterruptedPage.svelte`, prop `reason`) says that the owner's account is not ready and
 cites that command.

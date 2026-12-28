@@ -16,7 +16,8 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     ``["cancel"]`` for ``pending``, ``["previous"]`` for ``unreadable``), ``newest_safety_backup`` (``{"present", "at"}``:
     the newest safety backup in ``backups/``, of any restore, whatever the state; ``present`` is ``null`` when none was
     found and something there could not be read), ``previous_moves_data`` (``false``: what ``--recover previous`` does to
-    the data) and ``owner_refusal`` (why the owner has no account after a committed restore, or ``null``: (h)). Exit 0
+    the data), ``owner_refusal`` (why the owner has no account after a committed restore, or ``null``: (h)) and
+    ``owner_changed`` (whether a command put another account than the restore's choice in the state: (i)). Exit 0
     whenever the line was printed, an unreadable state included; nothing is written to the data directory. The log lines
     of the modules the command calls (the unreadable state logs an error; the standard output is where a logging handler
     of the application writes) never reach standard output.
@@ -63,6 +64,9 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     ``pending`` until a start gives the account, ``no_account`` when a managed instance restored a backup and nobody is
     recorded as its owner now, by its database and not by what the restore recorded; ``null`` otherwise, and when the
     database cannot tell. ``reason`` and ``choices`` stay as they were. A read: nothing written.
+
+(i) ``owner_changed`` (request 161, point 1): ``true`` when the state records it, ``false`` when it does not or there is no
+    restore, ``null`` when the state cannot be read or an earlier version wrote it, without the field.
 
 Pure, as ``test_backup_cli_restore.py``, whose fixtures and helpers are imported: data directories under ``tmp_path`` seen
 through ``LIBREFOLIO_DATA_DIR`` (production mode, checked); the commands run in this process through the parser
@@ -114,7 +118,7 @@ no_inherited_restore_limit = base.no_inherited_restore_limit
 within_the_24_hours = base.within_the_24_hours
 
 #: The keys of the line, always present (interface, ``backup pending --json``).
-KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices", "space", "newest_safety_backup", "previous_moves_data", "owner_refusal"}
+KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices", "space", "newest_safety_backup", "previous_moves_data", "owner_refusal", "owner_changed"}
 #: ``newest_safety_backup`` where ``backups/`` could be read and holds none, and where nobody can tell.
 NO_SAFETY_BACKUP = {"present": False, "at": None}
 NOT_KNOWN = {"present": None, "at": None}
@@ -1320,6 +1324,39 @@ def test_pending_json_leaves_nothing_beside_a_wal_database_at_rest(tmp_path, mon
     assert the_line(go(capsys, "pending", "--json")).get("owner_refusal") == "no_account"
     assert base.everything(root) == before, "nothing beside the database, nothing written"
     print_success("nothing left")
+
+
+def without_the_field(monkeypatch, root: Path) -> None:
+    """A committed restore as an earlier version wrote it: its state has no ``owner_changed``."""
+    owner_state()(monkeypatch, root)
+    path = base.state_path(root)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record.pop("owner_changed", None)
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("arrange", "changed"),
+    [
+        pytest.param(_none, False, id="no-restore"),
+        pytest.param(owner_state("pending", owner_changed=False), False, id="a-new-restore"),
+        pytest.param(owner_state(owner_changed=False), False, id="refused-with-the-restore-s-choice"),
+        pytest.param(owner_state(owner_changed=True), True, id="refused-with-another-account"),
+        pytest.param(owner_state(outcome="sent", owner_changed=True), True, id="given-to-another-account"),
+        pytest.param(without_the_field, None, id="written-by-an-earlier-version"),
+        pytest.param(_unreadable("invalid"), None, id="unreadable"),
+    ],
+)
+def test_pending_json_says_whether_the_owner_s_account_changed(tmp_path, monkeypatch, capsys, arrange, changed):
+    """(i) What the state records, ``false`` without a restore, ``null`` where nobody knows. A read: nothing written."""
+    print_section(f"(i) owner_changed {changed}")
+    root = instance(tmp_path, monkeypatch)
+    arrange(monkeypatch, root)
+    before = base.everything(root)
+    line = the_line(go(capsys, "pending", "--json"))
+    assert line.get("owner_changed", "<missing>") is changed, f"owner_changed: {line}"
+    assert base.everything(root) == before, "a read writes nothing"
+    print_success(f"{changed}")
 
 
 def test_the_help_and_the_choices_name_owner():
