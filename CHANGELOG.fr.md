@@ -471,6 +471,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **`./dev.py db` travaille sur la base de données qu'il indique** : avec `LIBREFOLIO_TEST_MODE` activée, ou avec des réglages différents dans `.env` et dans le shell, `db create-clean` pouvait supprimer une base de données et en recréer une autre.
 - **Les commandes `./dev.py db` et un serveur qui démarre ne modifient plus ensemble la même base de données** : `db upgrade` attend la fin de la migration du serveur ; `db downgrade` et `db create-clean` refusent et ne changent rien.
 - **Instances gérées : `user reassign-owner` rouvre aussi une instance dont la restauration n’avait pas pu donner de compte au propriétaire.** Après la commande, la page « Le compte du propriétaire n'est pas prêt » restait, car la restauration gardait encore le refus : un redémarrage suffit désormais.
+- **Le compte du propriétaire après une restauration : `backup pending --recover owner` prend le compte qui a l’adresse du propriétaire** lorsque celui choisi lors de la restauration n’existe plus. Avant, il réessayait celui qui manquait, pour rien. La ligne de `backup pending --json` le dit avec `owner_changed`.
 
 ### ⚠️ Changements incompatibles
 
