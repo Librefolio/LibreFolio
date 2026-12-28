@@ -984,6 +984,25 @@ La visibilità dei dati degli altri utenti da parte del superuser va ripensata. 
 consenso esplicito, log degli accessi, solo statistiche aggregate, oppure una «data request» con cui l'utente concede
 l'accesso per un tempo limitato.
 
+## 🔐 Accesso con un provider OIDC: quello che resta dopo la 1.5 (28/12/2026)
+
+**Data aggiunta**: 28 Dicembre 2026 · **Status**: 📋 FUTURO — quando qualcuno lo chiede · **Priorità**: 🔽 Bassa ·
+**Issue**: [#27](https://github.com/Librefolio/LibreFolio/issues/27)
+
+### Contesto
+
+La 1.5 fa entrare con un provider OIDC. Queste parti sono rimaste fuori per scelta (developer, 24/12/2026); le prime due si aggiungono
+senza cambiare il database. Piano: journal, `Release_2/Phase_1.5/06_oidcAccess/`, §3 e §5.
+
+### Azione futura
+
+- **Amministratori da un gruppo del provider**, chiesto nella issue. Il developer: «continuare a farlo decidere a LibreFolio per ora, poi
+  vediamo». Nella issue è scritto che potrebbe arrivare. Da decidere: che cosa succede a chi esce dal gruppo.
+- **Collegamento automatico per email verificata.** Rischio: chi controlla il provider entra negli account che esistono già.
+- **Logout anche sul provider**, o comandato dal provider. Oggi «Esci» chiude solo LibreFolio.
+- **Controllo periodico col provider**, per far uscire chi è stato tolto prima delle 24 ore. Va salvato un token in più.
+- **Più provider insieme.** La tabella dei collegamenti è già pronta, la configurazione no.
+
 ## 🤝 Condivisione dei broker — la stessa fetta per più utenti
 
 **Data aggiunta**: 30 Settembre 2026 (appunto del 06/09) · **Status**: ⏳ IN ATTESA · **Priorità**: Bassa
