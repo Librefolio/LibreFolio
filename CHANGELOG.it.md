@@ -261,6 +261,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🛠️ Server, API e riga di comando
 
 - I comandi di backup, ripristino e database dicono prima che cosa è successo, poi che cosa fare, con ogni comando da solo sulla sua riga. I colori compaiono solo in un terminale, e mai quando `NO_COLOR` è impostata.
+- **Meno memoria sulle macchine piccole:** il server conserva fino a 10 risultati del calcolo di portafoglio, per 2 ore; prima ne teneva 30 per un giorno intero. Un periodo non più conservato viene ricalcolato quando lo apri, in circa un secondo.
 
 ### 🐛 Corretto
 
