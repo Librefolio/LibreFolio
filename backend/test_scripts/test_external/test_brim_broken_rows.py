@@ -1,20 +1,24 @@
 """
-Test Suite: one broken row never stops the rest of the file — Bitvavo, CoinTracking, Delta, Rabobank and Saxo
+Test Suite: one broken row never stops the rest of the file — Bitvavo, Coinbase, CoinTracking, Crypto.com, Delta, eToro, Rabobank, Saxo
+and Swissquote
 
 What is pinned, per plugin, on a file with a good row, the broken one and another good row:
 
 - a row that ends before a cell the plugin reads (a «Total» line, a cut file) is listed under ``rows_unreadable`` («insufficient
-  columns»), wherever it ends; a row that lacks only last columns the plugin does not read is imported as before;
+  columns»), wherever it ends; a row that lacks only last columns the plugin does not read is imported as before. The special cases of
+  a short row are beside their plugin (``test_brim_coinbase.py``, ``test_brim_etoro.py``, ``test_brim_swissquote.py``), and so is
+  Investimental, whose rows are the updates of an order (``test_brim_investimental.py``);
 - a cell that says «NaN» where the plugin reads a number, a coin or a currency makes the row unreadable: it is listed with its
   reason, and never imported without the fee or the units the cell was to give. A «NaN» in a cell the plugin does not read
-  changes nothing;
+  changes nothing. For Coinbase, Crypto.com, eToro and Swissquote see ``test_brim_unknown_currencies.py`` and
+  ``test_brim_unreadable_charges.py``: here they have the short rows only;
 - a currency that is no currency (a trade paid in a stablecoin) is listed too;
 - in the three coin importers any code no currency has is a coin, but what is written like a currency and is none («EURO», «978», «XXX») is
   neither a coin nor money: its row is listed and makes no asset of that name;
 - the line a notice names is the line of the file, blank lines counted.
 
 RED before the change: every case but CoinTracking's short rows refused the whole file, or imported the row without what it could
-not read.
+not read. Coinbase, Crypto.com, eToro and Swissquote came later: their short rows still refused the whole file.
 
 Every row is INVENTED, on the columns of the plugin's sample, and written in ``tmp_path``. No server, no database.
 """
@@ -22,7 +26,7 @@ Every row is INVENTED, on the columns of the plugin's sample, and written in ``t
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -48,7 +52,7 @@ class Export:
     row: Tuple[str, ...]
     types: Tuple[str, ...]
     needed: int
-    not_a_number: Dict[int, str]
+    not_a_number: Dict[int, str] = field(default_factory=dict)
 
     @property
     def header(self) -> List[str]:
@@ -96,6 +100,34 @@ EXPORTS = (
         types=("BUY", "FEE"),
         needed=12,
         not_a_number={1: "incomplete trade", 2: "incomplete trade", 3: "incomplete trade", 4: "incomplete trade", 5: "invalid fee", 6: "invalid fee"},
+    ),
+    Export(
+        name="coinbase",
+        delimiter=",",
+        row=("synthetic-id", "2025-04-10 10:00:00 UTC", "Buy", "ETH", "0.5", "EUR", "€200.00", "€100.00", "€101.50", "€1.50", ""),
+        types=("BUY", "FEE"),
+        needed=10,
+    ),
+    Export(
+        name="cryptocom",
+        delimiter=",",
+        row=("2025-04-10 10:00:00", "Synthetic purchase", "ETH", "0.5", "", "", "EUR", "1000", "1100", "crypto_purchase", ""),
+        types=("BUY",),
+        needed=10,
+    ),
+    Export(
+        name="etoro",
+        delimiter=",",
+        row=("10/04/2025 10:00:00", "Open Position", "SYN/EUR", "200.00", "2", "", "", "", "", "", ""),
+        types=("BUY",),
+        needed=5,
+    ),
+    Export(
+        name="swissquote",
+        delimiter=";",
+        row=("10-04-2025 10:00:00", "00000001", "Buy", "SYN", "SYNTHETIC ETF", "IE0000000001", "2.0", "100.00", "1.50", "0.00", "-201.50", "1000.00", "CHF"),
+        types=("BUY", "FEE"),
+        needed=13,
     ),
 )
 BY_NAME = {export.name: export for export in EXPORTS}
@@ -155,15 +187,17 @@ class TestShortRows:
 
     @each_export
     def test_a_row_that_lacks_only_cells_nobody_reads_is_imported(self, tmp_path: Path, export: Export):
+        """The last cells missing or there and empty are the same row (Crypto.com's Transaction Hash, which would end the description)."""
         out = _parse(tmp_path, export, export.row[: export.needed])
 
         assert _types(out) == [*export.types]
         assert out.warnings == []
+        assert out == _parse(tmp_path, export, (*export.row[: export.needed], *[""] * (len(export.header) - export.needed)))
 
 
 @each_export
 def test_the_line_named_is_the_line_of_the_file(tmp_path: Path, export: Export):
-    """RED before the change, but in CoinTracking: each blank line moved the number of every row after it by one."""
+    """RED before the change, but in CoinTracking: the short row refused the file, or each blank line moved the number of every row after it by one."""
     out = _parse(tmp_path, export, (), export.row, (), (), ("Total", "123"))
 
     assert _types(out) == [*export.types]

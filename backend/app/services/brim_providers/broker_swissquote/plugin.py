@@ -67,6 +67,9 @@ COL_NET_AMOUNT = "Net Amount"
 COL_BALANCE = "Balance"
 COL_CURRENCY = "Currency"
 
+#: The cells a row must reach: the currency is the last one, so a row that ends early is always listed.
+READ_COLUMNS = (COL_DATE, COL_ORDER, COL_TRANSACTION, COL_SYMBOL, COL_NAME, COL_ISIN, COL_QUANTITY, COL_COSTS, COL_ACCRUED_INTEREST, COL_NET_AMOUNT, COL_CURRENCY)
+
 # The rows whose Costs are proven to be inside Net Amount, on trades and cash movements.
 _TYPES_WITH_A_FEE_ROW = (TransactionType.BUY, TransactionType.SELL, TransactionType.DEPOSIT, TransactionType.WITHDRAWAL)
 
@@ -105,14 +108,16 @@ def _forex_pair(order: str, legs: List[Tuple[int, Dict[str, str]]]) -> Optional[
     """The two legs of a currency conversion, each with its (date, currency, signed Net Amount); ``None`` when they are not a clean pair.
 
     A clean pair is an order number that names exactly two legs: one ``Forex credit`` (money in, positive) and one ``Forex debit``
-    (money out, negative), in two different currencies, each with a date, an amount, a currency that exists and no costs, a cost
-    that cannot be read included: a cost on a leg would be inside or outside its Net Amount, which the file does not say.
+    (money out, negative), in two different currencies, each whole, with a date, an amount, a currency that exists and no costs, a
+    cost that cannot be read included: a cost on a leg would be inside or outside its Net Amount, which the file does not say.
     """
     if not order or len(legs) != 2:
         return None
     parsed = []
     for leg in legs:
         row = leg[1]
+        if io.lacks_a_cell(row, READ_COLUMNS):
+            return None
         tx_date = _parse_swissquote_date(row.get(COL_DATE, ""))
         amount = _parse_swissquote_number(row.get(COL_NET_AMOUNT, ""))
         currency = row.get(COL_CURRENCY, "").strip().upper()
@@ -265,11 +270,14 @@ class SwissquoteBrokerProvider(BRIMProvider):
 
                 for row in reader:
                     row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
-                    raw_tx = row.get(COL_TRANSACTION, "").strip()
+                    raw_tx = (row.get(COL_TRANSACTION) or "").strip()
                     tx_label = raw_tx.lower()
                     if tx_label in {"forex credit", "forex debit"}:
                         # A currency conversion is two rows: it is paired after the loop (W-B87).
                         forex_legs.setdefault(row.get(COL_ORDER, "").strip(), []).append((row_num, row))
+                        continue
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
                         continue
 
                     tx_type = _map_swissquote_transaction(raw_tx)
