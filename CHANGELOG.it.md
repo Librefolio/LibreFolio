@@ -471,6 +471,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **`./dev.py db` lavora sul database che indica**: con `LIBREFOLIO_TEST_MODE` attiva, o con `.env` e shell impostati in modo diverso, `db create-clean` poteva eliminare un database e ricrearne un altro.
 - **I comandi `./dev.py db` e un server che si avvia non modificano più insieme lo stesso database**: `db upgrade` aspetta la fine della migrazione del server; `db downgrade` e `db create-clean` rifiutano e non cambiano nulla.
 - **Istanze gestite: `user reassign-owner` riapre anche un'istanza il cui ripristino non era riuscito a dare un account al proprietario.** Dopo il comando la pagina «L'account del titolare non è pronto» restava, perché il ripristino conservava ancora il rifiuto: ora basta un riavvio.
+- **L'account del proprietario dopo un ripristino: `backup pending --recover owner` prende l'account che ha l'indirizzo del proprietario** quando quello scelto al ripristino non c'è più. Prima riprovava quello mancante, a vuoto. La riga di `backup pending --json` lo dice con `owner_changed`.
 
 ### ⚠️ Modifiche incompatibili
 

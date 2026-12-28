@@ -471,6 +471,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`./dev.py db` works on the database it names**: with `LIBREFOLIO_TEST_MODE` on, or with `.env` and the shell set differently, `db create-clean` could delete one database and create another again.
 - **`./dev.py db` commands and a starting server no longer change the same database together**: `db upgrade` waits for the server's migration to end; `db downgrade` and `db create-clean` refuse and change nothing.
 - **Managed instances: `user reassign-owner` also reopens an instance whose restore could not give the owner an account.** The page «The owner's account is not ready» stayed after it, because the restore still held the refusal: now a restart is enough.
+- **The owner's account after a restore: `backup pending --recover owner` takes the account that has the owner's address** when the one chosen at the restore is no longer there. Before, it tried the missing one again, for nothing. The line of `backup pending --json` says it with `owner_changed`.
 
 ### ⚠️ Breaking changes
 
