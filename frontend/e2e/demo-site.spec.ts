@@ -774,30 +774,21 @@ test('the brokers wear their own drawings, and each file listed shows its pictur
     expect([...wrong, ...(await missing(page))]).toEqual([]);
 });
 
-test('a currency nobody recorded is offered only where an asset has it, and the bar says which there are', async ({page}) => {
-    await visit(page, 40);
-    const bar = page.getByTestId('demo-bar');
-    const choose = async (code: string) => {
-        await page.getByTestId('broker-page-target-currency-trigger').click();
-        await page.getByTestId(`search-select-option-${code}`).click();
-        await still(page);
-    };
+test('only the currencies there are figures for are offered, and every asset in the lists has its prices', async ({page}) => {
+    const wrong = await visit(page, 40);
     await page.goto('/brokers');
     await still(page);
-    const outside = await page.evaluate(async () => {
-        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
-        const listed = (await read<{items: Array<{code: string}>}>('/api/v1/utilities/currencies?language=en')).items.map(({code}) => code);
-        const ofAssets = (await read<Array<{currency: string}>>('/api/v1/assets/query')).map(({currency}) => currency);
-        return {listed, ofAssets};
-    });
-    const foreign = outside.ofAssets.filter((code) => !CURRENCIES.includes(code));
-    expect(foreign.length, 'premise: an asset in another currency').toBeGreaterThan(0);
-    expect([...outside.listed].sort()).toEqual([...new Set([...CURRENCIES, ...foreign])].sort());
-    await choose(foreign[0]);
-    await expect(bar).toHaveAttribute('data-state', 'currency');
-    // The app already has the report in euro: the bar makes it ask again, or its notice would stay.
-    await choose('EUR');
-    await expect(bar).toHaveAttribute('data-state', 'normal');
+    const {assets, priced} = await listed(page);
+    expect(priced.length, 'premise: there are assets').toBeGreaterThan(0);
+    expect(assets.filter((one) => !priced.includes(one)).map(({display_name}) => display_name)).toEqual([]);
+    expect(assets.filter(({currency}) => !CURRENCIES.includes(currency)).map(({display_name}) => display_name)).toEqual([]);
+    const names = await page.evaluate(async () => ((await (await fetch('/api/v1/utilities/currencies?language=en')).json()) as {items: Array<{code: string}>}).items.map(({code}) => code));
+    expect(names.sort()).toEqual([...CURRENCIES].sort());
+    await page.getByTestId('broker-page-target-currency-trigger').click();
+    const options = page.locator('[data-testid^="search-select-option-"]');
+    await expect(options).toHaveCount(CURRENCIES.length);
+    for (const code of CURRENCIES) await expect(page.getByTestId(`search-select-option-${code}`)).toBeVisible();
+    expect([...wrong, ...(await missing(page))]).toEqual([]);
 });
 
 test('to sign out leaves the visitor inside: the bar says why, and the app shows no message of its own', async ({page}, info) => {
