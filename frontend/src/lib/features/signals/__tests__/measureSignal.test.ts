@@ -64,9 +64,9 @@ function markMissing(data: LineDataPoint[], date: string): LineDataPoint[] {
 }
 
 describe('MeasureSignal — default style', () => {
-    it('ships a dotted orange line pinned at the start and arrowed at the end', () => {
+    it('ships a dotted violet line pinned at the start and arrowed at the end', () => {
         expect(MeasureSignal.getDefaultStyle()).toEqual({
-            color: rolePair('--lf-cat-commodity').light,
+            color: rolePair('--lf-cat-stock').light,
             lineWidth: 1,
             lineType: 'dotted',
             markerStart: 'pin',
@@ -78,7 +78,7 @@ describe('MeasureSignal — default style', () => {
         const first = MeasureSignal.getDefaultStyle();
         first.color = '#000000';
 
-        expect(MeasureSignal.getDefaultStyle().color).toBe(rolePair('--lf-cat-commodity').light);
+        expect(MeasureSignal.getDefaultStyle().color).toBe(rolePair('--lf-cat-stock').light);
     });
 });
 

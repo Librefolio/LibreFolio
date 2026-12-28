@@ -71,7 +71,7 @@ export class MeasureSignal extends ChartSignal {
     /** Default style for measure lines */
     static getDefaultStyle(): SignalStyle {
         return {
-            color: SIGNAL_COLORS.measure, // orange
+            color: SIGNAL_COLORS.measure, // violet
             lineWidth: 1,
             lineType: 'dotted',
             markerStart: 'pin',

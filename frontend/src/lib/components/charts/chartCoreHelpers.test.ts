@@ -4703,7 +4703,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 // purchase-value name, pnlLabels.bookValue, so the legend shows it once. The
                 // slots still pin new capital at 4 and reinvested at 5, each on its own data
                 // path, both in the 'acquisition' stack: a swap still turns both tests red.
-                // D26 paints new capital in the KPI blue of the Abs purchase-cost series
+                // D26 paints new capital in the bronze of the Abs purchase-cost series
                 // (bookAssetLike, the sage cashContributed before S8) and reinvested in the Abs
                 // returns colour (cashGenerated).
                 {label: PNL_LABELS.bookValue, metric: (entry) => entry.pnl.acquisition.fromNewCapital, stack: 'acquisition', colour: 'bookAssetLike'},
@@ -4788,7 +4788,8 @@ describe('canonical overlay axis and reference helpers', () => {
 
                     expect(colours[4]).toBe(GROWTH_SERIES.bookAssetLike[theme]);
                     expect(colours[5]).toBe(GROWTH_SERIES.cashGenerated[theme]);
-                    expect(colours).not.toContain(GROWTH_SERIES.cashContributed[theme]);
+                    // A deposit shares its colour with the contributed cash of the Abs view (round 5, GR-D27): a purchase never wears it.
+                    expect(colours.slice(4, 6)).not.toContain(GROWTH_SERIES.cashContributed[theme]);
                     expect(colours).toEqual(EXPECTED_SLOTS.map((slot) => GROWTH_SERIES[slot.colour][theme]));
                 }
             });
@@ -5261,7 +5262,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 // the branch's source text; here they are read off the real tooltip, in both themes.
                 // Why (re-pin, S8): R11 swaps the two acquisition rows for the purchase value (bold
                 // label, new + reinvested, text colour) and its two `↳ ` halves, painted in the D26
-                // zone colours (KPI blue, returns): the old two-row form, in the sage of the
+                // zone colours (the book value's, the returns'): the old two-row form, in the sage of the
                 // contributed capital, must be gone.
                 for (const isDark of [false, true]) {
                     const theme = isDark ? 'dark' : 'light';
@@ -5279,7 +5280,7 @@ describe('canonical overlay axis and reference helpers', () => {
                     ]);
                     // Six distinct values, so a row reading a sibling's path prints a wrong amount.
                     expect(rows.map(({amount}) => amount)).toEqual([10, 2, 12, -5, 1000, 400, 300, 100]);
-                    expect(rows.map(({colour}) => colour)).not.toContain(GROWTH_SERIES.cashContributed[theme]);
+                    expect(rows.filter(({label}) => label.startsWith('↳')).map(({colour}) => colour)).not.toContain(GROWTH_SERIES.cashContributed[theme]);
                 }
             });
 

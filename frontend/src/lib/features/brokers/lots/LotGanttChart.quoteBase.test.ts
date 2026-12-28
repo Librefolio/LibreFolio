@@ -130,12 +130,12 @@ describe('the Gantt segment tooltip', () => {
     });
 
     // K7a L6: the legend's «in transit» badge wears the role the chart draws a transit segment with (`LOT_GANTT_COLORS.inTransit`,
-    // `--lf-cat-stock`), through the utilities of that role, not through a palette violet that follows no theme.
+    // `--lf-info`), through the utilities of that role, not through a palette violet that follows no theme.
     it('writes the in-transit legend badge in the role of the transit segments, not in a palette colour', async () => {
         await segmentTooltip({}, 1);
         const badge = screen.getByTestId('lot-gantt-legend-transit');
-        expect(badge.className).toContain('border-lf-cat-stock');
-        expect(badge.className).toContain('text-lf-cat-stock-on-soft');
+        expect(badge.className).toContain('border-lf-info');
+        expect(badge.className).toContain('text-lf-info-on-soft');
         expect(badge.className, 'no palette class, no dark: half').not.toMatch(/violet|dark:/);
     });
 
