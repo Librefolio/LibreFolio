@@ -29,6 +29,7 @@ import asyncio
 import contextlib
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from backend.app.config import get_data_dir, get_settings
@@ -52,6 +53,26 @@ def configured_owner_email() -> str | None:
     except Exception:  # noqa: BLE001 — a probe: an unusable value means no address here, the startup audit says why
         return None
     return config.email if config is not None else None
+
+
+def no_owner_recorded(data_dir: Path) -> bool:
+    """Whether this is a managed instance whose database records no owner now, read directly, for the command line.
+    ``False`` elsewhere, and when the database cannot tell: not known is never said as «no owner». Never raises.
+
+    Opened as the check of the stored currencies opens it: the last writes of a server that runs (WAL) are seen, and
+    nothing is left beside the database."""
+    from backend.app.services.platform.instance_backup.paths import database_path  # noqa: PLC0415
+    from backend.app.services.platform.stored_currencies import _read_only  # noqa: PLC0415
+
+    try:
+        database = database_path(data_dir).resolve()
+        if not owner_choice_required() or not database.is_file():
+            return False
+        with closing(_read_only(database)) as connection:
+            return connection.execute("SELECT 1 FROM users WHERE is_instance_owner = 1 LIMIT 1").fetchone() is None
+    except Exception as exc:  # noqa: BLE001 — a probe: a database that cannot be read says nothing of the owner
+        logger.warning("Whether the instance has an owner cannot be told", error=type(exc).__name__)
+        return False
 
 
 #: A's call is tried this many times when the database is locked by another writer (the other workers of the start, a

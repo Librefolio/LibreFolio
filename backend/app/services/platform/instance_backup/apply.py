@@ -78,6 +78,7 @@ except ImportError:  # pragma: no cover - not POSIX: the restores of one process
 from backend.app.config import get_data_dir
 from backend.app.config.platform import boot_generation, instance_blocked
 from backend.app.logging_config import get_logger
+from backend.app.schemas.backup import OwnerRefusal
 from backend.app.services.platform import data_mark
 from backend.app.services.platform.instance_backup import earlier_restore, jobs, replace, restart, restore_room, retention, space_needed
 from backend.app.services.platform.instance_backup.jobs import _lock_held
@@ -833,6 +834,11 @@ def owner_assignment_problem(data_dir: Path | None = None) -> str | None:
         state = read_restore(data_dir or get_data_dir())
     except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
         return None
+    return _owner_problem(state)
+
+
+def _owner_problem(state: RestoreState | None) -> str | None:
+    """``owner_assignment_problem`` of a state already read."""
     if state is None or state.status != "committed" or state.owner_user_id is None:
         return None
     if state.owner_outcome is None:
@@ -840,6 +846,29 @@ def owner_assignment_problem(data_dir: Path | None = None) -> str | None:
     if state.owner_outcome.startswith("error:"):
         return state.owner_outcome.removeprefix("error:")
     return None
+
+
+#: The word a program reads for each answer of ``owner_assignment_problem``; any other code is ``unknown``.
+_OWNER_REFUSALS: dict[str, OwnerRefusal] = {
+    "pending": "pending",
+    "EMAIL_TAKEN": "email_taken",
+    "USER_NOT_FOUND": "user_not_found",
+    "NOT_MANAGED": "not_managed",
+    "OWNER_EMAIL_NOT_SET": "owner_email_not_set",
+}
+
+
+def owner_refusal(state: RestoreState | None, *, without_owner: bool) -> OwnerRefusal | None:
+    """Why the owner has no account after the restore ``state``, in one word for a program (``backup pending --json``, the
+    panel's status): the refusal, ``pending`` until a start gives it, or ``no_account`` when the restore is committed and
+    the instance serves ``without_owner``. ``None`` when there is nothing to say. Never a name, an address or an id.
+
+    ``without_owner``: whether this is a managed instance whose database records no owner now. It is the caller's to
+    read, and never told from the outcome ``none``, which stays in the state after an owner is named."""
+    problem = _owner_problem(state)
+    if problem is not None:
+        return _OWNER_REFUSALS.get(problem, "unknown")
+    return "no_account" if without_owner and state is not None and state.status == "committed" else None
 
 
 def owner_pending(data_dir: Path) -> tuple[str, int] | None:
