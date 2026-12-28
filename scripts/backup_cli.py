@@ -1100,7 +1100,8 @@ _WAITING_LINES = {
 
 def _print_pending(data_dir: Path, state, backup: str) -> None:
     """A restore that waits, and why the last start left it waiting. ``backup``: the backup it restores, in words."""
-    from scripts import backup_room  # noqa: PLC0415 — keep dev.py's start light
+    from backend.app.services.platform.instance_backup.apply import owner_assignment_problem  # noqa: PLC0415 — keep dev.py's start light
+    from scripts import backup_room  # noqa: PLC0415
 
     print("⏳ A restore waits for the next start of the server")
     print(f"   {backup}; confirmed by {_safe(state.confirmed_by)} on {_when(state.confirmed_at)}")
@@ -1114,6 +1115,9 @@ def _print_pending(data_dir: Path, state, backup: str) -> None:
     # A copy of another data directory never applies it, unblocked or not: there the block says nothing.
     if state.waiting == "instance_blocked" or (state.waiting != "other_data_directory" and _instance_blocked()):
         print(INSTANCE_BLOCKED_LINE)
+    if owner_assignment_problem(data_dir) is not None:
+        print("⚠️  LibreFolio serves no data meanwhile: the owner has no account in the data of now")
+        print("\n👉 To give the owner an account first, drop this restore:\n      ./dev.py backup pending --cancel")
 
 
 def _print_restore_state(data_dir: Path, state) -> None:
@@ -1126,7 +1130,10 @@ def _print_restore_state(data_dir: Path, state) -> None:
     if state.status == "pending":
         _print_pending(data_dir, state, backup)
     elif state.status == "committed":
-        print(f"✅ The last restore was applied on {_when(state.finished_at)}: {backup}")
+        if state.undone is not None:
+            _print_restore_state(data_dir, state.undone)
+            print()
+        print(f"✅ {'The last restore' if state.undone is None else 'The restore before it'} was applied on {_when(state.finished_at)}: {backup}")
         _print_owner_outcome(state, data_dir)
     elif state.status == "rolled_back" and state.reason == "allowed_backups_not_enough":
         backup_room.print_cancelled_itself(data_dir, state, last=True)
@@ -1622,6 +1629,7 @@ def _recover_choice(data_dir: Path, choice: str, said: dict[str, str], *, names:
     """Do what ``--recover CHOICE`` asks, if the state allows it: the exit code and the word that says why not. Nothing
     changes for a word this command does not know or one the state does not offer. What else the line says of the choice
     is added to ``said``. ``names``: whether the text may say a username. ``ask``: whether ``new_owner`` asks first."""
+    was = _restore_if_readable(data_dir)
     snapshot = _pending_snapshot(data_dir)
     if choice not in RECOVER_CHOICES:
         print(f"❌ {choice!r} is not a choice: use {' or '.join(RECOVER_CHOICES)} (choice_not_valid)")
@@ -1639,10 +1647,31 @@ def _recover_choice(data_dir: Path, choice: str, said: dict[str, str], *, names:
         return _recover_owner(data_dir, said, names=names)
     if choice == "new_owner":
         return _recover_new_owner(data_dir, said, ask=ask)
+    return _recover_cancel(data_dir, was)
+
+
+def _restore_if_readable(data_dir: Path):
+    """The state of the restore; ``None`` when there is none, or when it cannot be read."""
+    from backend.app.services.platform.instance_backup.apply import RestoreStateUnreadableError, read_restore  # noqa: PLC0415
+
+    try:
+        return read_restore(data_dir)
+    except RestoreStateUnreadableError:
+        return None
+
+
+def _recover_cancel(data_dir: Path, was) -> tuple[int, str | None]:
+    """``backup pending --recover cancel``. ``was``: the restore as it waited."""
     if _cancel_pending(data_dir) == 0:
         return EXIT_DONE, None
-    # Dropped by someone meanwhile: nothing left to do; anything else failed.
-    return (EXIT_NOTHING_TO_RECOVER, "nothing_to_recover") if _pending_snapshot(data_dir)["state"] == "none" else (EXIT_FAILED, "failed")
+    # Dropped by someone meanwhile: nothing left to do; anything else failed. Dropped, it left no state, or gave back the
+    # one it was confirmed over, with nothing undone in it.
+    if _pending_snapshot(data_dir)["state"] == "none":
+        return EXIT_NOTHING_TO_RECOVER, "nothing_to_recover"
+    now, owed = _restore_if_readable(data_dir), was.owner_owed if was is not None else None
+    if now is not None and owed is not None and (now.stage_id, now.undone) == (owed.stage_id, None):
+        return EXIT_NOTHING_TO_RECOVER, "nothing_to_recover"
+    return EXIT_FAILED, "failed"
 
 
 def _recover_owner(data_dir: Path, said: dict[str, str], *, names: bool) -> tuple[int, str | None]:
@@ -1891,8 +1920,11 @@ def _cancel_pending(data_dir: Path) -> int:
         # Its removal failed after the drop: a warning above when it raised (B-31).
         print("✅ The restore waiting for the next start was dropped: the data stays as it is")
         print("⚠️  Its checked copy could not be removed: it goes when its check expires")
-        return 0
-    print("✅ The restore waiting for the next start was dropped, with its copy: the data stays as it is")
+    else:
+        print("✅ The restore waiting for the next start was dropped, with its copy: the data stays as it is")
+    if state.owner_owed is not None:  # the restore of before is there again, and its owner still has no account
+        print()
+        _print_owner_outcome(state.owner_owed, data_dir)
     return 0
 
 
