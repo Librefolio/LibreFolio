@@ -65,6 +65,7 @@ Tutti gli shot usano l'utente admin. Dove indicato, i dati vengono dal **REPLAY*
 | dashboard/growth-pnl-candles | entrambi / 4 | `/dashboard` | Grafico di crescita → modalità «P&L» → sotto-modo «Candele» (larghezza candela di default) | REPLAY | `GrowthChart.svelte` |
 | dashboard/growth-pnl-income | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Entrate» | REPLAY | `GrowthChart.svelte` |
 | dashboard/growth-pnl-line | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Linea» | REPLAY | `GrowthChart.svelte` |
+| dashboard/growth-operations | entrambi / 4 | `/dashboard` | P&L → «Linea» → passare su un segno di acquisto (tocco sul telefono) | REPLAY | `GrowthChart.svelte` |
 | dashboard/privacy-masked | entrambi / 4 | `/dashboard` | Icona occhio (privacy) nell'header → importi mostrati come «•••»; inquadrata la riga dei KPI | REPLAY | `ui/PrivacyToggle.svelte`, `KpiSection.svelte`, `layout/Header.svelte` |
 | dashboard/menu-open | **solo mobile** / 4 | `/dashboard` | Su telefono: icona ☰ in alto → menu laterale aperto | REPLAY | `layout/Sidebar.svelte`, `layout/Header.svelte` |
 | dashboard/allocation-type-now | entrambi / 4 | `/dashboard` | Scorrere al pannello Allocazione → scheda «Tipo» → vista «Ora» | REPLAY | `dashboard/AllocationPanel.svelte` |
