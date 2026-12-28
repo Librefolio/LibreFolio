@@ -78,7 +78,7 @@ diferencia entre **poseer** y **prestar**:
 | ![](../../../static/icons/asset-types/crowdfunding-real-estate.png){: width="32" } | `CROWDFUND_REAL_ESTATE` | Un préstamo a un proyecto inmobiliario, a través de una plataforma | Deuda: se te deben intereses y principal, reembolsados por el proyecto |
 
 Los tres contienen inmuebles, por lo que la [vista de contenido](index.md#two-views-of-one-instrument)
-los coloca en la misma clase, y su insignia es verde azulado. Sin embargo, los derechos se comportan
+los coloca en la misma clase, y cada insignia lleva marrón: toda la insignia en el REIT, un punto en las otras dos. Sin embargo, los derechos se comportan
 de forma muy diferente cuando los mercados caen — y ahí es donde los escenarios de estrés se separan.
 
 ---
