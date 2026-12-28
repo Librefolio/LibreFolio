@@ -14,7 +14,7 @@
     import {createMatrixMetadata} from '../matrixMetadata.svelte';
     import {buildLookup, NEAR_IDENTICAL, topPairs} from '../correlationHelpers';
     import {buildConcentration, buildDivergenceRows, uncoveredWeight} from './levelHelpers';
-    import {formatPoints, formatShare} from './shareFormat';
+    import {formatIndex, formatPoints, formatShare} from './shareFormat';
     import {POLARITY_TONES} from '$lib/theme/toneClasses';
 
     /**
@@ -160,8 +160,8 @@
         if (!concentration) return '';
         const {volatilityReduction: reduction, diversificationCeiling: ceiling} = concentration;
         const parts = [$t('risk.levels.l2.diversificationRatio.scale')];
-        if (reduction !== null && reduction >= 0.005) parts.push($t('risk.levels.l2.diversificationRatio.example', {values: {value: index(concentration.diversificationRatio), percent: formatPercent(reduction, {scale: 100, signed: false, digits: 0})}}));
-        if (ceiling !== null) parts.push($t('risk.levels.l2.diversificationRatio.ceiling', {values: {max: index(ceiling), positions: rows.length}}));
+        if (reduction !== null && reduction >= 0.005) parts.push($t('risk.levels.l2.diversificationRatio.example', {values: {value: formatIndex(concentration.diversificationRatio), percent: formatPercent(reduction, {scale: 100, signed: false, digits: 0})}}));
+        if (ceiling !== null) parts.push($t('risk.levels.l2.diversificationRatio.ceiling', {values: {max: formatIndex(ceiling), positions: rows.length}}));
         return parts.join(' ');
     });
 
@@ -196,21 +196,6 @@
     function barPercent(divergence: number): number {
         return (divergence / scale) * 100;
     }
-
-    /**
-     * Two decimals for an index that is not a percentage.
-     *
-     * Goes through `formatPercent` with the unit switched off rather than
-     * `toLocaleString`, so it is written like every percentage beside it: in the
-     * interface locale (`uiLocale()`, M-18).
-     *
-     * A second, parallel formatting path is how this file once wrote `14,97` (the
-     * browser's locale) three centimetres from `49.3%` under one interface: one
-     * comma, two dots. One convention, one owner.
-     */
-    function index(value: number): string {
-        return formatPercent(value, {signed: false, digits: 2, suffix: ''});
-    }
 </script>
 
 <div class="space-y-4" data-testid="risk-l2">
@@ -241,7 +226,7 @@
                         label={$t('risk.levels.l2.effectiveAssets.label')}
                         technicalName={$t('risk.levels.l2.effectiveAssets.name')}
                         numericValue={concentration?.effectiveNumberOfAssets}
-                        formatValue={index}
+                        formatValue={formatIndex}
                         caption={loading ? '' : effectiveAssetsReading}
                         captionLines="all"
                         docsPath="financial-theory/technical-analysis/risk-metrics/concentration/"
@@ -252,7 +237,7 @@
                         label={$t('risk.levels.l2.diversificationRatio.label')}
                         technicalName="DR"
                         numericValue={concentration?.diversificationRatio}
-                        formatValue={index}
+                        formatValue={formatIndex}
                         caption={loading ? '' : ratioReading}
                         captionLines="all"
                         docsPath="financial-theory/technical-analysis/risk-metrics/concentration/"

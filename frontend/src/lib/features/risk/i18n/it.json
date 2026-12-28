@@ -757,6 +757,38 @@
           "omegaWithRate": "Contando dal tasso privo di rischio ({rate} l'anno): per ogni 1 perso sotto, {omega} guadagnati sopra.",
           "bothWithRate": "Contando dal tasso privo di rischio ({rate} l'anno): per ogni 1 perso sotto, {omega} guadagnati sopra; la salita più grande è durata {days}."
         }
+      },
+      "nav": {
+        "label": "Le domande della scheda",
+        "short": {
+          "l1": "Perdite",
+          "move": "Movimenti",
+          "l2": "Diversificazione",
+          "l3": "Rendimento",
+          "l4": "Scenari"
+        },
+        "position": "{current} di {total}",
+        "previous": "Domanda precedente",
+        "next": "Domanda successiva",
+        "choose": "Scegli la domanda",
+        "figure": {
+          "l4": "replay, shock, simulazione"
+        },
+        "warning": "Questa domanda ha un avviso",
+        "error": "Questa domanda ha un errore",
+        "badge": {
+          "worst": "discesa",
+          "day": "giornata storta",
+          "month": "30 giorni storti",
+          "rally": "salita",
+          "bestDay": "giorno migliore",
+          "omega": "guadagni/perdite",
+          "bets": "scommesse",
+          "betsOf": "{value} su {positions}",
+          "uncovered": "non misurato",
+          "return": "rendimento",
+          "volatility": "volatilità"
+        }
       }
     },
     "eligibility": {
