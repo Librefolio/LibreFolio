@@ -25,7 +25,7 @@ import {checkPlans, toolFingerprints} from '../scripts/demo/plans.mjs';
 import {CATEGORIES, CURRENCIES, groupsIn, HOME, partFolder, PARTS, PERIODS as READY} from '../scripts/demo/parts.mjs';
 import {apiFingerprint, isRecorded, openSection} from '../scripts/demo/recording.mjs';
 import {PENDING_START, periodQuestions, vary} from '../scripts/demo/vary.mjs';
-import {visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
+import {convertAsset, isConverted, visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
 import {calculateExample, COMPUTE, PLAN_BROKER, PLAN_DRAFTS} from './fixtures/demoPlans';
 import {DemoRecorder, DemoVisit, ELIGIBILITY, openAs, type Seen} from './fixtures/demoRecorder';
 import {expect, test, type Browser} from './fixtures/playwright';
@@ -116,10 +116,11 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     const priced = await api.post(PRICES, {data: assets.map(({id}) => ({asset_id: id, date_range: {start: 'min', end: today}, include_price: true}))});
     const rated = await api.post(RATES, {data: pairs.map((pair) => ({from_amount: {code: pair.split('/')[0], amount: '1'}, to: pair.split('/')[1], date_range: {start: 'min', end: today}}))});
     expect([priced.ok(), rated.ok()], 'the lines of the assets and of the pairs').toEqual([true, true]);
-    const {items} = (await priced.json()) as {items: Array<{prices: Array<{date: string}>}>};
+    const {items} = (await priced.json()) as {items: Array<{asset_id: number; prices: Array<{date: string}>}>};
     const {results} = (await rated.json()) as {results: Array<{conversion_date: string; request_index: number}>};
     const ofPairs = results.filter(({request_index}, index) => results[index - 1]?.request_index !== request_index).map(({conversion_date}) => conversion_date);
     const lineDays = [...new Set([...items.flatMap(({prices}) => prices[0]?.date ?? []), ...ofPairs])];
+    const withPrices = new Set(items.filter(({prices}) => prices.length > 0).map(({asset_id}) => asset_id));
     const positions = reports[0].positions_contribution.positions.flatMap(({asset_id, broker_id}) => (broker_id === null ? [] : [{asset_id, broker_id}]));
     const held = [...new Set(positions.map(({asset_id}) => asset_id))];
     const frame: DemoFrame = {recordedOn: today, periods: PERIODS.map((preset) => ({name: preset, start: starts[preset], ...(preset === 'MAX' ? {firstDay: firstDays[0]} : {})}))};
@@ -151,8 +152,8 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     };
     /** Closes the part once what the pages received is what the demo hands out. A red part stays open: it is missing. */
     const end = async (seen: Seen[]) => {
-        // The pages are opened in one currency: its parts have compared them already.
-        const differences = currency === null || currency === HOME ? await recorder.compare(seen) : [];
+        // The pages are opened in the home currency, and its parts have compared them already; «Converted into» opens them in the part's.
+        const differences = currency === null || currency === HOME || kind === 'assets converted' ? await recorder.compare(seen) : [];
         const recorded = recorder.section.recorded();
         // A question that leaves out the brokers or the currency would be recorded as it is for every other choice of them. The
         // other pages mean every broker by it, whatever the Dashboard's choice is: the laboratory's «All mine».
@@ -176,7 +177,7 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     };
     const [category, part] = kind.split(' ');
     const sizes = CATEGORIES[category][part].groups ?? [brokerIds.length];
-    return {kind, read, problem, brokers, brokerIds, assets, held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, lineDays, recorder, problems, visit, say, end};
+    return {kind, read, problem, brokers, brokerIds, assets, priced: assets.filter(({id}) => withPrices.has(id)), held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, lineDays, recorder, problems, visit, say, end};
 }
 type Session = Awaited<ReturnType<typeof begin>>;
 
@@ -288,7 +289,7 @@ async function dashboardGroups(session: Session, currency: string) {
 }
 
 /** Each indicator alone, in every period: «everything» also from the Dashboard's first day, which goes with the visitor, and from the line's own. */
-async function everyIndicator({read, starts, firstDays, lineDays, recorder, say, end}: Session, catalogue: string, more: Json[], ask: (start: string, signals: Json[]) => DemoRequest[]) {
+async function everyIndicator({read, starts, firstDays, lineDays, recorder, say}: Session, catalogue: string, more: Json[], ask: (start: string, signals: Json[]) => DemoRequest[]) {
     const signals: Json[] = (await read<{items: Signal[]}>(catalogue)).items.map(({signal_code, default_params}) => ({instance_id: signal_code, signal_code, params: default_params ?? {}}));
     for (const preset of PERIODS) {
         const from = preset === 'MAX' ? new Set([starts[preset], firstDays[0], ...lineDays]) : [starts[preset]];
@@ -296,8 +297,16 @@ async function everyIndicator({read, starts, firstDays, lineDays, recorder, say,
         await recorder.flush();
         say(`${preset}: ${JSON.stringify(recorder.counts)}`);
     }
-    await end([]);
 }
+
+/** The indicators of some assets, in their own currency or turned into another one; the rolling return with each window of its menu. */
+const assetIndicators = (session: Session, assets: Asset[], target_currency?: string) =>
+    everyIndicator(
+        session,
+        '/api/v1/assets/prices/signals',
+        WINDOW_DAYS.map((window_days) => ({instance_id: 'x', signal_code: 'ASSET_CALENDAR_ROLLING_RETURN', params: {window_days}})),
+        (start, signals) => assets.map(({id}) => post(PRICES, [{asset_id: id, ...(target_currency ? {target_currency} : {}), date_range: {start, end: session.today}, include_price: true, include_events: true, signals}])),
+    );
 
 const everyAsset = async (one: DemoVisit, {assets}: Session) => {
     for (const {id} of assets) await visitAsset(one, id);
@@ -347,18 +356,35 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         const page = await session.visit('laboratory', {}, (one) => visitLab(one, benchmark));
         await everyIndex(session, currency, benchmark, page, 'others', {from: session.brokerIds, groups: [session.brokerIds]});
     },
-    'assets indicators': (session) =>
-        everyIndicator(
-            session,
-            '/api/v1/assets/prices/signals',
-            WINDOW_DAYS.map((window_days) => ({instance_id: 'x', signal_code: 'ASSET_CALENDAR_ROLLING_RETURN', params: {window_days}})),
-            (start, signals) => session.assets.map(({id}) => post('/api/v1/assets/prices/query', [{asset_id: id, date_range: {start, end: session.today}, include_price: true, include_events: true, signals}])),
-        ),
+    async 'assets indicators'(session) {
+        await assetIndicators(session, session.assets);
+        await session.end([]);
+    },
+    async 'assets converted'(session, currency) {
+        const {priced, recorder, today, visit} = session;
+        const others = priced.filter((asset) => asset.currency !== currency);
+        const pages = await visit(`assets in ${currency}`, {}, async (one) => {
+            for (const {id} of others) await convertAsset(one, id, currency);
+        });
+        const seen = pages.seen.filter(({step}) => isConverted(step));
+        const requests = seen.map(({request}) => request);
+        // As the pages asked, in the dollar too: here they are open in the currency of the part.
+        for (const request of requests) recorder.add(request);
+        await recorder.flush();
+        await variations(session, currency).everyPeriod([{requests}]);
+        // A comparison names the currency of the page even for an asset that has it already.
+        for (const {id} of priced) recorder.add(post(PRICES, [{asset_id: id, target_currency: currency, date_range: {start: 'min', end: today}, include_price: true, include_events: true}]));
+        await assetIndicators(session, others, currency);
+        await session.end(seen);
+    },
     'assets first-day': firstDayOf('assets', everyAsset),
     'rates pages': pagesOf('rates', async (one, {pairs}) => {
         for (const slug of bothWays(pairs)) await visitPair(one, slug.join('-'));
     }),
-    'rates indicators': (session) => everyIndicator(session, '/api/v1/fx/currencies/signals', [], (start, signals) => bothWays(session.pairs).map(([code, to]) => post(RATES, [{from_amount: {code, amount: '1'}, to, date_range: {start, end: session.today}, signals}]))),
+    async 'rates indicators'(session) {
+        await everyIndicator(session, '/api/v1/fx/currencies/signals', [], (start, signals) => bothWays(session.pairs).map(([code, to]) => post(RATES, [{from_amount: {code, amount: '1'}, to, date_range: {start, end: session.today}, signals}])));
+        await session.end([]);
+    },
 };
 
 /** Each pair of currencies, and its opposite. */
