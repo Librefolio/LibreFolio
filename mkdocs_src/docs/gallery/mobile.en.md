@@ -1424,16 +1424,6 @@ Configure provider priority and conversion routes.
     margin: 0;
     scroll-snap-align: start;
 }
-
-.screenshot-carousel-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #64748b;
-    text-align: center;
-    padding: 0.4rem 0.5rem 0.2rem;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
-}
 </style>
 
 ### 🔄 Sync All

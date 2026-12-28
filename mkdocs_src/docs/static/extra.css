@@ -59,6 +59,13 @@ body {
     --md-typeset-table-color: var(--lf-border-subtle);
     --md-typeset-table-color--light: var(--lf-surface-panel);
 
+    /* Mermaid: a box of a diagram is a card with a muted border; the numbers and labels of a sequence diagram. What a
+     * page says about a box (`class X lf-ok`…) is in javascripts/mermaid-early.js. */
+    --md-mermaid-node-bg-color: var(--lf-surface-card);
+    --md-mermaid-node-fg-color: var(--lf-text-muted);
+    --md-mermaid-sequence-number-fg-color: var(--lf-surface-card);
+    --md-mermaid-sequence-label-fg-color: var(--lf-text-primary);
+
     --md-code-bg-color: var(--lf-surface-panel);
     --md-code-fg-color: var(--lf-text-primary);
     --md-code-hl-color: var(--lf-selected);

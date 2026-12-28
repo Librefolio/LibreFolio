@@ -32,14 +32,14 @@
                 border: none;
                 border-radius: 4px;
                 cursor: pointer;
-                color: var(--md-header-fg-color, white);
+                color: var(--lf-on-brand);
                 font-size: 1.1rem;
                 text-decoration: none;
                 transition: all 0.2s;
                 line-height: 1;
             }
             .dashboard-header-icon a:hover {
-                background: rgba(255, 255, 255, 0.1);
+                background: var(--lf-bar-hover);
             }
         `;
         document.head.appendChild(style);
