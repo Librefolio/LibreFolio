@@ -3518,6 +3518,15 @@ def services_ai_export_period_bounds(verbose: bool = False, test_names: list = N
     return run_command(cmd, "AI Export period bound tests", verbose=verbose)
 
 
+def services_ai_export_one_at_a_time(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the AI Export queue (EX-P5): one export at a time per process (own temporary database, no network)."""
+    print_section("Services: AI Export One at a Time (EX-P5)")
+    print_info("Testing: backend/app/services/ai_export/turns.py, runtime_service.py (build_snapshot), api/v1/ai_export.py")
+    print_info("Tests: order, failure, cancel, closed page, no database connection while waiting, the two 90 s limits, 499 and 504")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_ai_export_one_at_a_time.py", test_names)
+    return run_command(cmd, "AI Export queue tests", verbose=verbose)
+
+
 def services_provider_errors(verbose: bool = False, test_names: list = None) -> bool:
     """Run the provider error-path contracts (no DB, no server, no network)."""
     print_section("Services: Provider Error Paths")
@@ -6572,6 +6581,14 @@ Note: No backend server required.
         services_ai_export_period_bounds,
         name="AI Export Period Bounds",
         desc="R13-SEC7-1: the period a snapshot hands its components ends at tomorrow at the latest and spans 100 years at most (mocked session, test-owned registry)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "ai-export-one-at-a-time",
+        services_ai_export_one_at_a_time,
+        name="AI Export One at a Time",
+        desc="EX-P5: one export at a time per process, first come first served; a failed, cancelled or stuck export lets the next one start, a waiting one holds no database connection and leaves when its page closes (own temporary database)",
         isolation="pure",
     )
     add_test(
