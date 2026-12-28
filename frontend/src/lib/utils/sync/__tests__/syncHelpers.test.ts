@@ -2,7 +2,7 @@
  * syncHelpers — the question a page asks before its sync dialog warns (C-66, F-094).
  *
  * A sync writes every date the data provider returns and replaces what is stored,
- * manual edits included: the provider wins. So the dialog says so before Start
+ * however it got there: the newer data for a date wins. So the dialog says so before Start
  * when the range it is about to sync already holds stored rows, and only the page
  * knows that, from the points it shows. `hasStoredPointInRange` is that question
  * for one item: is there a point inside [start, end], both bounds included, that
