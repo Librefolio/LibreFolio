@@ -13,10 +13,8 @@ flowchart TD
     SW -->|"yes"| CAN{"Can an email with<br>a link go out?"}
     CAN -->|"no"| NOREG["No account created:<br>Sign-up is not possible right now…"]
     CAN -->|"yes"| CREATE["Account created,<br>waiting"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class NOREG no
-    class ACTIVE ok
+    class NOREG lf-no
+    class ACTIVE lf-ok
 ```
 
 **Then the verification email:**
@@ -34,8 +32,7 @@ flowchart TD
     BOX -->|"held"| LOG["Only in the log:<br>not sent"]
     BOX -->|"restart"| NOLINE["No email,<br>no line"]
     BOX -->|"leaves"| MAIL["Email with the link:<br>24 hours, once"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class MAIL ok
+    class MAIL lf-ok
 ```
 
 **Finally the click on the link:**
@@ -45,8 +42,7 @@ flowchart TD
     MAIL["Link in the email"] --> OPEN["Page with the button<br>Confirm my email address"]
     OPEN -->|"only opened, no click"| NOTHING["Nothing:<br>the link stays valid"]
     OPEN -->|"click"| DONE["Active account: login<br>page, with a confirmation"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class DONE ok
+    class DONE lf-ok
 ```
 
 **Who waits:** every account created from the registration page while the switch is on, the ones opened with an invitation included.
@@ -87,8 +83,7 @@ flowchart TD
     LOGIN["Sign-in with username<br>and password"] --> PW{"Password?"}
     PW -->|"wrong"| REF["The usual sign-in refusal:<br>nobody learns more"]
     PW -->|"right"| MSG["Address not verified yet:<br>Send the link again offered"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class REF no
+    class REF lf-no
 ```
 
 **Send the link again**, the first checks:
@@ -106,8 +101,7 @@ flowchart TD
     L2 -->|"no"| PW2{"Right password?"}
     PW2 -->|"no"| REF["The usual<br>sign-in refusal"]
     PW2 -->|"yes"| GO["Checks on the account<br>(diagram below)"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class W,REF no
+    class W,REF lf-no
 ```
 
 **With the right password**, the checks on the account:
@@ -127,10 +121,8 @@ flowchart TD
     L5 -->|"no"| L6{"Link expired and<br>no free place?"}
     L6 -->|"yes"| ASK["The owner is told<br>to ask you"]
     L6 -->|"no"| NEW["New link: the earlier ones<br>stop working"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class W,ASK no
-    class NEW ok
+    class W,ASK lf-no
+    class NEW lf-ok
 ```
 
 What the person sees, step by step: *If LibreFolio Asks You to Confirm Your Email* in [Getting Started](../../user/getting-started/index.md).

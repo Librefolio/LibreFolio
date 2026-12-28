@@ -15,6 +15,7 @@ Un script, o una máquina que llega al servidor por `ssh`, lee el estado con `--
 | `space` | Con `"waiting":"no_space"`, lo que la restauración necesita ahora, en la tabla de abajo; `null` en caso contrario, y cuando no se puede medir |
 | `newest_safety_backup` | La copia de seguridad previa más reciente en `backups/`, de cualquier restauración y con cualquier `state`: `{"present": true, "at": "<date>Z"}`, o `{"present": false, "at": null}` cuando no hay ninguna. `"present": null` significa que no se sabe: algo en `backups/` no se pudo leer, y en el resto no hay ninguna |
 | `previous_moves_data` | Si `--recover previous` mueve datos: siempre `false` |
+| `owner_refusal` | En una instancia gestionada, por qué el propietario no tiene cuenta tras una restauración completada, en la tabla de abajo; `null` en los demás casos, y cuando no se sabe |
 
 **`space`.** Un objeto con tres claves: `remedy`, en la tabla de abajo; `missing_bytes`, cuánto liberar para que el siguiente inicio aplique la restauración sin ningún otro permiso, `0` con `restart`; `backups`, cuántas copias de seguridad conservadas el permiso deja eliminar a la restauración, o le dejaría.
 
@@ -25,6 +26,18 @@ Un script, o una máquina que llega al servidor por `ssh`, lee el estado con `--
 | `restart` | Ahora hay espacio, o lo que puede eliminarse basta | Reinicia LibreFolio |
 
 Después de un `--recover`, la línea describe el estado **después** de él y añade `recover`, `{"choice": "<word>", "done": true}` o `false`, y, con un código de salida distinto de `0`, `error`, la palabra de la tabla de códigos de salida.
+
+**`owner_refusal`.** Una sola palabra. Con `no_account` LibreFolio sirve; con cualquier otra no sirve datos hasta que el propietario tenga una cuenta.
+
+| `owner_refusal` | Significa | Qué hacer |
+| --- | --- | --- |
+| `email_taken` | Otra cuenta tiene la dirección de `LIBREFOLIO_ADMIN_EMAIL`, o la tiene como nombre de usuario | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) con esa cuenta, o libera la dirección con [`user set-email`](../users/command_line/set_email.md#set-email) y luego `--recover owner` |
+| `user_not_found` | La cuenta elegida en la restauración ya no existe | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) con otra cuenta |
+| `not_managed` | La instancia ya no tiene el perfil `managed` | Define de nuevo `LIBREFOLIO_PROFILE=managed` y luego `--recover owner` |
+| `owner_email_not_set` | `LIBREFOLIO_ADMIN_EMAIL` no está definida | Defínela y luego `--recover owner` |
+| `pending` | El próximo arranque asigna la cuenta | Reinicia LibreFolio |
+| `no_account` | Ahora nadie está registrado como propietario | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) |
+| `unknown` | Un rechazo que esta versión no sabe nombrar | `backup pending` muestra su código |
 
 **`owner_link`.** Un `--recover owner` que configura la cuenta del propietario añade también esta clave, con código de salida `0`:
 
@@ -43,9 +56,10 @@ La clave no aparece cuando la cuenta se configura en el siguiente inicio, ni cua
 | `unreadable` | El estado no se puede leer: [Un estado de restauración ilegible](pending.md#backup-pending-unreadable) | `previous` |
 
 ```json
-{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false}
-{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false}
-{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false}
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null}
+{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null}
+{"state":"committed","reason":"owner_assignment","waiting":null,"backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["owner"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":"email_taken"}
 ```
 
 La línea nunca contiene un nombre de usuario, un correo, una ruta ni un identificador: quién confirmó, el directorio de datos y la copia comprobada no están en ella.

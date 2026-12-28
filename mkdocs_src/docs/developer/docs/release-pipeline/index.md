@@ -1,6 +1,14 @@
 # 🚀 Release & CI/CD Pipeline
 
-The release pipeline is the GitHub Actions workflow `.github/workflows/release.yml`, with one job, `release-pipeline`.
+The release pipeline is the GitHub Actions workflow `.github/workflows/release.yml`, with three jobs:
+
+| Job | Runs | Page |
+|-----|------|------|
+| `release-pipeline` | On every trigger: the images, the documentation, the release notes | This page and the ones below |
+| `public-demo` | On every trigger, beside it: records the public demo | [The Public Demo](public-demo.md) |
+| `publish-demo` | After both, on a stable release only: publishes the demo | [The Public Demo](public-demo.md) |
+
+In these pages, «the job» is `release-pipeline`.
 
 ---
 
@@ -16,6 +24,8 @@ The release pipeline is the GitHub Actions workflow `.github/workflows/release.y
 The workflow runs no test suite. Apart from the builds themselves, its gates are the
 [release tag guard](release-tags.md#tag-guard), the documentation checks and the gallery. The tests have their own
 manual workflow, `.github/workflows/manual-test-run.yml`.
+
+The two jobs of the demo only read the repository (`contents: read`). `release-pipeline` has:
 
 | Permission | Used for |
 |------------|----------|
@@ -46,7 +56,7 @@ The job's first step enforces both tag forms ([The tag guard](release-tags.md#ta
 
 ## 🔄 Execution flow
 
-One box per stage; each sub-page draws its own steps in detail.
+One box per stage of `release-pipeline`; each sub-page draws its own steps in detail.
 
 ```mermaid
 flowchart TD
@@ -78,6 +88,7 @@ flowchart TD
 | Frozen version, checkout checks, generated icons | [Version Stamps and a Clean Checkout](version-stamps.md) |
 | Image variants, tags, attestation | [Docker Images and Tags](docker-images.md) |
 | Site deploy, artifacts, release notes | [Deploy, Artifacts and Release Notes](publish.md) |
+| The two jobs of the public demo | [The Public Demo](public-demo.md) |
 
 ---
 
@@ -89,6 +100,8 @@ reads the workflow and fails when one of these rules breaks:
 | Rule | Page |
 |------|------|
 | The `RUNNER_IMAGE_OS` cache keys | [Setup](setup.md) |
+| One shared setup action for the two jobs that build, in the form GitHub accepts | [Setup](setup.md#shared-setup) |
+| The demo recorded in a job of its own that only reads, within that job's six hours; published after the images, on a stable release, by the one job that sees the key (its script runs in bash with a stand-in `node`) | [The Public Demo](public-demo.md) |
 | `npm ci` at the root in `dev.py install` | [Setup](setup.md) |
 | A production frontend build and a docs build between the gallery and both image builds | [Documentation Checks and Gallery](docs-and-gallery.md) |
 | The gallery's release gate and its failure-report upload | [Documentation Checks and Gallery](docs-and-gallery.md#release-gate-and-nightly-tolerance), [Artifacts](publish.md#artifacts) |

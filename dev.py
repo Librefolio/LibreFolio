@@ -1235,8 +1235,8 @@ def _make_demo(args, gallery_env: dict, playwright_options: list[str]) -> int:
     """The public demo: its parts recorded from the test backend, then the site of the parts there are, with no backend.
 
     A red part or check is an error. Parts nobody asked for leave a site to look at, and are an error only with ``--strict``.
-    The visit needs every page, in the currency they open in. On CI a recording that goes on too long ends by itself, its
-    server with it: ended by the workflow, it would leave the server running and no site.
+    The visit needs every page, in the currency they open in. On CI a recording that goes on too long ends by itself:
+    ended by the workflow, it would leave no site.
     """
     frontend = PROJECT_ROOT / "frontend"
     env = {**gallery_env, "LF_DEMO_RECORDING": "missing" if getattr(args, "missing", False) else "all"}

@@ -16,8 +16,9 @@
  * apart, by its suffix: its root is the literal or the call that sets the variable. Every value is counted, so a value
  * lost in one place and written twice in another is seen.
  *
- * **Frozen.** From step 2 to the seal neither this file nor `plannerSurface.baseline.json` changes (plan F1, «Fatto
- * quando» 1): a red here is a change of the PAC's DOM, to undo, never a reference to update.
+ * **A reference, not a snapshot to refresh.** A red here is a change of the planner's DOM: undo it. When the change is
+ * wanted, write in the same change only the line it adds or removes, in both baselines (`plannerSurface.baseline.json`
+ * for the PAC, `plannerSurface.rebalancer.baseline.json` for the Rebalancer).
  */
 import {readFileSync, readdirSync} from 'node:fs';
 import {join, relative} from 'node:path';

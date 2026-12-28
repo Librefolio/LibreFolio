@@ -175,11 +175,12 @@ describe('GeographyMap — a country with no data (GR-5)', () => {
         document.documentElement.classList.toggle('dark', dark);
         // Otherland is on the map and not in the data; Unknown is what the portfolio cannot place.
         const {chart} = await mountMap({data: {TST: 0.6, Unknown: 0.4}});
-        const option = chart.log.filter((entry) => entry.kind === 'setOption').at(-1)?.payload as {series: Array<{itemStyle: {areaColor: unknown}}>};
+        const option = chart.log.filter((entry) => entry.kind === 'setOption').at(-1)?.payload as {series: Array<{itemStyle: {areaColor: unknown; borderColor: string}}>};
         const roles = chartRoles(dark);
 
         // The series' own land colour: what ECharts draws under every country the scale does not colour.
-        expect(tileColours(option.series[0].itemStyle.areaColor)).toEqual({line: roles.color('--lf-cat-unclassified'), ground: roles.color('--lf-map-empty')});
+        expect(tileColours(option.series[0].itemStyle.areaColor)).toEqual({line: roles.color('--lf-map-hatch'), ground: roles.color('--lf-map-empty')});
+        expect(option.series[0].itemStyle.borderColor).toBe(roles.color('--lf-map-border'));
         expect(painted(chart)).toEqual({values: {Testland: 60}, max: 60});
     });
 });

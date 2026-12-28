@@ -59,6 +59,16 @@
     "growth-income": {
       "title": "Crescita: proventi",
       "where": "Gli eventi, i costi, i versamenti e gli acquisti"
+    },
+    "world-map": {
+      "title": "Mappe del mondo",
+      "where": "I paesi senza un peso fanno da sfondo: conta che si stacchi il blu più chiaro",
+      "members": {
+        "map-empty": "Paese senza peso",
+        "map-hatch": "Righe del tratteggio",
+        "map-border": "Confini",
+        "palest blue": "Blu più chiaro"
+      }
     }
   },
   "members": {

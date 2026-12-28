@@ -16,8 +16,7 @@ flowchart TD
     FULL -->|"sí, registro"| HELD["Cuenta creada,<br>correo retenido"]
     FULL -->|"sí, las otras dos"| REJ["Rechazado de inmediato,<br>antes de la contraseña"]
     FULL -->|"no"| NEXT["Las demás comprobaciones<br>(diagrama de abajo)"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class REJ no
+    class REJ lf-no
 ```
 
 **Cuando el contador no está lleno**, el lugar solo se gasta si pasan las demás comprobaciones:
@@ -29,8 +28,7 @@ flowchart TD
     SEND --> SMTP{"¿El servidor SMTP<br>lo acepta?"}
     SMTP -->|"no"| CNT["Sigue contado:<br>se intentó"]
     SMTP -->|"sí"| OK["Enviado"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class OK ok
+    class OK lf-ok
 ```
 
 Estas solicitudes no le cuestan nada al contador:

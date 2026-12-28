@@ -271,7 +271,7 @@ async function typeValue(input: Locator, value: string): Promise<void> {
 }
 
 /** Pick a currency in a CurrencySearchSelect: its inline search, then the option. Ends on the list closed, the code shown. */
-async function chooseCurrency(scope: Locator, testId: string, code: string): Promise<void> {
+export async function chooseCurrency(scope: Locator, testId: string, code: string): Promise<void> {
     const select = scope.getByTestId(testId);
     const trigger = select.getByTestId(`${testId}-trigger`);
     await trigger.click();
@@ -571,9 +571,9 @@ async function releaseHeaderFocus(page: Page): Promise<void> {
 }
 
 /** The part of the screen the wizard's sticky footer covers while its step goes on below the fold; none in the result. */
-async function footerReserve(page: Page): Promise<number> {
-    if ((await page.getByTestId('pac-planner').getAttribute('data-view')) !== 'wizard') return 0;
-    const footer = page.getByTestId('pac-planner-footer');
+async function footerReserve(page: Page, prefix: string): Promise<number> {
+    if ((await page.getByTestId(prefix).getAttribute('data-view')) !== 'wizard') return 0;
+    const footer = page.getByTestId(`${prefix}-footer`);
     await expect(footer).toBeVisible();
     const box = await footer.boundingBox();
     return box ? Math.ceil(box.height) : 0;
@@ -586,15 +586,17 @@ async function footerReserve(page: Page): Promise<number> {
  * - any other page brings the block down from the top of the screen, the header gone (galleryRiskLab.ts, `frameFromTop`):
  *   from `first` when the block fits above the footer, from `fallback` when it does not; with `keep: 'bottom'` the page then
  *   goes on down until `last` clears the footer, at the cost of the block's top.
+ *
+ * `prefix` is the planner's test id prefix: the Rebalancer's shots frame their blocks the same way (galleryRebalancer.ts).
  */
-async function framePacBlock(page: Page, block: {first: Locator; last: Locator; fallback?: Locator; keep?: 'top' | 'bottom'}): Promise<void> {
+export async function framePacBlock(page: Page, block: {first: Locator; last: Locator; fallback?: Locator; keep?: 'top' | 'bottom'}, prefix = 'pac-planner'): Promise<void> {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('the page has no viewport');
     await releaseHeaderFocus(page);
     await scrollBackToHeader(page);
     await expect(block.first).toBeVisible();
     await expect(block.last).toBeVisible();
-    const room = viewport.height - (await footerReserve(page)) - FRAME_MARGIN;
+    const room = viewport.height - (await footerReserve(page, prefix)) - FRAME_MARGIN;
 
     const {maxScroll, headerHeight} = await page.evaluate(() => ({
         maxScroll: document.documentElement.scrollHeight - window.innerHeight,
@@ -912,11 +914,13 @@ async function nested<T>(work: () => Promise<T>): Promise<T> {
  * and once more after a plan, so a section that ended without waiting for it would leave a batch on its way after the
  * release. Every section of the gallery's drafts ends `ready`, the 90% target total included (seen on 20/11/2026): a
  * refused preview fails here instead of reaching a shot.
+ *
+ * `prefix` is the planner's test id prefix: the Rebalancer's draft calculates as the same user, under the same lock.
  */
-async function withToolBatches<T>(page: Page, work: () => Promise<T>): Promise<T> {
+export async function withToolBatches<T>(page: Page, work: () => Promise<T>, prefix = 'pac-planner'): Promise<T> {
     return withToolBatchLock(async () => {
         const result = await work();
-        await expect(page.getByTestId('pac-planner'), "the page's own preview did not land, or was refused").toHaveAttribute('data-preview', 'ready', {timeout: READ_TIMEOUT});
+        await expect(page.getByTestId(prefix), "the page's own preview did not land, or was refused").toHaveAttribute('data-preview', 'ready', {timeout: READ_TIMEOUT});
         return result;
     });
 }

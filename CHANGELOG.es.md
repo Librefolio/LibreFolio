@@ -108,6 +108,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🛠️ Servidor, API y línea de comandos
 
 - **Para los paneles de hosting y los scripts**: la línea de `backup pending --json` dice también si se conserva una copia de seguridad previa y cuándo se hizo la más reciente (`newest_safety_backup`), incluso cuando el estado de la restauración no se puede leer, y que `--recover previous` no mueve datos (`previous_moves_data`).
+- **Para los paneles de alojamiento y los scripts: por qué el propietario no tiene cuenta tras una restauración.** La línea de `backup pending --json` y `GET /api/v1/panel/status` (en `restore`) dan `owner_refusal`, una palabra como `email_taken` o `no_account`, o `null`. Nunca un nombre ni una dirección.
 
 ### 🔄 Cambios
 
@@ -204,6 +205,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los iconos alojados en otros sitios (brókeres, activos, fuentes de datos, avatares) ahora llegan desde tu instancia; cuando uno no se puede obtener, lo sustituye un icono genérico.
 - Las filas y las opciones seleccionadas tienen un fondo más ligero. Una operación realizada con éxito tiene ahora un verde propio, cercano al verde azulado, distinto del verde de una ganancia. En el tema oscuro, las ganancias tienen un verde más suave, y el rojo de los botones que confirman una eliminación es ahora el mismo en los dos temas.
 - **Los formularios y las tablas usan los colores de los gráficos**: un par que vas a separar, una medida y la línea de vista previa de los precios o tipos que estás editando tienen todos el mismo violeta; en la ventana que une dos transacciones, la segunda es granate; las fases de «Reparto del tiempo» tienen nuevos colores. Todos se leen bien en los dos temas. Cuando enlazas un evento, los dividendos y los intereses tienen el color que tienen en los gráficos.
+- Un nombre demasiado largo para su sitio, en una tabla o en una tarjeta, ahora termina con puntos suspensivos (…) en lugar de quedar cortado a media letra. Sigue desplazándose solo para mostrarse entero, salvo que tu sistema pida reducir el movimiento.
 
 #### 📈 Gráficos
 
@@ -248,6 +250,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Instancias gestionadas: antes de una restauración, LibreFolio dice que el nuevo titular entra con una contraseña nueva, elegida desde el enlace enviado por correo, y que su contraseña anterior y sus vínculos con un proveedor de acceso dejan de ser válidos.
 - La imagen Docker completa pesa unos 60 MB menos: las capturas de la guía se comprimen más y a simple vista se ven igual.
 - La guía en línea pesa mucho menos: publica sus capturas solo en WebP. Con una imagen ligera 1.2.1 o anterior, la guía no muestra capturas hasta que actualices.
+- Los diagramas de la guía y sus recuadros de nota, consejo, ejemplo, advertencia y peligro siguen los colores de la app en los dos temas, y sus gráficos se leen bien en el oscuro.
 
 #### 🛠️ Servidor, API y línea de comandos
 
@@ -477,6 +480,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **`./dev.py db` trabaja sobre la base de datos que indica**: con `LIBREFOLIO_TEST_MODE` activada, o con valores distintos en `.env` y en la shell, `db create-clean` podía eliminar una base de datos y volver a crear otra.
 - **Los comandos `./dev.py db` y un servidor que arranca ya no modifican a la vez la misma base de datos**: `db upgrade` espera a que termine la migración del servidor; `db downgrade` y `db create-clean` se niegan y no cambian nada.
+- **Instancias gestionadas: `user reassign-owner` también reabre una instancia cuya restauración no pudo dar una cuenta al propietario.** Tras el comando, la página «La cuenta del titular no está lista» seguía ahí, porque la restauración aún conservaba el rechazo: ahora basta con un reinicio.
 
 ### ⚠️ Cambios incompatibles
 

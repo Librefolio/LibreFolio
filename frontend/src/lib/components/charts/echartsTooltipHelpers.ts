@@ -90,7 +90,7 @@ export function buildFittedTooltipBlockRow(labelHtml: string, valueHtml: string,
 }
 
 /**
- * `buildFittedTooltipBlockRow` whose label scrolls instead of ending in an ellipsis (F-1, B8): inside a box narrower than the row, the label
+ * `buildFittedTooltipBlockRow` whose label also scrolls, instead of only ending in an ellipsis (F-1, B8): inside a box narrower than the row, the label
  * (and its dot) shrinks, the value keeps its whole width, and a name that does not fit is the project's marquee: it scrolls by itself, as the
  * names of the cards and the badges do. The marquee is attached by the chart (`attachOverflowMarqueeToDescendants` on its element, which the
  * ECharts tooltip lives in), through the class `overflowScrollTextClass` carries; the inline styles keep the label one line and clipped

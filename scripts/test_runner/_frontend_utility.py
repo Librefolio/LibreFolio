@@ -1574,6 +1574,18 @@ def front_broker_operating_profile(verbose: bool = False, ui: bool = False, head
     return _run_playwright("tools/broker-operating-profile.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_sales(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's sales and taxes on real data (S7, S18 and S19 of lot T1b, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Sales Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-sales.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the portfolio Rebalancer's «No solution with these limits» banner end to end on real data (S8 of lot T1a, project 67) on the desktop project, the runner default."""
     print_section("Frontend Rebalancer Limits Banner Tests")
@@ -1726,6 +1738,18 @@ def front_docs_diagram_zoom(verbose: bool = False, ui: bool = False, headed: boo
     if not _ensure_test_users():
         return False
     return _run_playwright("layout/docs-diagram-zoom.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_docs_diagram_colours(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the documentation's diagrams in the app's colours: only the listed roles painted, each name on its box, both themes, the enlarged copy too (GR-10)."""
+    print_section("Frontend Docs Diagram Colours Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("layout/docs-diagram-colours.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_docs_search_language(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -2448,6 +2472,15 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "rebalancer-sales",
+        front_rebalancer_sales,
+        name="Rebalancer Sales Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest and sell», end to end on real data (S7, S18 and S19 of lot T1b, project 67), each test with its own account, Broker and three held manual Assets, no cash: the loss is sold before the gain and the figures on screen are the answer's; the tax step appears only with «Invest and sell», starts at 26 % and «Apply to all…» reaches every Asset; losses of earlier years are sent for the Broker and shown used.",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/rebalancer-sales.spec.ts",
+    )
+    add_test(
+        cat,
         "rebalancer-limits-banner",
         front_rebalancer_limits_banner,
         name="Rebalancer Limits Banner Real-Data Tests",
@@ -2550,7 +2583,7 @@ def populate_registry(registry: dict) -> None:
         "docs-offline-mermaid",
         front_docs_offline_mermaid,
         name="Docs Offline Mermaid",
-        desc="The documentation draws its diagrams without internet: on a page with a default-layout diagram and one whose frontmatter asks for layout: elk (ELK is dropped, the default layout draws it), every origin but the lane's refused, the template writes the site's own pinned Mermaid copy before Material's bundle (/mkdocs/javascripts/vendor/mermaid/mermaid.min.js, 200), Material's rendered SVG is visible with nodes and is not Mermaid's error drawing, no source block is left as code, and neither cdn.jsdelivr.net nor unpkg.com is ever requested (H6-3, M-22)",
+        desc="The documentation draws its diagrams without internet: on a page with a default-layout diagram and one whose frontmatter asks for layout: elk (ELK from the site's own copy too, javascripts/vendor/mermaid-layout-elk/), every origin but the lane's refused, the template writes the site's own pinned Mermaid copy before Material's bundle (/mkdocs/javascripts/vendor/mermaid/mermaid.min.js, 200), Material's rendered SVG is visible with nodes and is not Mermaid's error drawing, no source block is left as code, and neither cdn.jsdelivr.net nor unpkg.com is ever requested (H6-3, M-22)",
         prereq="Docs site built with the Mermaid copy (dev.py cache js, then dev.py mkdocs build)",
         tests="layout/docs-offline-mermaid.spec.ts",
     )
@@ -2562,6 +2595,15 @@ def populate_registry(registry: dict) -> None:
         desc="A Mermaid diagram of the documentation opens full screen (H6-4): Material's closed shadow root is opened by diagram-zoom.js (attachShadow patch, written in <head> ahead of Material's bundle); every diagram is a focusable button with a label in the page's language (English, Italian); a click opens a flowchart and a sequence diagram in a dialog; the wheel zooms around the pointer (the point under it stays still), + and - zoom, 0 and a double click fit; a drag pans without closing, a click on the diagram keeps it open, a click on the backdrop closes; Esc closes and the focus returns to the diagram; Enter and Space open, Tab and Shift+Tab stay on the four buttons and wrap; light and dark, the stage takes the page's background of that scheme and the diagram still opens after the palette toggle; every request to another origin refused and none made, no console or page error",
         prereq="Docs site built with the script and the stylesheet (dev.py mkdocs build)",
         tests="layout/docs-diagram-zoom.spec.ts",
+    )
+    add_test(
+        cat,
+        "docs-diagram-colours",
+        front_docs_diagram_colours,
+        name="Docs Diagram Colours",
+        desc="The documentation's diagrams wear the app's colours (GR-10), read from what the browser paints, in the light and the dark theme: on seven pages (flowcharts, sequence diagrams, an ER diagram, two XY charts) every fill, stroke and text is one of a short list of roles of lf-tokens.css, and no diagram is Mermaid's error drawing; each of lf-ok, lf-no, lf-warn and lf-main gives its box its own fill, border and label colour (lf-main thick), a box with no name is neutral; a control proves the reading sees a foreign colour; the palette toggle recolours the drawing that is there without drawing it again; the copy enlarged by diagram-zoom.js has the colours of the page. Callouts (GR-11): each of the theme's twelve types, every name the guide's pages write, an unknown name and a <details> with none takes tint, border, icon and arrow from the roles of its meaning, open and closed, on the boxes of two real pages too, and the halo of a focused one takes its tint. Home page: the version dates of the download box, drawn from invented data, are not faded",
+        prereq="Docs site built from these sources (dev.py mkdocs build)",
+        tests="layout/docs-diagram-colours.spec.ts",
     )
     add_test(
         cat,

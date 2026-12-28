@@ -35,7 +35,7 @@
         var initialize = mermaid.initialize.bind(mermaid);
         mermaid.initialize = function (config) {
             var merged = Object.assign({securityLevel: "loose"}, config);
-            merged.themeCSS = (merged.themeCSS || "") + NODE_TEXT_CSS;
+            merged.themeCSS = (merged.themeCSS || "") + NODE_TEXT_CSS + PALETTE_CSS;
             return initialize(merged);
         };
         mermaid.lfLoose = true;
@@ -48,6 +48,32 @@
     // colour of its <span>, which is the theme's colour when the node asked for none and the node's own when it did.
     // Appended after Material's CSS (same specificity, later wins), and only for node labels: an edge label keeps its colour.
     var NODE_TEXT_CSS = ".nodeLabel p, .cluster-label p { color: inherit; }";
+
+    // The colours of a diagram. A page writes none: it says what a box means, `class X lf-ok`, `lf-no`, `lf-warn` or
+    // `lf-main`, and the names take their values here, from the app's roles, so they follow both themes. Each one
+    // redefines Material's variables on its own box, and Material's rules for the shape, the border and the label read
+    // them. After the names come the parts Material leaves in Mermaid's own factory colours: lifelines, arrow heads,
+    // section titles, edge labels and the XY charts (Mermaid calls their left axis `axisl`).
+    var PALETTE_CSS = [
+        ".node.lf-ok { --md-mermaid-node-bg-color: var(--lf-success-soft); --md-mermaid-node-fg-color: var(--lf-success); --md-mermaid-label-fg-color: var(--lf-success-on-soft) }",
+        ".node.lf-no { --md-mermaid-node-bg-color: var(--lf-danger-soft); --md-mermaid-node-fg-color: var(--lf-danger); --md-mermaid-label-fg-color: var(--lf-danger-on-soft) }",
+        ".node.lf-warn { --md-mermaid-node-bg-color: var(--lf-warning-soft); --md-mermaid-node-fg-color: var(--lf-warning); --md-mermaid-label-fg-color: var(--lf-warning-on-soft) }",
+        ".node.lf-main { --md-mermaid-node-fg-color: var(--lf-text-primary) }",
+        ".node.lf-main .label-container, .node.lf-main .basic { stroke-width: 2.5px }",
+        ".actor-line { stroke: var(--md-mermaid-sequence-actor-line-color) }",
+        "marker path, marker circle { stroke: var(--md-mermaid-edge-color) }",
+        "[id$='-arrowhead'] path, [id$='-crosshead'] path, [id$='-filled-head'] path { fill: var(--md-mermaid-edge-color); stroke: var(--md-mermaid-edge-color) }",
+        "marker.er circle { fill: var(--lf-surface-card) }",
+        ".sectionTitle, .sectionTitle > tspan { fill: var(--lf-text-primary) }",
+        ".edgeLabel rect, .edgeLabel .label rect { fill: var(--md-mermaid-label-bg-color) }",
+        ".main .background { fill: none }",
+        ".main .chart-title text { fill: var(--lf-text-primary) }",
+        ".main .label text, .main .title text { fill: var(--lf-text-secondary) }",
+        ".main .axis-line path, .main .axisl-line path, .main .ticks path { stroke: var(--lf-border-input) }",
+        ".main .line-plot-0 path { stroke: var(--lf-cat-stock) }",
+        ".main .line-plot-1 path { stroke: var(--lf-cat-etf) }",
+        ".main .bar-plot-0 rect { fill: var(--lf-text-muted); stroke: var(--lf-text-muted) }",
+    ].join(" ");
 
     function importElk(url) {
         return import(url);
