@@ -1145,6 +1145,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/ai-export/__tests__/AiExportMenu.clipboard.test.ts",
             "src/lib/features/ai-export/__tests__/AiExportMenu.acceptance.test.ts",
             "src/lib/features/ai-export/__tests__/AiExportMenu.noOwnedBrokers.test.ts",
+            "src/lib/features/ai-export/__tests__/AiExportMenu.slow.test.ts",
             "src/lib/components/ui/TweenedValue.motion.test.ts",
             "src/lib/features/brokers/lots/waitForStableRect.test.ts",
             *(["-t", "|".join(test_names)] if test_names else []),

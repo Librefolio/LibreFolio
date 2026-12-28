@@ -67,6 +67,8 @@ export interface PrepareAiExportDependencies {
     readonly transport?: AiExportSnapshotTransport;
     /** Told when a step begins; the copy is the caller's, so `prepareAiExport` reports only the first two. */
     readonly onstep?: (step: AiExportStep) => void;
+    /** Gives the request up: a server that has not started it yet then never does. */
+    readonly signal?: AbortSignal;
 }
 
 export class AiExportChoiceUnavailableError extends Error {
@@ -146,7 +148,7 @@ export async function prepareAiExport(input: PrepareAiExportInput, dependencies:
     };
     const request = buildAiExportSnapshotRequest(input.context, options, selection);
     dependencies.onstep?.('request');
-    const snapshot = await fetchAiExportSnapshot(request, selection, dependencies.transport);
+    const snapshot = await fetchAiExportSnapshot(request, selection, dependencies.transport, dependencies.signal);
     if (dependencies.onstep) {
         dependencies.onstep('render');
         // The rendering is synchronous: give the page one turn to show the step before it starts.
