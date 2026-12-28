@@ -62,11 +62,10 @@ from pydantic import ValidationError
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMRefusal, BRIMValidationIssue
-from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import fold_accents, read_date, read_rows, to_decimal_it, to_decimal_plain
+from backend.app.services.brim_providers._brim_io import fold_accents, money, read_date, read_rows, to_decimal_it, to_decimal_plain
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -580,7 +579,7 @@ class _StatementReader:
 
     def _create(self, row: _Row, tx_type: TransactionType, quantity: Decimal, asset_id: Optional[int], description: str, link_uuid: Optional[str] = None) -> None:
         try:
-            cash = Currency(code=row.currency, amount=row.amount)
+            cash = money(row.currency, row.amount)
         except (ValueError, ValidationError):
             self._flag("degiro_unknown_rows", row)  # not an ISO 4217 currency
             return

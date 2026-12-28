@@ -152,7 +152,7 @@ class DeblockBrokerProvider(BRIMProvider):
 
     @property
     def icon_url(self) -> Optional[str]:
-        return "https://www.deblock.com/favicon.ico"
+        return "https://deblock.com/favicon.png"
 
     @property
     def plugin_version(self) -> str:

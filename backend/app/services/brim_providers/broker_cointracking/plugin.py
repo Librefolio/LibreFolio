@@ -245,6 +245,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                             skips.unreadable(row_num, row, "incomplete trade")
                             continue
 
+                        if skips.invalid_symbol(row_num, row, buy_cur) or skips.invalid_symbol(row_num, row, sell_cur):
+                            continue
                         buy_is_fiat = io.is_money(buy_cur)
                         sell_is_fiat = io.is_money(sell_cur)
                         if not buy_is_fiat and sell_is_fiat:
@@ -287,6 +289,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                         if buy_amount is None or buy_amount <= 0 or not buy_cur:
                             skips.unreadable(row_num, row, "invalid deposit")
                             continue
+                        if skips.invalid_symbol(row_num, row, buy_cur):
+                            continue
                         if io.is_money(buy_cur):
                             parent = self._create_transaction(
                                 row_num=row_num,
@@ -323,6 +327,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                         if sell_amount is None or sell_amount <= 0 or not sell_cur:
                             skips.unreadable(row_num, row, "invalid withdrawal")
                             continue
+                        if skips.invalid_symbol(row_num, row, sell_cur):
+                            continue
                         if io.is_money(sell_cur):
                             parent = self._create_transaction(
                                 row_num=row_num,
@@ -358,6 +364,8 @@ class CoinTrackingBrokerProvider(BRIMProvider):
                     elif tx_type_lower == "staking":
                         if buy_amount is None or buy_amount <= 0 or not buy_cur:
                             skips.unreadable(row_num, row, "invalid staking reward")
+                            continue
+                        if skips.invalid_symbol(row_num, row, buy_cur):
                             continue
                         if io.is_money(buy_cur):
                             parent = self._create_transaction(

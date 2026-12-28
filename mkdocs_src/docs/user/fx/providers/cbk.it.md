@@ -1,4 +1,4 @@
-# <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" alt="" width="32"> Banca Centrale del Kenya (CBK)
+# <img src="https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png" alt="" width="32"> Banca Centrale del Kenya (CBK)
 
 Il provider **Banca Centrale del Kenya (CBK)** recupera i tassi di cambio giornalieri pubblicati dalla banca centrale keniota, quotati contro lo scellino keniota (KES), con uno storico che risale al 2004. Oltre alle valute principali, fornisce gli scellini di Uganda e Tanzania e i franchi di Ruanda e Burundi.
 

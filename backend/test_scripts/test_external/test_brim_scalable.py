@@ -1346,6 +1346,21 @@ class TestRowsNotImported:
 
         _run(tmp_path, layout, cases)
 
+    @pytest.mark.parametrize("currency", ["ZZZ", "XXX", "EURO", "978"])
+    @pytest.mark.parametrize("layout", BROKER_LAYOUTS)
+    def test_a_row_in_a_code_that_is_no_currency_is_listed(self, layout: Layout, currency: str, tmp_path: Path):
+        """RED before the change for «XXX» (imported in it) and for «EURO» and «978» (a validation issue); «ZZZ» is the guard."""
+        cases = [
+            (_cash("Deposit", "12", currency=currency), (), UNREADABLE_ROWS),
+            (_trade("Buy", APPLE, "5", "150,1", "-750,5", currency=currency), (), UNREADABLE_ROWS),
+            (_income("Distribution", TELEKOM, "5", tax="1", currency=currency), (), UNREADABLE_ROWS),
+            (_cash("Deposit", "11"), (Leg("DEPOSIT", "11"),), None),
+        ]
+
+        out = _run(tmp_path, layout, cases)
+
+        assert out.extracted_assets == {}, "the security of a row left out is not offered"
+
 
 class TestTheFileAsAWhole:
     """D — what is said of a file rather than of a row: several overnight accounts, an export without rows."""
