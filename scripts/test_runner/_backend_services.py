@@ -453,6 +453,7 @@ def services_asset_source_refresh(verbose: bool = False, test_names: list = None
 #: X-R55's ceiling (N75) and Z-25's bulk caps (N77): one family of denial of service, one action, both files PURE.
 CALCULATION_POOL_TEST_PATHS = (
     "backend/test_scripts/test_services/test_calculation_pool.py",
+    "backend/test_scripts/test_services/test_calculation_shutdown.py",
 )
 
 RANGE_CEILING_TEST_PATHS = (
@@ -1133,7 +1134,7 @@ def services_calculation_pool(verbose: bool = False, test_names: list = None) ->
     """Test a calculation shared out among processes, with small tasks in place of the real ones."""
     print_section("Services: Calculation Pool")
     print_info("Testing: backend/app/services/platform/calculation_pool.py and calculation_chief.py")
-    print_info("Tests: who works and in which order, a process killed, a call cancelled, two calls, the memory")
+    print_info("Tests: who works and in which order, a process killed, a call cancelled, two calls, the memory, a server stopped or killed")
 
     cmd = [*pipenv_prefix(), "python", "-m", "pytest", *CALCULATION_POOL_TEST_PATHS, "-v"]
     if test_names:
@@ -4398,7 +4399,7 @@ Note: No backend server required.
         "calculation-pool",
         services_calculation_pool,
         name="Calculation Pool",
-        desc="platform/calculation_pool.py and calculation_chief.py with small tasks: who works by CPUs, caller and memory; the answers' order, more than 255 tasks; a helper or the chief killed, an error with its class; a cancelled call, the shutdown, the idle time; two calls at once share one chief in line; the ceiling half way; nothing but numbers in the log.",
+        desc="platform/calculation_pool.py and calculation_chief.py with small tasks: who works by CPUs, caller and memory; the answers' order, more than 255 tasks; a helper or the chief killed, an error with its class; a cancelled call, the shutdown, the idle time; two calls at once share one chief in line; the ceiling half way; nothing but numbers in the log. A uvicorn server stopped or killed with a calculation at work leaves no process",
         # PURE: every process is started by the test (four at most); its own servers on a Unix socket in a short folder
         # under /tmp, their data and logs in tmp_path; no lane port, no DB. Whatever is left is killed by its identity.
         isolation="pure",
