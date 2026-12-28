@@ -13,7 +13,7 @@ import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:f
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {computeStartDate} from '$lib/components/ui/date/datePresets';
-import type {DemoFrame, DemoRequest, Json} from '$lib/features/demo/demoKey';
+import {ALLOCATION, type DemoFrame, type DemoRequest, type Json} from '$lib/features/demo/demoKey';
 import {api as client} from '$lib/api/generated';
 import {PRICES, RATES} from '$lib/features/demo/demoBatch';
 import {isComparisonCut, isYearlyCut, LOTS, PLANNER_SOURCE, yearlyAlone} from '$lib/features/demo/demoParts';
@@ -28,7 +28,9 @@ import {CATEGORIES, CURRENCIES, groupsIn, HOME, partFolder, PARTS, PERIODS as RE
 import {apiFingerprint, isRecorded, openSection} from '../scripts/demo/recording.mjs';
 import {PENDING_START, periodQuestions, vary} from '../scripts/demo/vary.mjs';
 import {asksWeights, weightQuestions} from '../scripts/demo/weights.mjs';
-import {convertAsset, isConverted, visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
+import {pressAsking} from './fixtures/demoClicks';
+import {PLACES, placeName} from './fixtures/demoPlaces';
+import {asksWindow, convertAsset, isConverted, visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
 import {calculateExample, COMPUTE, openHeldAssets, PLAN_BROKER, PLAN_DRAFTS, readySets} from './fixtures/demoPlans';
 import {plannerToolCode} from './fixtures/plannerSeed';
 import {DemoRecorder, DemoVisit, openAs, type Seen} from './fixtures/demoRecorder';
@@ -191,7 +193,7 @@ type Session = Awaited<ReturnType<typeof begin>>;
 const asked = (...visits: DemoVisit[]) => visits.flatMap(({seen}) => seen.map(({request}) => request));
 const seenIn = (...visits: DemoVisit[]) => visits.flatMap(({seen}) => seen);
 /** What depends on the brokers chosen. */
-const VALUED = new Set([REPORT, POSITIONS, '/api/v1/portfolio/allocation', RISK]);
+const VALUED = new Set([REPORT, POSITIONS, ALLOCATION, RISK]);
 /** The lots are valued in their asset's currency, whatever the one of the page. The indexes to choose from follow the period, not the brokers. */
 const ofPortfolio = (requests: DemoRequest[], currency: string) => requests.filter(({url}) => VALUED.has(url) || url === ELIGIBILITY || (url === LOTS && currency === HOME));
 
@@ -287,7 +289,7 @@ const firstDayOf = (title: string, steps: (visit: DemoVisit, session: Session, b
  * as a page asks them that opens with one already chosen.
  */
 async function everyIndex(session: Session, currency: string, benchmark: number, page: DemoVisit, which: 'marked' | 'others', choice: {from: number[]; groups: number[][]}) {
-    const requests = asked(page).filter(({body}) => JSON.stringify(body)?.includes(`"comparison_asset_id":${benchmark}`) && !isComparisonCut(body as Json));
+    const requests = asked(page).filter(({body}) => JSON.stringify(body)?.includes(`"comparison_asset_id":${benchmark}`) && !isComparisonCut(body as Json) && !(which === 'others' && asksWindow(body)));
     const bars = which === 'others' ? [] : asked(page).flatMap((request) => (request.url === RISK && isYearlyCut(request.body as Json) ? [{...request, body: yearlyAlone(request.body as Json)}] : []));
     if (which === 'marked' && bars.length === 0) throw new Error('The page asked no bars by year: the indexes alone would be missing');
     await variations(session, currency).everyPeriod([
@@ -324,6 +326,32 @@ const everyAsset = async (one: DemoVisit, {assets}: Session) => {
     for (const {id} of assets) await visitAsset(one, id);
 };
 
+const EXPORT_STATUS = '/api/v1/my-data/export/status';
+
+/**
+ * What one press asks on the pages of a category as they open (`demoPlaces.ts`). Their days are the opening ones: every choice
+ * besides is a second press. What is valued, the allocation alone, is asked in each currency.
+ */
+const onePress = (category: string) => async (session: Session, currency: string) => {
+    const {assets, brokerIds, marked, problems, recorder} = session;
+    const met = new Set<string>();
+    const places = PLACES[category].filter(({asks, valued}) => asks && (currency === HOME || valued));
+    const pages = await session.visit('one press', {}, async (one) => {
+        for (const place of places) {
+            const ids = place.route === '/brokers/[id]' ? brokerIds : place.route === '/assets/[id]' ? assets.map(({id}) => id) : [undefined];
+            for (const id of ids) for (const name of await pressAsking(one, place, id)) met.add(`${placeName(place)} ${name}`);
+        }
+    });
+    for (const place of places) if (![...met].some((name) => name.startsWith(`${placeName(place)} `))) problems.push(`${placeName(place)}: none of the controls that ask is there`);
+    const requests = asked(pages);
+    // Read without a press: that one goes on to the file, and for five minutes there would be no other.
+    if (category === 'lists') recorder.add(get(EXPORT_STATUS));
+    if (currency === HOME) for (const request of requests) recorder.add(request);
+    else for (const request of requests) if (request.url === ALLOCATION) recorder.add(vary(request, {brokers: brokerIds, currency: HOME, start: '', benchmark: marked[0]}, {currency}));
+    await recorder.flush();
+    await session.end(seenIn(pages));
+};
+
 /** How each part of `parts.mjs` is recorded: `currency` is the one of the part, the home one where it has none. */
 const RECORD: Record<string, (session: Session, currency: string) => Promise<void>> = {
     'tools pac': planOf('pac_allocator'),
@@ -342,6 +370,7 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         const page = await session.visit('dashboard', {}, (one) => visitDashboard(one, benchmark));
         await everyIndex(session, currency, benchmark, page, 'marked', {from: session.brokerIds, groups: session.groups});
     },
+    'dashboard one-press': onePress('dashboard'),
     'dashboard first-day': firstDayOf('dashboard', (one, _session, benchmark) => visitDashboard(one, benchmark)),
     /** The numbers of each broker's page are the Dashboard's on that broker, which are recorded for every choice: these prove it. */
     async 'brokers pages'(session, currency) {
@@ -351,6 +380,7 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         await asAsked(asked(...pages));
         await session.end(seenIn(...pages));
     },
+    'brokers one-press': onePress('brokers'),
     'lists pages': pagesOf('lists', visitLists),
     async 'lists settings'(session, currency) {
         const {recorder} = session;
@@ -360,6 +390,7 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         await recorder.flush();
         await session.end(seenIn(pages));
     },
+    'lists one-press': onePress('lists'),
     'lists first-day': firstDayOf('lists', visitLists),
     'assets pages': pagesOf('assets', everyAsset),
     'assets laboratory': pagesOf('laboratory', (one, _session, benchmark) => visitLab(one, benchmark), true),
@@ -389,6 +420,7 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         await assetIndicators(session, others, currency);
         await session.end(seen);
     },
+    'assets one-press': onePress('assets'),
     'assets first-day': firstDayOf('assets', everyAsset),
     'rates pages': pagesOf('rates', async (one, {pairs}) => {
         for (const slug of bothWays(pairs)) await visitPair(one, slug.join('-'));
