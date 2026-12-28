@@ -135,10 +135,8 @@ flowchart LR
 filtered, sorted and paginated rows with `$derived`. Like the other `.svelte.ts` modules (the column layout, the drag,
 the open menu, the copy running), it takes the component's props as getters and is read through getters.
 
-**Styles across the boundary.** Each component imports `$lib/theme/components/table.css`, the area file of the
-`--lf-cmp-datatable-*` tokens: the gate `frontend/src/themeComponentTokens.gate.test.ts` requires it wherever a token is
-read. Svelte scopes styles per component, so crossing selectors use `:global`. Svelte checks them against neither
-side's markup, so a rename breaks them silently.
+**Styles across the boundary.** Svelte scopes styles per component, so crossing selectors use `:global`. Svelte checks
+them against neither side's markup, so a rename breaks them silently.
 
 - The row's `:global(tbody) tr` rules: the rows are `DataTableRow`'s, their `tbody` is the parent's. Naming the
   `tbody` keeps each rule as specific as it was when the parent drew the rows.
