@@ -16,7 +16,7 @@ A **pie chart** showing the breakdown by industry sector (e.g., Technology 35%, 
 
 ### World Map
 
-An **interactive world map** with countries colored by allocation weight. Hover over a country to see its percentage. The geography is shown only as this map, with no separate pie chart; countries without data are not drawn.
+An **interactive world map** with countries colored by allocation weight. Hover over a country to see its percentage. The geography is shown only as this map, with no separate pie chart; countries without data are hatched.
 
 ---
 
@@ -30,11 +30,12 @@ An **interactive world map** with countries colored by allocation weight. Hover 
 
 ### 🕘 Versions over time
 
-With two versions or more, the **Versions over time** panel, closed at first, shows them on a line: one mark per
-version, coloured by who wrote it, the source or you. Click a mark to see the composition of that day.
+With two versions or more, the **Versions over time** panel, closed at first, draws one line for the countries and one
+for the sectors. Each mark's shape and colour say who wrote the version: a circle for a source, a diamond for one written
+by hand, a hollow diamond for one from before the profile. Click a mark to see the composition of that day.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-classification-timeline" alt="The Versions over time panel of the classification: a line for the countries and one for the sectors, with a mark for each version in the colour of who wrote it" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-classification-timeline" alt="The Versions over time panel of the classification: a line for the countries and one for the sectors, coloured where a source or a hand gave a value, with a mark for each version, a circle for a source and a diamond for one written by hand, and the legend of who wrote them" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 ---
