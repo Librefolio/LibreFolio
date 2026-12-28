@@ -15,6 +15,9 @@ pipenv run ./dev.py backup pending --allow-removing-backups
 # When the state of the restore cannot be read: set it aside (LibreFolio stopped)
 pipenv run ./dev.py backup pending --recover previous
 
+# On a managed instance, when nobody can be taken for the owner: create their account
+pipenv run ./dev.py backup pending --recover new_owner
+
 # For a script: the state as one JSON line, and the same actions with fixed exit codes
 pipenv run ./dev.py backup pending --json
 pipenv run ./dev.py backup pending --recover cancel --json
@@ -44,7 +47,8 @@ Cuando un inicio encontró una restauración en espera sin aplicarla, una línea
 - En una instancia gestionada, la cuenta del propietario de la restauración tiene su propia línea: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, o `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - Cuando el email no pudo salir, `⚠️ The owner's account is set, but no email could be sent`: repara el email y luego ejecuta [`user owner-link`](../users/command_line/owner_link.md#owner-link).
     - Cuando falló, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` lo intenta de nuevo, con la cuenta que tiene la dirección del propietario si la elegida ya no existe; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) da en cambio la instancia a otra cuenta.
-    - Si no hay ninguna cuenta que tomar, `⚠️ No owner was assigned at the restore` indica que se nombre una con `./dev.py user reassign-owner <username>`.
+    - Cuando no se puede tomar ninguna cuenta para el propietario, `backup pending` lo dice y nombra dos comandos: [Una cuenta para el propietario](#pending-new-owner).
+    - Cuando tampoco se puede crear una, por ejemplo porque `LIBREFOLIO_ADMIN_EMAIL` no está definida, `⚠️ No owner was assigned at the restore` indica que se nombre una con `./dev.py user reassign-owner <username>`.
 
 | Código | `<reason>` | Qué hacer |
 | --- | --- | --- |
@@ -98,9 +102,40 @@ El estado como una línea JSON, para scripts: [Para scripts](pending_scripts.md#
 
 ### `--recover CHOICE` {: #pending-recover }
 
-`previous`, `cancel` u `owner`, con códigos de salida fijos: [Para scripts](pending_scripts.md#backup-pending-json).
+`previous`, `cancel`, `owner` o `new_owner`, con códigos de salida fijos: [Para scripts](pending_scripts.md#backup-pending-json).
 
 **Valor predeterminado**: ninguno.
+
+### `--yes` {: #pending-yes }
+
+Solo con `--recover new_owner`: crea la cuenta sin preguntar. Hace falta con `--json`, y donde no hay un terminal en el que preguntar.
+
+**Valor predeterminado**: desactivada: el comando muestra la cuenta y pregunta.
+
+---
+
+## 👤 Una cuenta para el propietario {: #pending-new-owner }
+
+En una instancia gestionada, una copia restaurada puede no tener a nadie que tomar para el propietario: la cuenta elegida en la restauración ya no existe, y ninguna otra tiene la dirección de `LIBREFOLIO_ADMIN_EMAIL`. `backup pending` nombra entonces dos comandos:
+
+- [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner), cuando una de las cuentas es del propietario con otra dirección: conserva sus carteras;
+- `backup pending --recover new_owner`, si no: crea una cuenta sin carteras.
+
+1. Ejecuta `pipenv run ./dev.py backup pending --recover new_owner`. Muestra el nombre de usuario y la dirección de la cuenta, y todavía no cambia nada.
+2. Comprueba la dirección: quien lea ese buzón se convierte en administrador y puede acceder a todas las carteras de esta instancia.
+3. Escribe `create`. Cualquier otra respuesta no cambia nada.
+4. Si LibreFolio estaba cerrado, reinícialo enseguida: solo entonces se abre el enlace.
+5. El propietario abre el enlace del correo y elige una contraseña. El enlace funciona durante 30 minutos.
+
+El nombre de usuario es el de `LIBREFOLIO_ADMIN_USERNAME`, con un número al final cuando ya está ocupado. Las demás cuentas, sus sesiones y sus carteras quedan como están. `LIBREFOLIO_MAX_USERS` cuenta la cuenta nueva, pero no la impide: por encima del límite, el propietario [elige quién mantiene el acceso](../configuration_accounts/user_limit.md#user-limit-over).
+
+!!! warning "No se puede deshacer"
+
+    A partir de aquí la restauración no se puede cancelar: la cuenta nueva solo desaparece con otra restauración.
+
+??? info "El enlace caducó, o nunca llegó"
+
+    El propietario usa **¿Olvidaste tu contraseña?** en la página de inicio de sesión. O bien [`user owner-link`](../users/command_line/owner_link.md#owner-link) envía un enlace que funciona durante 7 días.
 
 ---
 

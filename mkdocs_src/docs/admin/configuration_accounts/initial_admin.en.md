@@ -17,7 +17,7 @@ The email address of the administrator. Setting it turns the initial administrat
 
 ### `LIBREFOLIO_ADMIN_USERNAME` {: #librefolio-admin-username }
 
-The administrator's username: 3 to 50 characters, without `@`, as at registration.
+The administrator's username: 3 to 50 characters, without `@`, as at registration. On a managed instance it is also the username of [an account created for the owner](../cli_backup/pending.md#pending-new-owner) after a restore.
 
 **Default**: `admin`.
 

@@ -14,7 +14,7 @@ L’adresse e-mail de l’administrateur. La définir active l’administrateur 
 
 ### `LIBREFOLIO_ADMIN_USERNAME` {: #librefolio-admin-username }
 
-Le nom d’utilisateur de l’administrateur : de 3 à 50 caractères, sans `@`, comme lors de l’inscription.
+Le nom d’utilisateur de l’administrateur : de 3 à 50 caractères, sans `@`, comme lors de l’inscription. Sur une instance gérée, c’est aussi le nom d’utilisateur d’[un compte créé pour le propriétaire](../cli_backup/pending.md#pending-new-owner) après une restauration.
 
 **Valeur par défaut** : `admin`.
 
