@@ -25,7 +25,7 @@ export const INDEX = 'section.json';
 /** The only answers that may not be the backend's: it would ask the suppliers for them. */
 const OFFLINE = new Set(['GET /api/v1/fx/providers']);
 
-const digest = (/** @type {string} */ text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
+export const digest = (/** @type {string} */ text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
 /**
  * What the API is, whatever the version it was built from: the recording and the code of the demo must agree on it.

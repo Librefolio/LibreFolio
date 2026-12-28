@@ -402,6 +402,31 @@ describe('the site', () => {
         expect(JSON.stringify(refusals)).not.toContain('yfinance');
     });
 
+    it('after a new recording has new addresses for all that changed: a browser that kept the old ones reads none of them', async () => {
+        await prepareDemoSite(app());
+        const scripts = (page: string) => [...readFileSync(path.join(site(), page), 'utf8').matchAll(/<script src="(\/demo\/[^"]+)">/g)].map(([, address]) => address);
+        await write();
+        const before = scripts('200.html');
+        expect(before.map((address) => address.replace(/=.*/, ''))).toEqual(['/demo/manifest.js?v', '/demo/boot.js?v']);
+        for (const page of ['index.html', '404.html']) expect(scripts(page)).toEqual(before);
+
+        const again = section();
+        again.keep(pieceOf(get('/api/v1/brokers')), {items: [{id: 1}]}, 'backend');
+        // The list of the currencies is cut to the shown ones when the site is made.
+        again.keep(pieceOf(get('/api/v1/assets/query')), [{id: 1, currency: 'EUR'}], 'backend');
+        again.keep(pieceOf(get('/api/v1/utilities/currencies?language=en')), {items: [{code: 'EUR'}, {code: 'KRW'}]}, 'backend');
+        again.close();
+        await write();
+        const after = scripts('200.html');
+        expect(after[0]).not.toBe(before[0]);
+        expect(after[1], 'the code is the same').toBe(before[1]);
+        expect(Object.keys(manifest().answers)).toHaveLength(3);
+        expect(
+            Object.values(manifest().answers).filter((file) => !/^[0-9a-f]{16}(?:\.split)?\.json\.gz$/.test(file)),
+            'a file not named after its content',
+        ).toEqual([]);
+    });
+
     it('is refused on a build that is not the demo, which has no bar', async () => {
         await expect(write()).rejects.toThrow(/--demo/);
     });
