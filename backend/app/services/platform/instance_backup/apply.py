@@ -912,24 +912,16 @@ def _owner_owed_by(data_dir: Path, state: RestoreState | None) -> RestoreState |
     return state.model_copy(update={"undone": None}) if _awaits_owner(state) or no_owner_recorded(data_dir) else None
 
 
-def restore_awaiting_owner(data_dir: Path) -> str | None:
-    """The stage of the committed restore that still waits for its owner; ``None`` when there is none, or when the state
-    cannot be read. Never raises."""
+def restore_owing_owner(data_dir: Path) -> RestoreState | None:
+    """The restore whoever names the owner by hand must reckon with: the committed one that still waits for its owner, or,
+    with ``owner_owed``, one not ended yet that was confirmed over it, until whose end nobody can be named. One read for
+    both, since a restore may be confirmed at any moment. ``None`` when there is none, or when the state cannot be read.
+    Never raises."""
     try:
         state = read_restore(data_dir)
     except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
         return None
-    return state.stage_id if state is not None and _awaits_owner(state) else None
-
-
-def restore_over_owed_owner(data_dir: Path) -> RestoreState | None:
-    """The restore, not ended yet, that was confirmed over one whose owner still has no account: until it ends nobody can be
-    named the owner. ``None`` when there is none, or when the state cannot be read. Never raises."""
-    try:
-        state = read_restore(data_dir)
-    except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
-        return None
-    return state if state is not None and state.owner_owed is not None else None
+    return state if state is not None and (state.owner_owed is not None or _awaits_owner(state)) else None
 
 
 def _restore_in(state: RestoreState | None, stage_id: str) -> RestoreState | None:

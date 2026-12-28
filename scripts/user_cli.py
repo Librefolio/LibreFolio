@@ -50,7 +50,7 @@ from backend.app.services.accounts.onboarding_service import reset_onboarding_pr
 from backend.app.services.accounts.registration_service import RegistrationError
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.email import verification as email_verification
-from backend.app.services.platform.instance_backup.apply import RestoreAlreadyPendingError, RestoreInUseError, restore_awaiting_owner
+from backend.app.services.platform.instance_backup.apply import RestoreAlreadyPendingError, RestoreInUseError, restore_owing_owner
 from backend.app.services.platform.instance_backup.owner import AssignmentByHand, RestoreNotWritableError, SecondRestoreHalfWayError, assign_owner_by_hand
 from backend.app.utils.runtime.errors import code_site, visible_causes
 from scripts.cli_base import text_to_stderr
@@ -283,7 +283,7 @@ async def cmd_reassign_owner(username: str):
     start then serves, and gives the account to nobody else (``owner.assign_owner_by_hand``).
     """
     data_dir = get_data_dir()
-    if restore_awaiting_owner(data_dir) is not None:
+    if restore_owing_owner(data_dir) is not None:
         from scripts import backup_cli  # noqa: PLC0415 — only this command, and only then
 
         # The state of the restore is private to its owner: written by root, the server could not read it.

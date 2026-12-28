@@ -1602,6 +1602,35 @@ def test_an_owner_given_while_a_second_restore_is_confirmed_is_recorded_all_the_
     print_success("recorded")
 
 
+@pytest.mark.parametrize("outcome", ["error:EMAIL_TAKEN", "none"])
+def test_reassign_owner_reads_the_restore_once(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome):
+    """(i) The other copy is confirmed as soon as the command has read the restore that waits for its owner: whether a second
+    one is there and which one waits come from the same read, so the account given is recorded in the one that waited."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    apply = base.apply_module()
+    read, assign, confirmed = apply.read_restore, user_cli.assign_owner_by_hand, []
+
+    def read_then_confirmed(data_dir: Path) -> Any:
+        state = read(data_dir)
+        monkeypatch.setattr(apply, "read_restore", read)
+        confirmed.append(confirm_over(restored))
+        return state
+
+    async def by_hand(*args: Any) -> Any:
+        monkeypatch.setattr(apply, "read_restore", read_then_confirmed)
+        return await assign(*args)
+
+    monkeypatch.setattr(user_cli, "assign_owner_by_hand", by_hand)
+    assert reassign(restored, monkeypatch, capsys)[0] is True
+    assert len(confirmed) == 1, "barrier: confirmed after the first read"
+    state = apply.read_restore(restored.root)
+    (now,) = owners(restored.database)
+    assert (state.status, state.owner_owed.owner_user_id, state.owner_owed.owner_outcome) == ("pending", now, "sent")
+    cancelled(restored)
+    assert (word(restored), left_open(restored, monkeypatch, capsys)) == (None, NOTHING_LEFT)
+    print_success("recorded")
+
+
 @pytest.mark.parametrize("end", ["cancelled", "undone"])
 def test_killed_after_any_write_no_start_serves(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, end):
     """(i) The process dies right after each write of the state in turn, from the confirmation of the second restore to its

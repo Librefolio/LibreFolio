@@ -316,21 +316,20 @@ async def assign_owner_by_hand(session, user_id: int, data_dir: Path | None = No
         RestoreInUseError,
         RestoreStateUnreadableError,
         record_owner_by_hand,
-        restore_awaiting_owner,
-        restore_over_owed_owner,
+        restore_owing_owner,
     )
     from backend.app.services.platform.instance_backup.paths import BackupPathError  # noqa: PLC0415
 
     data_dir = data_dir or get_data_dir()
     assign, _refusal = _assign_owner()
-    over = restore_over_owed_owner(data_dir)
-    if over is not None:
-        if over.status == "pending":
+    restore = restore_owing_owner(data_dir)
+    if restore is None:
+        return AssignmentByHand(await assign(session, user_id))
+    if restore.owner_owed is not None:
+        if restore.status == "pending":
             raise RestoreAlreadyPendingError("another restore waits for the next start")
         raise SecondRestoreHalfWayError("another restore has not ended yet")
-    stage_id = restore_awaiting_owner(data_dir)
-    if stage_id is None:
-        return AssignmentByHand(await assign(session, user_id))
+    stage_id = restore.stage_id
     try:
         lock = _take_owner_lock(data_dir)
     except OSError as exc:
