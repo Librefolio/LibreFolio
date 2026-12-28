@@ -12,7 +12,8 @@ A restore confirmed on the command line or by the hosting panel has nobody to as
 account itself from the checked copy (``apply.pick_owner``: the account that holds the owner's address, else the one
 active administrator the backup marks as its owner), and everything else is the same. The link goes to
 ``LIBREFOLIO_ADMIN_EMAIL``, never to an address of the backup. When nobody can be picked the restore goes on without an
-owner (``owner_outcome`` ``none``) and the operator names one with ``./dev.py user reassign-owner <username>``.
+owner (``owner_outcome`` ``none``) and the operator names one with ``./dev.py user reassign-owner <username>``: it also
+records its account in the state of the restore (``assign_owner_by_hand``), whatever the restore still waited for.
 
 The step ``restore-owner`` runs right after ``restore-commit``; it never raises. What it did (``sent``, ``link_only``, or
 ``error:<CODE>``) is kept in the state of the restore (``owner_outcome``). A does the whole treatment at every call and
@@ -30,7 +31,9 @@ import contextlib
 import os
 import sqlite3
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from backend.app.config import get_data_dir, get_settings
 from backend.app.logging_config import get_logger
@@ -213,3 +216,59 @@ async def _assign_locked(data_dir: Path):
     except Exception as exc:  # noqa: BLE001 — not recorded: the next start calls again, which is harmless
         logger.error("The outcome of the owner could not be recorded: the next start tries again", stage_id=stage_id, error=type(exc).__name__)
         return None
+
+
+# =============================================================================
+# An owner named by the operator (``user reassign-owner``)
+# =============================================================================
+
+
+class RestoreNotWritableError(RuntimeError):
+    """The owner cannot be named by hand: the restore that waits for one cannot be written, and the text says why."""
+
+
+@dataclass(frozen=True)
+class AssignmentByHand:
+    """What naming the owner by hand did. ``result`` is A's; ``reopens``: a restore waited for its owner and kept the
+    instance closed, which serves again from its next start; ``not_recorded``: why the restore still waits, when its
+    state could not be written."""
+
+    result: Any
+    reopens: bool = False
+    not_recorded: str | None = None
+
+
+async def assign_owner_by_hand(session, user_id: int, data_dir: Path | None = None) -> AssignmentByHand:
+    """Make ``user_id`` the owner's account (A's ``assign_owner_and_send_reset``) and, when the last restore still waits for
+    its owner, record it there: otherwise the instance would stay closed, or its next start would give the owner another
+    account.
+
+    A's ``OwnerAssignmentError`` as it is, with nothing changed. ``RestoreInUseError``, nothing changed either, while a start
+    or another command sets the owner; ``RestoreNotWritableError``, the same, when the restore's folder keeps it out. The
+    account is given before it is recorded: a command that dies between the two leaves the restore waiting, and run again it
+    finishes."""
+    from backend.app.services.platform.instance_backup.apply import RestoreInUseError, RestoreStateUnreadableError, record_owner_by_hand, restore_awaiting_owner  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.paths import BackupPathError  # noqa: PLC0415
+
+    data_dir = data_dir or get_data_dir()
+    assign, _refusal = _assign_owner()
+    stage_id = restore_awaiting_owner(data_dir)
+    if stage_id is None:
+        return AssignmentByHand(await assign(session, user_id))
+    try:
+        lock = _take_owner_lock(data_dir)
+    except OSError as exc:
+        raise RestoreNotWritableError(f"the last restore waits for its owner and cannot be written ({exc.strerror or type(exc).__name__})") from exc
+    if lock is None:
+        raise RestoreInUseError("the owner's account is being set by another process")
+    try:
+        result = await assign(session, user_id)
+        try:
+            reopens = record_owner_by_hand(data_dir, stage_id, user_id, str(getattr(result.outcome, "value", result.outcome)))
+        except (OSError, BackupPathError, RestoreStateUnreadableError) as exc:
+            logger.error("The owner set by hand could not be recorded in the restore", stage_id=stage_id, user_id=user_id, error=type(exc).__name__)
+            return AssignmentByHand(result, not_recorded=getattr(exc, "strerror", None) or type(exc).__name__)
+        return AssignmentByHand(result, reopens=reopens)
+    finally:
+        with contextlib.suppress(OSError):
+            os.close(lock)

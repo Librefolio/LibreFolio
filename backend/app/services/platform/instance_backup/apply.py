@@ -871,6 +871,34 @@ def owner_refusal(state: RestoreState | None, *, without_owner: bool) -> OwnerRe
     return "no_account" if without_owner and state is not None and state.status == "committed" else None
 
 
+def _awaits_owner(state: RestoreState | None) -> bool:
+    """Whether the restore still waits for its owner: not given yet, refused, or nobody could be picked."""
+    return _owner_problem(state) is not None or (state is not None and state.status == "committed" and state.owner_outcome == OWNER_OUTCOME_NONE)
+
+
+def restore_awaiting_owner(data_dir: Path) -> str | None:
+    """The stage of the committed restore that still waits for its owner; ``None`` when there is none, or when the state
+    cannot be read. Never raises."""
+    try:
+        state = read_restore(data_dir)
+    except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
+        return None
+    return state.stage_id if state is not None and _awaits_owner(state) else None
+
+
+def record_owner_by_hand(data_dir: Path, stage_id: str, user_id: int, outcome: str) -> bool:
+    """Record in the restore ``stage_id`` the account the operator made the owner's (``user reassign-owner``), and that it is
+    done: no start gives it to another account nor keeps the instance closed. Whether it kept the instance closed until
+    now. Nothing is written when the restore no longer waits for its owner."""
+    with _apply_lock(data_dir):
+        state = _read_state(data_dir)
+        if state is None or state.stage_id != stage_id or not _awaits_owner(state):
+            return False
+        _write_state(data_dir, state.model_copy(update={"owner_user_id": user_id, "owner_outcome": outcome}))
+    logger.warning("The owner of the restored data was set by hand", stage_id=stage_id, user_id=user_id, outcome=outcome)
+    return _owner_problem(state) is not None
+
+
 def owner_pending(data_dir: Path) -> tuple[str, int] | None:
     """The committed restore whose owner is still to be set: its stage and the chosen account; ``None`` otherwise."""
     if not _state_present(data_dir, "restore-owner"):
