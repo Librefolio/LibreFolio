@@ -3,8 +3,10 @@
  * records a few questions and asks another one: which recorded one answers, and what the bar is told.
  */
 import {describe, expect, it} from 'vitest';
+import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
+import {CALENDAR_RETURN_SIGNAL_CODE} from '$lib/features/signals/calendarReturn';
 import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
-import {createNearest} from './demoNearest';
+import {createNearest, isCustomWindow} from './demoNearest';
 import {answerQuestion, readQuestion} from './demoQuestion';
 
 const END = '2027-02-11';
@@ -342,12 +344,38 @@ describe('the numbers typed by hand', () => {
         expect(await answer(recorded, ask(signal({period: 14}, 'SMA')))).toBeNull();
     });
 
-    it('of a rolling return, the recorded window closest to the one typed', async () => {
+    it('with a window of its own, the recorded one closest to the one typed', async () => {
         const [, family, ask] = SIGNALS[0];
-        const windowed = (window_days: number) => ask(signal({window_days}, 'ROLLING'));
+        const windowed = (window_days: number) => ask(signal({window_days}, 'RISK_ROLLING_VOLATILITY'));
         const kept = [7, 30, 365].map((days) => questionKey(readQuestion(windowed(days), FRAME).pieces[1].ask));
         const near = createNearest(kept, FRAME)(readQuestion(windowed(45), FRAME).pieces[1].ask);
         expect(near).toEqual({key: kept[1], notices: [[family, EXAMPLE]]});
+    });
+
+    describe.each(SIGNALS)('the rolling return %s', (_case, family, ask) => {
+        const windowed = (window_days: number, range?: Json) => ask(signal({window_days}, CALENDAR_RETURN_SIGNAL_CODE), range);
+        const signalKey = (request: DemoRequest) => readQuestion(request, FRAME).pieces.at(-1)!.key;
+
+        it('is never the one of another window, the ready ones too', async () => {
+            const recorded = [windowed(30), windowed(90)];
+            for (const asked of [7, 45, 89, 365]) expect(await answer(recorded, windowed(asked)), `${asked} days`).toBeNull();
+            expect((await answer(recorded, windowed(90)))?.told[family]).toBeNull();
+        });
+
+        it('with a window none of the buttons has is told apart from a hole, but in the settings, where none is recorded', () => {
+            for (const {windowDays} of CALENDAR_RETURN_PRESETS) expect(isCustomWindow(signalKey(windowed(windowDays))), `${windowDays} days`).toBe(false);
+            for (const days of [1, 45, 364, 1095]) expect(isCustomWindow(signalKey(windowed(days))), `${days} days`).toBe(family !== '/api/v1/signals/preview');
+            expect(isCustomWindow(signalKey(ask(signal({window_days: 45}, 'RISK_ROLLING_VOLATILITY')))), 'another indicator').toBe(false);
+        });
+    });
+
+    it('a rolling return on free days is the closest period of its own window', async () => {
+        const [, family, ask] = SIGNALS[1];
+        const windowed = (window_days: number, range: Json) => ask(signal({window_days}, CALENDAR_RETURN_SIGNAL_CODE), range);
+        const free = since('2027-01-13', '2027-02-10');
+        const found = await answer([windowed(30, MONTH), windowed(90, since('2026-11-11'))], windowed(90, free));
+        expect(found?.told[family]).toEqual({kind: 'series'});
+        expect((found?.from as number[])[1], 'three months away, but of the window asked').toBe(1);
     });
 
     it('an indicator on free days is the one of the closest period; the prices beside it stay exact', async () => {

@@ -28,6 +28,8 @@ export interface BatchPiece {
     keep(answer: unknown): unknown;
     /** What the entry asked of it; null when the recording does not hold it. */
     cut(kept: unknown): unknown;
+    /** For an indicator: what its place in the answer holds when the demo has none by choice, so that the rest of the list is answered. */
+    declined?(message: string): unknown;
 }
 
 export interface DemoAnswer {
@@ -93,6 +95,22 @@ const missingRates = (issues: unknown, prices: PriceDay[], events: EventDay[]): 
 const alone = (signal: Json): Json => ({...signal, instance_id: signal.signal_code, params: signal.params ?? {}});
 const named = (result: unknown, signal: Json) => ({...(result as Json), instance_id: signal.instance_id});
 
+/** An indicator without figures, as the backend writes one it could not calculate: the page shows the message in the place of the line, and does not keep the answer. */
+const failed = (signal: Json, message: string): Json => ({
+    instance_id: signal.instance_id,
+    signal_code: signal.signal_code,
+    implementation_version: null,
+    normalized_params: signal.params ?? {},
+    status: 'failed',
+    series: [],
+    availability: null,
+    warmup: null,
+    annotations: [],
+    warnings: [],
+    error: {code: 'invalid_params', message, details: {}, retryable: false},
+    data_quality: null,
+});
+
 type Reader = (entry: Json, frame: DemoFrame) => BatchPiece[];
 
 const same = (answer: unknown) => answer;
@@ -116,6 +134,7 @@ const priceReader: Reader = (entry, {recordedOn}) => {
         ask: post(PRICES, [{...base, date_range: range, include_price: false, include_events: false, signals: [alone(signal)]}]),
         keep: same,
         cut: (kept: unknown) => named((firstItem(kept).signals as unknown[])[0], signal),
+        declined: (message: string) => failed(signal, message),
     }));
     return [series, ...signals];
 };
@@ -160,6 +179,7 @@ const rateReader: Reader = (entry, {recordedOn}) => {
         // The days come with the series: here they would be written once for every indicator.
         keep: (answer: unknown) => (answer as Rates).signal_results[0],
         cut: (kept: unknown) => ({...(kept as Json), signals: [named((kept as {signals: unknown[]}).signals[0], signal)]}),
+        declined: (message: string) => ({request_index: 0, from_currency: code, to_currency: entry.to, date_range: range, signals: [failed(signal, message)]}),
     }));
     return [series, ...signals];
 };

@@ -12,7 +12,7 @@
 
 import {daysBetween} from '$lib/utils/dateOnly';
 import {createKeptChoices, PREFERENCES} from './demoChoices';
-import {COMPUTE, createNearest, curveIndex, familiesOf} from './demoNearest';
+import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomWindow} from './demoNearest';
 import {createNoticeBoard, type DemoNotice} from './demoNotice';
 import {quietAnswer} from './demoQuiet';
 import {answerQuestion, readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
@@ -44,7 +44,7 @@ export interface DemoLogLine {
     url: string;
     /** The question's key, for one nobody recorded: `unknown` or `left_out`. */
     key?: string;
-    /** What the bar was told, for a `nearest`. */
+    /** What the bar was told, for a `nearest` or for an indicator left out. */
     notices?: DemoNotice[];
 }
 
@@ -175,6 +175,8 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         const index = curveIndex(key);
         return index !== null && manifest.indexes !== undefined && !manifest.indexes.some(({id}) => id === index);
     };
+    /** Another window's curve would belie the one written on the page. The rest of the list is answered: one card must not empty the others. */
+    const decline = (key: string) => (isCustomWindow(key) ? {message: refusalText('missing', language()), notice: {kind: 'window'} as const} : null);
     const refusal = (status: number, code: string, reason: DemoRefusal) => json(status, {detail: {code, message: refusalText(reason, language())}});
 
     async function answer(request: DemoRequest, path: string): Promise<Response> {
@@ -224,7 +226,7 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             say('recorded');
             return json(refused.status, refused.body);
         }
-        const found = await answerQuestion(question, recorded, nearest);
+        const found = await answerQuestion(question, recorded, nearest, decline);
         if ('missing' in found) {
             // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and it says that too.
             const isOtherCurrency = currenciesIn(found.missing).some(isUnknownCurrency);
@@ -240,7 +242,8 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         }
         board.answered(asked, found.notices);
         const notices = [...found.notices.values()].filter((notice) => notice !== null);
-        say(notices.length > 0 ? 'nearest' : 'recorded', notices.length > 0 ? {notices} : {});
+        const outcome = notices.some(({kind}) => kind === 'window') ? 'left_out' : notices.length > 0 ? 'nearest' : 'recorded';
+        say(outcome, notices.length > 0 ? {notices} : {});
         if (isStream) return computeLines(found.body);
         return json(found.status, method === 'GET' ? choices.read(path, found.body) : found.body);
     }

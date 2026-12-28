@@ -2,7 +2,9 @@
 import {gzipSync} from 'node:zlib';
 import {describe, expect, it, vi} from 'vitest';
 import {schemas} from '$lib/api/generated';
+import {CALENDAR_RETURN_SIGNAL_CODE, extractCalendarReturnView} from '$lib/features/signals/calendarReturn';
 import {createDemoBackend, type DemoManifest} from './demoBackend';
+import type {Json} from './demoKey';
 import type {DemoNotice} from './demoNotice';
 import {readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
 
@@ -292,6 +294,76 @@ describe('a currency the demo was not recorded in', () => {
         expect(board.notice).toBeNull();
         expect((await save({language: 'fr'})).status).toBe(200);
         expect(log.map(({outcome}) => outcome)).toEqual(['refused', 'recorded', 'accepted', 'accepted']);
+    });
+});
+
+describe('the window of a rolling return', () => {
+    const PRICES = '/api/v1/assets/prices/query';
+    const RATES = '/api/v1/fx/currencies/convert';
+    const date_range = REPORT_AT_RECORDING.date_range;
+    const rolling = (window_days: number) => ({instance_id: 'page', signal_code: CALENDAR_RETURN_SIGNAL_CODE, params: {window_days}});
+    const day = {date: '2027-02-11', value: 1, provenance: {status: 'ok'}};
+    const curve = {instance_id: 'x', signal_code: CALENDAR_RETURN_SIGNAL_CODE, status: 'ok', series: [{kind: 'line', key: 'calendar_return', semantic_id: 'calendar_return', points: [day]}]};
+    const priced = (asset_id: number, window_days: number) => ({asset_id, date_range, include_price: true, signals: [rolling(window_days)]});
+    const pair = (window_days: number, from = 'EUR', to = 'USD') => ({from_amount: {code: from, amount: '1'}, to, date_range, signals: [rolling(window_days)]});
+    const files: Record<string, unknown> = {
+        'line.json': {items: [{asset_id: 1, prices: [{date: '2027-02-11', close: '10', currency: 'EUR'}], events: [], errors: [], fx_issues: [], signals: [], resolution: 'daily', sample_bounds: null}]},
+        'curve.json': {items: [{asset_id: 1, prices: [], events: [], errors: [], fx_issues: [], signals: [curve], resolution: 'daily', sample_bounds: null}]},
+        'rates.json': {results: [], errors: [], fx_issues: [], samples: []},
+        'rate-curve.json': {request_index: 0, from_currency: 'EUR', to_currency: 'USD', date_range, signals: [curve]},
+    };
+    const named = (url: string, body: unknown, ...names: string[]) => readQuestion({method: 'POST', url, body}, RECORDING).pieces.map(({key}, index) => [key, names[index]]);
+    const manifest: DemoManifest = {
+        ...MANIFEST,
+        currencies: ['EUR', 'USD'],
+        answers: Object.fromEntries([1, 2].flatMap((id) => named(PRICES, [priced(id, 30)], 'line.json', 'curve.json')).concat(named(RATES, [pair(30)], 'rates.json', 'rate-curve.json'))),
+    };
+    const open = (language = 'en') => demo({manifest, language, respond: (async (input: RequestInfo | URL) => Response.json(files[String(input).slice(FILES.length)])) as typeof fetch});
+    /** The indicators of an answer, whichever route gave it. */
+    const signalsIn = (body: {items?: Json[]; signal_results?: Json[]}) => (body.items ?? body.signal_results ?? []).flatMap(({signals}) => signals as Json[]);
+
+    it.each<[string, string, (window_days: number) => unknown, {safeParse(body: unknown): {success: boolean}}]>([
+        ['of an asset', PRICES, (days) => [priced(1, days)], schemas.FAPriceQueryResponse],
+        ['of a pair', RATES, (days) => [pair(days)], schemas.FXConvertResponse],
+    ])('%s written by hand: no curve, the bar names the ready ones, and one of them takes the notice away', async (_case, url, body, schema) => {
+        const {fetch, board, log} = open();
+        const response = await fetch(url, sent('POST', body(45)));
+        expect(response.status).toBe(200);
+        const answer = await response.json();
+        const parsed = schema.safeParse(answer);
+        expect(parsed.success, JSON.stringify(parsed)).toBe(true);
+        const [signal, ...others] = signalsIn(answer);
+        expect(others).toEqual([]);
+        expect(signal).toMatchObject({instance_id: 'page', status: 'failed', series: [], error: {message: 'Not available in the demo'}});
+        expect(extractCalendarReturnView([signal], 'page')).toMatchObject({state: 'error', points: [], problem: {code: 'calculation_failed', message: 'Not available in the demo'}});
+        expect(board.notice).toEqual({kind: 'window'});
+        expect(log.map(({outcome}) => outcome)).toEqual(['left_out']);
+        const ready = await fetch(url, sent('POST', body(30)));
+        expect(signalsIn(await ready.json())[0]).toMatchObject({status: 'ok'});
+        expect(board.notice).toBeNull();
+    });
+
+    it('leaves the prices and the other assets of the same list as they are', async () => {
+        const {fetch} = open('it');
+        const {items} = await (await fetch(PRICES, sent('POST', [priced(1, 45), priced(2, 30)]))).json();
+        expect(items.map(({prices, signals}: {prices: unknown[]; signals: Json[]}) => [prices.length, signals[0].status])).toEqual([
+            [1, 'failed'],
+            [1, 'ok'],
+        ]);
+        expect(items[0].signals[0].error.message).toBe('Non disponibile nella demo');
+    });
+
+    it('that is one of the buttons and is not recorded is a hole', async () => {
+        const {fetch, board, log} = open();
+        expect((await fetch(PRICES, sent('POST', [priced(1, 90)]))).status).toBe(404);
+        expect(board.notice).toEqual({kind: 'missing'});
+        expect(log.map(({outcome}) => outcome)).toEqual(['unknown']);
+    });
+
+    it('of a pair in the other direction is never the one recorded', async () => {
+        const {fetch, board} = open();
+        expect((await fetch(RATES, sent('POST', [pair(30, 'USD', 'EUR')]))).status).toBe(404);
+        expect(board.notice).toEqual({kind: 'missing'});
     });
 });
 
