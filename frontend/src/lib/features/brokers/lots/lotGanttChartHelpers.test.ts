@@ -403,14 +403,14 @@ describe('signedColorField', () => {
 describe('segmentBaseColor', () => {
     const brokers = [{id: 1, name: 'Alpha'}];
 
-    it('is violet while in transit (dark vs light)', () => {
-        expect(segmentBaseColor({custodyType: 'IN_TRANSIT', brokerId: null}, true, brokers)).toBe(rolePair('--lf-cat-stock').dark);
-        expect(segmentBaseColor({custodyType: 'IN_TRANSIT', brokerId: 7}, false, brokers)).toBe(rolePair('--lf-cat-stock').light);
+    it('is the information while in transit (dark vs light)', () => {
+        expect(segmentBaseColor({custodyType: 'IN_TRANSIT', brokerId: null}, true, brokers)).toBe(rolePair('--lf-info').dark);
+        expect(segmentBaseColor({custodyType: 'IN_TRANSIT', brokerId: 7}, false, brokers)).toBe(rolePair('--lf-info').light);
     });
 
-    it('is blue when no broker is assigned (dark vs light)', () => {
-        expect(segmentBaseColor({custodyType: 'BROKER', brokerId: null}, true, brokers)).toBe('#3f86fa');
-        expect(segmentBaseColor({custodyType: 'BROKER', brokerId: null}, false, brokers)).toBe('#155eef');
+    it('is neutral when no broker is assigned (dark vs light)', () => {
+        expect(segmentBaseColor({custodyType: 'BROKER', brokerId: null}, true, brokers)).toBe(rolePair('--lf-text-secondary').dark);
+        expect(segmentBaseColor({custodyType: 'BROKER', brokerId: null}, false, brokers)).toBe(rolePair('--lf-text-secondary').light);
     });
 
     it("is the broker's vivid colour otherwise (dark vs light)", () => {

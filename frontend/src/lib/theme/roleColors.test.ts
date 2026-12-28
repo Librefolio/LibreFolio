@@ -51,7 +51,6 @@ const OPAQUE = 1 - 1e-9;
  * goes red until the reading batch removes its line.
  */
 const PENDING_READERS: Readonly<Record<string, string>> = {
-    '--lf-chart-grid': 'GR-4, the axes and grids of the charts',
     '--lf-map-empty': 'GR-5, the countries with no data',
     '--lf-track': 'GR-7c, the coupons’ timeline',
     '--lf-track-line': 'GR-7c, the coupons’ timeline',
