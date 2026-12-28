@@ -41,6 +41,10 @@ Les barres répondent à la question « comment s'est passée chaque année ? »
 2. Quand toutes les années ne tiennent pas, le graphique s'ouvre sur les plus récentes : faites-le glisser, ou utilisez deux doigts sur un téléphone, pour voir les précédentes.
 3. Survolez une année pour lire les chiffres. Une année marquée \* n'est pas entière : l'infobulle indique de quand à quand.
 
+Si un indice de référence n'a pas de barre dans les années à l'écran, un bouton **Synchroniser** apparaît sous le graphique : il télécharge les prix de cet indice pour ces années, puis les barres sont redessinées. Aucun téléchargement ne démarre tout seul.
+
+Il aide si l'actif existait déjà ces années-là et que LibreFolio n'a pas ses prix. Un actif plus récent reste sans barre ces années-là.
+
 !!! example "Un portefeuille ouvert en mai 2022"
 
     Son groupe 2022 est marqué \*, car il commence en mai. Un indice de référence n'a pas de barre pour une année où il n'avait pas de cours : ce n'est pas un zéro.

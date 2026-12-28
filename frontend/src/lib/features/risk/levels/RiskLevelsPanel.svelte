@@ -22,6 +22,10 @@
     import L3RiskAdjusted from './L3RiskAdjusted.svelte';
     import L3Trajectory from './L3Trajectory.svelte';
     import L3WindowControls from './L3WindowControls.svelte';
+    import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
+    import {getConfiguredPairSlugs} from '$lib/stores/reference/fxRoutesStore';
+    import {buildSyncTargets, type SyncTargets} from '../syncTargets';
+    import type {BarsSyncGap} from './benchmarkBars';
     import {createL3TrajectoryState} from './l3TrajectoryState.svelte';
     import {createYearlyBarsState} from './l3YearlyBarsState.svelte';
     import L4WhatIf from './L4WhatIf.svelte';
@@ -150,9 +154,23 @@
             chosenName: typeof confirmedBenchmark === 'number' ? (getAssetInfo(confirmedBenchmark)?.display_name ?? null) : null,
             flagged: flaggedBenchmarks,
             reloadMark: controller.historicalResults,
+            syncable: (assetId) => {
+                void $assetStoreVersion;
+                return Boolean(getAssetInfo(assetId)?.provider_code);
+            },
         }),
         {onrefreshfailed: () => toasts.error($t('risk.states.loadFailed'))},
     );
+    /**
+     * The sync window of the bars that are missing (TJ-F10). Here and not in the bars' box, which is made again when L3
+     * changes view; and fixed when it opens, since the reload it starts may leave nothing missing under its results.
+     */
+    let barsSync = $state.raw<(SyncTargets & {start: string; end: string}) | null>(null);
+    let barsSyncOpen = $state(false);
+    function openBarsSync(gap: BarsSyncGap): void {
+        barsSync = {...buildSyncTargets(gap.assetIds, targetCurrency, getAssetInfo, getConfiguredPairSlugs()), start: gap.start, end: gap.end};
+        barsSyncOpen = true;
+    }
     // Cards served from the risk cache appear at their value instead of counting up from 0.
     setTweenHydration(() => controller.hydratedFromCache);
 
@@ -422,7 +440,7 @@
                  does not offer them there is nothing to draw, and the chart keeps the whole row.
                  Declared outside the section: a snippet among a component's children becomes one of its props. -->
             {#snippet l3Bars()}
-                <L3BenchmarkBars bars={yearlyBars} />
+                <L3BenchmarkBars bars={yearlyBars} onsync={openBarsSync} />
             {/snippet}
 
             <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} {errorValues} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
@@ -474,6 +492,10 @@
         </RiskLevelSection>
     {/if}
 </div>
+
+{#if barsSync}
+    <PageSyncModal bind:open={barsSyncOpen} dateStart={barsSync.start} dateEnd={barsSync.end} assets={barsSync.assets} fxPairs={barsSync.fxPairs} onsynced={(detail) => controller.handleSynced(detail)} onclose={() => (barsSyncOpen = false)} />
+{/if}
 
 {#snippet ratesTool()}
     <L4Rates result={rateShockResult} currency={targetCurrency} {scopeValue} />

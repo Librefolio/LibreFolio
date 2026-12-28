@@ -41,6 +41,20 @@ vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => ({
     ...(await importOriginal<typeof import('$lib/stores/reference/assetStore')>()),
     ensureAssetsLoaded: async () => undefined,
     getAllAssets: () => [{id: 7, display_name: 'Invented 7', active: true, is_benchmark: true}],
+    getAssetInfo: (id: number) => (id === 7 ? {id: 7, display_name: 'Invented 7', currency: 'USD', provider_code: 'invented'} : undefined),
+}));
+
+// The sync window: a stand-in that keeps what it was opened with, and lets a test say a sync ended
+const sync = vi.hoisted(() => ({props: null as null | {open: boolean; dateStart: string; dateEnd: string; assets: {id: number}[]; fxPairs: string[]; onsynced: (detail: {accepted: boolean}) => void}}));
+vi.mock('$lib/components/ui/modals/PageSyncModal.svelte', () => ({
+    default: (_anchor: unknown, props: NonNullable<typeof sync.props>) => {
+        // The bars' window exists only once opened; the header's is always mounted, closed
+        if (props.open) sync.props = props;
+    },
+}));
+vi.mock('$lib/stores/reference/fxRoutesStore', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('$lib/stores/reference/fxRoutesStore')>()),
+    getConfiguredPairSlugs: () => new Set(['EUR-USD']),
 }));
 
 // The picker confirms the benchmark a test chose, and nothing when it chose none
@@ -53,7 +67,7 @@ vi.mock('$lib/features/risk/BenchmarkSelect.svelte', () => ({
     },
 }));
 
-import {cleanup, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {riskBenchmark} from '$lib/features/risk/riskBenchmarkStore.svelte';
 import type {RiskScope} from '$lib/features/risk/riskRequest';
 import type {TrajectoryTracks} from '$lib/features/risk/trajectoryLayers';
@@ -187,8 +201,39 @@ describe('RiskLevelsPanel — L3 over time, while a question is on its way and w
         expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-series', 'portfolio,benchmark-7');
         const still = screen.getByTestId('risk-l3');
         const mark = still.querySelector('[data-role-mark="benchmark"]');
-        expect(mark?.closest('tr')).toHaveTextContent('#7');
+        expect(mark?.closest('tr')).toHaveTextContent('Invented 7');
         expect(within(screen.getByTestId('risk-l3-active')).getByTestId('risk-l3-active-period')).toHaveAttribute('data-start', '2024-01-01');
+    });
+
+    it.each([
+        ['leaves when the sync brought the bars', true],
+        ['stays when the bars are still missing', false],
+    ])('«Sync» of the yearly bars opens the sync window on the benchmark and its years, asks the bars again and %s', async (_name, cured) => {
+        sync.props = null;
+        let synced = false;
+        type Request = {analytics: {analytic_code: string}[]};
+        const short = {...YEARLY_ITEM, output: {...YEARLY_ITEM.output, benchmarks: [{asset_id: 7, years: [2025].map(yearly), unavailable_reason: null}]}};
+        const barsAsked = () => queryRisk.mock.calls.filter(([request]) => (request as Request).analytics.some((analytic) => analytic.analytic_code === 'yearly_returns')).length;
+        queryRisk.mockImplementation(async (request: Request) => ({items: request.analytics.some((analytic) => analytic.analytic_code === 'yearly_returns') ? [synced && cured ? YEARLY_ITEM : short] : []}));
+        await mountMoving();
+        const button = await screen.findByTestId('risk-l3-bars-sync');
+        expect(sync.props, 'nothing opens on its own').toBeNull();
+
+        await fireEvent.click(button);
+
+        await waitFor(() => expect(sync.props).not.toBeNull());
+        expect(sync.props).toMatchObject({dateStart: '2022-12-22', dateEnd: '2025-12-31', fxPairs: ['EUR-USD']});
+        expect(sync.props?.assets.map((asset) => asset.id)).toEqual([7]);
+        const before = barsAsked();
+        synced = true;
+        sync.props?.onsynced({accepted: true});
+
+        await waitFor(() => expect(barsAsked()).toBeGreaterThan(before));
+        await waitFor(() => expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-state', 'ready'));
+        await waitFor(() => expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-gaps', cured ? '' : '7'));
+        expect(screen.queryByTestId('risk-l3-bars-sync') === null).toBe(cured);
+        // What the window was opened on stays while it is open, whatever the bars say meanwhile
+        expect(sync.props?.assets.map((asset) => asset.id)).toEqual([7]);
     });
 
     it('keeps the tracks and says so when the same question fails on a reload', async () => {

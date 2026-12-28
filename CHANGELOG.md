@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The two error bars of a dot say how uncertain its figures are, four quadrants split the chart, and a fainter dashed line is the one of three months earlier.
   - An asset you had sold, or not yet bought, on that day has a hollow dot and its name in italics.
   - The Correlation tab of the Assets page has the same time bar, windows and error bars under «What did each of these pay for its risk?».
+- **«Sync» in the yearly bars**: when a benchmark has no bar in the years on screen, a «Sync» button in the bars' box downloads its prices for those years and redraws the chart. It helps when the asset already existed then and LibreFolio lacks its prices; a younger asset keeps those years empty.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
