@@ -473,6 +473,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **I comandi `./dev.py db` e un server che si avvia non modificano più insieme lo stesso database**: `db upgrade` aspetta la fine della migrazione del server; `db downgrade` e `db create-clean` rifiutano e non cambiano nulla.
 - **Istanze gestite: `user reassign-owner` riapre anche un'istanza il cui ripristino non era riuscito a dare un account al proprietario.** Dopo il comando la pagina «L'account del titolare non è pronto» restava, perché il ripristino conservava ancora il rifiuto: ora basta un riavvio.
 - **L'account del proprietario dopo un ripristino: `backup pending --recover owner` prende l'account che ha l'indirizzo del proprietario** quando quello scelto al ripristino non c'è più. Prima riprovava quello mancante, a vuoto. La riga di `backup pending --json` lo dice con `owner_changed`.
+- **Istanze gestite: un secondo ripristino non riapre più un'istanza che aspetta il proprietario.** Confermato sopra un ripristino il cui proprietario non ha ancora un account, e poi annullato, da qualcuno o da un avvio, lasciava l'istanza aperta e nessuno dava un account al proprietario. Ora LibreFolio resta chiuso, e `backup pending` dice di nuovo che cosa serve al proprietario. Finché il secondo ripristino non finisce, `user reassign-owner` viene rifiutato.
 
 ### ⚠️ Modifiche incompatibili
 
