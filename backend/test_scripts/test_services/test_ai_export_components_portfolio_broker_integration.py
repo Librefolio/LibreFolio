@@ -394,7 +394,7 @@ def _patch_lots(monkeypatch: pytest.MonkeyPatch, responses_by_asset: dict[int, L
 
     async def _fake_get_lots_analysis(self, **kwargs):  # noqa: ARG001
         calls.append(1)
-        return both_methods(responses_by_asset[kwargs["asset_id"]])
+        return {asset_id: both_methods(responses_by_asset[asset_id]) for asset_id in kwargs["asset_ids"]}
 
     async def _fake_discover(session, scope):  # noqa: ARG001
         return set(asset_ids if asset_ids is not None else responses_by_asset)
@@ -402,7 +402,7 @@ def _patch_lots(monkeypatch: pytest.MonkeyPatch, responses_by_asset: dict[int, L
     async def _fake_resolve_accessible_broker_ids(session, user_id):  # noqa: ARG001
         return []
 
-    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _fake_get_lots_analysis)
+    monkeypatch.setattr(LotsAnalysisService, "get_assets_lots_analysis_methods", _fake_get_lots_analysis)
     monkeypatch.setattr(shared_payloads, "discover_transacted_asset_ids", _fake_discover)
     monkeypatch.setattr(shared_payloads, "resolve_accessible_broker_ids", _fake_resolve_accessible_broker_ids)
     return calls
@@ -990,7 +990,7 @@ class TestResourceSharingAcrossFinancialAndTechnical:
         await context.resolve("portfolio.fifo_summary", required=True)
         await context.resolve("portfolio.fifo_lots", required=True)
 
-        assert len(lots_calls) == len(_HELD_ASSET_IDS)  # one get_lots_analysis call per asset, not doubled across fifo_summary/fifo_lots
+        assert len(lots_calls) == 1  # one call for every asset (EX-P7d), not doubled across fifo_summary/fifo_lots
 
     def test_portfolio_and_broker_report_resource_keys_are_distinct(self):
         assert PORTFOLIO_REPORT_RESOURCE.name != BROKER_REPORT_RESOURCE.name
@@ -1260,7 +1260,7 @@ class TestOptionalDatasetSemantics:
         async def _boom_lots(self, **kwargs):  # noqa: ARG001
             raise RuntimeError("fifo engine unavailable")
 
-        monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _boom_lots)
+        monkeypatch.setattr(LotsAnalysisService, "get_assets_lots_analysis_methods", _boom_lots)
 
         dataset_registry = build_portfolio_broker_dataset_registry()
         analysis_registry = build_portfolio_broker_analysis_registry(dataset_registry)

@@ -25,7 +25,7 @@ green today and after: the BUY's lot has a value point worth something on each o
 
 THE PARITY BATTERY (PARITY: green today and after the cure — the guarantee). Each case runs the analysis twice in one
 session, every ``LotAnalysisType`` requested: A as it is; B with ``lots_analysis_inputs.FxRateResolver`` (where
-``_load_inputs`` builds it) and ``lots_analysis_service.collect_fx_needs`` replaced by the LEGACY copies below (today's
+``_build_inputs`` builds it) and ``lots_analysis_service.collect_fx_needs`` replaced by the LEGACY copies below (today's
 code, copied verbatim from HEAD 8eebaa637, asking ``convert_bulk`` for one unit per need), undone before the comparison.
 Today A is B; after the cure B is today's computation. The two answers dump to the same JSON (``model_dump(mode="json")``),
 every field compared; a difference is reported by its first path. Not vacuous: ``_assert_not_vacuous``, the
@@ -883,7 +883,7 @@ def test_the_battery_patches_names_that_exist():
     module's global: they must exist where it patches them (a rename would turn the battery into two copies of one run), and the
     two new readings must be in it."""
     assert hasattr(lots_analysis_inputs, "FxRateResolver") and hasattr(lots_analysis_service, "collect_fx_needs")
-    # the resolver is built where the inputs are read (K8 of 1.5 moved ``_load_inputs`` there): patched anywhere else, B is A
-    assert "FxRateResolver(" in inspect.getsource(lots_analysis_inputs.LotsAnalysisLoadingMixin._load_inputs)
+    # the resolver is built where the inputs are read (K8 of 1.5 moved ``_build_inputs`` there): patched anywhere else, B is A
+    assert "FxRateResolver(" in inspect.getsource(lots_analysis_inputs.LotsAnalysisLoadingMixin._build_inputs)
     assert THIS_MODULE.convert_bulk is fx_conversion.convert_bulk
     assert {(HUF, "fx-daily"), (USD, "1900-usd")} <= set(READINGS)
