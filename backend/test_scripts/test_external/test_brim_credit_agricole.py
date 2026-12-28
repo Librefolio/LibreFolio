@@ -6829,7 +6829,7 @@ class TestACodeThatIsNoCurrency:
     def _money(output: BRIMParseOutput) -> List[Tuple[str, Decimal]]:
         return sorted((tx.type.value, tx.cash.amount) for tx in output.transactions if tx.cash is not None)
 
-    @pytest.mark.parametrize("code", ["ZZZ", "NaN", "12"])
+    @pytest.mark.parametrize("code", ["ZZZ", "NaN", "12", "XXX", "EURO", "978"])  # the last three: RED before the strict rule
     def test_an_account_row_is_listed_and_the_others_imported(self, work, code):
         rows = [pos_acc("2026-05-20", "-1.00", "a"), replace(pos_acc("2026-05-21", "-2.00", "b"), currency=code), pos_acc("2026-05-22", "-4.00", "c")]
         records, output = self._parse(work, acc=[work.acc(rows)])
@@ -6839,7 +6839,7 @@ class TestACodeThatIsNoCurrency:
         assert self._listed(output) == [(rows[1].desc, f"valuta non valida: '{code.upper()}'")]
         assert notices_of(output, "ca_account_invalid_amount") == []
 
-    @pytest.mark.parametrize("code", ["ZZZ", "NaN"])
+    @pytest.mark.parametrize("code", ["ZZZ", "NaN", "XXX"])  # XXX: RED before the strict rule; a cell that is not three letters is not read as the row's currency
     @pytest.mark.parametrize(
         "bad",
         [coupon_sec("2026-05-11", "20.00", name=BOND_B), buy_sec("2026-05-11", "20.00"), Sec("2026-05-11", BOND_B, "GIRO ALTRO DOSSIER", "5000", "0")],

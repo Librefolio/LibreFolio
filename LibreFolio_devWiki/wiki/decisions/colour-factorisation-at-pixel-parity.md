@@ -89,6 +89,9 @@ Each wave, before any commit:
 - *2026-11-07 lint:* phase B went ahead without waiting for the palette: `dc5e66c11` (16/10) moved the media, files and
   menu components onto roles, deleting `components/files.css` and `components/dialogs.css` and leaving `media.css`
   only the uploader's image-icon category; the role tokens live in `lib/theme/tokens.css` ([[features/F-007]]).
+- *2026-12-28:* the last `--lf-cmp-*` tokens are gone (the designer's round 5, D4): the uploader's image icon and the two
+  reference rows of the risk table read roles, `components/` no longer exists, and the gate `themeComponentTokens` now
+  refuses the family whole. The preview line of the data editors (R-6) reads a role too, so its exception is gone.
 - Lesson from the D3 fix: changing `static/offline.html` requires restamping `static/sw.js` ([[features/F-098]]).
 
 ## Links
@@ -108,9 +111,7 @@ Each wave, before any commit:
 | Chart palettes | `frontend/src/lib/theme/chartPalettes.ts` |
 | Chart colour formulas | `frontend/src/lib/theme/chartColorScales.ts` |
 | Tone classes | `frontend/src/lib/theme/toneClasses.ts` |
-| Component tokens | `frontend/src/lib/theme/components/table.css` |
-| Component tokens | `frontend/src/lib/theme/components/media.css` |
-| Component tokens | `files.css` and `dialogs.css` (removed in `dc5e66c11`, 16/10, when phase B moved them onto roles) |
+| Component tokens | `files.css` and `dialogs.css` (removed in `dc5e66c11`, 16/10, when phase B moved them onto roles); `table.css` and `media.css` (removed on 28/12, release 1.5, with the last tokens) |
 | Role tokens (phase B, T) | `frontend/src/lib/theme/tokens.css` |
 | Colours drawn outside CSS | `frontend/src/lib/theme/drawnColors.ts` |
 | Theme reads | `frontend/src/lib/theme/themeMode.ts` |

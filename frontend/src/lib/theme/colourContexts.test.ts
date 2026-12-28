@@ -10,9 +10,7 @@
  * A list used in order (the countries) is judged by its neighbours: each colour against the three before and the three
  * after, the ones it can lie beside.
  *
- * The colours are read live, never copied: a role through the colour gate's own resolver on tokens.css, a category
- * without a role through `categoryColor`. A context enters with the lot that makes it true, so a new screen adds a line
- * to `CONTEXTS`, not a test.
+ * The list is `CONTEXTS` of `$test/colourContexts`, which the designer's workbench draws too: a new screen adds a line there.
  *
  * One scale is judged here too, by what its middle means: «no correlation» leans toward neither end, so it is a grey.
  *
@@ -22,152 +20,16 @@
  */
 import {describe, expect, it} from 'vitest';
 
-import {readTokens, resolveColour, toHex} from '../../../scripts/theme/theme-roles.mjs';
 import {deltaE00, oklchOf} from '$test/colorDistance';
+import {CONTEXTS, DISTINCT, type Member, type NamedPair, themeName} from '$test/colourContexts';
 
-import {CATEGORY_BUCKETS, CATEGORY_KEYS, categoryColor, COUNTRY_SEQUENCE} from './chartCategories';
-import {CORRELATION_SCALE, growthBrokerColor, SIGNAL_DEFAULT_PALETTE} from './chartPalettes';
-import {GROWTH_SERIES} from './chartTheme';
-import {parseRgb, parseRgba, withHexAlpha} from './colorAlpha';
-import {over} from './contrast';
+import {CORRELATION_SCALE} from './chartPalettes';
 import {themed} from './themePair';
 
-/** The distance from which two colours are distinct (round 5, §2): under it a pair needs a name. */
-const DISTINCT = 10;
 /** How much an exception may measure under its record, which is rounded to one decimal. */
 const TOLERANCE = 0.05;
 
 const THEMES = [false, true] as const;
-const themeName = (dark: boolean): 'light' | 'dark' => (dark ? 'dark' : 'light');
-
-const TOKENS = readTokens();
-
-/** A role of tokens.css in a theme, as `#rrggbb`. */
-const roleColour = (role: string, dark: boolean): string => toHex(resolveColour(TOKENS, `var(${role})`, themeName(dark)));
-
-type Member = readonly [name: string, colour: string];
-
-/** A pair kept nearer than `DISTINCT`: the designer's or the developer's decision, with its reason. */
-interface NamedPair {
-    theme: 'light' | 'dark';
-    pair: readonly [string, string];
-    /** ΔE00, one decimal. */
-    measured: number;
-    reason: string;
-}
-
-interface Context {
-    name: string;
-    /** What the context holds at least: an empty or shortened list must not pass. */
-    size: number;
-    members: (dark: boolean) => Member[];
-    /** How many places apart two members still meet, for a list used in order; every pair meets where it is absent. */
-    reach?: number;
-    exceptions?: readonly NamedPair[];
-}
-
-/** Members read from roles, each named by its role without the prefix: `cat-stock`. */
-const roles =
-    (...names: string[]) =>
-    (dark: boolean): Member[] =>
-        names.map((name) => [name, roleColour(`--lf-${name}`, dark)]);
-
-/** Series of the Growth chart, each named by its key: the pairs of `chartTheme.ts`, which stand on roles. */
-const growth =
-    (...keys: Array<keyof typeof GROWTH_SERIES>) =>
-    (dark: boolean): Member[] =>
-        keys.map((key) => [key, themed(GROWTH_SERIES[key], dark)]);
-
-/** `colour` as an area of the Growth chart shows it: at 27 % (`44`, as `growthChartSeries.ts` writes it) on the card. */
-function areaOnCard(colour: string, dark: boolean): string {
-    const area = parseRgba(withHexAlpha(colour, '44'));
-    const card = parseRgb(roleColour('--lf-surface-card', dark));
-    if (!area || !card) throw new Error(`not a colour: ${colour}`);
-    const {r, g, b} = over(area, card);
-    return `#${[r, g, b].map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** The eleven families of asset types. */
-const ASSET_TYPES = ['cat-stock', 'cat-etf', 'cat-bond', 'cat-crypto', 'cat-fund', 'cat-hold', 'cat-crowdfund', 'cat-commodity', 'cat-real-estate', 'cat-index', 'cat-other'];
-
-/** The signals' lines at `count` positions of their list, and the price line they are drawn beside (`--lf-series-nav`, D14). */
-const signals = (count: number, dark: boolean): Member[] =>
-    themed(SIGNAL_DEFAULT_PALETTE, dark)
-        .slice(0, count)
-        .map((colour, index) => [`signal ${index + 1}`, colour]);
-const price = (dark: boolean): Member => ['price', roleColour('--lf-series-nav', dark)];
-
-const CONTEXTS: readonly Context[] = [
-    {
-        name: 'the asset types with the cash and the unclassified: the allocation pie, its history, the badges',
-        size: 13,
-        members: roles(...ASSET_TYPES, 'cat-liquidity', 'cat-unclassified'),
-    },
-    {
-        // Violet is the stock's, blue the ETF's, indigo the fund's, amber the crypto's; the two hues no category has are
-        // roles of their own, garnet and cocoa. The information and the warning colour kinds of the same forms.
-        name: 'the colour families of the forms: the steps, the kinds and the providers a hue tells apart',
-        size: 9,
-        members: roles('cat-stock', 'cat-etf', 'cat-fund', 'kind-garnet', 'cat-crypto', 'kind-cocoa', 'cat-commodity', 'info', 'warning'),
-    },
-    {
-        name: 'the fourteen countries in their order: a country beside the three before and the three after',
-        size: 14,
-        reach: 3,
-        members: (dark) => COUNTRY_SEQUENCE.map(({kind, key}, index) => [`country ${index + 1}`, categoryColor(kind, key, dark)]),
-    },
-    {
-        name: 'the sectors with the cash and the unclassified: the sector pie, its history, the profile of an asset',
-        size: 16,
-        members: (dark) => [...CATEGORY_KEYS.sector, ...CATEGORY_BUCKETS].map((key) => [key, categoryColor('sector', key, dark)]),
-    },
-    {
-        // Open is the success's, partly closed the warning's, closed the warm grey of «Other», distributed the stock's,
-        // in transit the information's (GR-D5); incomplete the danger's, as its badge.
-        name: 'the table of the lots: the six states, LONG and SHORT',
-        size: 8,
-        members: roles('success', 'warning', 'cat-other', 'cat-stock', 'info', 'danger', 'side-long', 'side-short'),
-    },
-    {
-        name: 'the gain and the success: a figure that grew and an operation that went well are two greens',
-        size: 2,
-        members: roles('gain', 'success'),
-    },
-    {
-        name: 'the price line with the first six signals: the usual chart',
-        size: 7,
-        members: (dark) => [price(dark), ...signals(6, dark)],
-    },
-    {
-        name: 'the twenty signals in their order, a signal beside the three before and the three after',
-        size: 20,
-        reach: 3,
-        members: (dark) => signals(20, dark),
-    },
-    {
-        // The «hold» type is not among them: it measured 9.8 and 3.7 from the total. From the ninth line on a colour is a shade.
-        name: 'the P&L of the Growth chart: the first eight broker lines and the total',
-        size: 9,
-        members: (dark) => [...Array.from({length: 8}, (_, index): Member => [`broker line ${index + 1}`, growthBrokerColor(index, dark)]), ...roles('series-nav')(dark)],
-    },
-    {
-        // The colour of the cash would be 3.6 from the returns in light: a fill at 27 % brings two colours near (GR-D27).
-        name: 'the Value view of the Growth chart: the three stacked areas, as they show on the card',
-        size: 3,
-        members: (dark) => growth('bookAssetLike', 'cashContributed', 'cashGenerated')(dark).map(([name, colour]): Member => [name, areaOnCard(colour, dark)]),
-    },
-    {
-        name: 'the Income view of the Growth chart: the events, the costs, the deposits and the purchases',
-        size: 7,
-        members: growth('dividend', 'interest', 'reward', 'costs', 'deposit', 'bookAssetLike', 'cashGenerated'),
-        exceptions: (['light', 'dark'] as const).map((theme) => ({
-            theme,
-            pair: ['dividend', 'bookAssetLike'] as const,
-            measured: theme === 'dark' ? 8.7 : 8.5,
-            reason: 'two approved values (GR-D28): they stand in different columns, always in the same order, and the legend and the tooltip name them',
-        })),
-    },
-];
 
 interface Findings {
     /** How many pairs were measured. */

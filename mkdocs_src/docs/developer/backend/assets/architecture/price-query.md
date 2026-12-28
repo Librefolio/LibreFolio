@@ -12,8 +12,6 @@ graph LR
     DB -- "Raw prices" --> Manager
     Manager -- "Backward-fill gaps" --> Manager
     Manager -- "FAPriceQueryResponse" --> FE
-
-    style DB fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
 ```
 
 Each query item can ask for:

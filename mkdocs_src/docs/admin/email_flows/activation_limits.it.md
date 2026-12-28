@@ -16,8 +16,7 @@ flowchart TD
     FULL -->|"sì, registrazione"| HELD["Account creato,<br>email trattenuta"]
     FULL -->|"sì, gli altri due"| REJ["Rifiutato subito,<br>prima della password"]
     FULL -->|"no"| NEXT["Gli altri controlli<br>(diagramma sotto)"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class REJ no
+    class REJ lf-no
 ```
 
 **Quando il contatore non è pieno**, il posto viene consumato solo se gli altri controlli passano:
@@ -29,8 +28,7 @@ flowchart TD
     SEND --> SMTP{"Il server SMTP<br>lo accetta?"}
     SMTP -->|"no"| CNT["Resta conteggiata:<br>è stata tentata"]
     SMTP -->|"sì"| OK["Inviata"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class OK ok
+    class OK lf-ok
 ```
 
 Non costano nulla al contatore:

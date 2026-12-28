@@ -16,12 +16,6 @@ graph LR
     Modals -->|wraps| Forms
     Cards -->|uses| Icon
     Forms -->|uses| Icon
-
-    style Cards fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style Forms fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style Icon fill:#fffde7,color:#1b1b1b,stroke:#f9a825
-    style Modals fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style Lots fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
 ```
 
 Each sub-section has its own detailed composition diagram. See the pages below.

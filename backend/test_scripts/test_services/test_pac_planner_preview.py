@@ -247,6 +247,33 @@ def test_preview_without_a_price_answers_needs_input(product: str) -> None:
     assert not hasattr(result, "total")
 
 
+def test_the_rebalancer_preview_counts_with_no_money_at_all() -> None:
+    """PN-SENZA-CASSA of release 1.5: a step does not stop on a choice made later. The Rebalancer opens on «Invest only» and
+    its strategy step comes after the targets, so with no cash and no contribution its preview counts as it does with a cash
+    row of 0 EUR. The plan still asks for money, and so does the PAC's preview, which always invests some."""
+    without = _rebalancer_preview(reb.t1(cash=None))
+    at_zero = _rebalancer_preview(reb.t1(cash="0"))
+
+    assert without.result_state == "preview_ready" and without.issues == []
+    assert (without.total, without.items, without.positions) == (at_zero.total, at_zero.items, at_zero.positions)
+
+    plan = plan_rebalancing(REBALANCER_TOOL_INPUT_ADAPTER.validate_python(reb.t1(cash=None)))
+    assert (plan.result_state, [issue.code for issue in plan.issues]) == ("needs_input", ["allocation.no_selected_funding"])
+
+    pac = preview_pac_allocation(PAC_TOOL_INPUT_ADAPTER.validate_python({**_pac_request(), "existing_cash": [], "operation": "preview"}))
+    assert pac.result_state == "preview_needs_input"
+    assert "allocation.no_selected_funding" in {issue.code for issue in pac.issues}
+
+
+def test_the_rebalancer_preview_checks_the_limits_with_no_money_at_all() -> None:
+    """PN-SENZA-CASSA: with no money the limits are checked too: a maximum under today's value is named on the Targets step,
+    before the user reaches the strategy that can respect it."""
+    result = _rebalancer_preview(_with_limits(reb.t1(cash=None), maximum="4000"))
+
+    assert result.result_state == "preview_ready"
+    assert [(problem.code, problem.path.entity_id) for problem in result.limit_problems] == [("allocation.bound_max_below_current", "asset-a")]
+
+
 def test_preview_with_zero_total_has_no_total() -> None:
     """B4 test 10: a portfolio worth nothing has no total to scale the page's table on: no total, and the answer says why
     with its code."""

@@ -8,7 +8,11 @@ What is pinned:
   ``rows_not_recognized`` («<TYPE> with an unexpected sign»), with no asset of its own, and the rows beside it are imported. A sale
   whose commission is more than it brought in is among them: the file has no column that names the commission. No sample shows
   how Saxo declares a fee given back, so a «Cash amount» of money in is left out whatever its event says;
-- a figure with its type's sign is imported as the file writes it.
+- a figure with its type's sign is imported as the file writes it;
+- a comma in the quantity of an ``Event`` that can group thousands («1,250») is read by the price beside it: with a decimal dot there
+  («@ 2.00») it groups, without one nobody can say, and the row is left out («ambiguous quantity»). Only the ``Event`` is evidence: the
+  sample writes «139.74» there beside a decimal comma in ``Amount``. A row whose quantity had grouped thousands may group them in
+  ``Amount`` too.
 
 Every row is INVENTED, on the columns of the plugin's sample, and written in ``tmp_path``. No server, no database.
 """
@@ -25,6 +29,7 @@ import pytest
 from backend.app.schemas.brim import BRIMParseOutput
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers._brim_io import ROWS_UNREADABLE
 from backend.app.services.brim_providers.broker_saxo.plugin import SAXO_HEADER
 from backend.test_scripts.brim_left_out import assert_left_out
 
@@ -45,9 +50,9 @@ def _plugin() -> BRIMProvider:
     return plugin
 
 
-def _row(kind: str, event: str, amount: str, *, isin: str = "") -> Dict[str, str]:
+def _row(kind: str, event: str, amount: str, *, isin: str = "", currency: str = "EUR", rate: str = "1") -> Dict[str, str]:
     row = dict.fromkeys(SAXO_HEADER, "")
-    return {**row, "Trade Date": "10-Apr-2025", "Value Date": "14-Apr-2025", "Type": kind, "Instrument ISIN": isin, "Instrument currency": "EUR", "Event": event, "Amount": amount, "Conversion Rate": "1"}
+    return {**row, "Trade Date": "10-Apr-2025", "Value Date": "14-Apr-2025", "Type": kind, "Instrument ISIN": isin, "Instrument currency": currency, "Event": event, "Amount": amount, "Conversion Rate": rate}
 
 
 #: The good row beside the row under test: whatever happens to the other, this one is imported.
@@ -132,3 +137,83 @@ class TestHeader:
         assert _plugin().can_parse(path) is False
         with pytest.raises(BRIMParseError):
             _plugin().parse(path, BROKER_ID)
+
+
+class TestTheCommaOfAQuantity:
+    @pytest.mark.parametrize(("verb", "sign"), [("Buy", 1), ("Sell", -1)])
+    @pytest.mark.parametrize(
+        ("quantity", "price", "read"),
+        [
+            pytest.param("1,250", "2.00", "1250", id="1,250"),
+            pytest.param("12,500", "2.00", "12500", id="12,500"),
+            pytest.param("125,000", "0.50", "125000", id="125,000"),
+            pytest.param("1,250,000", "2.00", "1250000", id="two-groups"),
+            pytest.param("1,250", "139.74", "1250", id="another-price"),
+        ],
+    )
+    def test_a_dot_in_the_price_says_the_comma_groups_thousands(self, tmp_path: Path, verb: str, sign: int, quantity: str, price: str, read: str):
+        """RED before the change: «1,250» was 1.25 shares, and «1,250,000» an unknown event."""
+        out = _parse(tmp_path, _row("Trade", f"{verb} {quantity} @ {price} EUR", str(-2501 * sign), isin=ETF))
+
+        assert _shapes(out) == [("BUY" if sign > 0 else "SELL", ETF, sign * Decimal(read), Decimal(-2501 * sign))]
+        assert out.warnings == []
+
+    @pytest.mark.parametrize(("verb", "amount"), [("Buy", "-2501.50"), ("Sell", "2498.50")])
+    @pytest.mark.parametrize(("quantity", "price"), [("1,250", "2"), ("1,250", "2,00"), ("12,500", "2"), ("125,000", "2,5"), ("1,250,000", "2")])
+    def test_without_it_the_row_is_left_out(self, tmp_path: Path, verb: str, amount: str, quantity: str, price: str):
+        """RED before the change: the comma was read as the decimal mark. The dots of ``Amount`` and of ``Conversion Rate`` prove nothing."""
+        out = _parse(tmp_path, GOOD, _row("Trade", f"{verb} {quantity} @ {price} EUR", amount, isin=ETF, rate="0.92139706"), GOOD)
+
+        assert _shapes(out) == [GOOD_SHAPE] * 2, "the rows beside it are imported"
+        assert_left_out(out, {3: f"ambiguous quantity: '{quantity}'"}, ROWS_UNREADABLE)
+        assert [notice.code for notice in out.warnings] == [ROWS_UNREADABLE]
+        assert out.extracted_assets == {}, "a row left out brings no asset"
+
+    @pytest.mark.parametrize("price", ["2.00", "2,00", "2"])
+    @pytest.mark.parametrize(
+        ("quantity", "read"),
+        [("1,5", "1.5"), ("1,25", "1.25"), ("1,2500", "1.25"), ("0,125", "0.125"), ("1234,567", "1234.567"), ("1.5", "1.5"), ("3", "3"), ("1,250.5", "1250.5")],
+    )
+    def test_a_quantity_that_reads_one_way_only_is_read_so(self, tmp_path: Path, quantity: str, read: str, price: str):
+        """Guard, green before and after: no group of three digits after one to three that do not start with 0, or both marks."""
+        out = _parse(tmp_path, _row("Trade", f"Buy {quantity} @ {price} EUR", "-21", isin=ETF))
+
+        assert _shapes(out) == [("BUY", ETF, Decimal(read), Decimal("-21"))]
+        assert out.warnings == []
+
+
+class TestTheAmountBesideTheQuantity:
+    @pytest.mark.parametrize(
+        ("event", "amount", "tx_type", "quantity", "read"),
+        [
+            pytest.param("Buy 1,250 @ 2.00 EUR", "-2,500", "BUY", "1250", "-2500", id="grouped"),
+            pytest.param("Buy 1,250,000 @ 2.00 EUR", "-2,500,000", "BUY", "1250000", "-2500000", id="two-groups"),
+            pytest.param("Sell 1,250 @ 2.00 EUR", "2,500", "SELL", "-1250", "2500", id="a-sale"),
+            pytest.param("Buy 1,250 @ 2.00 EUR", "-2501,50", "BUY", "1250", "-2501.50", id="a-decimal-comma"),
+            pytest.param("Buy 1,250 @ 2.00 EUR", "-2,501.50", "BUY", "1250", "-2501.50", id="both-marks"),
+            pytest.param("Buy 1,250.5 @ 2 EUR", "-2,501", "BUY", "1250.5", "-2501", id="a-quantity-that-says-it-itself"),
+        ],
+    )
+    def test_a_row_that_groups_its_quantity_may_group_its_amount(self, tmp_path: Path, event: str, amount: str, tx_type: str, quantity: str, read: str):
+        """RED before the change: the quantity was 1.25, and «-2,500» was 2.50 of money."""
+        out = _parse(tmp_path, _row("Trade", event, amount, isin=ETF))
+
+        assert _shapes(out) == [(tx_type, ETF, Decimal(quantity), Decimal(read))]
+        assert out.warnings == []
+
+    @pytest.mark.parametrize(
+        ("row", "expected"),
+        [
+            pytest.param(_row("Trade", "Buy 3 @ 139.74 USD", "-422,99", isin=ETF, currency="USD"), ("BUY", ETF, "3", "-422.99"), id="the-sample-s-own-style"),
+            pytest.param(_row("Trade", "Buy 3 @ 2.00 EUR", "-2,500", isin=ETF), ("BUY", ETF, "3", "-2.500"), id="a-quantity-with-no-comma"),
+            pytest.param(_row("Trade", "Buy 1,5 @ 2.00 EUR", "-2,500", isin=ETF), ("BUY", ETF, "1.5", "-2.500"), id="a-decimal-quantity"),
+            pytest.param(_row("Cash Transfer", "Deposit", "2,500"), ("DEPOSIT", None, "0", "2.500"), id="a-row-with-no-quantity"),
+        ],
+    )
+    def test_in_any_other_row_the_comma_of_the_amount_is_the_decimal_mark(self, tmp_path: Path, row: Dict[str, str], expected: Tuple[str, Optional[str], str, str]):
+        """Guard, green before and after."""
+        out = _parse(tmp_path, row)
+
+        kind, asset, quantity, amount = expected
+        assert _shapes(out) == [(kind, asset, Decimal(quantity), Decimal(amount))]
+        assert out.warnings == []

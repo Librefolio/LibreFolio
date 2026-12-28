@@ -16,7 +16,7 @@ Un **gráfico circular** que muestra el desglose por sector industrial (p. ej., 
 
 ### Mapa mundial
 
-Un **mapa mundial interactivo** con los países coloreados según su peso de asignación. Pasa el cursor sobre un país para ver su porcentaje. La geografía se muestra solo como este mapa, sin un gráfico circular aparte; los países sin datos no se dibujan.
+Un **mapa mundial interactivo** con los países coloreados según su peso de asignación. Pasa el cursor sobre un país para ver su porcentaje. La geografía se muestra solo como este mapa, sin un gráfico circular aparte; los países sin datos aparecen rayados.
 
 ---
 

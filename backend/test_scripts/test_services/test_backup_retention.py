@@ -15,8 +15,9 @@ Under test: ``backend/app/services/platform/instance_backup/paths.py`` (``kept_f
     folder and the size of its archive on disk. Only a folder with a valid name that is no link, whose ``state.json``
     reads, says ``done`` and has the job id the name ends with, and whose archive is a regular file (no link). Never listed:
     what is in ``.jobs/`` (a running job, a finished one), the ``.decrypt-*`` folders, the loose
-    ``librefolio-backup-*.zip`` files of the old command line, a file or a link with a kept name, an unreadable state, a
-    failed one, a missing archive. ``backups/`` missing, a link or a file: nothing listed.
+    ``librefolio-backup-*.zip`` files of the old command line, a file or a link with a kept name, an unreadable state
+    (valid JSON with a field of a wrong type included), a failed one, a missing archive. ``backups/`` missing, a link or a
+    file, or a folder that cannot be entered: nothing listed. It never raises.
 (c) ``plan_cleanup(kept, policy, now)``: what to remove, and why (``"age"`` or ``"space"``). Never the most recent backup,
     so one backup is never removed; a policy of 0 and 0 removes nothing. The age first: older than ``max_days`` days,
     against the ``now`` given (a backup exactly ``max_days`` old stays). Then the space, on the backups that stay: while
@@ -41,11 +42,13 @@ test's red, not a collection error of the whole file; and the backups are plante
 from __future__ import annotations
 
 import importlib
+import json
 import os
 import re
 import shutil
 import stat
 import uuid
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, timezone
@@ -392,6 +395,16 @@ def plant_state_without_time_zone(root: Path, tmp_path: Path, created: datetime)
     (planted.folder / STATE_FILE).write_text(planted.job.to_json().replace("+00:00", ""), encoding="utf-8")
 
 
+def plant_state_with(**fields: Any) -> Callable[[Path, Path, datetime], None]:
+    """A state that is still a JSON object with every field, ``fields`` of a value no state has."""
+
+    def plant(root: Path, tmp_path: Path, created: datetime) -> None:
+        planted = plant_kept(root, created=created)
+        (planted.folder / STATE_FILE).write_text(json.dumps({**json.loads(planted.job.to_json()), **fields}), encoding="utf-8")
+
+    return plant
+
+
 def plant_failed(root: Path, tmp_path: Path, created: datetime) -> None:
     plant_kept(root, created=created, status="failed")
 
@@ -450,6 +463,9 @@ STRANGERS = [
     pytest.param(plant_state_a_folder, id="a-state-that-is-a-folder"),
     pytest.param(plant_state_a_link, id="a-state-that-is-a-link", marks=needs_symlinks),
     pytest.param(plant_state_without_time_zone, id="a-state-without-time-zone"),
+    pytest.param(plant_state_with(file_name=5), id="a-state-with-a-number-for-file-name"),
+    pytest.param(plant_state_with(file_name="a\0b.zip"), id="a-state-with-a-file-name-no-path-can-have"),
+    pytest.param(plant_state_with(job_id=None), id="a-state-without-a-job-id"),
     pytest.param(plant_failed, id="a-failed-job"),
     pytest.param(plant_running, id="a-running-state-in-a-kept-folder"),
     pytest.param(plant_job_id_of_another_name, id="a-job-id-the-name-does-not-end-with"),
@@ -488,6 +504,23 @@ def test_backups_a_link_or_a_file_lists_nothing_and_is_not_followed(tmp_path):
     backups_dir(root).unlink()
     backups_dir(root).write_bytes(b"a file where the folder belongs")
     assert list_kept(root) == [], "backups is a file: nothing"
+
+
+@pytest.mark.skipif(not POSIX or AS_ROOT, reason="needs POSIX permissions, which root bypasses")
+@pytest.mark.parametrize(("where", "mode"), [("data/backups", 0o000), ("data/backups", 0o400), ("data", 0o000)], ids=["backups-closed", "backups-listed-but-not-entered", "data-directory-closed"])
+def test_a_folder_that_cannot_be_entered_lists_nothing_and_never_raises(tmp_path, where, mode):
+    """(b) Read as it is, the backup is there; without the permission nothing is listed, nothing raises, and it stays."""
+    root = data_root(tmp_path)
+    planted = good(root)
+    assert [item.job.job_id for item in list_kept(root)] == [planted.job.job_id], "control: listed while the folder can be entered"
+    folder = tmp_path / where
+    folder.chmod(mode)
+    try:
+        assert list_kept(root) == [], "nothing can be read: nothing is listed"
+    finally:
+        folder.chmod(0o700)
+    assert [item.job.job_id for item in list_kept(root)] == [planted.job.job_id], "and the backup is still there"
+    print_success("nothing listed, nothing raised")
 
 
 # =============================================================================

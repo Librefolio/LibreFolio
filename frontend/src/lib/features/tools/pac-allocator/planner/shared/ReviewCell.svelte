@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+    import MoneyText from './MoneyText.svelte';
     import {CircleAlert, CircleCheck, PiggyBank} from 'lucide-svelte';
     import {t} from '$lib/i18n';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
@@ -83,18 +84,24 @@
     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums text-lf-secondary">
         {#if value.kind === 'money'}
             {#if value.selected === null}
-                {formatPlannerMoneyPlain(value.amount, value.currency)}
+                <MoneyText text={formatPlannerMoneyPlain(value.amount, value.currency)} currency={value.currency} />
             {:else}
-                {$t(`${KEY}.selectedOf`, {
-                    default: '{selected} of {available}',
-                    values: {selected: formatPlannerMoneyPlain(value.selected, value.currency), available: formatPlannerMoneyPlain(value.amount, value.currency)},
-                })}
+                <MoneyText
+                    text={$t(`${KEY}.selectedOf`, {
+                        default: '{selected} of {available}',
+                        values: {selected: formatPlannerMoneyPlain(value.selected, value.currency), available: formatPlannerMoneyPlain(value.amount, value.currency)},
+                    })}
+                    currency={value.currency}
+                />
             {/if}
         {:else if value.kind === 'price'}
-            {$t(`${KEY}.price`, {
-                default: '{price} / {units} {count, plural, one {unit} other {units}}',
-                values: {price: formatPlannerPricePlain(value.amount, value.currency), units: formatPlannerPlainDecimal(value.units), count: plannerPlainDecimalCount(value.units)},
-            })}
+            <MoneyText
+                text={$t(`${KEY}.price`, {
+                    default: '{price} / {units} {count, plural, one {unit} other {units}}',
+                    values: {price: formatPlannerPricePlain(value.amount, value.currency), units: formatPlannerPlainDecimal(value.units), count: plannerPlainDecimalCount(value.units)},
+                })}
+                currency={value.currency}
+            />
         {:else if value.kind === 'rate'}
             {formatPlannerFxRate(value.rate)}
         {:else if value.kind === 'quantity'}

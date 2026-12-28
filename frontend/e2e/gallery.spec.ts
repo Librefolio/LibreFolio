@@ -132,6 +132,7 @@ import {
     restorePacScreen,
     settlePacShot,
 } from './fixtures/galleryPac';
+import {buildRebalancerDraft, calculateRebalancerPlan, frameRebalancerAssets, frameRebalancerPlan, frameRebalancerResult, frameRebalancerStrategy, frameRebalancerTargets, frameRebalancerTax, frameRebalancerTaxes, rebalancerTallBlocks} from './fixtures/galleryRebalancer';
 import {closeProviderCompare, fitScreenToCompareDialog, mockProviderCompare, openProviderCompare, restoreCompareScreen, settleProviderCompareShot} from './fixtures/galleryProviderCompare';
 import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAnswers, serveGalleryEnrichers} from './fixtures/galleryEnrichers';
 import {serveOriginalIcons} from './fixtures/instanceIcons';
@@ -3831,9 +3832,9 @@ test.describe('Gallery Screenshots', () => {
 
         test('PAC allocator result - all languages and themes', async ({page}, testInfo) => {
             // A draft and its calculation per language (the local solver: milliseconds for this draft) and 32 shots; on the
-            // desktop the proof shot also resizes the screen and back, every combination. With a single draft the test took
-            // about 2 minutes on a quiet lane; the budget keeps room for three more.
-            test.setTimeout(360_000);
+            // desktop the proof shot also resizes the screen and back, every combination. The test takes about
+            // 2 minutes on a quiet machine and has reached 6 on a busy one: the same budget as the rebalancer's shots.
+            test.setTimeout(600_000);
             const viewport = getViewport(testInfo);
             const shoot = async (region: Locator, what: string, lang: Language, theme: Theme, name: string, tall?: Locator) => {
                 // DESKTOP — the tall-screen rule (coordinator, C4; galleryTallShots.ts): `tall`, the section the screen cuts, gets
@@ -3880,6 +3881,55 @@ test.describe('Gallery Screenshots', () => {
                 await restorePacScreen(page);
                 await scrollBackToHeader(page);
             });
+        });
+
+        // Portfolio rebalancer: seven shots, drawn and shared between the two themes of a language as the PAC's are
+        // (galleryRebalancer.ts says what the draft holds). Two tests, so the wizard and the result run side by side.
+        const rebalancerShots = async (page: Page, testInfo: TestInfo, part: 'steps' | 'result'): Promise<void> => {
+            test.setTimeout(600_000);
+            const viewport = getViewport(testInfo);
+            // `tall`: the block the desktop screen grows to hold, under the wizard's footer when the page has one.
+            const shoot = async (region: Locator, what: string, lang: Language, theme: Theme, name: string, tall?: {block: Locator; footer?: Locator}) => {
+                if (viewport === 'desktop' && tall) await extendScreenToBlock(page, tall.block, `desktop/${lang}/${theme}/tools/${name}`, {footer: tall.footer});
+                await settlePacShot(page, region, what, waitForMotionSettled);
+                await screenshot(page, viewport, lang, theme, 'tools', name);
+                await restoreTallScreen(page);
+            };
+            await login(page, TEST_ADMIN);
+            const ids = await resolvePacIds(page);
+            const draftIn = perLanguage(async (lang) => {
+                const draft = await buildRebalancerDraft(page, ids);
+                await expect(page.locator('html'), 'the language survived the load').toHaveAttribute('lang', lang);
+                await freezeAnimations(page);
+                if (part === 'result') await calculateRebalancerPlan(page, draft);
+                await scrollBackToHeader(page);
+                return draft;
+            });
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const draft = await draftIn(lang);
+                const tall = rebalancerTallBlocks(draft);
+                const footer = page.getByTestId('rebalancer-planner-footer');
+                if (part === 'steps') {
+                    await shoot(await frameRebalancerAssets(page, draft), 'the Assets step', lang, theme, 'rebalancer-step-assets');
+                    await shoot(await frameRebalancerTargets(page, draft), 'the Targets step', lang, theme, 'rebalancer-step-targets');
+                    await shoot(await frameRebalancerStrategy(page, draft), 'the Strategy step', lang, theme, 'rebalancer-step-strategy', {block: tall.strategy, footer});
+                    await shoot(await frameRebalancerTax(page, draft), 'the Tax step', lang, theme, 'rebalancer-step-tax', {block: tall.tax, footer});
+                } else {
+                    await shoot(await frameRebalancerResult(page, draft), 'the result', lang, theme, 'rebalancer-result', {block: tall.result});
+                    await shoot(await frameRebalancerPlan(page, draft), 'the plan', lang, theme, 'rebalancer-result-plan');
+                    await shoot(await frameRebalancerTaxes(page, draft), 'the taxes', lang, theme, 'rebalancer-result-taxes');
+                }
+                await scrollBackToHeader(page);
+            });
+        };
+
+        test('Portfolio rebalancer steps - all languages and themes', async ({page}, testInfo) => {
+            await rebalancerShots(page, testInfo, 'steps');
+        });
+
+        test('Portfolio rebalancer result - all languages and themes', async ({page}, testInfo) => {
+            await rebalancerShots(page, testInfo, 'result');
         });
     });
 

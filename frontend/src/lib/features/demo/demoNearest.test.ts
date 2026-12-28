@@ -39,6 +39,25 @@ const RISK = '/api/v1/risk/query';
 const PRICES = '/api/v1/assets/prices/query';
 const RATES = '/api/v1/fx/currencies/convert';
 
+describe('the bars by year', () => {
+    const bars = (date_range: {start: string; end: string}): DemoRequest =>
+        post(RISK, {scope: {kind: 'portfolio', broker_ids: [1]}, date_range, target_currency: 'EUR', mode: 'historical', analytics: [{instance_id: 'bars', analytic_code: 'yearly_returns', parameters: {include_portfolio: true, benchmark_asset_ids: []}}]});
+
+    it.each([
+        ['free days', since('2026-12-25')],
+        ['a ready period', since('2026-11-11')],
+    ])('are the whole life of the portfolio: on %s the recorded ones are exact, and nothing is told', async (_days, range) => {
+        const found = await answer([bars(MONTH)], bars(range));
+        expect(found?.from).toEqual([0]);
+        expect(Object.values(found!.told)).toEqual([null]);
+    });
+
+    it('up to another day are another answer', async () => {
+        const found = await answer([bars(MONTH)], bars(since('2026-12-25', '2027-02-01')));
+        expect(Object.values(found!.told)).toEqual([period('2027-01-11')]);
+    });
+});
+
 describe('free days', () => {
     /** Every route that answers over a period, with a body that says which days. */
     const ROUTES: Array<[string, (range: {start: string; end: string}) => unknown]> = [

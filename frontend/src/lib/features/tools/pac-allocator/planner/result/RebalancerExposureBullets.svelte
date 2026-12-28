@@ -19,9 +19,10 @@
     import {categoryColor, countryColors} from '$lib/theme/chartCategories';
     import {shadePoles} from '$lib/theme/chartShades';
     import {chartNeutrals} from '$lib/theme/chartTheme';
+    import {NO_DATA_BACKGROUND, noDataFill} from '$lib/theme/missingHatch';
     import {chartRoles} from '$lib/theme/roleColors';
 
-    import {actualColours, idealColour} from './exposureBarColours';
+    import {actualColours, idealColour, isMissingWeight} from './exposureBarColours';
     import {chartPercent, compareExact, UNCATEGORISED_CATEGORY_ID, type WeightRow} from './model';
     import {bulletTooltipHtml, bulletTooltipText, type BulletRow} from './rebalancerExposureTooltip';
     import {getPlannerProfile, testId} from '../profile';
@@ -121,6 +122,7 @@
         const cash = categoryColor('sector', 'Liquidity', dark, container ?? null);
         const rowsShown = [...shown];
         const after = rowsShown.map((row) => (row.kind === 'cash' ? cash : (byId.get(row.id) ?? categoryColor('sector', 'Unknown', dark, container ?? null))));
+        const missing = rowsShown.map((row) => row.kind !== 'cash' && isMissingWeight(row.key));
         const tooltipText = text;
         const ticks = rowsShown.map((row, index) => [chartPercent(row.target), index]);
         const onPhone = phone.current;
@@ -137,7 +139,7 @@
                     const first = Array.isArray(params) ? params[0] : params;
                     const index = (first as {dataIndex?: number} | undefined)?.dataIndex ?? -1;
                     const row = rowsShown[index];
-                    return row ? bulletTooltipHtml(row, tooltipText, theme, {now: marks.now, after: after[index], target: marks.target}) : '';
+                    return row ? bulletTooltipHtml(row, tooltipText, theme, {now: marks.now, after: missing[index] ? NO_DATA_BACKGROUND : after[index], target: marks.target}) : '';
                 },
             },
             xAxis: {type: 'value', min: 0, show: false},
@@ -151,7 +153,7 @@
             },
             series: [
                 {id: 'now', name: tooltipText.now, type: 'bar', barWidth: BAR, barGap: '25%', itemStyle: {color: marks.now, borderRadius: [0, 2, 2, 0]}, data: rowsShown.map((row) => chartPercent(row.before))},
-                {id: 'after', name: tooltipText.after, type: 'bar', barWidth: BAR, itemStyle: {borderRadius: [0, 2, 2, 0]}, data: rowsShown.map((row, index) => ({value: chartPercent(row.final), itemStyle: {color: after[index]}}))},
+                {id: 'after', name: tooltipText.after, type: 'bar', barWidth: BAR, itemStyle: {borderRadius: [0, 2, 2, 0]}, data: rowsShown.map((row, index) => ({value: chartPercent(row.final), itemStyle: {color: missing[index] ? noDataFill(dark, container ?? null) : after[index]}}))},
                 // The tick on the target: a halo in the card's colour under it, one pixel each side, so it reads on the grey,
                 // on every category colour and on the empty track, in both themes.
                 {id: 'target-halo', name: tooltipText.target, type: 'scatter', symbol: 'rect', symbolSize: [HALO.width, HALO.height], itemStyle: {color: marks.halo}, z: 3, silent: true, data: ticks},

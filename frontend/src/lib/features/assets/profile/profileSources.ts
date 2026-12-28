@@ -30,6 +30,11 @@ export function profileSourceName(code: string, translate: (key: string) => stri
     return known[code]?.name ?? code;
 }
 
+/** Who wrote a version, for a timeline and its legend: any hand is «written by hand», not «by you», since another user may have written it (GR-D46). */
+export function versionAuthorName(code: string, translate: (key: string) => string, known: Record<string, ProfileSource>): string {
+    return code === 'user' ? translate('assets.profile.history.byHand') : profileSourceName(code, translate, known);
+}
+
 /** Forget the sources (tests). */
 export function clearProfileSources(): void {
     enricherCatalogue.reset();

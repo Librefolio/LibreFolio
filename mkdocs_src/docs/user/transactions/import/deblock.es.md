@@ -1,4 +1,4 @@
-# <img src="https://www.deblock.com/favicon.ico" alt=""> Deblock
+# <img src="https://deblock.com/favicon.png" alt=""> Deblock
 
 !!! warning "Alpha — creado con un usuario, en proceso de refinamiento"
 

@@ -55,13 +55,7 @@ graph TD
 
     E3 ~~~ S1
 
-    style E1 fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style E2 fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style E3 fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style S1 fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style S2 fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style S3 fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style S4 fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
+    class E1,S1 lf-main
 ```
 
 **Phase 1** happens whenever the frontend asks for the provider catalogue: once per page session, on the first view that uses the currency graph (for example when a user adds a currency pair), and on each opening of the About tab. The system queries providers to discover which currencies they support.

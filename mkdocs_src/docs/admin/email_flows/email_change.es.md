@@ -17,8 +17,7 @@ flowchart TD
     H -->|"sesión iniciada, de vuelta en la página"| E
     E -->|"sesión iniciada en esa cuenta"| R["El botón Confirmar"]
     R -->|"clic"| G["La dirección cambia, verificada;<br>este navegador sigue con la sesión iniciada,<br>las demás sesiones terminan"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class G ok
+    class G lf-ok
 ```
 
 El administrador ve la cuenta marcada como **Cambio de correo pendiente** en la pestaña [Usuarios](../users/index.md), y puede revocar el enlace. Los correos de un cambio **completado** se envían cuando se confirma con el clic: consulta más abajo.
@@ -87,8 +86,7 @@ flowchart TD
     EN -->|"no"| LOG["Nada: una línea informativa<br>en el registro, no una advertencia"]
     EN -->|"sí"| SEND["Aviso a la dirección antigua,<br>en el idioma de la cuenta"]
     SEND --> NEW["Confirmación a la dirección nueva,<br>en el idioma de la cuenta"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class SEND,NEW ok
+    class SEND,NEW lf-ok
 ```
 
 | | El aviso y la confirmación |

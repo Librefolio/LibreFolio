@@ -20,7 +20,7 @@ The actions of the category, by area. `./dev.py test front-utility --help` gives
 | Charts | `chart-line-shape`, `chart-comparison-axis`, `chart-tooltip-days` |
 | Tools | `pac-allocator-real`, `pac-phone-layout`, `rebalancer-invest-only`, `rebalancer-limits-banner`, `rebalancer-phone-layout` |
 | Onboarding | `onboarding-tour`, `onboarding-guides` |
-| Documentation site | `docs-offline-math`, `docs-offline-mermaid`, `docs-diagram-zoom`, `docs-search-language`, `docs-shared-nav` |
+| Documentation site | `docs-offline-math`, `docs-offline-mermaid`, `docs-diagram-zoom`, `docs-diagram-colours`, `docs-search-language`, `docs-shared-nav` |
 | Security headers | `page-policy`, `api-docs`, `csp-collector`, `cloud-smoke` |
 | Test tooling | `login-reuse`, `js-coverage-sink` |
 | Vitest | `core-unit`, `component-unit`, `onboarding-component-unit` |

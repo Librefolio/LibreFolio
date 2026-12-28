@@ -43,7 +43,7 @@ Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer,
 - Une ligne qui se termine par `(no_space)` : le disque n’avait pas la place pour la [sauvegarde de sécurité](restore.md#restore-next-start). La commande la mesure à nouveau et dit quoi faire maintenant : [Pas de place pour la sauvegarde de sécurité](#pending-no-space).
 - Sur une instance gérée, le compte du propriétaire de la restauration a sa propre ligne : `✉️ The owner's account is set: a link to choose its password went to the owner's address`, ou `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - Lorsque l’e-mail n’a pas pu partir, `⚠️ The owner's account is set, but no email could be sent` : réparez l’e-mail, puis lancez [`user owner-link`](../users/command_line/owner_link.md#owner-link).
-    - En cas d’échec, `❌ The owner's account could not be set (<cause>)` : `backup pending --recover owner` réessaie.
+    - En cas d’échec, `❌ The owner's account could not be set (<cause>)` : `backup pending --recover owner` réessaie ; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) donne plutôt l’instance à un autre compte.
     - Sans compte à reprendre, `⚠️ No owner was assigned at the restore` indique d’en nommer un avec `./dev.py user reassign-owner <username>`.
 
 | Code | `<reason>` | Que faire |

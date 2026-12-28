@@ -1,7 +1,7 @@
 <!--
   CouponCalendarTable — the payment days of a coupon calendar in a `DataTable` with its pagination (plan PF, PF-C4): date
-  (with «next» beside it), days from «a», period, amount per 100 (the parts of a day with a coupon and a bonus, each with
-  its amount). A click on a row (or Enter on it) chooses it; the chosen row is the selection's colour.
+  (with «next» beside it), period, days from «a», amount per 100 (the parts of a day with a coupon and a bonus, each with
+  its amount). The rows of the page's period lie on the background the period has in the chart (GR-D36). A click on a row (or Enter on it) chooses it; the chosen row is the selection's colour.
 
   - It opens on the page of the «next» row; `navigate(id)` takes it to the page of a row chosen elsewhere (a tick).
   - The choice is the parent's (`selected`): the table's own single selection only follows it.
@@ -13,7 +13,7 @@
     import {_ as t} from '$lib/i18n';
     import {type ColumnDef, DataTable} from '$lib/components/table';
     import CouponCalendarCell from './CouponCalendarCell.svelte';
-    import type {CouponRow} from './couponCalendar';
+    import {periodRowClass, type CouponRow} from './couponCalendar';
 
     interface Props {
         rows: readonly CouponRow[];
@@ -36,8 +36,8 @@
     const column = (id: 'date' | 'days' | 'period' | 'per100', header: () => string, minWidth: number, align?: 'right'): ColumnDef<CouponRow> => ({id, header, type: 'custom', sortable: false, filterable: false, minWidth, align, cell: cell(id)});
     const columns: ColumnDef<CouponRow>[] = $derived([
         column('date', () => $t('common.date'), 130),
-        column('days', () => $t('couponCalendar.columns.days'), 100),
         column('period', () => $t('couponCalendar.columns.period'), 150),
+        column('days', () => $t('couponCalendar.columns.days'), 100),
         column('per100', () => $t('couponCalendar.columns.per100'), 100, 'right'),
     ]);
 
@@ -65,6 +65,7 @@
         data={[...rows]}
         {columns}
         getRowId={(row) => row.id}
+        getRowClass={periodRowClass}
         storageKey="coupon-calendar-table"
         tableLayout="auto"
         selectionMode="single"

@@ -360,7 +360,8 @@ class Trading212BrokerProvider(BRIMProvider):
         except Exception as e:
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
-        if not transactions:
+        # Rows left out with a notice are an answer of their own: the generic refusal would hide it.
+        if not transactions and not skips:
             raise BRIMParseError("No valid transactions found in file", details={"code": "no_valid_transactions"})
 
         # Convert raw dict to BRIMExtractedAssetInfo
@@ -492,6 +493,7 @@ class Trading212BrokerProvider(BRIMProvider):
         # 1.3.1 — every row it leaves out (unknown action, unreadable date, missing asset) is in the shared notices (``RowSkips``), with the invitation to open an issue (beta).
         # 1.3.1, also — a row whose fee or tax cannot be read is left out whole, no longer imported without it.
         # 1.3.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
+        # 1.3.1, also — a file whose rows are all listed in a notice gives that notice, no longer refused as «no valid transactions».
         return "1.3.1"
 
     @property

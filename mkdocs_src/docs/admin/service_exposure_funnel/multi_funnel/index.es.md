@@ -34,7 +34,7 @@ graph LR
             TSC2 -->|socat: TCP/80| Service1["🔌 Servicio 1<br>(192.168.1.20:80)"]
         end
     end
-    style LibreFolio fill:#d4edda,color:#1b1b1b,stroke:#28a745,stroke-width:2px;
+    class LibreFolio lf-main
 ```
 
 ## 🧭 Los pasos {: #steps }

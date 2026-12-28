@@ -39,7 +39,7 @@ export function legacySignalPosition(hex: string): number | null {
 
 /**
  * World maps, from little weight to the most: six steps of blue, a scale per theme (round 3, §1.6), the same for the
- * Dashboard, the asset page and the PAC planner. The countries with no data: `GEO_MAP_COLORS.land` (`./chartTheme`).
+ * Dashboard, the asset page and the PAC planner. The countries with no data: `emptyLandFill` (`./missingHatch`).
  */
 export const GEO_CHOROPLETH_SCALE: ThemePair<string[]> = {
     light: ['#E9EFF8', '#C8D7EF', '#A1BCE4', '#7798D0', '#4E72B3', '#2B477F'],

@@ -16,7 +16,7 @@ Un **diagramme circulaire** présentant la ventilation par secteur d'activité (
 
 ### Carte mondiale
 
-Une **carte mondiale interactive** dont les pays sont colorés selon leur poids d'allocation. Survolez un pays pour voir son pourcentage. La géographie n'est représentée que par cette carte, sans diagramme circulaire séparé ; les pays sans données ne sont pas dessinés.
+Une **carte mondiale interactive** dont les pays sont colorés selon leur poids d'allocation. Survolez un pays pour voir son pourcentage. La géographie n'est représentée que par cette carte, sans diagramme circulaire séparé ; les pays sans données sont hachurés.
 
 ---
 

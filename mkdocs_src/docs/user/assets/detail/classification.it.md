@@ -16,7 +16,7 @@ Un **grafico a torta** che mostra la ripartizione per settore industriale (es. T
 
 ### Mappa mondiale
 
-Una **mappa mondiale interattiva** con i paesi colorati in base al peso dell'allocazione. Passa il mouse su un paese per vederne la percentuale. La distribuzione geografica è mostrata solo tramite questa mappa, senza un grafico a torta separato; i paesi privi di dati non vengono disegnati.
+Una **mappa mondiale interattiva** con i paesi colorati in base al peso dell'allocazione. Passa il mouse su un paese per vederne la percentuale. La distribuzione geografica è mostrata solo tramite questa mappa, senza un grafico a torta separato; i paesi privi di dati sono a righe.
 
 ---
 

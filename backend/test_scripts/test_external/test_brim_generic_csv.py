@@ -512,3 +512,35 @@ def test_a_notice_names_the_line_of_the_file_blank_lines_counted(tmp_path: Path)
     out = _parse(tmp_path, _csv(HEADER, "2025-03-05,deposit,,10,EUR,,,", "", "31/31/2025,deposit,,10,EUR,,,"))
 
     assert [(notice.context or {}).get("row") for notice in out.warnings if notice.code == "date_unreadable"] == [4]
+
+
+class TestACodeThatIsNoCurrency:
+    """A row in a code nobody has was already refused with a notice of its own. The strict rule adds ISO 4217's «no currency» (XXX), a
+    currency's name and its number. RED before the change for these three: a row in «XXX» was imported in it, the others were validation
+    issues that left their security behind."""
+
+    CODES = ("ZZZ", "XXX", "EURO", "978")
+
+    @staticmethod
+    def _assert_refused(out: BRIMParseOutput, row: int, code: str) -> None:
+        assert out.validation_issues == [], f"a notice, not an issue: {out.validation_issues}"
+        [notice] = [notice for notice in out.warnings if notice.code == "generic_row_refused"]
+        assert notice.context["row"] == row
+        assert code in notice.context["value"], "the reason names the code"
+        assert [other.code for other in out.warnings] == ["generic_row_refused"]
+
+    @pytest.mark.parametrize("code", CODES)
+    def test_the_currency_of_the_amount(self, tmp_path: Path, code: str):
+        out = _parse(tmp_path, _csv(HEADER, "2025-01-02,BUY,1,-10.00,EUR,AAPL,,", f"2025-01-03,BUY,1,-20.00,{code},MSFT,,", "2025-01-04,BUY,1,-30.00,EUR,AAPL,,"))
+
+        assert _rows(out) == [_row("BUY", "2025-01-02", "-10.00", "AAPL"), _row("BUY", "2025-01-04", "-30.00", "AAPL")]
+        self._assert_refused(out, 3, code)
+        assert [asset.extracted_symbol for asset in out.extracted_assets.values()] == ["AAPL"], "the security of a refused row is not offered"
+
+    @pytest.mark.parametrize("code", CODES)
+    def test_the_currency_of_the_cost_basis(self, tmp_path: Path, code: str):
+        header = "date,type,quantity,asset,cost_basis,cost_basis_currency"
+        out = _parse(tmp_path, _csv(header, "2025-01-02,ADJUSTMENT,1,AAPL,5,EUR", f"2025-01-03,ADJUSTMENT,1,AAPL,5,{code}", "2025-01-04,ADJUSTMENT,1,AAPL,7,EUR"))
+
+        assert [(tx.date.isoformat(), tx.cost_basis_override.code, tx.cost_basis_override.amount) for tx in out.transactions] == [("2025-01-02", "EUR", Decimal("5")), ("2025-01-04", "EUR", Decimal("7"))]
+        self._assert_refused(out, 3, code)

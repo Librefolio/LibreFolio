@@ -21,7 +21,7 @@ sequenceDiagram
     U->>P: Link (one row) or Link every row with one event
     P->>API: POST /transactions/commit  updates: [{id, asset_event_id}]
     API-->>P: committed, or issues and nothing linked
-    P-->>U: linked rows leave the list; the page reloads
+    P-->>U: linked rows leave the list, the page reloads
 ```
 
 ---

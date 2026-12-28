@@ -204,8 +204,9 @@ graph TD
     C1 --> U7["✅ USD via FED"]
     C2 --> U8["✅ USD via FED"]
 
-    style START fill:#22c55e,color:#ffffff
-    style X fill:#ef4444,color:#ffffff
+    class START lf-main
+    class U1,U2,U3,U4,U5,U6,U7,U8 lf-ok
+    class X lf-no
 ```
 
 A branch is cut before recursing: a visited neighbour (❌), a provider used twice (🇬🇧 GBP reached via ECB cannot

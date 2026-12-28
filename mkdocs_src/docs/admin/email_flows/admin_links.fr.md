@@ -35,10 +35,8 @@ flowchart TD
     V -->|"oui"| P{"E-mail restant ?"}
     P -->|"non"| ERR["La raison<br>(Erreurs d'envoi)"]
     P -->|"oui"| OK["Envoyé à …<br>adresse et langue"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class NO,ERR no
-    class OK ok
+    class NO,ERR lf-no
+    class OK lf-ok
 ```
 
 | | Invitation | Lien de réinitialisation de mot de passe |

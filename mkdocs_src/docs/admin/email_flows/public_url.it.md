@@ -10,10 +10,8 @@ flowchart TD
     CHK -->|"sì"| BUILD["Link = LIBREFOLIO_PUBLIC_URL<br>+ pagina + parte segreta"]
     BROWSER["Indirizzo del browser,<br>dati della richiesta"] -. "mai usati" .-> BUILD
     BUILD --> MAIL["Email inviata,<br>il link funziona una volta"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class REF no
-    class MAIL ok
+    class REF lf-no
+    class MAIL lf-ok
 ```
 
 L'email nomina l'istanza, tramite l'host di `LIBREFOLIO_PUBLIC_URL`, e dice per quanto tempo il link è valido.

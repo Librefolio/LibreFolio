@@ -101,7 +101,7 @@ graph LR
     subgraph LAN ["Réseau local (LAN)"]
         Server -->|Accès local| LibreFolio["📊 LibreFolio (local)"]
     end
-    style LibreFolio fill:#d4edda,color:#1b1b1b,stroke:#28a745,stroke-width:2px;
+    class LibreFolio lf-main
 ```
 
 ### ▶️ Étape 1 : vérifier que LibreFolio répond sur son port
@@ -143,7 +143,7 @@ graph LR
         Server -->|Redirection locale| LibreFolio["📊 LibreFolio<br>(ex. 192.168.1.2:6040)"]
         Server -->|Redirection locale| OtherDevice["🖨️ Autres appareils/services<br>(ex. 192.168.1.100)"]
     end
-    style LibreFolio fill:#d4edda,color:#1b1b1b,stroke:#28a745,stroke-width:2px;
+    class LibreFolio lf-main
 ```
 
 ### 🔀 Étape 1 : activer le routage de sous-réseau sur le serveur

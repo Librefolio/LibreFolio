@@ -6,7 +6,7 @@
 import {beforeEach, describe, expect, it} from 'vitest';
 import type {TimelineTip} from '$lib/components/charts/timelineLanes';
 import {couponRowId} from './couponCalendar';
-import {ALPHA, BETA, invented} from './portfolioCoupons.fixture';
+import {ALPHA, BETA, day, invented} from './portfolioCoupons.fixture';
 import {hasCouponCard, mineAxis, mineLanes, mineRows, monthKey, monthOfRows, rowsOfMonth, tickToneOf, type MineLaneTexts, type PortfolioCouponCalendar} from './portfolioCoupons';
 
 const id = (asset: number, payDate: string) => couponRowId(asset, payDate);
@@ -298,12 +298,58 @@ describe('mineLanes', () => {
         expect(pre).toMatchObject({tone: 'pre', id: null});
     });
 
-    it('gives a tick the id of its row, and makes only «next» big', () => {
+    it('gives a tick the id of its row; «next» looks like any other expected day', () => {
         const ticks = laneOf('Beta Bond').ticks!;
         const next = ticks.find((entry) => entry.day === '2026-12-20')!;
-        expect(next.id).toBe(id(BETA, '2026-12-20'));
-        expect(next.big).toBe(true);
-        expect(ticks.filter((entry) => entry.big).map((entry) => entry.day)).toEqual(['2026-12-20']);
+        expect(next).toMatchObject({id: id(BETA, '2026-12-20'), tone: 'expected'});
+        for (const tick of lanes.flatMap((lane) => lane.ticks!)) expect(tick, tick.day).not.toHaveProperty('big');
+    });
+
+    describe('a day whose amount is not known', () => {
+        /** `calendar` with Alpha's day on `payDate` without a nominal of its own: its date is certain, its amount is not. */
+        const withoutAmount = (given: PortfolioCouponCalendar, payDate: string): PortfolioCouponCalendar => ({
+            ...given,
+            bonds: given.bonds!.map((bond) => ({
+                ...bond,
+                payment_days: bond.payment_days!.map((entry) => (bond.asset_id === ALPHA && entry.pay_date === payDate ? day({pay_date: payDate, status: entry.status, nominal: null, expected: null, expected_report: null}) : entry)),
+            })),
+        });
+        /** How many ticks `unknown` stand in each month, over every lane. */
+        function unknownTicks(given: PortfolioCouponCalendar): Record<string, number> {
+            const ticks = mineLanes(given, new Set(), texts).flatMap((lane) => lane.ticks!);
+            return Object.fromEntries(given.months!.map(({year, month}) => [monthKey(year, month), ticks.filter((tick) => tick.tone === 'unknown' && tick.day.startsWith(monthKey(year, month))).length]));
+        }
+        /** How many the route counts in each month. */
+        const unknownOf = (given: PortfolioCouponCalendar) => Object.fromEntries(given.months!.map((month) => [monthKey(month.year, month.month), month.unknown]));
+
+        it('is `unknown` when it is to come, also when its date is certain', () => {
+            const given = withoutAmount(calendar, '2026-12-28');
+            const tick = mineLanes(given, all, texts)
+                .find((lane) => lane.label === 'Alpha Bond')!
+                .ticks!.find((entry) => entry.day === '2026-12-28')!;
+            expect(tick).toMatchObject({tone: 'unknown', id: id(ALPHA, '2026-12-28')});
+        });
+
+        it('stays `notRecorded` when it is past: a sign for what is missing, not for what is to come', () => {
+            const tick = mineLanes(withoutAmount(calendar, '2026-11-28'), all, texts)
+                .find((lane) => lane.label === 'Alpha Bond')!
+                .ticks!.find((entry) => entry.day === '2026-11-28')!;
+            expect(tick.tone).toBe('notRecorded');
+        });
+
+        it('says «to be fixed» as many times as the bar of its month does', () => {
+            const inFixture = unknownOf(calendar);
+            expect(
+                Object.values(inFixture).some((count) => count > 0),
+                'premise: a month has one',
+            ).toBe(true);
+            expect(unknownTicks(calendar)).toEqual(inFixture);
+
+            // The route counts a day with a certain date and no amount too
+            const given = withoutAmount(calendar, '2026-12-28');
+            given.months = given.months!.map((month) => (month.year === 2026 && month.month === 12 ? {...month, unknown: 1} : month));
+            expect(unknownTicks(given)).toEqual(unknownOf(given));
+        });
     });
 
     it('leaves the id null when the row is not in the ids it was given', () => {

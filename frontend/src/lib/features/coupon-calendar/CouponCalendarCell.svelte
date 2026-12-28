@@ -2,7 +2,7 @@
   CouponCalendarCell — one cell of the coupon calendar's table (plan PF, PF-C4): the date with the «next» pill, the days
   from «a», the period, the amount per 100 (each part of the day with its own amount, never a sum: the frontend counts
   nothing). The loyalty bonus explains who has the right to it (PF-C8); asking does not choose the row. Each publishes
-  what it shows on a stable handle (`data-days`, `data-parts`, `data-known`), so a test never reads the translated text.
+  what it shows on a stable handle (`data-in-period`, `data-days`, `data-parts`, `data-known`), so a test never reads the translated text.
 
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
 -->
@@ -10,7 +10,7 @@
     import {_ as t} from '$lib/i18n';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {formatDay, formatDayRange} from '$lib/utils/core/formatAxisDate';
-    import {daysWords, type CouponRow} from './couponCalendar';
+    import {daysWords, inPeriod, type CouponRow} from './couponCalendar';
     import {formatPer100} from './couponFormat';
 
     interface Props {
@@ -26,7 +26,7 @@
 </script>
 
 {#if column === 'date'}
-    <span class="inline-flex items-center gap-2 whitespace-nowrap">
+    <span class="inline-flex items-center gap-2 whitespace-nowrap" data-in-period={inPeriod(row)}>
         <span>{formatDay(row.payDate)}</span>
         {#if row.isNext}
             <span class="rounded-full border border-lf-info-line bg-lf-info-soft px-2 py-px text-xs font-medium text-lf-info-on-soft" data-testid="coupon-calendar-next-pill-{row.id}">{$t('couponCalendar.nextPill')}</span>

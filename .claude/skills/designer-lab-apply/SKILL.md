@@ -50,11 +50,11 @@ node frontend/scripts/designer-lab/verify-export.mjs <export.json> --json   # ma
 | `layer` | What it is | How it is applied |
 |---|---|---|
 | `css-var` | A CSS custom property: Tailwind's palette (`--color-emerald-600`), `--theme-*`, the brand `--color-libre-*`, the role tokens `--lf-<group>-<name>` | Defined in the sources (`definitions[]`) → change the definition for the scope. A Tailwind palette primitive has no definition in the sources: changing it redefines it for **every** use (`impact.classes`). Prefer mapping the uses that matter to a role token, as the token plan says; redefine the primitive only if the designer explicitly wants the whole shade changed. A role token is defined in `tokens.css`: its utilities (`bg-lf-card`…, the `raw` of its `occurrences[]`) read it through `@theme inline` and follow the definition, with no edit at their lines |
-| `css-literal` | A colour written in a stylesheet: a component `<style>`, `app.css`, a Tailwind arbitrary class | Edit each occurrence (`file`, `line`, `selector`, `property`). `granularity: occurrence` means one rule only. `alpha_variants: true` means translucent writings of the colour change too, keeping their alpha. Many occurrences of one meaning → introduce a CSS variable, consistently with the token plan |
+| `css-literal` | A colour written in a stylesheet: a component `<style>`, `app.css`, a Tailwind arbitrary class | Edit each occurrence (`file`, `line`, `selector`, `property`). `granularity: occurrence` means one rule only. `alpha_variants: true` means translucent writings of the colour change too, keeping their alpha. Many occurrences of one meaning → a role, an existing one or a new one asked for |
 | `chart-color` | A colour of an ECharts option, built in TypeScript | Edit the occurrences, in the chart modules of `frontend/src/lib/theme/`. Hex helpers that only accept `#rrggbb` break on `oklch()`: canvas colours must stay sRGB (the Lab's preview clamped them) |
 | `proposal` | No live preview: inline styles, generated colours (`getIndexColor`…), `static/offline.html`, `manifest.json`, the `theme-color` meta | Edit the occurrences; for generated colours change the generator's inputs, and say so |
-| `element` | A **specialisation**: one colour property of one component, decided on an element the designer pointed at in the app. The shared source (`anchor.source`) stays as it is: only this component changes | Create a component-scoped variable (or role token) and bind it at the places `occurrences[]` lists — see «Specialisations» below. `target` is the selector the preview wrote: context, not code to paste |
-| `category` | The fixed colour of a **chart category** — an asset type, a sector, or the `Liquidity` / `Unknown` bucket (`category.kind`, `category.key`): every chart reads it through `categoryColor` of `frontend/src/lib/theme/chartCategories.ts` | Edit the line `occurrences[]` lists for each theme of the change, in `chartCategories.ts`, **never by value**: types and sectors share values (`ETF` and `Technology`) and the change is for one category. The subtype shades follow the new colour. A `bucket` change is the one entry the two tables share |
+| `element` | A **specialisation**: one colour property of one component, decided on an element the designer pointed at in the app. The shared source (`anchor.source`) stays as it is: only this component changes | Bind another **role** at the places `occurrences[]` lists — see «Specialisations» below. A component has no colour variable of its own (gate `src/themeComponentTokens.gate.test.ts`): when no role fits, ask for one, as skill `design-system`, «Asking for a new role», says. A role fits when its meaning is right and it has the value she chose, in every theme of the change, and the other theme keeps today's. The nearest one is a question, never an answer. `target` is the selector the preview wrote: context, not code to paste |
+| `category` | The fixed colour of a **chart category**: a sector, or a country by its place in the order (`category.kind`, `category.key`: `country`, `1`). Every chart reads it through `categoryColor` of `frontend/src/lib/theme/chartCategories.ts` | Edit the line `occurrences[]` lists for each theme of the change, in `chartCategories.ts`, **never by value**: sectors and countries share values (`Technology` and the first country) and the change is for one of them. An asset type, the cash (`Liquidity`) and `Unknown` are the roles `--lf-cat-*`: their change comes as `css-var` and is applied in `tokens.css`; the badges and the subtype shades follow |
 
 Values may be any CSS colour. `oklch()` outside sRGB is legitimate in CSS (the Lab warned the designer); a
 `var(--x)` target means "use this variable here" — an unification proposal. `color-mix(in <space>, <base> p%,
@@ -70,14 +70,14 @@ source is used. The export says where she was and what sets the colour today:
   first; `prefix*` is a templated id, `row-${id}` in the code, or an id cut before a record value such as a number or
   a currency code), `anchor.css_path`, `anchor.element` (tag, classes): how to find the component. **No element text
   is exported**: never search by content.
-- `anchor.source.kind` says what to un-share: `tailwind-class` (`source.class` in the component's markup → a class or
-  style bound to the new variable), `rule-literal` (the component's rule writes the colour → make it read the variable),
-  `var` (the component reads a shared variable → give it its own, or override the shared one on the component's root),
+- `anchor.source.kind` says what to un-share: `tailwind-class` (`source.class` in the component's markup → the utility of
+  the other role), `rule-literal` (the component's rule writes the colour → make it read the role with `var()`), `var` (the
+  component reads a role → make it read the other one),
   `inline` / `attribute` (the markup), `current-color` (it follows `color`: specialise `color`).
 - `occurrences[]` are the candidate places, `raw` the text expected there and `why` the reason: `matched-rule` the rule
   that sets the colour, `class-use` the colour class on that line, `var-use` the rule reading the variable, `literal` an
   inline style or attribute, `testid` where the component's test id is written (the instance, or the component).
-- `anchor.breadth: component` means every instance of the component (decision of 14/10/2026): bind the variable in the
+- `anchor.breadth: component` means every instance of the component (decision of 14/10/2026): bind the role in the
   component, not at one call site. `element` means no test id surrounds it: ask before binding to one place.
 - `anchor.matches` is how many elements the preview selector took on the open page. If it looks wider or narrower than
   the `note` suggests, ask the designer.
@@ -116,7 +116,8 @@ JSON, a note with one answer per question. There is no occurrence list and no ve
    match each row by the **old value** it replaces, not by its label. A label that does not fit is a question, never a
    guess.
 3. **Every pair we measure, on the new values** (`CONTRAST_PAIRS`), and every place where colours meet (skill
-   `design-system`, «Judging a colour value»): the package measures its own sheets, not our screens.
+   `design-system`, «Judging a colour value»): the package measures its own sheets, not our screens. The matrix of
+   `scripts/visual_review/build_workbench.py` shows them context by context, the package's values as a `--proposals` file.
 4. **What the package does not cover** — a case of the app that its drawing lacks, a series nobody asked about — goes
    back as one short, self-contained message with a proposal per point, readable without our code.
 5. **The approved values are not improved.** A failed minimum follows D-T6; anything else goes back.
@@ -125,6 +126,6 @@ The values then land role by role, in `tokens.css` and the tables of `lib/theme/
 
 ## 4. Final report
 
-For each change: applied where (files and lines), applied how (definition, occurrences, new variable), or **not
+For each change: applied where (files and lines), applied how (definition, occurrences, role), or **not
 applied and why** (missing, owner, ambiguous meaning, needs the designer). Add the gallery diff summary and the
 screens that changed. A change silently skipped is the one failure this skill exists to prevent.

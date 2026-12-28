@@ -56,7 +56,7 @@ import inspect
 import io
 import uuid
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -1895,6 +1895,29 @@ class TestRowsLeftOutAreReported:
         assert _row_numbers(notice) == [3], f"{code}: the evidence names the lines {_row_numbers(notice)}, the row is on line 3"
         assert (notice.context or {}).get("report_issue") is True, f"{code}: context {notice.context}, report_issue must be True"
         assert _context(notice) == {"language": "en", "count": 1}
+
+    @pytest.mark.parametrize("code", ["ZZZ", "XXX", "EURO", "978"])
+    @pytest.mark.parametrize(
+        "row",
+        [
+            pytest.param(Row("iDEAL Deposit", amount="30,00", time="09:32"), id="deposit"),
+            pytest.param(Row("Koop 2 @ 10 EUR", amount="-20,00", isin=APPLE, product=APPLE_NAME, order_id=_order(1), time="09:32"), id="purchase"),
+            pytest.param(Row("Dividend", amount="5,00", isin=APPLE, product=APPLE_NAME, time="09:32"), id="dividend"),
+        ],
+    )
+    def test_a_row_in_a_code_that_is_no_currency_is_an_unknown_row(self, row: Row, code: str, tmp_path: Path):
+        """RED before the change for «XXX» (imported in it) and for «EURO» and «978» (a validation issue); «ZZZ» is the guard. The same row in EUR is
+        imported: the presence barrier."""
+        neighbour = Row("iDEAL Deposit", amount="20,00", time="09:31")
+        good = _parse(_write(tmp_path / "good", [neighbour, row]))
+        assert (len(good.transactions), good.warnings) == (2, []), "presence barrier: in EUR the row is imported"
+
+        out = _parse(_write(tmp_path, [neighbour, replace(row, currency=code)]))
+
+        assert out.validation_issues == []
+        assert [(tx.type.value, tx.cash.amount, tx.cash.code) for tx in out.transactions] == [("DEPOSIT", Decimal("20.00"), "EUR")]
+        assert [notice.code for notice in out.warnings] == [UNKNOWN_ROWS]
+        assert _row_numbers(_the_notice(out, UNKNOWN_ROWS)) == [3]
 
     def test_the_orders_list_does_not_ask_for_a_report(self, tmp_path: Path):
         """Guard (green today and after): ``degiro_orders_list`` has no ``report_issue``."""

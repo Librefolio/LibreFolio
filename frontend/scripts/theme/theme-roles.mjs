@@ -79,8 +79,6 @@ export const LITERAL_EXCEPTIONS = [
     {file: 'lib/features/brokers/lots/lotComparisonChartHelpers.ts', value: /^hsla?\(.*\$\{/, reason: "lotColor: an hsl() generated from the lot's id (R)"},
     {file: 'lib/utils/colors.ts', value: /^hsla?\(.*\$\{/, reason: 'hsl() and hsla() generators with a computed hue (R)'},
     {file: 'lib/features/signals/components/ChartSettingsModal.svelte', value: '#000000', reason: 'the colour of a demo signal, never drawn (R)'},
-    {file: 'lib/features/assets/AssetDataEditorSection.svelte', value: '#a855f7', reason: 'the colour of the preview line (R-6)'},
-    {file: 'lib/features/fx/FxDataEditorSection.svelte', value: '#a855f7', reason: 'the colour of the preview line (R-6)'},
     {file: 'lib/features/support/supportLinks.ts', value: /^#/, reason: 'the brand colours of Reddit, Facebook, Instagram and TikTok on their share buttons: not ours to theme'},
 ];
 

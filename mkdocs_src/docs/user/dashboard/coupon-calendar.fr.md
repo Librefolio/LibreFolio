@@ -4,7 +4,7 @@ Quand vos obligations paient-elles, combien, et l'argent est-il arrivé ? La car
 l'onglet **Vue d'ensemble** du Tableau de bord, réunit les coupons de toutes vos obligations.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La carte Calendrier des coupons dans la vue Par mois : en haut Encaissé sur la période, Attendus dans les 12 prochains mois et Prochain coupon, puis une barre par mois, pleine pour les coupons encaissés, vide pour ceux attendus et en pointillés pour un coupon encore à fixer, et le tableau des jours de paiement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La carte Calendrier des coupons dans la vue Par mois : en haut Encaissé sur la période, Attendus dans les 12 prochains mois et Prochain coupon, puis une barre par mois, pleine pour les coupons encaissés, teintée pour ceux attendus, hachurée pour un coupon encore à fixer, ambre pour un coupon non enregistré, et le tableau des jours de paiement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 La carte apparaît lorsque vous avez détenu au moins un actif de type **Obligation** entre le début de la période et
@@ -44,9 +44,9 @@ Un coupon appartient à son **jour de paiement**, pas au jour où le courtier le
 
 ## 📊 Par mois {: #by-month }
 
-Une barre par mois, jusqu'à la dernière échéance : combien rentre, et quand. Une barre pleine est de l'argent encaissé,
-une barre vide de l'argent attendu, une barre en pointillés un coupon dont le montant est encore à fixer. Une barre vide
-dans un mois passé est un coupon qui devait arriver et n'a aucun encaissement enregistré.
+Une barre par mois, jusqu'à la dernière échéance : combien rentre, et quand. Ses parties disent
+où en est l'argent : pleine, il est encaissé ; teintée, attendu ; hachurée avec **?**, encore à fixer ; ambre avec **!**,
+il devait arriver et n'a aucun encaissement enregistré.
 
 ## 📏 Par obligation {: #by-bond }
 
@@ -54,11 +54,13 @@ Une ligne par obligation, de son premier jour d'intérêts à son échéance : q
 est à vous.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La carte Calendrier des coupons dans la vue Par obligation : une ligne par obligation, épaisse tant que vous la détenez, avec un repère par coupon (encaissé, attendu, non enregistré, à fixer), un repère à l'échéance et la marque d'aujourd'hui, puis le tableau des jours de paiement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La carte Calendrier des coupons dans la vue Par obligation : une ligne par obligation avec une piste tant que vous la détenez, une capsule par coupon (encaissé, attendu, non enregistré, à fixer), un point pour un coupon qui n'était pas à vous, un drapeau à l'échéance et la marque d'aujourd'hui, puis le tableau des jours de paiement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-La ligne est épaisse tant que vous détenez l'obligation. Un coupon payé en dehors de cette partie n'était pas à vous :
-vous le lisez sur la ligne, mais il n'a pas de ligne dans le tableau.
+Une piste marque le temps où vous détenez l'obligation. Un coupon payé en dehors n'était pas à vous : c'est un point
+que vous pouvez lire, et il n'a pas de ligne dans le tableau.
+
+Sur une ligne aux coupons trop proches, les capsules se resserrent et perdent leur signe. Zoomez pour le revoir.
 
 ---
 
@@ -67,6 +69,8 @@ vous le lisez sur la ligne, mais il n'a pas de ligne dans le tableau.
 Le tableau liste chaque coupon de vos obligations, du début de la période à l'échéance, et s'ouvre sur le prochain.
 **Votre nominal** est ce que vous déteniez au début du jour de paiement ; pour un coupon futur, ce que vous détenez
 aujourd'hui. Le montant attendu en découle.
+
+Les lignes de la période ont un fond teinté, le même que la période dans le graphique **Par obligation**.
 
 !!! example "De 100 à votre nominal"
 

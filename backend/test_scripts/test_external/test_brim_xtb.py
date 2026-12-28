@@ -526,9 +526,10 @@ class TestWorkbookRules:
         assert error.value.details.get("code") == CURRENCY_AMBIGUOUS
         assert error.value.details.get("context") == {"currencies": "EUR, USD"}
 
-    @pytest.mark.parametrize("code", ["ZZZ", "NaN"])
+    @pytest.mark.parametrize("code", ["ZZZ", "NaN", "XXX", "EURO", "978"])
     def test_an_account_currency_that_does_not_exist_is_refused_saying_which(self, tmp_path: Path, code: str):
-        """It is the account's, not a row's, so there is no row to leave out. RED before: the bare validation error of ``Currency``."""
+        """It is the account's, not a row's, so there is no row to leave out. RED before: the bare validation error of ``Currency``; for the last
+        three, RED before the strict rule (every row in XXX, or every row a validation issue)."""
         built = _base(tmp_path, currencies=(code,))
 
         with pytest.raises(BRIMParseError) as error:

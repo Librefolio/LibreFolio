@@ -1,9 +1,10 @@
 /**
  * profileHistory.ts — the big chart of «Storia del dato» (plan 68, E6b; the mock's shot 13): the steps of one voice from
- * its first day, a point where each step starts, coloured by who gave it — the line's colour for a source, its own for
- * a value written by hand —, and the line closed on the last day. Only a voice whose value is a number gets a chart.
+ * its first day, a point where each step starts, in the shape and colour of who gave it (a circle a source, a diamond a
+ * hand, a hollow one the value from before the profile), and the line closed on the last day. Only a voice whose value is a number gets a chart.
  *
- * Every voice gets the lane above it (PF-T3, `historyLane`): a band per value and a mark on the day each is true from.
+ * Every voice gets the lane above it (PF-T3, GR-8, `historyLane`): a band per value and a mark on the day each is true
+ * from; a distribution or a plan, whose value does not fit in a band, a rail with a stretch per version.
  *
  * Plain module: the option builder takes its colours from the caller, who reads them from the roles at each draw.
  */
@@ -58,6 +59,9 @@ export function historyPoints(voice: ProfileVoice, steps: readonly ProfileStep[]
 export interface HistoryColors {
     line: string;
     hand: string;
+    /** The edge of the hollow point of a value from before the profile, and its fill. */
+    before: string;
+    card: string;
     axisLine: string;
     axisLabel: string;
     gridLine: string;
@@ -72,7 +76,15 @@ function dayOf(value: number): string {
     return localIso(new Date(value));
 }
 
-/** The ECharts option of the chart: one stepped line, a point per step in its source's colour, a time axis. */
+/** A point in the shape and colour of who wrote it, as on the lane above. */
+function pointLook(source: string, colors: HistoryColors): Record<string, unknown> {
+    const who = whoOf(source);
+    if (who === 'before') return {symbol: 'diamond', symbolSize: 11, itemStyle: {color: colors.card, borderColor: colors.before, borderWidth: 2}};
+    if (who === 'hand') return {symbol: 'diamond', symbolSize: 12, itemStyle: {color: colors.hand}};
+    return {symbol: 'circle', symbolSize: 9, itemStyle: {color: colors.line}};
+}
+
+/** The ECharts option of the chart: one stepped line, a point per step in the look of who wrote it, a time axis. */
 export function buildHistoryOption(points: readonly HistoryPoint[], colors: HistoryColors): EChartsOption {
     return {
         grid: {left: 8, right: 16, top: 16, bottom: 8, containLabel: true},
@@ -85,14 +97,12 @@ export function buildHistoryOption(points: readonly HistoryPoint[], colors: Hist
                 step: 'end',
                 showSymbol: true,
                 showAllSymbol: true,
-                symbol: 'circle',
-                symbolSize: 9,
                 connectNulls: false,
                 lineStyle: {color: colors.line, width: 2},
-                // A dot where each step starts; the point that closes the line on the last day has none
+                // A sign where each step starts; the point that closes the line on the last day has none
                 data: points.map((point) => ({
                     value: [point.date, point.value] as [string, number | null],
-                    itemStyle: {color: point.byHand ? colors.hand : colors.line},
+                    ...pointLook(point.source, colors),
                     ...(point.marked ? {} : {symbol: 'none'}),
                 })),
             },
@@ -112,35 +122,52 @@ export interface CompositionLaneText {
     whoLabel: string;
     /** A day as the profile writes it. */
     day: (iso: string) => string;
-    /** The name of who wrote a version: a source's name, «written by you», «before the profile». */
+    /** The name of who wrote a version: a source's name, «written by hand», «before the profile». */
     who: (source: string) => string;
+    /** What stands for the day of a value from before the profile: its day is a convention, never written. */
+    before: string;
 }
 
-/** Who wrote a version, for the mark's tone: a hand (`user`), the value from before the profile (`legacy`), else a source. */
-function whoOf(source: string): MarkWho {
+/** Who wrote a version, for its colour and its shape: a hand (`user`), the value from before the profile (`legacy`), else a source. */
+export function whoOf(source: string): MarkWho {
     if (source === 'user') return 'hand';
     if (source === 'legacy') return 'before';
     return 'source';
 }
 
+/** Whether a version colours its stretch of the rail: a source or a hand gave a value. An emptied one, or one from before the profile, leaves the rail grey (GR-D43). */
+function coloursRail(step: ProfileStep): boolean {
+    return step.value !== null && step.value !== undefined && whoOf(step.source) !== 'before';
+}
+
+/** The coloured stretches of a rail: each version from its day to the next one's, the last to the axis' end. */
+function railStretches(steps: readonly ProfileStep[], axisEnd: string): LaneSegment[] {
+    return steps.flatMap((step, index): LaneSegment[] => (coloursRail(step) ? [{from: step.date, to: steps[index + 1]?.date ?? axisEnd, kind: 'thin', who: whoOf(step.source)}] : []));
+}
+
+/** The mark of a version. Its tooltip says the day the version really opened, which the period may cut (`opened_on`), and who wrote it. */
+function versionMark(step: ProfileStep, text: Pick<CompositionLaneText, 'day' | 'who' | 'whoLabel' | 'before'>): LaneMark {
+    const who = whoOf(step.source);
+    return {day: step.date, who, pickable: true, tip: {title: who === 'before' ? text.before : text.day(String(step.opened_on ?? step.date)), rows: [[text.whoLabel, text.who(step.source)]]}};
+}
+
+/** Who wrote what a lane shows, once each, in order: every version with a sign (all of them without `days`), and every one that colours the rail. */
+export function shownSources(steps: readonly ProfileStep[], days?: readonly string[]): string[] {
+    return [...new Set(steps.filter((step) => !days || days.includes(step.date) || coloursRail(step)).map((step) => step.source))];
+}
+
 /**
- * The lanes of the classification's timeline: one for the countries, one for the sectors, a mark for each version the
- * stepper offers (`days`: a version merged into a newer one of the same «dati al» has no mark of its own, as it has no
- * stop of its own). Marks go from the oldest to the newest, as the chart groups them in that order.
+ * The lanes of the classification's timeline: a rail for the countries, one for the sectors. A mark for each version the
+ * stepper offers (`days`: a version merged into a newer one of the same «dati al» has no mark of its own, as it has no stop
+ * of its own), but a stretch for **every** version: with the offered ones alone a lane could stay «by hand» up to today with
+ * a source's map on show (GR-D43). Marks go from the oldest to the newest, as the chart groups them in that order.
  */
-export function compositionLanes(voices: ProfileVoices, days: readonly string[], text: CompositionLaneText): TimelineLane[] {
+export function compositionLanes(voices: ProfileVoices, days: readonly string[], axisEnd: string, text: CompositionLaneText): TimelineLane[] {
     const offered = new Set(days);
-    const lane = (id: 'geography' | 'sector', label: string): TimelineLane => ({
-        id,
-        label,
-        marks: (voices[id] ?? [])
-            .filter((step) => offered.has(step.date))
-            .map((step) => {
-                const tip: TimelineTip = {title: text.day(step.date), rows: [[text.whoLabel, text.who(step.source)]]};
-                return {day: step.date, who: whoOf(step.source), pickable: true, tip};
-            })
-            .sort((a, b) => a.day.localeCompare(b.day)),
-    });
+    const lane = (id: 'geography' | 'sector', label: string): TimelineLane => {
+        const steps = [...(voices[id] ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+        return {id, label, rail: true, segments: railStretches(steps, axisEnd), marks: steps.filter((step) => offered.has(step.date)).map((step) => versionMark(step, text))};
+    };
     return [lane('geography', text.geography), lane('sector', text.sector)];
 }
 
@@ -172,38 +199,43 @@ export interface HistoryLaneText {
     whenLabel: string;
     day: (iso: string) => string;
     who: (source: string) => string;
+    /** What stands for the day of a value from before the profile. */
+    before: string;
     /** A stored value as the profile writes it. */
     value: (stored: unknown) => string;
 }
 
-/** The shapes whose value does not fit in a band: a thin one, the chart or the table says the rest. */
-const THIN = new Set(['map', 'table']);
+/** The shapes whose value does not fit in a band: a rail, the chart or the table says the rest. */
+const RAILED = new Set(['map', 'table']);
 
 /** The longest title of a band's tooltip: a description would fill the screen. */
 const TIP_LENGTH = 80;
 
 /**
- * The lane of one voice: a band from the day each value is true from to the day the next one is (the last one to the
- * axis' end), the value written inside it, and a mark on that first day, in the tone of who wrote it. A value written by
- * hand stands on its «true from», whenever it was written (PF-D13). The band holding `cursor` is lit.
+ * The lane of one voice: a band from the day each value is true from to the day the next one is (the last one to the axis'
+ * end), in the tint of who wrote it, with the value and the writer's name inside, and a mark on that first day. A value
+ * written by hand stands on its «true from», whenever it was written (PF-D13). The band holding `cursor` is lit: it is the
+ * cursor there (GR-D44). Only free text may be shortened to fit (GR-D45). A distribution or a plan is a rail instead, like
+ * the classification's.
  */
 export function historyLane(voice: ProfileVoice, steps: readonly ProfileStep[], axisEnd: string, cursor: string | undefined, text: HistoryLaneText): TimelineLane {
-    const thin = THIN.has(voice.shape);
+    const base = {id: voice.key, label: text.label, marks: steps.map((step) => versionMark(step, text))};
+    if (RAILED.has(voice.shape)) return {...base, rail: true, segments: railStretches(steps, axisEnd)};
     return {
-        id: voice.key,
-        label: text.label,
+        ...base,
         segments: steps.map((step, index): LaneSegment => {
             const next = steps[index + 1]?.date;
             const to = next ?? axisEnd;
             const on = cursor !== undefined && step.date <= cursor && (next ? cursor < next : cursor <= to);
-            if (thin) return {from: step.date, to, kind: 'thin', on};
             // One line: a band has no room for a text's own line breaks
             const stored = step.value === null || step.value === undefined ? '' : text.value(step.value).replace(/\s+/g, ' ').trim();
             const written = stored || '—';
             const title = written.length > TIP_LENGTH ? `${written.slice(0, TIP_LENGTH)}…` : written;
-            return {from: step.date, to, kind: 'text', text: written, on, tip: {title, rows: [[text.whenLabel, text.day(step.date)]]}};
+            const who = whoOf(step.source);
+            // «True from: before the profile», in the words of the legend
+            const when = who === 'before' ? text.who(step.source) : text.day(String(step.opened_on ?? step.date));
+            return {from: step.date, to, kind: 'text', text: written, shorten: voice.shape === 'text', who, whoName: text.who(step.source), on, tip: {title, rows: [[text.whenLabel, when]]}};
         }),
-        marks: steps.map((step): LaneMark => ({day: step.date, who: whoOf(step.source), pickable: true, tip: {title: text.day(step.date), rows: [[text.whoLabel, text.who(step.source)]]}})),
     };
 }
 

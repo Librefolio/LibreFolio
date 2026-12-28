@@ -79,6 +79,8 @@ export type ChartRole =
     | '--lf-cat-unclassified'
     | '--lf-chart-grid'
     | '--lf-map-empty'
+    | '--lf-map-hatch'
+    | '--lf-map-border'
     | '--lf-track'
     | '--lf-track-line'
     | '--lf-track-outer'
@@ -129,9 +131,11 @@ const STAND_INS: Readonly<Record<ChartRole, ThemePair>> = {
     '--lf-cat-other': {light: '#6a6559', dark: '#ada594'},
     '--lf-cat-liquidity': {light: '#047f71', dark: '#56c3c2'},
     '--lf-cat-unclassified': {light: '#8a948f', dark: '#5e6b66'},
-    /** The neutrals of the drawings (round 5): the grid of a chart, a country with no data, the coupons' track and period. */
+    /** The neutrals of the drawings (round 5): the grid of a chart, a country with no data and the borders of a map, the coupons' track and period. */
     '--lf-chart-grid': {light: '#bac7c0', dark: '#35443e'},
     '--lf-map-empty': {light: '#e4e9e6', dark: '#161e1b'},
+    '--lf-map-hatch': {light: '#cdd5d0', dark: '#24312c'},
+    '--lf-map-border': {light: '#b8c4be', dark: '#2e3b36'},
     '--lf-track': {light: '#e5efea', dark: '#1d2c27'},
     '--lf-track-line': {light: '#6d877b', dark: '#5b786c'},
     '--lf-track-outer': {light: '#aebbb4', dark: '#3a4943'},

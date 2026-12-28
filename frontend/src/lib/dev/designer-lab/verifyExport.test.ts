@@ -277,10 +277,10 @@ describe('verifyExport — occurrences', () => {
 });
 
 /**
- * The tables of a synthetic `chartCategories.ts`, made-up keys and values, one entry per line as in the real file. As
- * there (`ETF` and `Technology`), a type and a sector share a value — `type:AAA` and `sector:Zed` both write `SHARED` in
- * the light theme — so a category is found by key and theme, never by value. `bucket:Unknown` writes one value in both
- * themes. Line numbers in the comments are 1-based.
+ * The tables of a synthetic `chartCategories.ts`, made-up keys and values, one entry per line as in the real file. Two
+ * categories of two tables share a value, as `Technology` and the first country do there: `type:AAA` and `sector:Zed`
+ * both write `SHARED` in the light theme, so a category is found by key and theme, never by value. `bucket:Unknown`
+ * writes one value in both themes. Line numbers in the comments are 1-based.
  */
 const SHARED = '#2B4C7E';
 const CATEGORY_TABLES = [
