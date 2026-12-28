@@ -1105,6 +1105,16 @@ def services_brim_parse_pool(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "BRIM parse pool tests", verbose=verbose)
 
 
+def services_memory_limits(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how much memory the process may still take, and what a set of processes holds."""
+    print_section("Services: Memory Limits")
+    print_info("Testing: backend/app/services/platform/memory_limits.py")
+    print_info("Tests: the machine's free memory, cgroup v2 and v1 limits, every ancestor, files the kernel can drop, unreadable files, the processes' own share")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_memory_limits.py", test_names)
+    return run_command(cmd, "Memory limits tests", verbose=verbose)
+
+
 def services_broker(verbose: bool = False, test_names: list = None) -> bool:
     """Test BrokerService CRUD operations, initial balances, and flag validation."""
     print_section("Services: Broker Service")
@@ -4339,6 +4349,14 @@ Note: No backend server required.
         services_transaction_decimal_places,
         name="Transaction Decimal Places",
         desc="C-97a: quantities keep 10 decimals; over a limit (quantity 10, cash and cost basis 6, 15 significant digits) refused at /validate and /commit on its row, never rounded; balances summed exactly; held set; BRIM parse does not refuse (D2)",
+    )
+    add_test(
+        cat,
+        "memory-limits",
+        services_memory_limits,
+        name="Memory Limits",
+        desc="platform/memory_limits.py on made-up /proc and cgroup folders: MemAvailable, cgroup v2 and v1, the tightest of every ancestor, the files the kernel can drop taken off, never below zero, unknown when a file cannot be read; the memory a set of processes holds, by share",
+        isolation="pure",
     )
     add_test(cat, "broker", services_broker, name="Broker Service", desc="CRUD, initial deposits, summaries")
     add_test(cat, "user-profile", services_user_profile, name="User Profile", desc="Username/email update, validation")
