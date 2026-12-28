@@ -45,8 +45,9 @@
     },
     "legend": {
       "maturity": "échéance",
-      "period": "la période de la page",
-      "click": "clic sur un repère : met sa ligne en évidence"
+      "period": "Période sélectionnée",
+      "click": "clic sur un coupon : sa ligne est mise en évidence",
+      "paid": "payé par l’émetteur"
     },
     "zeroCoupon": "Aucun coupon : seulement le remboursement à l'échéance, le {date}.",
     "empty": "Aucun coupon à partir du {date}.",
@@ -90,7 +91,8 @@
         "unknown": "un coupon encore à fixer",
         "held": "tant que vous la détenez",
         "clickMonth": "clic sur un mois : ses lignes sont mises en évidence",
-        "clickTick": "clic sur une marque : sa ligne est mise en évidence"
+        "clickTick": "clic sur un coupon : sa ligne est mise en évidence",
+        "notHeld": "pas à vous"
       },
       "tip": {
         "collected": "Encaissé",

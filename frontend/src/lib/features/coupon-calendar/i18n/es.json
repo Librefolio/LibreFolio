@@ -45,8 +45,9 @@
     },
     "legend": {
       "maturity": "vencimiento",
-      "period": "el periodo de la página",
-      "click": "clic en una marca: resalta su fila"
+      "period": "Periodo seleccionado",
+      "click": "clic en un cupón: se resalta su fila",
+      "paid": "pagado por el emisor"
     },
     "zeroCoupon": "Sin cupones: solo el reembolso al vencimiento, el {date}.",
     "empty": "Ningún cupón desde el {date}.",
@@ -90,7 +91,8 @@
         "unknown": "un cupón aún por fijar",
         "held": "mientras lo tienes",
         "clickMonth": "clic en un mes: se resaltan sus filas",
-        "clickTick": "clic en una marca: se resalta su fila"
+        "clickTick": "clic en un cupón: se resalta su fila",
+        "notHeld": "no era tuyo"
       },
       "tip": {
         "collected": "Cobrado",
