@@ -1736,6 +1736,8 @@
     font-size: 0.65rem;
     white-space: nowrap;
     color: var(--lf-text-secondary);
+    /* Material fades `small` to .75, which takes the date under 4.5:1 on the box's tint. */
+    opacity: 1;
 }
 .lf-dl-versions__track {
     display: block;
