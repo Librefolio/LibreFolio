@@ -1,5 +1,5 @@
 /**
- * Documentation diagrams wear the app's colours — GR-10.
+ * Documentation diagrams and callouts wear the app's colours — GR-10, GR-11.
  *
  * A page writes no colour in a diagram: a step is neutral, or the page says what it means with `class X lf-ok`
  * (`lf-no`, `lf-warn`, `lf-main`), and `javascripts/mermaid-early.js` and `static/extra.css` give the values from the
@@ -14,12 +14,20 @@
  *
  * The lists are short on purpose: a new colour on a diagram is a decision, taken here too.
  *
+ * The callouts (`!!!`, `???`: admonitions and `<details>`) take their tint, border, icon and arrow from the roles of
+ * their type (`static/extra.css`). Every type of the theme and every name the guide's pages write is put on a page, open
+ * and closed, and the callouts of two real pages are read where they are. A name with no colour of its own is a note.
+ *
  * Selectors: `div.mermaid`, `.node.lf-*`, `.dz-stage`, and the SVG Mermaid draws — the contract under test, not styling.
- * The shadow roots of the diagrams are open because `diagram-zoom.js` opens them. No text is asserted. Waiting: on
+ * The shadow roots of the diagrams are open because `diagram-zoom.js` opens them. Of the callouts: `.admonition`,
+ * `.admonition-title`, `details` and `summary`, the markup MkDocs writes. No text is asserted. Waiting: on
  * conditions only. Public and read-only: no sign-in, nothing written.
  *
  * Needs: the docs site built from these sources (`./dev.py mkdocs build`).
  */
+import {readdirSync, readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {expect, test, type Page} from '../fixtures/playwright';
 
 const SITE_ROOT = '/mkdocs/';
@@ -59,8 +67,8 @@ const DIAGRAM_TIMEOUT_MS = 30_000;
 
 test.setTimeout(90_000);
 
-/** Opens a documentation page in a scheme, every other origin refused, and waits until all its diagrams are drawn. */
-async function openDocs(page: Page, baseURL: string | undefined, path: string, media: 'light' | 'dark'): Promise<void> {
+/** Opens a documentation page in a scheme, every other origin refused. */
+async function openPage(page: Page, baseURL: string | undefined, path: string, media: 'light' | 'dark'): Promise<void> {
     if (!baseURL) throw new Error('This spec needs the runner-provided baseURL');
     const origin = new URL(baseURL).origin;
     await page.route(
@@ -71,6 +79,11 @@ async function openDocs(page: Page, baseURL: string | undefined, path: string, m
     const response = await page.goto(path, {timeout: PAGE_TIMEOUT_MS});
     expect(response?.status(), `precondition: the lane serves ${path}`).toBe(200);
     await expect(page.locator('body'), 'precondition: the page follows the scheme asked for').toHaveAttribute('data-md-color-scheme', media === 'dark' ? 'slate' : 'default');
+}
+
+/** The same, and waits until all the page's diagrams are drawn. */
+async function openDocs(page: Page, baseURL: string | undefined, path: string, media: 'light' | 'dark'): Promise<void> {
+    await openPage(page, baseURL, path, media);
     await expect(page.locator('div.mermaid'), `precondition: ${path} has a diagram (an unbuilt site has none)`).not.toHaveCount(0, {timeout: DIAGRAM_TIMEOUT_MS});
     await expect(page.locator('pre.mermaid'), 'every diagram is drawn, none is left as code').toHaveCount(0, {timeout: DIAGRAM_TIMEOUT_MS});
     await expect.poll(() => page.locator('div.mermaid').evaluateAll((hosts) => hosts.filter((host) => !host.shadowRoot?.querySelector('svg')).length), {message: 'every diagram has its drawing', timeout: DIAGRAM_TIMEOUT_MS}).toBe(0);
@@ -237,6 +250,151 @@ test.describe('Documentation diagrams in the app’s colours (GR-10)', () => {
             const read = await strayColours(page, 'enlarged');
             expect(read.painted, 'precondition: colours were read').toBeGreaterThan(0);
             expect(read.stray).toEqual([]);
+        });
+    }
+});
+
+type Look = {tint: string; border: string; icon: string};
+const soft = (role: string): Look => ({tint: `var(--lf-${role}-soft)`, border: `var(--lf-${role}-line)`, icon: `var(--lf-${role})`});
+const NOTE = soft('info');
+const NEUTRAL: Look = {tint: 'var(--lf-surface-neutral)', border: 'var(--lf-border-raised)', icon: 'var(--lf-text-muted)'};
+const ACCENT: Look = {tint: 'var(--lf-selected)', border: 'color-mix(in oklab, var(--lf-focus) 45%, transparent)', icon: 'var(--lf-focus)'};
+/** The twelve types of the theme. Any other name, and a `<details>` with none, is a note. */
+const LOOKS: Record<string, Look> = {
+    note: NOTE,
+    abstract: NOTE,
+    info: NOTE,
+    question: NOTE,
+    tip: ACCENT,
+    success: soft('success'),
+    warning: soft('warning'),
+    failure: soft('danger'),
+    danger: soft('danger'),
+    bug: soft('danger'),
+    example: NEUTRAL,
+    quote: NEUTRAL,
+};
+
+const INVENTED = 'lf-no-such-type';
+const CALLOUT_PAGE = `${SITE_ROOT}user/transactions/import/generic-csv/`;
+/** Real pages and the types they are expected to hold: several together, folded ones, a name the theme does not know. */
+const CALLOUT_PAGES: {path: string; types: string[]}[] = [
+    {path: CALLOUT_PAGE, types: ['example', 'info', 'tip', 'warning']},
+    {path: `${SITE_ROOT}developer/architecture/patterns/ai_export_snapshot/`, types: ['example', 'important']},
+];
+
+/** Every type name the guide's pages write after `!!!` or `???`, so a new one is checked without touching this spec. */
+function typesInTheGuide(): string[] {
+    const docs = fileURLToPath(new URL('../../../mkdocs_src/docs/', import.meta.url));
+    const types = new Set<string>();
+    for (const file of readdirSync(docs, {recursive: true, encoding: 'utf8'})) {
+        if (!file.endsWith('.md')) continue;
+        for (const [, type] of readFileSync(join(docs, file), 'utf8').matchAll(/^[ \t]*(?:!!!|\?\?\?\+?)[ \t]+([A-Za-z][\w-]*)/gm)) types.add(type);
+    }
+    return [...types];
+}
+
+/**
+ * Puts on the page, with the markup MkDocs writes, one box and one folding box (open, closed) of each type, a `<details>`
+ * with no type (open, closed) and a tip inside a warning.
+ */
+async function addCallouts(page: Page, types: string[]): Promise<void> {
+    await page.locator('article.md-content__inner').evaluate((article, types) => {
+        const body = '<p><a href="#lf-callouts">link</a></p>';
+        const box = (type: string, inner = '') => `<div class="admonition ${type}" data-type="${type}"><p class="admonition-title">title</p>${body}${inner}</div>`;
+        const folding = (type: string, open: string) => `<details${type ? ` class="${type}"` : ''} data-type="${type}"${open}><summary>title</summary>${body}</details>`;
+        const sheet = article.appendChild(document.createElement('div'));
+        sheet.id = 'lf-callouts';
+        sheet.innerHTML = [...types.map((type) => box(type) + folding(type, ' open') + folding(type, '')), folding('', ' open'), folding('', ''), box('warning', box('tip'))].join('');
+    }, types);
+}
+
+/** What each callout under `selector` paints that is not the role of its type, and the types read. */
+async function readCallouts(page: Page, selector: string): Promise<{count: number; types: string[]; stray: string[]}> {
+    return page.evaluate(
+        ({selector, looks, note}) => {
+            const probe = document.body.appendChild(document.createElement('i'));
+            const resolve = (value: string) => {
+                for (const [, role] of value.matchAll(/var\((--lf-[a-z-]+)\)/g)) {
+                    if (!getComputedStyle(document.body).getPropertyValue(role).trim()) throw new Error(`the page has no role ${role}`);
+                }
+                probe.style.backgroundColor = value;
+                return getComputedStyle(probe).backgroundColor;
+            };
+            const result = {count: 0, types: new Set<string>(), stray: [] as string[]};
+            const stray = new Set<string>();
+            for (const callout of document.querySelectorAll<HTMLElement>(selector)) {
+                const type = callout.dataset.type ?? [...callout.classList].find((name) => !['admonition', 'inline', 'end'].includes(name)) ?? '';
+                const look = looks[type] ?? note;
+                const head = callout.querySelector(':scope > .admonition-title, :scope > summary')!;
+                const folds = callout.tagName === 'DETAILS';
+                const box = getComputedStyle(callout);
+                const read: [string, string, string][] = [
+                    ['tint', getComputedStyle(head).backgroundColor, look.tint],
+                    ['top border', box.borderTopColor, look.border],
+                    ['left border', box.borderLeftColor, look.border],
+                    ['icon', getComputedStyle(head, '::before').backgroundColor, look.icon],
+                ];
+                if (folds) read.push(['arrow', getComputedStyle(head, '::after').backgroundColor, look.icon]);
+                result.count++;
+                result.types.add(type);
+                for (const [part, painted, role] of read) {
+                    if (painted !== resolve(role)) stray.add(`${type || '(no type)'} ${folds ? (callout.hasAttribute('open') ? 'open' : 'closed') : 'box'}: ${part} ${painted}, not ${role}`);
+                }
+            }
+            probe.remove();
+            return {count: result.count, types: [...result.types].sort(), stray: [...stray]};
+        },
+        {selector, looks: LOOKS, note: NOTE},
+    );
+}
+
+test.describe('Documentation callouts in the app’s colours (GR-11)', () => {
+    for (const media of ['light', 'dark'] as const) {
+        test(`e. ${media}: every type takes the roles of its meaning, open or closed`, async ({page, baseURL}) => {
+            const written = typesInTheGuide();
+            expect(written, 'precondition: the names are read from the guide’s pages').toEqual(expect.arrayContaining(['info', 'warning']));
+            const types = [...new Set([...Object.keys(LOOKS), ...written, INVENTED])];
+            await openPage(page, baseURL, CALLOUT_PAGE, media);
+            await addCallouts(page, types);
+            const read = await readCallouts(page, '#lf-callouts .admonition, #lf-callouts details');
+            expect(read.count, 'precondition: every callout put on the page was read').toBe(types.length * 3 + 4);
+            expect(read.stray).toEqual([]);
+        });
+
+        for (const {path, types} of CALLOUT_PAGES) {
+            test(`f. ${media}: the callouts of ${path} take their roles`, async ({page, baseURL}) => {
+                await openPage(page, baseURL, path, media);
+                const read = await readCallouts(page, '.md-content .admonition, .md-content details');
+                expect(read.types, 'precondition: the page holds these types').toEqual(expect.arrayContaining(types));
+                expect(read.stray).toEqual([]);
+            });
+        }
+
+        test(`g. ${media}: the halo of a focused callout takes its tint`, async ({page, baseURL}) => {
+            await openPage(page, baseURL, CALLOUT_PAGE, media);
+            const types = [...Object.keys(LOOKS), INVENTED];
+            await addCallouts(page, types);
+            for (const type of types) {
+                const tint = await page.evaluate(
+                    (value) => {
+                        const probe = document.body.appendChild(document.createElement('i'));
+                        probe.style.backgroundColor = value;
+                        const colour = getComputedStyle(probe).backgroundColor;
+                        probe.remove();
+                        return colour;
+                    },
+                    (LOOKS[type] ?? NOTE).tint,
+                );
+                for (const [callout, target] of [
+                    [`#lf-callouts > div.admonition[data-type="${type}"]`, 'a'],
+                    [`#lf-callouts > details[data-type="${type}"]:not([open])`, 'summary'],
+                ]) {
+                    const box = page.locator(callout).first();
+                    await box.locator(target).first().focus();
+                    await expect.poll(() => box.evaluate((element) => getComputedStyle(element).boxShadow), {message: `halo of a focused ${type}`}).toContain(tint);
+                }
+            }
         });
     }
 });
