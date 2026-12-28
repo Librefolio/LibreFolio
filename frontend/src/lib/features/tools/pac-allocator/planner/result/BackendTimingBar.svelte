@@ -31,16 +31,16 @@
 
     const KEY = 'tools.pacAllocator.planner.result.timing';
 
-    /* colour: closest role, to review: the phases are a categorical series, one hue each (sky, violet, emerald, amber, rose, teal): left as palette classes
-       until the categorical roles come; they are no states (a rose «Output validation» is not a danger). Only the neutral slate «Queue wait» moved to bg-lf-muted. */
+    /* The phases are a series, one family of colour each (round 5, D4), and no states: a garnet «Output validation» is not a danger. «Queue wait»,
+       before the calculation starts, is a grey. */
     const LEAVES = [
         {key: 'queue_wait_ms', label: 'tools.metrics.queueWait', fallback: 'Queue wait', colour: 'bg-lf-muted'},
-        {key: 'startup_ms', label: 'tools.metrics.startup', fallback: 'Worker startup', colour: 'bg-sky-500 dark:bg-sky-400'},
-        {key: 'input_validation_ms', label: 'tools.metrics.inputValidation', fallback: 'Input validation', colour: 'bg-violet-500 dark:bg-violet-400'},
-        {key: 'compute_ms', label: 'tools.metrics.compute', fallback: 'Compute', colour: 'bg-emerald-500 dark:bg-emerald-400'},
-        {key: 'serialization_ms', label: 'tools.metrics.serialization', fallback: 'Output serialization', colour: 'bg-amber-500 dark:bg-amber-400'},
-        {key: 'output_validation_ms', label: 'tools.metrics.outputValidation', fallback: 'Output validation', colour: 'bg-rose-500 dark:bg-rose-400'},
-        {key: 'cleanup_ms', label: 'tools.metrics.cleanup', fallback: 'Cleanup', colour: 'bg-teal-500 dark:bg-teal-400'},
+        {key: 'startup_ms', label: 'tools.metrics.startup', fallback: 'Worker startup', colour: 'bg-lf-cat-etf'},
+        {key: 'input_validation_ms', label: 'tools.metrics.inputValidation', fallback: 'Input validation', colour: 'bg-lf-cat-stock'},
+        {key: 'compute_ms', label: 'tools.metrics.compute', fallback: 'Compute', colour: 'bg-lf-cat-fund'},
+        {key: 'serialization_ms', label: 'tools.metrics.serialization', fallback: 'Output serialization', colour: 'bg-lf-cat-crypto'},
+        {key: 'output_validation_ms', label: 'tools.metrics.outputValidation', fallback: 'Output validation', colour: 'bg-lf-kind-garnet'},
+        {key: 'cleanup_ms', label: 'tools.metrics.cleanup', fallback: 'Cleanup', colour: 'bg-lf-cat-commodity'},
     ] as const satisfies readonly {key: keyof ToolItemMetrics; label: string; fallback: string; colour: string}[];
 
     interface Segment {
@@ -116,8 +116,7 @@
                 values: {total: duration(total)},
             })}
         </p>
-        <!-- The separators are the bar's `divide-*`, in the card's colour: a segment carries only its fill, a legacy phase
-             colour or the unattributed role, so no segment mixes the two (G3). -->
+        <!-- The separators are the bar's `divide-*`, in the card's colour: a segment carries only its fill. -->
         <LinkedStackedBar
             segments={barSegments}
             barClass="mt-3 flex h-4 w-full divide-x divide-lf-card overflow-hidden rounded-full bg-lf-panel"
