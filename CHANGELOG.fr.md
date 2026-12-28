@@ -112,6 +112,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Pour les panneaux d'hébergement et les scripts** : la ligne de `backup pending --json` dit aussi si une sauvegarde de sécurité est conservée et quand la plus récente a été faite (`newest_safety_backup`), même quand l'état de la restauration ne peut pas être lu, et que `--recover previous` ne déplace aucune donnée (`previous_moves_data`).
 - **Pour les panneaux d’hébergement et les scripts : pourquoi le propriétaire n’a pas de compte après une restauration.** La ligne de `backup pending --json` et `GET /api/v1/panel/status` (dans `restore`) donnent `owner_refusal`, un mot comme `email_taken` ou `no_account`, ou `null`. Jamais un nom ni une adresse.
 - **Instances gérées : `backup pending --recover new_owner` crée un compte pour le propriétaire** lorsque personne, dans les données restaurées, ne peut être repris pour lui. Elle affiche le nom d’utilisateur et l’adresse, et demande avant d’écrire ; un script ajoute `--yes`. Le propriétaire reçoit par e-mail un lien pour choisir un mot de passe, et tous les autres comptes restent tels quels.
+- **Pour les panneaux d’hébergement : si le propriétaire a confirmé son adresse.** `GET /api/v1/panel/status` donne `owner_email_confirmed` : `true` dès que le propriétaire ouvre un lien envoyé par e-mail à l’adresse de `LIBREFOLIO_ADMIN_EMAIL`, `false` jusque-là, `null` quand on ne peut rien dire. Jamais l’adresse.
 
 ### 🔄 Modifié
 

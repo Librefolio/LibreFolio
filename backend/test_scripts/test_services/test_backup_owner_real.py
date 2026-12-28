@@ -41,6 +41,8 @@ calls the real ``instance_owner.assign_owner_and_send_reset`` on the restored da
 (i) A second restore confirmed over one whose owner still has no account carries it inside its state: cancelled, rolled back
     or out of time, the first is there again as it was; meanwhile the guard reads through, and the instance never opens.
     Whoever asks about the second reads that it was undone.
+(j) ``owner_email_confirmed`` of the hosting panel: nothing is said while a restore is under way or owes the owner their
+    account; then False until the owner opens the link they received, then True.
 
 Pure: the data directory is under ``tmp_path`` (the helpers of ``test_backup_apply.py``), the restore is real, only the
 mail is fake. No lane database, no server, no network.
@@ -1830,6 +1832,88 @@ def test_the_hosting_panel_reads_the_first_restore_again(tmp_path, databases, ch
     not_put_in_place(restored)
     assert told_to_the_panel(restored, monkeypatch) == before
     print_success("the first again")
+
+
+# =============================================================================
+# (j) Whether the owner's address is confirmed, for the hosting panel
+# =============================================================================
+
+
+def confirmed(restored: Restored, monkeypatch: pytest.MonkeyPatch) -> bool | None:
+    monkeypatch.setattr(panel, "get_data_dir", lambda: restored.root)
+
+    async def answer() -> bool | None:
+        async with AsyncSession(create_async_engine(f"sqlite+aiosqlite:///{restored.database}", poolclass=NullPool)) as session:
+            return await panel._owner_email_confirmed(session)
+
+    return run(answer())
+
+
+def choose_a_password(restored: Restored, instance_owner: ModuleType, outbox: Outbox) -> None:
+    """The owner opens the link they received and chooses a password."""
+    token = outbox.token_of()
+
+    async def choose() -> None:
+        async with AsyncSession(create_async_engine(f"sqlite+aiosqlite:///{restored.database}", poolclass=NullPool)) as session:
+            assert await instance_owner.user_service.complete_password_reset(session, token, "Chosen-Pass-2026!") is not None
+
+    run(choose())
+
+
+def vouched_for(restored: Restored) -> None:
+    """The restored owner's account as if a link sent to the owner's address had been opened."""
+    with closing(sqlite3.connect(restored.database)) as conn, conn:
+        conn.execute("UPDATE users SET email = ?, is_instance_owner = 1, is_active = 1, is_superuser = 1, email_verified_at = '2026-10-20 10:00:00.000000' WHERE id = ?", (OWNER_EMAIL, restored.chosen_id))
+        conn.execute(
+            "INSERT INTO account_tokens (purpose, token_hash, user_id, email, grants_admin, created_at, expires_at, sent_at, consumed_at)"
+            " VALUES ('email_change', 'zq-vouched', ?, ?, 0, '2026-10-20 09:00:00.000000', '2126-10-20 09:00:00.000000', '2026-10-20 09:00:00.000000', '2026-10-20 10:00:00.000000')",
+            (restored.chosen_id, OWNER_EMAIL),
+        )
+
+
+def test_the_address_is_confirmed_once_the_owner_opens_the_link_of_the_restore(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner):
+    """(j) Nothing while the owner waits for the account; then False, whatever was in the database; True after the link."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch)
+    vouched_for(restored)
+    assert (word(restored), confirmed(restored, monkeypatch)) == ("pending", None)
+    step(owner, restored)
+    assert (word(restored), confirmed(restored, monkeypatch)) == (None, False)
+    choose_a_password(restored, instance_owner, outbox)
+    assert confirmed(restored, monkeypatch) is True
+    print_success("None, False, True")
+
+
+@pytest.mark.parametrize(("outcome", "closing"), [CLOSED[0], CLOSED[2]])
+def test_nothing_is_said_of_the_address_while_a_restore_owes_the_owner(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
+    """(j) Also while a second restore waits over it, and once that one was undone."""
+    restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
+    cases.execute(restored.database, f"UPDATE users SET email = 'zq-elsewhere@example.com' WHERE email = '{OWNER_EMAIL}'")
+    vouched_for(restored)
+    assert (word(restored), confirmed(restored, monkeypatch)) == (closing, None)
+    confirm_over(restored)
+    assert confirmed(restored, monkeypatch) is None
+    not_put_in_place(restored)
+    assert confirmed(restored, monkeypatch) is None
+    print_success("nothing said")
+
+
+def test_nothing_is_said_of_the_address_while_a_restore_is_under_way_or_cannot_be_read(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner):
+    """(j) A restore that only waits for the next start changes nothing: the data serving is still the one that says it."""
+    email_ready(monkeypatch)
+    restored = restored_instance(tmp_path, databases, checked, monkeypatch)
+    step(owner, restored)
+    choose_a_password(restored, instance_owner, outbox)
+    another_copy(restored, checked, base.OTHER_STAGE)
+    confirm_over(restored)
+    assert confirmed(restored, monkeypatch) is True, "it waits"
+    for status in ("applying", "applied", "rolling_back"):
+        state = base.apply_module().read_restore(restored.root)
+        base.apply_module()._write_state(restored.root, state.model_copy(update={"status": status}))
+        assert confirmed(restored, monkeypatch) is None, status
+    base.state_file(restored.root).write_text("{", encoding="utf-8")
+    assert confirmed(restored, monkeypatch) is None, "unreadable"
+    print_success("nothing said")
 
 
 @pytest.mark.parametrize("first", ["settled", "none"])

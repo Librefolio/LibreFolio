@@ -600,12 +600,12 @@ async def _assign_account(session: AsyncSession, user: User, owner_email: str, m
 
 
 async def _neutralise_tokens(session: AsyncSession, user_id: int, moment: datetime) -> None:
-    """Whoever prepared a backup also wrote its tokens: the account's ``password_reset`` rows are DELETED (their history is
-    unreliable, and a row dated in the future would hold «forgot password» back for ever), its live tokens of every other
-    purpose are revoked."""
-    await session.execute(delete(AccountToken).where(AccountToken.user_id == user_id, AccountToken.purpose == AccountTokenPurpose.PASSWORD_RESET).execution_options(synchronize_session=False))
+    """Whoever prepared a backup also wrote its tokens: the account's ``password_reset`` and ``email_change`` rows are DELETED
+    (their history is unreliable: a row dated in the future would hold «forgot password» back for ever, an opened one would
+    vouch for the owner's address in ``owner_email_confirmed``), its live tokens of every other purpose are revoked."""
+    await session.execute(delete(AccountToken).where(AccountToken.user_id == user_id, AccountToken.purpose.in_((RESET, CHANGE))).execution_options(synchronize_session=False))  # type: ignore[attr-defined]
     for purpose in AccountTokenPurpose:
-        if purpose != AccountTokenPurpose.PASSWORD_RESET:
+        if purpose not in (RESET, CHANGE):
             await token_service.revoke_tokens(session, user_id=user_id, purpose=purpose, now=moment)
 
 
@@ -652,7 +652,7 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     its tokens too — so every call gives the full treatment, in one transaction under SQLite's write lock: the preconditions;
     the owner mark of every other account cleared, then the chosen account gets the owner's address, administrator, active,
     the mark; its password made unusable, its links to a sign-in provider deleted and its sessions ended; its
-    ``password_reset`` rows deleted and its live tokens of every other purpose revoked (``_neutralise_tokens``); one new
+    ``password_reset`` and ``email_change`` rows deleted and its live tokens of every other purpose revoked (``_neutralise_tokens``); one new
     reset link, marked with the owner's address. Then the link is emailed to that address; if the email cannot go the outcome is ``link_only``: the log says why, and
     ``resend_owner_link`` sends a new link once the email works. The link is never in the log nor in the result. The protection follows (``note_recorded_owner``).
 
@@ -754,16 +754,17 @@ class OwnerLinkResend:
     revoked: bool = False
 
 
-async def _last_link(session: AsyncSession, owner_id: int, purpose: AccountTokenPurpose, address: str) -> Optional[AccountToken]:
-    """The last link of ``purpose`` the host's flows issued to the owner for ``address``, whatever became of it. A change the
-    account asked for from its profile has a creator, an ordinary «forgot password» has no address: neither is one."""
+async def _host_links(session: AsyncSession, owner_id: int, address: str, *purposes: AccountTokenPurpose) -> list[AccountToken]:
+    """The links of ``purposes`` the host's flows issued to the owner for ``address``, the last first, whatever became of
+    them. A change the account asked for from its profile has a creator, an ordinary «forgot password» has no address:
+    neither is one."""
     statement = (
         select(AccountToken)
-        .where(AccountToken.user_id == owner_id, AccountToken.purpose == purpose, AccountToken.created_by_user_id.is_(None))  # type: ignore[union-attr]
+        .where(AccountToken.user_id == owner_id, AccountToken.purpose.in_(purposes), AccountToken.created_by_user_id.is_(None))  # type: ignore[attr-defined, union-attr]
         .order_by(AccountToken.id.desc())  # type: ignore[union-attr]
         .execution_options(populate_existing=True)
     )
-    return _carrying(list((await session.execute(statement)).scalars().all()), address)
+    return [link for link in (await session.execute(statement)).scalars() if link.email is not None and user_service.same_email(link.email, address)]
 
 
 async def _pending_link(session: AsyncSession, owner: User) -> Optional[AccountToken]:
@@ -774,11 +775,11 @@ async def _pending_link(session: AsyncSession, owner: User) -> Optional[AccountT
     """
     variable = _variable()
     if variable is not None and await owner_change_status(session) == "pending":
-        change = await _last_link(session, owner.id, CHANGE, variable)
-        if change is not None:
-            return change
-    reset = await _last_link(session, owner.id, RESET, owner.email)
-    return reset if reset is not None and reset.consumed_at is None and reset.revoked_at is None else None
+        changes = await _host_links(session, owner.id, variable, CHANGE)
+        if changes:
+            return changes[0]
+    resets = await _host_links(session, owner.id, owner.email, RESET)
+    return resets[0] if resets and resets[0].consumed_at is None and resets[0].revoked_at is None else None
 
 
 async def owner_link_status(session: AsyncSession, *, now: Optional[datetime] = None) -> Optional[OwnerLinkStatus]:
@@ -796,6 +797,39 @@ async def owner_link_status(session: AsyncSession, *, now: Optional[datetime] = 
         expires_at=link.expires_at,
         expired=link.revoked_at is not None or link.consumed_at is not None or link.expires_at <= ensure_utc(now or utcnow()),
     )
+
+
+async def owner_email_confirmed(session: AsyncSession) -> Optional[bool]:
+    """Whether the owner proved that they read the mailbox of ``LIBREFOLIO_ADMIN_EMAIL``, for the hosting panel.
+
+    ``True``: a link this instance emailed to the owner for that address was opened (the confirmation of a change, or the
+    password link of a restore), and nobody wrote the account's address after. ``False``: the address is asked for, or is
+    the owner's already, and no such link was opened. ``None``: nothing can be said — not managed, no usable variable, the
+    initial administrator still waiting, no owner recorded, no such link ever issued, or one opened without the mark of
+    its email (``sent_at``), which the host may have handed over itself. In doubt ``None``, never ``True``.
+
+    ``email_verified_at`` is the clock of the last writing: the click writes it with the same instant as the link's
+    ``consumed_at``, so «not before» is the test, and an address the operator writes has none. A link of «forgot password»
+    never counts: its row is the same as that of a link printed on the command line. Reads only; never an address.
+
+    The rows of a database just restored prove nothing until the restore ends: the caller asks for it only then.
+    """
+    variable = _variable()
+    if variable is None or await pending_admin(session) is not None:
+        return None
+    owner = await recorded_owner(session)
+    if owner is None:
+        return None
+    if not user_service.same_email(owner.email, variable):
+        return False
+    links = await _host_links(session, owner.id, variable, CHANGE, RESET)
+    opened = [link for link in links if link.consumed_at is not None and link.revoked_at is None]
+    written_at = owner.email_verified_at
+    if written_at is not None and any(link.sent_at is not None and link.consumed_at >= written_at for link in opened):
+        return True
+    if any(link.sent_at is None for link in opened):
+        return None
+    return False if links else None
 
 
 async def _cannot_send() -> Optional[OwnerLinkReason]:
