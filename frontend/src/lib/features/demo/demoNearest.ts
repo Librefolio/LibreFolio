@@ -16,13 +16,13 @@
  * The changes of a price or a rate are never another period's: they stand beside a line that has the very days asked, and
  * would contradict it. The recorded answer gives them its shape, and what depends on the days is empty (`emptyChanges`).
  *
- * The rolling return is never another window's: the window is written on its button, and the curve would belie it. One written
- * by hand has no answer (`isCustomWindow`), and a ready one that is missing is a hole.
+ * A rolling figure is never another window's: the window is written on its button, and the curve would belie it. One written
+ * by hand has no answer (`isCustomWindow`, `isCustomRiskWindow`), and one that a single press shows is a hole when missing.
  *
  * @module features/demo/demoNearest
  */
 
-import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
+import {CALENDAR_RETURN_PRESETS, calendarReturnWindowDays, DEFAULT_CALENDAR_RETURN_WINDOW} from '$lib/components/charts/calendarReturnWindow';
 import {daysBetween} from '$lib/utils/dateOnly';
 import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoPeriod, type DemoRequest, type Json} from './demoKey';
 import type {DemoNotice} from './demoNotice';
@@ -37,6 +37,7 @@ export interface Near {
 }
 
 export const RISK = '/api/v1/risk/query';
+export const ELIGIBILITY = '/api/v1/risk/eligibility';
 export const COMPUTE = '/api/v1/tools/compute';
 const PRICES = '/api/v1/assets/prices/query';
 const RATES = '/api/v1/fx/currencies/convert';
@@ -49,7 +50,8 @@ interface Days {
 }
 
 interface Loose {
-    kind: 'period' | 'filter' | 'example';
+    /** `rows`: the rows asked are among the recorded ones, which are cut to them. The answer is exact: nothing is told. */
+    kind: 'period' | 'filter' | 'example' | 'rows';
     /** The object that holds the fields, inside the body. */
     within(body: unknown): Json | undefined;
     fields: readonly string[];
@@ -74,7 +76,7 @@ const FROM_RANGE = (fields: Json): Days => {
 };
 /** Where a route writes its days, and how to read them. */
 const DAYS: Readonly<Record<string, {within: Loose['within']; fields: readonly string[]; read(fields: Json): Days}>> = {
-    ...Object.fromEntries(['/api/v1/portfolio/report', '/api/v1/portfolio/positions-series', ALLOCATION, LOTS, RISK, '/api/v1/risk/eligibility', '/api/v1/assets/coupons/query'].map((path) => [post(path), {within: (body: unknown) => at(body), fields: RANGE, read: FROM_RANGE}])),
+    ...Object.fromEntries(['/api/v1/portfolio/report', '/api/v1/portfolio/positions-series', ALLOCATION, LOTS, RISK, ELIGIBILITY, '/api/v1/assets/coupons/query'].map((path) => [post(path), {within: (body: unknown) => at(body), fields: RANGE, read: FROM_RANGE}])),
     ...Object.fromEntries([PRICES, RATES, '/api/v1/assets/profile/query'].map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: RANGE, read: FROM_RANGE}])),
     ...Object.fromEntries(CHANGES.map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: ['range_start', 'as_of'], read: ({range_start = null, as_of = null}: Json) => ({start: range_start, end: as_of}) as Days}])),
     [post(PLANNER_SOURCE)]: {within: (body) => at(body), fields: ['as_of'], read: ({as_of = null}) => ({start: as_of, end: as_of}) as Days},
@@ -95,6 +97,7 @@ function emptyChanges(recorded: unknown, as_of: string, recordedOn: string): unk
 }
 
 /** The fields typed by hand in every risk analysis, and those of each one: by code, and by method for the two stresses. */
+const CURVE = /^trajectory_/;
 const RISK_RATES = ['risk_free_annual_rate', 'target_annual_return'];
 const RISK_TYPED: Readonly<Record<string, readonly string[]>> = {
     'stress hypothetical': ['bucket_shocks'],
@@ -142,15 +145,40 @@ const typedParams = (signal: Json | undefined): string[] => Object.keys(signal?.
 /** Where a question for one indicator names it. */
 const signalOf = (route: string, body: unknown): Json | undefined => (route === post(PRICES) || route === post(RATES) ? at(body, 0, 'signals', 0) : undefined);
 
+/** The windows of the rolling return that one press shows: the ready ones, and the one «Custom» opens on. */
+export const ROLLING_WINDOWS: readonly number[] = [...CALENDAR_RETURN_PRESETS.map(({windowDays}) => windowDays), calendarReturnWindowDays({...DEFAULT_CALENDAR_RETURN_WINDOW, kind: 'custom'})!];
+
 /**
- * Whether a question asks the rolling return of an asset or a pair over a window that none of the app's buttons has: nobody
+ * Whether a question asks the rolling return of an asset or a pair over a window that no single press shows: nobody
  * recorded it, by choice.
  */
 export function isCustomWindow(key: string): boolean {
     const {route, body} = readKey(key);
     const signal = signalOf(route, body);
-    return signal?.signal_code === ROLLING_RETURN && !CALENDAR_RETURN_PRESETS.some(({windowDays}) => windowDays === at(signal, 'params')?.window_days);
+    return signal?.signal_code === ROLLING_RETURN && !ROLLING_WINDOWS.includes(at(signal, 'params')?.window_days as number);
 }
+
+/**
+ * The windows of the risk's curves that one press shows, beside the period's own, which names none: the ready ones, and the two
+ * years «Custom» opens on (`L3WindowControls`). Written here, as `ROLLING_RETURN` is: a test compares them with `L3_WINDOW_PRESETS`.
+ */
+export const RISK_WINDOWS: readonly number[] = [91, 182, 365, 730];
+
+/** The curves of a risk question. */
+const curvesOf = (body: unknown): Json[] => ((body as {analytics?: Json[]} | null)?.analytics ?? []).filter(({analytic_code}) => CURVE.test(String(analytic_code)));
+
+/** Whether a question asks the risk's curves over a window written by hand: nobody recorded it, by choice. */
+export function isCustomRiskWindow(key: string): boolean {
+    const {route, body} = readKey(key);
+    if (route !== post(RISK)) return false;
+    const windows = curvesOf(body).map((curve) => at(curve, 'parameters')?.window_days);
+    return windows.some((days) => days !== undefined && !RISK_WINDOWS.includes(days as number));
+}
+
+/** What a visitor leaves out of the allocation. */
+const ALLOCATION_FILTERS = ['classes', 'types', 'exclude_asset_ids', 'exclude_buckets'];
+/** Only what counts everything stands for a filter nobody recorded. No class at all is a filter too: it is an empty list, where every class is none. */
+const isFiltered = ({classes, ...lists}: Json): boolean => Array.isArray(classes) || Object.values(lists).some((list) => count(list) > 0);
 
 /** What of this question may differ. */
 function looseParts(route: string, body: unknown): Loose[] {
@@ -158,7 +186,10 @@ function looseParts(route: string, body: unknown): Loose[] {
     const parts: Loose[] = days ? [{kind: 'period', within: days.within, fields: days.fields}] : [];
     switch (route) {
         case post(ALLOCATION):
-            parts.push({kind: 'filter', within: (one) => at(one), fields: ['exclude_asset_ids', 'exclude_buckets'], distance: (_asked, recorded) => (Object.values(recorded).some((list) => count(list) > 0) ? null : 0)});
+            parts.push({kind: 'filter', within: (one) => at(one), fields: ALLOCATION_FILTERS, distance: (_asked, recorded) => (isFiltered(recorded) ? null : 0)});
+            break;
+        case post(ELIGIBILITY):
+            parts.push({kind: 'rows', within: (one) => at(one), fields: ['asset_ids'], distance: (asked, recorded) => (missingAssets(asked, recorded) > 0 ? null : 0)});
             break;
         case post(RISK): {
             // Another set answers for this one only where every analysis has a row for each asset (`demoParts.cutSet`).
@@ -232,11 +263,12 @@ export function familiesOf(key: string): string[] {
 /** The family an indicator tried in the chart settings speaks for: the indicators of the page behind, which take the notice away once they are the ones shown. */
 export const previewFamily = (body: unknown): string => `${(body as Json | null)?.domain === 'fx' ? RATES : PRICES} signals`;
 
-/** The asset a portfolio's curve is compared with, when that is what a question asks. */
+/** The asset a curve is compared with, where only the marked indexes were recorded: a portfolio's curve, and the laboratory's over a window that is not the period. */
 export function curveIndex(key: string): number | null {
     const {route, body} = readKey(key);
-    if (route !== post(RISK) || at(body, 'scope')?.kind !== 'portfolio') return null;
-    const curves = (body as {analytics: Json[]}).analytics.filter(({analytic_code}) => String(analytic_code).startsWith('trajectory_'));
+    if (route !== post(RISK)) return null;
+    const curves = curvesOf(body);
+    if (at(body, 'scope')?.kind !== 'portfolio' && curves.every((curve) => at(curve, 'parameters')?.window_days === undefined)) return null;
     const index = curves.map((curve) => at(curve, 'parameters')?.comparison_asset_id).find((id) => typeof id === 'number');
     return (index as number | undefined) ?? null;
 }
@@ -292,7 +324,6 @@ interface RecordedQuestion {
     loose: Json[];
 }
 
-const CURVE = /^trajectory_/;
 /** The layers of a curve, when nothing else is asked: a new rate asks again only those charged one (`trajectoryLayers.ts`). */
 function layersOf(route: string, body: unknown): Json[] | null {
     const analytics = route === post(RISK) ? ((body as {analytics?: Json[]} | null)?.analytics ?? []) : [];

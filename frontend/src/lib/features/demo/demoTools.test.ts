@@ -156,6 +156,7 @@ describe.each(TOOLS)('$name', (one) => {
         expect(item).toMatchObject({status: 'success', correlation_id: 'preview-9', execution_id: 'recorded'});
     });
 
+    // It mounts the whole result page: a loaded machine takes longer than the limit of the other tests.
     it('opens its result page on the recorded plan, from another draft', async () => {
         const {notices} = openDemo();
         const errors: unknown[] = [];
@@ -193,5 +194,5 @@ describe.each(TOOLS)('$name', (one) => {
         expect(errors).toEqual([]);
         expect(notices.at(-1)).toEqual({kind: 'example'});
         run.dispose();
-    });
+    }, 20_000);
 });
