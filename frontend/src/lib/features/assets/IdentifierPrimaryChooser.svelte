@@ -141,13 +141,14 @@
      * Colour ranks the *authority* of a source, not its novelty: the provider is the only
      * origin that comes with a price feed behind it, so it gets the loudest badge. What the
      * archive already holds keeps the brand colour — it is yours. The report is plain: it is a
-     * document, informative but mute. On the `chosen` row, tinted as the brand badge is, that
-     * badge writes in the primary text: the link's colour fades on the two tints.
+     * document, informative but mute. The brand badge writes in the primary text wherever a
+     * second surface lies under its tint, since the link's colour fades there: on the `chosen`
+     * row, tinted as the badge is, and on another `row` under the pointer.
      */
-    function originClass(origin: IdentifierOrigin, chosen = false): string {
+    function originClass(origin: IdentifierOrigin, on: 'card' | 'row' | 'chosen' = 'card'): string {
         /* colour: closest role, to review: provider = info tint, stored = selected tint with link text (brand), report = neutral chip */
         if (origin === 'provider') return 'bg-lf-info-soft text-lf-info-on-soft';
-        if (origin === 'stored') return chosen ? 'bg-lf-selected text-lf-primary' : 'bg-lf-selected text-lf-link';
+        if (origin === 'stored') return on === 'chosen' ? 'bg-lf-selected text-lf-primary' : on === 'row' ? 'bg-lf-selected text-lf-link group-hover/choice:text-lf-primary' : 'bg-lf-selected text-lf-link';
         return 'bg-lf-neutral text-lf-secondary';
     }
 
@@ -196,7 +197,7 @@
                 role="radio"
                 aria-checked={primary === choice.value}
                 data-testid="{testid}-option-{choice.value}"
-                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg border text-left transition-colors {primary === choice.value ? 'border-lf-focus bg-lf-selected' : 'border-lf-subtle hover:border-lf-input-hover hover:bg-lf-hover'}"
+                class="group/choice w-full flex items-center gap-2.5 px-3 py-2 rounded-lg border text-left transition-colors {primary === choice.value ? 'border-lf-focus bg-lf-selected' : 'border-lf-subtle hover:border-lf-input-hover hover:bg-lf-hover'}"
                 onclick={() => select(choice.value)}
             >
                 <span class="shrink-0 w-4 h-4 rounded-full border-2 flex items-center justify-center {primary === choice.value ? 'border-lf-checked' : 'border-lf-input'}">
@@ -205,7 +206,7 @@
                     {/if}
                 </span>
                 <span class="font-mono text-sm text-lf-primary truncate">{choice.value}</span>
-                <span class="shrink-0 ml-auto text-[10px] px-1.5 py-0.5 rounded font-medium {originClass(choice.origin, primary === choice.value)}">
+                <span class="shrink-0 ml-auto text-[10px] px-1.5 py-0.5 rounded font-medium {originClass(choice.origin, primary === choice.value ? 'chosen' : 'row')}">
                     {originLabel(choice.origin)}
                 </span>
             </button>
