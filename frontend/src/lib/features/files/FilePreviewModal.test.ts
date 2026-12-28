@@ -46,6 +46,7 @@ import {flushSync, tick} from 'svelte';
 import {PdfErrorCode} from '@embedpdf/models';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import type {FilePreviewResponse} from '$lib/types';
+import {chartRoles} from '$lib/theme/roleColors';
 import FilePreviewModal from './FilePreviewModal.svelte';
 
 /**
@@ -213,8 +214,8 @@ vi.mock('$lib/features/files/pdfViewerAssets', async (importOriginal) => ({
 
 /**
  * A fake cheetah-grid: every `ListGrid` the preview builds, with the `theme` it was given, its `makeVisibleCell` calls
- * and whether it was disposed. The light theme is `MATERIAL_DESIGN.extends(...)` and the dark one the preview's own
- * object (`buildDarkSpreadsheetTheme`), so the mock marks the light one (`__light`) to tell the two apart.
+ * and whether it was disposed. Both themes are the preview's own object (`buildSpreadsheetTheme`), on the roles: the
+ * colour of a cell's field tells the two apart (`fieldOf`). The module has no `themes`: the library's are not used.
  *
  * `builds` counts the attempts, and a test can make the next `failures` of them throw: a bounded number, so that a
  * preview which keeps retrying ends on a grid that starts instead of hanging the test. A build that throws is not in
@@ -222,7 +223,7 @@ vi.mock('$lib/features/files/pdfViewerAssets', async (importOriginal) => ({
  */
 const cheetah = vi.hoisted(() => {
     interface FakeGrid {
-        options: {theme?: {__light?: boolean}};
+        options: {theme?: {defaultBgColor?: string}};
         dispose: ReturnType<typeof vi.fn>;
         makeVisibleCell: ReturnType<typeof vi.fn>;
     }
@@ -255,12 +256,11 @@ const cheetah = vi.hoisted(() => {
         grids,
         builds,
         ListGrid,
-        themes: {MATERIAL_DESIGN: {extends: (over: object) => ({__light: true, ...over})}},
         /** The grids built and not disposed yet. */
         live: () => grids.filter((grid) => grid.dispose.mock.calls.length === 0),
     };
 });
-vi.mock('cheetah-grid', () => ({ListGrid: cheetah.ListGrid, themes: cheetah.themes}));
+vi.mock('cheetah-grid', () => ({ListGrid: cheetah.ListGrid}));
 
 // jsdom does not implement Element.scrollTo; the image viewport reset calls it on
 // mount. Real browsers have it (files.spec.ts drives the same path in Chromium), so
@@ -1032,6 +1032,9 @@ describe('FilePreviewModal — table preview follows the live theme', () => {
         await vi.dynamicImportSettled();
     }
 
+    /** The cell's background in a theme: the field role, as the grid reads it. */
+    const fieldOf = (dark: boolean) => chartRoles(dark, null).color('--lf-surface-field');
+
     async function firstGrid() {
         await waitFor(() => expect(cheetah.grids).toHaveLength(1), WAIT);
         return cheetah.grids[0];
@@ -1040,13 +1043,14 @@ describe('FilePreviewModal — table preview follows the live theme', () => {
     it('rebuilds the grid with the other theme when the page switches theme, disposing the old one', async () => {
         mount({preview: tablePreview()});
         const first = await firstGrid();
-        expect(first.options.theme?.__light, 'precondition: the light page builds the light theme').toBe(true);
+        expect(fieldOf(true), 'premise: the two themes have two fields').not.toBe(fieldOf(false));
+        expect(first.options.theme?.defaultBgColor, 'precondition: the light page builds the light theme').toBe(fieldOf(false));
 
         await switchTheme(true);
 
         await waitFor(() => expect(cheetah.grids).toHaveLength(2), WAIT);
         const second = cheetah.grids[1];
-        expect(second.options.theme?.__light, 'the dark page builds the dark theme').toBeUndefined();
+        expect(second.options.theme?.defaultBgColor, 'the dark page builds the dark theme').toBe(fieldOf(true));
         expect(second.options.theme).not.toBe(first.options.theme);
         expect(first.dispose, 'the grid of the old theme is let go').toHaveBeenCalled();
         expect(second.dispose).not.toHaveBeenCalled();
@@ -1077,7 +1081,7 @@ describe('FilePreviewModal — table preview follows the live theme', () => {
         await waitFor(() => expect(cheetah.live()).toHaveLength(1), WAIT);
         expect(cheetah.live()[0], 'the live grid is the last one built').toBe(cheetah.grids[3]);
         // light, dark, light, dark: each switch changed the theme the grid is built with
-        expect(cheetah.grids.map((grid) => grid.options.theme?.__light === true)).toEqual([true, false, true, false]);
+        expect(cheetah.grids.map((grid) => grid.options.theme?.defaultBgColor)).toEqual([false, true, false, true].map(fieldOf));
     });
 
     it('builds nothing and lets the observer go once the modal closes', async () => {
