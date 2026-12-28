@@ -157,6 +157,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Formulario del activo, sección del proveedor: la etiqueta ahora dice «Historial actualizado: …», con la fecha y la hora de la última lectura del proveedor.
 - La elección de un activo en **Fusionar activos** y en la revisión de la importación usa el mismo selector que el resto de la aplicación, con filtros por tipo y divisa.
 - En las tablas de activos y de tipos de cambio, ordenar por variación deja los valores que faltan al final, en ambos sentidos, en lugar de contarlos como cero.
+- **Avisos de sincronización.** Antes de una sincronización, el aviso sobre los datos ya guardados ya no distingue los introducidos a mano: cuando llega un dato para la misma fecha, el nuevo reemplaza al anterior, venga de donde venga.
 
 #### 💱 Tipos de cambio
 
@@ -342,6 +343,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Cuando un activo se guarda pero no se pueden actualizar sus precios, ahora un aviso lo dice, en lugar de solo «guardado».
 - **Los precios están al día después de suspender el ordenador.** Un portátil, un NAS o una máquina virtual que había estado suspendido mostraba durante un rato, al despertar, los precios de antes, porque el tiempo de suspensión no se contaba. Ahora se vuelven a leer en la primera petición.
 - **Tabla de activos.** El filtro de «Tx» ya no tapa el título «Tipo», y la etiqueta del tipo se lee entera. Las columnas que se pueden mostrar (cifras de riesgo, «Unidades/precio») también tienen sitio para su título.
+- **Página del activo.** Abierta directamente, al recargar o desde un marcador, ahora muestra la bandera de cada divisa en lugar de una bandera blanca.
 
 #### 💱 Tipos de cambio
 

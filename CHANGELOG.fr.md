@@ -157,6 +157,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Formulaire de l'actif, section du fournisseur : le libellé indique désormais « Historique mis à jour : … », avec la date et l'heure de la dernière lecture du fournisseur.
 - Le choix d'un actif dans **Fusionner des actifs** et dans la vérification de l'importation utilise le même sélecteur que le reste de l'application, avec des filtres par type et par devise.
 - Dans les tableaux des actifs et des taux de change, un tri par variation place les valeurs manquantes à la fin, dans les deux sens, au lieu de les compter comme zéro.
+- **Avertissements de synchronisation.** Avant une synchronisation, l'avertissement sur les données déjà enregistrées ne distingue plus celles saisies à la main : lorsqu'une donnée arrive pour la même date, la nouvelle remplace la précédente, quelle que soit son origine.
 
 #### 💱 Taux de change
 
@@ -342,6 +343,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Quand un actif est enregistré mais que ses prix ne peuvent pas être mis à jour, un avertissement le signale désormais, au lieu du seul « enregistré ».
 - **Les prix sont à jour après la mise en veille de l'ordinateur.** Un ordinateur portable, un NAS ou une machine virtuelle mis en veille affichait pendant un moment, au réveil, les prix d'avant, car le temps de veille n'était pas compté. Ils sont maintenant relus à la première demande.
 - **Tableau des actifs.** Le filtre de «Tx» ne recouvre plus le titre «Type», et l'étiquette du type s'affiche en entier. Les colonnes que l'on peut afficher (mesures de risque, «Unités/cotation») ont aussi la place pour leur titre.
+- **Page de l'actif.** Ouverte directement, par rechargement ou depuis un favori, elle affiche désormais le drapeau de chaque devise au lieu d'un drapeau blanc.
 
 #### 💱 Taux de change
 
