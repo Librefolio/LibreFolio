@@ -2,12 +2,14 @@
  * The static demo, visited as anyone would: no backend, no network, on the day of the recording and months later
  * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
  */
-import {expect, test, type Locator, type Page} from '@playwright/test';
+import {expect, test, type BrowserContext, type Locator, type Page} from '@playwright/test';
 import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
-import {ROLLING_RETURN} from '$lib/features/demo/demoNearest';
+import {ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
+import {openPlace, pressAsking, pressEverything} from './fixtures/demoClicks';
 import {convertAsset, type Walk} from './fixtures/demoPages';
+import {isNamed, placeName, PLACES, REFUSED, TOLD, type Place} from './fixtures/demoPlaces';
 import {addHeldAssets, fillExample, openHeldAssets, openWeights, PLAN_BROKER, PLAN_DRAFTS, readySets, type PlanDraft} from './fixtures/demoPlans';
 
 /** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
@@ -68,7 +70,7 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
     });
     page.on('pageerror', (error) => wrong.push(`error: ${String(error).split('\n')[0]}`));
     page.on('console', (line) => {
-        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE && ![NO_PREVIEW, NO_WEIGHTS].some((start) => line.text().startsWith(start))) wrong.push(`console: ${line.text().slice(0, 300)}`);
+        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE && ![NO_PREVIEW, NO_WEIGHTS, ...Object.keys(REFUSED).map((url) => `[API] 403 POST ${url}`)].some((start) => line.text().startsWith(start))) wrong.push(`console: ${line.text().slice(0, 300)}`);
     });
     return wrong;
 }
@@ -94,10 +96,11 @@ const askedAtRest = async (page: Page) => {
 };
 /**
  * The app's own messages that something failed, by the names it gives them: a banner, a box in a card, a toast. A rolling
- * return is a failure only when nobody could calculate it: a window longer than the history is a fair answer.
+ * return is a failure only when nobody could calculate it: a window longer than the history is a fair answer. The tracking
+ * error is a measure.
  */
 const FAILURES = [
-    ...['-error', '-failed', '-error-banner', '-error-state'].map((end) => `[data-testid$="${end}"]`),
+    ...['-error', '-failed', '-error-banner', '-error-state'].map((end) => `[data-testid$="${end}"]:not([data-testid$="-tracking-error"])`),
     ...['error-page', 'tool-host-unavailable', 'tool-interface-unavailable'].map((name) => `[data-testid="${name}"]`),
     ...['failed', 'missing'].map((status) => `[data-testid$="-calendar-primary-problem"][data-problem-status="${status}"]`),
     '[data-testid$="-card-calendar-problem"][data-state="error"]',
@@ -267,6 +270,48 @@ test('an asset in another currency has its line in every ready period, and is ne
     expect([...new Set(wrong)]).toEqual([]);
 });
 
+/** One press on the page as it opens has its answer, and the bar has nothing to say of it: the place's page is the one of its first broker, or of an asset. */
+async function onePressAway(page: Page, context: BrowserContext, place: Place): Promise<{wrong: string[]; counted: string}> {
+    // Without it the browser refuses to copy a text, and the app says so.
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const wrong = await visit(page, 40);
+    await page.goto('/brokers');
+    await still(page);
+    const {priced, brokers} = await listed(page);
+    const id = place.route === '/brokers/[id]' ? brokers[0].id : place.route === '/assets/[id]' ? priced[0].id : undefined;
+    const walk = walkOn(page, wrong);
+    const onBar = async (name: string) => {
+        const told = Object.entries(TOLD).find(([pattern]) => isNamed(pattern, name))?.[1] ?? 'normal';
+        const state = await page.getByTestId('demo-bar').getAttribute('data-state');
+        if (state !== told) wrong.push(`${walk.step}: the bar says «${state}», not «${told}»`);
+        return state === 'normal';
+    };
+    if (place.counted === false) {
+        const met = await pressAsking(walk, place, id);
+        if (place.asks && met.length === 0) wrong.push(`${placeName(place)}: none of its controls is there`);
+        for (const name of place.siteAlone ?? []) {
+            await openPlace(walk, place, id);
+            await walk.press(name);
+            await onBar(name);
+        }
+        return {wrong, counted: `${met.length + (place.siteAlone?.length ?? 0)} pressed, the others are not counted yet`};
+    }
+    const {pressed, left} = await pressEverything(walk, place, id, {
+        asked: async () => (await logOf(page)).length,
+        after: onBar,
+        lost: (name) => wrong.push(`${walk.step}: ${name} is not there any more`),
+    });
+    return {wrong, counted: `${pressed.length} pressed; left: ${JSON.stringify(left)}`};
+}
+for (const place of Object.values(PLACES).flat())
+    test(`what is one press away has its answer: ${placeName(place)}`, async ({page, context}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+        test.setTimeout(480_000);
+        const {wrong, counted} = await onePressAway(page, context, place);
+        info.annotations.push({type: 'controls', description: counted});
+        expect(wrong).toEqual([]);
+    });
+
 test('a line taken away from the recording is seen: the bar says it, and so does this visit', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     const wrong = await visit(page, 40);
@@ -432,7 +477,6 @@ test('the rolling return of each pair, both ways, and of each asset, in each cur
         ...pairs.flatMap((slug) => [slug.split('-'), slug.split('-').reverse()]).map(([code, to]) => ({url: '/api/v1/fx/currencies/convert', entry: {from_amount: {code, amount: '1'}, to}})),
         ...priced.flatMap(({id, currency}) => [{}, ...currencies.filter((code) => code !== currency).map((target_currency) => ({target_currency}))].map((more) => ({url: '/api/v1/assets/prices/query', entry: {asset_id: id, include_price: false, ...more}}))),
     ];
-    const windows = CALENDAR_RETURN_PRESETS.map(({windowDays}) => windowDays);
     const asked = await page.evaluate(
         async ({questions, windows, signal_code}) => {
             const {__lfDemo, __LF_DEMO_MANIFEST__: manifest} = globalThis as unknown as DemoPage;
@@ -454,7 +498,7 @@ test('the rolling return of each pair, both ways, and of each asset, in each cur
                         }
             return {lines, exact};
         },
-        {questions, windows, signal_code: ROLLING_RETURN},
+        {questions, windows: ROLLING_WINDOWS, signal_code: ROLLING_RETURN},
     );
     expect(asked.lines).toEqual([]);
     const measured = await page.evaluate(() => Object.keys((globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__.answers).flatMap((key) => (key.includes('/fx/currencies/convert') && key.includes('"signals"') ? [/"code":"(\w+)"/.exec(key)![1], /"to":"(\w+)"/.exec(key)![1]] : [])));
@@ -462,16 +506,17 @@ test('the rolling return of each pair, both ways, and of each asset, in each cur
         [...new Set(measured)].filter((code) => !CURRENCIES.includes(code)),
         'the indicators of a pair nobody sees',
     ).toEqual([]);
-    expect(asked.exact).toBeGreaterThanOrEqual(questions.length * PERIODS.length * windows.length);
+    expect(asked.exact).toBeGreaterThanOrEqual(questions.length * PERIODS.length * ROLLING_WINDOWS.length);
     expect(wrong).toEqual([]);
 });
 
-/** The rolling return of the page that is open, over each ready window in turn: the curve on screen is of the window pressed. */
+/** The rolling return of the page that is open, over each window one press shows, «Custom» with the length it proposes included: the curve on screen is of the window pressed. */
 async function everyWindow(walk: Walk, prefix: 'fx' | 'asset'): Promise<void> {
     const {page} = walk;
     const chart = page.getByTestId(`${prefix}-detail-chart`);
-    for (const {key, windowDays} of CALENDAR_RETURN_PRESETS) {
-        await walk.press(`${prefix}-calendar-window-${key}`);
+    const keys = [...CALENDAR_RETURN_PRESETS.map(({key}) => key), 'custom'];
+    for (const [index, windowDays] of ROLLING_WINDOWS.entries()) {
+        await walk.press(`${prefix}-calendar-window-${keys[index]}`);
         await expect(chart, walk.step).toHaveAttribute('data-window-days', String(windowDays));
         await expect(page.getByTestId('demo-bar'), walk.step).toHaveAttribute('data-state', 'normal');
     }
@@ -572,8 +617,12 @@ test('a window written by hand draws no curve of another one: the bar names the 
         await expect(bar, `${path}: the window it opens with`).toHaveAttribute('data-state', 'normal');
         const refused = page.getByTestId(`${prefix}-calendar-return-error`);
         await expect(refused).toHaveCount(0);
-        // The press alone applies the length it proposes: three years.
-        await page.getByTestId(`${prefix}-calendar-window-custom`).click();
+        // The press alone applies the length it proposes, which is recorded; another one is not.
+        const byHand = async () => {
+            await page.getByTestId(`${prefix}-calendar-window-custom`).click();
+            await page.getByTestId(`${prefix}-calendar-custom-amount`).fill('4');
+        };
+        await byHand();
         await expect(bar, path).toHaveAttribute('data-state', 'window');
         await expect(refused).toBeVisible();
         await expect(refused, 'the message of the demo, not one of the app').toContainText(refusalText('missing', 'en'));
@@ -583,7 +632,7 @@ test('a window written by hand draws no curve of another one: the bar names the 
         await still(page);
         await expect(bar, `${path}: a ready window again`).toHaveAttribute('data-state', 'normal');
         wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
-        await page.getByTestId(`${prefix}-calendar-window-custom`).click();
+        await byHand();
         await expect(bar).toHaveAttribute('data-state', 'window');
         await still(page);
     }
