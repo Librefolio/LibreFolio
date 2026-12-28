@@ -31,7 +31,8 @@
     import {themed} from '$lib/theme/themePair';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {hatchPattern, missingHatchOf} from '$lib/theme/missingHatch';
-    import {mixOklab} from '$lib/theme/chartShades';
+    import {expectedFill} from '$lib/theme/expectedTint';
+    import {textWidth} from '$lib/components/charts/textWidth';
     import {formatAxisAmount, hideRawEdgeLabels} from '$lib/components/charts/valueAxisTicks';
     import {ABOVE_LINE_PX, axisTop, isLabelledMonth, isTotalPartial, monthLabelStep, monthStack, monthTotalText, nextMonthPick, openingWindow, PLOT_MARGIN_PX, totalFits, type MonthBar, type MonthPieceKind} from './couponMonthBars';
 
@@ -61,20 +62,9 @@
     const PIECE_MIN_PX = 6;
     const PIECE_MAX_PX = 30;
     const PIECE_EDGE_PX = 1.8;
-    /** How much of the coupons' colour is in the tint of an expected amount, the rest the card: the share of the `-soft` roles, which the legend wears. */
-    const EXPECTED_TINT = 0.14;
     const DISC_RADIUS_PX = 7;
     const SIGN_FONT = '800 12px sans-serif';
     const TOTAL_FONT = '600 11px sans-serif';
-
-    let ruler: CanvasRenderingContext2D | null = null;
-    /** The width of a total as it is written; a generous count of letters where there is no canvas. */
-    function textWidth(text: string): number {
-        ruler ??= document.createElement('canvas').getContext('2d');
-        if (!ruler) return text.length * 6.5;
-        ruler.font = TOTAL_FONT;
-        return ruler.measureText(text).width;
-    }
 
     let container: HTMLDivElement | undefined = $state(undefined);
     /** The window on screen, as indices of the bars; follows the user's zoom and pan. */
@@ -171,7 +161,7 @@
         const coupon = themed(COUPON_CALENDAR_COLORS.coupon, dark);
         const box = buildTooltipTheme(dark, element);
         const totals = bars.map((bar) => monthTotalText(bar, currency));
-        const totalWidths = totals.map((text) => (text === null ? null : textWidth(text)));
+        const totalWidths = totals.map((text) => (text === null ? null : textWidth(text, TOTAL_FONT)));
         const plotHeight = Math.max((element.clientHeight || FALLBACK_HEIGHT) - GRID_TOP - GRID_BOTTOM - AXIS_LABELS_PX, 1);
         const top = axisTop(
             bars,
@@ -276,7 +266,7 @@
             collected: {fill: coupon, lineWidth: 0, text: coupon},
             notRecorded: {...edge, fill: themed(COUPON_CALENDAR_COLORS.notRecordedSoft, dark), stroke: amber, text: amberText},
             notRecordedUnknown: {...dashed, fill: hatchPattern(missingHatchOf(amber, card)), stroke: amber, text: amberText},
-            expected: {...edge, fill: mixOklab(card, coupon, EXPECTED_TINT), stroke: coupon, text: coupon},
+            expected: {...edge, fill: expectedFill(coupon, card), stroke: coupon, text: coupon},
             unknown: {...dashed, fill: hatchPattern(missingHatchOf(coupon, card)), stroke: coupon, text: coupon},
         };
     }

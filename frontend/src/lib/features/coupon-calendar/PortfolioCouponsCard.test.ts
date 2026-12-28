@@ -95,6 +95,7 @@ vi.mock('$app/navigation', async (original) => ({...(await original<Record<strin
 import {get} from 'svelte/store';
 import {_} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {drawCustomSeries, wordsOf} from '$test/customSeries';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {setRoleReader} from '$lib/theme/roleColors';
 import {mergeAssets, resetAssetStore} from '$lib/stores/reference/assetStore';
@@ -106,6 +107,9 @@ import PortfolioCouponsCard from './PortfolioCouponsCard.svelte';
 
 const WAIT = {timeout: 2_000};
 const id = (asset: number, payDate: string) => couponRowId(asset, payDate);
+
+/** GR-D31: what an expected coupon wears in the HTML, 28 % of its colour on the card, as `expectedBackground` writes it (`expectedTint.test.ts`). */
+const EXPECTED_BACKGROUND = 'color-mix(in oklab, var(--lf-cat-stock) 28%, var(--lf-surface-card))';
 
 /** The section with eight old coupons of Alpha: the table has two pages and «next» (Beta, 2026-12-20) is on the second. */
 const long = () => invented({filler: 8});
@@ -241,6 +245,29 @@ describe('PortfolioCouponsCard — the legend', () => {
         expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'months');
         expect(entries()).toEqual(['collected', 'notRecorded', 'expected', 'unknown']);
         for (const name of entries()) expect(screen.getByTestId(`${ENTRY}${name}`), name).toHaveTextContent(words(`couponCalendar.mine.legend.${name}`));
+    });
+
+    it('names every sign of the lanes, in their order', async () => {
+        mount();
+        await lanesDrawn();
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'bonds'), WAIT);
+        const KEYS = {
+            collected: 'couponCalendar.mine.state.collected',
+            expected: 'couponCalendar.mine.state.expected',
+            notRecorded: 'couponCalendar.mine.state.notRecorded',
+            unknown: 'couponCalendar.toBeFixed',
+            maturity: 'couponCalendar.legend.maturity',
+            held: 'couponCalendar.mine.legend.held',
+            notHeld: 'couponCalendar.mine.legend.notHeld',
+        };
+        expect(entries()).toEqual(Object.keys(KEYS));
+        for (const [name, key] of Object.entries(KEYS)) expect(screen.getByTestId(`${ENTRY}${name}`), name).toHaveTextContent(words(key));
+    });
+
+    it('the lanes name the period, in the words of the page', async () => {
+        mount();
+        const {option} = (await lanesDrawn()).setOptionCalls.at(-1)!;
+        expect(drawCustomSeries(option, 'period', 900, 44).flatMap(({elements}) => wordsOf(elements))).toContain(words('couponCalendar.legend.period'));
     });
 
     it('follows the form shown', async () => {

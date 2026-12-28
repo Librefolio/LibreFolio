@@ -203,6 +203,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/components/charts/scatterTrajectory.test.ts",
             "src/lib/components/charts/scatterTrajectoryOption.test.ts",
             "src/lib/components/charts/timelineLanes.test.ts",
+            "src/lib/components/charts/timelineLanes.unchanged.test.ts",
+            "src/lib/components/charts/textWidth.test.ts",
             "src/lib/components/charts/returnHistogramChartHelpers.test.ts",
             "src/lib/components/charts/ReturnHistogramChart.test.ts",
             "src/lib/features/risk/horizonExpression.test.ts",

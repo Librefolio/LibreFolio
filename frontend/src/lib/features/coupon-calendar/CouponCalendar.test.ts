@@ -11,7 +11,8 @@
  * - the loyalty bonus explains who has the right to it (plan PF-C8): its name is a help button, on that part only, and asking
  *   for the help does not choose the row;
  * - the table has no state column (every column declares its phone width): the state is said by the chart's tooltip;
- * - a zero coupon has no rows: it says so and keeps the maturity on the chart.
+ * - a zero coupon has no rows: it says so and keeps the maturity on the chart;
+ * - every sign of the chart has its word in the legend, and the period its words on the chart too (GR-7c).
  *
  * How it is tested: the real component, real table, real chart; only `echarts` is replaced by a recorder (as
  * `TimelineLanesChart.test.ts` does), and a click on a tick is delivered the way ECharts does. Pixels and translated text are
@@ -84,6 +85,7 @@ vi.mock('echarts', () => echartsModule);
 import {get} from 'svelte/store';
 import {_} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {drawCustomSeries, wordsOf} from '$test/customSeries';
 import {setRoleReader} from '$lib/theme/roleColors';
 import type {CouponCalendarData, CouponOccurrence} from './couponCalendarApi';
 import {couponRowId} from './couponCalendar';
@@ -93,6 +95,9 @@ const WAIT = {timeout: 2_000};
 const ASSET = 7;
 const TODAY = '2026-12-15';
 const id = (payDate: string) => couponRowId(ASSET, payDate);
+
+/** GR-D31: what an expected coupon wears in the HTML, 28 % of its colour on the card, as `expectedBackground` writes it (`expectedTint.test.ts`). */
+const EXPECTED_BACKGROUND = 'color-mix(in oklab, var(--lf-cat-stock) 28%, var(--lf-surface-card))';
 
 function occ(payDate: string, extra: Partial<CouponOccurrence> = {}): CouponOccurrence {
     return {pay_date: payDate, certainty: 'certain', kind: 'coupon', is_past: false, days_from_reference: 0, amount_per_100: '0.3300', annual_rate: '0.04', ...extra} as CouponOccurrence;
@@ -378,5 +383,37 @@ describe('CouponCalendar — a zero coupon', () => {
         mount(zeroCoupon());
         await firstDraw();
         expect(chartRoot()).toBeInTheDocument();
+    });
+});
+
+describe('CouponCalendar — the legend', () => {
+    const ENTRY = 'coupon-calendar-legend-';
+    const entries = () => Array.from(screen.getByTestId('coupon-calendar-legend').querySelectorAll(`[data-testid^="${ENTRY}"]`)).map((entry) => entry.getAttribute('data-testid')!.slice(ENTRY.length));
+
+    /** The words of a key, never the key itself: a key the catalogue lacks is a failure here, not a text. */
+    function words(key: string): string {
+        const text = get(_)(key);
+        expect(text, `${key} is not in the catalogue`).not.toBe(key);
+        return text;
+    }
+
+    it('names every sign of the chart, in their order', async () => {
+        mount();
+        await firstDraw();
+        const KEYS = {
+            paid: 'couponCalendar.legend.paid',
+            expected: 'couponCalendar.state.expected',
+            unknown: 'couponCalendar.toBeFixed',
+            maturity: 'couponCalendar.legend.maturity',
+            period: 'couponCalendar.legend.period',
+        };
+        expect(entries()).toEqual(Object.keys(KEYS));
+        for (const [name, key] of Object.entries(KEYS)) expect(screen.getByTestId(`${ENTRY}${name}`), name).toHaveTextContent(words(key));
+    });
+
+    it('the chart names the period in the same words', async () => {
+        mount(monthly(), {from: '2026-02-01', to: TODAY});
+        const {option} = (await firstDraw()).setOptionCalls.at(-1)!;
+        expect(drawCustomSeries(option, 'period', 900, 44).flatMap(({elements}) => wordsOf(elements))).toContain(words('couponCalendar.legend.period'));
     });
 });
