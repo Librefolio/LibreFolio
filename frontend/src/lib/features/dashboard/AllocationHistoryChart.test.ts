@@ -187,12 +187,14 @@ import {flushSync, tick, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 import {locale, waitLocale} from 'svelte-i18n';
 import {render, setupI18n, waitFor} from '$test/component';
+import {recordHatchTiles, tileColours} from '$test/hatchCanvas';
 import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {debug} from '$lib/debug';
 import {categoryColor, LINE_SEQUENCE, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
+import {NO_DATA_BACKGROUND} from '$lib/theme/missingHatch';
 import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
 import {buildAllocationHierarchy} from '$lib/components/charts/allocationHierarchy';
@@ -1962,5 +1964,82 @@ describe('AllocationHistoryChart — the asset dimension: a series per asset, in
         expect(valuesOf(byName.get('Gamma')!)).toEqual([30, 25, 0]);
         expect(valuesOf(byName.get('Beta')!)).toEqual([0, 0, 20]);
         expect(valuesOf(byName.get('Alpha')!)).toEqual([50, 55, 60]);
+    });
+});
+
+// =============================================================================
+// GR-5 — what has no data is hatched
+// =============================================================================
+
+describe('AllocationHistoryChart — what has no data is hatched, area and legend alike (GR-5)', () => {
+    interface Filled extends DrawnSeries {
+        areaStyle: {color: unknown; opacity?: number};
+    }
+    const areas = () => drawnSeries() as Filled[];
+    const hatchedAreas = () =>
+        areas()
+            .filter((series) => tileColours(series.areaStyle.color) !== null)
+            .map(({id}) => id);
+    const legend = () => (drawnOption() as unknown as {legend: {data: Array<{name: string; icon?: string; itemStyle?: {color: unknown}}>}}).legend.data;
+
+    let undo = () => {};
+    beforeEach(() => {
+        undo = recordHatchTiles();
+    });
+    afterEach(() => undo());
+
+    it.each(THEMES)('$theme theme: the «Unknown» sector, opaque so its lines keep their contrast; never «Other»', async ({theme, dark}) => {
+        document.documentElement.classList.toggle('dark', dark);
+        await mountChart(
+            oneDay([
+                ['Technology', 50],
+                ['Other', 30],
+                ['Unknown', 20],
+            ]),
+            'sector',
+            theme,
+        );
+        const roles = chartRoles(dark);
+        const hatch = {line: roles.color('--lf-cat-unclassified'), ground: roles.color('--lf-map-empty')};
+        const unknown = areas().find(({id}) => id === 'Unknown');
+
+        expect(hatchedAreas()).toEqual(['Unknown']);
+        expect(tileColours(unknown?.areaStyle.color)).toEqual(hatch);
+        expect(unknown?.areaStyle.opacity).toBe(1);
+
+        // The legend: every series, in the chart's order, and the hatch only on the one with no data.
+        expect(legend().map(({name}) => name)).toEqual(areas().map(({name}) => name));
+        expect(legend().map((entry) => tileColours(entry.itemStyle?.color))).toEqual(areas().map(({id}) => (id === 'Unknown' ? hatch : null)));
+    });
+
+    it('geography: the countries with no data, under a name of their own; a provider’s «Other» keeps its plain colour', async () => {
+        await mountChart(
+            oneDay([
+                ['USA', 60],
+                ['Other', 25],
+                ['Unknown', 15],
+            ]),
+            'geo',
+        );
+        const nameOf = (id: string) => areas().find((series) => series.id === id)?.name;
+
+        expect(hatchedAreas()).toEqual(['Unknown']);
+        // One legend entry per series: two under one name would be switched together.
+        expect(nameOf('Unknown')).not.toBe(nameOf('Other'));
+        expect(nameOf('Unknown')).toContain(get(_)('sectors.Unknown'));
+        const html = tooltipOf(drawnOption(), 0);
+        expect(html.split(NO_DATA_BACKGROUND).length - 1, 'one hatched dot').toBe(1);
+    });
+
+    it('nothing else that wears the neutral: what is sold short, an asset with no colour of its own', async () => {
+        await mountChart(
+            oneDay([
+                ['Technology', 110],
+                ['Short', -10],
+            ]),
+            'sector',
+        );
+        expect(hatchedAreas()).toEqual([]);
+        expect(legend().every((entry) => entry.icon === undefined)).toBe(true);
     });
 });
