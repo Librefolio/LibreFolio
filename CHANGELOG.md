@@ -260,6 +260,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🛠️ Server, API and command line
 
 - The backup, restore and database commands say first what happened, then what to do, with each command alone on its line. Colours appear only on a terminal, and never when `NO_COLOR` is set.
+- **Less memory on small machines:** the server keeps up to 10 results of the portfolio calculation, for 2 hours; before, it kept 30 for a whole day. A period no longer kept is calculated again when you open it, in about a second.
 
 ### 🐛 Fixed
 

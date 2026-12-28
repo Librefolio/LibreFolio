@@ -260,6 +260,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🛠️ Servidor, API y línea de comandos
 
 - Los comandos de copia de seguridad, restauración y base de datos dicen primero qué ha pasado y luego qué hacer, con cada comando solo en su línea. Los colores aparecen solo en una terminal, y nunca cuando `NO_COLOR` está definida.
+- **Menos memoria en las máquinas pequeñas:** el servidor conserva hasta 10 resultados del cálculo de cartera, durante 2 horas; antes guardaba 30 durante un día entero. Un periodo que ya no se conserva se calcula de nuevo cuando lo abres, en aproximadamente un segundo.
 
 ### 🐛 Corregido
 
