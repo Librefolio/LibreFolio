@@ -191,7 +191,7 @@
                 {#each solution.tax_reserves as row (`${row.broker_id}|${row.amount.currency}`)}
                     <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid={testId('taxes-reserve', profile)} data-broker={row.broker_id} data-currency={row.amount.currency}>
                         <span class="flex min-w-0 items-center gap-2"><span class="min-w-0 break-words">{names.broker(row.broker_id)}</span><CurrencyCode code={row.amount.currency} /></span>
-                        <span class="font-medium tabular-nums">{formatPlannerMoneyPlain(row.amount.amount, row.amount.currency, {digits})}</span>
+                        <span class="font-medium tabular-nums" data-testid={testId('taxes-reserve-amount', profile)}>{formatPlannerMoneyPlain(row.amount.amount, row.amount.currency, {digits})}</span>
                     </li>
                 {/each}
             </ul>
