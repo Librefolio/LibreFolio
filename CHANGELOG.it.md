@@ -105,6 +105,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un ripristino può cancellare vecchi backup per fare posto al suo backup di sicurezza.** Se il disco è quasi pieno, LibreFolio elenca i backup che potrebbero andare via, così puoi scaricarli prima, e cancella solo quelli che servono: prima quelli con il database danneggiato, poi i più vecchi. Senza il tuo permesso vanno via solo quelli che i tuoi limiti di pulizia cancellerebbero. Un ripristino rimasto in attesa di spazio dice nella sua scheda che cosa serve ora: quanto spazio liberare, oppure quali backup dovrebbero andare via, da scaricare lì stesso, con una casella da spuntare per permetterlo prima del riavvio.
 - La guida ha una pagina sulla privacy per chi ospita LibreFolio: chi può leggere i dati, che cosa conserva il browser, che cosa esce dal server e come rispondere a una richiesta.
 
+#### 🛠️ Server, API e riga di comando
+
+- **Per i pannelli di hosting e gli script**: la riga di `backup pending --json` dice anche se è conservato un backup di sicurezza e quando è stato fatto il più recente (`newest_safety_backup`), pure quando lo stato del ripristino non si può leggere, e che `--recover previous` non sposta dati (`previous_moves_data`).
+
 ### 🔄 Modifiche
 
 #### 📥 Importazioni dai broker

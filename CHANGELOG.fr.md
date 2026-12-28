@@ -105,6 +105,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Une restauration peut supprimer d'anciennes sauvegardes pour faire de la place à sa sauvegarde de sécurité.** Quand le disque est presque plein, LibreFolio liste les sauvegardes qui pourraient partir, pour que vous puissiez les télécharger avant, et ne supprime que celles qu'il faut : d'abord celles dont la base de données est endommagée, puis les plus anciennes. Sans votre accord, seules partent celles que vos limites de nettoyage supprimeraient. Une restauration restée en attente de place dit sur sa carte ce qu'il lui faut maintenant : combien d'espace libérer, ou quelles sauvegardes devraient partir, à télécharger sur place, avec une case à cocher pour l'autoriser avant le redémarrage.
 - Le guide a une page sur la confidentialité pour qui héberge LibreFolio : qui peut lire les données, ce que le navigateur conserve, ce qui sort du serveur et comment répondre à une demande.
 
+#### 🛠️ Serveur, API et ligne de commande
+
+- **Pour les panneaux d'hébergement et les scripts** : la ligne de `backup pending --json` dit aussi si une sauvegarde de sécurité est conservée et quand la plus récente a été faite (`newest_safety_backup`), même quand l'état de la restauration ne peut pas être lu, et que `--recover previous` ne déplace aucune donnée (`previous_moves_data`).
+
 ### 🔄 Modifié
 
 #### 📥 Imports des courtiers
