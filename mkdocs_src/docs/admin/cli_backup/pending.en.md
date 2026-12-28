@@ -43,7 +43,7 @@ When a start found a restore waiting without applying it, one more line says why
 - A line that ends with `(no_space)`: the disk had no room for the [safety backup](restore.md#restore-next-start). The command measures it again and says what to do now: [No Room for the Safety Backup](#pending-no-space).
 - On a managed instance, the owner's account of the restore has its own line: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, or `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - When the email could not go, `⚠️ The owner's account is set, but no email could be sent`: repair the email, then run [`user owner-link`](../users/command_line/owner_link.md#owner-link).
-    - When it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) gives the instance to another account instead.
+    - When it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again, with the account that has the owner's address if the chosen one is no longer there; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) gives the instance to another account instead.
     - With no account to take, `⚠️ No owner was assigned at the restore` says to name one with `./dev.py user reassign-owner <username>`.
 
 | Code | `<reason>` | What to do |

@@ -16,6 +16,7 @@ Un script, o una máquina que llega al servidor por `ssh`, lee el estado con `--
 | `newest_safety_backup` | La copia de seguridad previa más reciente en `backups/`, de cualquier restauración y con cualquier `state`: `{"present": true, "at": "<date>Z"}`, o `{"present": false, "at": null}` cuando no hay ninguna. `"present": null` significa que no se sabe: algo en `backups/` no se pudo leer, y en el resto no hay ninguna |
 | `previous_moves_data` | Si `--recover previous` mueve datos: siempre `false` |
 | `owner_refusal` | En una instancia gestionada, por qué el propietario no tiene cuenta tras una restauración completada, en la tabla de abajo; `null` en los demás casos, y cuando no se sabe |
+| `owner_changed` | Si, mientras la restauración esperaba a su propietario, un comando dio su lugar a una cuenta distinta de la elegida en la restauración: `true` o `false`; `null` cuando no se sabe. No significa que el propietario tenga la cuenta: para eso, `reason` y `owner_refusal` son ambos `null` |
 
 **`space`.** Un objeto con tres claves: `remedy`, en la tabla de abajo; `missing_bytes`, cuánto liberar para que el siguiente inicio aplique la restauración sin ningún otro permiso, `0` con `restart`; `backups`, cuántas copias de seguridad conservadas el permiso deja eliminar a la restauración, o le dejaría.
 
@@ -32,7 +33,7 @@ Después de un `--recover`, la línea describe el estado **después** de él y a
 | `owner_refusal` | Significa | Qué hacer |
 | --- | --- | --- |
 | `email_taken` | Otra cuenta tiene la dirección de `LIBREFOLIO_ADMIN_EMAIL`, o la tiene como nombre de usuario | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) con esa cuenta, o libera la dirección con [`user set-email`](../users/command_line/set_email.md#set-email) y luego `--recover owner` |
-| `user_not_found` | La cuenta elegida en la restauración ya no existe | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) con otra cuenta |
+| `user_not_found` | La cuenta elegida en la restauración ya no existe | `--recover owner`: ocupa su lugar la cuenta que tiene la dirección del propietario. Si nadie la tiene, [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) con otra cuenta |
 | `not_managed` | La instancia ya no tiene el perfil `managed` | Define de nuevo `LIBREFOLIO_PROFILE=managed` y luego `--recover owner` |
 | `owner_email_not_set` | `LIBREFOLIO_ADMIN_EMAIL` no está definida | Defínela y luego `--recover owner` |
 | `pending` | El próximo arranque asigna la cuenta | Reinicia LibreFolio |
@@ -56,10 +57,10 @@ La clave no aparece cuando la cuenta se configura en el siguiente inicio, ni cua
 | `unreadable` | El estado no se puede leer: [Un estado de restauración ilegible](pending.md#backup-pending-unreadable) | `previous` |
 
 ```json
-{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null}
-{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null}
-{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null}
-{"state":"committed","reason":"owner_assignment","waiting":null,"backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["owner"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":"email_taken"}
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null,"owner_changed":false}
+{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null,"owner_changed":false}
+{"state":"committed","reason":"owner_assignment","waiting":null,"backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["owner"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":"email_taken","owner_changed":false}
 ```
 
 La línea nunca contiene un nombre de usuario, un correo, una ruta ni un identificador: quién confirmó, el directorio de datos y la copia comprobada no están en ella.
@@ -68,7 +69,7 @@ La línea nunca contiene un nombre de usuario, un correo, una ruta ni un identif
 
 - `--recover previous` aparta el estado cuando no se puede leer, con LibreFolio detenido: no se mueve ningún dato;
 - `--recover cancel` descarta la restauración en espera, con su copia comprobada;
-- `--recover owner`, tras una restauración completada cuya cuenta del propietario falló, borra el error y lo intenta de nuevo de inmediato cuando ningún servidor sirve el directorio de datos (si no, en el siguiente inicio), y sale con `5` si vuelve a fallar (`owner_assignment_failed`).
+- `--recover owner`, tras una restauración completada cuya cuenta del propietario falló, borra el error y lo intenta de nuevo de inmediato cuando ningún servidor sirve el directorio de datos (si no, en el siguiente inicio), y sale con `5` si vuelve a fallar (`owner_assignment_failed`). Si la cuenta elegida en la restauración ya no existe, toma la que tiene la dirección de `LIBREFOLIO_ADMIN_EMAIL`.
 
 | Salida | Cuándo | `error` en la línea |
 | --- | --- | --- |
