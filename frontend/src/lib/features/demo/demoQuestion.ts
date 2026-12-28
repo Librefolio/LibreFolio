@@ -17,7 +17,7 @@
  */
 
 import {readBatch, type DemoAnswer} from './demoBatch';
-import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
+import {ALLOCATION, questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
 import {COMPUTE, ELIGIBILITY, familiesOf, RISK, type Near} from './demoNearest';
 import type {DemoNotice} from './demoNotice';
 import {comparisonName, cutComparison, cutEligibility, cutLots, cutSet, cutSource, cutYearly, isComparisonCut, isSetCut, isSourceCut, isYearlyCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeComparisonBody, wholeLotsBody, wholeSourceBody, wholeYearlyBody, yearlyName} from './demoParts';
@@ -90,6 +90,11 @@ function cutReport(recorded: unknown, body: Json): unknown {
     if (!REPORT_STEP_SECTIONS.some((section) => asked(body, section))) answer.range = null;
     return answer;
 }
+
+/** The switch of the allocation's history: a wide page asks with it, a narrow one without until its chart is opened. */
+const HISTORY = 'include_history';
+const wholeAllocationBody = (body: Json): Json => ({...body, [HISTORY]: true});
+const cutAllocation = (recorded: unknown, body: Json): unknown => (body[HISTORY] === true ? recorded : {...(recorded as Json), history: null});
 
 /** Every row the positions' tables may tick: each asset in each of the brokers asked, and summed over them. */
 function wholePositionsBody(body: Json, everything: DemoEverything['positions']): Json {
@@ -193,6 +198,7 @@ function readWhole(request: DemoRequest): DemoPiece {
         // «Globale» (`group_by: asset`) is another question, not a section: it stays in the key, as the share and the currency do.
         return piece(but(Object.keys(REPORT_SECTIONS)), {...request, body: wholeReportBody(body)}, (recorded) => cutReport(recorded, body));
     }
+    if (isPost && pathname === ALLOCATION) return piece(but([HISTORY]), {...request, body: wholeAllocationBody(body)}, (recorded) => cutAllocation(recorded, body));
     // The recorder asks it with every position (`wholePositionsBody`): it knows them, a request does not.
     if (isPost && pathname === POSITIONS) return piece(but(['positions']), request, (recorded) => cutPositions(recorded, body));
     if (isPost && pathname === LOTS) return piece(but(LOT_CHOICES), {...request, body: wholeLotsBody(body)}, (recorded) => cutLots(recorded, body));
@@ -232,6 +238,7 @@ export function wholeBody({method, url, body}: DemoRequest, {brokers, pairs, ben
     const {pathname} = new URL(url, 'http://demo.invalid');
     if (method.toUpperCase() !== 'POST') return body;
     if (pathname === REPORT) return wholeReportBody(body as Json);
+    if (pathname === ALLOCATION) return wholeAllocationBody(body as Json);
     if (pathname === LOTS) return wholeLotsBody(body as Json);
     if (pathname === POSITIONS) return wholePositionsBody(body as Json, positions);
     if (pathname === PLANNER_SOURCE && isSourceCut(body as Json)) return wholeSourceBody(body as Json, brokers, pairs);
