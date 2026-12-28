@@ -26,7 +26,7 @@ class PortfolioAllocationMixin:
     async def get_allocation(self, user_id: int, query: PortfolioAllocationQuery) -> PortfolioAllocationResponse:
         """The view of the period's last day, from the page's engine run.
 
-        ``_engine_run`` (FB-14) is the report's run: the same blob-cache key as the report of that period and scope, so a
+        ``_engine_run`` (FB-14) is the report's run: the same blob-cache key as the report of that end day and scope, so a
         change of the filters or of the dimension reads the run the page built and replays nothing. The dates resolve as
         the report's. A broker the user cannot read is left out of the run (an empty view when none is left, as the
         report's).
@@ -51,7 +51,7 @@ class PortfolioAllocationMixin:
         states, asset_types, asset_classifications = [], {}, {}
         unvalued_short_ids: set[int] = set()
         if await self._get_user_broker_access(user_id, query.broker_ids):
-            result = await self._engine_run(user_id=user_id, broker_ids=query.broker_ids, date_from=date_from, date_to=date_to, target_currency=base_currency, apply_ownership_share=query.apply_ownership_share)
+            result = await self._engine_run(user_id=user_id, broker_ids=query.broker_ids, date_to=date_to, target_currency=base_currency, apply_ownership_share=query.apply_ownership_share)
             states, asset_types, asset_classifications = result.daily_states, result.asset_types, result.asset_classifications
             unvalued_short_ids = unvalued_shorts(result.position_states_end)
 
