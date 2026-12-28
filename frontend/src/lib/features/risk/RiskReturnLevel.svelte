@@ -60,7 +60,6 @@
     import {formatPoints, formatShare} from './levels/shareFormat';
     import {headerWidth, measureHeaderTitle, outsideParts, pointIdOf, referenceRowsFirst, riskReturnNotes, rowIdForPoint, rowIdOf, type RiskReturnCapabilities, type RiskReturnOutside, type RiskReturnRow} from './riskReturnLevel';
     import {headerFontsSettled} from './headerFonts.svelte';
-    import '$lib/theme/components/table.css';
     import {withRateKey} from './riskFreeRate';
     import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
@@ -186,9 +185,9 @@
     const AGAINST_BENCHMARK: ReadonlySet<ValueColumn> = new Set<ValueColumn>(['beta', 'correlation', 'activeReturn', 'trackingError', 'informationRatio']);
 
     /**
-     * A reference row's background, in the hue of its dot (`colorForRole`: sky for the portfolio,
-     * amber for the benchmark), styled at the bottom of this file. The table's own hover and
-     * selection still show over it.
+     * A reference row's background, the tint of its dot's role (`colorForRole`: information for the
+     * portfolio, warning for the benchmark), styled at the bottom of this file. The table's own
+     * hover and the selection still show over it.
      */
     function rowTint(row: T): string {
         const tint = row.role === 'portfolio' ? 'risk-return-row-portfolio' : row.role === 'benchmark' ? 'risk-return-row-benchmark' : '';
@@ -202,7 +201,7 @@
      * still only the name.
      */
     function roleMarkHtml(role: 'portfolio' | 'benchmark'): string {
-        const shape = role === 'portfolio' ? 'rounded-full bg-sky-600 dark:bg-sky-400' : 'rotate-45 bg-amber-600 dark:bg-amber-400';
+        const shape = role === 'portfolio' ? 'rounded-full bg-lf-info' : 'rotate-45 bg-lf-warning';
         return `<span aria-hidden="true" class="inline-block h-2.5 w-2.5 shrink-0 ${shape}" data-role-mark="${role}"></span>`;
     }
 
@@ -428,26 +427,19 @@
 
 <style>
     /*
-     * The table paints every row white (`DataTable`: `tbody tr`, scoped, specificity 0,2,2), so a
+     * The table paints every row in the card's colour (`DataTableRow`: `tbody tr`, scoped), so a
      * utility class on the row loses and a reference row looked like any other (developer's review
-     * of 06/10/2026). These selectors carry 0,2,4 — above the white rows, below the table's own
-     * hover and selection (0,3,2), which still show over a tinted row. The hues are the dots'
-     * (`colorForRole`): sky for the portfolio, amber for the benchmark.
+     * of 06/10/2026). These selectors carry 0,2,4, above it. Only `background-color`: the tint is
+     * opaque, and the table's own hover, an image layer of the same row (`--dt-row-tint`), stays over
+     * it. The tints are of the dots' roles (`colorForRole`): information for the portfolio, warning
+     * for the benchmark.
      */
     :global(div.risk-return-table table tbody tr.risk-return-row-portfolio) {
-        background: var(--lf-cmp-risk-return-row-portfolio-bg);
+        background-color: var(--lf-info-soft);
     }
 
     :global(div.risk-return-table table tbody tr.risk-return-row-benchmark) {
-        background: var(--lf-cmp-risk-return-row-benchmark-bg);
-    }
-
-    :global(.dark div.risk-return-table table tbody tr.risk-return-row-portfolio) {
-        background: var(--lf-cmp-risk-return-row-portfolio-bg-dark);
-    }
-
-    :global(.dark div.risk-return-table table tbody tr.risk-return-row-benchmark) {
-        background: var(--lf-cmp-risk-return-row-benchmark-bg-dark);
+        background-color: var(--lf-warning-soft);
     }
 
     /*
