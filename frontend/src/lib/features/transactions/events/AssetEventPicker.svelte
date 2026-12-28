@@ -93,11 +93,11 @@
     // =========================================================================
 
     /* colour: closest role, to review: event-type tiles on state tints (dividend warning, interest info, maturity success,
-       price adjustment neutral); they are kinds, not states. SPLIT stays purple (categorical). */
+       price adjustment neutral); they are kinds, not states. A split is the violet of the stocks (round 5, D4), as everywhere else. */
     const typeBackground: Record<string, string> = {
         DIVIDEND: 'bg-lf-warning-soft',
         INTEREST: 'bg-lf-info-soft',
-        SPLIT: 'bg-purple-50 dark:bg-purple-900/20',
+        SPLIT: 'bg-lf-cat-stock-soft',
         PRICE_ADJUSTMENT: 'bg-lf-neutral',
         MATURITY_SETTLEMENT: 'bg-lf-success-soft',
     };
