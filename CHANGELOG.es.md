@@ -108,6 +108,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🛠️ Servidor, API y línea de comandos
 
 - **Para los paneles de hosting y los scripts**: la línea de `backup pending --json` dice también si se conserva una copia de seguridad previa y cuándo se hizo la más reciente (`newest_safety_backup`), incluso cuando el estado de la restauración no se puede leer, y que `--recover previous` no mueve datos (`previous_moves_data`).
+- **Para los paneles de alojamiento y los scripts: por qué el propietario no tiene cuenta tras una restauración.** La línea de `backup pending --json` y `GET /api/v1/panel/status` (en `restore`) dan `owner_refusal`, una palabra como `email_taken` o `no_account`, o `null`. Nunca un nombre ni una dirección.
 
 ### 🔄 Cambios
 
@@ -470,6 +471,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **`./dev.py db` trabaja sobre la base de datos que indica**: con `LIBREFOLIO_TEST_MODE` activada, o con valores distintos en `.env` y en la shell, `db create-clean` podía eliminar una base de datos y volver a crear otra.
 - **Los comandos `./dev.py db` y un servidor que arranca ya no modifican a la vez la misma base de datos**: `db upgrade` espera a que termine la migración del servidor; `db downgrade` y `db create-clean` se niegan y no cambian nada.
+- **Instancias gestionadas: `user reassign-owner` también reabre una instancia cuya restauración no pudo dar una cuenta al propietario.** Tras el comando, la página «La cuenta del titular no está lista» seguía ahí, porque la restauración aún conservaba el rechazo: ahora basta con un reinicio.
 
 ### ⚠️ Cambios incompatibles
 

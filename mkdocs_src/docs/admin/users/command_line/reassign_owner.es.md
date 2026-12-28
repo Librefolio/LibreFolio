@@ -12,8 +12,10 @@ Para una instancia `managed` cuya dirección de propietario se confirmó por err
 - 📧 Se envía por email un enlace de restablecimiento de contraseña a esa dirección: el propietario lo abre y elige una contraseña. El comando nunca imprime el enlace.
 
   Si el email no puede enviarse, la advertencia en el terminal dice por qué, sin el enlace: repara el email y luego envía un enlace nuevo con [`user owner-link`](owner_link.md#owner-link).
+- 🔓 Cuando una restauración no pudo dar una cuenta al propietario, el comando arregla también eso: LibreFolio vuelve a servir en cuanto lo reinicias.
 - ❌ Rechazado, con salida `1` y sin cambiar nada:
     - una instancia que no es `managed`: `This instance is not managed (LIBREFOLIO_PROFILE): the command is for managed instances only`;
     - `LIBREFOLIO_ADMIN_EMAIL` sin definir: `LIBREFOLIO_ADMIN_EMAIL is not set: it holds the address the owner must have`;
     - un nombre de usuario desconocido: `User '<username>' not found`;
     - otra cuenta que ya tiene esa dirección, o la tiene como su nombre de usuario: `Another account already has the address of LIBREFOLIO_ADMIN_EMAIL, or has it as its username: free it first with user set-email`. Libera primero esa dirección con [`user set-email`](set_email.md#set-email).
+    - el propietario se está configurando en ese momento, por un arranque o por otro comando (`restore_in_use`): ejecuta el comando de nuevo.

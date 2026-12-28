@@ -43,7 +43,7 @@ Cuando un inicio encontró una restauración en espera sin aplicarla, una línea
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: el proveedor de alojamiento ha bloqueado la instancia. La línea también aparece cuando el propio comando detecta el bloqueo, no solo en el último inicio.
 - En una instancia gestionada, la cuenta del propietario de la restauración tiene su propia línea: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, o `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - Cuando el email no pudo salir, `⚠️ The owner's account is set, but no email could be sent`: repara el email y luego ejecuta [`user owner-link`](../users/command_line/owner_link.md#owner-link).
-    - Cuando falló, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` lo intenta de nuevo.
+    - Cuando falló, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` lo intenta de nuevo; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) da en cambio la instancia a otra cuenta.
     - Si no hay ninguna cuenta que tomar, `⚠️ No owner was assigned at the restore` indica que se nombre una con `./dev.py user reassign-owner <username>`.
 
 | Código | `<reason>` | Qué hacer |

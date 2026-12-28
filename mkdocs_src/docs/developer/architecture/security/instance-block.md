@@ -245,10 +245,10 @@ them, except the one a running check reads.
 |------|-------|
 | `PanelRestoreStageReport` | The administrators as `administrators_count`, the control totals as a verdict and `control_totals_differences_count`; no tables, files or sizes. With the blocker `storage_limit`: `storage_reason` (`limit` or `disk`), `storage_required_bytes`, `storage_disk_missing_bytes`, as in the administrator's report |
 | `PanelRestoreStatus` | `confirmed_via` instead of the username: a panel confirmation records `confirmed_via: panel` and the ticket's `kid` as `confirmed_by` |
-| `PanelRestoreSummary` (in `/panel/status`) | `state`, `reason`, `waiting`, `backup_created_at`, `stage_id` (1) |
+| `PanelRestoreSummary` (in `/panel/status`) | `state`, `reason`, `waiting`, `backup_created_at`, `stage_id` (1), `owner_refusal` ([the owner's account](#restore-interrupted-owner)) |
 
 1. When the state cannot be read, `_restore_summary()` (`backend/app/api/v1/panel.py`) answers `200` with `state`
-   `unreadable` and the `reason` (`io`, `not_a_file` or `invalid`), the other three `null`: never `null`, never a
+   `unreadable` and the `reason` (`io`, `not_a_file` or `invalid`), the other four `null`: never `null`, never a
    `500`.
 
 - Every `500 restore_state_unreadable` of these routes carries the `reason` (`io`, `not_a_file`, `invalid`) in its
@@ -375,8 +375,22 @@ worker's probe can find `pending` and would stay closed for good. The router dep
 `refresh_restore_state()` first: for `pending` only, and at most every `OWNER_RECHECK_SECONDS` (2 s), it asks again in
 a thread.
 
-A refusal code is never asked again in the process: the way out is `./dev.py backup pending --recover owner` and a
-restart. The page (`InstanceRestoreInterruptedPage.svelte`, prop `reason`) says that the owner's account is not ready and
+**`owner_refusal`.** One word for a program, the same in `backup pending --json` and in `/panel/status`
+(`OwnerRefusal`, `backend/app/schemas/backup.py`). `apply.owner_refusal()` gives it from the state of the restore: the
+refusal in lower case, `pending`, or `unknown` for a code it does not know. It never replaces `reason`.
+
+- `no_account` comes from the database as it is now, never from the outcome `none`, which stays in the state after an
+  owner is named: a managed instance, a committed restore, no account with `is_instance_owner`.
+- Not known (a database that cannot be read) is `null`, never `no_account`.
+
+A refusal code is never asked again in the process. The ways out, each with a restart:
+
+- `./dev.py backup pending --recover owner` clears the refusal, and the same account is tried again;
+- `./dev.py user reassign-owner <username>` gives another account to the owner. `owner.assign_owner_by_hand()` holds the
+  owner lock over the assignment and then records the account and its outcome in the state
+  (`apply.record_owner_by_hand()`). Killed between the two, it leaves the refusal: run again, it finishes.
+
+The page (`InstanceRestoreInterruptedPage.svelte`, prop `reason`) says that the owner's account is not ready and
 cites that command.
 
 Tests:

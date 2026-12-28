@@ -425,8 +425,8 @@ def test_the_restore_routes_that_read_a_limit_document_each_code_of_their_503(do
 # HPR-009 (D7): the panel status's restore can be unreadable
 # =============================================================================
 
-#: D7 (contract L3 §10 option A): the states and the reasons ``PanelRestoreSummary`` must admit, and its five keys.
-SUMMARY_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id"})
+#: D7 (contract L3 §10 option A): the states and the reasons ``PanelRestoreSummary`` must admit, and its six keys.
+SUMMARY_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id", "owner_refusal"})
 SUMMARY_STATES = frozenset({"pending", "in_progress", "committed", "rolled_back", "unreadable"})
 SUMMARY_REASONS = frozenset({"first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough", "io", "not_a_file", "invalid"})
 
@@ -457,7 +457,7 @@ def _values(schema: dict[str, Any], document: dict[str, Any]) -> tuple[set[Any],
 
 def test_the_panel_status_restore_documents_the_unreadable_state_and_its_reasons(document):
     """HPR-009 (D7): in the document, ``PanelStatusResponse.restore`` is a ``PanelRestoreSummary`` or null; the summary
-    keeps exactly its five properties (no other allowed); its ``state`` enum includes ``unreadable`` beside the four
+    keeps exactly its six properties (no other allowed); its ``state`` enum includes ``unreadable`` beside the four
     states of a restore recorded, its ``reason`` (nullable) the reasons of a rollback and of an unreadable state."""
     components = document.get("components", {}).get("schemas", {})
     restore = (components.get("PanelStatusResponse", {}).get("properties") or {}).get("restore", {})
