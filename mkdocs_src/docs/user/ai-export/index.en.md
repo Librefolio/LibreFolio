@@ -94,6 +94,10 @@ Select **Copy AI Export**. While **Preparing export…**, a progress bar follows
 *Computing the data on the server…*, *Writing the text…* and *Copying to the clipboard…*. A
 message then confirms the copy with its estimated size.
 
+The server prepares one export at a time: when several are asked together, yours waits for its turn. After
+about 15 seconds the panel says that it is taking longer than usual; the page waits up to 90 seconds.
+Closing the panel gives your place up.
+
 ??? warning "📏 Large prompt — when the text is long"
 
     The panel first shows the **Final prompt size** with a warning. Choose **Use Compact** for a
@@ -226,6 +230,9 @@ Asset and FX analyses keep a longer answer in fixed sections.
 - *You own no broker: this selection reads your positions and cash, and those in brokers shared
   with you are not included.*: on an Asset or FX page, pick an export that reads market data only,
   such as the market history.
+- *The export took too long: other exports may be running. Try again in a minute.*: the answer did not
+  arrive in time. If it happens on every export, a proxy in front of LibreFolio may close the connection
+  too soon: see [Your Proxy, Step by Step](../../admin/connection_proxy/per_proxy.md).
 - A message ending in *Refresh and try again.*: reload the page.
 - *Clipboard access is unavailable. Check browser permissions.*: allow clipboard access for
   LibreFolio in your browser.

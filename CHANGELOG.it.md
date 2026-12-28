@@ -417,6 +417,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - L'AI Export di una coppia di valute non fallisce più quando una posizione collegata non ha un valore noto: elenca quella posizione e dà il totale della sua valuta come non noto.
 - L'AI Export di una coppia di valute non fallisce più quando nell'app manca un tasso di cambio: dà gli importi nella loro valuta e dice all'AI quale tasso manca.
 - **AI Export**: quando l'elenco dei tuoi broker non si può leggere, per esempio perché cade la connessione, le scelte restano attive. Prima si spegnevano e la pagina diceva che non possiedi nessun broker.
+- AI Export: più export chiesti nello stesso momento non falliscono più tutti insieme. Il server li prepara uno alla volta e la pagina aspetta fino a 90 secondi invece di 30; quando ci vuole più del solito, il pannello lo dice.
 
 #### 🖥️ Interfaccia e accessibilità
 
