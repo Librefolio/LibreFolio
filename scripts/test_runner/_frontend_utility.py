@@ -678,6 +678,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/DataTable.focusableRows.test.ts",
             "src/lib/components/table/DataTable.opensPage.test.ts",
             "src/lib/components/table/DataTable.rowDeleted.test.ts",
+            "src/lib/components/table/DataTable.rowInPeriod.test.ts",
             "src/lib/components/table/DataTable.cellRules.test.ts",
             "src/lib/components/table/DataTablePagination.test.ts",
             "src/lib/components/table/DataTable.selectionPanel.test.ts",

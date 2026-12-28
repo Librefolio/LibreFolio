@@ -11,8 +11,8 @@
      *   chosen), `oncursor(day)` for a single version. A click on a group of close versions narrows the zoom to it.
      * - **The window follows the choice.** A chosen tick outside the window moves it (`windowContaining`).
      * - **The state is published on the root**, because an E2E cannot click a canvas: `data-selected` (the chosen ids, joined
-     *   by a comma), `data-cursor` (the day), `data-zoom` (`first day/last day` of the window), `data-capsules` (`wide` or
-     *   `narrow`, on lanes of coupons), and `data-chart-ready`.
+     *   by a comma), `data-cursor` (the day), `data-zoom` (`first day/last day` of the window), `data-capsules` (`wide`,
+     *   `narrow` or `mixed`, on lanes of coupons: each lane narrows on its own), and `data-chart-ready`.
      * - **The period of the page** (`period`, PF-D41): a band over its days and the vertical mark on its last day, which says
      *   the word «today» when that day is today and the date when it is not (PF-D40). `periodLabel` names it under the plot,
      *   where it does not touch that mark.
@@ -35,8 +35,8 @@
     import {textWidth} from './textWidth';
     import {buildTimelineLanesOption, resolveTimelineColors, TODAY_PILL_PADDING, UNDER_PLOT_FONT} from './timelineLanesOption';
     import {
-        CAPSULE_WIDTH,
         capsuleSizes,
+        capsulesLook,
         dayMs,
         dayPixel,
         drawsCapsules,
@@ -125,7 +125,7 @@
     /** Where a day falls on a plot this wide, at the window of now. */
     const pixelOn = (plotWidth: number) => dayPixel(startMs, endMs, win, plotWidth);
     const plotWidthOf = (chartWidth: number, of: LaneLayout) => Math.max(chartWidth - of.gridLeft - of.gridRight, 1);
-    const capsuleLook = $derived(!capsuled ? undefined : capsuleSizes(lanes, pixelOn(plotWidthOf(width, layout))).every((size) => size.width >= CAPSULE_WIDTH) ? 'wide' : 'narrow');
+    const capsuleLook = $derived(!capsuled ? undefined : capsulesLook(lanes, capsuleSizes(lanes, pixelOn(plotWidthOf(width, layout)))));
 
     /** The window the axis opens on follows the axis and the days asked: a new axis is a new window. */
     $effect(() => {

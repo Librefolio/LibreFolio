@@ -25997,7 +25997,7 @@
     }
   },
   "user/dashboard/coupon-calendar.en.md": {
-    "md5": "80476f0ac8250772ca29dce26ad13cc5",
+    "md5": "dee057f8c951183ba13af14ec0d0bfc9",
     "langs_done": [
       "es",
       "fr",
@@ -26006,15 +26006,15 @@
     "last_translated": "2026-12-24T00:25:41.115826+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-28T14:26:14.782100+00:00",
+        "stamped_at": "2026-12-28T15:03:05.703902+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-28T14:26:14.782100+00:00",
+        "stamped_at": "2026-12-28T15:03:05.703902+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-28T14:26:14.782100+00:00",
+        "stamped_at": "2026-12-28T15:03:05.703902+00:00",
         "stamped_by": "translate-stamp"
       }
     }

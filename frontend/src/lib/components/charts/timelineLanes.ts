@@ -213,12 +213,11 @@ function smallestGap(days: readonly string[], pxOf: (day: string) => number): nu
 }
 
 /**
- * How wide the capsules of each lane are, at the zoom `pxOf` tells. Two coupons closer than 22 px make them narrow: 6 px, or
- * as much as leaves 2 px of air, never under 2. `group` says whose distance counts: the whole chart's closest two (the
- * approved form, GR-D11) or each lane's own (GR-D23, waiting for the developer's yes). A click area never reaches past the
- * middle between two ticks of its lane.
+ * How wide the capsules of each lane are, at the zoom `pxOf` tells. Two coupons of a lane closer than 22 px make its own
+ * narrow: 6 px, or as much as leaves 2 px of air, never under 2. The other lanes keep their signs (GR-D23: one monthly bond
+ * would take them from everybody). A click area never reaches past the middle between two ticks of its lane.
  */
-export function capsuleSizes(lanes: readonly TimelineLane[], pxOf: (day: string) => number, group: 'chart' | 'lane' = 'chart'): CapsuleSize[] {
+export function capsuleSizes(lanes: readonly TimelineLane[], pxOf: (day: string) => number): CapsuleSize[] {
     const gapsOf = (left: readonly TickTone[]) =>
         lanes.map((lane) =>
             smallestGap(
@@ -228,12 +227,17 @@ export function capsuleSizes(lanes: readonly TimelineLane[], pxOf: (day: string)
         );
     const capsules = gapsOf(['pre', 'end']);
     const reaches = gapsOf(['end']);
-    const closest = Math.min(...capsules);
-    return capsules.map((own, index) => {
-        const gap = group === 'chart' ? closest : own;
+    return capsules.map((gap, index) => {
         const width = gap >= CAPSULE_NARROW_GAP_PX ? CAPSULE_WIDTH : clamp(gap - CAPSULE_AIR_PX, NARROW_MIN_PX, NARROW_MAX_PX);
         return {width, reach: Math.max(width, Math.min(REACH_PX, reaches[index]))};
     });
+}
+
+/** How the capsules of a chart look: all wide, all narrow, or some of each; a lane without a capsule says nothing. */
+export function capsulesLook(lanes: readonly TimelineLane[], sizes: readonly CapsuleSize[]): 'wide' | 'narrow' | 'mixed' {
+    const wide = sizes.filter((_, index) => lanes[index].ticks?.some((entry) => entry.tone !== 'pre' && entry.tone !== 'end')).map((size) => size.width >= CAPSULE_WIDTH);
+    if (wide.every(Boolean)) return 'wide';
+    return wide.some(Boolean) ? 'mixed' : 'narrow';
 }
 
 /** The air between the words of the period and the pill of its last day. */

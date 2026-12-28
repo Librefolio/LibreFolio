@@ -432,6 +432,12 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
     ...pairs(['cat-unclassified', 'track-line'], ['surface-card'], NON_TEXT),
     ...pairs(['text-primary', 'text-secondary'], ['surface-panel-hover', 'surface-neutral'], TEXT),
     ...STATUSES.flatMap((status) => pairs([`${status}-on-soft`], ['surface-panel-hover'], TEXT)),
+
+    // GR-7d (28/12): a row of the coupons' period wears the period's colour under its states (`DataTableRow`, `--dt-row-base`).
+    // The muted text only at rest: under the pointer and on a chosen row it turns secondary.
+    ...pairs(['text-primary', 'text-secondary', 'text-muted'], ['period'], TEXT),
+    ...pairsOver(['text-primary', 'text-secondary'], 'selected', ['period'], TEXT),
+    ...pairs(['focus'], ['period'], NON_TEXT),
 ];
 
 interface KnownException {

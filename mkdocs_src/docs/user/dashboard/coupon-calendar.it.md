@@ -59,6 +59,8 @@ Una linea per obbligazione, dal suo primo giorno di interessi alla scadenza: qua
 Un binario segna il tratto in cui l'obbligazione è tua. Una cedola pagata fuori da lì non era tua: è un punto che puoi
 leggere, e non ha una riga nella tabella.
 
+Su una linea con le cedole troppo vicine, le capsule si stringono e perdono il segno. Ingrandisci per rivederlo.
+
 ---
 
 ## 📋 I giorni di pagamento {: #payment-days }
@@ -66,6 +68,9 @@ leggere, e non ha una riga nella tabella.
 La tabella elenca ogni cedola delle tue obbligazioni dall'inizio dell'intervallo di date alla scadenza, e si apre sulla
 prossima. **Nominale tuo** è quanto avevi all'inizio del giorno di pagamento; per una cedola futura, quanto hai oggi.
 L'importo atteso ne deriva.
+
+Le righe dell'intervallo di date hanno uno sfondo colorato, lo stesso che l'intervallo ha nel grafico **Per
+obbligazione**.
 
 !!! example "Da 100 al tuo nominale"
 

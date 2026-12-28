@@ -1,5 +1,6 @@
 <!--
-  CouponLegend — the legend under the coupon charts: every sign of the drawing with its word. The signs of «Per mese» are the
+  CouponLegend — the legend under the coupon charts: every sign of the drawing with its word (but the
+  track of the asset's profile, which has none: GR-D38). The signs of «Per mese» are the
   pieces of `CouponMonthBars`; those of «Per obbligazione» and of the asset's profile are the capsules, the flag, the dot and
   the track of `TimelineLanesChart`. Drawn in HTML with the same colours, edges, hatch and symbols.
 
@@ -60,7 +61,7 @@
             <li class={ENTRY} data-testid="{testId}-held"><span class="inline-block h-3 w-6 shrink-0 rounded-full border-[1.6px] border-lf-track-line bg-lf-track" aria-hidden="true"></span>{$t('couponCalendar.mine.legend.held')}</li>
             <li class={ENTRY} data-testid="{testId}-notHeld"><span class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-current text-lf-muted" aria-hidden="true"></span>{$t('couponCalendar.mine.legend.notHeld')}</li>
         {:else}
-            <li class={ENTRY} data-testid="{testId}-period"><span class="inline-block h-3 w-5 shrink-0 rounded-sm border border-dashed border-lf-period-line bg-lf-period" aria-hidden="true"></span>{$t('couponCalendar.legend.period')}</li>
+            <li class="{ENTRY} lowercase" data-testid="{testId}-period"><span class="inline-block h-3 w-5 shrink-0 rounded-sm border border-dashed border-lf-period-line bg-lf-period" aria-hidden="true"></span>{$t('couponCalendar.legend.period')}</li>
         {/if}
         {#if clickable}<li class="italic">{$t(form === 'bonds' ? 'couponCalendar.mine.legend.clickTick' : 'couponCalendar.legend.click')}</li>{/if}
     {/if}
