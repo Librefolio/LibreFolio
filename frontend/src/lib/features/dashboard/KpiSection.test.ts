@@ -476,6 +476,27 @@ describe('KpiSection — unrealized change breakdown tooltip (P9)', () => {
 });
 
 /**
+ * The money paid in and taken out is neither a gain nor a loss (GR-D34): its tooltip says the direction with the two icons
+ * the transfers use, never with a green and a red dot. The sentence above the two rows is the whole message of the
+ * catalogue: the rows are drawn here, in one place.
+ */
+describe('KpiSection — net deposited tooltip (GR-D34)', () => {
+    it('marks what came in with 📥 and what went out with 📤, under the catalogue’s sentence', async () => {
+        render(KpiSection, {summary: {...summary(), total_deposited: EUR('12000'), total_withdrawn: EUR('2000')}, history: [], loading: false, displayCurrency: 'EUR'});
+        const bar = screen.getByTestId('kpi-net-deposited');
+        const trigger = bar.closest<HTMLElement>('[role="button"]') ?? bar.querySelector<HTMLElement>('[role="button"]');
+        if (!trigger) throw new Error('the net deposited bar has no tooltip trigger');
+        await fireEvent.keyDown(trigger, {key: 'Enter'});
+        const tooltip = await screen.findByTestId('tooltip-content');
+
+        const rows = Array.from(tooltip.querySelectorAll('tr')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => (cell.textContent ?? '').trim()));
+        expect(rows.map(([label]) => label.split(' ')[0])).toEqual(['📥', '📤']);
+        expect(rows.map(([, value]) => value.replace(/\D/g, ''))).toEqual(['1200000', '200000']);
+        expect(tooltip.textContent).toContain(enCatalogue.dashboard.netDepositedCapitalTooltip);
+    });
+});
+
+/**
  * Card 2 «Returns» — a return the backend did not compute reads «—», never 0.
  *
  * `twrr_percent`, `mwrr_cumulative_percent` and `mwrr_annualized_percent` are optional and nullable

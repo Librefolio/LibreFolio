@@ -38,7 +38,7 @@
     "cashValueStart": "Start cash",
     "marketValueStart": "Start market value",
     "netDepositedCapital": "Deposited Capital (Period)",
-    "netDepositedCapitalTooltip": "Balance between funds deposited and withdrawn during the selected period.\n\n🟢 Total deposited: {deposited}\n🔴 Total withdrawn: {withdrawn}",
+    "netDepositedCapitalTooltip": "Balance between funds deposited and withdrawn during the selected period.",
     "totalDeposited": "Total deposited",
     "totalWithdrawn": "Total withdrawn",
     "bookValueStart": "Purchase cost (start)",
