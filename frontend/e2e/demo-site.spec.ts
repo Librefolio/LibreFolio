@@ -71,7 +71,10 @@ const still = async (page: Page) => {
 };
 /** At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops. */
 const askedAtRest = async (page: Page) => {
-    const before = (await logOf(page)).length;
+    // A question is in the log once it is answered: on a slow computer the last ones are still on their way when nothing is busy.
+    let before = -1;
+    const isLast = async () => before === (before = (await logOf(page)).length);
+    await expect.poll(isLast, {message: 'the last question is answered', timeout: 60_000, intervals: [1_000]}).toBe(true);
     await page.clock.runFor(5_000);
     await still(page);
     return (await logOf(page))
