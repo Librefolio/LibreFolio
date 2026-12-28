@@ -28,6 +28,7 @@ interface Entry {
     date_range: {start: string; end: string};
     include_price?: boolean;
     include_events?: boolean;
+    target_currency?: string;
     signals?: Array<{instance_id: string; signal_code: string; params?: Json}>;
 }
 
@@ -41,16 +42,28 @@ const indicator = ({instance_id, signal_code, params}: NonNullable<Entry['signal
     series: [{points: [{date: end, value: `${signal_code} since ${start}`}]}],
 });
 
-const priceItem = ({asset_id, date_range, include_price = true, include_events = false, signals = []}: Entry) => ({
-    asset_id,
-    prices: include_price ? daysFrom(date_range.start, date_range.end).map((date) => ({date, close: `${asset_id}/${date}`})) : [],
-    events: include_events ? EVENT_DAYS.filter((date) => (date_range.start === 'min' || date >= date_range.start) && date <= date_range.end && date <= RECORDED_ON).map((date) => ({date, type: 'DIVIDEND'})) : [],
-    errors: [],
-    fx_issues: [],
-    signals: signals.map((signal) => indicator(signal, date_range)),
-    resolution: 'daily',
-    sample_bounds: null,
-});
+/** The assets are in euro, whose rates begin here: a price or an event of a day before stays in euro, and is counted. */
+const FIRST_RATE = '2026-04-10';
+const currencyOn = (day: string, target?: string) => (target && day >= FIRST_RATE ? target : 'EUR');
+const failed = (code: string, days: string[], to?: string) => {
+    const missing = days.filter((day) => to && currencyOn(day, to) !== to);
+    return missing.length === 0 ? [] : [{code, from_currency: 'EUR', to_currency: to, first_date: missing[0], last_date: missing.at(-1), count: missing.length}];
+};
+const priceItem = ({asset_id, date_range, include_price = true, include_events = false, signals = [], target_currency}: Entry) => {
+    const days = daysFrom(date_range.start, date_range.end);
+    const events = include_events ? EVENT_DAYS.filter((date) => (date_range.start === 'min' || date >= date_range.start) && date <= date_range.end && date <= RECORDED_ON) : [];
+    return {
+        asset_id,
+        prices: include_price ? days.map((date) => ({date, close: `${asset_id}/${date}`, currency: currencyOn(date, target_currency)})) : [],
+        events: events.map((date) => ({date, type: 'DIVIDEND', value: {code: currencyOn(date, target_currency), amount: '1'}})),
+        errors: [],
+        // The prices are converted even when they are not asked for.
+        fx_issues: [...failed('rate_not_found', days, target_currency), ...failed('event_rate_missing', events, target_currency)],
+        signals: signals.map((signal) => indicator(signal, date_range)),
+        resolution: 'daily',
+        sample_bounds: null,
+    };
+};
 
 /** `ILS` has no rate. */
 function rates(asked: Entry[]): Json | null {
@@ -71,8 +84,13 @@ function live({url, body}: DemoRequest): unknown {
     const entries = body as Entry[];
     if (url === RATES) return rates(entries);
     if (url === PRICES) return {items: entries.map(priceItem)};
-    if (url === EVENTS) return {items: entries.map(({asset_id, date_range: {start, end}}) => ({asset_id, events: EVENT_DAYS.filter((date) => date >= start && date <= end).map((date) => ({date})), errors: [], fx_issues: []}))};
-    if (url.endsWith('/signals/preview')) return {signals: (body as {signals: NonNullable<Entry['signals']>}).signals.map((signal) => indicator(signal, MONTH))};
+    if (url === EVENTS)
+        return {
+            items: entries.map(({asset_id, date_range: {start, end}, target_currency}) => {
+                const events = EVENT_DAYS.filter((date) => date >= start && date <= end);
+                return {asset_id, events: events.map((date) => ({date, value: {code: currencyOn(date, target_currency), amount: '1'}})), errors: [], fx_issues: failed('event_rate_missing', events, target_currency)};
+            }),
+        };
     if (url.endsWith('/profile/query')) return {as_of: `${RECORDED_ON}T08:00:00Z`, items: entries.map((entry) => ({asset_id: entry.asset_id, asked: entry}))};
     return {items: entries.map((entry) => ({asked: entry}))};
 }
@@ -135,11 +153,22 @@ describe('prices', () => {
         expect(await record(ASSETS).ask(post(PRICES, [price(2), entry]))).toEqual({missing: expect.stringContaining(`"asset_id":${entry.asset_id}`)});
     });
 
-    it('say nothing about missing rates they cannot count: only the whole history can', async () => {
-        const {kept, ask} = record(ASSETS);
-        for (const answer of kept.values()) (answer as {items: Json[]}).items[0].fx_issues = [{count: 3}];
-        expect(await ask(post(PRICES, [price(1)]))).toHaveProperty('missing');
-        expect(await ask(post(PRICES, [price(1, {date_range: {start: 'min', end: RECORDED_ON}})]))).toHaveProperty('status', 200);
+    it.each([
+        {asked: 'after the first rate', start: '2026-05-01'},
+        {asked: 'from before it', start: '2026-03-01'},
+        {asked: 'from the first day', start: 'min'},
+        {asked: 'only days before it', start: '2026-03-01', end: '2026-03-31'},
+        {asked: 'up to the day before it', start: '2026-04-09', end: '2026-04-09'},
+        {asked: 'the first rate alone', start: FIRST_RATE, end: FIRST_RATE},
+    ])('in another currency, $asked: converted, with the days without a rate counted among those asked', async ({start, end = RECORDED_ON}) => {
+        const converted = (more: Json) => post(PRICES, [price(1, {target_currency: 'USD', date_range: {start, end}, ...more})]);
+        const {ask, kept} = record(post(PRICES, [price(1, {target_currency: 'USD'})]));
+        expect(kept.size).toBe(1);
+        for (const more of [{}, {include_events: true}, {include_events: true, include_price: false}]) expect(await ask(converted(more))).toEqual({status: 200, body: live(converted(more))});
+        if (start !== 'min') {
+            const events = post(EVENTS, [{asset_id: 1, target_currency: 'USD', date_range: {start, end}}]);
+            expect(await record(events).ask(events)).toEqual({status: 200, body: live(events)});
+        }
     });
 });
 
@@ -173,17 +202,6 @@ describe('an indicator', () => {
         expect(beside).toHaveLength(2);
         expect(JSON.stringify(beside)).not.toContain('conversion_date');
     });
-});
-
-it('the indicators of the settings are answered one by one, on the points the page sends', async () => {
-    const url = '/api/v1/signals/preview';
-    const preview = (points: string[], signals: Json[]) => post(url, {domain: 'asset', points: points.map((date) => ({date, value: 1})), signals});
-    const two = [signal('a', 'EMA'), signal('b', 'RSI')];
-    const {ask, kept} = record(preview([MONTH.start], two));
-    expect(kept.size).toBe(2);
-    const other = preview([MONTH.start], [{...two[1], instance_id: 'mine'}]);
-    expect(await ask(other)).toEqual({status: 200, body: live(other)});
-    expect(await ask(preview([MONTH.end], two)), 'other points are another curve').toHaveProperty('missing');
 });
 
 describe('rates', () => {

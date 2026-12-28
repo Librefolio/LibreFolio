@@ -21,6 +21,10 @@ export type DemoNotice =
     | {kind: 'currency'; currencies: readonly string[]}
     /** The curve of a portfolio against an asset it was not recorded with: the figures beside it are there. `indexes` are the names of those it has. */
     | {kind: 'curve'; indexes: readonly string[]}
+    /** The rolling return over a window written by hand: it was refused, and what is beside it is there. The bar names the ready windows. */
+    | {kind: 'window'}
+    /** Nobody recorded an answer, nor one close enough: it was refused, and the page shows its own error. A hole in the recording, or a choice of `LEFT_OUT` with no notice of its own. */
+    | {kind: 'missing'}
     /** `filter`: what the visitor left out is still counted. `example`: the answer does not follow the numbers typed. */
     | {kind: 'filter' | 'example' | 'download' | 'signed_in'};
 

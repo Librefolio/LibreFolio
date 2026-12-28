@@ -3,8 +3,12 @@
  * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
  */
 import {expect, test, type Locator, type Page} from '@playwright/test';
+import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
+import {ROLLING_RETURN} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
+import {convertAsset, type Walk} from './fixtures/demoPages';
+import {addHeldAssets, fillExample, openHeldAssets, openWeights, PLAN_BROKER, PLAN_DRAFTS, readySets, type PlanDraft} from './fixtures/demoPlans';
 
 /** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
 const DAYS_LATER = [0, 40, 200];
@@ -18,12 +22,18 @@ const PAGES: Array<[path: string, ready: string]> = [
     ['/assets', 'assets-page'],
     ['/assets?tab=correlation', 'assets-page'],
     ['/fx', 'fx-page'],
+    ['/tools', 'tools-catalog-cards'],
     ['/files', 'files-page'],
     ['/settings/profile', 'settings-page'],
 ];
 
 /** A pair of currencies with no rate at all: the app's own backend refuses it in the same words, and the page says so. */
 const NO_RATE = '[API] 404 POST /api/v1/fx/currencies/convert {}';
+/** An indicator tried in the chart settings: left out by choice, and the console says so at the level of the recorded instance. */
+const NO_PREVIEW = '[API] 404 POST /api/v1/signals/preview ';
+/** The weights of today of a set of assets that is not a ready one: left out by choice. A ready one is a hole, and the log says `unknown`. */
+const PLANNER_SOURCE = '/api/v1/portfolio/allocation-source';
+const NO_WEIGHTS = `[API] 404 POST ${PLANNER_SOURCE} `;
 
 interface LogLine {
     outcome: string;
@@ -31,7 +41,7 @@ interface LogLine {
     url: string;
     notices?: Array<{kind: string; start?: string}>;
 }
-type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}; __LF_DEMO_MANIFEST__: {periods: Array<{name: string; start: string; firstDay?: string}>; answers: Record<string, string>}};
+type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}; __LF_DEMO_MANIFEST__: {recordedOn: string; periods: Array<{name: string; start: string; firstDay?: string}>; answers: Record<string, string>}};
 
 test.skip(!process.env.LF_DEMO_ORIGIN, 'needs the demo made: playwright.demo.config.ts');
 
@@ -58,7 +68,7 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
     });
     page.on('pageerror', (error) => wrong.push(`error: ${String(error).split('\n')[0]}`));
     page.on('console', (line) => {
-        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE) wrong.push(`console: ${line.text().slice(0, 300)}`);
+        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE && ![NO_PREVIEW, NO_WEIGHTS].some((start) => line.text().startsWith(start))) wrong.push(`console: ${line.text().slice(0, 300)}`);
     });
     return wrong;
 }
@@ -82,7 +92,95 @@ const askedAtRest = async (page: Page) => {
         .filter(({outcome}) => outcome !== 'quiet')
         .map(({method, url}) => `${method} ${url}`);
 };
-const missing = async (page: Page) => (await logOf(page)).filter(({outcome}) => outcome === 'unknown').map(({method, url}) => `not recorded: ${method} ${url}`);
+/**
+ * The app's own messages that something failed, by the names it gives them: a banner, a box in a card, a toast. A rolling
+ * return is a failure only when nobody could calculate it: a window longer than the history is a fair answer.
+ */
+const FAILURES = [
+    ...['-error', '-failed', '-error-banner', '-error-state'].map((end) => `[data-testid$="${end}"]`),
+    ...['error-page', 'tool-host-unavailable', 'tool-interface-unavailable'].map((name) => `[data-testid="${name}"]`),
+    ...['failed', 'missing'].map((status) => `[data-testid$="-calendar-primary-problem"][data-problem-status="${status}"]`),
+    '[data-testid$="-card-calendar-problem"][data-state="error"]',
+].join(', ');
+const failures = (page: Page) => page.evaluate((names) => [...document.querySelectorAll<HTMLElement>(names)].filter((one) => one.checkVisibility()).map((one) => `the page shows ${one.dataset.testid}`), FAILURES);
+/** What the recording lacks and what the page says of it, from line `from` of the log on. */
+const missing = async (page: Page, from = 0) => [
+    ...(await logOf(page))
+        .slice(from)
+        .filter(({outcome}) => outcome === 'unknown')
+        .map(({method, url}) => `not recorded: ${method} ${url}`),
+    ...(await failures(page)),
+];
+
+/** The recorder's own steps, taken on the site: after each one, what went wrong is added to the list. */
+function walkOn(page: Page, wrong: string[]): Walk {
+    let read = 0;
+    const walk: Walk = {
+        page,
+        step: 'open',
+        async settle() {
+            await still(page);
+            wrong.push(...(await missing(page, read)).map((line) => `${walk.step}: ${line}`));
+            read = (await logOf(page)).length;
+        },
+        async go(step, url, ready) {
+            walk.step = step;
+            await page.goto(url);
+            await expect(page.getByTestId(ready).first(), step).toBeVisible();
+            read = 0;
+            await walk.settle();
+        },
+        async press(testId) {
+            walk.step = `${walk.step.split(' · ')[0]} · ${testId}`;
+            await page.getByTestId(testId).first().click();
+            await walk.settle();
+        },
+    };
+    return walk;
+}
+
+interface ListedAsset {
+    id: number;
+    display_name: string;
+    currency: string;
+    /** The list of the assets opens on the active ones alone. */
+    active: boolean;
+}
+/** What the demo speaks of, asked as its pages do: a page must be open. */
+const listed = (page: Page) =>
+    page.evaluate(async () => {
+        const read = async <T>(url: string, body?: object) => (await (await fetch(url, body && {method: 'POST', body: JSON.stringify(body)})).json()) as T;
+        const assets = await read<ListedAsset[]>('/api/v1/assets/query');
+        const end = (globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__.recordedOn;
+        const lines = await read<{items: Array<{asset_id: number; prices: unknown[]}>}>(
+            '/api/v1/assets/prices/query',
+            assets.map(({id}) => ({asset_id: id, date_range: {start: 'min', end}, include_price: true})),
+        );
+        return {
+            assets,
+            priced: assets.filter(({id}) => lines.items.some(({asset_id, prices}) => asset_id === id && prices.length > 0)),
+            brokers: (await read<{items: Array<{id: number; name: string}>}>('/api/v1/brokers?include_inaccessible=true')).items,
+            pairs: (await read<{items: Array<{base: string; quote: string}>}>('/api/v1/fx/providers/routes')).items.map(({base, quote}) => `${base}-${quote}`),
+        };
+    });
+/** The currencies this site has, of one part or of all: a nightly records the euro alone and visits it; a release with a part missing is red before this (`--strict`). */
+async function currenciesOf(page: Page, part = ''): Promise<string[]> {
+    const {missing: unrecorded} = (await (await page.request.get('/demo/recording.json')).json()) as {missing: string[]};
+    return CURRENCIES.filter((code: string) => !unrecorded.some((name) => name.startsWith(part) && name.endsWith(` ${code}`)));
+}
+
+/** From the next page opened on, the recording is without the answers whose question holds all of these texts. */
+const forget = (page: Page, ...texts: string[]) =>
+    page.addInitScript((lost) => {
+        let manifest: DemoPage['__LF_DEMO_MANIFEST__'];
+        Object.defineProperty(globalThis, '__LF_DEMO_MANIFEST__', {
+            configurable: true,
+            get: () => manifest,
+            set: (whole: typeof manifest) => {
+                manifest = {...whole, answers: Object.fromEntries(Object.entries(whole.answers).filter(([key]) => !lost.every((text) => key.includes(text))))};
+            },
+        });
+    }, texts);
 
 for (const daysLater of DAYS_LATER) {
     test(`every page opens, ${daysLater} days after the recording`, async ({page}) => {
@@ -105,15 +203,8 @@ test('each asset, broker and pair opens, and asks nothing that is not recorded',
     const wrong = await visit(page, 40);
     await page.goto('/brokers');
     await still(page);
-    const {assets, brokers, pairs} = await page.evaluate(async () => {
-        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
-        return {
-            assets: (await read<Array<{id: number}>>('/api/v1/assets/query')).map(({id}) => id),
-            brokers: (await read<{items: Array<{id: number}>}>('/api/v1/brokers?include_inaccessible=true')).items.map(({id}) => id),
-            pairs: (await read<{items: Array<{base: string; quote: string}>}>('/api/v1/fx/providers/routes')).items.map(({base, quote}) => `${base}-${quote}`),
-        };
-    });
-    const pages = [...assets.map((id) => [`/assets/${id}`, 'asset-detail-page']), ...brokers.map((id) => [`/brokers/${id}`, 'broker-detail-page']), ...[...new Set(pairs)].map((slug) => [`/fx/${slug}`, 'fx-detail-page'])];
+    const {assets, brokers, pairs} = await listed(page);
+    const pages = [...assets.map(({id}) => [`/assets/${id}`, 'asset-detail-page']), ...brokers.map(({id}) => [`/brokers/${id}`, 'broker-detail-page']), ...[...new Set(pairs)].map((slug) => [`/fx/${slug}`, 'fx-detail-page'])];
     for (const [path, ready] of pages) {
         await page.goto(path);
         await expect(page.getByTestId(ready).first(), path).toBeVisible();
@@ -123,10 +214,168 @@ test('each asset, broker and pair opens, and asks nothing that is not recorded',
         for (const tab of tabs) {
             await page.getByTestId(tab).first().click();
             await still(page);
+            wrong.push(...(await failures(page)).map((line) => `${path}, ${tab}: ${line}`));
         }
         wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
     }
-    expect(wrong).toEqual([]);
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+const CONVERTED = 'assets converted';
+for (const code of CURRENCIES) {
+    test(`each asset turns into ${code}: its line, its rolling return, its profile and its risk`, async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+        test.skip(!(await currenciesOf(page, CONVERTED)).includes(code), 'this currency is not recorded in this site');
+        test.setTimeout(300_000);
+        const wrong = await visit(page, 40);
+        const walk = walkOn(page, wrong);
+        await walk.go('brokers', '/brokers', 'brokers-page');
+        const others = (await listed(page)).priced.filter(({currency}) => currency !== code);
+        expect(others.length, 'premise: an asset in another currency').toBeGreaterThan(0);
+        for (const {id} of others) {
+            await convertAsset(walk, id, code);
+            await expect(page.getByTestId('demo-bar'), walk.step).toHaveAttribute('data-state', 'normal');
+        }
+        expect([...new Set(wrong)]).toEqual([]);
+    });
+}
+
+test('an asset in another currency has its line in every ready period, and is never in its own', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('brokers', '/brokers', 'brokers-page');
+    const {assets} = await listed(page);
+    const targets = Object.keys(PLAN_DRAFTS[1].targets).map((name) => assets.find(({display_name}) => display_name === name)!);
+    const recorded = await currenciesOf(page, CONVERTED);
+    expect(recorded, 'premise: the euro is always recorded').toContain(CURRENCIES[0]);
+    for (const code of recorded) {
+        const asset = targets.find(({currency}) => currency !== code)!;
+        await convertAsset(walk, asset.id, code);
+        await walk.press('asset-detail-tab-overview');
+        await walk.press('asset-chart-primary-calendar-return');
+        await everyWindow(walk, 'asset');
+        await walk.press('asset-chart-primary-price');
+        const where = `${asset.display_name} in ${code}`;
+        await expect(page.getByTestId('asset-price-summary-currency'), where).toHaveText(code);
+        wrong.push(...(await choosePeriods(page, where, await readyPeriods(page), PERIODS)));
+        await expect(page.getByTestId('asset-price-summary-currency'), `${where}, at the end`).toHaveText(code);
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('a line taken away from the recording is seen: the bar says it, and so does this visit', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('brokers', '/brokers', 'brokers-page');
+    const [code] = CURRENCIES;
+    const {id} = (await listed(page)).priced.find(({currency}) => currency !== code)!;
+    expect(wrong, 'premise: nothing is missing yet').toEqual([]);
+    await forget(page, '/assets/prices/query', `"asset_id":${id},`, `"target_currency":"${code}"`);
+    await walk.go(`asset ${id}`, `/assets/${id}`, 'asset-detail-page');
+    expect(wrong, 'premise: its own currency is there').toEqual([]);
+    await page.getByTestId('asset-detail-filter-bar').getByRole('combobox').click();
+    await walk.press(`search-select-option-${code}`);
+    await expect(page.getByTestId('demo-bar')).toHaveAttribute('data-state', 'missing');
+    // The bar gives the app the signal to ask again: a hole beside an answer must not make the two follow each other for ever.
+    expect(await askedAtRest(page)).toEqual([]);
+    await expect(page.getByTestId('demo-bar')).toHaveAttribute('data-state', 'missing');
+    expect(wrong.map((line) => line.slice(line.indexOf(': ') + 2))).toEqual(expect.arrayContaining(['not recorded: POST /api/v1/assets/prices/query', 'the page shows asset-detail-error-banner']));
+});
+
+/** What a visitor may choose from the same broker: neither the assets nor the shares are those of the recorded plans. */
+const OTHER_TARGETS: Record<string, Record<string, string>> = {
+    pac_allocator: {'Apple Inc.': '40', 'Amundi Core MSCI World UCITS ETF Acc': '35', 'Microsoft Corporation': '25'},
+    portfolio_rebalancer: {'Amundi Core MSCI World UCITS ETF Acc': '50', 'Amundi MSCI Semiconductors UCITS ETF Acc': '30', 'Apple Inc.': '20'},
+};
+/** A Tool opened from its card, as a visitor does. */
+async function openTool(page: Page, wrong: string[], draft: PlanDraft) {
+    const walk = walkOn(page, wrong);
+    await walk.go('tools', '/tools', 'tools-catalog-cards');
+    const {assets, brokers} = await listed(page);
+    await page.getByTestId(`tool-card-${draft.tool}`).getByTestId('tool-open').click();
+    await expect(page.getByTestId('tool-host').getByTestId(draft.prefix)).toBeVisible();
+    walk.step = draft.tool;
+    await walk.settle();
+    return {walk, brokers, broker: brokers.find(({name}) => name === PLAN_BROKER)!.id, assets: new Map(assets.map(({id, display_name}) => [display_name, id]))};
+}
+for (const draft of PLAN_DRAFTS) {
+    test(`${draft.tool} opens from its card, and another plan than the recorded one is filled and calculated as a visitor would`, async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+        test.setTimeout(180_000);
+        const wrong = await visit(page, 40);
+        const bar = page.getByTestId('demo-bar');
+        const {walk, broker, assets} = await openTool(page, wrong, draft);
+        await fillExample(walk, {...draft, targets: OTHER_TARGETS[draft.tool]}, {broker, assets}, async (weights) => {
+            await expect(weights.getByTestId(`${draft.prefix}-distribution-error`)).toBeVisible();
+            await expect(bar, 'the weights of these assets are left out, and the bar says so').toHaveAttribute('data-state', 'missing');
+            expect((await logOf(page)).filter(({url}) => url === PLANNER_SOURCE).at(-1)?.outcome).toBe('left_out');
+        });
+        await expect(bar, 'the plan is the recorded one, and that is the last word of the bar').toHaveAttribute('data-state', 'example');
+        expect([...new Set(wrong)]).toEqual([]);
+    });
+
+    test(`${draft.tool}: the weights of today of the assets offered ready ticked are there, in any of the brokers`, async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+        test.setTimeout(180_000);
+        const {prefix} = draft;
+        const wrong = await visit(page, 40);
+        const bar = page.getByTestId('demo-bar');
+        const {walk, broker, brokers} = await openTool(page, wrong, draft);
+        const held = await openHeldAssets(walk, draft, broker);
+        const sets = await readySets(held, draft, {broker, brokers: brokers.map(({id}) => id)});
+        expect(sets.length, 'premise: all together, and one broker at least').toBeGreaterThan(1);
+        await addHeldAssets(walk, draft, held);
+
+        const weights = await openWeights(walk, draft);
+        await walk.settle();
+        // The preview of this draft may have said already that its numbers are an example: of the weights there is nothing to say.
+        await expect(bar).toHaveAttribute('data-state', /^(normal|example)$/);
+        const other = brokers.find(({id}) => id !== broker)!.id;
+        await weights.locator(`[data-testid="${prefix}-distribution-scope-broker"][data-broker-id="${other}"]`).getByTestId(`${prefix}-distribution-scope-check`).click();
+        await walk.settle();
+        await expect(weights.getByTestId(`${prefix}-distribution-body`), 'without one of the brokers').toHaveAttribute('data-state', 'ready');
+        await expect(weights.getByTestId(`${prefix}-distribution-apply`)).toBeEnabled();
+        await expect(bar).toHaveAttribute('data-state', /^(normal|example)$/);
+
+        // Every set, in every group of brokers and currency: the ones a visitor reaches with the other choices of the two windows.
+        const holes = await page.evaluate(
+            async ({url, sets, brokers, currencies}) => {
+                const {__lfDemo, __LF_DEMO_MANIFEST__: manifest} = globalThis as unknown as DemoPage;
+                const lines: string[] = [];
+                for (const asset_ids of sets)
+                    for (let bits = 1; bits < 2 ** brokers.length; bits++)
+                        for (const target_currency of currencies) {
+                            const broker_ids = brokers.filter((_id, bit) => bits & (1 << bit));
+                            const before = __lfDemo.log.length;
+                            await fetch(url, {method: 'POST', body: JSON.stringify({as_of: manifest.recordedOn, target_currency, requested_sections: ['assets', 'current_distribution'], broker_ids, asset_ids, fx_pairs: []})});
+                            const {outcome} = __lfDemo.log[before];
+                            if (outcome !== 'recorded') lines.push(`${asset_ids} in ${broker_ids}, ${target_currency}: ${outcome}`);
+                        }
+                return lines;
+            },
+            {url: PLANNER_SOURCE, sets, brokers: brokers.map(({id}) => id), currencies: [...CURRENCIES]},
+        );
+        expect(holes).toEqual([]);
+        expect([...new Set(wrong)]).toEqual([]);
+    });
+}
+
+test('weights of today taken away from the recording are seen: the bar says it, and so does this visit', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const [draft] = PLAN_DRAFTS;
+    const wrong = await visit(page, 40);
+    await forget(page, PLANNER_SOURCE, '"current_distribution"', '"target_currency":"EUR"');
+    const {walk, broker} = await openTool(page, wrong, draft);
+    await addHeldAssets(walk, draft, await openHeldAssets(walk, draft, broker));
+    expect(wrong, 'premise: nothing else is missing').toEqual([]);
+    await openWeights(walk, draft, 'error');
+    await walk.settle();
+    await expect(page.getByTestId('demo-bar')).toHaveAttribute('data-state', 'missing');
+    expect(wrong.map((line) => line.slice(line.indexOf(': ') + 2))).toEqual(expect.arrayContaining([`not recorded: POST ${PLANNER_SOURCE}`, `the page shows ${draft.prefix}-distribution-error`]));
 });
 
 /** The closest answers given after line `from` of the log: the days the bar was told, or the kind of what else it was. */
@@ -146,6 +395,7 @@ async function choosePeriods(page: Page, where: string, chosen: readonly string[
         const before = (await logOf(page)).length;
         await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset.toLowerCase()}`).click();
         await still(page);
+        wrong.push(...(await failures(page)).map((line) => `${where}, ${preset}: ${line}`));
         const closest = await closestSince(page, before);
         // On some days of the year two ready periods begin together: recorded as one, they are both.
         if (recorded.some((name) => starts[name] === starts[preset])) {
@@ -159,13 +409,273 @@ async function choosePeriods(page: Page, where: string, chosen: readonly string[
     }
     return [...wrong, ...(await missing(page)).map((line) => `${where}: ${line}`)];
 }
+/** The ready periods the page offers, the one it opens on last: it is asked again then. */
+async function readyPeriods(page: Page): Promise<string[]> {
+    const buttons = page.getByTestId('date-range-picker-root').first().locator('[data-testid^="date-preset-"]');
+    const offered = new Set(await buttons.evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.testid!.replace('date-preset-', '').toUpperCase())));
+    const [opening, ...others] = PERIODS as readonly string[];
+    return [...others, opening].filter((name) => offered.has(name));
+}
+
+test('the rolling return of each pair, both ways, and of each asset, in each currency, is recorded over every ready window of every ready period', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(300_000);
+    const wrong = await visit(page, 40);
+    await page.goto('/brokers');
+    await still(page);
+    const {priced, pairs} = await listed(page);
+    expect([priced.length > 0, pairs.length > 0], 'premise: assets with prices, and a pair').toEqual([true, true]);
+    const currencies = await currenciesOf(page, CONVERTED);
+    const questions = [
+        ...pairs.flatMap((slug) => [slug.split('-'), slug.split('-').reverse()]).map(([code, to]) => ({url: '/api/v1/fx/currencies/convert', entry: {from_amount: {code, amount: '1'}, to}})),
+        ...priced.flatMap(({id, currency}) => [{}, ...currencies.filter((code) => code !== currency).map((target_currency) => ({target_currency}))].map((more) => ({url: '/api/v1/assets/prices/query', entry: {asset_id: id, include_price: false, ...more}}))),
+    ];
+    const windows = CALENDAR_RETURN_PRESETS.map(({windowDays}) => windowDays);
+    const asked = await page.evaluate(
+        async ({questions, windows, signal_code}) => {
+            const {__lfDemo, __LF_DEMO_MANIFEST__: manifest} = globalThis as unknown as DemoPage;
+            const lines: string[] = [];
+            let exact = 0;
+            for (const {url, entry} of questions)
+                for (const {name, start, firstDay} of manifest.periods)
+                    for (const from of new Set([start, firstDay ?? start]))
+                        for (const window_days of windows) {
+                            const body = [{...entry, date_range: {start: from, end: manifest.recordedOn}, signals: [{instance_id: 'a', signal_code, params: {window_days}}]}];
+                            const before = __lfDemo.log.length;
+                            const answer = await (await fetch(url, {method: 'POST', body: JSON.stringify(body)})).json();
+                            const [group] = answer.items ?? answer.signal_results ?? [];
+                            const {outcome} = __lfDemo.log[before];
+                            // What came back says itself what it is of: the window, and the direction of a pair.
+                            const isOfThis = group?.signals[0].normalized_params.window_days === window_days && ('to' in entry ? group.from_currency === entry.from_amount.code && group.to_currency === entry.to : group.asset_id === entry.asset_id);
+                            if (outcome === 'recorded' && isOfThis) exact += 1;
+                            else lines.push(`${JSON.stringify(entry)}, ${name} from ${from}, ${window_days} days: ${outcome}`);
+                        }
+            return {lines, exact};
+        },
+        {questions, windows, signal_code: ROLLING_RETURN},
+    );
+    expect(asked.lines).toEqual([]);
+    const measured = await page.evaluate(() => Object.keys((globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__.answers).flatMap((key) => (key.includes('/fx/currencies/convert') && key.includes('"signals"') ? [/"code":"(\w+)"/.exec(key)![1], /"to":"(\w+)"/.exec(key)![1]] : [])));
+    expect(
+        [...new Set(measured)].filter((code) => !CURRENCIES.includes(code)),
+        'the indicators of a pair nobody sees',
+    ).toEqual([]);
+    expect(asked.exact).toBeGreaterThanOrEqual(questions.length * PERIODS.length * windows.length);
+    expect(wrong).toEqual([]);
+});
+
+/** The rolling return of the page that is open, over each ready window in turn: the curve on screen is of the window pressed. */
+async function everyWindow(walk: Walk, prefix: 'fx' | 'asset'): Promise<void> {
+    const {page} = walk;
+    const chart = page.getByTestId(`${prefix}-detail-chart`);
+    for (const {key, windowDays} of CALENDAR_RETURN_PRESETS) {
+        await walk.press(`${prefix}-calendar-window-${key}`);
+        await expect(chart, walk.step).toHaveAttribute('data-window-days', String(windowDays));
+        await expect(page.getByTestId('demo-bar'), walk.step).toHaveAttribute('data-state', 'normal');
+    }
+}
+
+test('a pair is turned the other way round on its page: the rolling return follows, over every ready window and period', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(300_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('rates', '/fx', 'fx-page');
+    const pairs = [...new Set((await listed(page)).pairs)];
+    expect(pairs.length, 'premise: a pair').toBeGreaterThan(0);
+    for (const slug of pairs) {
+        const other = slug.split('-').reverse().join('-');
+        await walk.go(`rate ${slug}`, `/fx/${slug}`, 'fx-detail-page');
+        await walk.press('fx-chart-primary-calendar-return');
+        for (const direction of [other, slug]) {
+            await walk.press('fx-detail-swap-btn');
+            await page.waitForURL(`**/fx/${direction}**`);
+            await everyWindow(walk, 'fx');
+            // The window stays the last one pressed: only the period changes.
+            wrong.push(...(await choosePeriods(page, direction, await readyPeriods(page), PERIODS)));
+        }
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('the rates are there whatever ready period the pairs open on, and still are when it changes', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(300_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('pairs', '/fx', 'date-range-picker-root');
+    const {pairs} = await listed(page);
+    const drawn = async () => {
+        for (const slug of pairs) await expect(page.getByTestId(`fx-card-${slug}`).locator('canvas').first(), `${slug}, ${walk.step}`).toBeVisible();
+    };
+    for (const name of await readyPeriods(page)) {
+        await walk.press(`date-preset-${name.toLowerCase()}`);
+        // Opened again the page has no rate yet, and the tab keeps the period, as it does from one page to the next. The app takes
+        // «no rate on these days» as an answer and never asks them again: three months after it would be empty too.
+        await walk.go(`the pairs on ${name}`, '/fx', 'date-range-picker-root');
+        await drawn();
+        await walk.press('date-preset-3m');
+        await drawn();
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('a pair is turned the other way round in the list, as a card and as a row, and its rolling return follows', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    const bar = page.getByTestId('demo-bar');
+    await walk.go('rates', '/fx', 'fx-page');
+    const [slug] = (await listed(page)).pairs;
+    const card = page.getByTestId(`fx-card-${slug}`);
+    await walk.press('fx-global-view-calendar-return');
+    for (const turn of ['turned', 'turned back']) {
+        const label = await card.getByTestId('fx-pair-label').innerText();
+        await card.getByTestId('fx-swap-btn').click();
+        await expect(card.getByTestId('fx-pair-label'), turn).not.toHaveText(label, {useInnerText: true});
+        await walk.settle();
+        await expect(card, turn).toHaveAttribute('data-calendar-state', /^(ready|partial)$/);
+        await expect(bar, turn).toHaveAttribute('data-state', 'normal');
+        wrong.push(...(await choosePeriods(page, `the card, ${turn}`, await readyPeriods(page), PERIODS)));
+    }
+    await walk.press('view-mode-list');
+    const row = page.getByRole('row').filter({has: page.getByTestId(`row-actions-${slug}`)});
+    for (const turn of ['turned', 'turned back']) {
+        const before = await row.locator('[data-column-id="pair"]').innerText();
+        await page.getByTestId(`row-actions-${slug}`).click();
+        await walk.press('context-menu-action-swap');
+        await expect(row.locator('[data-column-id="pair"]'), turn).not.toHaveText(before, {useInnerText: true});
+        await expect(bar, `the row, ${turn}`).toHaveAttribute('data-state', 'normal');
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('a window written by hand draws no curve of another one: the bar names the ready ones, and the other cards keep theirs', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const bar = page.getByTestId('demo-bar');
+    await page.goto('/brokers');
+    await still(page);
+    const {priced, pairs} = await listed(page);
+    for (const [path, prefix] of [
+        [`/fx/${pairs[0]}`, 'fx'],
+        [`/assets/${priced[0].id}`, 'asset'],
+    ]) {
+        await page.goto(path);
+        await still(page);
+        await page.getByTestId(`${prefix}-chart-primary-calendar-return`).click();
+        await still(page);
+        await expect(bar, `${path}: the window it opens with`).toHaveAttribute('data-state', 'normal');
+        const refused = page.getByTestId(`${prefix}-calendar-return-error`);
+        await expect(refused).toHaveCount(0);
+        // The press alone applies the length it proposes: three years.
+        await page.getByTestId(`${prefix}-calendar-window-custom`).click();
+        await expect(bar, path).toHaveAttribute('data-state', 'window');
+        await expect(refused).toBeVisible();
+        await expect(refused, 'the message of the demo, not one of the app').toContainText(refusalText('missing', 'en'));
+        for (const {count, unit} of CALENDAR_RETURN_PRESETS) await expect(page.getByTestId('demo-bar-body')).toContainText(`${count}${unit[0].toUpperCase()}`);
+        await page.getByTestId(`${prefix}-calendar-window-1m`).click();
+        await expect(refused, 'a ready window again').toHaveCount(0);
+        await still(page);
+        await expect(bar, `${path}: a ready window again`).toHaveAttribute('data-state', 'normal');
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+        await page.getByTestId(`${prefix}-calendar-window-custom`).click();
+        await expect(bar).toHaveAttribute('data-state', 'window');
+        await still(page);
+    }
+    // The window is kept with the asset, and its card asks it in the same question as all the others.
+    await page.goto('/assets');
+    await still(page);
+    const asked = page.getByTestId(`asset-card-${priced[0].id}`);
+    await expect(asked).toHaveAttribute('data-calendar-state', 'error');
+    await expect(bar).toHaveAttribute('data-state', 'window');
+    await page.getByTestId('assets-global-view-calendar-return').click();
+    await still(page);
+    await expect(asked).toHaveAttribute('data-calendar-state', 'error');
+    const others = priced.slice(1).filter(({active}) => active);
+    expect(others.length, 'premise: other cards').toBeGreaterThan(0);
+    for (const {id} of others) await expect(page.getByTestId(`asset-card-${id}`), `asset ${id}`).toHaveAttribute('data-calendar-state', /^(ready|partial|unavailable)$/);
+    expect(wrong).toEqual([]);
+});
+
+test('the chart settings open with nothing to ask; the preview of an indicator is left out by choice, and all the rest of the window is used', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    const bar = page.getByTestId('demo-bar');
+    const preview = page.getByTestId('chart-settings-preview');
+    const refused = page.getByTestId('chart-settings-calendar-preview-state');
+    const window = page.getByTestId('chart-settings-calendar-window');
+    const leftOut = async () => (await logOf(page)).filter(({outcome}) => outcome === 'left_out').length;
+    await walk.go('brokers', '/brokers', 'brokers-page');
+    const {priced, pairs} = await listed(page);
+    for (const [list, ready, card] of [
+        ['assets', 'assets-page', page.getByTestId(`asset-card-${priced[0].id}`).getByTestId('asset-card-settings')],
+        ['fx', 'fx-page', page.getByTestId(`fx-card-${pairs[0]}`).getByTestId('fx-card-settings')],
+    ] as const) {
+        await walk.go(list, `/${list}`, ready);
+        // A card's own window draws the card's figures: they are recorded, over every ready window.
+        await card.click();
+        await walk.settle();
+        await expect(preview.locator('canvas').first(), `${list}: the window of a card opens`).toBeVisible();
+        await walk.press('chart-settings-preview-view-calendar-return');
+        for (const {key, windowDays} of CALENDAR_RETURN_PRESETS) {
+            await window.getByTestId(`asset-calendar-window-${key}`).click();
+            await expect(window, `${list}, a card: ${key}`).toHaveAttribute('data-window-days', String(windowDays));
+            await walk.settle();
+            await expect(bar, `${list}, a card: ${key}`).toHaveAttribute('data-state', 'normal');
+        }
+        expect(await leftOut(), `${list}: nothing of a card is left out`).toBe(0);
+        await walk.go(list, `/${list}`, ready);
+
+        await walk.press(`${list}-chart-settings-button`);
+        await expect(preview.locator('canvas').first(), `${list}: the window opens`).toBeVisible();
+        await expect(bar, `${list}: the window opens`).toHaveAttribute('data-state', 'normal');
+        expect(await leftOut(), `${list}: one click asks nothing the demo lacks`).toBe(0);
+
+        await walk.press('chart-settings-preview-view-calendar-return');
+        await expect(refused).toHaveAttribute('data-state', 'error');
+        await expect(bar, list).toHaveAttribute('data-state', 'missing');
+        for (const {key, windowDays} of CALENDAR_RETURN_PRESETS) {
+            await window.getByTestId(`asset-calendar-window-${key}`).click();
+            await expect(window, `${list}: ${key}`).toHaveAttribute('data-window-days', String(windowDays));
+            await walk.settle();
+        }
+        await walk.press('chart-settings-preview-view-absolute');
+        await expect(preview.locator('canvas').first(), `${list}: back to the prices`).toBeVisible();
+        await walk.press('chart-settings-preview-view-calendar-return');
+        // What is applied is recorded: the page behind has the rolling return over every ready window.
+        await walk.press('chart-settings-apply');
+        await expect(preview).toHaveCount(0);
+        await expect(bar, `${list}: applied`).toHaveAttribute('data-state', 'normal');
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('a ready window taken away from the recording is seen: the bar says it, and so does this visit', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('brokers', '/brokers', 'brokers-page');
+    const [slug] = (await listed(page)).pairs;
+    const [code, to] = slug.split('-');
+    await forget(page, '/fx/currencies/convert', `"code":"${code}"`, `"to":"${to}"`, '"window_days":365');
+    await walk.go(`rate ${slug}`, `/fx/${slug}`, 'fx-detail-page');
+    await walk.press('fx-chart-primary-calendar-return');
+    await walk.press('fx-calendar-window-1m');
+    expect(wrong, 'premise: another window is there').toEqual([]);
+    await walk.press('fx-calendar-window-1y');
+    await expect(page.getByTestId('demo-bar')).toHaveAttribute('data-state', 'missing');
+    expect(wrong.map((line) => line.slice(line.indexOf(': ') + 2))).toEqual(expect.arrayContaining(['not recorded: POST /api/v1/fx/currencies/convert', 'the page shows fx-calendar-return-error']));
+});
 
 test('a ready period is the one recorded; one left out for the portfolio is the closest, and the bar says so', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     test.setTimeout(300_000);
     const wrong = await visit(page, 40);
-    // Every page opens on the first one: it is asked again last.
-    const [opening, ...others] = PERIODS as readonly string[];
     for (const [path, recorded] of [
         ['/dashboard', PORTFOLIO_PERIODS[3]],
         ['/assets', PERIODS],
@@ -174,39 +684,38 @@ test('a ready period is the one recorded; one left out for the portfolio is the 
     ] as Array<[string, readonly string[]]>) {
         await page.goto(path);
         await still(page);
-        const buttons = page.getByTestId('date-range-picker-root').first().locator('[data-testid^="date-preset-"]');
-        const offered = new Set(await buttons.evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.testid!.replace('date-preset-', '').toUpperCase())));
+        const offered = await readyPeriods(page);
         // The Dashboard has room for all of them; the picker of a list shows the longest and the «since the start of» ones only if they fit.
         const always = path === '/dashboard' ? PERIODS : ['3M', '1W', '1M', '1Y', 'MAX'];
         expect(
-            always.filter((name: string) => !offered.has(name)),
+            always.filter((name: string) => !offered.includes(name)),
             `${path}: the periods it always offers`,
         ).toEqual([]);
-        wrong.push(...(await choosePeriods(page, path, [...others.filter((name) => offered.has(name)), opening], recorded)));
+        wrong.push(...(await choosePeriods(page, path, offered, recorded)));
     }
     expect([...new Set(wrong)]).toEqual([]);
 });
 
-test('the risk of a broker says when a period is the closest, and no more once a recorded one is chosen', async ({page}, info) => {
+test('the risk of a broker is the recorded one in every ready period', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(300_000);
     const wrong = await visit(page, 40);
     await page.goto('/brokers');
     await still(page);
-    const brokers = await page.evaluate(async () => ((await (await fetch('/api/v1/brokers?include_inaccessible=true')).json()) as {items: Array<{id: number}>}).items.map(({id}) => id));
+    const {brokers} = await listed(page);
     expect(brokers.length).toBeGreaterThan(0);
-    for (const id of brokers) {
+    for (const {id} of brokers) {
         await page.goto(`/brokers/${id}`);
         await page.getByTestId('broker-tab-risk').first().click();
         await expect(page.getByTestId('risk-levels-panel')).toHaveAttribute('data-busy', 'false');
         await still(page);
-        wrong.push(...(await choosePeriods(page, `broker ${id}`, ['1Y', '6M', 'MAX', '6M', '3M'], PORTFOLIO_PERIODS[1])));
+        wrong.push(...(await choosePeriods(page, `broker ${id}`, await readyPeriods(page), PORTFOLIO_PERIODS[1])));
     }
     expect([...new Set(wrong)]).toEqual([]);
 });
 
-test('with two brokers of three every period but two is the closest: of those two brokers, and the bar says so', async ({page}, info) => {
-    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
-    const wrong = await visit(page, 40);
+/** The Dashboard with the first broker left out. */
+async function chooseTwoBrokers(page: Page): Promise<void> {
     await page.goto('/dashboard');
     await still(page);
     await page.getByTestId('broker-filter-trigger').click();
@@ -222,8 +731,25 @@ test('with two brokers of three every period but two is the closest: of those tw
     await page.getByTestId('broker-filter-trigger').click();
     await still(page);
     await expect(page.getByTestId('demo-bar'), 'three months of the two').toHaveAttribute('data-state', 'normal');
+}
+
+test('with two brokers of three every period but two is the closest: of those two brokers, and the bar says so', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    await chooseTwoBrokers(page);
     const [quarter] = PORTFOLIO_PERIODS[2];
     wrong.push(...(await choosePeriods(page, 'two brokers', ['1Y', '1W', 'MAX', quarter], PORTFOLIO_PERIODS[2])));
+    expect(wrong).toEqual([]);
+});
+
+test('the risk of two brokers says when a period is the closest, and no more once a recorded one is chosen', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    await chooseTwoBrokers(page);
+    await page.getByTestId('dashboard-tab-risk').first().click();
+    await expect(page.getByTestId('risk-levels-panel')).toHaveAttribute('data-busy', 'false');
+    await still(page);
+    wrong.push(...(await choosePeriods(page, 'the risk of two brokers', ['1Y', '6M', 'MAX', '6M', '3M'], PORTFOLIO_PERIODS[2])));
     expect(wrong).toEqual([]);
 });
 
@@ -295,10 +821,7 @@ test('to sign out leaves the visitor inside: the bar says why, and the app shows
 
 test('in dollars, the other currency of the demo, every page has its figures', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone, with the menu in the way');
-    // A nightly records the euro alone and visits it; a release with a part missing is red before this (`--strict`).
-    const {missing: unrecorded} = (await (await page.request.get('/demo/recording.json')).json()) as {missing: string[]};
-    const dollars = unrecorded.filter((name) => name.endsWith(' USD'));
-    test.skip(dollars.length > 0, `not recorded in this site: ${dollars.join(', ')}`);
+    test.skip(!(await currenciesOf(page)).includes('USD'), 'the dollar is not recorded in this site');
     test.setTimeout(180_000);
     const wrong = await visit(page, 40);
     const bar = page.getByTestId('demo-bar');

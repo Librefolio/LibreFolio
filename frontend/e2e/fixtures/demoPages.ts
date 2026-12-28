@@ -7,6 +7,9 @@
 import type {Page} from '@playwright/test';
 import type {DemoVisit} from './demoRecorder';
 
+/** Who takes the steps: the recorder on the real app, or the visit of the finished site. */
+export type Walk = Pick<DemoVisit, 'page' | 'step' | 'go' | 'press' | 'settle'>;
+
 const DIMENSIONS = ['geography', 'type', 'asset', 'sector'];
 const WINDOWS = ['3m', '6m', '1y', 'period'];
 const SHOCKS = ['global_risk_off', 'equity_crash', 'banking_crisis', 'european_union_shock'];
@@ -29,7 +32,7 @@ async function portfolioTabs(visit: DemoVisit, tab: string, allocation: string):
     for (const dimension of DIMENSIONS) await visit.press(`${allocation}-results-dimension-${dimension}`);
 }
 
-const openRisk = async (visit: DemoVisit, tab: string) => {
+const openRisk = async (visit: Walk, tab: string) => {
     await visit.press(tab);
     await visit.page.locator('[data-testid="risk-levels-panel"][data-busy="false"]').waitFor({timeout: 60_000});
 };
@@ -98,6 +101,21 @@ export async function visitSettings(visit: DemoVisit): Promise<void> {
 /** One asset is measured alone: its page has no index to choose (`RiskLevelsPanel`, `oneAsset`), and none is asked. */
 export async function visitAsset(visit: DemoVisit, asset: number): Promise<void> {
     await visit.go(`asset ${asset}`, `/assets/${asset}`, 'asset-detail-page');
+    await visit.press('asset-detail-tab-profile');
+    await openRisk(visit, 'asset-detail-tab-risk');
+}
+
+/** The step of a question asked once the page of an asset was turned into another currency. */
+export const isConverted = (step: string): boolean => /^asset \d+ in [A-Z]{3}\b/.test(step);
+
+/** «Converted into», then what one click shows: the rolling return and the price again, the profile, the risk. */
+export async function convertAsset(visit: Walk, asset: number, currency: string): Promise<void> {
+    await visit.go(`asset ${asset}`, `/assets/${asset}`, 'asset-detail-page');
+    // The only list of the row: it has no name of its own.
+    await visit.page.getByTestId('asset-detail-filter-bar').getByRole('combobox').click();
+    visit.step = `asset ${asset} in ${currency}`;
+    await visit.press(`search-select-option-${currency}`);
+    for (const view of ['calendar-return', 'price']) await visit.press(`asset-chart-primary-${view}`);
     await visit.press('asset-detail-tab-profile');
     await openRisk(visit, 'asset-detail-tab-risk');
 }

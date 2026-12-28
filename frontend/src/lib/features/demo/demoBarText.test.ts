@@ -5,30 +5,34 @@
 import {get} from 'svelte/store';
 import {_, addMessages, init, locale} from 'svelte-i18n';
 import {beforeAll, describe, expect, it} from 'vitest';
+import appEn from '$lib/i18n/en.json';
+import appEs from '$lib/i18n/es.json';
+import appFr from '$lib/i18n/fr.json';
+import appIt from '$lib/i18n/it.json';
 import en from './i18n/en.json';
 import es from './i18n/es.json';
 import fr from './i18n/fr.json';
 import itMessages from './i18n/it.json';
-import {demoBarText, type BarMessage} from './demoBarText';
+import {demoBarText, writeMessage} from './demoBarText';
 import type {DemoNotice} from './demoNotice';
 
 const LOCALES = {en: 'en-GB', it: 'it', fr: 'fr', es: 'es'} as const;
 type Language = keyof typeof LOCALES;
 
 beforeAll(async () => {
-    addMessages('en', en);
-    addMessages('it', itMessages);
-    addMessages('fr', fr);
-    addMessages('es', es);
+    // The windows of the rolling return wear the names the app gives their buttons.
+    addMessages('en', {datePicker: appEn.datePicker}, en);
+    addMessages('it', {datePicker: appIt.datePicker}, itMessages);
+    addMessages('fr', {datePicker: appFr.datePicker}, fr);
+    addMessages('es', {datePicker: appEs.datePicker}, es);
     // It reads the app's own English messages too: left running, it would put English back after a test has chosen its language.
     await init({fallbackLocale: 'en', initialLocale: 'en'});
 });
 
 async function written(language: Language, notice: DemoNotice | null, recordedOn: string | undefined): Promise<[string, string | null]> {
     await locale.set(language);
-    const say = (message: BarMessage) => get(_)(message.key, {values: message.values});
     const text = demoBarText(notice, recordedOn, LOCALES[language]);
-    return [say(text.title), text.body ? say(text.body) : null];
+    return [writeMessage(text.title, get(_)), text.body ? writeMessage(text.body, get(_)) : null];
 }
 
 describe('the bar at rest', () => {
@@ -103,6 +107,24 @@ it.each<[Language, string, string]>([
     ['es', 'La curva de esta comparación no está en la demo.', 'Puedes usar: MSCI World Index, S&P 500.'],
 ])('%s: the curve against an index that is not in the demo, with those that are', async (language, title, body) => {
     expect(await written(language, {kind: 'curve', indexes: ['MSCI World Index', 'S&P 500']}, '2027-02-11')).toEqual([title, body]);
+});
+
+it.each<[Language, string, string]>([
+    ['it', 'Questa finestra non è nella demo.', 'Puoi usare: 1S, 1M, 3M, 1A.'],
+    ['en', 'This window is not in the demo.', 'You can use: 1W, 1M, 3M, 1Y.'],
+    ['fr', 'Cette fenêtre n’est pas dans la démo.', 'Vous pouvez utiliser : 1S, 1M, 3M, 1A.'],
+    ['es', 'Esta ventana no está en la demo.', 'Puedes usar: 1S, 1M, 3M, 1A.'],
+])('%s: a window of the rolling return written by hand, with the ready ones as their buttons are named', async (language, title, body) => {
+    expect(await written(language, {kind: 'window'}, '2027-02-11')).toEqual([title, body]);
+});
+
+it.each<['it' | 'en' | 'fr' | 'es', string]>([
+    ['it', 'Questa scelta non è nella demo.'],
+    ['en', 'This choice is not in the demo.'],
+    ['fr', 'Ce choix n’est pas dans la démo.'],
+    ['es', 'Esta opción no está en la demo.'],
+])('%s: a choice nobody recorded, in one sentence', async (language, title) => {
+    expect(await written(language, {kind: 'missing'}, '2027-02-11')).toEqual([title, null]);
 });
 
 describe('what else the demo does not do', () => {

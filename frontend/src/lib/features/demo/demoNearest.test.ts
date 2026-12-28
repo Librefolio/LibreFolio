@@ -3,8 +3,10 @@
  * records a few questions and asks another one: which recorded one answers, and what the bar is told.
  */
 import {describe, expect, it} from 'vitest';
+import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
+import {CALENDAR_RETURN_SIGNAL_CODE} from '$lib/features/signals/calendarReturn';
 import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
-import {createNearest} from './demoNearest';
+import {createNearest, isCustomWindow} from './demoNearest';
 import {answerQuestion, readQuestion} from './demoQuestion';
 
 const END = '2027-02-11';
@@ -114,11 +116,12 @@ describe('free days', () => {
 });
 
 describe('the periods left out for the brokers of a portfolio', () => {
-    /** As `PORTFOLIO_PERIODS` of `scripts/demo/parts.mjs`, by how many brokers are chosen: one or three keep the ends, two what the pages open on and everything. */
+    /** As `PORTFOLIO_PERIODS` of `scripts/demo/parts.mjs`, by how many brokers are chosen: one or three have them all, two what the pages open on and everything. */
+    const EVERY = ['1W', '1M', '3M', '6M', '1Y', '2Y', 'MAX'];
     const CUT: DemoFrame = {
         ...FRAME,
         periods: [...FRAME.periods, {name: '6M', start: '2026-08-11'}, {name: '1Y', start: '2026-02-11'}, {name: '2Y', start: '2025-02-10'}],
-        portfolioPeriods: {1: ['1W', '1M', '3M', '1Y', 'MAX'], 2: ['3M', 'MAX'], 3: ['1W', '1M', '3M', '1Y', 'MAX']},
+        portfolioPeriods: {1: EVERY, 2: ['3M', 'MAX'], 3: EVERY},
     };
     const ROUTES: Array<[string, string, (broker_ids: number[] | undefined, date_range: unknown) => unknown]> = [
         [REPORT, REPORT, (broker_ids, date_range) => ({broker_ids, date_range, target_currency: 'EUR'})],
@@ -126,28 +129,29 @@ describe('the periods left out for the brokers of a portfolio', () => {
         [ALLOCATION, ALLOCATION, (broker_ids, date_range) => ({broker_ids, date_range, dimension: 'sector'})],
         [RISK, `${RISK} kpi`, (broker_ids, date_range) => ({scope: {kind: 'portfolio', broker_ids}, date_range, target_currency: 'EUR', mode: 'historical', analytics: [{instance_id: 'k', analytic_code: 'kpi', parameters: {}}]})],
     ];
-    const KEPT = ['2027-02-04', '2027-01-11', '2026-11-11', '2026-02-11', '2025-02-11'];
+    const STARTS = ['2027-02-04', '2027-01-11', '2026-11-11', '2026-08-11', '2026-02-11', '2025-02-10', '2025-02-11'];
 
     it.each(ROUTES)('%s: the closest kept one answers, of the same brokers, and the bar is told', async (url, family, body) => {
         const ask = (brokers: number[], start: string) => post(url, body(brokers, since(start)));
         // Another pair and the whole come first: neither may answer for the pair asked.
-        const recorded = [ask([1, 3], '2026-11-11'), ...KEPT.map((start) => ask([1, 2, 3], start)), ask([1, 2], '2026-11-11'), ask([1, 2], '2025-02-11'), ...KEPT.map((start) => ask([2], start))];
+        const recorded = [ask([1, 3], '2026-11-11'), ...STARTS.map((start) => ask([1, 2, 3], start)), ask([1, 2], '2026-11-11'), ask([1, 2], '2025-02-11'), ...STARTS.map((start) => ask([2], start))];
         const from = async (brokers: number[], start: string) => answer(recorded, ask(brokers, start), CUT);
-        expect(await from([1, 2, 3], '2026-08-11'), 'six months').toEqual({from: [3], told: {[family]: period('2026-11-11')}});
-        expect(await from([2], '2025-02-10'), 'two years').toEqual({from: [12], told: {[family]: period('2025-02-11')}});
-        expect(await from([2, 1], '2026-08-11'), 'six months of a pair').toEqual({from: [6], told: {[family]: period('2026-11-11')}});
-        expect(await from([1, 2], '2025-02-10'), 'two years of a pair').toEqual({from: [7], told: {[family]: period('2025-02-11')}});
-        expect(await from([1, 2], '2025-02-11'), '«everything» of a pair, by its first day').toEqual({from: [7], told: {[family]: null}});
-        expect(await from([1, 2, 3], '2026-02-11'), 'a kept one is exact').toEqual({from: [4], told: {[family]: null}});
+        expect(await from([1, 2, 3], '2026-08-11'), 'six months').toEqual({from: [4], told: {[family]: null}});
+        expect(await from([2], '2025-02-10'), 'two years of one broker').toEqual({from: [15], told: {[family]: null}});
+        expect(await from([2, 1], '2026-08-11'), 'six months of a pair').toEqual({from: [8], told: {[family]: period('2026-11-11')}});
+        expect(await from([1, 2], '2025-02-10'), 'two years of a pair').toEqual({from: [9], told: {[family]: period('2025-02-11')}});
+        expect(await from([1, 2], '2025-02-11'), '«everything» of a pair, by its first day').toEqual({from: [9], told: {[family]: null}});
         expect(await from([2, 3], '2026-02-11'), 'a pair nobody recorded').toBeNull();
     });
 
     it.each(ROUTES)('%s: a kept period nobody recorded is a hole, and so is the closest one', async (url, _family, body) => {
         const ask = (brokers: number[], start: string) => post(url, body(brokers, since(start)));
-        const recorded = KEPT.filter((start) => start !== '2026-11-11').map((start) => ask([1, 2, 3], start));
-        expect(await answer(recorded, ask([1, 2, 3], '2026-11-11'), CUT)).toBeNull();
-        // One year would answer here, beside figures of three months.
-        expect(await answer(recorded, ask([1, 2, 3], '2026-08-11'), CUT)).toBeNull();
+        const others = STARTS.filter((start) => start !== '2026-08-11').map((start) => ask([1, 2, 3], start));
+        expect(await answer(others, ask([1, 2, 3], '2026-08-11'), CUT)).toBeNull();
+        const everything = [ask([1, 2], '2025-02-11')];
+        expect(await answer(everything, ask([1, 2], '2026-11-11'), CUT)).toBeNull();
+        // «Everything» would answer here, beside figures of three months.
+        expect(await answer(everything, ask([1, 2], '2026-08-11'), CUT)).toBeNull();
     });
 
     it('a question that names no broker is recorded for every period: one missing is a hole', async () => {
@@ -330,7 +334,6 @@ describe('the numbers typed by hand', () => {
     const SIGNALS: Array<[string, string, (signal: Json, range?: Json) => DemoRequest]> = [
         ['beside a price', `${PRICES} signals`, (one, date_range = MONTH) => post(PRICES, [{asset_id: 1, include_price: false, date_range, signals: [one]}])],
         ['beside a rate', `${RATES} signals`, (one, date_range = MONTH) => post(RATES, [{from_amount: {code: 'EUR', amount: '1'}, to: 'USD', date_range, signals: [one]}])],
-        ['in the settings', '/api/v1/signals/preview', (one) => post('/api/v1/signals/preview', {domain: 'asset', points: [{date: END, value: 1}], signals: [one]})],
     ];
 
     it.each(SIGNALS)('an indicator %s: the same one with the parameters of the factory', async (_case, family, ask) => {
@@ -340,12 +343,38 @@ describe('the numbers typed by hand', () => {
         expect(await answer(recorded, ask(signal({period: 14}, 'SMA')))).toBeNull();
     });
 
-    it('of a rolling return, the recorded window closest to the one typed', async () => {
+    it('with a window of its own, the recorded one closest to the one typed', async () => {
         const [, family, ask] = SIGNALS[0];
-        const windowed = (window_days: number) => ask(signal({window_days}, 'ROLLING'));
+        const windowed = (window_days: number) => ask(signal({window_days}, 'RISK_ROLLING_VOLATILITY'));
         const kept = [7, 30, 365].map((days) => questionKey(readQuestion(windowed(days), FRAME).pieces[1].ask));
         const near = createNearest(kept, FRAME)(readQuestion(windowed(45), FRAME).pieces[1].ask);
         expect(near).toEqual({key: kept[1], notices: [[family, EXAMPLE]]});
+    });
+
+    describe.each(SIGNALS)('the rolling return %s', (_case, family, ask) => {
+        const windowed = (window_days: number, range?: Json) => ask(signal({window_days}, CALENDAR_RETURN_SIGNAL_CODE), range);
+        const signalKey = (request: DemoRequest) => readQuestion(request, FRAME).pieces.at(-1)!.key;
+
+        it('is never the one of another window, the ready ones too', async () => {
+            const recorded = [windowed(30), windowed(90)];
+            for (const asked of [7, 45, 89, 365]) expect(await answer(recorded, windowed(asked)), `${asked} days`).toBeNull();
+            expect((await answer(recorded, windowed(90)))?.told[family]).toBeNull();
+        });
+
+        it('with a window none of the buttons has is told apart from a hole', () => {
+            for (const {windowDays} of CALENDAR_RETURN_PRESETS) expect(isCustomWindow(signalKey(windowed(windowDays))), `${windowDays} days`).toBe(false);
+            for (const days of [1, 45, 364, 1095]) expect(isCustomWindow(signalKey(windowed(days))), `${days} days`).toBe(true);
+            expect(isCustomWindow(signalKey(ask(signal({window_days: 45}, 'RISK_ROLLING_VOLATILITY')))), 'another indicator').toBe(false);
+        });
+    });
+
+    it('a rolling return on free days is the closest period of its own window', async () => {
+        const [, family, ask] = SIGNALS[1];
+        const windowed = (window_days: number, range: Json) => ask(signal({window_days}, CALENDAR_RETURN_SIGNAL_CODE), range);
+        const free = since('2027-01-13', '2027-02-10');
+        const found = await answer([windowed(30, MONTH), windowed(90, since('2026-11-11'))], windowed(90, free));
+        expect(found?.told[family]).toEqual({kind: 'series'});
+        expect((found?.from as number[])[1], 'three months away, but of the window asked').toBe(1);
     });
 
     it('an indicator on free days is the one of the closest period; the prices beside it stay exact', async () => {
@@ -357,11 +386,13 @@ describe('the numbers typed by hand', () => {
 
     it('of a tool: its recorded plan or preview, whatever the draft', async () => {
         const url = '/api/v1/tools/compute';
+        // The visitor has gone on: what the bar said of the weights of today goes.
+        const weights = {'/api/v1/portfolio/allocation-source weights': null};
         const compute = (parameters: Json, more: Json = {}, request_id = 'a') => post(url, {request_id, items: [{correlation_id: `${request_id}-1`, tool_code: 'planner', contract_version: '2', implementation_version: '3', schema_fingerprint: 'f', parameters, ...more}]});
         const recorded = [compute({operation: 'plan', targets: [60, 40]}), compute({operation: 'preview', targets: [60, 40]})];
-        expect(await answer(recorded, compute({operation: 'plan', targets: [10], written_tomorrow: 1}, {}, 'b'))).toEqual({from: [0], told: {[url]: EXAMPLE}});
-        expect(await answer(recorded, compute({operation: 'preview', targets: []}, {}, 'c'))).toEqual({from: [1], told: {[url]: EXAMPLE}});
-        expect(await answer(recorded, compute({operation: 'plan', targets: [60, 40]}, {}, 'd'))).toEqual({from: [0], told: {[url]: null}});
+        expect(await answer(recorded, compute({operation: 'plan', targets: [10], written_tomorrow: 1}, {}, 'b'))).toEqual({from: [0], told: {[url]: EXAMPLE, ...weights}});
+        expect(await answer(recorded, compute({operation: 'preview', targets: []}, {}, 'c'))).toEqual({from: [1], told: {[url]: EXAMPLE, ...weights}});
+        expect(await answer(recorded, compute({operation: 'plan', targets: [60, 40]}, {}, 'd'))).toEqual({from: [0], told: {[url]: null, ...weights}});
         expect(await answer(recorded, compute({operation: 'explain'}))).toBeNull();
         for (const more of [{tool_code: 'rebalancer'}, {contract_version: '9'}, {implementation_version: '9'}, {schema_fingerprint: 'x'}]) expect(await answer(recorded, compute({operation: 'plan'}, more)), JSON.stringify(more)).toBeNull();
     });
@@ -390,6 +421,16 @@ describe('never the answer of another one', () => {
         for (const other of others) {
             expect(await answer([ask({})], ask(other)), JSON.stringify(other)).toBeNull();
             expect(await answer([ask({})], ask({date_range: free, ...other})), JSON.stringify(other)).toBeNull();
+        }
+    });
+
+    it('a line turned into another currency is not the one of the asset’s own, nor the other way round', async () => {
+        const line = (more: Json) => post(PRICES, [{asset_id: 1, date_range: MONTH, include_price: true, ...more}]);
+        const change = (more: Json) => post('/api/v1/assets/prices/period-changes', [{asset_id: 1, as_of: END, range_start: MONTH.start, ...more}]);
+        const indicator = (more: Json) => line({signals: [{instance_id: 'e', signal_code: 'EMA', params: {period: 20}}], ...more});
+        for (const ask of [line, change, indicator]) {
+            expect(await answer([ask({})], ask({target_currency: 'EUR'}))).toBeNull();
+            expect(await answer([ask({target_currency: 'EUR'})], ask({}))).toBeNull();
         }
     });
 

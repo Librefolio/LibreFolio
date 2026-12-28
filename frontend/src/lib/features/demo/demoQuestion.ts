@@ -37,6 +37,8 @@ export interface DemoPiece {
     beside?: string;
     /** From the recorded answer to the part the page asked; null when the recording does not hold it. */
     cut(recorded: unknown, beside?: unknown): unknown;
+    /** What stands in its place when the demo has none by choice (`demoBatch.ts`); without it the whole question is refused. */
+    declined?(message: string): unknown;
 }
 
 export interface DemoQuestion {
@@ -244,14 +246,15 @@ export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuesti
 }
 
 /** Which notice speaks for a family that has more than one. */
-const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, currency: 0, curve: 0, download: 0, signed_in: 0};
+const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, window: 5, currency: 0, curve: 0, missing: 0, download: 0, signed_in: 0};
 
 /**
  * The answer to a question, from the recorded ones: `read` gives the one with that name, undefined when nobody recorded
  * it, and `nearest` the closest for what the visitor writes freely. `missing` names the first piece that has none, or whose
- * answer does not hold what was asked.
+ * answer does not hold what was asked. `decline` says of a question without an answer whether the demo has none by choice: then
+ * its place holds the message, the bar is told the notice, and the rest is answered.
  */
-export async function answerQuestion(question: DemoQuestion, read: (key: string) => Promise<unknown>, nearest: (ask: DemoRequest) => Near | null = () => null): Promise<DemoFound> {
+export async function answerQuestion(question: DemoQuestion, read: (key: string) => Promise<unknown>, nearest: (ask: DemoRequest) => Near | null = () => null, decline: (key: string) => {message: string; notice: DemoNotice} | null = () => null): Promise<DemoFound> {
     const notices = new Map<string, DemoNotice | null>();
     const tell = (told: Near['notices']) => {
         for (const [family, notice] of told) {
@@ -260,7 +263,7 @@ export async function answerQuestion(question: DemoQuestion, read: (key: string)
         }
     };
     const cuts = await Promise.all(
-        question.pieces.map(async ({key, named, beside, cut}) => {
+        question.pieces.map(async ({key, named, beside, cut, declined}) => {
             let recorded = await read(key);
             let told: Near['notices'] | undefined;
             let more: unknown;
@@ -272,7 +275,10 @@ export async function answerQuestion(question: DemoQuestion, read: (key: string)
                 }
             }
             const answer = recorded === undefined || recorded === null ? null : (cut(recorded, more) ?? null);
-            return answer === null ? null : {answer, told: told ?? familiesOf(key).map((family) => [family, null] as const)};
+            const ofAll = (notice: DemoNotice | null) => familiesOf(key).map((family) => [family, notice] as const);
+            if (answer !== null) return {answer, told: told ?? ofAll(null)};
+            const refused = declined ? decline(key) : null;
+            return refused && declined ? {answer: declined(refused.message), told: ofAll(refused.notice)} : null;
         }),
     );
     const gap = cuts.indexOf(null);

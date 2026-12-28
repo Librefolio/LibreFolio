@@ -276,6 +276,11 @@ describe('the parts of the demo', () => {
         expect(named({category: 'rates', currency: 'EUR'})).toEqual(named({category: 'rates'}));
     });
 
+    it('of the assets turned into a currency are one for each: a nightly records only the ones into euro', () => {
+        expect(named({category: 'assets', part: 'converted'})).toEqual(['assets converted EUR', 'assets converted USD']);
+        expect(named({category: 'assets', part: 'converted', currency: 'EUR'})).toEqual(['assets converted EUR']);
+    });
+
     it('that do not exist are refused, with the ones that do', () => {
         expect(() => pickParts({category: 'risk'})).toThrow(/dashboard/);
         expect(() => pickParts({category: 'assets', part: 'x'})).toThrow(/laboratory/);
@@ -288,8 +293,8 @@ describe('the parts of the demo', () => {
         const asked = (kind: string) => PERIODS.map((period) => groupsIn(kind, period, groups).length).reduce((sum, one) => sum + one, 0);
         expect(kinds.filter((kind) => asked(kind) < PERIODS.length * groups.length)).toEqual(['dashboard all-brokers', 'dashboard one-broker', 'dashboard broker-pairs', 'dashboard indexes']);
         expect(groupsIn('dashboard indexes', '3M', groups)).toEqual(groups);
-        expect(groupsIn('dashboard indexes', '1Y', groups)).toEqual([[1, 2, 3], [2]]);
-        expect(groupsIn('dashboard indexes', '6M', groups)).toEqual([]);
+        for (const period of ['1W', '6M', '1Y', 'YTD']) expect(groupsIn('dashboard indexes', period, groups), `${period}: one click away, so only the pairs go without`).toEqual([[1, 2, 3], [2]]);
+        expect([PORTFOLIO_PERIODS[1], PORTFOLIO_PERIODS[3]], 'every ready period').toEqual([PERIODS, PERIODS]);
         for (const [brokers, names] of Object.entries(PORTFOLIO_PERIODS)) {
             expect(
                 names.filter((name) => !(PERIODS as readonly string[]).includes(name)),
@@ -326,7 +331,7 @@ describe('the parts of the demo', () => {
             ).toEqual([]);
             expect(() => pickParts({category, part}), 'whoever asks for it reads why').toThrow(reason);
         }
-        expect(Object.keys(LEFT_OUT)).toEqual(['dashboard other-indexes']);
+        expect(Object.keys(LEFT_OUT)).toEqual(['dashboard other-indexes', 'lists indicator-previews', 'tools other-weights']);
         expect(missing, 'the laboratory answers with any asset').toContain('assets other-indexes USD');
     });
 
@@ -395,6 +400,31 @@ describe('the site', () => {
         expect({recordedOn, periods, portfolioPeriods}).toEqual({recordedOn: DAY, periods: RECORDED, portfolioPeriods: PORTFOLIO_PERIODS});
         for (const file of Object.values(answers)) expect(existsSync(path.join(site(), 'demo/answers', file))).toBe(true);
         expect(JSON.stringify(refusals)).not.toContain('yfinance');
+    });
+
+    it('after a new recording has new addresses for all that changed: a browser that kept the old ones reads none of them', async () => {
+        await prepareDemoSite(app());
+        const scripts = (page: string) => [...readFileSync(path.join(site(), page), 'utf8').matchAll(/<script src="(\/demo\/[^"]+)">/g)].map(([, address]) => address);
+        await write();
+        const before = scripts('200.html');
+        expect(before.map((address) => address.replace(/=.*/, ''))).toEqual(['/demo/manifest.js?v', '/demo/boot.js?v']);
+        for (const page of ['index.html', '404.html']) expect(scripts(page)).toEqual(before);
+
+        const again = section();
+        again.keep(pieceOf(get('/api/v1/brokers')), {items: [{id: 1}]}, 'backend');
+        // The list of the currencies is cut to the shown ones when the site is made.
+        again.keep(pieceOf(get('/api/v1/assets/query')), [{id: 1, currency: 'EUR'}], 'backend');
+        again.keep(pieceOf(get('/api/v1/utilities/currencies?language=en')), {items: [{code: 'EUR'}, {code: 'KRW'}]}, 'backend');
+        again.close();
+        await write();
+        const after = scripts('200.html');
+        expect(after[0]).not.toBe(before[0]);
+        expect(after[1], 'the code is the same').toBe(before[1]);
+        expect(Object.keys(manifest().answers)).toHaveLength(3);
+        expect(
+            Object.values(manifest().answers).filter((file) => !/^[0-9a-f]{16}(?:\.split)?\.json\.gz$/.test(file)),
+            'a file not named after its content',
+        ).toEqual([]);
     });
 
     it('is refused on a build that is not the demo, which has no bar', async () => {

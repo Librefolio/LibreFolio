@@ -16,9 +16,13 @@
  * The changes of a price or a rate are never another period's: they stand beside a line that has the very days asked, and
  * would contradict it. The recorded answer gives them its shape, and what depends on the days is empty (`emptyChanges`).
  *
+ * The rolling return is never another window's: the window is written on its button, and the curve would belie it. One written
+ * by hand has no answer (`isCustomWindow`), and a ready one that is missing is a hole.
+ *
  * @module features/demo/demoNearest
  */
 
+import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
 import {daysBetween} from '$lib/utils/dateOnly';
 import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoPeriod, type DemoRequest, type Json} from './demoKey';
 import type {DemoNotice} from './demoNotice';
@@ -34,7 +38,6 @@ export interface Near {
 
 export const RISK = '/api/v1/risk/query';
 export const COMPUTE = '/api/v1/tools/compute';
-export const SIGNAL_PREVIEW = '/api/v1/signals/preview';
 const PRICES = '/api/v1/assets/prices/query';
 const RATES = '/api/v1/fx/currencies/convert';
 const CHANGES = ['/api/v1/assets/prices/period-changes', '/api/v1/fx/currencies/period-changes'];
@@ -130,8 +133,24 @@ function missingAssets(asked: Json, recorded: Json): number {
     return ((asked.asset_ids ?? []) as number[]).filter((id) => !has.has(id)).length;
 }
 
-/** The parameters of an indicator but the other asset it is measured against: that one is a benchmark. */
-const typedParams = (params: Json | undefined): string[] => Object.keys(params ?? {}).filter((name) => !/asset_ids?$/.test(name));
+/** `CALENDAR_RETURN_SIGNAL_CODE`, written here: its module would bring the whole API client into the demo's first script. */
+export const ROLLING_RETURN = 'ASSET_CALENDAR_ROLLING_RETURN';
+
+/** The parameters of an indicator but the other asset it is measured against, a benchmark, and the window of the rolling return. */
+const typedParams = (signal: Json | undefined): string[] => Object.keys(signal?.params ?? {}).filter((name) => !/asset_ids?$/.test(name) && !(name === 'window_days' && signal?.signal_code === ROLLING_RETURN));
+
+/** Where a question for one indicator names it. */
+const signalOf = (route: string, body: unknown): Json | undefined => (route === post(PRICES) || route === post(RATES) ? at(body, 0, 'signals', 0) : undefined);
+
+/**
+ * Whether a question asks the rolling return of an asset or a pair over a window that none of the app's buttons has: nobody
+ * recorded it, by choice.
+ */
+export function isCustomWindow(key: string): boolean {
+    const {route, body} = readKey(key);
+    const signal = signalOf(route, body);
+    return signal?.signal_code === ROLLING_RETURN && !CALENDAR_RETURN_PRESETS.some(({windowDays}) => windowDays === at(signal, 'params')?.window_days);
+}
 
 /** What of this question may differ. */
 function looseParts(route: string, body: unknown): Loose[] {
@@ -152,18 +171,13 @@ function looseParts(route: string, body: unknown): Loose[] {
             break;
         }
         case post(PRICES):
-        case post(RATES): {
-            const params = at(body, 0, 'signals', 0, 'params');
-            parts.push({kind: 'example', within: (one) => at(one, 0, 'signals', 0, 'params'), fields: typedParams(params), distance: apart});
-            break;
-        }
-        case post(SIGNAL_PREVIEW):
-            parts.push({kind: 'example', within: (one) => at(one, 'signals', 0, 'params'), fields: typedParams(at(body, 'signals', 0, 'params')), distance: apart});
+        case post(RATES):
+            parts.push({kind: 'example', within: (one) => at(signalOf(route, one), 'params'), fields: typedParams(signalOf(route, body)), distance: apart});
             break;
         case post(COMPUTE):
             for (let index = 0; index < count((body as Json | null)?.items); index++) {
                 const names = Object.keys(at(body, 'items', index, 'parameters') ?? {}).filter((name) => name !== 'operation');
-                parts.push({kind: 'example', within: (one) => at(one, 'items', index, 'parameters'), fields: names});
+                parts.push({kind: 'example', within: (one) => at(one, 'items', index, 'parameters'), fields: names, family: COMPUTE});
             }
             break;
     }
@@ -193,6 +207,16 @@ function strict(parts: readonly Loose[], question: [query: string[], body: unkno
     return JSON.stringify([query, body]);
 }
 
+/** The assets whose weights of today a planner asks, in the order of the name; null for any other question. */
+export function weightedAssets(key: string): number[] | null {
+    const {route, body} = readKey(key);
+    const {requested_sections, asset_ids} = (route === post(PLANNER_SOURCE) ? at(body) : undefined) ?? {};
+    return Array.isArray(requested_sections) && requested_sections.includes('current_distribution') ? ((asset_ids ?? []) as number[]) : null;
+}
+
+/** The family of those weights. A calculation speaks for it too: the visitor has gone on with the plan, and the notice about them goes. */
+const WEIGHTS = `${PLANNER_SOURCE} weights`;
+
 /** The families a question speaks for: its address, and for the risk each analysis, for an indicator the indicators apart. */
 export function familiesOf(key: string): string[] {
     const {route, path, body} = readKey(key);
@@ -201,8 +225,12 @@ export function familiesOf(key: string): string[] {
         return [...new Set(codes)];
     }
     if ((route === post(PRICES) || route === post(RATES)) && count(at(body, 0)?.signals) > 0) return [`${path} signals`];
-    return [path];
+    if (weightedAssets(key) !== null) return [WEIGHTS];
+    return route === post(COMPUTE) ? [COMPUTE, WEIGHTS] : [path];
 }
+
+/** The family an indicator tried in the chart settings speaks for: the indicators of the page behind, which take the notice away once they are the ones shown. */
+export const previewFamily = (body: unknown): string => `${(body as Json | null)?.domain === 'fx' ? RATES : PRICES} signals`;
 
 /** The asset a portfolio's curve is compared with, when that is what a question asks. */
 export function curveIndex(key: string): number | null {
