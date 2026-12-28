@@ -110,10 +110,12 @@ vi.mock('$lib/api', () => ({
 
 import {flushSync, tick} from 'svelte';
 import {render, setupI18n, waitFor} from '$test/component';
+import {recordHatchTiles, tileColours} from '$test/hatchCanvas';
 import {buildGridColors} from '$lib/components/charts/echartsTooltipHelpers';
 import {categoryColor} from '$lib/theme/chartCategories';
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
 import {PAC_EXPOSURE_COLORS} from '$lib/theme/chartTheme';
+import {NO_DATA_BACKGROUND} from '$lib/theme/missingHatch';
 import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
 import {themed} from '$lib/theme/themePair';
@@ -405,7 +407,7 @@ function expectLegendAndDots(fixture: Fixture, rows: readonly WeightRow[], theme
     expect(
         rows.map((row, index) => `${row.id} ${dotsOf(tooltipOf(drawn, index)).join(' ')}`),
         'the two dots of each row’s tooltip: the ideal, then the actual weight',
-    ).toEqual(rows.map((row, index) => `${row.id} ${idealOf(theme)} ${actual[index]}`));
+    ).toEqual(rows.map((row, index) => `${row.id} ${idealOf(theme)} ${row.id === UNCATEGORISED_CATEGORY_ID ? NO_DATA_BACKGROUND : actual[index]}`));
 }
 
 /** Everything one build must hold: the series, the legend and the tooltips. */
@@ -447,6 +449,24 @@ function expectNoOldGreens(rows: readonly WeightRow[], ideal: string): void {
 // =============================================================================
 
 const CASES = FIXTURES.flatMap((fixture) => THEMES.map((theme) => ({fixture, title: fixture.title, theme})));
+
+describe('ExposureBars — what has no data is hatched (GR-5)', () => {
+    let undo = () => {};
+    beforeEach(() => {
+        undo = recordHatchTiles();
+    });
+    afterEach(() => undo());
+
+    it.each(CASES)('$title, $theme theme: the bar of the uncategorised row, and no other', async ({fixture, theme}) => {
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        await mountBars(weightRows(fixture), fixture.dimension);
+        const roles = chartRoles(theme === 'dark');
+        const bars = lastOption().series[1].data as Array<{itemStyle: {color: unknown}}>;
+        const hatched = fixture.rows.filter((_row, index) => tileColours(bars[index].itemStyle.color) !== null).map((row) => row.id);
+        expect(hatched).toEqual([UNCATEGORISED_CATEGORY_ID]);
+        expect(tileColours(bars[fixture.rows.findIndex((row) => row.id === UNCATEGORISED_CATEGORY_ID)].itemStyle.color)).toEqual({line: roles.color('--lf-cat-unclassified'), ground: roles.color('--lf-map-empty')});
+    });
+});
 
 describe('ExposureBars — the ideal in the designer’s grey, each actual bar in its row’s category colour (TD-1, §1.7)', () => {
     it.each(CASES)('$title, $theme theme: the ideal series in its grey, each actual bar in its row’s colour — the card of the bars’ own element', async ({fixture, theme}) => {

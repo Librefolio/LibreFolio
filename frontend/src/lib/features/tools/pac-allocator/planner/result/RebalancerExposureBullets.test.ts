@@ -16,7 +16,7 @@
  * theme's own functions and tables, never from the component's helpers. The weights are the engine's G5 answer
  * (`rebalancer-browser.json`, untouched) or variants built here. Nothing translated is asserted.
  */
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 
 const {chartInstances, echartsModule} = vi.hoisted(() => {
     interface FakeChart {
@@ -59,10 +59,12 @@ vi.mock('$lib/api', () => ({
 
 import {flushSync, tick} from 'svelte';
 import {fireEvent, render, setupI18n, waitFor} from '$test/component';
+import {recordHatchTiles, tileColours} from '$test/hatchCanvas';
 import {categoryColor, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
 import {shadePoles} from '$lib/theme/chartShades';
 import {PAC_EXPOSURE_COLORS} from '$lib/theme/chartTheme';
 import {setRoleReader} from '$lib/theme/roleColors';
+import {NO_DATA_BACKGROUND} from '$lib/theme/missingHatch';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
 import {themed} from '$lib/theme/themePair';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
@@ -198,6 +200,18 @@ describe('the Rebalancer exposure bullets (F4a step 8)', () => {
         expect(categoryColor('sector', 'Consumer Discretionary', false), 'PREMISE: a sector with a space has a colour of its own').not.toBe(categoryColor('sector', 'Unknown', false));
         // Today in the designer's neutral grey, the theme's own table.
         expect(series('now').itemStyle.color).toBe(themed(PAC_EXPOSURE_COLORS.ideal, false));
+    });
+
+    it('what has no data is hatched, on its bar and on its dot; a provider’s «Other» is not (GR-5)', async () => {
+        onTestFinished(recordHatchTiles());
+        const row = (key: string, target: string): BulletRow => ({id: key, key, label: key, kind: 'category', before: available('0.1'), target: exact(target), final: available('0.1')});
+        await mounted([row('ITA', '0.5'), row('Other', '0.3'), row(UNCATEGORISED_CATEGORY_ID, '0.2')], 'geography');
+        const fills = (series('after').data as Json[]).map((item) => tileColours(item.itemStyle.color));
+        const dotted = shownLabels().map((_label, index) => (lastOption()?.tooltip.formatter([{dataIndex: index}]) as string).includes(NO_DATA_BACKGROUND));
+
+        expect(shownLabels()).toEqual(['ITA', 'Other', UNCATEGORISED_CATEGORY_ID]);
+        expect(fills.map((fill) => fill !== null)).toEqual([false, false, true]);
+        expect(dotted).toEqual([false, false, true]);
     });
 
     it('a provider’s «Other» takes the Unknown colour and no rank of the sequence (GR5)', async () => {
