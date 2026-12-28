@@ -11,7 +11,7 @@
  * @module features/tools/pac-allocator/planner/result/ExposureMaps.test
  */
 import {flushSync} from 'svelte';
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 
 const {options, instances, echartsModule, registerMap} = vi.hoisted(() => {
     const options: Array<Record<string, unknown>> = [];
@@ -66,6 +66,8 @@ vi.mock('$lib/components/charts/worldMap', () => {
 vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: async () => {}, getCountryInfo: () => null}));
 
 import {cleanup, render, setupI18n} from '$test/component';
+import {recordHatchTiles, tileColours} from '$test/hatchCanvas';
+import {chartRoles} from '$lib/theme/roleColors';
 import GeographyMap from '$lib/components/charts/GeographyMap.svelte';
 import browser from './__fixtures__/rebalancer-browser.json';
 import ExposureMaps from './ExposureMaps.svelte';
@@ -179,6 +181,18 @@ describe('the two planner maps, each on its own chart host (FS-C6)', () => {
         };
         return {view, target: chartOf('target'), final: chartOf('final')};
     }
+
+    it.each([false, true])('dark %s: both maps hatch the countries outside the plan, as the portfolio map does (GR-5)', async (dark) => {
+        onTestFinished(recordHatchTiles());
+        document.documentElement.classList.toggle('dark', dark);
+        const {target, final} = await drawnMaps();
+        const roles = chartRoles(dark);
+        for (const map of [target, final]) {
+            const [series] = map.own.at(-1)?.series as Array<{itemStyle: {areaColor: unknown}; data: Array<{name: string}>}>;
+            expect(tileColours(series.itemStyle.areaColor)).toEqual({line: roles.color('--lf-cat-unclassified'), ground: roles.color('--lf-map-empty')});
+            expect(series.data.map((point) => point.name)).toEqual(['China', 'Germany']);
+        }
+    });
 
     it('makes one chart per side, each on its own element', async () => {
         const {target, final} = await drawnMaps();
