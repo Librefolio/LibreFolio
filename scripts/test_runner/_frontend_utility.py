@@ -2583,7 +2583,7 @@ def populate_registry(registry: dict) -> None:
         "docs-offline-mermaid",
         front_docs_offline_mermaid,
         name="Docs Offline Mermaid",
-        desc="The documentation draws its diagrams without internet: on a page with a default-layout diagram and one whose frontmatter asks for layout: elk (ELK is dropped, the default layout draws it), every origin but the lane's refused, the template writes the site's own pinned Mermaid copy before Material's bundle (/mkdocs/javascripts/vendor/mermaid/mermaid.min.js, 200), Material's rendered SVG is visible with nodes and is not Mermaid's error drawing, no source block is left as code, and neither cdn.jsdelivr.net nor unpkg.com is ever requested (H6-3, M-22)",
+        desc="The documentation draws its diagrams without internet: on a page with a default-layout diagram and one whose frontmatter asks for layout: elk (ELK from the site's own copy too, javascripts/vendor/mermaid-layout-elk/), every origin but the lane's refused, the template writes the site's own pinned Mermaid copy before Material's bundle (/mkdocs/javascripts/vendor/mermaid/mermaid.min.js, 200), Material's rendered SVG is visible with nodes and is not Mermaid's error drawing, no source block is left as code, and neither cdn.jsdelivr.net nor unpkg.com is ever requested (H6-3, M-22)",
         prereq="Docs site built with the Mermaid copy (dev.py cache js, then dev.py mkdocs build)",
         tests="layout/docs-offline-mermaid.spec.ts",
     )
