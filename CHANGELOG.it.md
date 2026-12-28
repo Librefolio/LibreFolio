@@ -279,7 +279,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Saxo: una quantità come `1,250` si legge 1250 quando il prezzo accanto ha il punto decimale (`Buy 1,250 @ 2.00 EUR`); prima si leggeva 1,25. Quando la riga non dice quale delle due è, resta fuori ed è elencata in un avviso.
 - Revolut (conto investimenti): una riga che finisce troppo presto non fa più fallire l'importazione di tutto il file, e una riga senza valuta, né nella sua colonna né accanto all'importo, non si legge più in dollari. Resta fuori solo quella riga, elencata in un avviso.
 - Trading 212: quando nessuna riga di un file si può importare, ora vedi l'avviso che elenca le righe lasciate fuori. Prima il file era rifiutato con «Il file non contiene transazioni valide.» e nient'altro.
-- Deblock e la Banca Centrale del Kenya mostrano di nuovo il loro logo.
+- Deblock mostra di nuovo il suo logo.
 - Bitvavo, CoinTracking, Crypto.com e Delta: SOL ora è letto come Solana. È anche il codice di una vecchia valuta peruviana, quindi un deposito, un prelievo, un premio o una commissione in SOL era rifiutato con un errore, e CoinTracking e Crypto.com lasciavano fuori acquisti e vendite di Solana. Per aggiungere quelle righe, importa di nuovo il file e salta quelle che hai già.
 - Saxo: un file con uno spazio accanto ai nomi delle colonne è riconosciuto. Bitvavo: una riga senza tipo è elencata in un avviso, non più lasciata fuori in silenzio. In 23 importatori CSV, compreso quello generico, un avviso indica la riga giusta del file anche dopo una riga vuota.
 - Investimental (beta): un ordine con una quantità, un importo, una commissione, un orario o un numero di eseguito illeggibile non si importa più dalle altre sue righe. Prima una vendita eseguita in più parti poteva essere salvata con solo una parte delle quote. L'ordine intero è elencato in un avviso con un link per aprire una segnalazione, e gli altri ordini si importano.
@@ -348,6 +348,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
 - Pagina della coppia di valute: se apri una coppia appena aggiunta prima che arrivino i tassi, ora i confronti compaiono alla fine della prima sincronizzazione, senza «Ricarica».
 - Il file CSV dei tassi di cambio esportato dall'app si reimporta così com'è: il verso lo dicono le colonne «base» e «quote».
+- La Banca Centrale del Kenya mostra di nuovo il suo logo.
 
 #### 🧮 Analisi dei lotti
 
@@ -485,6 +486,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Freetrade**: nelle nuove importazioni, lo Stamp Duty e la FX Fee di un acquisto o di una vendita diventano una TAX e una FEE collegate all'operazione, e l'importo dell'operazione non le include più. Le transazioni importate prima non cambiano.
 - **Crédit Agricole 2.2.0**: per avere lo storico precedente al tuo export del conto, cancella le transazioni di Crédit Agricole del broker e importa di nuovo.
 - **Rabobank e Saxo (🧪 Beta)**: un importo entrato con il segno girato resta com'è: per esempio un dividendo stornato salvato come dividendo ricevuto, un accredito salvato come commissione o, per Rabobank, interessi addebitati salvati come interessi ricevuti e un'imposta sul dividendo salvata come dividendo. Cancella prima quelle transazioni, poi importa di nuovo il file: gli interessi e l'imposta sul dividendo di Rabobank entrano giusti; ogni altra riga di questo tipo, dei due broker, è elencata in un avviso, da aggiungere a mano.
+- **Saxo (🧪 Beta)**: una quantità come `1,250` importata come 1,25 resta com'è, e reimportare il file aggiunge accanto la riga giusta. Prima cancella quella transazione, poi importa di nuovo.
 
 #### ⚙️ Impostazioni, plugin e account
 
