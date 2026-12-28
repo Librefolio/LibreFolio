@@ -3,6 +3,8 @@
  * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
  */
 import {expect, test, type Locator, type Page} from '@playwright/test';
+import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
+import {ROLLING_RETURN} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
 import {convertAsset, type Walk} from './fixtures/demoPages';
@@ -85,9 +87,17 @@ const askedAtRest = async (page: Page) => {
         .filter(({outcome}) => outcome !== 'quiet')
         .map(({method, url}) => `${method} ${url}`);
 };
-/** The app's own messages that something failed, by the names it gives them: a banner, a box in a card, a toast. */
-const failures = (page: Page) =>
-    page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-testid$="-error"], [data-testid$="-failed"], [data-testid$="-error-banner"], [data-testid="error-page"]')].filter((one) => one.checkVisibility()).map((one) => `the page shows ${one.dataset.testid}`));
+/**
+ * The app's own messages that something failed, by the names it gives them: a banner, a box in a card, a toast. A rolling
+ * return is a failure only when nobody could calculate it: a window longer than the history is a fair answer.
+ */
+const FAILURES = [
+    ...['-error', '-failed', '-error-banner', '-error-state'].map((end) => `[data-testid$="${end}"]`),
+    ...['error-page', 'tool-host-unavailable', 'tool-interface-unavailable'].map((name) => `[data-testid="${name}"]`),
+    ...['failed', 'missing'].map((status) => `[data-testid$="-calendar-primary-problem"][data-problem-status="${status}"]`),
+    '[data-testid$="-card-calendar-problem"][data-state="error"]',
+].join(', ');
+const failures = (page: Page) => page.evaluate((names) => [...document.querySelectorAll<HTMLElement>(names)].filter((one) => one.checkVisibility()).map((one) => `the page shows ${one.dataset.testid}`), FAILURES);
 /** What the recording lacks and what the page says of it, from line `from` of the log on. */
 const missing = async (page: Page, from = 0) => [
     ...(await logOf(page))
@@ -151,6 +161,19 @@ async function currenciesOf(page: Page, part = ''): Promise<string[]> {
     const {missing: unrecorded} = (await (await page.request.get('/demo/recording.json')).json()) as {missing: string[]};
     return CURRENCIES.filter((code: string) => !unrecorded.some((name) => name.startsWith(part) && name.endsWith(` ${code}`)));
 }
+
+/** From the next page opened on, the recording is without the answers whose question holds all of these texts. */
+const forget = (page: Page, ...texts: string[]) =>
+    page.addInitScript((lost) => {
+        let manifest: DemoPage['__LF_DEMO_MANIFEST__'];
+        Object.defineProperty(globalThis, '__LF_DEMO_MANIFEST__', {
+            configurable: true,
+            get: () => manifest,
+            set: (whole: typeof manifest) => {
+                manifest = {...whole, answers: Object.fromEntries(Object.entries(whole.answers).filter(([key]) => !lost.every((text) => key.includes(text))))};
+            },
+        });
+    }, texts);
 
 for (const daysLater of DAYS_LATER) {
     test(`every page opens, ${daysLater} days after the recording`, async ({page}) => {
@@ -224,6 +247,9 @@ test('an asset in another currency has its line in every ready period, and is ne
         const asset = targets.find(({currency}) => currency !== code)!;
         await convertAsset(walk, asset.id, code);
         await walk.press('asset-detail-tab-overview');
+        await walk.press('asset-chart-primary-calendar-return');
+        await everyWindow(walk, 'asset');
+        await walk.press('asset-chart-primary-price');
         const where = `${asset.display_name} in ${code}`;
         await expect(page.getByTestId('asset-price-summary-currency'), where).toHaveText(code);
         wrong.push(...(await choosePeriods(page, where, await readyPeriods(page), PERIODS)));
@@ -240,21 +266,7 @@ test('a line taken away from the recording is seen: the bar says it, and so does
     const [code] = CURRENCIES;
     const {id} = (await listed(page)).priced.find(({currency}) => currency !== code)!;
     expect(wrong, 'premise: nothing is missing yet').toEqual([]);
-    await page.addInitScript(
-        ({asset, currency}) => {
-            const holder = globalThis as unknown as DemoPage;
-            let manifest: DemoPage['__LF_DEMO_MANIFEST__'];
-            Object.defineProperty(holder, '__LF_DEMO_MANIFEST__', {
-                configurable: true,
-                get: () => manifest,
-                set: (whole: typeof manifest) => {
-                    const isLine = (key: string) => key.includes('/assets/prices/query') && key.includes(`"asset_id":${asset},`) && key.includes(`"target_currency":"${currency}"`);
-                    manifest = {...whole, answers: Object.fromEntries(Object.entries(whole.answers).filter(([key]) => !isLine(key)))};
-                },
-            });
-        },
-        {asset: id, currency: code},
-    );
+    await forget(page, '/assets/prices/query', `"asset_id":${id},`, `"target_currency":"${code}"`);
     await walk.go(`asset ${id}`, `/assets/${id}`, 'asset-detail-page');
     expect(wrong, 'premise: its own currency is there').toEqual([]);
     await page.getByTestId('asset-detail-filter-bar').getByRole('combobox').click();
@@ -328,6 +340,182 @@ async function readyPeriods(page: Page): Promise<string[]> {
     const [opening, ...others] = PERIODS as readonly string[];
     return [...others, opening].filter((name) => offered.has(name));
 }
+
+test('the rolling return of each pair, both ways, and of each asset, in each currency, is recorded over every ready window of every ready period', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(300_000);
+    const wrong = await visit(page, 40);
+    await page.goto('/brokers');
+    await still(page);
+    const {priced, pairs} = await listed(page);
+    expect([priced.length > 0, pairs.length > 0], 'premise: assets with prices, and a pair').toEqual([true, true]);
+    const currencies = await currenciesOf(page, CONVERTED);
+    const questions = [
+        ...pairs.flatMap((slug) => [slug.split('-'), slug.split('-').reverse()]).map(([code, to]) => ({url: '/api/v1/fx/currencies/convert', entry: {from_amount: {code, amount: '1'}, to}})),
+        ...priced.flatMap(({id, currency}) => [{}, ...currencies.filter((code) => code !== currency).map((target_currency) => ({target_currency}))].map((more) => ({url: '/api/v1/assets/prices/query', entry: {asset_id: id, include_price: false, ...more}}))),
+    ];
+    const windows = CALENDAR_RETURN_PRESETS.map(({windowDays}) => windowDays);
+    const asked = await page.evaluate(
+        async ({questions, windows, signal_code}) => {
+            const {__lfDemo, __LF_DEMO_MANIFEST__: manifest} = globalThis as unknown as DemoPage;
+            const lines: string[] = [];
+            let exact = 0;
+            for (const {url, entry} of questions)
+                for (const {name, start, firstDay} of manifest.periods)
+                    for (const from of new Set([start, firstDay ?? start]))
+                        for (const window_days of windows) {
+                            const body = [{...entry, date_range: {start: from, end: manifest.recordedOn}, signals: [{instance_id: 'a', signal_code, params: {window_days}}]}];
+                            const before = __lfDemo.log.length;
+                            const answer = await (await fetch(url, {method: 'POST', body: JSON.stringify(body)})).json();
+                            const [group] = answer.items ?? answer.signal_results ?? [];
+                            const {outcome} = __lfDemo.log[before];
+                            // What came back says itself what it is of: the window, and the direction of a pair.
+                            const isOfThis = group?.signals[0].normalized_params.window_days === window_days && ('to' in entry ? group.from_currency === entry.from_amount.code && group.to_currency === entry.to : group.asset_id === entry.asset_id);
+                            if (outcome === 'recorded' && isOfThis) exact += 1;
+                            else lines.push(`${JSON.stringify(entry)}, ${name} from ${from}, ${window_days} days: ${outcome}`);
+                        }
+            return {lines, exact};
+        },
+        {questions, windows, signal_code: ROLLING_RETURN},
+    );
+    expect(asked.lines).toEqual([]);
+    const measured = await page.evaluate(() => Object.keys((globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__.answers).flatMap((key) => (key.includes('/fx/currencies/convert') && key.includes('"signals"') ? [/"code":"(\w+)"/.exec(key)![1], /"to":"(\w+)"/.exec(key)![1]] : [])));
+    expect(
+        [...new Set(measured)].filter((code) => !CURRENCIES.includes(code)),
+        'the indicators of a pair nobody sees',
+    ).toEqual([]);
+    expect(asked.exact).toBeGreaterThanOrEqual(questions.length * PERIODS.length * windows.length);
+    expect(wrong).toEqual([]);
+});
+
+/** The rolling return of the page that is open, over each ready window in turn: the curve on screen is of the window pressed. */
+async function everyWindow(walk: Walk, prefix: 'fx' | 'asset'): Promise<void> {
+    const {page} = walk;
+    const chart = page.getByTestId(`${prefix}-detail-chart`);
+    for (const {key, windowDays} of CALENDAR_RETURN_PRESETS) {
+        await walk.press(`${prefix}-calendar-window-${key}`);
+        await expect(chart, walk.step).toHaveAttribute('data-window-days', String(windowDays));
+        await expect(page.getByTestId('demo-bar'), walk.step).toHaveAttribute('data-state', 'normal');
+    }
+}
+
+test('a pair is turned the other way round on its page: the rolling return follows, over every ready window and period', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(300_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('rates', '/fx', 'fx-page');
+    const pairs = [...new Set((await listed(page)).pairs)];
+    expect(pairs.length, 'premise: a pair').toBeGreaterThan(0);
+    for (const slug of pairs) {
+        const other = slug.split('-').reverse().join('-');
+        await walk.go(`rate ${slug}`, `/fx/${slug}`, 'fx-detail-page');
+        await walk.press('fx-chart-primary-calendar-return');
+        for (const direction of [other, slug]) {
+            await walk.press('fx-detail-swap-btn');
+            await page.waitForURL(`**/fx/${direction}**`);
+            await everyWindow(walk, 'fx');
+            // The window stays the last one pressed: only the period changes.
+            wrong.push(...(await choosePeriods(page, direction, await readyPeriods(page), PERIODS)));
+        }
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('a pair is turned the other way round in the list, as a card and as a row, and its rolling return follows', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    const bar = page.getByTestId('demo-bar');
+    await walk.go('rates', '/fx', 'fx-page');
+    const [slug] = (await listed(page)).pairs;
+    const card = page.getByTestId(`fx-card-${slug}`);
+    await walk.press('fx-global-view-calendar-return');
+    for (const turn of ['turned', 'turned back']) {
+        const label = await card.getByTestId('fx-pair-label').innerText();
+        await card.getByTestId('fx-swap-btn').click();
+        await expect(card.getByTestId('fx-pair-label'), turn).not.toHaveText(label, {useInnerText: true});
+        await walk.settle();
+        await expect(card, turn).toHaveAttribute('data-calendar-state', /^(ready|partial)$/);
+        await expect(bar, turn).toHaveAttribute('data-state', 'normal');
+        wrong.push(...(await choosePeriods(page, `the card, ${turn}`, await readyPeriods(page), PERIODS)));
+    }
+    await walk.press('view-mode-list');
+    const row = page.getByRole('row').filter({has: page.getByTestId(`row-actions-${slug}`)});
+    for (const turn of ['turned', 'turned back']) {
+        const before = await row.locator('[data-column-id="pair"]').innerText();
+        await page.getByTestId(`row-actions-${slug}`).click();
+        await walk.press('context-menu-action-swap');
+        await expect(row.locator('[data-column-id="pair"]'), turn).not.toHaveText(before, {useInnerText: true});
+        await expect(bar, `the row, ${turn}`).toHaveAttribute('data-state', 'normal');
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('a window written by hand draws no curve of another one: the bar names the ready ones, and the other cards keep theirs', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const bar = page.getByTestId('demo-bar');
+    await page.goto('/brokers');
+    await still(page);
+    const {priced, pairs} = await listed(page);
+    for (const [path, prefix] of [
+        [`/fx/${pairs[0]}`, 'fx'],
+        [`/assets/${priced[0].id}`, 'asset'],
+    ]) {
+        await page.goto(path);
+        await still(page);
+        await page.getByTestId(`${prefix}-chart-primary-calendar-return`).click();
+        await still(page);
+        await expect(bar, `${path}: the window it opens with`).toHaveAttribute('data-state', 'normal');
+        const refused = page.getByTestId(`${prefix}-calendar-return-error`);
+        await expect(refused).toHaveCount(0);
+        // The press alone applies the length it proposes: three years.
+        await page.getByTestId(`${prefix}-calendar-window-custom`).click();
+        await expect(bar, path).toHaveAttribute('data-state', 'window');
+        await expect(refused).toBeVisible();
+        await expect(refused, 'the message of the demo, not one of the app').toContainText(refusalText('missing', 'en'));
+        for (const {count, unit} of CALENDAR_RETURN_PRESETS) await expect(page.getByTestId('demo-bar-body')).toContainText(`${count}${unit[0].toUpperCase()}`);
+        await page.getByTestId(`${prefix}-calendar-window-1m`).click();
+        await expect(refused, 'a ready window again').toHaveCount(0);
+        await still(page);
+        await expect(bar, `${path}: a ready window again`).toHaveAttribute('data-state', 'normal');
+        wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+        await page.getByTestId(`${prefix}-calendar-window-custom`).click();
+        await expect(bar).toHaveAttribute('data-state', 'window');
+        await still(page);
+    }
+    // The window is kept with the asset, and its card asks it in the same question as all the others.
+    await page.goto('/assets');
+    await still(page);
+    const asked = page.getByTestId(`asset-card-${priced[0].id}`);
+    await expect(asked).toHaveAttribute('data-calendar-state', 'error');
+    await expect(bar).toHaveAttribute('data-state', 'window');
+    await page.getByTestId('assets-global-view-calendar-return').click();
+    await still(page);
+    await expect(asked).toHaveAttribute('data-calendar-state', 'error');
+    for (const {id} of priced.slice(1)) await expect(page.getByTestId(`asset-card-${id}`), `asset ${id}`).toHaveAttribute('data-calendar-state', /^(ready|partial|unavailable)$/);
+    expect(wrong).toEqual([]);
+});
+
+test('a ready window taken away from the recording is seen: the bar says it, and so does this visit', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('brokers', '/brokers', 'brokers-page');
+    const [slug] = (await listed(page)).pairs;
+    const [code, to] = slug.split('-');
+    await forget(page, '/fx/currencies/convert', `"code":"${code}"`, `"to":"${to}"`, '"window_days":365');
+    await walk.go(`rate ${slug}`, `/fx/${slug}`, 'fx-detail-page');
+    await walk.press('fx-chart-primary-calendar-return');
+    await walk.press('fx-calendar-window-1m');
+    expect(wrong, 'premise: another window is there').toEqual([]);
+    await walk.press('fx-calendar-window-1y');
+    await expect(page.getByTestId('demo-bar')).toHaveAttribute('data-state', 'missing');
+    expect(wrong.map((line) => line.slice(line.indexOf(': ') + 2))).toEqual(expect.arrayContaining(['not recorded: POST /api/v1/fx/currencies/convert', 'the page shows fx-calendar-return-error']));
+});
 
 test('a ready period is the one recorded; one left out for the portfolio is the closest, and the bar says so', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
