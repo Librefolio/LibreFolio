@@ -176,6 +176,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - «Compared with» on the Risk tab, portfolio and brokers: the difference, tracking error, information ratio and return by year now cover the whole period even when you hold an asset whose first price falls inside it. Before, they started from the day all your assets had a price. Example: over January to June, with an ETF first quoted on 1 March, they now start on 1 January. The Beta and Correlation of each holding still start on that later day.
 - **The portfolio is measured as you really held it**: in «Am I being paid for this risk?» its figures, its beta and correlation, and the yearly bars against a benchmark now read its real history, day by day, no longer today's holdings projected into the past. Risk contribution and «What if…?» still use the holdings you have today.
 - On a wide screen, «Am I being paid for this risk?» draws the return by year beside the risk/return chart, which now has a title of its own.
+- **The Risk tab on a phone, one question at a time**: on a narrow screen the tab — Dashboard, brokers, an asset — shows one question, with arrows to the next and a menu that lists them all, each with its main figures. On a wide screen every question stays on the page and a bar with their names follows the scroll.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
