@@ -1,6 +1,6 @@
 /**
- * The fixed colour of every category the charts draw — asset types and sectors — and the two sequences for the charts
- * whose categories have no key of their own. The rules are of the designer's round 2 (GR1–GR5, D-T17) and round 3
+ * The fixed colour of every category the charts draw — asset types and sectors — and the three sequences for the
+ * charts whose categories have no key of their own. The rules are of the designer's round 2 (GR1–GR5, D-T17) and round 3
  * (`designer-feedback/2026-10-17-round3-grafici`, §1); the values are those of her round 5 (26/12/2026, the journal's
  * `33_designerRound5`).
  *
@@ -262,6 +262,13 @@ export interface CategoryRef {
  * {@link sequenceColor}.
  */
 export const CATEGORY_SEQUENCE: readonly CategoryRef[] = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'HOLD', 'CROWDFUND', 'COMMODITY'].map((key) => ({kind: 'type', key}));
+
+/**
+ * The lines drawn beside the net worth's, by order: the asset types in the designer's order without the «hold» one, which
+ * measured ΔE00 9.8 (light) and 3.7 (dark) from `--lf-series-nav` (round 5, GR-D3). «Hold» keeps its colour as a type. The assets of a portfolio
+ * take it too, by weight: an asset wears one colour in its line, in the allocation pie and in its history.
+ */
+export const LINE_SEQUENCE: readonly CategoryRef[] = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'CROWDFUND', 'COMMODITY', 'REAL_ESTATE'].map((key) => ({kind: 'type', key}));
 
 /**
  * The countries of the geography history, by rank among the classified ones: the fourteen places of their own table, in

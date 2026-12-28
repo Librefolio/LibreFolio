@@ -18,6 +18,7 @@
  */
 import {describe, expect, it} from 'vitest';
 
+import {chartRoles} from '$lib/theme/roleColors';
 import {rolePairAlpha} from '$lib/theme/seriesRoles';
 
 import {barGeometry, binColor, buildReturnHistogramOption, histogramTooltipPosition, MIN_BAR_PX, renderBin, SLIDER_MIN_BINS, SLIDER_ROOM_PX, type HistogramBin, type HistogramDatum} from './returnHistogramChartHelpers';
@@ -275,8 +276,8 @@ describe('buildReturnHistogramOption — zoom (D3)', () => {
     it('colours the slider with the chart’s own neutrals, never a literal', () => {
         const slider = (buildReturnHistogramOption({bins: manyBins(60), cut: null, formatAxis: writeAxis, cutLabel: ''}).option as Loose).dataZoom.find((zoom: {type: string}) => zoom.type === 'slider');
 
-        // The light theme's stand-ins: the subtle border, the muted text at 16 %, a clear background.
-        expect(slider.borderColor).toBe('#d8e0dc');
+        // The light theme's stand-ins: the axes' colour, the muted text at 16 %, a clear background.
+        expect(slider.borderColor).toBe(chartRoles(false).color('--lf-chart-grid'));
         expect(slider.fillerColor).toBe('rgba(97,109,103,0.16)');
         expect(slider.handleStyle.color).toBe('#616d67');
     });

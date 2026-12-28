@@ -37,8 +37,8 @@ describe('lotDisplayState', () => {
 
 describe('lotStateColor', () => {
     const cases: Array<[LotDisplayState, boolean, string]> = [
-        ['OPEN', true, rolePair('--lf-info').dark],
-        ['OPEN', false, rolePair('--lf-info').light],
+        ['OPEN', true, rolePair('--lf-success').dark],
+        ['OPEN', false, rolePair('--lf-success').light],
         ['PARTIAL', true, rolePair('--lf-warning').dark],
         ['PARTIAL', false, rolePair('--lf-warning').light],
         ['CLOSED', true, rolePair('--lf-cat-other').dark],

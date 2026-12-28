@@ -182,7 +182,7 @@
     /** The sources shown, once each, in the order they come: the legend of the line chart, else of the lane. */
     const legend = $derived.by(() => {
         const shown = points.length ? points.filter((point) => point.marked && point.value !== null).map((point) => point.source) : steps.map((step) => step.source);
-        return [...new Set(shown)].map((source) => ({source, name: sourceName(source), dot: source === 'user' ? 'bg-lf-info' : source === 'legacy' ? 'bg-current' : 'bg-lf-focus'}));
+        return [...new Set(shown)].map((source) => ({source, name: sourceName(source), dot: source === 'user' ? 'bg-lf-info' : source === 'legacy' ? 'bg-current' : 'bg-lf-series-nav'}));
     });
 
     /** A stored value as the profile writes it: an amount with its currency, a percentage as a percentage. */

@@ -191,7 +191,7 @@ import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {debug} from '$lib/debug';
-import {categoryColor, CATEGORY_SEQUENCE, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
+import {categoryColor, LINE_SEQUENCE, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
 import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
@@ -1908,7 +1908,7 @@ describe('AllocationHistoryChart — the tooltip header writes its dates in the 
  * The «By Asset» tab of the allocation panel draws the history of `allocation_history.asset`: each component is an asset
  * (`id`, `name`) or the cash (`Liquidity`, no id). A series is named by the component's name and coloured like the pie:
  * the rank of its asset id in `colorRanks` picks the colour from the designer's sequence (`sequenceColor` over
- * `CATEGORY_SEQUENCE`), the cash keeps the colour of the Liquidity type. An asset that was sold is positive only on the
+ * `LINE_SEQUENCE`), the cash keeps the colour of the Liquidity type. An asset that was sold is positive only on the
  * days it was held; it stays a series of its own, at zero on the other days (the chart aggregates by name, as for every
  * dimension). The tooltip is not under test here.
  */
@@ -1945,7 +1945,7 @@ describe('AllocationHistoryChart — the asset dimension: a series per asset, in
         await mountAssetChart(dark);
         const series = drawnSeries();
         const poles = polesFor(dark);
-        const rankColour = (rank: number) => sequenceColor(CATEGORY_SEQUENCE, rank, dark, poles);
+        const rankColour = (rank: number) => sequenceColor(LINE_SEQUENCE, rank, dark, poles);
 
         expect(series.map(({name}) => name).sort()).toEqual(['Alpha', 'Beta', 'Gamma', CASH_BUCKET]);
         const colourOf = new Map(series.map(({name, itemStyle}) => [name, itemStyle?.color]));

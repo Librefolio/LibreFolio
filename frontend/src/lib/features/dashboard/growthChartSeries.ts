@@ -541,8 +541,8 @@ function buildSeries(context: GrowthSeriesContext, isDark: boolean, seriesData: 
             // Acquisition 2-zone stacked bar (batch 2, plan §5.2): the purchase value,
             // split by the money that paid for it (R11). Both zones carry its name, so
             // the legend lists it once and one click hides both. Each zone keeps the
-            // colour its money has in the Abs view (D26): new capital the KPI blue of
-            // the assets at cost, reinvested the green of the generated returns.
+            // colour its money has in the Abs view (D26): new capital the bronze of
+            // the book value, reinvested the green of the generated returns.
             // The Abs area shows the same text and ECharts keeps legend state by name,
             // so hiding it in one view hides it in the other too (accepted, D27).
             {name: pnlLabels.bookValue, type: 'bar' as const, stack: 'acquisition', data: seriesData[4].data, itemStyle: {color: cc('bookAssetLike')}, ...gaps},

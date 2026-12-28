@@ -12,7 +12,7 @@
  * @module lib/theme/chartPalettes
  */
 
-import {CATEGORY_SEQUENCE, categoryColor, sequenceColor} from './chartCategories';
+import {categoryColor, LINE_SEQUENCE, sequenceColor} from './chartCategories';
 import {shadePoles, type ShadePoles} from './chartShades';
 import {chartRoles} from './roleColors';
 import type {ThemePair} from './themePair';
@@ -62,17 +62,17 @@ export const CORRELATION_SCALE: ThemePair<readonly [string, string, string]> = {
 export const CORRELATION_CELL_TEXT: readonly [string, string] = ['#000000', '#FFFFFF'];
 
 /**
- * The colour of the Growth chart's P&L broker line `index`: the first eight asset types of the designer's table, in its
- * order, then the same eight one shade further at each round, never a silent repeat (GR5, `sequenceColor`; DV-8). Read
+ * The colour of the Growth chart's P&L broker line `index`: eight asset types of the designer's table, in its order
+ * and without the «hold» one, too near the total line (`LINE_SEQUENCE`, round 5), then the same eight one shade further at each round, never a silent repeat (GR5, `sequenceColor`; DV-8). Read
  * at each draw through `categoryColor`, so a Designer Lab edit of a category reaches the lines (C1, TD-1b).
  *
  * `poles` are the GR4 poles of the chart's theme. By default those of the page's card (`chartRoles` on `<html>`), read
  * only from the ninth line on, where a shade is needed: the Growth chart sits on the page's card, in no forced theme.
  */
 export function growthBrokerColor(index: number, dark: boolean, poles?: ShadePoles): string {
-    if (index < CATEGORY_SEQUENCE.length) {
-        const {kind, key} = CATEGORY_SEQUENCE[index];
+    if (index < LINE_SEQUENCE.length) {
+        const {kind, key} = LINE_SEQUENCE[index];
         return categoryColor(kind, key, dark);
     }
-    return sequenceColor(CATEGORY_SEQUENCE, index, dark, poles ?? shadePoles(dark, chartRoles(dark).color('--lf-surface-card')));
+    return sequenceColor(LINE_SEQUENCE, index, dark, poles ?? shadePoles(dark, chartRoles(dark).color('--lf-surface-card')));
 }
