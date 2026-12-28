@@ -200,6 +200,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los iconos alojados en otros sitios (brókeres, activos, fuentes de datos, avatares) ahora llegan desde tu instancia; cuando uno no se puede obtener, lo sustituye un icono genérico.
 - Las filas y las opciones seleccionadas tienen un fondo más ligero. Una operación realizada con éxito tiene ahora un verde propio, cercano al verde azulado, distinto del verde de una ganancia. En el tema oscuro, las ganancias tienen un verde más suave, y el rojo de los botones que confirman una eliminación es ahora el mismo en los dos temas.
 - **Los formularios y las tablas usan los colores de los gráficos**: un par que vas a separar, una medida y la línea de vista previa de los precios o tipos que estás editando tienen todos el mismo violeta; en la ventana que une dos transacciones, la segunda es granate; las fases de «Reparto del tiempo» tienen nuevos colores. Todos se leen bien en los dos temas. Cuando enlazas un evento, los dividendos y los intereses tienen el color que tienen en los gráficos.
+- Un nombre demasiado largo para su sitio, en una tabla o en una tarjeta, ahora termina con puntos suspensivos (…) en lugar de quedar cortado a media letra. Sigue desplazándose solo para mostrarse entero, salvo que tu sistema pida reducir el movimiento.
 
 #### 📈 Gráficos
 
