@@ -440,6 +440,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, the email address and the date of an account stay inside its row in the **Users** tab, and a settings list near the bottom of the page opens upwards.
 - **Preferences**: when the server refuses to save, the page says why, instead of «Request failed with status code 403».
 - **Global Settings**: here too, a refusal of the server now says why, instead of a technical message such as «Request failed with status code 400».
+- While you choose an icon or an avatar by its address, the site that holds the picture is no longer told which instance asks for it.
 
 #### 🐳 Docker, backups and documentation
 
