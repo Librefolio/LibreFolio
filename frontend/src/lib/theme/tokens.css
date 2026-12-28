@@ -161,6 +161,8 @@ html.light,
     /* The neutrals of the drawings (round 5) */
     --lf-chart-grid: #bac7c0; /* D15: the axes and the grids of a chart */
     --lf-map-empty: #e4e9e6; /* D12: a country with no data, always under its hatch (GR-D10) */
+    --lf-map-hatch: #cdd5d0; /* that hatch, on the maps only: a background, quieter than any country with a weight (sheet 12) */
+    --lf-map-border: #b8c4be; /* the border of every country on a map (sheet 12) */
     --lf-track: #e5efea; /* D18, the coupons: the stretch in which the security is yours */
     --lf-track-line: #6d877b;
     --lf-track-outer: #aebbb4; /* its life outside that stretch */
@@ -380,7 +382,9 @@ html.dark,
 
     /* The neutrals of the drawings (round 5) */
     --lf-chart-grid: #35443e; /* D15 */
-    --lf-map-empty: #161e1b; /* D12: ΔE00 1.6 from the card, so the hatch is what shows it (GR-D10) */
+    --lf-map-empty: #161e1b; /* D12: ΔE00 1.6 from the card, so its hatch and its border are what show it (GR-D10) */
+    --lf-map-hatch: #24312c; /* sheet 12 */
+    --lf-map-border: #2e3b36; /* sheet 12 */
     --lf-track: #1d2c27; /* D18 */
     --lf-track-line: #5b786c;
     --lf-track-outer: #3a4943;

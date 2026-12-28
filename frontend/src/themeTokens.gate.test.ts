@@ -357,8 +357,8 @@ const pairsOver = (foregrounds: string[], background: string, unders: string[], 
  * the grey. The worst in light and in dark: a series 5.25 and 6.68:1 (the cash in), a hue on its tint 4.82 (SHORT) and
  * 4.71:1 (the cocoa), «unclassified» 3.01 and 3.13:1, the secondary text on the hover 5.36 and 5.24:1. No pair for what
  * is quiet by decision and says nothing alone: the chart grid (1.68 and 1.70:1), the edge of a badge with a sign (1.67
- * at worst: the figure and its sign say it), a country with no data (always under its hatch, GR-D10), the life of a
- * security outside the stretch (1.91 and 1.84:1, GR-D15: the coupons and the flag of the maturity say the same).
+ * at worst: the figure and its sign say it), the life of a security outside the stretch (1.91 and 1.84:1, GR-D15: the
+ * coupons and the flag of the maturity say the same).
  *
  * What C3 cannot express: a control told apart by two colours at once. The knob of a switch turned off,
  * --lf-switch-knob-off, is white on the light track of --lf-switch-off in light, and the control is recognised by the
@@ -430,6 +430,9 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
     ...pairs(['text-primary', 'text-secondary'], ['kind-garnet-soft'], TEXT),
     ...pairs(['focus'], ['kind-garnet-soft'], NON_TEXT),
     ...pairs(['cat-unclassified', 'track-line'], ['surface-card'], NON_TEXT),
+    // The world maps: the hatch and the borders of a country with no weight, under 3:1 by decision (KNOWN_EXCEPTIONS).
+    ...pairs(['map-hatch', 'map-border'], ['map-empty'], NON_TEXT),
+    ...pairs(['map-border'], ['surface-card'], NON_TEXT),
     ...pairs(['text-primary', 'text-secondary'], ['surface-panel-hover', 'surface-neutral'], TEXT),
     ...STATUSES.flatMap((status) => pairs([`${status}-on-soft`], ['surface-panel-hover'], TEXT)),
 
@@ -451,10 +454,20 @@ interface KnownException {
 }
 
 /**
- * Pairs that stay under their minimum on purpose: NONE. An entry is the designer's decision, never a way to turn the
- * gate green — record her reason and the date. An entry whose pair reaches its minimum again is stale, and fails.
+ * Pairs that stay under their minimum on purpose. An entry is the designer's or the developer's decision, never a way to
+ * turn the gate green — record the reason and the date. An entry whose pair reaches its minimum again is stale, and fails.
+ *
+ * The one case, the empty land of the world maps: 1.22 and 1.25:1 the hatch on the land, 1.46 and 1.45:1 the border on
+ * the land, 1.73 and 1.49:1 the border on the card. The same hatch in a pie or a history is a share, and stays at 3:1.
  */
-const KNOWN_EXCEPTIONS: readonly KnownException[] = [];
+const EMPTY_LAND = 'the designer’s sheet 12, chosen by the developer on 28/12/2026: a country with no weight is a background, not a datum. The weights are in the blues of the scale, and the share the map cannot place is written under it';
+const KNOWN_EXCEPTIONS: readonly KnownException[] = THEMES.flatMap((theme) =>
+    [
+        ['--lf-map-hatch', '--lf-map-empty'],
+        ['--lf-map-border', '--lf-map-empty'],
+        ['--lf-map-border', '--lf-surface-card'],
+    ].map(([foreground, background]) => ({theme, foreground, background, reason: EMPTY_LAND})),
+);
 
 /** A pair as the messages name it, `over` included: two pairs that differ only by their `over` are two pairs. */
 const pairText = (pair: Pick<ContrastPair, 'foreground' | 'background' | 'over'>): string => `${pair.foreground} on ${pair.background}${pair.over === undefined ? '' : ` over ${pair.over}`}`;
