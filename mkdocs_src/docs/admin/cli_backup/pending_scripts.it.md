@@ -15,6 +15,7 @@ Uno script, o una macchina che raggiunge il server via `ssh`, legge lo stato con
 | `space` | Con `"waiting":"no_space"`, ciò che serve adesso al ripristino, nella tabella sotto; `null` altrimenti, e quando non si può misurare |
 | `newest_safety_backup` | Il backup di sicurezza più recente in `backups/`, di qualsiasi ripristino e con qualsiasi `state`: `{"present": true, "at": "<date>Z"}`, oppure `{"present": false, "at": null}` quando non ce n'è nessuno. `"present": null` significa che non si sa: qualcosa in `backups/` non si è potuto leggere, e nel resto non ce n'è nessuno |
 | `previous_moves_data` | Se `--recover previous` sposta dati: sempre `false` |
+| `owner_refusal` | Su un'istanza gestita, perché il proprietario non ha un account dopo un ripristino completato, nella tabella qui sotto; `null` negli altri casi, e quando non si sa |
 
 **`space`.** Un oggetto con tre chiavi: `remedy`, nella tabella sotto; `missing_bytes`, quanto liberare perché il prossimo avvio applichi il ripristino senza altri permessi, `0` con `restart`; `backups`, quanti backup conservati il permesso consente al ripristino di eliminare, o gli consentirebbe.
 
@@ -25,6 +26,18 @@ Uno script, o una macchina che raggiunge il server via `ssh`, legge lo stato con
 | `restart` | Ora c'è spazio, oppure ciò che può essere rimosso basta | Riavvia LibreFolio |
 
 Dopo un `--recover`, la riga descrive lo stato **dopo** di esso e aggiunge `recover`, `{"choice": "<word>", "done": true}` o `false`, e, con un codice di uscita diverso da `0`, `error`, la parola della tabella dei codici di uscita.
+
+**`owner_refusal`.** Una parola sola. Con `no_account` LibreFolio serve; con ogni altra non serve dati finché il proprietario non ha un account.
+
+| `owner_refusal` | Cosa significa | Cosa fare |
+| --- | --- | --- |
+| `email_taken` | Un altro account ha l'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`, o lo ha come nome utente | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) con quell'account, oppure libera l'indirizzo con [`user set-email`](../users/command_line/set_email.md#set-email), poi `--recover owner` |
+| `user_not_found` | L'account scelto al ripristino non c'è più | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) con un altro account |
+| `not_managed` | L'istanza non ha più il profilo `managed` | Imposta di nuovo `LIBREFOLIO_PROFILE=managed`, poi `--recover owner` |
+| `owner_email_not_set` | `LIBREFOLIO_ADMIN_EMAIL` non è impostata | Impostala, poi `--recover owner` |
+| `pending` | Il prossimo avvio assegna l'account | Riavvia LibreFolio |
+| `no_account` | Ora nessuno è registrato come proprietario | [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) |
+| `unknown` | Un rifiuto che questa versione non sa nominare | `backup pending` ne mostra il codice |
 
 **`owner_link`.** Un `--recover owner` che imposta l'account del proprietario aggiunge anche questa chiave, con codice di uscita `0`:
 
@@ -43,9 +56,10 @@ La chiave è assente quando l'account viene impostato al prossimo avvio, e quand
 | `unreadable` | Lo stato non può essere letto: [Uno stato del ripristino illeggibile](pending.md#backup-pending-unreadable) | `previous` |
 
 ```json
-{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false}
-{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false}
-{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false}
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null}
+{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null}
+{"state":"committed","reason":"owner_assignment","waiting":null,"backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["owner"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":"email_taken"}
 ```
 
 La riga non contiene mai un nome utente, un'email, un percorso o un identificatore: chi ha confermato, la directory dei dati e la copia verificata non vi compaiono.
