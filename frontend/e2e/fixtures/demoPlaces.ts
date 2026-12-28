@@ -86,7 +86,6 @@ export const NOT_PRESSED: Readonly<Record<string, readonly string[]>> = {
     'it opens the guide in another tab': ['*-docs', '*-docs-*'],
     'it chooses the period: every ready one has a visit': ['date-preset-*', 'date-range-*'],
     'it goes back to another page, which has a visit': ['*-back-btn', '*-back-button'],
-    'it looks for the other users of the instance, and none is recorded': ['sharing-add-user-btn'],
 };
 /** What the bar says after a press that the demo answers by choice in another way. Any other notice after one press is a hole. */
 export const TOLD: Readonly<Record<string, string>> = {
