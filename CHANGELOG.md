@@ -199,6 +199,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A change too small to show, such as `0.00%`, no longer has an arrow or a gain or loss colour.
 - Icons kept on other sites (brokers, assets, data sources, avatars) now come from your instance; when one cannot be had, a generic icon takes its place.
 - Selected rows and options have a lighter background. A successful operation now has a green of its own, closer to teal, different from the green of a gain. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
+- **Forms and tables use the colours of the charts**: a split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes.
 
 #### 📈 Charts
 
@@ -359,6 +360,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Risk on a phone, «What if…?»: the button that replays the period where every asset has a price now stays inside its box, on two lines when needed.
 - **The end of the period in the risk measures**: when the portfolio's value moved after the last price of what you held (a sale, interest, a fee, a new exchange rate), the measures left that move out and could show a different return from the Dashboard. They now count it. If that move is a loss of the whole capital, they show «—», as they do for any such loss.
 - **The comparison with a benchmark**: after you sold an asset, or with cash alone, some days were left out, so your return there could differ from the Dashboard, and a sale could change the beta and correlation of the months before it. Those days now count, with the benchmark at its last price. A benchmark in another currency starts from the exchange rate of the period's first day.
+- Risk Analysis, table of «Am I being paid for this risk?»: the rows of the portfolio and of the benchmark now light up under the pointer, like the others.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
