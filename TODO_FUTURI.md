@@ -51,13 +51,10 @@ Yahoo, il registro ESMA), e la pagina dell'asset le mostra nella scheda «Profil
 - **Rendimento e duration calcolati da noi** invece che letti dalle fonti (ex C-87), in
   `backend/app/services/financial_math/`.
 - **Il calendario di cedole e dividendi attesi** (journal, `68_assetProfile/calendario-cedole-PROF.md`).
-- **Portafoglio diviso per obiettivi** (GitHub #52, @Xgialippo, 17/10/2026; qui dal 22/10, decisione del developer):
-  raggruppare gli asset per obiettivo («i pilastri di Coletti»: fondo emergenze, pensione…), con sottogruppi o tag, e
-  filtrare la Dashboard per gruppo. Oggi la Dashboard si filtra solo per broker. Si lega all'idea dei «Portafogli»,
-  gruppi di broker, di asset o di entrambi (vedi «Idee sparse»). Domande poste all'utente il 18/10, ancora
-  senza risposta: un asset sta in un solo obiettivo o si divide (a quote o a lotti)? gruppi di broker, di asset o
-  tutti e due? cosa vedere per ogni portafoglio (Dashboard filtrata, KPI e allocazione propri, allocazione obiettivo
-  per il PAC)? Registro: `PROSSIMI_LAVORI.md`, #52.
+- **Portafoglio diviso per obiettivi** (GitHub #52, @Xgialippo, 17/10/2026): raggruppare asset e broker per obiettivo
+  («i pilastri di Coletti»: fondo emergenze, pensione…) e filtrare la Dashboard per gruppo. Lo studio del 14/12 è pronto e
+  il lavoro è nella lista della 1.6 (developer, 23/12/2026): journal, `Release_2/Phase_1.5/ATTIVITA_INIZIO_1.6.md`,
+  «Portafogli per obiettivo».
 - **Documenti attaccati all'asset** (il KID) e **note personali**.
 - **Nuove fonti e aiuti**:
   - **GLEIF**: nome e paese dell'emittente, dal LEI che il profilo già salva (`issuer_lei`);
@@ -565,6 +562,14 @@ Due vecchie note generiche sono già coperte: i doppioni all'import li trova BRI
 quantità posseduta la ferma la validazione del lotto di transazioni (`BALANCE_ASSET_NEGATIVE`), da cui passa anche
 l'import.
 
+**Spese e tasse senza collegamento: togliere i gradini che indovinano** (domanda del developer, 15/12/2026).
+Una spesa o una tassa non collegata a una transazione segue una scala: stesso giorno, giorno prima, posizioni in
+portafoglio, poi «orfana» (`financial_math/fifo/economics.py`, `_allocate_cost_pools`). I gradini «stesso giorno» e
+«giorno prima» indovinano un collegamento. Servono ancora perché solo una parte dei plugin di import collega le
+spese (10 su 34 al 15/12), alcune spese non hanno per natura una compravendita (custodia, bollo) e ci sono i dati
+inseriti prima dei collegamenti. Da decidere quando tutti i plugin collegheranno: togliere i due gradini, con un
+test sui dati vecchi.
+
 ## 💱 L'effetto del cambio sul rendimento (FX Impact)
 
 **Origine**: [discussione #24](https://github.com/Librefolio/LibreFolio/discussions/24#discussioncomment-18584139), un utente
@@ -984,6 +989,25 @@ La visibilità dei dati degli altri utenti da parte del superuser va ripensata. 
 consenso esplicito, log degli accessi, solo statistiche aggregate, oppure una «data request» con cui l'utente concede
 l'accesso per un tempo limitato.
 
+## 🔐 Accesso con un provider OIDC: quello che resta dopo la 1.5 (28/12/2026)
+
+**Data aggiunta**: 28 Dicembre 2026 · **Status**: 📋 FUTURO — quando qualcuno lo chiede · **Priorità**: 🔽 Bassa ·
+**Issue**: [#27](https://github.com/Librefolio/LibreFolio/issues/27)
+
+### Contesto
+
+La 1.5 fa entrare con un provider OIDC. Queste parti sono rimaste fuori per scelta (developer, 24/12/2026); le prime due si aggiungono
+senza cambiare il database. Piano: journal, `Release_2/Phase_1.5/06_oidcAccess/`, §3 e §5.
+
+### Azione futura
+
+- **Amministratori da un gruppo del provider**, chiesto nella issue. Il developer: «continuare a farlo decidere a LibreFolio per ora, poi
+  vediamo». Nella issue è scritto che potrebbe arrivare. Da decidere: che cosa succede a chi esce dal gruppo.
+- **Collegamento automatico per email verificata.** Rischio: chi controlla il provider entra negli account che esistono già.
+- **Logout anche sul provider**, o comandato dal provider. Oggi «Esci» chiude solo LibreFolio.
+- **Controllo periodico col provider**, per far uscire chi è stato tolto prima delle 24 ore. Va salvato un token in più.
+- **Più provider insieme.** La tabella dei collegamenti è già pronta, la configurazione no.
+
 ## 🤝 Condivisione dei broker — la stessa fetta per più utenti
 
 **Data aggiunta**: 30 Settembre 2026 (appunto del 06/09) · **Status**: ⏳ IN ATTESA · **Priorità**: Bassa
@@ -1226,6 +1250,13 @@ Già in lizza, diciotto, ognuno cercato nel codice:
 Un campo nuovo che nessuno legge si aggiunge a questo elenco. Prima di toglierne uno: cercarlo di nuovo, chiedere al
 developer se serve, e scriverlo fra i «Breaking changes» del CHANGELOG. L'analisi campo per campo è nel journal,
 `Release_2/Phase_1.5/11_contractFields/plan-phase1.5ContractFields.prompt.md`, lotto CF-11.
+
+**Due risposte con un campo calcolato che non si rileggono** (CF-7a-bis, 16/12/2026).
+`DataQualityReport.data_quality_status` e `ToolComputeBatchResponse.success_count`/`failed_count` sono `computed_field`
+su modelli che rifiutano chiavi in più: la risposta, rimandata indietro, viene rifiutata. Sono elencate in
+`KNOWN_NOT_READABLE` di `backend/test_scripts/test_schemas/test_excluded_fields_gate.py`, e un test diventa rosso il
+giorno in cui una di loro si rilegge. Da decidere: farle rileggere (accettare la chiave calcolata in ingresso),
+oppure lasciarle così. Nessun effetto per l'utente.
 
 ## 📏 Coverage E2E: i conteggi persi alle navigazioni piene (corsia 71, 20/11/2026)
 
