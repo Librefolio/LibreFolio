@@ -19,7 +19,8 @@
 
         Nginx closes a connection that stays silent for 60 s, by default. A calculation of the Portfolio rebalancer
         sends a line at each of its steps, about half a minute apart at most, and lasts at most 136 s on a server with
-        one CPU: 150 s is a margin, so the proxy never cuts it.
+        one CPU: 150 s is a margin, so the proxy never cuts it. An AI Export that waits for
+        its turn can stay silent for up to 90 s.
 
     2. **In LibreFolio's `.env`**, list Nginx as LibreFolio sees it (with Docker: its container or its
        Docker network):
