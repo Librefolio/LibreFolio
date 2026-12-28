@@ -260,6 +260,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🛠️ Serveur, API et ligne de commande
 
 - Les commandes de sauvegarde, de restauration et de base de données disent d'abord ce qui s'est passé, puis quoi faire, avec chaque commande seule sur sa ligne. Les couleurs n'apparaissent que dans un terminal, et jamais quand `NO_COLOR` est définie.
+- **Moins de mémoire sur les petites machines :** le serveur garde jusqu'à 10 résultats du calcul de portefeuille, pendant 2 heures ; auparavant, il en gardait 30 pendant une journée entière. Une période qui n'est plus conservée est recalculée quand vous l'ouvrez, en une seconde environ.
 
 ### 🐛 Corrections
 
