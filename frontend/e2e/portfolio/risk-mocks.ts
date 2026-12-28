@@ -41,6 +41,11 @@ export interface RiskRequest {
 export interface RiskMockOptions {
     unavailableVar?: boolean;
     /**
+     * The yearly bars of every benchmark lack 2025, a whole year of the portfolio (TJ-F10): what a benchmark without
+     * prices in those years looks like. Read at each answer, so a test clears it when its sync has «brought» them.
+     */
+    missingBars?: {missing: boolean};
+    /**
      * The risk/return tracks over time (release 1.5, Trajectory): the catalog publishes their four layers and they are
      * answered (`trajectoryAnswer`). Absent, the Dashboard and the broker's page draw L3 over the whole period.
      */
@@ -835,7 +840,7 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                 output: {
                     kind: 'yearly_returns',
                     portfolio_years: analytic.parameters?.include_portfolio === false ? [] : years(0.05, 0.0752),
-                    benchmarks: asked.map((assetId) => ({asset_id: assetId, years: years(0.03, 0.0631), unavailable_reason: null})),
+                    benchmarks: asked.map((assetId) => ({asset_id: assetId, years: years(0.03, 0.0631).slice(options.missingBars?.missing ? 1 : 0), unavailable_reason: null})),
                 },
             };
         }

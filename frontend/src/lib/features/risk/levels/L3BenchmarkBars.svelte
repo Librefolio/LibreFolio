@@ -9,6 +9,9 @@
   A year that is not whole is starred: on the axis for the portfolio, above its bar for a benchmark; the tooltip says
   from when to when.
 
+  When a lit benchmark with a price source lacks a bar in the years on screen, a note says so and «Sync» asks the panel
+  to open the sync window on it (TJ-F10). Nothing is downloaded on its own.
+
   The badges are the ones of «Rendimento delle posizioni» (`PositionsReturnChart.svelte`): `Button` `size="xs" pill
   outline pressed`, the series' colour as a swatch, the portfolio's name in bold.
 -->
@@ -17,12 +20,12 @@
     import type * as echarts from 'echarts';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
-    import {TriangleAlert} from 'lucide-svelte';
+    import {RotateCw, TriangleAlert} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import {Button} from '$lib/components/ui/button';
     import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildGridColors, buildMarqueeTooltipBlockRow, buildTooltipHeader, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
+    import {buildGridColors, buildMarqueeTooltipBlockRow, buildTooltipHeader, buildTooltipTheme, fitTooltipToWidth} from '$lib/components/charts/echartsTooltipHelpers';
     import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartCoreHelpers';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -33,14 +36,16 @@
     import {growthBrokerColor} from '$lib/theme/chartPalettes';
     import {RISK_RETURN_COLORS} from '$lib/theme/chartTheme';
     import {themed} from '$lib/theme/themePair';
-    import {benchmarkBarsId, openingYears, PORTFOLIO_BARS_ID, yearWindow, type YearBarsModel} from './benchmarkBars';
+    import {benchmarkBarsId, openingYears, PORTFOLIO_BARS_ID, yearWindow, type BarsSyncGap, type YearBarsModel} from './benchmarkBars';
     import type {BarsBadgeState, YearlyBarsState} from './l3YearlyBarsState.svelte';
 
     interface Props {
         bars: YearlyBarsState;
+        /** Open the sync window for the bars that are missing. */
+        onsync: (gap: BarsSyncGap) => void;
     }
 
-    let {bars}: Props = $props();
+    let {bars, onsync}: Props = $props();
 
     /** Why a benchmark has no bars, in words; a reason this page does not know reads as the generic line. */
     const REASON_TEXT: Record<string, string> = {
@@ -66,6 +71,9 @@
     let width = $state(0);
     let shown = $derived(model ? yearWindow(model.years, bars.readerSpan, openingYears(width, model.series.length)) : null);
     let hidesYears = $derived(model !== null && shown !== null && bars.readerSpan === null && shown.last - shown.first + 1 < model.years.length);
+
+    /** The benchmarks a sync may give the bars they lack in the years on screen. */
+    let gap = $derived(model && shown ? bars.syncGap({from: model.years[shown.first], to: model.years[shown.last]}) : null);
 
     /** Keep the years the reader's drag or zoom left on screen. */
     function remember(chart: {getOption: () => unknown}): void {
@@ -147,7 +155,10 @@
                             const range = span && !span.complete ? `<div style="font-size:11px;color:${box.mutedColor}">${escapeHtml($t('risk.levels.l3.bars.partial', {values: {start: formatDay(span.startDate), end: formatDay(span.endDate)}}))}</div>` : '';
                             return buildMarqueeTooltipBlockRow(escapeHtml(nameOf(series.id)), escapeHtml(value), colorOf(series.id, isDark)) + range;
                         });
-                    return buildTooltipHeader(escapeHtml(String(drawn.years[index])), box.mutedColor) + rows.join('');
+                    const html = buildTooltipHeader(escapeHtml(String(drawn.years[index])), box.mutedColor) + rows.join('');
+                    // Beside the moving chart the bars are 310 px wide: a long name gives way there, never a figure.
+                    const room = container?.clientWidth ?? 0;
+                    return room > 0 ? fitTooltipToWidth(html, room - 32) : html;
                 },
             },
             xAxis: {
@@ -233,6 +244,7 @@
         data-incomplete={model.years.filter((_, index) => model?.incomplete[index]).join(',')}
         data-series={model.series.map((series) => series.id).join(',')}
         data-figures={figures}
+        data-gaps={gap?.assetIds.join(',') ?? ''}
         data-window="{model.years[shown.first]}-{model.years[shown.last]}"
     >
         <h4 class="text-sm font-semibold text-lf-secondary">{$t('risk.levels.l3.bars.title')}</h4>
@@ -260,10 +272,17 @@
                 </Button>
             {/each}
         </div>
-        <div bind:this={container} bind:clientWidth={width} class="h-64 w-full sm:h-72 @4xl/risk-beside:h-(--risk-beside-height)" data-testid="risk-l3-bars-chart" aria-hidden="true"></div>
+        <div bind:this={container} bind:clientWidth={width} class="h-64 w-full sm:h-72 @[50rem]/risk-beside:h-(--risk-beside-height)" data-testid="risk-l3-bars-chart" aria-hidden="true"></div>
         {#if hidesYears}
             <p class="text-xs leading-snug text-lf-secondary" data-testid="risk-l3-bars-hidden">{$t('risk.levels.l3.bars.hidden', {values: {count: shown.last - shown.first + 1, total: model.years.length}})}</p>
         {/if}
         <p class="text-xs leading-snug text-lf-muted" data-testid="risk-l3-bars-note">{$t('risk.levels.l3.bars.note')}</p>
+        {#if gap}
+            {@const missing = gap}
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p class="min-w-0 flex-[1_1_16rem] text-xs leading-snug text-lf-secondary" data-testid="risk-l3-bars-sync-note">{$t('risk.levels.l3.bars.sync.note')}</p>
+                <Button size="sm" icon={RotateCw} label={$t('risk.levels.l3.bars.sync.label')} onclick={() => onsync(missing)} data-testid="risk-l3-bars-sync">{$t('common.sync')}</Button>
+            </div>
+        {/if}
     </section>
 {/if}

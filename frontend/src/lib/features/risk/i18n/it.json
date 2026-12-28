@@ -548,6 +548,10 @@
             "invalid_currency": "La valuta dei suoi prezzi non è valida",
             "zero_price": "C'è un prezzo salvato a zero: correggilo nella pagina dell'asset",
             "insufficient_history": "Troppo pochi prezzi per calcolare un rendimento"
+          },
+          "sync": {
+            "note": "Qui manca qualche barra. «Sincronizza» aiuta se l'asset esisteva già in quegli anni e a LibreFolio mancano i suoi prezzi; se è nato dopo, le barre restano vuote anche dopo.",
+            "label": "Sincronizza i prezzi dei benchmark senza barre"
           }
         },
         "trajectory": {

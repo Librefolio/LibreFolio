@@ -41,6 +41,10 @@ Le barre rispondono a «com'è andato ogni anno?», da quando esiste il tuo port
 2. Quando gli anni non ci stanno tutti, il grafico si apre sugli ultimi: trascinalo, o usa due dita sul telefono, per vedere quelli precedenti.
 3. Passa il mouse su un anno per leggere i valori. Un anno segnato \* non è intero: il tooltip dice da quando a quando.
 
+Se a un benchmark manca la barra negli anni a video, sotto il grafico compare un pulsante **Sincronizza**: scarica i prezzi di quel benchmark per quegli anni, poi le barre si ridisegnano. Nessuno scaricamento parte da solo.
+
+Aiuta se l'asset esisteva già in quegli anni e a LibreFolio mancano i suoi prezzi. Un asset più giovane resta senza barre in quegli anni.
+
 !!! example "Un portafoglio aperto a maggio 2022"
 
     Il suo gruppo del 2022 è segnato \*, perché inizia a maggio. Un benchmark non ha la barra in un anno in cui non aveva prezzi: non è uno zero.

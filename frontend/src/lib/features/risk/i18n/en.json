@@ -548,6 +548,10 @@
             "invalid_currency": "The currency of its prices is not valid",
             "zero_price": "A price is saved as zero: correct it on the asset's page",
             "insufficient_history": "Too few prices to work out a return"
+          },
+          "sync": {
+            "note": "Some bars are missing here. «Sync» helps when the asset already existed in those years and LibreFolio lacks its prices; if it is younger, the bars stay empty after the sync too.",
+            "label": "Sync the prices of the benchmarks with missing bars"
           }
         },
         "trajectory": {

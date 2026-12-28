@@ -713,6 +713,16 @@ async function unheldBenchmarkId(page: Page): Promise<number> {
     return candidate[0];
 }
 
+/** As `unheldBenchmarkId`, one whose prices a source can download: «Sync» in the yearly bars offers no other. */
+async function syncableBenchmarkId(page: Page): Promise<number> {
+    const response = await page.request.get('/api/v1/assets/query');
+    expect(response.ok(), `the asset list answered ${response.status()}`).toBe(true);
+    const assets = (await response.json()) as {id: number; provider_code?: string | null}[];
+    const candidate = assets.find((asset) => !STUB_HOLDINGS.includes(asset.id) && asset.provider_code);
+    if (!candidate) throw new Error(`No asset with a price source outside ${STUB_HOLDINGS.join(', ')}. Check populate_mock_data.py.`);
+    return candidate.id;
+}
+
 /**
  * The catalogue's sentence for `key`, in the language the page is drawn in.
  *
@@ -3998,7 +4008,7 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
         expect(answered[0].analytics.map((analytic) => analytic.parameters?.window_days)).toEqual(answered[0].analytics.map(() => 91));
     });
 
-    // TJ-F9, B46: from 896 px of the section the yearly bars stand beside the moving chart, 2 to 3; below, above it.
+    // TJ-F9, B46: from 800 px of the section the yearly bars stand beside the moving chart, 2 to 3; below, above it.
     test('the yearly bars stand beside the chart on a wide section, above it on a narrow one', async ({page}) => {
         const benchmarkId = await unheldBenchmarkId(page);
         await installRiskMocks(page, {trajectory: true});
@@ -4055,4 +4065,129 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
             await clearRiskBenchmark(page);
         }
     });
+
+    // The developer, 28/12/2026: beside also on a screen of 1180 px, a tablet lying down. No figures over the bars there, so the
+    // tooltip must give them all, under the mouse and under a finger.
+    test.describe('on a tablet lying down', () => {
+        test.use({viewport: {width: 1180, height: 820}, hasTouch: true});
+
+        test('the yearly bars are beside the chart, and their tooltip gives every figure of the year, by mouse and by tap', async ({page}) => {
+            const benchmarkId = await unheldBenchmarkId(page);
+            await installRiskMocks(page, {trajectory: true});
+            await seedRiskBenchmark(page, benchmarkId);
+            try {
+                const panel = await openDashboardRisk(page);
+                const bars = panel.getByTestId('risk-l3-bars');
+                const barsChart = bars.getByTestId('risk-l3-bars-chart');
+                await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect(bars).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? []).toContain(`benchmark-${benchmarkId}`);
+                const [left, right] = await Promise.all([bars.boundingBox(), panel.getByTestId('risk-l3-risk-return').boundingBox()]);
+                expect(left!.x + left!.width, 'the bars are not on the left of the chart').toBeLessThanOrEqual(right!.x);
+                await expect(bars).toHaveAttribute('data-figures', 'false');
+
+                await barsChart.evaluate((element) => element.scrollIntoView({block: 'center', behavior: 'instant'}));
+                const box = (await barsChart.boundingBox())!;
+                const lit = (await bars.getAttribute('data-series'))!.split(',').length;
+                // The mocks answer 2025 whole and 2026 to its 30 June, the same two years for every benchmark.
+                const years = {
+                    2025: {at: 0.35, portfolio: 5, benchmark: 3, partial: 0},
+                    2026: {at: 0.8, portfolio: 7.5, benchmark: 6.3, partial: lit},
+                } as const;
+                /** What the tooltip says: its year, its figures, the notes under them, and whether it is seen, inside the chart. */
+                const told = () =>
+                    barsChart.evaluate((chart) => {
+                        const rows = [...chart.querySelectorAll<HTMLElement>('[data-tooltip-row]')];
+                        let tip = rows[0]?.parentElement ?? null;
+                        while (tip && tip.parentElement !== chart) tip = tip.parentElement;
+                        const [frame, area] = [tip?.getBoundingClientRect(), chart.getBoundingClientRect()];
+                        return {
+                            seen: !!tip && getComputedStyle(tip).visibility === 'visible' && Number(getComputedStyle(tip).opacity) > 0.9,
+                            inside: !!frame && frame.left >= area.left - 1 && frame.right <= area.right + 1,
+                            year: tip?.textContent?.match(/20\d\d/)?.[0] ?? null,
+                            figures: rows.map((row) => Number.parseFloat((row.querySelector('b')?.textContent ?? '').replace(',', '.'))),
+                            partial: rows.filter((row) => row.nextElementSibling && !row.nextElementSibling.matches('[data-tooltip-row]')).length,
+                        };
+                    });
+                // The mouse first: a tap pins the box, which then no longer follows it (J-5).
+                for (const gesture of ['mouse', 'tap'] as const) {
+                    for (const [year, {at, portfolio, benchmark, partial}] of Object.entries(years)) {
+                        const [x, y] = [box.x + box.width * at, box.y + 200];
+                        await (gesture === 'tap' ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
+                        await expect.poll(told, {message: `${gesture}, ${year}`}).toEqual({seen: true, inside: true, year, figures: [portfolio, ...Array(lit - 1).fill(benchmark)], partial});
+                    }
+                }
+            } finally {
+                await clearRiskBenchmark(page);
+            }
+        });
+    });
+
+    // TJ-F10: «Sync» in the bars' box, when a lit benchmark lacks a bar in the years on screen. No provider is asked: both
+    // sync endpoints are answered here.
+    for (const story of ['cured', 'younger', 'refused'] as const) {
+        const outcome = {cured: 'the bars appear and the button leaves', younger: 'the bars stay empty and the button stays', refused: 'the window shows the source’s error'}[story];
+        test(`a benchmark without a bar in a year on screen offers «Sync»: ${outcome}`, async ({page}) => {
+            const benchmarkId = await syncableBenchmarkId(page);
+            const missingBars = {missing: true};
+            const requests = await installRiskMocks(page, {trajectory: true, missingBars});
+            const synced: {asset_id: number; date_range: {start: string; end: string}}[][] = [];
+            await page.route('**/api/v1/assets/prices/sync', async (route) => {
+                const items = route.request().postDataJSON() as (typeof synced)[number];
+                synced.push(items);
+                if (story === 'cured') missingBars.missing = false;
+                const row = story === 'refused' ? {status: 'failed', points_fetched: 0, points_changed: 0, errors: ['E2E source refused']} : {status: 'ok', points_fetched: 250, points_changed: story === 'cured' ? 250 : 0, errors: []};
+                await route.fulfill({json: {results: items.map((item) => ({asset_id: item.asset_id, ...row})), success_count: story === 'refused' ? 0 : items.length, errors: []}});
+            });
+            await page.route('**/api/v1/fx/currencies/sync', async (route) => {
+                const {pairs} = route.request().postDataJSON() as {pairs: string[]};
+                await route.fulfill({json: {results: pairs.map((pair) => ({pair, status: 'ok', points_fetched: 0, points_changed: 0})), success_count: pairs.length, errors: []}});
+            });
+            await seedRiskBenchmark(page, benchmarkId);
+            try {
+                const panel = await openDashboardRisk(page);
+                const bars = panel.getByTestId('risk-l3-bars');
+                const button = bars.getByTestId('risk-l3-bars-sync');
+                const missing = async () => ((await bars.getAttribute('data-gaps')) ?? '').split(',').filter(Boolean);
+                const lit = bars.getByTestId(`risk-l3-bars-legend-${benchmarkId}`);
+                await expect(lit).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect.poll(missing, 'the benchmark lacks 2025 and nothing says it').toContain(String(benchmarkId));
+                await expect(bars.getByTestId('risk-l3-bars-sync-note')).toBeVisible();
+                expect(synced, 'a sync started on its own').toEqual([]);
+
+                const offered = (await missing()).map(Number).sort((left, right) => left - right);
+                const barsAsked = () => requests.filter((request) => request.analytics.some((analytic) => analytic.analytic_code === 'yearly_returns')).length;
+                await button.click();
+                const dialog = page.getByTestId('page-sync-modal');
+                await expect(dialog).toBeVisible();
+                expect(synced, 'the window synced before «Start»').toEqual([]);
+                const before = barsAsked();
+                await dialog.getByTestId('sync-modal-start').click();
+
+                await expect(dialog.locator(`[data-row-id="${benchmarkId}"]`)).toHaveAttribute('data-status', story === 'refused' ? 'failed' : 'ok', {timeout: 10_000});
+                expect(synced).toHaveLength(1);
+                expect(
+                    synced[0].map((item) => item.asset_id).sort((left, right) => left - right),
+                    'other assets were synced',
+                ).toEqual(offered);
+                // From ten days before the portfolio's first year, to the last day on screen
+                expect(synced[0][0].date_range.start).toBe('2024-12-22');
+                if (story === 'refused') await expect(dialog).toContainText('E2E source refused');
+                await dialog.getByTestId('sync-modal-close').click();
+                await expect(dialog).toBeHidden();
+
+                await expect.poll(barsAsked, 'the bars were not asked again').toBeGreaterThan(before);
+                await expect(bars).toHaveAttribute('data-state', 'ready');
+                if (story === 'cured') {
+                    await expect.poll(missing).toEqual([]);
+                    await expect(button).toHaveCount(0);
+                } else {
+                    await expect.poll(missing).toContain(String(benchmarkId));
+                    await expect(button).toBeVisible();
+                }
+            } finally {
+                await clearRiskBenchmark(page);
+            }
+        });
+    }
 });

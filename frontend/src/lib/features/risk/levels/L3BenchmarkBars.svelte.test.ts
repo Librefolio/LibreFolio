@@ -138,6 +138,8 @@ function open(changes: Partial<YearlyBarsInputs> = {}) {
         chosenId: 7,
         flagged: [9, 12, 11, 7].map((id) => ({id, name: assets.find((asset) => asset.id === id)?.display_name ?? ''})),
         reloadMark: 0,
+        // The bond index has no price source: its prices are typed by hand
+        syncable: (id) => id !== 9,
         ...changes,
     });
     const onrefreshfailed = vi.fn();
@@ -145,8 +147,9 @@ function open(changes: Partial<YearlyBarsInputs> = {}) {
     stop = $effect.root(() => {
         bars = createYearlyBarsState(() => inputs, {onrefreshfailed});
     });
-    const view = render(L3BenchmarkBars, {props: {bars}});
-    return {inputs, bars, onrefreshfailed, view};
+    const onsync = vi.fn();
+    const view = render(L3BenchmarkBars, {props: {bars, onsync}});
+    return {inputs, bars, onrefreshfailed, onsync, view};
 }
 
 async function settle(): Promise<void> {
@@ -162,6 +165,7 @@ const series = () => section().dataset.series;
 const lastOption = () =>
     chartInstances.at(-1)?.options.at(-1) as {
         dataZoom: {startValue: number; endValue: number}[];
+        tooltip: {formatter: (params: {dataIndex: number}[]) => string};
         series: {id: string; data: (number | string)[]; label: {show: boolean; formatter: (item: {value: unknown; dataIndex: number}) => string}}[];
     };
 
@@ -269,6 +273,32 @@ describe('L3BenchmarkBars over the whole life', () => {
         expect(nine?.label.formatter({value: 0.04, dataIndex: 2}), 'four series: no values, only the star').toBe('*');
         expect(nine?.label.formatter({value: 0.02, dataIndex: 3})).toBe('');
         expect(lastOption().series.find((item) => item.id === 'portfolio')?.label.show).toBe(false);
+    });
+
+    it('the tooltip of a year gives every lit series’ figure, and from when to when a year is measured when it is not whole', async () => {
+        open();
+        await waitFor(() => expect(series()).toBe('portfolio,benchmark-7,benchmark-9,benchmark-12'));
+        await settle();
+        const rows = (index: number) => {
+            const box = document.createElement('div');
+            box.innerHTML = lastOption().tooltip.formatter([{dataIndex: index}]);
+            return [...box.querySelectorAll('[data-tooltip-row]')].map((row) => [row.querySelector('span')?.textContent?.trim(), row.querySelector('b')?.textContent, row.nextElementSibling?.matches('[data-tooltip-row]') === false]);
+        };
+        const portfolio = get(_)('risk.levels.l3.bars.portfolio');
+
+        expect(rows(3), '2025, whole for everyone').toEqual([
+            [portfolio, '+11.0%', false],
+            ['World Equity Index', '+12.0%', false],
+            ['Bond Index EUR', '+2.0%', false],
+            ['Emerging Index', '+5.0%', false],
+        ]);
+        expect(rows(4), '2026, not over for anyone').toEqual([
+            [portfolio, '+4.0%', true],
+            ['World Equity Index', '+5.0%', true],
+            ['Bond Index EUR', '+1.0%', true],
+            ['Emerging Index', '+3.0%', true],
+        ]);
+        expect(rows(2)[2], '2024, whole but for one benchmark').toEqual(['Bond Index EUR', '+4.0%', true]);
     });
 
     it('publishes whether the figures stand over the bars: never with no room for them', async () => {
@@ -412,6 +442,51 @@ describe('L3BenchmarkBars over the whole life', () => {
 
         expect(queryApi.mock.calls).toHaveLength(before);
         expect(onrefreshfailed).toHaveBeenCalledOnce();
+    });
+
+    describe('«Sync» for the bars that are missing', () => {
+        const LIT = [7, 12];
+        const flagged = LIT.map((id) => ({id, name: `Invented ${id}`}));
+        const button = () => screen.queryByTestId('risk-l3-bars-sync');
+        const note = () => screen.queryByTestId('risk-l3-bars-sync-note');
+
+        it('is not there while the years on screen have every bar, and comes with the years that lack one', async () => {
+            const {onsync} = open({flagged});
+            await waitFor(() => expect(series()).toContain('benchmark-12'));
+            await settle();
+            expect(section().dataset.window).toBe('2024-2026');
+            expect(section().dataset.gaps).toBe('');
+            expect(button()).toBeNull();
+            expect(note()).toBeNull();
+
+            // Back to 2022, where benchmark 12 has no bar.
+            const chart = chartInstances.at(-1)!;
+            chart.zoom = {startValue: 0, endValue: 2};
+            chart.handlers.datazoom?.();
+            await settle();
+            expect(section().dataset.gaps).toBe('12');
+            expect(note()).toHaveTextContent(get(_)('risk.levels.l3.bars.sync.note'));
+            expect(onsync, 'nothing starts on its own').not.toHaveBeenCalled();
+
+            await fireEvent.click(button()!);
+            expect(onsync).toHaveBeenCalledExactlyOnceWith({assetIds: [12], start: '2022-02-23', end: '2024-12-31'});
+        });
+
+        it('goes away with the benchmark turned off, and never comes for one without a price source', async () => {
+            open();
+            await waitFor(() => expect(series()).toContain('benchmark-12'));
+            await settle();
+            expect(section().dataset.gaps, '9 is partial in 2024, but nothing can download its prices').toBe('');
+
+            await fireEvent.click(badge(11));
+            await waitFor(() => expect(badge(11).dataset.state).toBe('unavailable'));
+            expect(section().dataset.gaps).toBe('11');
+            expect(button()).toHaveAccessibleName(get(_)('risk.levels.l3.bars.sync.label'));
+
+            await fireEvent.click(badge(11));
+            await settle();
+            expect(button()).toBeNull();
+        });
     });
 
     it('says the risk data could not be loaded when the first question fails', async () => {
