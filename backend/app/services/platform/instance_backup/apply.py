@@ -257,6 +257,17 @@ class RestoreState(BaseModel):
     #: administrator's setup link, for data without an account) and is kept. ``None``: not known, every link is revoked.
     #: Never a date of the database: whoever prepared the backup writes those.
     token_watermark: int | None = None
+    #: The committed restore this one was confirmed over, whole, when its owner still had no account (``_owner_owed_by``):
+    #: until this one commits, its data may come back, and with it an instance that must not open without its owner. Then
+    #: ``_given_back`` puts it in the place of this state. Never two deep.
+    owner_owed: RestoreState | None = None
+    #: In a state given back so: the restore that was undone over it, for whoever asks about that one (``latest``).
+    undone: RestoreState | None = None
+
+    @property
+    def latest(self) -> RestoreState:
+        """The restore tried last: this one, or the one undone over it."""
+        return self.undone or self
 
 
 class RestoreStateError(RuntimeError):
@@ -480,14 +491,22 @@ def _read_state(data_dir: Path, now: datetime | None = None) -> RestoreState | N
 
 def _unless_expired(state: RestoreState | None, now: datetime) -> RestoreState | None:
     """``state``, or, when it still waits ``CONFIRMATION_LIFETIME`` after its confirmation, the restore as rolled back
-    (``stage_expired``): nothing was replaced. It ended when its time was over, not when somebody looked: the same at
-    every read, so a notice about it is one event."""
+    (``stage_expired``): nothing was replaced, and the restore it was confirmed over is given back (``_given_back``). It
+    ended when its time was over, not when somebody looked: the same at every read, so a notice about it is one event."""
     if state is None or state.status != "pending":
         return state
     confirmed_at = state.confirmed_at if state.confirmed_at.tzinfo is not None else state.confirmed_at.replace(tzinfo=UTC)
     if now - confirmed_at < CONFIRMATION_LIFETIME:
         return state
-    return state.model_copy(update={"status": "rolled_back", "reason": "stage_expired", "finished_at": confirmed_at + CONFIRMATION_LIFETIME, "waiting": None})
+    return _given_back(state.model_copy(update={"status": "rolled_back", "reason": "stage_expired", "finished_at": confirmed_at + CONFIRMATION_LIFETIME, "waiting": None}))
+
+
+def _given_back(ended: RestoreState) -> RestoreState:
+    """What the state is once ``ended``, rolled back, left nothing behind: the restore it was confirmed over, when that one
+    still owes its owner an account (its data is there again), with ``ended`` kept in ``undone``; else ``ended`` itself."""
+    if ended.owner_owed is None:
+        return ended
+    return ended.owner_owed.model_copy(update={"undone": ended.model_copy(update={"owner_owed": None})})
 
 
 def _stored_state(data_dir: Path) -> RestoreState | None:
@@ -526,7 +545,7 @@ def _state_at_start(data_dir: Path, now: datetime | None = None) -> RestoreState
         return None
     state = _unless_expired(stored, now or _now())
     if state is not None and state is not stored:
-        logger.warning("The confirmation of a restore is older than 24 hours: it is not applied, the data was not touched", stage_id=state.stage_id)
+        logger.warning("The confirmation of a restore is older than 24 hours: it is not applied, the data was not touched", stage_id=stored.stage_id)
         return _record(data_dir, state)
     return state
 
@@ -832,16 +851,19 @@ def _check_owner_choice(report, confirmed_via: str, owner_user_id: int | None) -
 def owner_assignment_problem(data_dir: Path | None = None) -> str | None:
     """What still keeps the owner from their account after a restore that names one (B5-1, B5-1j), for the restore guard (H):
     ``pending`` until the first start gave it, the code of the refusal when it could not; ``None`` when there is nothing
-    to give (no such restore, done, a state that cannot be read: ``restore_state_problem`` says that one). Never raises."""
+    to give (no such restore, done, a state that cannot be read: ``restore_state_problem`` says that one). Never raises.
+
+    Until a restore commits, the one it was confirmed over answers (``owner_owed``): an instance closed for its owner never
+    opens because another restore waits, is under way or was undone."""
     try:
         state = read_restore(data_dir or get_data_dir())
     except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
         return None
-    return _owner_problem(state)
+    return _owner_problem(state if state is None or state.status == "committed" else state.owner_owed)
 
 
 def _owner_problem(state: RestoreState | None) -> str | None:
-    """``owner_assignment_problem`` of a state already read."""
+    """``owner_assignment_problem`` of a state already read, and of nothing it carries."""
     if state is None or state.status != "committed" or state.owner_user_id is None:
         return None
     if state.owner_outcome is None:
@@ -879,6 +901,17 @@ def _awaits_owner(state: RestoreState | None) -> bool:
     return _owner_problem(state) is not None or (state is not None and state.status == "committed" and state.owner_outcome == OWNER_OUTCOME_NONE)
 
 
+def _owner_owed_by(data_dir: Path, state: RestoreState | None) -> RestoreState | None:
+    """The committed restore whose owner still has no account, for one confirmed over ``state`` to carry: ``state`` itself,
+    also when the account it gave is gone and the instance has no owner; or the one it carries already, when it was itself
+    confirmed over it and is not given back yet."""
+    from backend.app.services.platform.instance_backup.owner import no_owner_recorded  # noqa: PLC0415 — owner imports this module
+
+    if state is None or state.status != "committed":
+        return state.owner_owed if state is not None else None
+    return state.model_copy(update={"undone": None}) if _awaits_owner(state) or no_owner_recorded(data_dir) else None
+
+
 def restore_awaiting_owner(data_dir: Path) -> str | None:
     """The stage of the committed restore that still waits for its owner; ``None`` when there is none, or when the state
     cannot be read. Never raises."""
@@ -887,6 +920,30 @@ def restore_awaiting_owner(data_dir: Path) -> str | None:
     except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
         return None
     return state.stage_id if state is not None and _awaits_owner(state) else None
+
+
+def restore_over_owed_owner(data_dir: Path) -> RestoreState | None:
+    """The restore, not ended yet, that was confirmed over one whose owner still has no account: until it ends nobody can be
+    named the owner. ``None`` when there is none, or when the state cannot be read. Never raises."""
+    try:
+        state = read_restore(data_dir)
+    except Exception:  # noqa: BLE001 — a probe: an unreadable state is restore_state_problem's to report
+        return None
+    return state if state is not None and state.owner_owed is not None else None
+
+
+def _restore_in(state: RestoreState | None, stage_id: str) -> RestoreState | None:
+    """The restore ``stage_id``: ``state`` itself, or the one it carries (a restore may be confirmed over it while its owner
+    is being set: ``confirm_restore`` does not wait for the owner's lock)."""
+    for found in (state, state.owner_owed if state is not None else None):
+        if found is not None and found.stage_id == stage_id:
+            return found
+    return None
+
+
+def _write_in(data_dir: Path, state: RestoreState, changed: RestoreState) -> None:
+    """Write ``changed``, a restore ``_restore_in`` found in ``state``, where it was, in one write."""
+    _write_state(data_dir, changed if changed.stage_id == state.stage_id else state.model_copy(update={"owner_owed": changed}))
 
 
 def _owner_becomes(state: RestoreState, user_id: int) -> dict[str, Any]:
@@ -898,12 +955,14 @@ def record_owner_by_hand(data_dir: Path, stage_id: str, user_id: int, outcome: s
     """Record in the restore ``stage_id`` the account the operator made the owner's (``user reassign-owner``, ``backup
     pending --recover new_owner``), and that it is done: no start gives it to another account nor keeps the instance closed.
     Whether it kept the instance closed until now. Nothing is written when the restore no longer waits for its owner, unless
-    ``settled_too``: the account it gave is gone, and this one is in its place."""
+    ``settled_too``: the account it gave is gone, and this one is in its place. One confirmed over it meanwhile carries it,
+    and holds the record."""
     with _apply_lock(data_dir):
-        state = _read_state(data_dir)
-        if state is None or state.stage_id != stage_id or not (_awaits_owner(state) or (settled_too and state.status == "committed")):
+        top = _read_state(data_dir)
+        state = _restore_in(top, stage_id)
+        if state is None or not (_awaits_owner(state) or (settled_too and state.status == "committed")):
             return False
-        _write_state(data_dir, state.model_copy(update={**_owner_becomes(state, user_id), "owner_outcome": outcome}))
+        _write_in(data_dir, top, state.model_copy(update={**_owner_becomes(state, user_id), "owner_outcome": outcome}))
     logger.warning("The owner of the restored data was set by hand", stage_id=stage_id, user_id=user_id, outcome=outcome)
     return _owner_problem(state) is not None
 
@@ -919,13 +978,15 @@ def owner_pending(data_dir: Path) -> tuple[str, int] | None:
 
 
 def record_owner_outcome(data_dir: Path, stage_id: str, outcome: str) -> RestoreState | None:
-    """Record what the start did with the owner's account, once: a later record of the same restore changes nothing."""
+    """Record what the start did with the owner's account, once: a later record of the same restore changes nothing. One
+    confirmed over it meanwhile carries it, and holds the record. Returns the restore ``stage_id``, else the last one."""
     with _apply_lock(data_dir):
-        state = _read_state(data_dir)
-        if state is None or state.stage_id != stage_id or state.owner_outcome is not None:
-            return state
+        top = _read_state(data_dir)
+        state = _restore_in(top, stage_id)
+        if state is None or state.owner_outcome is not None:
+            return state or top
         state = state.model_copy(update={"owner_outcome": outcome})
-        _write_state(data_dir, state)
+        _write_in(data_dir, top, state)
         return state
 
 
@@ -1045,6 +1106,7 @@ def confirm_restore(
             source_backup=report.source_backup,
             allow_removing_backups=allowed,
             allowed_at=now if allowed else None,
+            owner_owed=_owner_owed_by(data_dir, current),
         )
         _write_state(data_dir, state)
         # A new restore: no ticket of an older one reads it.
@@ -1071,7 +1133,8 @@ def _check_allowed(data_dir: Path, job_ids: Sequence[str] | None, confirmed_via:
 
 
 def cancel_restore(*, data_dir: Path | None = None, drop_copy: bool = False) -> RestoreState:
-    """Drop the restore waiting for the next start; the state it had. ``RestoreNotPendingError`` when none waits.
+    """Drop the restore waiting for the next start; the state it had. ``RestoreNotPendingError`` when none waits. The one it
+    was confirmed over, when its owner still has no account, is written back in its place, in one write.
 
     ``drop_copy`` also removes its checked copy; otherwise the copy stays until it expires, and can be confirmed again.
     A copy that cannot be removed is logged, never raised: the restore is cancelled already, and the copy goes when its
@@ -1088,8 +1151,11 @@ def cancel_restore(*, data_dir: Path | None = None, drop_copy: bool = False) -> 
         state = _read_state(data_dir)
         if state is None or state.status != "pending":
             raise RestoreNotPendingError("No restore waits for the next start")
-        restore_state_path(data_dir).unlink()
-        fsync_dir(restore_dir(data_dir))
+        if state.owner_owed is not None:
+            _write_state(data_dir, state.owner_owed)
+        else:
+            restore_state_path(data_dir).unlink()
+            fsync_dir(restore_dir(data_dir))
         drop_ticket(data_dir=data_dir)
         copy_dropped = drop_copy
         if drop_copy:
@@ -1495,7 +1561,8 @@ def _undo(data_dir: Path, state: RestoreState, reason: RollbackReason, now: date
 
 def finish_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = None, now: datetime | None = None) -> RestoreState | None:
     """The startup step ``restore-commit``: the first start on the restored data completed; end every session, keep the
-    restore, remove the data of before. Then, and at every later start, remove what a finished restore leaves."""
+    restore, remove the data of before. Then, and at every later start, remove what a finished restore leaves. One rolled
+    back over a restore whose owner still has no account gives it back last (``_given_back``)."""
     data_dir = data_dir or get_data_dir()
     if not _state_present(data_dir, "restore-commit"):
         return None
@@ -1511,7 +1578,8 @@ def finish_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = 
             now = now or _now()
             kept, to_close = _owner_at_commit(data_dir, state)
             value, revoked = _close_the_way_in(data_dir, now, to_close, stage_id=state.stage_id, token_watermark=state.token_watermark, kept_owner_user_id=kept, before=state.session_version_before)
-            update = {"status": "committed", "finished_at": now, "session_version": value}
+            # Its data replaced the other's: from here only its own owner counts.
+            update = {"status": "committed", "finished_at": now, "session_version": value, "owner_owed": None}
             if state.owner_outcome == OWNER_OUTCOME_KEPT and kept is None:
                 update["owner_outcome"] = None  # the account no longer fits the rule: treated as B5-1j, the first start gives the link
             state = state.model_copy(update=update)
@@ -1521,9 +1589,19 @@ def finish_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = 
                 logger.warning("Restore committed: every session ended, the backup's one-time links revoked", stage_id=state.stage_id, session_version=value, links_revoked=revoked)
             else:
                 logger.warning("Restore committed: every session ended but the owner's, the backup's one-time links revoked", stage_id=state.stage_id, session_version=value, links_revoked=revoked)
-        if state.status in ("committed", "rolled_back"):
-            _remove_leftovers(data_dir, state.stage_id, state.safety_backup)
+        return _clear_ended(data_dir, state) if state.status in ("committed", "rolled_back") else state
+
+
+def _clear_ended(data_dir: Path, state: RestoreState) -> RestoreState:
+    """Remove what ``state``, a restore that ended, leaves behind, then give back the one it was confirmed over
+    (``_given_back``): in this order, so that a start killed in between does both again."""
+    for ended in (state, state.undone):
+        if ended is not None:
+            _remove_leftovers(data_dir, ended.stage_id, ended.safety_backup)
+    if state.owner_owed is None:
         return state
+    logger.warning("The restore undone was confirmed over one whose owner has no account yet: that one is the last restore again", stage_id=state.stage_id, given_back=state.owner_owed.stage_id)
+    return _record(data_dir, _given_back(state))
 
 
 def _owner_at_commit(data_dir: Path, state: RestoreState) -> tuple[int | None, int | None]:

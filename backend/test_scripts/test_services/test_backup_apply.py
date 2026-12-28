@@ -1393,6 +1393,9 @@ def test_confirm_writes_a_pending_state_from_the_report_atomically_and_privately
         "missing_bytes": None,
         "removed_backups": 0,
         "stuck_backups": [],
+        # No restore before this one whose owner still has no account.
+        "owner_owed": None,
+        "undone": None,
     }
     assert state.model_dump() == expected, f"the state of a confirmed restore: {state.model_dump()}"
     written = state_file(instance.root)
@@ -3484,6 +3487,7 @@ def test_finish_leaves_a_restore_that_is_not_applied_alone(tmp_path, databases, 
 #: lot B5-1d adds ``token_watermark``, written by the swap; lot CLD-3c the restore in place: ``mode``, ``safety_backup``,
 #: ``replaced``, ``safety_backup_restored``, ``session_version_before``; lot L10 the room of the safety backup:
 #: ``allow_removing_backups``, ``allowed_at``, ``needed_bytes``, ``missing_bytes``, ``removed_backups``, ``stuck_backups``.
+#: ``owner_owed`` and ``undone`` are kept inside the state only (``test_backup_owner_real.py`` (i)): no answer shows them.
 STATE_FIELDS = {
     "format",
     "status",
@@ -3518,6 +3522,8 @@ STATE_FIELDS = {
     "missing_bytes",
     "removed_backups",
     "stuck_backups",
+    "owner_owed",
+    "undone",
 }
 #: How SQLAlchemy stores a datetime in SQLite: UTC, no offset, always six digits of microseconds.
 SQLALCHEMY_DATETIME = "%Y-%m-%d %H:%M:%S.%f"
