@@ -1,5 +1,5 @@
 /**
- * The portfolio Rebalancer on a phone, 375 px wide — scenario S9 of lot T1a (project 67).
+ * The portfolio Rebalancer on a phone, 375 px wide — scenario S9 of lots T1a and T1b (project 67).
  *
  * The steps that hold tables (Targets, Strategy with the table «Maximum acceptable cost», Review) and the «Invest only»
  * plan on a phone: the page never scrolls sideways, and a wide table scrolls inside its card, not the page (coordinator's
@@ -16,6 +16,9 @@
  * scrolled to its end, and it must move while the page does not. The tables each step must show are named by their
  * container's test id, each must be on screen with a row this test owns: an empty, missing or still loading table cannot
  * pass for one that fits. A full-page screenshot of each is attached for the eye.
+ *
+ * The sales (S9, lot T1b): the tax step, the plan with its sales, one sale’s detail and «Taxes of the plan», on the seed of
+ * the sales spec (fixtures/rebalancerSales.ts). The sales and tax tables may be wider than their card as the orders do.
  *
  * The Assets step on a phone (N6, F3a of project 67, both Tools): the search field and its «?» take the whole row, and
  * «Your Assets» and «Manual Asset» sit under it, side by side, half and half, across the whole row. Measured on the
@@ -43,6 +46,8 @@ import {prepareOnboardingAccount, registerDisposableUser} from '../fixtures/onbo
 import {uniqueSuffix} from '../fixtures/unique';
 import {attr, CALCULATION_TIMEOUT_MS, captureCompute, escapeRegExp, streamFrom, TOOLS_COMPUTE_STREAM_PATH, UI_TIMEOUT_MS} from '../fixtures/plannerCompute';
 import {chooseCurrency, commitTransactions, continueTo, createBroker, createManualAsset, type Owned, PAGE_TIMEOUT_MS, plannerTest as test, plannerToolCode, READ_TIMEOUT_MS, seedDailyQuotes} from '../fixtures/plannerSeed';
+import {continueToTax, oneBasket, seedSales, walkToTargets} from '../fixtures/rebalancerSales';
+import {calculate, openRebalancer, settledOn} from '../fixtures/rebalancerWizard';
 
 const PHONE = {width: 375, height: 812};
 
@@ -105,7 +110,7 @@ type Measured = {label: string; overflow: number; box: number; content: number; 
 type Measurement = {page: number; pageWidth: number; tables: Record<string, number>; details: Measured[]};
 
 /** The tables that may be wider than their card on a phone, and scroll inside it (see the header). */
-const WIDE = (label: string): boolean => ['fidelity', 'allocation', 'ledger'].includes(label) || label.startsWith('plan-orders ');
+const WIDE = (label: string): boolean => ['fidelity', 'allocation', 'ledger', 'tax-assets', 'taxes'].includes(label) || label.startsWith('plan-orders ') || label.startsWith('plan-sales ');
 
 /**
  * How much the page, and each DataTable wrapper in `scope`, overflow their box sideways (pixels, 0 = fits). Every named
@@ -469,6 +474,63 @@ test.describe('Portfolio rebalancer on a phone (S9)', () => {
             const measured = await measure(page, view, named);
             await attachScreen(page, testInfo, 'rebalancer-plan-expanded-phone');
             expectFits(measured, 'the plan with every section open');
+        });
+    });
+
+    test(`the sales: the tax step, the plan, one sale’s detail and «Taxes of the plan» fit ${PHONE.width} px, the wide tables scroll inside their card`, async ({page, request, owned}, testInfo) => {
+        test.setTimeout(240_000);
+        // Before anything mounts: the planner reads the screen's width when it is created.
+        await page.setViewportSize(PHONE);
+        const seeded = await seedSales(page, request, owned, 'administered');
+        const {code, planner} = await openRebalancer(page);
+        await walkToTargets(page, planner, seeded);
+        await continueToTax(planner);
+        await oneBasket(page, planner, seeded);
+
+        await test.step('the tax step, with «Custom»', async () => {
+            const taxAssets: Named = {label: 'tax-assets', selector: byTestId(`${PREFIX}-tax-assets`), rows: anyRow};
+            const measured = await measure(page, planner, [taxAssets]);
+            await attachScreen(page, testInfo, 'rebalancer-tax-phone');
+            expectFits(measured, 'the tax step');
+        });
+
+        await continueTo(planner, PREFIX, 'review');
+        type Sales = {result_state: string; issues: unknown[]; primary_solution?: {order_rows: Array<{kind: string; order_id: string; broker_id: string}>}};
+        const {since, result} = await calculate<{operation: string}, Sales>(page, planner, code);
+        const sales = result.primary_solution?.order_rows.filter((order) => order.kind === 'sell') ?? [];
+        if (result.result_state !== 'ready_incumbent' || sales.length === 0) throw new Error(`The seed must be revised: a plan with sales was expected, the answer is ${result.result_state}, issues ${JSON.stringify(result.issues)}`);
+        const view = await settledOn(page, planner, since, result.result_state);
+        const [sale] = sales;
+        const salesBlocks: Named[] = [...new Set(sales.map((order) => order.broker_id))].map((broker) => ({
+            label: `plan-sales ${broker}`,
+            selector: byTestId(`${PREFIX}-plan-sales`, `[data-broker="${attr(broker)}"]`),
+            rows: (container) => sales.filter((order) => order.broker_id === broker).map((order) => container.locator(`tbody tr[data-row-id="${attr(order.order_id)}"]`)),
+        }));
+        const taxes: Named = {label: 'taxes', selector: byTestId(`${PREFIX}-taxes`), rows: anyRow};
+
+        await test.step('the plan with its sales, and «Taxes of the plan»', async () => {
+            for (const id of ['plan', 'taxes']) await expect(view.locator(`[data-testid="${PREFIX}-result-section"][data-section="${id}"]`), `${id} opens by default`).toHaveAttribute('data-open', 'true');
+            const measured = await measure(page, view, [...salesBlocks, taxes]);
+            await attachScreen(page, testInfo, 'rebalancer-sales-phone');
+            // The allocation is measured too: every wrapper on screen is.
+            expectFits(measured, 'the plan with sales');
+        });
+
+        await test.step('one sale’s detail', async () => {
+            await view
+                .locator(`[data-testid="${PREFIX}-plan-sales"][data-broker="${attr(sale.broker_id)}"] tr[data-row-id="${attr(sale.order_id)}"]`)
+                .getByTestId(`${PREFIX}-plan-sale-gain`)
+                .click();
+            const detail = page.getByTestId(`${PREFIX}-order-detail`);
+            await expect(detail.getByTestId(`${PREFIX}-order-detail-facts`)).toHaveAttribute('data-kind', 'sell', {timeout: UI_TIMEOUT_MS});
+            const box = await detail.evaluate((element) => {
+                const rect = element.getBoundingClientRect();
+                return {left: rect.left, right: rect.right, page: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+            });
+            await attachScreen(page, testInfo, 'rebalancer-sale-detail-phone');
+            expect(box.page, 'the page does not scroll sideways under the dialog').toBeLessThanOrEqual(0);
+            expect(box.left, 'the dialog starts inside the screen').toBeGreaterThanOrEqual(-0.5);
+            expect(box.right, 'the dialog ends inside the screen').toBeLessThanOrEqual(PHONE.width + 0.5);
         });
     });
 
