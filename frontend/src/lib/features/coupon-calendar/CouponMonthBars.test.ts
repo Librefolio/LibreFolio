@@ -339,18 +339,6 @@ describe('CouponMonthBars — a month in pieces', () => {
         expect(drawMonth(last(), given, indexOf(given, '2026-11')).texts).toContain(total);
     });
 
-    it('writes a total only where there is room for it', async () => {
-        const given = bars();
-        mount();
-        await firstDraw();
-        // November and January are beside December, and November has a total too
-        const wide = drawMonth(last(), given, DECEMBER());
-        const narrow = drawMonth(last(), given, DECEMBER(), MONTH_SLOT_PX);
-        expect(wide.texts.join(''), 'precondition').toMatch(/\d/);
-        expect(narrow.rects.length, 'its pieces are still there').toBeGreaterThan(0);
-        expect(narrow.texts.join('')).not.toMatch(/\d/);
-    });
-
     it('draws nothing on an empty month, and only the «?» on one with a coupon to be fixed', async () => {
         const given = bars();
         mount();
@@ -604,5 +592,101 @@ describe('CouponMonthBars — the months on screen', () => {
         // Another period: the zoom is the new opening window's, at the width of now
         await rerender({bars: bars(), currency: 'EUR', reference: '2026-12-15', testId: 'bars', open: {from: '2026-12', to: '2027-06'}});
         await waitFor(() => expect(root()).toHaveAttribute('data-zoom', '2026-11/2027-01'), WAIT);
+    });
+});
+
+describe('GR-D30 — the totals, from the tallest column down', () => {
+    /** Months in a row on screen, `MONTH_SLOT_PX` each. */
+    const SHOWN = 6;
+    const HEIGHT = 220;
+
+    beforeEach(() => {
+        // The plot the component measures is the one the months are drawn in below: six months, 180 px high
+        vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => PLOT_MARGIN_PX + SHOWN * MONTH_SLOT_PX);
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => HEIGHT);
+    });
+
+    /** Months from January 2026 on, each with this much collected. */
+    const collected = (...amounts: number[]): MonthBar[] => {
+        const [blank] = barsWith(2026, 1, {});
+        return amounts.map((amount, index) => ({...blank, key: `${2026 + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`, year: 2026 + Math.floor(index / 12), month: (index % 12) + 1, collected: amount, total: amount}));
+    };
+    const openOn = (given: MonthBar[], first = 0) => ({from: given[first].key, to: given[Math.min(first + SHOWN, given.length) - 1].key});
+
+    /** The months from `first` to `last` drawn side by side, as ECharts draws the ones on screen: the texts and the columns of each. */
+    function drawScreen(option: Record<string, unknown>, first: number, last: number) {
+        const series = monthsSeries(option);
+        const top = (option.yAxis as {max: number}).max;
+        const heightOf = (amount: number) => (amount / top) * PLOT.height;
+        const width = MONTH_SLOT_PX * (last - first + 1);
+        const months = new Map<number, {texts: {text: string; x: number; y: number}[]; rects: Drawn[]}>();
+        for (let index = first; index <= last; index += 1) {
+            const group = series.renderItem(
+                {dataIndex: index, coordSys: {type: 'cartesian2d', x: PLOT.x, y: PLOT.y, width, height: PLOT.height}},
+                {coord: ([month, value]: [number, number]) => [PLOT.x + (month - first + 0.5) * MONTH_SLOT_PX, PLOT.y + PLOT.height - heightOf(value)], size: ([count, value]: [number, number]) => [count * MONTH_SLOT_PX, heightOf(value)]},
+            );
+            const elements = group.children ?? [];
+            months.set(index, {
+                texts: elements.filter(({type}) => type === 'text').map(({style}) => ({text: String(style?.text), x: (style as {x: number}).x, y: (style as {y: number}).y})),
+                rects: elements.filter(({type}) => type === 'rect'),
+            });
+        }
+        return months;
+    }
+    /** The months whose total is written. */
+    const written = (months: ReturnType<typeof drawScreen>) => [...months].filter(([, {texts}]) => texts.some(({text}) => /\d/.test(text))).map(([index]) => index);
+
+    async function screenOf(given: MonthBar[]) {
+        mount({bars: given, open: openOn(given), reference: '2026-02-15'});
+        const chart = await firstDraw();
+        await waitFor(() => expect(root()).toHaveAttribute('data-zoom', `${given[0].key}/${given[Math.min(SHOWN, given.length) - 1].key}`), WAIT);
+        return {chart, months: () => drawScreen(last(), 0, Math.min(SHOWN, given.length) - 1)};
+    }
+
+    it('writes the total of the tallest month, also when it is wider than its month', async () => {
+        const given = collected(20, 30, 900, 40, 30, 20);
+        const {months} = await screenOf(given);
+        expect(monthTotalText(given[2], 'EUR')!.length * 6, 'precondition: wider than a month').toBeGreaterThan(MONTH_SLOT_PX);
+        expect(written(months())).toContain(2);
+        expect(
+            months()
+                .get(2)!
+                .texts.map(({text}) => text),
+        ).toContain(monthTotalText(given[2], 'EUR'));
+    });
+
+    it('writes no total on a column, nor on another total', async () => {
+        const given = collected(40, 700, 650, 60, 500, 80);
+        const {months} = await screenOf(given);
+        const drawn = months();
+        const columns = [...drawn.values()].flatMap(({rects}) => rects.map(({shape}) => shape!));
+        const totals = [...drawn.values()].flatMap(({texts}) => texts.filter(({text}) => /\d/.test(text))).map(({text, x, y}) => ({left: x - text.length * 3, right: x + text.length * 3, top: y - 7, bottom: y + 7}));
+        expect(written(drawn), 'barrier: some are written').toEqual([1, 4]);
+        totals.forEach((total, index) => {
+            const over = columns.filter((column) => column.x < total.right && column.x + column.width > total.left && column.y < total.bottom - 3 && column.y + column.height > total.top);
+            expect(over, `total ${index} on a column`).toEqual([]);
+            const touching = totals.filter((other, at) => at !== index && other.left < total.right && other.right > total.left && other.top < total.bottom && other.bottom > total.top);
+            expect(touching, `total ${index} on another`).toEqual([]);
+        });
+    });
+
+    it('a total cut by the edge is not written, and nobody takes its place', async () => {
+        // Six equal months: one yes and one no from the first, and the first is too close to the edge
+        const given = collected(50, 50, 50, 50, 50, 50);
+        const {months} = await screenOf(given);
+        expect(monthTotalText(given[0], 'EUR')!.length * 6, 'precondition: half of it is wider than half a month').toBeGreaterThan(MONTH_SLOT_PX);
+        expect(written(months())).toEqual([2, 4]);
+    });
+
+    it('chooses over every month, not only the ones on screen: moving the window changes no choice', async () => {
+        const given = collected(...Array.from({length: 12}, () => 50));
+        const {chart, months} = await screenOf(given);
+        expect(written(months())).toEqual([2, 4]);
+
+        // Three months further: the first on screen is one that has no total
+        Object.assign((chart.getOption().dataZoom as object[])[0], {startValue: 3, endValue: 8});
+        for (const listener of [...(chart.listeners.get('datazoom') ?? [])]) listener({});
+        await waitFor(() => expect((last().dataZoom as {startValue: number}[])[0].startValue).toBe(3), WAIT);
+        expect(written(drawScreen(last(), 3, 8))).toEqual([4, 6]);
     });
 });
