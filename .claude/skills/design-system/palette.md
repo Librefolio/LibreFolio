@@ -280,5 +280,5 @@ What stands behind the data of a chart. They are quiet on purpose, and none of t
 | `--lf-track` | `bg-lf-track` | `#e5efea` | `#1d2c27` | The coupons (D18): the stretch of a security's life in which it is yours |
 | `--lf-track-line` | `border-lf-track-line` | `#6d877b` | `#5b786c` | The edge of that stretch, 3.74 and 3.61:1 on the card |
 | `--lf-track-outer` | `border-lf-track-outer`, `bg-lf-track-outer` | `#aebbb4` | `#3a4943` | The life of the security outside it: a line at 1.91 and 1.84:1, under 3:1 by decision (GR-D15), because the coupons and the flag of the maturity say the same |
-| `--lf-period` | `bg-lf-period` | `#f1f4f2` | `#1b2320` | The background of the period chosen on the page (D18) |
+| `--lf-period` | `bg-lf-period` | `#f1f4f2` | `#1b2320` | The background of the period chosen on the page (D18), in a chart and under its rows in a table (`row-in-period`, GR-D36) |
 | `--lf-period-line` | `border-lf-period-line` | `#d2dcd7` | `#2c3a34` | The edge of that background |

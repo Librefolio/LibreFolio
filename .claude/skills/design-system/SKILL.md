@@ -298,7 +298,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   cells inherit both layers. A list that tints its rows through `getRowClass` sets `--dt-row-tint` on the row, never the
   row's `background` (`AssetTable`, the inactive asset). A tint that is opaque, such as an `X-soft`, may take the card's
   place instead, with `background-color` alone: the image layer stays above it, so the row still answers the pointer and
-  the selection (`RiskReturnLevel`, the portfolio and the benchmark).
+  the selection (`RiskReturnLevel`, the portfolio and the benchmark). A row class of `DataTableRow` itself changes the
+  row's opaque base, `--dt-row-base` (`row-in-period`, the coupons of the chosen period): the pointer, the highlight and
+  the choice still add up on it.
 - **What no pair can hold:** the switch turned off is recognised by the edge of its knob, and a translucent colour that
   is no role (`bg-lf-bar-danger/20`) has no role to compose. Both are checked by hand.
 
