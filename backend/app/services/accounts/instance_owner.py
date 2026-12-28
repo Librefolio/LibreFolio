@@ -702,8 +702,7 @@ async def create_owner_and_send_reset(session: AsyncSession, chosen_id: Optional
     not stop it: without an owner nobody could make room.
 
     The account is born with a password nobody knows, never without one (``NO_PASSWORD``): «Forgot password?» then sends it
-    a link, instead of the advice to ask an administrator. It gets the whole treatment (``_hand_over``) and, as a restore
-    gives its accounts, a session version above every number given before.
+    a link, instead of the advice to ask an administrator. It gets the whole treatment (``_hand_over``).
 
     Raises ``OwnerAssignmentError`` with nothing written: ``NOT_MANAGED``, ``OWNER_EMAIL_NOT_SET``, or ``EMAIL_TAKEN`` when
     an account can be taken after all, or the address is somebody's (``new_owner``).
@@ -715,7 +714,7 @@ async def create_owner_and_send_reset(session: AsyncSession, chosen_id: Optional
     if wanted is None:
         raise OwnerAssignmentError("OWNER_EMAIL_NOT_SET")
     await begin_writes(session, User)
-    rows = (await session.execute(select(User.id, User.username, User.email, User.session_version))).all()  # type: ignore[call-overload]
+    rows = (await session.execute(select(User.id, User.username, User.email))).all()  # type: ignore[call-overload]
     place = new_owner([AccountNames(row.id, row.username, row.email) for row in rows], chosen_id, wanted.email, wanted.username)
     if place is None:
         await session.rollback()
@@ -724,7 +723,6 @@ async def create_owner_and_send_reset(session: AsyncSession, chosen_id: Optional
     if user is None:
         await session.rollback()
         raise RuntimeError(f"The rule and the creation of the account disagree: {getattr(refusal, 'code', None)}")
-    user.session_version = max([int(moment.timestamp() * 1000), *(row.session_version for row in rows)])  # one more at the hand-over
     return await _hand_over(session, user, wanted.email, moment, "Account created for the instance owner after a restore, reset link issued")
 
 
