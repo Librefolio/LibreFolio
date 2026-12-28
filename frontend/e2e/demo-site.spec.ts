@@ -183,6 +183,23 @@ test('a ready period is the one recorded; one left out for the portfolio is the 
     expect([...new Set(wrong)]).toEqual([]);
 });
 
+test('the risk of a broker says when a period is the closest, and no more once a recorded one is chosen', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    await page.goto('/brokers');
+    await still(page);
+    const brokers = await page.evaluate(async () => ((await (await fetch('/api/v1/brokers?include_inaccessible=true')).json()) as {items: Array<{id: number}>}).items.map(({id}) => id));
+    expect(brokers.length).toBeGreaterThan(0);
+    for (const id of brokers) {
+        await page.goto(`/brokers/${id}`);
+        await page.getByTestId('broker-tab-risk').first().click();
+        await expect(page.getByTestId('risk-levels-panel')).toHaveAttribute('data-busy', 'false');
+        await still(page);
+        wrong.push(...(await choosePeriods(page, `broker ${id}`, ['1Y', '6M', 'MAX', '6M', '3M'], PORTFOLIO_PERIODS[1])));
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
 test('with two brokers of three every period but two is the closest: of those two brokers, and the bar says so', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     const wrong = await visit(page, 40);

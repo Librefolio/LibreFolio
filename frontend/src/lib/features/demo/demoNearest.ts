@@ -22,7 +22,7 @@
 import {daysBetween} from '$lib/utils/dateOnly';
 import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoPeriod, type DemoRequest, type Json} from './demoKey';
 import type {DemoNotice} from './demoNotice';
-import {isSetCut, LOTS, PLANNER_SOURCE} from './demoParts';
+import {isSetCut, isYearlyCut, LOTS, PLANNER_SOURCE} from './demoParts';
 
 export interface Near {
     key: string;
@@ -331,9 +331,12 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
         const asked = parts.map((part) => pick(part, body));
         const days = DAYS[route];
         const askedDays = days?.read(asked[0]);
+        // The bars by year are the whole life of the portfolio: recorded on any period, they are the ones asked. The page keeps
+        // them when the period changes, so a notice about them would stay for good.
+        const onAnyPeriod = route === post(RISK) && isYearlyCut(body as Json) && askedDays?.end === frame.recordedOn;
         // A ready period that was not recorded is a hole in the recording: another one must not hide it.
-        const kept = keptPeriods(route, body, frame);
-        const ready = askedDays !== undefined && isReady(askedDays, frame.recordedOn, kept ?? frame.periods);
+        const kept = onAnyPeriod ? null : keptPeriods(route, body, frame);
+        const ready = !onAnyPeriod && askedDays !== undefined && isReady(askedDays, frame.recordedOn, kept ?? frame.periods);
 
         const fixed = strict(parts, [query, body]);
         const same = questionsOf(route).get(fixed);
@@ -357,7 +360,7 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
             const told = parts.filter((part, index) => best.differs[index] && (part.family ?? family) === family).map(({kind}) => kind);
             // One notice a family: the numbers that are not followed first, then the filter, then the days.
             const kind = (['example', 'filter'] as const).find((one) => told.includes(one));
-            const days = best.period && BESIDE_A_LINE.has(route) ? ({kind: 'series'} as const) : best.period?.notice;
+            const days = best.period && BESIDE_A_LINE.has(route) ? ({kind: 'series'} as const) : onAnyPeriod ? null : best.period?.notice;
             return [family, kind ? {kind} : (days ?? null)] as const;
         });
         if (layers) return {key: best.key, notices, trim: (recorded) => cutLayers(recorded, layers)};
