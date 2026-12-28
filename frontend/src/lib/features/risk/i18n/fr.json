@@ -548,6 +548,10 @@
             "invalid_currency": "La devise de ses prix n'est pas valide",
             "zero_price": "Un prix est enregistré à zéro : corrigez-le sur la page de l'actif",
             "insufficient_history": "Trop peu de prix pour calculer un rendement"
+          },
+          "sync": {
+            "note": "Il manque des barres ici. « Synchroniser » aide si l'actif existait déjà ces années-là et que LibreFolio n'a pas ses prix ; s'il est plus récent, les barres restent vides même après.",
+            "label": "Synchroniser les prix des références sans barres"
           }
         },
         "trajectory": {

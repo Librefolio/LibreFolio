@@ -53,6 +53,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
   - Las dos barras de error de un punto dicen cuánta incertidumbre tienen sus cifras, cuatro cuadrantes dividen el gráfico, y una línea discontinua más tenue es la de tres meses antes.
   - Un activo que ese día ya habías vendido, o aún no habías comprado, tiene el punto hueco y el nombre en cursiva.
   - La pestaña Correlación de la página Activos tiene la misma barra de tiempo, las mismas ventanas y las mismas barras de error en «¿Cuánto pagó cada uno por su riesgo?».
+- **«Sincronizar» en las barras por año**: cuando una referencia no tiene barra en los años en pantalla, un botón «Sincronizar» en el recuadro de las barras descarga sus precios de esos años y redibuja el gráfico. Ayuda si el activo ya existía y a LibreFolio le faltan sus precios; un activo más reciente sigue sin barra en esos años.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
