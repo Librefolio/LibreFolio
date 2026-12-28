@@ -757,6 +757,38 @@
           "omegaWithRate": "Counting from the risk-free rate ({rate} a year): for every 1 lost below it, {omega} gained above it.",
           "bothWithRate": "Counting from the risk-free rate ({rate} a year): for every 1 lost below it, {omega} gained above it; the largest rally lasted {days}."
         }
+      },
+      "nav": {
+        "label": "The tab's questions",
+        "short": {
+          "l1": "Losses",
+          "move": "Movement",
+          "l2": "Diversification",
+          "l3": "Return",
+          "l4": "Scenarios"
+        },
+        "position": "{current} of {total}",
+        "previous": "Previous question",
+        "next": "Next question",
+        "choose": "Choose the question",
+        "figure": {
+          "l4": "replay, shock, simulation"
+        },
+        "warning": "This question has a notice",
+        "error": "This question has an error",
+        "badge": {
+          "worst": "fall",
+          "day": "bad day",
+          "month": "30 bad days",
+          "rally": "rise",
+          "bestDay": "best day",
+          "omega": "gains/losses",
+          "bets": "bets",
+          "betsOf": "{value} of {positions}",
+          "uncovered": "not measured",
+          "return": "return",
+          "volatility": "volatility"
+        }
       }
     },
     "eligibility": {

@@ -5,6 +5,7 @@ import {expectChartCanvas} from '../fixtures/charts';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {TEST_USER} from '../fixtures/test-users';
 import {measureFieldRow} from '../fixtures/phone-field-row';
+import {riskQuestionRow, showRiskQuestion} from '../fixtures/riskQuestion';
 import {schemas} from '../../src/lib/api/generated';
 import {CATALOG, installRiskMocks as installRiskPayloadMocks, type RiskAnalyticRequest, type RiskMockOptions as RiskPayloadOptions, type RiskRequest} from './risk-mocks';
 
@@ -260,6 +261,7 @@ async function openDashboardRisk(page: Page): Promise<Locator> {
  * `openLevel4`.
  */
 async function openLevel4Drawer(panel: Locator): Promise<Locator> {
+    await showRiskQuestion(panel, 'l4');
     const level4 = panel.getByTestId('risk-level-4');
     await expect(level4).toBeVisible({timeout: 10_000});
     if ((await level4.getAttribute('data-open')) !== 'true') await panel.getByTestId('risk-level-4-toggle').click();
@@ -1603,6 +1605,7 @@ test.describe('Risk analysis functional integration', () => {
 
             for (const width of [320, 390, 430]) {
                 await page.setViewportSize({width, height: 812});
+                await showRiskQuestion(page, 'l4');
                 const sticksOut = () =>
                     offer.evaluate((button) => {
                         const frame = button.closest('[data-testid="risk-replay-excluded"]')!.getBoundingClientRect();
@@ -3278,6 +3281,7 @@ test.describe('Risk analysis functional integration', () => {
         expect(wide!.figuresTop, 'the figures are not under the bar').toBeGreaterThan(wide!.trackTop);
 
         await page.setViewportSize({width: 375, height: 812});
+        await showRiskQuestion(page, 'l2');
         await expect
             .poll(
                 async () => {
@@ -3303,6 +3307,7 @@ test.describe('Risk analysis functional integration', () => {
         await page.setViewportSize({width: 375, height: 812});
         await installRiskMocks(page, {concentration: true});
         const panel = await openDashboardRisk(page);
+        await showRiskQuestion(panel, 'l2');
         const level2 = panel.getByTestId('risk-level-2');
         await expect(level2.getByTestId('risk-correlation-heatmap'), 'the stub draws no matrix').toBeVisible({timeout: 15_000});
         await expect(level2.locator('[data-testid^="risk-l2-divergence-bar-"]').first()).toBeVisible();
@@ -3845,6 +3850,7 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
     test('on a phone the benchmark and the rate end at the right edge of their row (TL-E)', async ({page}) => {
         await page.setViewportSize({width: 375, height: 812});
         const panel = await openDashboardRisk(page);
+        await showRiskQuestion(panel, 'l3');
         const row = panel.getByTestId('risk-l3-benchmark');
         await expect(row).toBeVisible({timeout: 30_000});
         await row.scrollIntoViewIfNeeded();
@@ -3941,6 +3947,7 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
         test(`the rate sits beside «Compare with» in L3's row and stays on screen at ${width} px (81 U25)`, async ({page}) => {
             await page.setViewportSize({width, height: 900});
             const panel = await openDashboardRisk(page);
+            await showRiskQuestion(panel, 'l3');
             const picker = panel.getByTestId('risk-l3-benchmark-select');
             const field = panel.getByTestId('risk-free-rate-field');
             await picker.scrollIntoViewIfNeeded();
@@ -4053,6 +4060,7 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
 
             for (const width of [1024, 375]) {
                 await page.setViewportSize({width, height: 1000});
+                await showRiskQuestion(page, 'l3');
                 await expect
                     .poll(async () => {
                         const {left, right} = await boxes();
@@ -4190,4 +4198,240 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
             }
         });
     }
+});
+
+/** Where a question's title stands against the row of the questions, read at once: a slide still running would show here. */
+function titleUnderRow(page: Page, title: string): Promise<{gap: number; header: number; inside: boolean}> {
+    return page.evaluate((testId) => {
+        const top = document.querySelector(`[data-testid="${testId}"]`)!.getBoundingClientRect().top;
+        const row = document.querySelector('[data-testid="risk-level-nav"]')!.getBoundingClientRect();
+        const section = document.querySelector(`[data-testid="${testId}"]`)!.closest('section')!;
+        return {gap: top - row.bottom, header: document.querySelector<HTMLElement>('[data-testid="app-header"]')!.offsetHeight, inside: section.contains(document.activeElement)};
+    }, title);
+}
+
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test.describe('Risk analysis — the way among the questions (TJ-F8)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test('on a phone one question shows at a time: the menu lists five, each with the figures its section writes', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        await installRiskMocks(page, {concentration: true});
+        const panel = await openDashboardRisk(page);
+        const row = await riskQuestionRow(panel);
+        const level = (id: string) => panel.getByTestId(`risk-level-${id}`);
+        await expect(level('1')).toBeVisible();
+        for (const id of ['move', '2', '3', '4']) await expect(level(id), `${id} shows beside the first question`).toBeHidden();
+
+        const name = row.getByTestId('risk-level-nav-name');
+        await name.click();
+        const menu = row.getByTestId('risk-level-nav-menu');
+        await expect(menu.getByRole('option')).toHaveCount(5);
+        for (const [badge, value] of [
+            ['worst', 'risk-l1-card-worst-value'],
+            ['day', 'risk-l1-card-day-value'],
+            ['rally', 'risk-move-card-rally-value'],
+            ['bestDay', 'risk-move-card-bestDay-value'],
+            ['uncovered', 'risk-l2-card-uncovered-value'],
+        ] as const) {
+            const written = (await panel.getByTestId(value).textContent())?.trim();
+            expect(written, `${badge}: its section has no figure to compare`).toMatch(/\d/);
+            await expect(menu.getByTestId(`risk-level-nav-badge-${badge}-value`)).toHaveText(written!);
+        }
+        await expect(menu.getByTestId('risk-level-nav-badge-bets-value')).toContainText((await panel.getByTestId('risk-l2-card-effective-assets-value').textContent())!.trim());
+        await expect(menu.getByTestId('risk-level-nav-badge-return')).toHaveAttribute('data-measured', 'true');
+        const paid = (await menu.getByTestId('risk-level-nav-badge-return-value').textContent())!.trim();
+        await expect(menu.getByTestId('risk-level-nav-badges-l4')).toHaveCount(0);
+        expect(await menu.evaluate((box) => box.getBoundingClientRect().right <= window.innerWidth), 'the menu leaves the screen').toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+        await expect(name).toBeFocused();
+
+        // The arrows, one by one. L3 was drawn while hidden, where a box is 0 px wide: it redraws as it appears.
+        await expect(row.getByTestId('risk-level-nav-previous')).toBeDisabled();
+        for (const id of ['move', '2', '3']) {
+            await row.getByTestId('risk-level-nav-next').click();
+            await expect(level(id)).toBeVisible();
+            await expect(panel.locator('section[data-level]:not([hidden])')).toHaveCount(1);
+        }
+        await expect(panel.locator('[data-testid="risk-l3-row-ref-expectedReturn"]').first()).toContainText(paid);
+        const bars = panel.getByTestId('risk-l3-bars');
+        await expect(bars).toHaveAttribute('data-years', /\d{4}/, {timeout: 15_000});
+        for (const chart of ['risk-l3-bars-chart', 'risk-l3-scatter'])
+            await expect
+                .poll(
+                    () =>
+                        panel
+                            .getByTestId(chart)
+                            .locator('canvas')
+                            .first()
+                            .evaluate((canvas) => canvas.getBoundingClientRect().width),
+                    {message: `${chart} was not redrawn as it appeared`},
+                )
+                .toBeGreaterThan(200);
+        await row.getByTestId('risk-level-nav-next').click();
+        await expect(level('4')).toHaveAttribute('data-open', 'true');
+        await expect(row.getByTestId('risk-level-nav-next')).toBeDisabled();
+    });
+
+    /** Each row of the open menu: how many badges it says it shows, on how many lines they stand, whether one is cut or leaves the row. */
+    const badgeRows = (menu: Locator) =>
+        menu.locator('[data-badges]').evaluateAll((rows) =>
+            rows.map((row) => {
+                const box = row.getBoundingClientRect();
+                const shown = [...row.querySelectorAll<HTMLElement>('[data-shown="true"]')].filter((badge) => getComputedStyle(badge).visibility === 'visible');
+                const boxes = shown.map((badge) => badge.getBoundingClientRect());
+                return {
+                    said: Number((row as HTMLElement).dataset.badges),
+                    seen: shown.length,
+                    lines: new Set(boxes.map(({top}) => Math.round(top))).size,
+                    fits: boxes.reduce((sum, {width}) => sum + width, 0) + (Number.parseFloat(getComputedStyle(row).columnGap) || 0) * (boxes.length - 1) <= box.width,
+                    inside: boxes.every(({left, right}) => left >= box.left - 0.5 && right <= box.right + 0.5) && shown.every((badge) => badge.scrollWidth <= badge.clientWidth),
+                };
+            }),
+        );
+
+    for (const [lang, width] of [
+        ['fr', 360],
+        ['es', 360],
+        ['it', 390],
+    ] as const) {
+        test(`at ${width} px in ${lang} every row of the menu shows its two badges whole, on one line, or the second below when they do not fit`, async ({page}) => {
+            await installRiskMocks(page, {concentration: true, trajectory: true});
+            await page.setViewportSize({width, height: 844});
+            await setLanguage(page, lang);
+            const row = await riskQuestionRow(await openDashboardRisk(page));
+            await row.getByTestId('risk-level-nav-name').click();
+            const menu = row.getByTestId('risk-level-nav-menu');
+            await expect(menu.locator('[data-badges]')).toHaveCount(4);
+            const settled = (check: (seen: Awaited<ReturnType<typeof badgeRows>>[number]) => void) => expect(async () => (await badgeRows(menu)).forEach(check)).toPass({timeout: 5_000});
+            await settled((seen) => {
+                expect(seen.said).toBeGreaterThanOrEqual(2);
+                expect(seen).toEqual({said: seen.said, seen: seen.said, lines: 1, fits: true, inside: true});
+            });
+            // The longest word pairs with two-digit figures: two that do not fit stand one below the other, never cut (TJ-F8b).
+            const wide = {worst: '\u221234,5%', day: '\u221212,3%', rally: '+45,6%', bestDay: '+11,2%', bets: lang === 'es' ? '12,84 de 28' : lang === 'fr' ? '12,84 sur 28' : '12,84 su 28', uncovered: '12,6%', return: '+12,3%', volatility: '21,8%'};
+            for (const [badge, text] of Object.entries(wide)) await menu.getByTestId(`risk-level-nav-badge-${badge}-value`).evaluate((figure, value) => (figure.textContent = value), text);
+            await settled((seen) => {
+                expect(seen.said).toBeGreaterThanOrEqual(2);
+                expect(seen).toEqual({said: seen.said, seen: seen.said, lines: seen.fits ? 1 : 2, fits: seen.fits, inside: true});
+            });
+            expect(await menu.evaluate((box) => box.scrollWidth - box.clientWidth), 'the menu scrolls sideways').toBe(0);
+        });
+    }
+
+    test('a row takes its third badge where the three fit on one line, and drops it when they no longer do', async ({page}) => {
+        await installRiskMocks(page, {concentration: true, trajectory: true});
+        await page.setViewportSize({width: 560, height: 844});
+        const row = await riskQuestionRow(await openDashboardRisk(page));
+        await expect(row).toHaveAttribute('data-layout', 'narrow');
+        await row.getByTestId('risk-level-nav-name').click();
+        const menu = row.getByTestId('risk-level-nav-menu');
+        const said = async () => (await badgeRows(menu)).map((seen) => seen.said);
+        await expect.poll(said, 'the third question has two figures, the others three').toEqual([3, 3, 2, 3]);
+        for (const seen of await badgeRows(menu)) expect(seen).toEqual({said: seen.said, seen: seen.said, lines: 1, fits: true, inside: true});
+        const heights = () => menu.getByRole('option').evaluateAll((options) => options.map((option) => Math.round(option.getBoundingClientRect().height)));
+        const wide = await heights();
+        await expect(menu.getByTestId('risk-level-nav-option-l1')).toHaveAccessibleName(/30/);
+
+        await page.setViewportSize({width: 320, height: 844});
+        await expect.poll(async () => (await said())[0]).toBe(2);
+        await expect(menu.getByTestId('risk-level-nav-option-l1'), 'a badge out of sight is read').not.toHaveAccessibleName(/30/);
+        await page.setViewportSize({width: 560, height: 844});
+        await expect.poll(said).toEqual([3, 3, 2, 3]);
+        expect(await heights()).toEqual(wide);
+    });
+
+    test('on a phone the row stays on screen as the page scrolls, and a change of question starts it over', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        await installRiskMocks(page, {concentration: true});
+        const panel = await openDashboardRisk(page);
+        await showRiskQuestion(panel, 'l3');
+        const row = await riskQuestionRow(panel);
+        const height = () => row.evaluate((box) => box.getBoundingClientRect().height);
+        const loose = await height();
+        await page.evaluate(() => window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
+        await expect(row).toHaveAttribute('data-stuck', 'true');
+        await expect(row).toBeInViewport({ratio: 1});
+        expect(await height(), 'the row changes size as it sticks').toBe(loose);
+        expect(await sideways(page), 'the page scrolls sideways').toBeLessThanOrEqual(0);
+
+        await row.getByTestId('risk-level-nav-previous').click();
+        await expect(panel.getByTestId('risk-level-2')).toBeVisible();
+        await expect.poll(async () => (await titleUnderRow(page, 'risk-level-2-title')).gap, {message: 'the new question does not start under the row'}).toBeGreaterThanOrEqual(0);
+    });
+
+    for (const width of [768, 1280]) {
+        test(`at ${width} px every question is on the page, and a name goes to its section at once`, async ({page}) => {
+            await page.setViewportSize({width, height: 800});
+            const catalogue: string[] = [];
+            page.on('request', (request) => {
+                if (request.url().includes('/api/v1/risk/scenario-catalog')) catalogue.push(request.url());
+            });
+            await installRiskMocks(page, {concentration: true});
+            const panel = await openDashboardRisk(page);
+            const row = await riskQuestionRow(panel);
+            await expect(row).toHaveAttribute('data-layout', 'wide');
+            await expect(panel.locator('section[data-level]:not([hidden])')).toHaveCount(5);
+            await expect(row).toHaveAttribute('data-current', 'l1');
+
+            // Down, then up: the app's header leaves on the way down and comes back on the way up, and never covers the title.
+            for (const [question, level] of [
+                ['l3', '3'],
+                ['move', 'move'],
+            ] as const) {
+                await row.getByTestId(`risk-level-nav-go-${question}`).click();
+                await expect(row).toHaveAttribute('data-current', question);
+                const landed = await titleUnderRow(page, `risk-level-${level}-title`);
+                const from = await page.evaluate(() => window.scrollY);
+                expect(landed.inside, 'the keyboard is not in the section').toBe(true);
+                await expect(async () => {
+                    const settled = await titleUnderRow(page, `risk-level-${level}-title`);
+                    expect(settled.gap, 'the title is under the row').toBeGreaterThanOrEqual(0);
+                    expect(settled.gap, 'the title stops too far down').toBeLessThanOrEqual(settled.header + 24);
+                }).toPass({timeout: 5_000});
+                await expect(row).toBeInViewport({ratio: 1});
+                expect(await page.evaluate(() => window.scrollY), 'the page slid after the jump').toBe(from);
+                await expect(row, 'the name asked for is no longer the one marked').toHaveAttribute('data-current', question);
+            }
+
+            expect(catalogue, 'premise: «What if…?» asked for its data before it was opened').toEqual([]);
+            await row.getByTestId('risk-level-nav-go-l4').click();
+            await expect(panel.getByTestId('risk-level-4')).toHaveAttribute('data-open', 'true');
+            await expect(panel.getByTestId('risk-l4')).toBeVisible();
+            await expect(row).toHaveAttribute('data-current', 'l4');
+            await expect.poll(() => catalogue.length).toBe(1);
+            expect(await sideways(page), 'the page scrolls sideways').toBeLessThanOrEqual(0);
+
+            // The bar follows the reader too, not only its own names.
+            await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+            await expect(row).toHaveAttribute('data-current', 'l1');
+        });
+    }
+
+    test('the names that do not fit scroll inside the bar, with the current one whole in view', async ({page}) => {
+        await installRiskMocks(page, {concentration: true});
+        await setLanguage(page, 'es');
+        await page.setViewportSize({width: 640, height: 800});
+        const panel = await openDashboardRisk(page);
+        const row = await riskQuestionRow(panel);
+        await expect(row).toHaveAttribute('data-layout', 'wide');
+        for (const question of ['l4', 'l1'] as const) {
+            await row.getByTestId(`risk-level-nav-go-${question}`).click();
+            await expect(row).toHaveAttribute('data-current', question);
+            await expect
+                .poll(() =>
+                    row.getByTestId('risk-level-nav-scroller').evaluate((scroller, testId) => {
+                        const box = scroller.getBoundingClientRect();
+                        const name = scroller.querySelector(`[data-testid="${testId}"]`)!.getBoundingClientRect();
+                        return name.left >= box.left - 1 && name.right <= box.right + 1;
+                    }, `risk-level-nav-go-${question}`),
+                )
+                .toBe(true);
+        }
+        expect(await sideways(page), 'the page scrolls sideways').toBeLessThanOrEqual(0);
+    });
 });

@@ -1196,6 +1196,20 @@ Les événements d'entreprise apparaissent sous forme de marqueurs colorés sur 
 
 ## 📉 Analyse des risques
 
+### 🧭 Une question à la fois
+
+Comment passer d'une question à l'autre dans l'onglet Risque : un menu avec les chiffres principaux de chacune sur téléphone, une barre avec leurs noms sur un écran large.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Une question à la fois">
+</div>
+
+La même chose sur la page d'un actif, avec ses trois questions.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="risk-questions" alt="🧭 Une question à la fois">
+</div>
+
 ### 📉 Combien cela peut-il faire mal ?
 
 L'onglet Risque du tableau de bord — ce que votre portefeuille a réellement traversé : les cartes Une mauvaise journée, Un mauvais mois et La pire chute, le temps passé sous le pic et la distribution des rendements quotidiens.

@@ -36,6 +36,7 @@ import {optionsClosed} from './fixtures/probe';
 import {TEST_USER} from './fixtures/test-users';
 import {uniqueSuffix} from './fixtures/unique';
 import {goToFxPage, openAddPairModal, selectCurrency} from './fx/fx-helpers';
+import {showRiskQuestion} from './fixtures/riskQuestion';
 import {installRiskMocks, openDashboardRisk} from './portfolio/risk-mocks';
 import {API_BASE} from './assets/assets-helpers';
 import {deleteOwned, jsonFrom, type Owned} from './assets/asset-events-owned';
@@ -168,6 +169,7 @@ test.describe('A pressable control cannot be selected by a finger (85, testlist 
         await admitEveryAsset(page);
 
         await openDashboardRisk(page);
+        await showRiskQuestion(page, 'l3');
         await expect(page.getByTestId(`${BENCHMARK}-control`), 'the picker asked the engine and has its answer').toHaveAttribute('data-eligibility', 'ready', {timeout: 20_000});
         await expectControlNotSelectable(page.getByTestId('mobile-menu-toggle'), "the header's menu button");
 

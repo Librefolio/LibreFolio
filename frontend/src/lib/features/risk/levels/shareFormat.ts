@@ -31,6 +31,16 @@ export function formatPoints(fraction: number | null | undefined): string {
     return `${sign}${formatPercent(Math.abs(fraction), {scale: 100, signed: false, digits: 1, suffix: 'pp'})}`;
 }
 
+/**
+ * Two decimals for an index that is not a percentage (the independent bets, the diversification ratio).
+ *
+ * Goes through `formatPercent` with the unit switched off rather than `toLocaleString`, so it is written like every
+ * percentage beside it: in the interface locale (`uiLocale()`, M-18).
+ */
+export function formatIndex(value: number): string {
+    return formatPercent(value, {signed: false, digits: 2, suffix: ''});
+}
+
 const TINY_POSITIVE = '<\u00A00.01%';
 const TINY_NEGATIVE = '>\u00A0-0.01%';
 

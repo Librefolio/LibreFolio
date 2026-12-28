@@ -4,6 +4,8 @@ L'onglet **Risque** du [Tableau de bord](../index.md) montre à quel point votre
 
 L'onglet est une colonne de blocs, chacun avec une question. Chaque bloc ci-dessous a sa propre page, avec ses outils et la façon de les lire.
 
+Sur un écran étroit, l'onglet affiche une question à la fois : les flèches passent à la suivante et le menu les énumère toutes, chacune avec ses chiffres principaux. Sur un écran large, toutes les questions sont sur la page, et une barre avec leurs noms vous suit pendant le défilement.
+
 ---
 
 ## 📉 Combien cela peut-il me coûter ? {: #how-much-can-it-hurt }

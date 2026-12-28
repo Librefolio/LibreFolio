@@ -31,6 +31,7 @@ import {expect, test, type Locator, type Page, type Request} from '../fixtures/p
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {measureFieldRow} from '../fixtures/phone-field-row';
+import {riskQuestionRow, showRiskQuestion} from '../fixtures/riskQuestion';
 import {goToAssetsPage} from '../assets/assets-helpers';
 import {schemas} from '../../src/lib/api/generated';
 import {installRiskMocks, type RiskRequest} from './risk-mocks';
@@ -124,6 +125,7 @@ async function openAssetRiskTab(page: Page, assetId: number): Promise<Locator> {
  * L4's body being on screen. A copy of `openLevel4Drawer` in `risk-analysis.spec.ts`.
  */
 async function openLevel4Drawer(panel: Locator): Promise<Locator> {
+    await showRiskQuestion(panel, 'l4');
     const level4 = panel.getByTestId('risk-level-4');
     await expect(level4).toBeVisible({timeout: 10_000});
     if ((await level4.getAttribute('data-open')) !== 'true') await panel.getByTestId('risk-level-4-toggle').click();
@@ -551,6 +553,29 @@ test.describe('Asset Detail Risk tab — the levels on one asset (RN-17)', () =>
         await page.setViewportSize({width: 1280, height: 800});
         const wide = await measureFieldRow(field, header);
         expect(wide.controlRight - wide.labelLeft, 'from sm up the rate is no longer one compact group').toBeLessThanOrEqual(300);
+    });
+
+    test('on a phone an asset has three questions, each with the figures its section writes (TJ-F8)', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        await installRiskMocks(page);
+        await answerEligibility(page);
+        const subject = await marketSubject(page);
+        const panel = await openAssetRiskTab(page, subject.id);
+        const row = await riskQuestionRow(panel);
+        await row.getByTestId('risk-level-nav-name').click();
+        const options = row.getByTestId('risk-level-nav-menu').getByRole('option');
+        await expect(options).toHaveCount(3);
+        for (const [badge, value] of [
+            ['worst', 'risk-l1-card-worst-value'],
+            ['rally', 'risk-move-card-rally-value'],
+        ] as const) {
+            const written = (await panel.getByTestId(value).textContent())?.trim();
+            expect(written, `${badge}: its section has no figure to compare`).toMatch(/\d/);
+            await expect(row.getByTestId(`risk-level-nav-badge-${badge}-value`)).toHaveText(written!);
+        }
+        await row.getByTestId('risk-level-nav-option-move').click();
+        await expect(panel.getByTestId('risk-level-move')).toBeVisible();
+        await expect(panel.getByTestId('risk-level-1')).toBeHidden();
     });
 
     /**
