@@ -68,7 +68,7 @@
         /** Grid template used by `layout="inline"`, and by `responsive` from `inlineFromWidth` up. */
         inlineColumns?: string;
         /**
-         * The name scrolls when it does not fit (`scrollOnOverflow`), instead of being cut with an ellipsis; the full
+         * The name that does not fit ends with an ellipsis and scrolls by itself (`scrollOnOverflow`); the full
          * name stays in the `title`. Only the plain label (no tooltip) scrolls.
          */
         scrollLabel?: boolean;
