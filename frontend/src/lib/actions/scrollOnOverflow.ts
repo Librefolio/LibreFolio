@@ -8,6 +8,10 @@
  * element stays mounted and overflowing. Non-overflowing text (the vast majority) is
  * completely unaffected — no visual change, no listeners, no animation loop running.
  *
+ * While the text moves the element carries `data-scrolling`: the shared classes show an ellipsis
+ * only without it, because a browser keeps the ellipsis in place while the box scrolls and hides
+ * what goes past it, so the end of the name would never appear.
+ *
  * Two entry points, same core logic (`attachOverflowMarquee`):
  * - `scrollOnOverflow` — a Svelte action for template usages: `use:scrollOnOverflow`.
  * - `attachOverflowMarqueeToDescendants` — for table components that build cells as raw
@@ -69,14 +73,17 @@ export function attachOverflowMarquee(node: HTMLElement): () => void {
         clearRaf();
         phase = 'idle';
         lastTimestamp = null;
+        node.removeAttribute('data-scrolling');
     }
 
     function scheduleWait() {
         clearTimer();
         clearRaf();
         phase = 'waiting';
+        node.removeAttribute('data-scrolling');
         timer = setTimeout(() => {
             phase = 'forward';
+            node.setAttribute('data-scrolling', 'true');
             lastTimestamp = null;
             rafId = requestAnimationFrame(step);
         }, START_DELAY_MS);
