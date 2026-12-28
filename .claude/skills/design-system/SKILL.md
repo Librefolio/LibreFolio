@@ -105,7 +105,6 @@ means a helper both halves read.
 | File | What it holds | A component uses it when… | Owner | To add an entry |
 |---|---|---|---|---|
 | `tokens.css` | The 160 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 150 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
-| `components/media.css`, `table.css` | The last component tokens `--lf-cmp-<component>-<role>` (with `-dark` twins) that workstream R moved out of the `<style>` blocks at pixel parity, all categorical and waiting for the categorical roles: the image icon of `FileUploader` (`media.css`, 2 tokens, one colour per file type, AF-11) and the portfolio and benchmark row tints of `RiskReturnLevel` (`table.css`, 4, the designer's point 2.5). The dialogs, the files, the rest of the media and the tables, `CompactCashCell` included, read the roles | it is `FileUploader` or `RiskReturnLevel`; it loads its file with a side-effect import (`import '$lib/theme/components/table.css'`) | T | **Never a new token**: a new colour is a role. Migrating such a component replaces its `var(--lf-cmp-…)` with roles, deletes the tokens nobody reads any more, and deletes the file once it holds none (`src/themeComponentTokens.gate.test.ts`: each token defined once, imported where read, read by someone; every area file defines tokens) |
 | `toneClasses.ts` | Whole class strings on the roles: signed figures (`SIGN_TEXT`, `SIGN_BAR`, `SIGN_BADGE`), diverging measures (`POLARITY_TONES`), states (`STATUS_TONES`: sync, PAC, toasts, the chips and buttons inside a banner (`bannerChip`), import report and file sets, risk chips, data quality, live updates; `DATA_QUALITY_TONE`, the state a data-quality severity is drawn in). The kinds told apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the nearest category's roles | it colours a sign, a polarity, a state or a kind: it takes the entry by name; a signed figure's text goes through `signTone` (zero neutral); elsewhere the threshold (`>= 0`, `> 0`) stays with the caller | T | A new named entry, a whole literal string of role utilities (never assembled), in the table of its meaning. An entry keeps its own name even when its classes equal another's |
 | `chartCategories.ts` | The fixed colour of every sector and the fourteen colours of the countries, in both themes (GR1–GR3, GR-D9), and the roles of the asset types, the cash and «unclassified» (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `countryColors`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
 | `chartShades.ts` | The colour arithmetic of the category charts: `mixOklab`, `familyShade` (subtypes, GR4; rounds past a sequence, GR5), `shadePoles`, `scaleColor` | it draws a subtype, a sequence past its end, a value on a continuous scale | DV | A new mixing rule here, with its test. Never mix colours in a component |
@@ -211,7 +210,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 
 ### 5. Contrast: the WCAG minimums, in both themes
 
-- **Text 4.5:1** (WCAG 1.4.3). **3:1 for what is not text** (WCAG 1.4.11): the boundary of a field, a focus ring, a
+- **Text 4.5:1** (WCAG 1.4.3), **3:1 when it is large**: 24 px, or 18.66 px in bold. The one large text that needs it is
+  the initial on an owner's disc in the semi-donut, 19 px bold (GR-D32): the first eight discs still reach 4.5:1, the
+  shades after them 3:1. **3:1 for what is not text** (WCAG 1.4.11): the boundary of a field, a focus ring, a
   selected fill, a mark.
 - The roles keep these minimums by construction, **on the pairs the gate measures**: `CONTRAST_PAIRS` in
   `src/themeTokens.gate.test.ts`, in both themes. `KNOWN_EXCEPTIONS` is empty, and an entry needs the designer's
@@ -249,11 +250,15 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 | `warning`, `info` | `danger-soft`; and `info` on `warning-soft`: the icon and the chip edge of a row inside a banner of a worse state | 3 |
 | `cat-X-on-soft` | its tint `cat-X-soft`: an asset type's badge | 4.5 |
 | `cat-X` | `card`: every category, 3:1 at least (round 3) | 3 |
+| `cat-stock`, `cat-fund` | `card`, `hover`, `info-soft`, `success-soft`, `danger-soft`, and `selected` over the card: the word of a grid's cell (rule 11) | 4.5 |
+| `info-on-soft` | `hover`, `success-soft`, `warning-soft`, and `selected` over the card: the rate of an imported pair | 4.5 |
 | `cat-stock-on-soft`, `cat-bond-on-soft`, `cat-commodity-on-soft`, `cat-real-estate-on-soft`, `cat-crypto-on-soft`, `cat-liquidity-on-soft` | `cat-etf-soft`; and `cat-real-estate-on-soft` on `cat-crowdfund-soft`: the content dot of a subtype | 3 |
 | `series-nav`, `series-book-value`, `series-cash-in` | `card` | 4.5 |
 | `side-long`, `side-short`, `kind-garnet`, `kind-cocoa` | `card`, and their own tint `-soft` | 4.5 |
 | `cat-unclassified`, `track-line` | `card` | 3 |
-| `text-primary`, `text-secondary` | `panel-hover`, `neutral` | 4.5 |
+| `text-primary`, `text-secondary` | `panel-hover`, `neutral`, `kind-garnet-soft` | 4.5 |
+| `X-on-soft` | `panel-hover`: the text of a state on a hovered panel (GR-D33) | 4.5 |
+| `focus` | `kind-garnet-soft` | 3 |
 | `bar-text` | the sidebar, its hover, the active item, the logout button and its hover | 4.5 |
 | `bar-text-muted`, `bar-warning` | the sidebar and its hover | 4.5 |
 | `bar-active-text` | the active item, the sidebar, its hover | 4.5 |
@@ -266,11 +271,13 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 - **On `neutral` and on the hover of a panel** (`panel-hover`) the text is `text-lf-primary` or `text-lf-secondary`: the
   muted text falls to 4.01 and 3.69:1 there (D6, D7), and `link`, `info`, `gain` and `loss` fall short too. A muted caption
   inside a hovered panel turns secondary with it: `group/<name>` on the panel, `group-hover/<name>:text-lf-secondary` on
-  the caption, `group-hover/<name>:text-lf-primary` on a link or a signed figure. The gate refuses `text-lf-muted` on
-  `bg-lf-neutral` in one class string, and `hover:bg-lf-neutral` anywhere.
+  the caption, `group-hover/<name>:text-lf-primary` on a link or a signed figure (GR-D29), and on the text of a state its
+  own `-on-soft` (GR-D33). The gate refuses `text-lf-muted` on `bg-lf-neutral` in one class string, and the neutral grey as
+  a hover anywhere, as `hover:bg-lf-neutral` or in a CSS rule on `:hover`.
 - **On a selected row, option or chip** (`bg-lf-selected`), the text is `text-lf-primary`, `text-lf-secondary` or
   `text-lf-link`, and `link` never on a `selected` that lies on a `panel` (4.21:1 in dark): there a link is primary,
-  underlined. **The muted text fails there** (4.37:1 over the dark card, 3.95:1 over a panel; a lighter tint would not
+  underlined. A badge with that tint on a selected row is the same case, 4.04:1 over the dark card: its text is primary
+  (`IdentifierPrimaryChooser`). **The muted text fails there** (4.37:1 over the dark card, 3.95:1 over a panel; a lighter tint would not
   cure it): a muted caption of a row becomes `text-lf-secondary` while the row is selected or highlighted (D5), with one
   ternary on the caption (`HINT_ON_TINT` in the planner). Over a panel a warning, a danger, an info and a sign fail
   too (3.95–4.02:1 in light): a status takes its `-on-soft`, a signed figure the primary text. The selects of `ui/select` do
@@ -286,7 +293,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   twice where the cell repaints its row's background: put the tint over an opaque surface. A `DataTable` row paints the
   card and, over it, its state's tint in one image layer, `--dt-row-tint` (registered in its `<style>`), and its fixed
   cells inherit both layers. A list that tints its rows through `getRowClass` sets `--dt-row-tint` on the row, never the
-  row's background (`AssetTable`, the inactive asset).
+  row's `background` (`AssetTable`, the inactive asset). A tint that is opaque, such as an `X-soft`, may take the card's
+  place instead, with `background-color` alone: the image layer stays above it, so the row still answers the pointer and
+  the selection (`RiskReturnLevel`, the portfolio and the benchmark).
 - **What no pair can hold:** the switch turned off is recognised by the edge of its knob, and a translucent colour that
   is no role (`bg-lf-bar-danger/20`) has no role to compose. Both are checked by hand.
 
@@ -360,6 +369,19 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 - **Sectors and countries** have no roles: a chart takes `categoryColor`. **The kinds a badge tells apart by hue alone**
   (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the roles of the nearest category: reuse the entries, never copy
   their classes.
+- **A kind that a form, a grid or a bar tells apart by hue** (round 5, D4) borrows a category's colour, so no screen has a
+  hue of its own. Beside each colour there is always a word or an icon. Two kinds that meet on one screen never share one:
+
+  | Colour | The kinds it marks |
+  |---|---|
+  | `cat-stock` (violet) | a split, a measurement, the preview line of the data editors, an installed signal |
+  | `cat-fund` (indigo) | a pair whose two rows are both new; the Frankfurter exchange rates |
+  | `cat-etf` (blue) | an image file; the ECB's exchange rates |
+  | `kind-garnet` | the second transaction of a merge, beside the first in `info` |
+  | `kind-cocoa` | a fixed exchange rate |
+
+  A colour with a meaning keeps its role: a rate written by hand is `warning`, the portfolio and the benchmark of a table
+  `info` and `warning`. The bar «Where the time went» has eight steps, each with its role in `BackendTimingBar.svelte`.
 - **The full green stays the brand's, a gain's and a success's** (round 3, §1.1, rewritten in round 5). Three hues of the
   categories come near it, and each is at least ΔE00 10 from the gain and from the success: the cash, a teal (9.5 from the
   success in dark, GR-D18); the bond, an olive; and the held asset in light, a slate that the test counts in the green
@@ -669,6 +691,7 @@ The sources:
 | D2, D3, D4, D14 | One role for one thing: the net worth and the price, the book value, the cash in, LONG and SHORT, two kinds of the forms (`--lf-series-*`, `--lf-side-*`, `--lf-kind-*`) | round 5 |
 | D5, D7, D9 | The selection at 10 %; a hover made for a panel, `--lf-surface-panel-hover`; a gain with a green of its own, and the edge of a badge with a sign, `--lf-gain-line` and `--lf-loss-line` | round 5 |
 | D6, D8, D9, GR-D5 | No muted text on a neutral fill; the CSV sheet reads the roles in both themes; a sign is an outline, only a state fills its badge. The states of a lot: open success, partial warning, closed «Other» (`cat-other`), in transit info, distributed «Stock» (`cat-stock`); in its history a transfer is info, a split «Stock» | round 5, GR |
+| D4 | The hues written by hand in forms, grids and bars (violet, indigo, sky, pink) take the categories' colours, the garnet and the cocoa (rule 11). No component has colour tokens of its own any more (`src/themeComponentTokens.gate.test.ts`) | round 5 |
 | D11, D12, D15 | «Unclassified» a neutral that steps back; a country with no data, always hatched (GR-D10); the grid of the charts, `--lf-chart-grid` | round 5 |
 | GR-D4 | In light every shade of a subtype goes toward white, so the six ETFs stay apart (ΔE00 4.3, 2.3 with the old rule) | round 5, GR |
 | GR-D9 | The countries have fourteen colours of their own | round 5, GR |
