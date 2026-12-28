@@ -188,8 +188,9 @@ describe('the two planner maps, each on its own chart host (FS-C6)', () => {
         const {target, final} = await drawnMaps();
         const roles = chartRoles(dark);
         for (const map of [target, final]) {
-            const [series] = map.own.at(-1)?.series as Array<{itemStyle: {areaColor: unknown}; data: Array<{name: string}>}>;
-            expect(tileColours(series.itemStyle.areaColor)).toEqual({line: roles.color('--lf-cat-unclassified'), ground: roles.color('--lf-map-empty')});
+            const [series] = map.own.at(-1)?.series as Array<{itemStyle: {areaColor: unknown; borderColor: string}; data: Array<{name: string}>}>;
+            expect(tileColours(series.itemStyle.areaColor)).toEqual({line: roles.color('--lf-map-hatch'), ground: roles.color('--lf-map-empty')});
+            expect(series.itemStyle.borderColor).toBe(roles.color('--lf-map-border'));
             expect(series.data.map((point) => point.name)).toEqual(['China', 'Germany']);
         }
     });
