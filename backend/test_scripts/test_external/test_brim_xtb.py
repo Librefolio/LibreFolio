@@ -62,6 +62,7 @@ ROWS_UNREADABLE = "rows_unreadable"
 OUTSIDE_PERIOD = "xtb_positions_outside_period"
 CURRENCY_MISSING = "xtb_account_currency_missing"
 CURRENCY_AMBIGUOUS = "xtb_account_currency_ambiguous"
+CURRENCY_UNKNOWN = "xtb_account_currency_unknown"
 TAX_REFUND = "xtb_tax_refund"
 
 CASH_SHEET = "Cash Operations"
@@ -524,6 +525,17 @@ class TestWorkbookRules:
 
         assert error.value.details.get("code") == CURRENCY_AMBIGUOUS
         assert error.value.details.get("context") == {"currencies": "EUR, USD"}
+
+    @pytest.mark.parametrize("code", ["ZZZ", "NaN"])
+    def test_an_account_currency_that_does_not_exist_is_refused_saying_which(self, tmp_path: Path, code: str):
+        """It is the account's, not a row's, so there is no row to leave out. RED before: the bare validation error of ``Currency``."""
+        built = _base(tmp_path, currencies=(code,))
+
+        with pytest.raises(BRIMParseError) as error:
+            _parse(built.path)
+
+        assert error.value.details.get("code") == CURRENCY_UNKNOWN
+        assert error.value.details.get("context") == {"currency": code.upper()}
 
     def test_an_open_volume_the_report_does_not_explain_gives_one_info_notice(self, tmp_path: Path):
         """LFA.DE: 3 open, 2 imported (bought before the period); LFX.DE: open, never traded in the period; LFB.UK matches."""

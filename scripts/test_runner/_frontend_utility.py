@@ -377,6 +377,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/dashboard/positionsRolling.test.ts",
             "src/lib/features/portfolio-view/portfolioDataScope.test.ts",
             "src/lib/features/portfolio-view/portfolioData.test.ts",
+            # A portfolio report that cannot be loaded is said on screen, on both pages that show it.
+            "src/lib/features/portfolio-view/PortfolioView.reportFailed.test.ts",
             "src/lib/features/portfolio-view/PortfolioOverviewTab.test.ts",
             "src/lib/features/portfolio-view/PortfolioRiskTab.test.ts",
             "src/lib/features/portfolio-view/portfolioTransactions.test.ts",
@@ -757,6 +759,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/files/FilesTable.brokerColor.test.ts",
             "src/lib/components/ui/select/ImportPluginSelect.test.ts",
             "src/lib/features/files/FileGrid.test.ts",
+            "src/lib/features/files/filesPageUpload.test.ts",
             "src/lib/features/transactions/import/ImportWizardModal.test.ts",
             "src/lib/features/transactions/import/TransactionCompareModal.test.ts",
             "src/lib/features/transactions/form/TransactionFormModal.test.ts",

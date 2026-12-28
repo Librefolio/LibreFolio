@@ -87,6 +87,7 @@ CASH_SIGN: Dict[TransactionType, int] = {
 
 CURRENCY_MISSING_CODE = "xtb_account_currency_missing"
 CURRENCY_AMBIGUOUS_CODE = "xtb_account_currency_ambiguous"
+CURRENCY_UNKNOWN_CODE = "xtb_account_currency_unknown"
 
 TAGS = ["import", "xtb"]
 
@@ -199,6 +200,7 @@ class XTBBrokerProvider(BRIMProvider):
         # 2.1.0 — lot 83-B: the cash keeps the sign of Amount: a tax given back is an INTEREST «Tax refund» with an info note,
         # any other sign that does not fit its type (a negative dividend or interest, a positive fee) is a row not recognised.
         # 2.1.1 — lane K3b-L: «No valid transactions found in file» is the shared coded notice, no longer a plain string.
+        # 2.1.1, also — an account currency that does not exist refuses the file saying which.
         return "2.1.1"
 
     @property
@@ -233,6 +235,11 @@ class XTBBrokerProvider(BRIMProvider):
             raise BRIMParseError(
                 f"The Open Positions sheet names more than one account currency ({', '.join(currencies)})",
                 details={"code": CURRENCY_AMBIGUOUS_CODE, "context": {"currencies": ", ".join(currencies)}},
+            )
+        if io.unknown_currency(currencies[0]):
+            raise BRIMParseError(
+                f"The account currency in the Open Positions sheet is not known: '{currencies[0]}'",
+                details={"code": CURRENCY_UNKNOWN_CODE, "context": {"currency": currencies[0]}},
             )
 
         sheet = book.rows(wb.CASH_SHEET)

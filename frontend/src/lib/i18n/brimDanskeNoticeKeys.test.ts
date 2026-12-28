@@ -113,6 +113,8 @@ const WORDINGS: readonly Wording[] = [
     // The warnings the plugins wrap with `io.coded` (K3 L8, L10, L11): the file holds no valid transaction, a cash-only row's quantity dropped.
     {namespace: 'brimNotice', code: 'no_valid_transactions', contexts: [{}]},
     {namespace: 'brimNotice', code: 'row_discarded_quantity', contexts: [{row: 7, type: 'DIVIDEND'}]},
+    // A fee or a tax the amount holds and the file does not let the importer read (release 1.5).
+    {namespace: 'brimNotice', code: 'charge_unreadable', contexts: [{row: 7}]},
     // The core's rounding to 15 significant digits: a count in the notice (plural), a fixed text under the table.
     {namespace: 'brimNotice', code: 'values_rounded', contexts: counted()},
     {namespace: 'brimEvidence', code: 'values_rounded', contexts: [{}]},

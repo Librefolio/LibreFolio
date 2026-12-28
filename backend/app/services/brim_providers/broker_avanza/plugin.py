@@ -119,6 +119,8 @@ class AvanzaBrokerProvider(BRIMProvider):
         # 1.3.0 — a sale whose courtage exceeds its proceeds keeps its own figure: the two rows sum to ``Belopp``.
         # 1.2.0 — interest charged (a negative ``Ränta``) is a FEE, not an INTEREST received.
         # 1.1.0 — the courtage of a SEK row is a FEE linked to its operation, and the operation's cash is without it.
+        # 1.4.0, also — a fee or a tax that cannot be read stays inside the amount, with a ``charge_unreadable`` notice.
+        # 1.4.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.4.0"
 
     @property
@@ -199,10 +201,13 @@ class AvanzaBrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "missing currency")  # the file's own currency is never guessed
                         continue
                     # «Belopp» has the courtage in it. The courtage is in SEK: only a SEK row can be split.
-                    courtage = _parse_avanza_number(row.get(COL_COURTAGE) or "") if currency == "SEK" and tx_type in charge_parent_types() and not fee_refund else None
+                    splits_courtage = currency == "SEK" and tx_type in charge_parent_types() and not fee_refund
+                    courtage = _parse_avanza_number(row.get(COL_COURTAGE) or "") if splits_courtage else None
                     # A sign that neither the type nor the courtage explains is never turned round (question 8, 15/12/2026).
                     if not io.cash_sign_fits(tx_type, belopp, courtage):
                         skips.unknown(row_num, row, f"{tx_type.value} with an unexpected sign")
+                        continue
+                    if skips.invalid_currency(row_num, row, currency):
                         continue
                     isin = (row.get(COL_ISIN) or "").strip()
                     name = (row.get(COL_NAME) or "").strip()
@@ -244,6 +249,8 @@ class AvanzaBrokerProvider(BRIMProvider):
                     )
                     if fee_refund and operation is not None:
                         fee_refunds.append((row_num, row))
+                    if splits_courtage and operation is not None and io.fee_is_unreadable(row.get(COL_COURTAGE), courtage, None):
+                        warnings.append(io.charge_unreadable(row_num))
                     if courtage:
                         fee_description = f"Courtage: {name}" if name else "Courtage"
                         self._create_charge_of(

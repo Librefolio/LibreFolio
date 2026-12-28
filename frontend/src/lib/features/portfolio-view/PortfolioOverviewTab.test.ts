@@ -45,6 +45,7 @@ function snapshot(cashBalances: {code: string; amount: string}[] | undefined): P
         appliedCurrency: 'EUR',
         appliedBrokerIds: null,
         reportLoading: false,
+        reportFailed: false,
         contributionLoading: false,
         contributionRefreshing: false,
         contributionInBackground: false,

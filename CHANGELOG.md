@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📊 Dashboard and Allocation
 
-- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the card names what is missing.
+- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the coupons stay counted and the card says that the bonus is not, and that the date is missing.
 
 #### 📦 Assets: list, search and editing
 
@@ -261,9 +261,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Import files window** (broker page and Dashboard): closing the window after closing its upload area no longer asks whether to discard files you can no longer see. The files picked there are dropped with the area.
 - **Import files window**: when an upload fails half way, the files not sent stay picked, so you can remove or rename the one at fault and send the rest again. Those already received leave the picked list and appear in the files list.
 - Rabobank and Saxo: a row whose amount has the wrong sign for its type (a dividend that takes money out, a fee that brings money in) is no longer imported with the sign turned round; it is listed in a warning with a link to open an issue. For Rabobank, interest charged is a Fee, and the dividend tax (`Dividendbelasting`) is a Tax linked to its dividend. Rows imported by an earlier version stay as they are.
-- Rabobank, Saxo, Bitvavo, Delta and CoinTracking: one broken row (a «Total» line shorter than the others, a `NaN` instead of an amount, a fee that is not a number, a currency that is not one, such as a Bitvavo trade paid in USDC) no longer makes the import of the whole file fail, nor is it imported without its fee. The row is listed in a warning with a link to open an issue, and the others are imported.
+- Rabobank, Saxo, Bitvavo, Delta and CoinTracking: one broken row (a «Total» line shorter than the others, a `NaN` instead of an amount, a fee that is not a number, a currency that is not one, such as a Bitvavo trade paid in USDC) no longer makes the import of the whole file fail, nor is it imported without its fee. The row is listed in a warning with a link to open an issue, and the others are imported. In every other importer too, a cell that says `NaN` or `Infinity` where a number should be, or a currency code that does not exist, no longer makes the whole file fail: only its row is listed, or shown with the problem to fix.
 - Bitvavo, CoinTracking, Crypto.com and Delta: SOL is now read as Solana. It is also the code of an old Peruvian currency, so a deposit, a withdrawal, a reward or a fee in SOL was refused with an error, and CoinTracking and Crypto.com left out purchases and sales of Solana. To add those rows, import the file again and skip the ones you already have.
 - Saxo: a file whose column names have a space beside them is recognised. Bitvavo: a row without a type is listed in a warning, no longer left out in silence. In 23 CSV importers, the generic one included, a warning names the right line of the file also after a blank line.
+- Investimental (beta): an order with a quantity, an amount, a fee, a time or a trade number that cannot be read is no longer imported from its other lines. Before, a sale filled in several parts could be saved with only some of its shares. The whole order is listed in a warning with a link to open an issue, and the other orders are imported.
+- eToro, Interactive Brokers, Parqet, Relai, Revolut, Scalable Capital and Trading 212: a row whose fee or tax cannot be read is listed in a warning with a link to open an issue, no longer imported without it. Before, your cash was off by that amount and nothing told you.
+- Avanza, BUX, Coinbase, Fineco, Freetrade, Schwab, Swissquote and Scalable Capital (dividends and interest): when a fee or a tax cannot be read, the row is still imported with its right cash total, and a warning now names the row whose charge is missing. On a row whose amount does not hold the charge, such as a Fineco dividend or a Coinbase reward, the whole row is listed instead. Intesa Sanpaolo: a holding whose number of shares cannot be read is listed, no longer left out in silence.
 
 #### 🧾 Transactions and linked charges
 
@@ -302,6 +305,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The MWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the MWRR and the Timing effect read "—". They now keep the return you had reached, and the days the portfolio stays empty are not counted. If you put money back, the period's MWRR leaves those empty days out too, so it can read a little differently than before; the annualized one does not change.
 - **Assets sold short are now part of the portfolio's value**: with Allow Short Selling on, the money from the sale was counted and the units you still have to buy back were not, so the net worth, the gain and the returns were too high. A short position now counts as a debt at today's price: it gains when the price falls and loses when it rises. It is a row marked «SHORT», a «Short positions» line under the pies says what is owed, the allocation history draws it below zero, and the analyses on today's weights say they cannot count it.
 - **Brokers**: while the figures of a broker are still loading, or cannot be read, its card shows «—» instead of «No cash positions» and zero assets.
+- **Dashboard and broker page**: when the data could not be loaded, they showed zero figures and «No data available», like an empty account, with nothing to say something had gone wrong. Now they say «The data could not be loaded.», with **Retry**.
 
 #### 📦 Assets: list, search and editing
 
@@ -405,6 +409,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Files page and a broker's imported files: a preview that fails now says so in your language.
 - In the file preview, a zoomed image can now be moved with the arrow keys, not only by dragging it.
 - When the spreadsheet preview cannot draw its grid, it now shows the plain table instead of retrying without end and freezing the page.
+- **Upload areas** (Files page and «Import Files» window): after renaming or cropping a file, taking another one off the list could put «Restore original» on the wrong row, and pressing it overwrote that file with a different one. Each file now keeps its own «Restore original», and none is left once the list is cleared or sent.
+- **Files page, uploading files**: when an upload failed half way, the files not sent disappeared from the upload area and those already received did not show in the list. The files not sent now stay, so «Upload» sends only them; those received leave the area and appear in the list. After a change of tab, «Close» no longer asks about files that are not listed.
+- **Files page, uploading broker reports**: after an upload that failed half way, pressing «Upload» again sent once more the reports already received. A report received now leaves the window, the others keep their broker, and sending them again keeps them in the same report set. While they are being sent, the window shows it and cannot be changed or closed.
+- **Files page, broker report upload errors**: an error other than the space limit was written on the page, hidden behind the window. It is now shown inside the window.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -418,6 +426,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The limit on wrong passwords holds for attempts sent at the same moment.** Many wrong passwords sent together could all be checked, past the limit of 10. Now each one counts before it is checked, at the sign-in, the password and email changes and «send the link again».
 - On a phone, the email address and the date of an account stay inside its row in the **Users** tab, and a settings list near the bottom of the page opens upwards.
 - **Preferences**: when the server refuses to save, the page says why, instead of «Request failed with status code 403».
+- **Global Settings**: here too, a refusal of the server now says why, instead of a technical message such as «Request failed with status code 400».
 
 #### 🐳 Docker, backups and documentation
 

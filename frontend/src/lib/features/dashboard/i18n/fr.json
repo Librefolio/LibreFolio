@@ -186,6 +186,7 @@
     "barPeriod": "Période de chaque barre",
     "positionsMode": "Données des positions",
     "allocationShorts": "Positions à découvert : {amount}",
-    "allocationShortsSeries": "Positions à découvert"
+    "allocationShortsSeries": "Positions à découvert",
+    "reportLoadFailed": "Les données n'ont pas pu être chargées."
   }
 }

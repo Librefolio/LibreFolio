@@ -56,6 +56,7 @@ the history: `before` (up to the opening balance's day, or up to the [computed o
 | Securities with cash, settling on a day no account file covers, and not `no_account`: no `Controvalore`, one date covered and the other not, or one date inside a hole and the other outside it | `excluded` | `outside_cash_coverage` |
 | Securities with cash, the account covers its day and has no matching row | `excluded` | `no_counterpart` |
 | Securities, causale not in the table | `excluded` | `unknown_type` |
+| Securities or account row, currency code that does not exist | `excluded` | `invalid` |
 | Account row, amount unreadable | `excluded` | `invalid` |
 | Account row, several securities candidates and no certainty | `standalone` | `ambiguous` |
 | Account coupon, dividend, redemption, maturity or ordinary row with no securities row | `standalone` | — |
@@ -94,7 +95,7 @@ The account XLSX states two balances per file. Taken together, in date order, th
 ```mermaid
 flowchart TD
     S["Two consecutive statements<br/>start (day S), end (day E)"] --> R["residual = (end − start)<br/>− Σ of the account rows dated after S up to E"]
-    R --> U{"a row inside<br/>with an unreadable amount?"}
+    R --> U{"a row inside<br/>with an unreadable amount or currency?"}
     U -- yes --> BR["broken"]
     U -- no --> Z{"|residual| ≤ 0.01 ?"}
     Z -- yes --> CL["closed"]

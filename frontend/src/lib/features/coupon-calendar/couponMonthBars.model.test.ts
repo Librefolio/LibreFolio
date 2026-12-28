@@ -36,6 +36,15 @@ describe('monthBars', () => {
         expect(bars.find((bar) => bar.key === '2026-12')!.otherExpected).toBe(14.5);
     });
 
+    it('draws the coupons not recorded with the expected ones, as before the route told them apart', () => {
+        expect(bars.find((bar) => bar.key === '2026-11')!.expected, 'Alpha’s past coupon keeps its bar').toBe(20);
+
+        const calendar = invented();
+        const split = {...calendar.months![0], expected: '10.00', not_recorded: '20.50', unknown: 1, not_recorded_unknown: 2, other_currencies_expected: '3.00', other_currencies_not_recorded: '4.25'};
+        const [bar] = monthBars({...calendar, months: [split]});
+        expect(bar).toMatchObject({expected: 30.5, unknown: 3, otherExpected: 7.25, collected: 0, otherCollected: 0});
+    });
+
     it('has no bar for a section with no month', () => {
         expect(monthBars({...invented(), months: []})).toEqual([]);
     });

@@ -21742,7 +21742,7 @@
     }
   },
   "user/tools/pac-allocator/result.en.md": {
-    "md5": "6609e0ee58bff50df33a7921d66656ff",
+    "md5": "4a682d709488fd70630dc76475bcb0d0",
     "langs_done": [
       "es",
       "fr",
@@ -21764,7 +21764,7 @@
         "elapsed_s": 358.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=87, translated=90 (Δ+3)\n  L5: src=0 trn=1\n    EN: \n    TR: - Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)); la sua spiegazione riporta il $\\lambda$, la\n  L6: src=1 trn=2\n    EN: - **Score** is the plan's $J$ ([Strategy](strategy.md)); its explanation gives the $\\lambda$, the\n    TR: **Distanza in denaro** e i **Costi e commissioni**.\n  L7: src=2 trn=1\n    EN: **Distance in money** and the **Costs and fees**.\n    TR: - Un badge conta le note lasciate dal calcolo; sono elencate sotto **Note sul calcolo**.\n  L8: src=1 trn=3\n    EN: - A badge counts the notes the calculation left; they are listed under **Notes on the calculation**.\n    TR: - **Modifica configurazione** ti riporta a **Riepilogo**; **Calcola nuovo piano** esegue di nuovo il calcolo.\n  L9: src=3 trn=0\n    EN: - **Edit configuration** takes you back to **Review**; **Calculate new plan** runs the calculation again.\n    TR: \n  L20: src=0 trn=1\n    EN: |---|---|\n    TR: | **Piano disponibile** | Un piano che rispetta ogni vincolo. Un secondo badge dice quanto è buono: vedi sotto |\n  L22: src=1 trn=2\n    EN: | **No operation** | With the cash you chose, no purchase meets the constraints: the plan is to do nothing |\n    TR: | **Impossibile con questi vincoli** | Nessuna combinazione soddisfa insieme ogni vincolo rigido (**Impossibilità dimost\n  L24: src=2 trn=1\n    EN: | **No plan within the limits** | The search found no plan before its limit (**Optimality not proven**). It is not a pro\n    TR: | **Servono più dati** | Manca qualcosa. La tua bozza è intatta: aggiungi il dato mancante o rimuovi l'Asset |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 📊 5. Reading the result {: #reading-the-result }\n    ## 🏁 The outcome\n      ### 🏅 Proven or not\n      ### 🚧 When nothing fits\n    ## 🗂️ How a plan is laid out\n      ### 🔎 An order in detail\n    ## 🙈 Privacy mode\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
+        "stamped_at": "2026-12-26T19:49:07.761872+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21777,7 +21777,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 579.5,
-        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
+        "stamped_at": "2026-12-26T19:49:07.761872+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21790,7 +21790,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 634.3,
-        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
+        "stamped_at": "2026-12-26T19:49:07.761872+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25991,7 +25991,7 @@
     }
   },
   "user/dashboard/coupon-calendar.en.md": {
-    "md5": "3778ea8d912ba3a103a51e15eb9dfc9c",
+    "md5": "de68bf25fbb651164a3298cea4daca70",
     "langs_done": [
       "es",
       "fr",
@@ -26000,15 +26000,15 @@
     "last_translated": "2026-12-24T00:25:41.115826+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-26T16:32:41.210830+00:00",
+        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-26T16:32:41.210830+00:00",
+        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-26T16:32:41.210830+00:00",
+        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
         "stamped_by": "translate-stamp"
       }
     }

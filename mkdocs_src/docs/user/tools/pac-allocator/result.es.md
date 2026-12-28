@@ -63,7 +63,8 @@ Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al ma
   los brókers, con un enlace al paso **Liquidez**. El planificador no elige qué relajar.
 - En el PAC, cuando el plan no puede alcanzar parte de la liquidez elegida, **Inviable con estas restricciones**, con
   o sin límites, dice cuánto. Para usarla, deja que la use un bróker que pueda comprar (paso **Brókeres**, **Liquidez
-  utilizable**), o que el bróker que la tiene compre un activo (paso **Rutas**).
+  utilizable**), o que el bróker que la tiene compre un activo con un
+  objetivo superior al 0 % (paso **Rutas**).
 - **Ningún plan dentro de los límites**: prueba una búsqueda más ligera, con menos activos o rutas, una **Compra máxima** más baja o un
   **Incremento** mayor.
 - Un tiempo de espera agotado, una cola llena o un worker caído es un error de la plataforma, no una conclusión sobre tu escenario. Tu borrador

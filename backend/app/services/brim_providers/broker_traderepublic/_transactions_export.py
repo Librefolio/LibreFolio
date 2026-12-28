@@ -299,6 +299,10 @@ class TransactionsExportParser:
         if main is None and fee == 0 and tax == 0:
             self.quiet["all_zero"] = self.quiet.get("all_zero", 0) + 1
             return
+        # A reward moves no cash: its price is the one figure it may have.
+        has_money = bool(fee or tax) or (main is not None and (main[0] != TransactionType.REWARD or price is not None))
+        if has_money and self.skips.invalid_currency(row.line, row.cells, currency):
+            return
 
         asset_id = self._asset(row, required=main is not None and main[0] in ASSET_REQUIRED)
         if asset_id is False:

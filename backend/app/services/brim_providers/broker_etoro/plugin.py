@@ -201,6 +201,9 @@ class EtoroBrokerProvider(BRIMProvider):
 
                     amount = _parse_etoro_number(row.get(COL_AMOUNT, ""))
                     if any(fee_type in tx_type_raw for fee_type in FEE_TYPES):
+                        if io.fee_is_unreadable(row.get(COL_AMOUNT), amount, None):
+                            skips.unreadable(row_num, row, "invalid fee")
+                            continue
                         if amount is None or amount == 0:
                             continue
                         tx_type = TransactionType.FEE
@@ -231,6 +234,8 @@ class EtoroBrokerProvider(BRIMProvider):
                     # Get ticker and currency from details
                     details = row.get(COL_DETAILS, "")
                     ticker, currency = _parse_ticker_from_details(details)
+                    if amount and skips.invalid_currency(row_num, row, currency):
+                        continue
 
                     # Asset required for some types
                     asset_id = None
@@ -355,6 +360,8 @@ class EtoroBrokerProvider(BRIMProvider):
         # 1.4.0 — overnight refunds become INTEREST (money given back, no asset): nothing is listed in the eToro notice any more (W-B87, D1).
         # 1.3.0 — overnight fees become FEE and SDRT becomes TAX; only the overnight refunds are still listed (W-B87).
         # 1.2.0 — overnight fees, their refunds and SDRT are listed in a notice with the link to open an issue (W-B87).
+        # 1.5.0, also — a fee row whose amount cannot be read is listed.
+        # 1.5.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.5.0"
 
     @property

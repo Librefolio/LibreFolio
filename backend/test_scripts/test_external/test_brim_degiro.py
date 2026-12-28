@@ -86,7 +86,7 @@ from scripts.i18n_catalog import load_catalog
 
 PLUGIN_CODE = "broker_degiro"
 PLUGIN_MODULE = "backend.app.services.brim_providers.broker_degiro.plugin"
-PLUGIN_VERSION = "2.2.0"  # project 66 P2b: the charges are linked
+PLUGIN_VERSION = "2.2.1"  # 1.5: «NaN» and «Infinity» are no numbers
 SAMPLE_DIR = SampleDir()
 NL_SAMPLE = SAMPLE_DIR / "degiro-export.csv"
 EN_SAMPLE = SAMPLE_DIR / "degiro-account-en.csv"
@@ -816,11 +816,11 @@ def _reason_problem(plugin: BRIMProvider, path: Path, accepted: bool, label: str
 class TestIdentity:
     """G — the plugin's identity: the version is bumped (§1.7, the files already parsed show a re-parse); the rest stays."""
 
-    def test_the_version_is_2_2_0(self):
-        """The parse changes for the same input (amounts, currencies, types, pairs, notices): ``plugin_version`` 2.2.0, so the files already parsed offer a new parse.
+    def test_the_version_is_bumped(self):
+        """The parse changes for the same input (amounts, currencies, types, pairs, notices): ``plugin_version`` is bumped, so the files already parsed offer a new parse.
 
         2.1.0 (W-B86): the six notices of rows left out carry ``context.report_issue``. 2.2.0 (project 66 P2b): the costs
-        of an order and the withholding on a dividend are linked to their parent."""
+        of an order and the withholding on a dividend are linked to their parent. 2.2.1 (release 1.5): «NaN» and «Infinity» are no numbers."""
         assert _plugin().plugin_version == PLUGIN_VERSION, f"plugin_version is {_plugin().plugin_version!r}: the rewrite bumps it to {PLUGIN_VERSION}"
 
     def test_code_class_and_priority_are_unchanged(self):
