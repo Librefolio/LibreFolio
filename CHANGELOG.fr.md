@@ -145,6 +145,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Dans la répartition par type, la part d'une famille porte sur le total de la famille et peut donc différer de 0,01 de la somme de ses éléments (66,67 % au lieu de 66,66 %).
 - La carte du monde de la répartition géographique passe désormais en douceur à ses nouvelles couleurs quand les valeurs changent, au lieu de sauter.
+- Dans le tableau « Autres effets de la période », le badge d'un revenu ou d'un coût est désormais un contour de la couleur du gain ou de la perte : un badge plein est réservé à un état.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -163,6 +164,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Analyse des lots : les marqueurs de revenus se lisent de la même façon dans le graphique des prix et dans celui de comparaison : une couleur par type (dividende, intérêt, récompense), la date avec son année et le montant avec son signe. Le graphique de conservation nomme un lot avec son année et appelle « Short » un lot à découvert, comme les autres graphiques.
 - La fenêtre de l'historique d'un lot écrit ses dates comme le reste de l'application, avec le nom court du mois.
+- **Nouvelles couleurs pour les lots.** LONG et SHORT ont chacun leur propre couleur, qui ne sert à rien d'autre, au lieu du vert d'une réussite et du rouge d'une erreur. Un lot fermé est désormais d'un gris chaud, et dans l'historique du lot un split a la couleur d'un lot distribué.
 
 #### 📉 Analyse des risques
 
@@ -214,6 +216,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La table des prix perd sa colonne de clôture ajustée : aucune source ne la remplissait et rien ne la lisait. La base de données se met à jour d'elle-même au premier démarrage.
 - **Les fichiers envoyés vont sur le disque morceau par morceau.** Un gros fichier de la page Fichiers n'occupe plus toute sa taille dans la mémoire du serveur, et l'envoi d'un fichier ou d'un rapport de courtier qui échoue à mi-chemin ne laisse rien derrière lui.
 - **Les aperçus s'ouvrent plus vite dans la grille de la page Fichiers** : le fichier que vous ouvrez n'attend plus les miniatures de tout le dossier.
+- L'aperçu d'un tableau (CSV, Excel) a désormais les couleurs de l'application dans le thème clair aussi.
 
 #### ⚙️ Paramètres, plugins et comptes
 
@@ -402,6 +405,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur téléphone, le profil d'un actif se lit désormais en entier : les noms des données passent à la ligne dans leur carte, les noms sous « Enrichisseurs de l'actif » ne sont plus tronqués et « Dernières modifications » n'affiche son sélecteur de page que s'il y a plusieurs pages : il ne couvre donc plus les lignes.
 - **Si la liste des courtiers ne se charge pas, l'écran le dit désormais**, avec **Réessayer**. Le Tableau de bord et la page des courtiers ne ressemblent plus à un compte vide, et les pages qui affichent encore des données préviennent qu'elles peuvent être incomplètes.
 - **Page du courtier, onglet « Infos »** : l'état du compte (« Actif » ou « Clôturé ») s'affiche dans votre langue.
+- Le texte plus clair se lit désormais bien aussi sur une ligne sélectionnée, sur un badge gris et sur un panneau sous le pointeur, où il était trop pâle.
 
 #### 📈 Graphiques
 

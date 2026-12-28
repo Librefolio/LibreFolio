@@ -299,6 +299,17 @@ describe('OtherPeriodEffectsTable — the Transfers at market value row (Y5-F5)'
     });
 });
 
+describe('OtherPeriodEffectsTable — the category badge (round 5, D9)', () => {
+    it('is an outline in every category, so the pills of a column are one height', async () => {
+        const effects: Effect[] = ['Income', 'Cost', 'Other'].map((category) => ({description: `Probe ${category}`, category, period_pnl: '1', broker_id: 7, broker_name: 'Probe Broker'}));
+        render(OtherPeriodEffectsTable, {effects, displayCurrency: 'EUR'});
+        for (const [index, effect] of effects.entries()) {
+            const badge = await screen.findByTestId(`other-period-effects-category-${keyOf(index, effect)}`);
+            expect(badge.classList.contains('border'), `${effect.category} has an edge`).toBe(true);
+        }
+    });
+});
+
 describe('OtherPeriodEffectsTable — «Globale» (project 74): a kind summed over its brokers', () => {
     it('shows the icons of every broker of the row, and no broker name in the description', async () => {
         const merged = {description: 'FX on cash', code: 'fx_on_cash', category: 'Other', period_pnl: '-89.74', broker_id: null, broker_name: null, broker_ids: [1, 5]} as Effect;

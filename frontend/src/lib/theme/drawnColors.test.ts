@@ -4,10 +4,10 @@
  * tokens.css read through `chartRoles` (D-T5). In both themes:
  *
  * - **Which role every colour reads.** Each opaque role the module reads is stubbed with a `#rrggbb` of its own, so a
- *   colour handed out names the role it came from. The dark spreadsheet theme is walked whole, nested keys included,
- *   and compared key path by key path with the approved mapping (its provisional choices are the designer's, point
- *   35): a swapped role, a literal left behind, a key added or dropped is a red that names it. The light theme's two
- *   borders and the placeholder colours likewise.
+ *   colour handed out names the role it came from. The spreadsheet theme is walked whole, nested keys included, and
+ *   compared key path by key path with the approved mapping, one for both themes (round 5, D8): a swapped role, a
+ *   literal left behind, a colour of the library's, a key added or dropped is a red that names it. The placeholder
+ *   colours likewise.
  * - **The selection** is `--lf-selected`, translucent, flattened over the cell's field into an opaque `rgb()`. A node
  *   run has no canvas to resolve a translucent value, so the role reads its stand-in; the expectation is built from the
  *   two roles as read, with `over` of `./contrast`, never with copied numbers.
@@ -28,7 +28,7 @@ import {afterEach, describe, expect, it} from 'vitest';
 
 import {parseRgba, type Rgb, type Rgba} from './colorAlpha';
 import {contrastRatio, over} from './contrast';
-import {buildDarkSpreadsheetTheme, fileAvatarInitialColor, imagePlaceholderColors, spreadsheetLightBorders, spreadsheetTargetRowBg} from './drawnColors';
+import {buildSpreadsheetTheme, fileAvatarInitialColor, imagePlaceholderColors, spreadsheetTargetRowBg} from './drawnColors';
 import {chartRoles, type ChartRole, type ChartRoles, setRoleReader} from './roleColors';
 
 const THEMES = ['light', 'dark'] as const;
@@ -57,8 +57,8 @@ const STUBS = {
 /** A stub back to its role: a colour handed out names the role it was read from. */
 const ROLE_OF = new Map<unknown, string>(Object.entries(STUBS).map(([role, stub]) => [stub, role]));
 
-/** The dark spreadsheet theme, key path by key path: the role each colour reads. */
-const DARK_SPREADSHEET: Record<string, ChartRole> = {
+/** The spreadsheet theme, key path by key path: the role each colour reads, in both themes. */
+const SPREADSHEET: Record<string, ChartRole> = {
     color: '--lf-text-primary',
     frozenRowsColor: '--lf-text-secondary',
     defaultBgColor: '--lf-surface-field',
@@ -139,15 +139,13 @@ it('premise: every stub is a #rrggbb of its own, handed back as it is in both th
 describe.each(THEMES)('%s theme', (theme) => {
     const dark = theme === 'dark';
 
-    it('reads its role at every key path of the dark spreadsheet theme, nested ones included, and has no key without one', () => {
+    it('reads its role at every key path of the spreadsheet theme, nested ones included, and has no key without one', () => {
         // The selection is composed, not read: its value is the next tests'.
-        expect(rolesOf(buildDarkSpreadsheetTheme(stubbedRoles(dark)))).toStrictEqual({...DARK_SPREADSHEET, selectionBgColor: expect.any(String)});
+        expect(rolesOf(buildSpreadsheetTheme(stubbedRoles(dark)))).toStrictEqual({...SPREADSHEET, selectionBgColor: expect.any(String)});
     });
 
-    it("reads its role for the light theme's two borders and for the placeholder images", () => {
-        const roles = stubbedRoles(dark);
-        expect(rolesOf(spreadsheetLightBorders(roles))).toStrictEqual({borderColor: '--lf-border-subtle', frozenRowsBorderColor: '--lf-border-input'});
-        expect(rolesOf(imagePlaceholderColors(roles))).toStrictEqual({background: '--lf-surface-neutral', shape: '--lf-text-muted'});
+    it('reads its role for the placeholder images: the figure in the secondary text, the muted one is too faint on a neutral', () => {
+        expect(rolesOf(imagePlaceholderColors(stubbedRoles(dark)))).toStrictEqual({background: '--lf-surface-neutral', shape: '--lf-text-secondary'});
     });
 
     it('flattens the translucent --lf-selected over the field into an opaque rgb(), tinted', () => {
@@ -156,7 +154,7 @@ describe.each(THEMES)('%s theme', (theme) => {
         const field = rgbaOf(roles.color('--lf-surface-field'));
         expect(selected.alpha, 'barrier: the selected role is translucent, so there is something to flatten').toBeLessThan(1);
 
-        const selection = buildDarkSpreadsheetTheme(roles).selectionBgColor;
+        const selection = buildSpreadsheetTheme(roles).selectionBgColor;
         expect(selection, 'opaque, whole channels').toMatch(/^rgb\(\d+, \d+, \d+\)$/);
         expect(selection).toBe(rgb(over(selected, field)));
         expect(rgbaOf(selection), 'tinted: not the bare field').not.toStrictEqual(field);
@@ -168,13 +166,13 @@ describe.each(THEMES)('%s theme', (theme) => {
 
     it('builds a fresh theme at every call: one build, mutated at any depth, and the next leave each other alone', () => {
         const roles = stubbedRoles(dark);
-        const first = buildDarkSpreadsheetTheme(roles);
+        const first = buildSpreadsheetTheme(roles);
         const pristine = structuredClone(first);
         overwrite(first, 'mutated');
         const mutated = structuredClone(first);
         expect(mutated.checkbox.borderColor, 'barrier: the mutation reached a nested key').toBe('mutated');
 
-        const next = buildDarkSpreadsheetTheme(roles);
+        const next = buildSpreadsheetTheme(roles);
         expect(next).not.toBe(first);
         expect(next, 'the mutation leaked into the next build').toStrictEqual(pristine);
         expect(first, 'the next build wrote into the first: a part is shared').toStrictEqual(mutated);

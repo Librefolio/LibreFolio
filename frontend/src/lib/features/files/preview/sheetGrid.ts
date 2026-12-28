@@ -20,7 +20,6 @@ export type CheetahGridInstance = {
 
 export type CheetahGridModule = {
     ListGrid: new (options: Record<string, unknown>) => CheetahGridInstance;
-    themes?: {MATERIAL_DESIGN?: {extends?: (patch: Record<string, unknown>) => unknown}};
 };
 
 /** The row-number column stays put while the rest scrolls. */

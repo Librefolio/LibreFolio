@@ -26,6 +26,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {readable} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, within} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import en from '$lib/i18n/en.json';
 import itCatalogue from '$lib/i18n/it.json';
 import fr from '$lib/i18n/fr.json';
@@ -127,6 +128,18 @@ describe('OwnerChoiceModal — nobody has the owner’s email yet: the person ch
         expect(onConfirm).toHaveBeenCalledTimes(1);
         expect(onConfirm).toHaveBeenCalledWith(12);
         expect(onCancel).not.toHaveBeenCalled();
+    });
+});
+
+describe('OwnerChoiceModal — the chosen user is on the selection tint', () => {
+    it('writes the email in the secondary text while chosen, in the muted one before', async () => {
+        mount([MARIO, ANNA]);
+        expect(optionOf(11).querySelector('.text-lf-muted'), 'premise: a quiet email at rest').not.toBeNull();
+
+        await fireEvent.click(optionOf(11));
+
+        expect(hasTint(optionOf(11)), 'premise: the chosen user is tinted').toBe(true);
+        expect(mutedOnTint(optionOf(11))).toEqual([]);
     });
 });
 

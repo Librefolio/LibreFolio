@@ -48,7 +48,7 @@
                 class="flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold
                     {isCompleted ? 'bg-lf-checked text-lf-on-checked' : ''}
                     {isCurrent ? 'bg-lf-checked text-lf-on-checked' : ''}
-                    {isFuture ? 'bg-lf-neutral text-lf-muted' : ''}"
+                    {isFuture ? 'bg-lf-neutral text-lf-secondary' : ''}"
             >
                 {#if isCompleted}
                     <Check size={14} />

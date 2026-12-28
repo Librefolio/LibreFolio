@@ -145,6 +145,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - En la asignación por tipo, el porcentaje de una familia se toma sobre el total de la familia, así que puede diferir en 0,01 de la suma de sus partes (66,67 % en lugar de 66,66 %).
 - El mapa del mundo de la distribución geográfica ahora pasa suavemente a los nuevos colores cuando cambian los valores, en lugar de saltar.
+- En la tabla «Otros efectos del período», la insignia de un ingreso o de un coste es ahora un contorno del color de la ganancia o de la pérdida: la insignia rellena es solo para un estado.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -163,6 +164,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Análisis de lotes: los marcadores de ingresos se leen igual en el gráfico de precios y en el de comparación: un color por tipo (dividendo, interés, recompensa), la fecha con su año y el importe con su signo. El gráfico de custodia nombra un lote con su año y llama «Short» a un lote corto, como los demás gráficos.
 - La ventana del historial de un lote escribe sus fechas como el resto de la aplicación, con el nombre corto del mes.
+- **Nuevos colores para los lotes.** LONG y SHORT tienen cada uno un color propio, que no se usa para nada más, en lugar del verde de un éxito y del rojo de un error. Un lote cerrado es ahora de un gris cálido, y en el historial del lote un split tiene el color de un lote distribuido.
 
 #### 📉 Análisis de riesgos
 
@@ -214,6 +216,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La tabla de precios pierde su columna de cierre ajustado: ninguna fuente la rellenaba y nada la leía. La base de datos se actualiza sola en el primer arranque.
 - **Las subidas van al disco por partes.** Un archivo grande de la página Archivos ya no ocupa todo su tamaño en la memoria del servidor, y la subida de un archivo o de un informe de bróker que falla a medias no deja nada.
 - **Las vistas previas se abren antes en la cuadrícula de la página Archivos**: el archivo que abres ya no espera a las miniaturas de toda la carpeta.
+- La vista previa de una tabla (CSV, Excel) tiene ahora los colores de la aplicación también en el tema claro.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -402,6 +405,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el teléfono, el perfil de un activo ahora se lee entero: los nombres de los datos pasan a otra línea dentro de su tarjeta, los nombres de «Enriquecedores del activo» ya no se cortan y «Últimos cambios» muestra su selector de página solo cuando hay más de una, así ya no cubre las filas.
 - **Si la lista de brókers no se carga, ahora la pantalla lo dice**, con **Reintentar**. El Panel y la página de brókers ya no parecen una cuenta vacía, y las páginas que aún muestran datos avisan de que pueden estar incompletos.
 - **Página del bróker, pestaña «Info»**: el estado de la cuenta («Activa» o «Cerrada») se muestra en tu idioma.
+- El texto más claro ahora se lee bien también en una fila seleccionada, en una insignia gris y en un panel bajo el puntero, donde era demasiado tenue.
 
 #### 📈 Gráficos
 

@@ -145,6 +145,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In the allocation by type, a family's share is now taken on the family's total, so it can differ by 0.01 from the sum of its parts (66.67% instead of 66.66%).
 - The world map of the geographic allocation now moves smoothly to its new colours when the values change, instead of jumping.
+- In the «Other Period Effects» table, the badge of an income or a cost is now an outline in the colour of the gain or the loss: a full badge is only for a state.
 
 #### 📦 Assets: list, search and editing
 
@@ -163,6 +164,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
 - The lot history window writes its dates like the rest of the app, with the month's short name.
+- **New colours for the lots.** LONG and SHORT each have a colour of their own, used for nothing else, instead of the green of a success and the red of an error. A closed lot is now a warm grey, and a split in the lot history has the colour of a distributed lot.
 
 #### 📉 Risk Analysis
 
@@ -214,6 +216,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
 - **Uploads go to the disk a piece at a time.** A large file on the Files page no longer takes its whole size in the server's memory, and an upload of a file or a broker report that fails half way leaves nothing behind.
 - **Previews open sooner in the grid of the Files page**: the file you open no longer waits for the thumbnails of the whole folder.
+- The preview of a table (CSV, Excel) now has the app's own colours in the light theme too.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -402,6 +405,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, an asset's profile now reads in full: figure names wrap inside their card, the names under «Asset enrichers» are no longer cut, and «Latest changes» shows its page selector only when there is more than one page, so it no longer covers the rows.
 - **A broker list that cannot be loaded is now said on screen**, with **Retry**. The Dashboard and the Brokers page no longer look like an empty account, and the pages that still show data say it may be incomplete.
 - **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
+- The lighter text is now easy to read also on a selected row, on a grey badge and on a panel under the pointer, where it was too faint.
 
 #### 📈 Charts
 

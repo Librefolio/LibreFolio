@@ -89,3 +89,19 @@ describe('OrderableList — the arrows (85 BTN-2a)', () => {
         expect(within(listItem).queryAllByRole('button')).toEqual([]);
     });
 });
+
+describe('OrderableList — the row a dragged one is over', () => {
+    it('says so in data-drag-over, the state its stylesheet turns the muted captions secondary on', async () => {
+        mount();
+        const rowOf = (item: string) => screen.getByTestId(`probe-item-${item}`).closest<HTMLElement>('[role="listitem"]') as HTMLElement;
+        const states = () => ITEMS.map((item) => rowOf(item).getAttribute('data-drag-over'));
+        expect(states()).toEqual(['false', 'false', 'false']);
+
+        await fireEvent.dragStart(rowOf('alpha'));
+        await fireEvent.dragOver(rowOf('gamma'));
+        expect(states()).toEqual(['false', 'false', 'true']);
+
+        await fireEvent.dragLeave(rowOf('gamma'));
+        expect(states()).toEqual(['false', 'false', 'false']);
+    });
+});

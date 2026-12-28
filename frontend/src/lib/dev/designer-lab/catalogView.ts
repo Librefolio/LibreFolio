@@ -151,7 +151,7 @@ export interface CategoryRow extends CatalogCategory {
     role?: string;
 }
 
-/** The chart categories, in the order of their tables: the asset types and the cash as views of their roles, then the rest. */
+/** The chart categories: the asset types, the sectors, the countries, then the two buckets. The types and the buckets are views of their roles. */
 export function categoryRows(catalog: ColorCatalog): CategoryRow[] {
     const value = (id: number | null) => (id === null ? null : (catalog.literals[id]?.raw ?? null));
     const roleValue = (role: string, dark: boolean) => sourceVarValue(catalog, role, dark) || null;

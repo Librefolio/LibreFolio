@@ -19,7 +19,7 @@
     import {compareDecimal} from '$lib/utils/core/exactDecimal';
     import {formatPlannerPercent} from '../format';
     import {SourceLoad} from '../sourceLoad.svelte';
-    import {BADGE, HINT, LABEL_ROW, NOTICE} from '../ui';
+    import {BADGE, HINT, HINT_ON_TINT, LABEL_ROW, NOTICE} from '../ui';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
@@ -211,7 +211,7 @@
                             <span class="min-w-0 flex-1">
                                 <span class="flex flex-wrap items-center gap-2">
                                     <span class="font-medium text-lf-primary">{row.asset.name}</span>
-                                    {#if row.asset.ticker}<span class={HINT}>{row.asset.ticker}</span>{/if}
+                                    {#if row.asset.ticker}<span class={checked ? HINT_ON_TINT : HINT}>{row.asset.ticker}</span>{/if}
                                     {#if !row.asset.active}<span class={BADGE.warning}>{$t('tools.pacAllocator.planner.scope.inactive', {default: 'Inactive'})}</span>{/if}
                                     {#if already}<span class={BADGE.info} data-testid="{testid}-in-plan">{$t('tools.pacAllocator.planner.ownedAssets.inPlan', {default: 'Already in the plan'})}</span>{/if}
                                 </span>

@@ -445,10 +445,10 @@
                                             <div class="text-sm font-medium truncate">{formatDay(ev.date)} · {ev.notes || typeLabel(ev.type)}</div>
                                         </div>
                                         {#if fmtAmt}
-                                            <span class="text-xs font-mono text-lf-muted shrink-0">{fmtAmt} {ev.code}</span>
+                                            <span class="text-xs font-mono {isSelected ? 'text-lf-secondary' : 'text-lf-muted'} shrink-0">{fmtAmt} {ev.code}</span>
                                         {/if}
                                         {#if delta}
-                                            <span class="text-[10px] font-mono shrink-0 {delta.color}">Δ{delta.label}</span>
+                                            <span class="text-[10px] font-mono shrink-0 {isSelected && delta.crossCurrency ? 'text-lf-secondary' : delta.color}">Δ{delta.label}</span>
                                         {/if}
                                         {#if isSelected}<span class="text-xs text-lf-link shrink-0">✓</span>{/if}
                                     </div>

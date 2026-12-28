@@ -50,7 +50,7 @@
 
     <!-- No Provider checkbox in header -->
     {#snippet aside()}
-        <div class="flex items-center gap-1.5 text-xs text-lf-muted cursor-pointer">
+        <div class="flex items-center gap-1.5 text-xs text-lf-muted group-hover/fold:text-lf-secondary cursor-pointer">
             <input
                 type="checkbox"
                 id="no-provider-checkbox"

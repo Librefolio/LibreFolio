@@ -19,9 +19,9 @@ and in the dark theme, and when to use it. Rule numbers refer to `SKILL.md`.
 | `--lf-surface-card` | `bg-lf-card` | `#fafbfa` | `#151b19` | Cards, modals, menus, dropdowns, popovers |
 | `--lf-surface-panel` | `bg-lf-panel` | `#e8ece9` | `#1b2421` | The secondary surface: panels, table heads, boxes inside a card, a segment that stands alone (the presets; the segments joined in a `ButtonGroup` stay on the card), a secondary button, inline code |
 | `--lf-surface-field` | `bg-lf-field` | `#ffffff` | `#0f1413` | The inside of an input, a select trigger, a textarea |
-| `--lf-surface-hover` | `hover:bg-lf-hover` | `#e8ece9` | `#1b2421` | A row or an item under the pointer, on a card or a page. It equals `panel`: on a panel, hover with `hover:bg-lf-neutral` (SKILL.md, «Values the designer has not confirmed», rule 2) |
+| `--lf-surface-hover` | `hover:bg-lf-hover` | `#e8ece9` | `#1b2421` | A row or an item under the pointer, on a card or a page. It equals `panel`: on a panel, hover with `hover:bg-lf-panel-hover` |
 | `--lf-surface-panel-hover` | `hover:bg-lf-panel-hover` | `#cfd9d4` | `#283430` | The hover made for a panel (round 5, D7), a step past it in both themes. Its text is `text-lf-primary` (10.98 and 11.42:1) or `text-lf-secondary` (5.36 and 5.24:1), never muted (3.73 and 3.69:1) |
-| `--lf-surface-neutral` | `bg-lf-neutral` | `#d8e0dc` | `#222c28` | Neutral fills: progress tracks, skeletons, neutral chips; the hover of a control that sits on a panel |
+| `--lf-surface-neutral` | `bg-lf-neutral` | `#d8e0dc` | `#222c28` | Neutral fills: progress tracks, skeletons, neutral chips. Its text is `text-lf-primary` or `text-lf-secondary` (5.76 and 5.83:1), never muted (4.01 and 4.11:1). Not a hover |
 | `--lf-surface-logo` | `bg-lf-logo` | `#ffffff` | `#ffffff` | The tile behind the logo: white in both themes, on the green too (N1) |
 
 ## Text
@@ -99,16 +99,13 @@ Four families: `success`, `warning`, `danger`, `info`. **Each one comes as a set
 
 ## Gain, loss and donation
 
-A sign, never a state (rule 7): as text `text-lf-gain`, `text-lf-loss`; on a tint, `SIGN_BADGE` of `toneClasses.ts`.
+A sign, never a state (rule 7): as text `text-lf-gain`, `text-lf-loss`; a badge with a sign, an outline on the
+card, `SIGN_BADGE` of `toneClasses.ts`. It has no tint: only a state fills its badge.
 
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
 | `--lf-gain` | `text-lf-gain` | `#18794e` | `#5fb876` | A positive signed figure: P&L, return, a price that went up (rule 7). A green of its own since round 5 (D9), no longer the success's role |
 | `--lf-loss` | `text-lf-loss` | `#c82838` | `#ff7a86` | A negative signed figure. Today the value of `danger` |
-| `--lf-gain-soft` | `bg-lf-gain-soft` | `#e2edeb` | `#0f2623` | A gain on a tint: a badge or a chip that says gain or loss, not a state (`SIGN_BADGE` of `toneClasses.ts`). Today the success tint, kept a role of its own |
-| `--lf-gain-on-soft` | `text-lf-gain-on-soft` | `#135c4f` | `#6be2cc` | Text on the gain tint |
-| `--lf-loss-soft` | `bg-lf-loss-soft` | `#ffe5e5` | `#2a1417` | A loss on a tint. Today the danger tint, kept a role of its own |
-| `--lf-loss-on-soft` | `text-lf-loss-on-soft` | `#991b1b` | `#fca5a5` | Text on the loss tint |
 | `--lf-gain-line` | `border-lf-gain-line` | `color-mix(in srgb, #18794e 36%, #fafbfa)` | `color-mix(in srgb, #5fb876 40%, #151b19)` | The edge of a badge with a sign, on the card (D9): the gain at 36 % in light and 40 % in dark, mixed in sRGB. A quiet edge (1.67 and 2.21:1): the figure and its sign say the gain |
 | `--lf-loss-line` | `border-lf-loss-line` | `color-mix(in srgb, #c82838 36%, #fafbfa)` | `color-mix(in srgb, #ff7a86 40%, #151b19)` | The same edge for a loss (1.80 and 2.13:1) |
 | `--lf-donate` | `text-lf-donate` | `#ae4e00` | `#f59e0b` | The donation link «Offrimi un caffè»: the warm amber of `warning` |

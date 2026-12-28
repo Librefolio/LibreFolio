@@ -329,4 +329,10 @@
     :global(tr.profile-change-chosen:not(.selected):not(.highlighted)) {
         --dt-row-tint: var(--lf-selected) !important;
     }
+
+    /* On that tint the muted text falls under 4.5:1 (design system, rule 5): a muted caption turns secondary, as the
+       table does in its own tinted rows. */
+    :global(tr.profile-change-chosen .text-lf-muted) {
+        color: var(--lf-text-secondary);
+    }
 </style>

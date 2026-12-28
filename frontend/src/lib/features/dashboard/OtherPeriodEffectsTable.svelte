@@ -67,7 +67,7 @@
             case 'Cost':
                 return SIGN_BADGE.loss;
             default:
-                return 'bg-lf-panel text-lf-secondary';
+                return 'border border-lf-subtle bg-lf-panel text-lf-secondary';
         }
     }
 

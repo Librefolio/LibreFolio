@@ -344,7 +344,7 @@
                             class="w-full flex items-center justify-between px-3 py-2 text-sm text-left transition-colors
                                {option.disabled ? 'opacity-50 cursor-not-allowed' : ''}
                                {index === highlightedIndex ? 'bg-lf-selected' : value === option.value ? 'bg-lf-selected/50' : 'hover:bg-lf-hover'}
-                               {value === option.value ? 'text-lf-link' : option.needsSetup ? 'text-lf-muted' : 'text-lf-primary'}"
+                               {value === option.value ? 'text-lf-link' : option.needsSetup ? (index === highlightedIndex ? 'text-lf-secondary' : 'text-lf-muted') : 'text-lf-primary'}"
                         >
                             {#if item}
                                 <div class="flex-1 min-w-0">

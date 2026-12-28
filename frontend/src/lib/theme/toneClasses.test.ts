@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {SIGN_TEXT, marketDeltaClass, signTone} from './toneClasses';
+import {SIGN_BADGE, SIGN_TEXT, marketDeltaClass, signTone} from './toneClasses';
 
 const SURFACES = Object.keys(SIGN_TEXT) as (keyof typeof SIGN_TEXT)[];
 
@@ -19,5 +19,11 @@ describe('signTone — one rule for the sign of a figure', () => {
         expect(marketDeltaClass(0)).toBe(SIGN_TEXT.market.zero);
         expect(marketDeltaClass(null)).toBe(SIGN_TEXT.market.none);
         expect(marketDeltaClass(1)).toBe(SIGN_TEXT.market.gain);
+    });
+});
+
+describe('SIGN_BADGE — a sign is an outline, only a state fills its badge (round 5, D9)', () => {
+    it.each(['gain', 'loss'] as const)('%s: its text and its line, on the card', (sign) => {
+        expect(SIGN_BADGE[sign].split(' ').sort()).toEqual(['bg-lf-card', 'border', `border-lf-${sign}-line`, `text-lf-${sign}`]);
     });
 });
