@@ -17,7 +17,7 @@
  * @module features/demo/demoBatch
  */
 
-import {addDays} from '$lib/utils/dateOnly';
+import {addDays, daysBetween} from '$lib/utils/dateOnly';
 import type {DemoFrame, DemoRequest, Json} from './demoKey';
 import {SIGNAL_PREVIEW} from './demoNearest';
 
@@ -121,10 +121,15 @@ const rateReader: Reader = (entry, {recordedOn}) => {
         },
         cut: (kept) => {
             const whole = kept as Rates;
+            // A range with no end is its first day alone.
+            const last = range.end ?? (range.start === 'min' ? recordedOn : range.start);
+            const results = whole.results.filter((row) => inside(row.conversion_date, {start: range.start, end: last}));
             const first = whole.results[0]?.conversion_date;
-            // Before the first rate the backend says which days have none: the recording does not know them.
-            if (first !== undefined && range.start !== 'min' && range.start < first) return null;
-            return {...whole, results: whole.results.filter((row) => inside(row.conversion_date, range))};
+            // The days without a rate: before the first one, or all of them. The backend counts those asked, and so does this.
+            const without = first === undefined ? recordedOn : addDays(first, -1);
+            if (range.start === 'min' || range.start > without) return {...whole, results};
+            const last_date = last > without ? without : last;
+            return {...whole, results, fx_issues: [{code: 'rate_not_found', from_currency: code, to_currency: entry.to, first_date: range.start, last_date, count: daysBetween(range.start, last_date) + 1}]};
         },
     };
     const signals = ((entry.signals ?? []) as Json[]).map((signal) => ({
