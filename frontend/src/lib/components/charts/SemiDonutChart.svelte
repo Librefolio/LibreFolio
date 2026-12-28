@@ -253,7 +253,8 @@
                 formatter = `{avatar| }\n{pct|${formatPercent(slice.percentage, {digits: 1, signed: false})}}`;
             } else {
                 rich['avatar'] = {
-                    fontSize: 18,
+                    // Large text for WCAG (18.66 px in bold), so 3:1 is enough on the discs past the eighth owner.
+                    fontSize: 19,
                     fontWeight: 'bold',
                     color: roles.readableText(color),
                     backgroundColor: color,

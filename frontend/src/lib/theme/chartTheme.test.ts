@@ -353,7 +353,8 @@ const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
     'lots.gantt.segmentLabel': '--lf-text-primary',
     'lots.gantt.stateChipText': '--lf-on-status',
     'lots.wacZeroLine': '--lf-border-input',
-    'timeline.axisLine': '--lf-border-subtle',
+    'timeline.axisLine': '--lf-chart-grid',
+    'timeline.rail': '--lf-chart-grid',
     'timeline.axisLabel': '--lf-text-muted',
     'timeline.laneLabel': '--lf-text-secondary',
     'timeline.laneLabelBackground': '--lf-surface-card',
@@ -363,18 +364,18 @@ const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
     'timeline.textSegment': '--lf-surface-panel',
     'timeline.textSegmentBorder': '--lf-border-subtle',
     'timeline.textSegmentOn': '--lf-selected',
-    'timeline.thinSegment': '--lf-surface-neutral',
     'timeline.segmentText': '--lf-text-primary',
-    'timeline.lifeLine': '--lf-border-input',
-    'timeline.heldSegment': '--lf-border-input',
+    'timeline.track': '--lf-track',
+    'timeline.trackLine': '--lf-track-line',
+    'timeline.trackOuter': '--lf-track-outer',
+    'timeline.period': '--lf-period',
+    'timeline.periodLine': '--lf-period-line',
+    'timeline.todayPillText': '--lf-surface-card',
+    'timeline.capsuleSign': '--lf-on-status',
     'timeline.tickRing': '--lf-surface-card',
-    'timeline.hollowTick': '--lf-surface-card',
     'timeline.endTick': '--lf-text-primary',
     'timeline.pastTick': '--lf-text-muted',
-    'timeline.preTick': '--lf-border-input',
-    'timeline.unknownTick': '--lf-text-secondary',
     'timeline.markRing': '--lf-surface-card',
-    'timeline.markSelectedRing': '--lf-text-primary',
     'timeline.groupFill': '--lf-surface-panel',
     'timeline.groupBorder': '--lf-border-input',
     'timeline.groupText': '--lf-text-secondary',
@@ -642,6 +643,10 @@ describe('one series, one role — the same in the card, the chart and the toolt
 
     it('the measure is the violet of the stocks, away from the price line it is drawn on', () => {
         expect(SIGNAL_COLORS.measure).toBe(inBoth('--lf-cat-stock').light);
+    });
+
+    it('the preview of the changes not saved yet is the violet of the stocks too: a solid line, where a measure is dotted', () => {
+        expect(SIGNAL_COLORS.preview).toBe(inBoth('--lf-cat-stock').light);
     });
 });
 

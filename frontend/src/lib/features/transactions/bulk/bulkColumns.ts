@@ -150,7 +150,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                 const st = shownStatus(row);
                 // B5: split-queued badge takes priority
                 if (row.op === 'edit' && ctx.splitTxIdsSet.has((row as any).txId)) {
-                    return {type: 'html', html: '<span data-testid="tx-bulk-row-status" data-status="split" class="px-1.5 py-0.5 text-[10px] rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">✂️ split</span>'};
+                    return {type: 'html', html: '<span data-testid="tx-bulk-row-status" data-status="split" class="px-1.5 py-0.5 text-[10px] rounded bg-lf-cat-stock-soft text-lf-cat-stock-on-soft">✂️ split</span>'};
                 }
                 // 66 F7-c1 (consultant, v5): one chip in the Status cell. A charge «del» shows the row's «🔴 del»; a charge
                 // «unlink» shows «Unlink» in place of «edit», drawn as a chip on the tinted row; a linked charge keeps the
@@ -229,7 +229,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                         const transition = `<span class="inline-flex items-center gap-1 text-[11px]"><img src="${getTransactionTypeIconUrl(origType)}" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/> <span class="text-lf-muted">→</span> ${renderTypeHtml(targetType)}</span>`;
                         return typeCell(transition, row);
                     }
-                    return {type: 'html', html: `<span class="text-[11px]">${renderTypeHtml(row.fields.type)} → <span class="text-purple-600 dark:text-purple-400">✂️ ADJUSTMENT</span></span>`};
+                    return {type: 'html', html: `<span class="text-[11px]">${renderTypeHtml(row.fields.type)} → <span class="text-lf-cat-stock">✂️ ADJUSTMENT</span></span>`};
                 }
                 // 66 F7-c1: the chip goes under the type, inside the cell (side by side it overflows the column); 66 TL-14:
                 // «was under» under them. Both are standard Buttons, so the cell is `TxBulkTypeCell` when it carries one.
@@ -485,7 +485,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
                     const selfId = opTxId(row) ?? '?';
                     return {type: 'html', html: `<code class="text-xs font-mono text-lf-muted">#${selfId} <span class="text-base">⇄</span> #${pOp.txId}</code>`};
                 }
-                if (pOp && pOp.op === 'create') return {type: 'html', html: '<code class="text-xs font-mono text-indigo-400">new <span class="text-base">⇄</span> new</code>'};
+                if (pOp && pOp.op === 'create') return {type: 'html', html: '<code class="text-xs font-mono text-lf-cat-fund">new <span class="text-base">⇄</span> new</code>'};
                 if (row.op === 'create' && row.link_uuid) return {type: 'html', html: `<code class="text-xs font-mono text-lf-muted">${row.link_uuid.slice(0, 8)}…</code>`};
                 return {type: 'html', html: '—'};
             },

@@ -50,7 +50,7 @@ import {setRoleReader} from '$lib/theme/roleColors';
 import {themed} from '$lib/theme/themePair';
 import {ASSET_TYPE_FAMILY} from '$lib/utils/assetTypes';
 import type {PlannerExactNumber} from '../types';
-import {actualColours, idealColour} from './exposureBarColours';
+import {actualColours, idealColour, isMissingWeight} from './exposureBarColours';
 import {toPlannerId} from '../source';
 import {compareExact, UNCATEGORISED_CATEGORY_ID, type WeightRow} from './model';
 
@@ -448,5 +448,12 @@ describe('the rule of the 10s — each red path, on synthetic colours', () => {
 
         expect(verdict.under.map(pairOf)).toEqual([`dark excepted ${BETWEEN}`]);
         expect([...verdict.closer, ...verdict.unneeded, ...verdict.stale]).toEqual([]);
+    });
+});
+
+describe('isMissingWeight — the rows with no data behind them (GR-5)', () => {
+    it('the uncategorised remainder and an «Unknown» bucket; never «Other», nor a category', () => {
+        for (const id of [UNCATEGORISED_CATEGORY_ID, 'Unknown', 'UNKNOWN']) expect(isMissingWeight(id), id).toBe(true);
+        for (const id of ['Other', 'OTHER', 'enc:Health_20Care', 'Technology', 'ETF_STOCK', 'ITA', 'cash']) expect(isMissingWeight(id), id).toBe(false);
     });
 });

@@ -1,10 +1,10 @@
 <!--
   ProfileHistoryChart — the big chart of «Storia del dato» (plan 68, E6b; the mock's shot 13): the steps of one voice
-  from its first day, a point where each step starts in its source's colour (`profileHistory`). It publishes the number
+  from its first day, a point where each step starts in the shape and colour of who wrote it (`profileHistory`). It publishes the number
   of points it draws (`data-point-count`) and how many were written by hand (`data-hand-count`).
 
   The colours are roles, read on the chart's own element at each draw: the line is the price line's, a hand-written
-  point the info role, the axes the price axes' neutrals. A theme switch, or the Designer Lab, draws it again. Like every
+  point the info role, one from before the profile hollow, the axes the price axes' neutrals. A theme switch, or the Designer Lab, draws it again. Like every
   chart of the app it says when it has drawn (`data-chart-ready`, `attachChartReady`; E12, the gallery waits for it).
 
   Pattern: Svelte 5 Runes, ECharts, colour roles only.
@@ -16,8 +16,7 @@
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {PRICE_SERIES, chartNeutrals} from '$lib/theme/chartTheme';
-    import {chartRoles} from '$lib/theme/roleColors';
+    import {PRICE_SERIES, PROFILE_TIMELINE_COLORS, chartNeutrals} from '$lib/theme/chartTheme';
     import {themed} from '$lib/theme/themePair';
     import {buildHistoryOption, type HistoryPoint} from './profileHistory';
 
@@ -50,9 +49,8 @@
 
     function draw(chart: ECharts, container: HTMLElement): void {
         const dark = host.dark;
-        const roles = chartRoles(dark, container);
-        const axes = chartNeutrals(dark, container).priceAxis;
-        const option = buildHistoryOption(points, {line: themed(PRICE_SERIES.line, dark), hand: roles.color('--lf-info'), axisLine: axes.line, axisLabel: axes.label, gridLine: axes.gridLine, formatDay});
+        const {priceAxis: axes, timeline} = chartNeutrals(dark, container);
+        const option = buildHistoryOption(points, {line: themed(PRICE_SERIES.line, dark), hand: themed(PROFILE_TIMELINE_COLORS.hand, dark), before: themed(PROFILE_TIMELINE_COLORS.before, dark), card: timeline.markRing, axisLine: axes.line, axisLabel: axes.label, gridLine: axes.gridLine, formatDay});
         const box = buildTooltipTheme(dark, container);
         chart.setOption(
             {

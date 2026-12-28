@@ -18,6 +18,7 @@
     import type {CouponCalendarData} from './couponCalendarApi';
     import {couponAxis, couponRows, daysWords, nextRow, profileLanes, togglePick, type CouponLaneTexts, type CouponRow, type CouponView, type RateBand} from './couponCalendar';
     import CouponCalendarTable from './CouponCalendarTable.svelte';
+    import CouponLegend from './CouponLegend.svelte';
     import {one} from './widened';
     import {formatPer100, formatRate} from './couponFormat';
 
@@ -141,15 +142,8 @@
             {/each}
         </dl>
     {/if}
-    <TimelineLanesChart {lanes} start={axis.start} end={axis.end} {today} period={axis.period} periodBand={true} {selected} open={axis.open} onpick={pickTick} testId="coupon-calendar-chart" />
-    <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-lf-muted" data-testid="coupon-calendar-legend">
-        <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-[3px] bg-current text-lf-muted" aria-hidden="true"></span>{$t('couponCalendar.state.paid')}</li>
-        <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-1.5 rounded-sm border border-lf-input" aria-hidden="true"></span>{$t('couponCalendar.state.expected')}</li>
-        <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-0.5 bg-current text-lf-secondary" aria-hidden="true"></span>{$t('couponCalendar.toBeFixed')}</li>
-        <li class="inline-flex items-center gap-1"><span class="inline-block h-4 w-[3px] bg-current text-lf-primary" aria-hidden="true"></span>{$t('couponCalendar.legend.maturity')}</li>
-        <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-4 rounded-sm bg-lf-neutral" aria-hidden="true"></span>{$t('couponCalendar.legend.period')}</li>
-        {#if rows.length > 0}<li class="italic">{$t('couponCalendar.legend.click')}</li>{/if}
-    </ul>
+    <TimelineLanesChart {lanes} start={axis.start} end={axis.end} {today} period={axis.period} periodBand={true} periodLabel={$t('couponCalendar.legend.period')} {selected} open={axis.open} onpick={pickTick} testId="coupon-calendar-chart" />
+    <CouponLegend form="profile" clickable={rows.length > 0} testId="coupon-calendar-legend" />
     {#if zero}
         <p class="text-sm text-lf-secondary" data-testid="coupon-calendar-zero">{$t('couponCalendar.zeroCoupon', {values: {date: formatDay(axis.end)}})}</p>
     {:else if rows.length === 0}

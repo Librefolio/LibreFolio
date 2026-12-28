@@ -45,8 +45,9 @@
     },
     "legend": {
       "maturity": "scadenza",
-      "period": "il periodo della pagina",
-      "click": "clic su una tacca: evidenzia la riga"
+      "period": "Periodo selezionato",
+      "click": "clic su una cedola: evidenzia la riga",
+      "paid": "pagata dall'emittente"
     },
     "zeroCoupon": "Nessuna cedola: solo il rimborso alla scadenza, il {date}.",
     "empty": "Nessuna cedola dal {date} in poi.",
@@ -90,7 +91,8 @@
         "unknown": "una cedola ancora da fissare",
         "held": "il tratto in cui è tua",
         "clickMonth": "clic su un mese: evidenzia le sue righe",
-        "clickTick": "clic su una tacca: evidenzia la riga"
+        "clickTick": "clic su una cedola: evidenzia la riga",
+        "notHeld": "non era tua"
       },
       "tip": {
         "collected": "Incassato",

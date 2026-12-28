@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📊 Dashboard and Allocation
 
-- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected, not recorded, expected and still to be fixed, each a piece of its own, with the month's total above it where there is room) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross» and a bar of the two, the next coupon with its gross amount, and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the coupons stay counted and the card says that the bonus is not, and that the date is missing.
+- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected, not recorded, expected and still to be fixed, each a piece of its own, with the month's total above it where there is room) or «By bond» (each coupon a capsule with its sign, on the track that shows while the bond is yours, a flag at maturity; in a row whose coupons are too close together the capsules narrow and lose the sign, a zoom brings it back), with «Collected in the period», «Expected in the next 12 months, gross» and a bar of the two, the next coupon with its gross amount, and a table of the payment days: first which coupon it is and how it went, then your nominal, the expected gross and what was collected, with the rows of the chosen period on a tinted background. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the coupons stay counted and the card says that the bonus is not, and that the date is missing.
 
 #### 📦 Assets: list, search and editing
 
@@ -37,9 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🧬 Asset profile and enrichers
 
 - **Coupons in a bond's profile**: the «Coupons» card shows the next coupon (its day and the days to it), the bond's rule, a chart of the rate and the coupons, and the table of the payment days per 100 of nominal, from the start of the page's period to maturity. A click on a coupon in the chart picks its row, and a click on a row picks its coupon; without enough data the card says what is missing and opens «Edit data».
-- **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions.
+- **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions. In the panel, countries and sectors each have a line that takes the colour of who wrote the version in force: a source (a circle) or a hand (a diamond), grey where neither has written. The day shown stands out as a column, and a legend names the signs.
 - **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
-- **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, with the value inside, and a mark on the day it is true from, in the colour of who wrote it. The page’s period is shaded. A click on a row of the table moves the line to that day, a click on a mark picks its row.
+- **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, in the colour of who wrote it, with the value inside and, where it fits, the name of the source; a mark says a source (a circle), a hand (a diamond) or the value from before the profile (a hollow diamond). A figure that does not fit is left to the tooltip, never cut short. The page’s period is shaded. A click on a row of the table chooses that day on the lane, with its date above, a click on a mark picks its row.
 - **Borsa Italiana fills more of a bond's coupons**: it now gives the interest start date and, for BTP Valore and BTP Più, the step-up coupon schedule and the loyalty bonus when the bond has one, so the coupon calendar shows their amounts.
 - The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
 - Without an interest start date, a bond's «Coupons» card lists the past coupons from the day of its first stored price, and a line says what is missing.
@@ -104,6 +104,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A damaged database**: a backup that fails because of it says so, and links the page of the guide that explains what to do.
 - **A restore can delete old backups to make room for its safety backup.** When the disk is almost full, LibreFolio lists the backups that may go, so that you can download them first, and deletes only as many as it needs: first those with a damaged database, then the oldest. Without your permission, only those your clean-up limits would delete go. A restore left waiting for room says on its card what it needs now: how much to free, or which backups would have to go, with their downloads and a box to tick to allow it before the restart.
 - The guide has a privacy page for whoever hosts LibreFolio: who can read the data, what the browser stores, what leaves the server and how to answer a request.
+
+#### 🛠️ Server, API and command line
+
+- **For hosting panels and scripts**: the line of `backup pending --json` also says whether a safety backup is kept and when the newest one was made (`newest_safety_backup`), even when the state of the restore cannot be read, and that `--recover previous` moves no data (`previous_moves_data`).
 
 ### 🔄 Changed
 
@@ -199,6 +203,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A change too small to show, such as `0.00%`, no longer has an arrow or a gain or loss colour.
 - Icons kept on other sites (brokers, assets, data sources, avatars) now come from your instance; when one cannot be had, a generic icon takes its place.
 - Selected rows and options have a lighter background. A successful operation now has a green of its own, closer to teal, different from the green of a gain. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
+- **Forms and tables use the colours of the charts**: a pair being split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes. When you link an event, dividends and interest have the colour they have in the charts.
 
 #### 📈 Charts
 
@@ -208,7 +213,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The texts a chart writes by itself — month names on date axes, the zoom bar — follow the app language instead of the browser's.
 - **New colours for the asset types, the sectors and the countries**, in charts and badges: deeper, and easier to tell apart in both themes. Liquidity is now teal, bonds and the «Utilities» sector are olive green. In the light theme the types of ETF are all lighter shades of the ETF blue. The part with no data is a quiet grey, and so is a correlation near zero.
 - **New colours for chart signals**: twenty, in a light and a dark set, used in order: a new signal takes the first free one. The signals you already saved take the new colours too and follow the theme; none of the twenty is green, so the old lime turns ochre. A colour you picked yourself stays as it is.
-- **One colour for one thing, in the cards and in the charts:** the net worth and a price line are slate blue, no longer the green of a gain; the purchase cost is bronze in the **Net Worth** card and in the growth chart; money paid in is blue and money taken out grey, neither a gain nor a loss. A dividend, an interest and a reward keep their colour in the growth chart, in the lots and in the price chart's tooltip. An open lot is green, and one in transit is blue. The lines of the brokers no longer use the slate of the «held» assets, too close to the total. The axes and the grids of the charts are a little easier to see.
+- **One colour for one thing, in the cards and in the charts:** the net worth and a price line are slate blue, no longer the green of a gain; the purchase cost is bronze in the **Net Worth** card and in the growth chart; money paid in is blue and money taken out grey, neither a gain nor a loss: in the card's tooltip they are marked 📥 and 📤, no longer by a green and a red dot. A dividend, an interest and a reward keep their colour in the growth chart, in the lots and in the price chart's tooltip. An open lot is green, and one in transit is blue. The lines of the brokers no longer use the slate of the «held» assets, too close to the total. The axes and the grids of the charts are a little easier to see.
+- **What has no data is hatched, not coloured** as if it were a category: the sectors marked «No data» in the allocation pie, in its history and in both legends, the countries with no data on the world maps, and the uncategorised part in the bars of the PAC allocator and the Rebalancer. «Other» is a real amount and stays a full colour. In the history by area, the part with no data is now called «No data»: before, it was called «Other».
 
 #### 🗂️ Files and storage
 
@@ -359,6 +365,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Risk on a phone, «What if…?»: the button that replays the period where every asset has a price now stays inside its box, on two lines when needed.
 - **The end of the period in the risk measures**: when the portfolio's value moved after the last price of what you held (a sale, interest, a fee, a new exchange rate), the measures left that move out and could show a different return from the Dashboard. They now count it. If that move is a loss of the whole capital, they show «—», as they do for any such loss.
 - **The comparison with a benchmark**: after you sold an asset, or with cash alone, some days were left out, so your return there could differ from the Dashboard, and a sale could change the beta and correlation of the months before it. Those days now count, with the benchmark at its last price. A benchmark in another currency starts from the exchange rate of the period's first day.
+- Risk Analysis, table of «Am I being paid for this risk?»: the rows of the portfolio and of the benchmark now light up under the pointer, like the others.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -437,6 +444,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, the email address and the date of an account stay inside its row in the **Users** tab, and a settings list near the bottom of the page opens upwards.
 - **Preferences**: when the server refuses to save, the page says why, instead of «Request failed with status code 403».
 - **Global Settings**: here too, a refusal of the server now says why, instead of a technical message such as «Request failed with status code 400».
+- While you choose an icon or an avatar by its address, the site that holds the picture is no longer told which instance asks for it.
 
 #### 🐳 Docker, backups and documentation
 
@@ -455,6 +463,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - After **Restore and restart**, a restore that is still waiting says so, instead of «The restore did not go through».
 - When the state of a restore cannot be read, `backup pending` prints a command that restores the safety backup as it is.
 - In the restore report, the two fields of **Check a password before you restore** now line up when they stand side by side.
+- **A kept backup whose details cannot be read no longer blocks the others.** When the file with its details, `state.json`, was damaged in a certain way, the list of backups failed to load, the automatic clean-up stopped, and LibreFolio did not start while a restore was waiting. That backup is left out of the list and stays on the disk; the others work as usual.
 
 #### 🛠️ Server, API and command line
 

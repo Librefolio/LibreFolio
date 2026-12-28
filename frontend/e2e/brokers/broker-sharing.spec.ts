@@ -4,6 +4,9 @@ import {skipDueFlowsExcept} from '../fixtures/onboarding-accounts';
 import {TEST_ADMIN, TEST_USER, TEST_USER_2} from '../fixtures/test-users';
 import {uniqueSuffix} from '../fixtures/unique';
 
+// A one-pixel PNG, for a picture a route answers in place of another site.
+const PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a3cAAAAASUVORK5CYII=', 'base64');
+
 /**
  * Broker Sharing E2E Tests
  *
@@ -329,6 +332,40 @@ test.describe('Runes parity', () => {
             } finally {
                 page.off('request', recordWrite);
             }
+        });
+    });
+
+    // The instance serves an avatar of another site at its own address; when it cannot fetch the picture it redirects the
+    // browser to that site. Playwright routes only the first request of a redirect chain, so the other site's address
+    // stands in the access answer itself: the chart then draws a picture of another origin, as after the redirect.
+    test('the share chart draws when an owner has an avatar of another site that allows no CORS', async ({page, request}) => {
+        await withOwnedSharing(request, async ({owner, brokerId}) => {
+            const host = `avatar-${uniqueSuffix()}.invalid`;
+            const accessPath = `/api/v1/brokers/${brokerId}/access`;
+            const asked: string[] = [];
+            await page.route(
+                (url) => url.hostname === host,
+                async (route) => {
+                    asked.push(route.request().url());
+                    // No Access-Control-Allow-Origin: a canvas that draws this picture cannot be read back.
+                    await route.fulfill({status: 200, contentType: 'image/png', body: PIXEL_PNG});
+                },
+            );
+            await page.route(
+                (url) => url.pathname === accessPath,
+                async (route) => {
+                    if (route.request().method() !== 'GET') return route.fallback();
+                    const response = await route.fetch();
+                    const body = (await response.json()) as {items: {user_id: number; avatar_url?: string | null}[]};
+                    for (const item of body.items) if (item.user_id === owner.id) item.avatar_url = `https://${host}/a.png`;
+                    await route.fulfill({response, json: body});
+                },
+            );
+            await loginPastOnboarding(page, owner);
+            await openOwnedModal(page, brokerId, owner.id);
+            // The chart's own size of the picture, not the one of the owners' column.
+            await expect.poll(() => asked.filter((url) => url.includes('img_preview=64x64')).length, {message: 'premise: the chart asked the other site for the avatar'}).toBeGreaterThan(0);
+            await expectOwnershipChartCanvas(page);
         });
     });
 });

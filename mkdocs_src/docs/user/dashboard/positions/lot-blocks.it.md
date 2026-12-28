@@ -29,7 +29,7 @@ Come si confronta il prezzo con quanto hai pagato, e a che punto si trova ciascu
 ## 🕒 2. Ciclo di vita e custodia del lotto
 
 Quando è stato aperto ciascun lotto, e quale broker lo deteneva? Una **barra** per lotto, colorata in base al broker che
-lo detiene e spessa quanto la quantità detenuta. È viola tratteggiata mentre è in transito, con una corsia per broker
+lo detiene e spessa quanto la quantità detenuta. È blu tratteggiata mentre è in transito, con una corsia per broker
 dopo un trasferimento.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">

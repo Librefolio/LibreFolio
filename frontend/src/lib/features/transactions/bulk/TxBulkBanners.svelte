@@ -11,6 +11,7 @@
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
+    import {IMPORT_PAIR_RATE_CHIP} from '$lib/features/transactions/import/pairCellHtml';
     import {resolveBrimTodoEvidence, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
     import TransactionResultBanner from './TransactionResultBanner.svelte';
     import PossibleSplitRow from './PossibleSplitRow.svelte';
@@ -468,7 +469,7 @@
                                         marketPoint={fxKey ? fxMarketCache.get(fxKey) : null}
                                         loading={fxKey !== null && !fxMarketCache.has(fxKey)}
                                         variant="pair"
-                                        chipClass="gap-0.5 text-xs text-violet-600 dark:text-violet-400 cursor-help"
+                                        chipClass="{IMPORT_PAIR_RATE_CHIP} cursor-help"
                                         testId="promote-suggest-fx-info-{idx}"
                                     />
                                 {/if}

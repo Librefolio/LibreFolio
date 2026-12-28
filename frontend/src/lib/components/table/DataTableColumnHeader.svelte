@@ -243,6 +243,12 @@
         font-weight: 600;
     }
 
+    /* On the hover of its cell (DataTable.svelte's) the title is secondary: a sort Button is muted until the pointer is on
+       the button itself, and the muted text is too faint there. */
+    :global(th.sortable:hover) .header-label {
+        color: var(--lf-text-secondary);
+    }
+
     .sort-icon {
         display: inline-flex;
         color: var(--lf-text-muted);

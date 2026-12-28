@@ -33,7 +33,7 @@
  *       pair under its minimum is red unless `KNOWN_EXCEPTIONS` holds it, and an entry there is the designer's
  *       decision, not ours. And the backdrop, --lf-surface-overlay, is one colour in both themes: the pairs of the
  *       text on it hold for every theme only then;
- *   C4  every class the legacy remap rewrites (`html.dark .bg-white` …) is still written by a production source: a
+ *   C4  every class the legacy remap rewrites (`html.dark .shadow-lg` …) is still written by a production source: a
  *       rule whose class lost its last use is dead, and leaves app.css in the change that removed that use.
  * And app.css imports tokens.css, and every rule of the remap that targets a field (`input`, `select`, `textarea`),
  * its placeholder, an `option` or a rounded container (`.rounded-xl`, `.rounded-2xl`) carries the `:where(…)` that
@@ -249,6 +249,9 @@ const SURFACES = ['surface-app', 'surface-page', 'surface-header', 'surface-card
  */
 const CATEGORIES = ['stock', 'etf', 'bond', 'crypto', 'fund', 'hold', 'crowdfund', 'commodity', 'real-estate', 'index', 'other', 'liquidity'];
 
+/** The two categories a grid's cell also writes a word in (round 5, D4: a split, a pair not saved yet), on the card and on every tint a row can carry. */
+const TEXT_CATEGORIES = ['stock', 'fund'];
+
 /** Round 5 (26/12): the hues with a tint whose text is the hue itself, with no `-on-soft`: the sides of a lot, two kinds of the forms. */
 const TINTED_HUES = ['side-long', 'side-short', 'kind-garnet', 'kind-cocoa'];
 
@@ -414,15 +417,27 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
 
     // Round 3 of the designer (17/10): the categories of the asset types (§1.9) — a badge, a colour on the card, a dot
     ...CATEGORIES.flatMap((category) => pairs([`cat-${category}-on-soft`], [`cat-${category}-soft`], TEXT)),
-    ...CATEGORIES.flatMap((category) => pairs([`cat-${category}`], ['surface-card'], NON_TEXT)),
+    ...CATEGORIES.filter((category) => !TEXT_CATEGORIES.includes(category)).flatMap((category) => pairs([`cat-${category}`], ['surface-card'], NON_TEXT)),
     ...pairs(['cat-stock-on-soft', 'cat-bond-on-soft', 'cat-commodity-on-soft', 'cat-real-estate-on-soft', 'cat-crypto-on-soft', 'cat-liquidity-on-soft'], ['cat-etf-soft'], NON_TEXT),
     ...pairs(['cat-real-estate-on-soft'], ['cat-crowdfund-soft'], NON_TEXT),
 
     // Round 5 of the designer (26/12): the series that write a figure too, the sides of a lot, the kinds of the forms
     ...pairs(['series-nav', 'series-book-value', 'series-cash-in'], ['surface-card'], TEXT),
     ...TINTED_HUES.flatMap((hue) => pairs([hue], ['surface-card', `${hue}-soft`], TEXT)),
+    ...TEXT_CATEGORIES.flatMap((category) => pairs([`cat-${category}`], ['surface-card', 'surface-hover', 'info-soft', 'success-soft', 'danger-soft'], TEXT)),
+    ...pairsOver(['cat-stock', 'cat-fund', 'info-on-soft'], 'selected', ['surface-card'], TEXT),
+    ...pairs(['info-on-soft'], ['surface-hover', 'success-soft', 'warning-soft'], TEXT),
+    ...pairs(['text-primary', 'text-secondary'], ['kind-garnet-soft'], TEXT),
+    ...pairs(['focus'], ['kind-garnet-soft'], NON_TEXT),
     ...pairs(['cat-unclassified', 'track-line'], ['surface-card'], NON_TEXT),
     ...pairs(['text-primary', 'text-secondary'], ['surface-panel-hover', 'surface-neutral'], TEXT),
+    ...STATUSES.flatMap((status) => pairs([`${status}-on-soft`], ['surface-panel-hover'], TEXT)),
+
+    // GR-7d (28/12): a row of the coupons' period wears the period's colour under its states (`DataTableRow`, `--dt-row-base`).
+    // The muted text only at rest: under the pointer and on a chosen row it turns secondary.
+    ...pairs(['text-primary', 'text-secondary', 'text-muted'], ['period'], TEXT),
+    ...pairsOver(['text-primary', 'text-secondary'], 'selected', ['period'], TEXT),
+    ...pairs(['focus'], ['period'], NON_TEXT),
 ];
 
 interface KnownException {
@@ -554,6 +569,7 @@ describe('tokens.css: contrast in both themes (C3)', () => {
  * The class strings of one source that put a text where it falls under 4.5:1, or a hover where there is a role for it:
  * the muted text on the neutral grey (4.01:1 in light, 4.11:1 in dark), and the neutral grey as a hover, the step a
  * panel takes on --lf-surface-panel-hover. A string runs between two quotes, so the two branches of a ternary are two.
+ * And the same hover written in CSS: a rule on `:hover` that reads --lf-surface-neutral.
  */
 function neutralFindings(rel: string, code: string): string[] {
     const out: string[] = [];
@@ -563,6 +579,13 @@ function neutralFindings(rel: string, code: string): string[] {
         if (classes.includes('bg-lf-neutral') && classes.includes('text-lf-muted')) out.push(`${rel}: text-lf-muted on bg-lf-neutral, use text-lf-secondary`);
         if (classes.some((name) => name.endsWith('hover:bg-lf-neutral'))) out.push(`${rel}: hover:bg-lf-neutral, use hover:bg-lf-panel-hover`);
     }
+    // One CSS rule per closing brace: its declarations after the last opening one, its selector before that.
+    for (const rule of code.split('}')) {
+        const parts = rule.split('{');
+        if (parts.length < 2 || !parts[parts.length - 1].includes('var(--lf-surface-neutral)')) continue;
+        const selector = (parts[parts.length - 2].split(/;|<style[^>]*>/).pop() ?? '').trim();
+        if (selector.includes(':hover')) out.push(`${rel}: ${selector} on --lf-surface-neutral, use --lf-surface-panel-hover`);
+    }
     return out;
 }
 
@@ -570,6 +593,11 @@ describe('the neutral grey carries no muted text and is no hover (round 5)', () 
     it('reads the class strings, one branch of a ternary at a time (positive control)', () => {
         const code = `<i class="p-1 bg-lf-neutral text-lf-muted"></i><i class="{on ? 'bg-lf-neutral text-lf-secondary' : 'text-lf-muted'}"></i><i class="bg-lf-panel not-disabled:hover:bg-lf-neutral"></i>`;
         expect(neutralFindings('Sample.svelte', code)).toEqual(['Sample.svelte: text-lf-muted on bg-lf-neutral, use text-lf-secondary', 'Sample.svelte: hover:bg-lf-neutral, use hover:bg-lf-panel-hover']);
+    });
+
+    it('reads the hovers of a stylesheet, and leaves a grey that is no hover (positive control)', () => {
+        const css = '<style>\n    .a {\n        background: var(--lf-surface-neutral);\n    }\n    .b:hover {\n        background: var(--lf-surface-panel-hover);\n    }\n    .c:hover .d {\n        color: red;\n        background: var(--lf-surface-neutral);\n    }\n</style>';
+        expect(neutralFindings('Sample.svelte', css)).toEqual(['Sample.svelte: .c:hover .d on --lf-surface-neutral, use --lf-surface-panel-hover']);
     });
 
     it('holds in every production source', () => {

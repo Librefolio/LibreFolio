@@ -10,6 +10,8 @@
  *   - an account change empties the getters at once (`configured` is per user), and a read that was out never fills
  *     them with the previous account's answer.
  *
+ * And the badge's colour, by provider (round 5): each on the roles of its family, never a palette class.
+ *
  * Node environment. `$lib/api` is mocked with the two aliases. The cache is module state, so each case imports a fresh
  * graph (`vi.resetModules()`) and takes `clientSession`, the bus and `savePluginSettings` from it; `load()` makes the
  * first transition, which runs no resetter. The cold import is paid once in `beforeAll`.
@@ -110,6 +112,32 @@ describe('ensureAssetProvidersCached — one read for the session', () => {
 
         expect(listProviders).toHaveBeenCalledTimes(2);
         expectKnown(helpers, 'Perf One');
+    });
+});
+
+describe('PROVIDER_COLORS — every provider with a colour of its own takes the roles of one family (round 5, D4)', () => {
+    const ROLES = {
+        ECB: 'bg-lf-cat-etf-soft text-lf-cat-etf-on-soft',
+        FRANKFURTER: 'bg-lf-cat-fund-soft text-lf-cat-fund-on-soft',
+        FIXED_RATE: 'bg-lf-kind-cocoa-soft text-lf-kind-cocoa',
+        MANUAL: 'bg-lf-warning-soft text-lf-warning-on-soft',
+    };
+
+    it('the four, and the neutral for any other', async () => {
+        const {helpers} = await load();
+
+        expect(helpers.PROVIDER_COLORS).toEqual(ROLES);
+        expect(helpers.DEFAULT_PROVIDER_COLOR).toBe('bg-lf-neutral text-lf-secondary');
+    });
+
+    it('the badges draw them', async () => {
+        const {helpers} = await load();
+
+        for (const [code, roles] of Object.entries(ROLES)) {
+            expect(helpers.fxProviderBadgeHtml(code), code).toContain(` ${roles}"`);
+            expect(helpers.assetProviderBadgeHtml(code), code).toContain(` ${roles}"`);
+        }
+        expect(helpers.fxProviderBadgeHtml('BOE')).toContain(` ${helpers.DEFAULT_PROVIDER_COLOR}"`);
     });
 });
 

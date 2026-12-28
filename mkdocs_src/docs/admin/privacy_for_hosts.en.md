@@ -53,7 +53,7 @@ The server makes these requests. The other side sees your server's address.
 | [Price providers](../user/assets/providers/index.md) | A sync, the [scheduler](settings/scheduler.md#market-data-scheduler), a search for an asset, or a page that asks for today's price | Identifiers such as an ISIN or a ticker, or the words searched |
 | [Sources of the asset profile](../user/assets/detail/profile/enrichers.md) | The weekly read, or when a user asks | The asset's identifiers |
 | [Exchange rate providers](../user/fx/providers/index.md) | A sync or the scheduler | Currency codes and dates |
-| Sites that hold an icon | A page shows an icon of another site: an asset's, a broker's portal's, a search result's | A request for that icon |
+| Sites that hold an icon or an avatar | A page shows an image of another site: an asset's icon, a broker's portal's, a search result's, a user's avatar | A request for that image |
 | An address a user typed | A price read from a web page | A request for that address |
 | Your mail server | Only with [email](email/index.md) set up | The messages: invitations, links, notices |
 | GitHub (`api.github.com`) | When an administrator opens the app, or a user clicks **Check for updates** | Nothing about your instance or its users |
@@ -67,9 +67,9 @@ The server makes these requests. The other side sees your server's address.
 The pages of the app come from your server. In three cases the browser reaches another site, which then sees the
 viewer's IP address:
 
-- **An icon your server cannot fetch.** The browser loads it from the icon's site, without saying which instance
-  sent it.
-- **The preview of an address being typed**, for the icon of a broker or an asset.
+- **An icon or an avatar your server cannot fetch.** The browser loads it from the other site, without saying which
+  instance sent it.
+- **The preview of an address being typed**: the icon of a broker or an asset, or a user's avatar.
 - **A sign-in through your provider.** The browser goes to the provider and comes back.
 
 The copy of the guide inside your installation contacts GitHub and the public guide from the browser: see

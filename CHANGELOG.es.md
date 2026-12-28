@@ -28,7 +28,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 #### 📊 Panel y Asignación
 
-- **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados, no registrados, esperados y aún por fijar, cada uno una pieza aparte, con el total del mes encima donde hay espacio) o «Por bono», con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto» y una barra de los dos, el próximo cupón con su importe bruto y una tabla de los días de pago con tu nominal, el esperado bruto y lo cobrado. Los bonos sin calendario aparecen con un enlace a su perfil. Un clic en una fila abre el perfil del bono. En el teléfono la tabla conserva sus columnas y se desplaza de lado, y el gráfico por mes se abre en los meses que siguen siendo legibles, desde el mes pasado. La prima de fidelidad cuenta solo el nominal que mantienes sin interrupción desde la emisión, y la fila dice qué nominal es cuando no es todo el tuyo; sin la fecha de devengo los cupones siguen contados, y la tarjeta dice que la prima no lo está y que falta la fecha.
+- **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados, no registrados, esperados y aún por fijar, cada uno una pieza aparte, con el total del mes encima donde hay espacio) o «Por bono» (cada cupón una cápsula con su signo, sobre el tramo en que el bono es tuyo, y una bandera al vencimiento; en una fila con los cupones demasiado juntos las cápsulas se estrechan y pierden el signo, que vuelve con el zoom), con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto» y una barra de los dos, el próximo cupón con su importe bruto y una tabla de los días de pago: primero qué cupón es y cómo ha ido, luego tu nominal, el esperado bruto y lo cobrado, con las filas del periodo elegido sobre un fondo de color. Los bonos sin calendario aparecen con un enlace a su perfil. Un clic en una fila abre el perfil del bono. En el teléfono la tabla conserva sus columnas y se desplaza de lado, y el gráfico por mes se abre en los meses que siguen siendo legibles, desde el mes pasado. La prima de fidelidad cuenta solo el nominal que mantienes sin interrupción desde la emisión, y la fila dice qué nominal es cuando no es todo el tuyo; sin la fecha de devengo los cupones siguen contados, y la tarjeta dice que la prima no lo está y que falta la fecha.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -37,9 +37,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🧬 Perfil del activo y enriquecedores
 
 - **Cupones en el perfil de un bono**: la tarjeta «Cupones» muestra el próximo cupón (su día y los días que faltan), la regla del título, un gráfico del tipo y de los cupones y la tabla de los días de pago por 100 de nominal, desde el inicio del periodo de la página hasta el vencimiento. Un clic en un cupón del gráfico elige su fila, y un clic en una fila elige su cupón; sin datos suficientes, la tarjeta dice qué falta y abre «Editar los datos».
-- **Clasificación en el tiempo**: la tarjeta Clasificación tiene un panel «Versiones en el tiempo», y un selector «‹ datos al … ›» sustituye al desplegable para pasar de una versión a otra.
+- **Clasificación en el tiempo**: la tarjeta Clasificación tiene un panel «Versiones en el tiempo», y un selector «‹ datos al … ›» sustituye al desplegable para pasar de una versión a otra. En el panel, los países y los sectores tienen cada uno una línea que toma el color de quien escribió la versión vigente: una fuente (un círculo) o una persona (un rombo), gris donde no ha escrito ninguna de las dos. El día mostrado destaca con una columna, y una leyenda explica los signos.
 - **«Cierto desde» y «Corregir» en el perfil del activo**: un valor escrito a mano en «Editar los datos» puede decir desde qué día es cierto (no posterior a hoy), y el historial y la cartera lo leen desde ese día. En el historial de un dato, el menú de una fila tiene «Corregir», que cambia su valor o su día; una fila leída de una fuente queda como está, y la corrección se escribe a su lado, ese día. Una fuente que repite un valor escrito a mano se anota «Confirmado por …».
-- **La historia de un dato sobre un eje del tiempo**: la ventana que abre el reloj empieza ahora con un carril, una franja por cada periodo en que un valor fue cierto, con el valor escrito dentro, y una marca en el día desde el que es cierto, del color de quien lo escribió. El periodo de la página queda sombreado. Un clic en una fila de la tabla lleva la línea a ese día, y un clic en una marca elige su fila.
+- **La historia de un dato sobre un eje del tiempo**: la ventana que abre el reloj empieza ahora con un carril, una franja por cada periodo en que un valor fue cierto, del color de quien lo escribió, con el valor dentro y, donde cabe, el nombre de la fuente; una marca indica una fuente (un círculo), una persona (un rombo) o el valor de antes del perfil (un rombo vacío). Una cifra que no cabe se lee en la información emergente, nunca cortada. El periodo de la página queda sombreado. Un clic en una fila de la tabla elige ese día en el carril, con su fecha encima, y un clic en una marca elige su fila.
 - **Borsa Italiana completa mejor los cupones de un bono**: ahora da la fecha de devengo y, para los BTP Valore y BTP Più, el plan de cupones crecientes y la prima de fidelidad cuando el título la tiene, así el calendario de cupones muestra sus importes.
 - La guía explica el perfil de un activo en el tiempo: el día desde el que un valor es cierto, cómo corregir una fila y las versiones por fecha.
 - Sin la fecha de devengo, la tarjeta «Cupones» de un bono lista los cupones pasados desde el día de su primer precio guardado, y una línea dice qué falta.
@@ -104,6 +104,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Base de datos dañada**: una copia de seguridad que falla por este motivo lo dice, y enlaza la página de la guía que explica qué hacer.
 - **Una restauración puede eliminar copias antiguas para hacer sitio a su copia de seguridad previa.** Si el disco está casi lleno, LibreFolio muestra las copias que podrían eliminarse, para que puedas descargarlas antes, y elimina solo las necesarias: primero las que tienen la base de datos dañada, luego las más antiguas. Sin tu permiso solo se eliminan las que borrarían tus límites de limpieza. Una restauración que quedó en espera de espacio dice en su tarjeta qué necesita ahora: cuánto espacio liberar, o qué copias tendrían que irse, para descargarlas allí mismo, con una casilla que marcar para permitirlo antes del reinicio.
 - La guía tiene una página sobre la privacidad para quien aloja LibreFolio: quién puede leer los datos, qué guarda el navegador, qué sale del servidor y cómo responder a una solicitud.
+
+#### 🛠️ Servidor, API y línea de comandos
+
+- **Para los paneles de hosting y los scripts**: la línea de `backup pending --json` dice también si se conserva una copia de seguridad previa y cuándo se hizo la más reciente (`newest_safety_backup`), incluso cuando el estado de la restauración no se puede leer, y que `--recover previous` no mueve datos (`previous_moves_data`).
 
 ### 🔄 Cambios
 
@@ -199,6 +203,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una variación demasiado pequeña para verse, como `0,00 %`, ya no lleva flecha ni color de ganancia o pérdida.
 - Los iconos alojados en otros sitios (brókeres, activos, fuentes de datos, avatares) ahora llegan desde tu instancia; cuando uno no se puede obtener, lo sustituye un icono genérico.
 - Las filas y las opciones seleccionadas tienen un fondo más ligero. Una operación realizada con éxito tiene ahora un verde propio, cercano al verde azulado, distinto del verde de una ganancia. En el tema oscuro, las ganancias tienen un verde más suave, y el rojo de los botones que confirman una eliminación es ahora el mismo en los dos temas.
+- **Los formularios y las tablas usan los colores de los gráficos**: un par que vas a separar, una medida y la línea de vista previa de los precios o tipos que estás editando tienen todos el mismo violeta; en la ventana que une dos transacciones, la segunda es granate; las fases de «Reparto del tiempo» tienen nuevos colores. Todos se leen bien en los dos temas. Cuando enlazas un evento, los dividendos y los intereses tienen el color que tienen en los gráficos.
 
 #### 📈 Gráficos
 
@@ -208,7 +213,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los textos que un gráfico escribe por sí mismo — los nombres de los meses en los ejes de fechas, la barra del zoom — siguen el idioma de la aplicación en lugar del del navegador.
 - **Nuevos colores para los tipos de activo, los sectores y los países**, en los gráficos y en las insignias: más intensos y más fáciles de distinguir en los dos temas. La liquidez ahora es verde azulado; los bonos y el sector «Servicios públicos» son verde oliva. En el tema claro, los tipos de ETF son todos tonos más claros del azul de los ETF. La parte sin datos es un gris discreto, igual que una correlación cercana a cero.
 - **Nuevos colores para las señales de los gráficos**: veinte, con una serie para el tema claro y otra para el oscuro, usados en orden: una señal nueva toma el primero libre. Las señales ya guardadas pasan también a los colores nuevos y siguen el tema; ninguno de los veinte es verde, así que el antiguo lima pasa a ocre. Un color que hayas elegido tú se queda como está.
-- **Un color para cada cosa, en las tarjetas y en los gráficos:** el patrimonio y la línea de un precio son azul pizarra, ya no del verde de una ganancia; el coste de compra es bronce en la tarjeta **Patrimonio Neto** y en el gráfico de crecimiento; el dinero ingresado es azul y el retirado gris, ni ganancia ni pérdida. Un dividendo, un interés y una recompensa mantienen su color en el gráfico de crecimiento, en los lotes y en el tooltip del gráfico de precios. Un lote abierto es verde y uno en tránsito, azul. Las líneas de los brókers ya no usan el pizarra de los bienes «mantenidos», demasiado cercano al total. Los ejes y las cuadrículas de los gráficos se ven un poco mejor.
+- **Un color para cada cosa, en las tarjetas y en los gráficos:** el patrimonio y la línea de un precio son azul pizarra, ya no del verde de una ganancia; el coste de compra es bronce en la tarjeta **Patrimonio Neto** y en el gráfico de crecimiento; el dinero ingresado es azul y el retirado gris, ni ganancia ni pérdida: en el tooltip de la tarjeta los señalan 📥 y 📤, ya no un punto verde y uno rojo. Un dividendo, un interés y una recompensa mantienen su color en el gráfico de crecimiento, en los lotes y en el tooltip del gráfico de precios. Un lote abierto es verde y uno en tránsito, azul. Las líneas de los brókers ya no usan el pizarra de los bienes «mantenidos», demasiado cercano al total. Los ejes y las cuadrículas de los gráficos se ven un poco mejor.
+- **Lo que no tiene datos va rayado, no coloreado** como si fuera una categoría: los sectores «Sin dato» en el gráfico circular de la asignación, en su historial y en ambas leyendas, los países sin datos en los mapas del mundo, y la parte sin clasificar en las barras del Asignador PAC y del Reequilibrador. «Otro» es un importe real y conserva un color pleno. En el historial por área, la parte sin datos se llama ahora «Sin dato»: antes se llamaba «Otro».
 
 #### 🗂️ Archivos y almacenamiento
 
@@ -359,6 +365,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Riesgo en el teléfono, «¿Qué pasa si…?»: el botón que repite el periodo en que todos los activos tienen precio ahora queda dentro de su recuadro, en dos líneas cuando hace falta.
 - **El final del periodo en las medidas de riesgo**: cuando el valor de la cartera se movía después del último precio de lo que tenías (una venta, intereses, una comisión, un nuevo tipo de cambio), las medidas dejaban fuera ese movimiento y podían mostrar una rentabilidad distinta de la del Panel. Ahora lo cuentan. Si ese movimiento es la pérdida de todo el capital, muestran «—», como en cualquier pérdida de ese tipo.
 - **La comparación con un índice de referencia**: después de vender un activo, o solo con efectivo, algunos días quedaban fuera. Tu rentabilidad allí podía ser distinta de la del Panel, y una venta podía cambiar la beta y la correlación de los meses anteriores. Ahora esos días cuentan, con el índice a su último precio. Un índice en otra divisa parte del tipo de cambio del primer día del periodo.
+- Análisis de riesgos, tabla de «¿Me están pagando por este riesgo?»: las filas de la cartera y del índice de referencia ahora se iluminan bajo el puntero, como las demás.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -437,6 +444,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el teléfono, el correo y la fecha de una cuenta se quedan dentro de su fila en la pestaña **Usuarios**, y una lista de la configuración al final de la página se abre hacia arriba.
 - **Preferencias**: cuando el servidor rechaza el guardado, la página dice el motivo, en vez de «Request failed with status code 403».
 - **Configuración Global**: también aquí, cuando el servidor rechaza, la página dice por qué, en lugar de un mensaje técnico como «Request failed with status code 400».
+- Al elegir un icono o un avatar por su dirección, el sitio que aloja la imagen ya no sabe qué instancia la pide.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -455,6 +463,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Después de **Restaurar y reiniciar**, una restauración que sigue en espera lo dice, en lugar de «La restauración no se completó».
 - Cuando no se puede leer el estado de una restauración, `backup pending` muestra un comando que restaura la copia de seguridad previa tal como está.
 - En el informe de la restauración, los dos campos de **Comprueba una contraseña antes de restaurar** ahora quedan alineados cuando están uno al lado del otro.
+- **Una copia de seguridad conservada cuyos detalles no se pueden leer ya no bloquea las demás.** Cuando el archivo con sus detalles, `state.json`, estaba dañado de cierta manera, la lista de copias no se cargaba, la limpieza automática se detenía y, con una restauración en espera, LibreFolio no arrancaba. Esa copia no aparece en la lista y se queda en el disco; las demás funcionan como siempre.
 
 #### 🛠️ Servidor, API y línea de comandos
 

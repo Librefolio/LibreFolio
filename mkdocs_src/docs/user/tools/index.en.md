@@ -13,7 +13,7 @@ currently offers **two** tools:
 | Tool | What it does |
 |---|---|
 | [PAC allocator](pac-allocator/index.md) | Plans which purchases bring an allocation as close as possible to its target, using the cash and contributions available now. |
-| [Portfolio rebalancer](portfolio-rebalancer/index.md) | Starts from the positions you hold and plans which purchases bring the whole portfolio, cash included, as close as possible to its targets. |
+| [Portfolio rebalancer](portfolio-rebalancer/index.md) | Starts from the positions you hold and plans which purchases and, if you choose, which sales bring the whole portfolio, cash included, as close as possible to its targets. |
 
 Each card opens a guided planner: the two tools share the same planner, and
 the rebalancer adds your positions to it. Each tool's own page explains how to
