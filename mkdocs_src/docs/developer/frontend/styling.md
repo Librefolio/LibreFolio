@@ -87,17 +87,17 @@ convert a component that still writes palette classes, the skill `theme-roles`.
 
 ### 🕰️ Legacy colours
 
-Components not migrated yet use the old system, which `app.css` keeps alive for them:
+Every component reads the roles; only the buttons of the external brands (`supportLinks.ts`) keep palette
+classes, the brands' official colours. `app.css` still declares the old system, waiting to be removed:
 
 - **`libre-*` colours** in `@theme` (`libre-green`, `libre-beige`, `libre-sage`, `libre-dark`,
   `libre-banner`), with the `primary-50…900` and `surface-50…500` palettes.
 - **`--theme-*` variables** (`--theme-bg-*`, `--theme-text-*`, `--theme-border-*`, `--theme-accent*`,
   `--theme-shadow*`), defined for `:root, html.light` and `html.dark`.
-- **The legacy dark remap**: unlayered `html.dark` rules that repaint a few palette utilities
-  (`.bg-white`, `.border-gray-100`, the `.shadow*` ones) and un-migrated fields, placeholders, rounded
-  containers and options, from the `--theme-*` variables. The four structural rules (fields, placeholders,
-  rounded containers, options) exempt every element carrying a `-lf-` class.
-- **`dark:` variants** still written by un-migrated components; `app.css` binds them to the `dark`
+- **The legacy dark remap**: unlayered `html.dark` rules that repaint the `.shadow*` utilities and
+  fields, placeholders, rounded containers and options without a role, from the `--theme-*` variables.
+  These four structural rules exempt every element carrying a `-lf-` class.
+- **`dark:` variants**, which only those brand buttons still write; `app.css` binds them to the `dark`
   class with `@custom-variant dark (&:where(.dark, .dark *))`.
 
 Nothing new may use them. The colour ratchet records what is left in `src/themeRoles.baseline.tsv`
