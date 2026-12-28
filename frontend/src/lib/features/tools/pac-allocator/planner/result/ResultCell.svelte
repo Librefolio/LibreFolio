@@ -100,7 +100,8 @@
 {:else if cell.type === 'price'}
     <span class="tabular-nums">{priceText(cell.price, $t, cell.digits)}</span>
 {:else if cell.type === 'instruction'}
-    <span class="flex flex-wrap items-center gap-1.5">
+    <!-- The sentence wraps where the column is narrow: the table's cells clip a line, and an order must be read whole. -->
+    <span class="flex flex-wrap items-center gap-1.5 break-normal whitespace-normal">
         <span class="font-medium text-lf-primary" data-testid={testId('plan-instruction', profile)}>{instructionText(cell.order, $t, cell.digits)}</span>
         {#if cell.autoConversion}<span class={BADGE.info} data-testid={testId('plan-order-auto-conversion', profile)}>{$t(`${KEY}.plan.autoConversion`, {default: 'Automatic conversion'})}</span>{/if}
         {#if cell.offset}<span class={BADGE.info} data-testid={testId('plan-order-offset', profile)}>{$t('tools.portfolioRebalancer.planner.result.plan.offset')}</span>{/if}
