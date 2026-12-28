@@ -36,6 +36,10 @@
         "title": "La courbe de cette comparaison n’est pas dans la démo.",
         "body": "Vous pouvez utiliser : {indexes}."
       },
+      "window": {
+        "title": "Cette fenêtre n’est pas dans la démo.",
+        "body": "Vous pouvez utiliser : {windows}."
+      },
       "missing": {
         "title": "Ce choix n’est pas dans la démo."
       }
