@@ -4,6 +4,8 @@ The **Risk** tab of the [Dashboard](../index.md) shows how risky your portfolio 
 
 The tab is a column of blocks, one question each. Each block below has its own page, with its tools and how to read them.
 
+On a narrow screen the tab shows one question at a time: the arrows move to the next one, and the menu lists them all, each with its main figures. On a wide screen every question is on the page, and a bar with their names follows you as you scroll.
+
 ---
 
 ## 📉 How Much Can It Hurt? {: #how-much-can-it-hurt }

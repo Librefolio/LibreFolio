@@ -8,6 +8,7 @@
     import RiskBarsBeside from '../RiskBarsBeside.svelte';
     import RiskReturnLevel from '../RiskReturnLevel.svelte';
     import type {RiskReturnRow} from '../riskReturnLevel';
+    import {portfolioReturn, type PortfolioReturn} from './riskLevelNav';
     import {buildRiskAdjusted, uncoveredWeight} from './levelHelpers';
     import {buildRiskReturnPoints, buildRiskReturnRows, kpiPerimeter} from './l3Helpers';
     import {usedRiskFreeRate} from '../riskFreeRate';
@@ -47,11 +48,13 @@
         loading?: boolean;
         /** The table's instance, for the column menu the panel draws beside the level's manual icon. */
         tableRef?: DataTable<RiskReturnRow>;
+        /** The Portfolio's row as it stands in the table, for the tab's menu (TJ-F8). */
+        portfolio?: PortfolioReturn | null;
         /** CF-6c: the yearly bars, beside the scatter; the panel owns them (they ask the engine). */
         bars?: Snippet;
     }
 
-    let {historicalResults, currentResults = [], comparisonResult, benchmarkName = null, assetNames = {}, assetIcons = new Map(), loading = false, tableRef = $bindable(), bars}: Props = $props();
+    let {historicalResults, currentResults = [], comparisonResult, benchmarkName = null, assetNames = {}, assetIcons = new Map(), loading = false, tableRef = $bindable(), portfolio = $bindable(null), bars}: Props = $props();
     let perimeter = $derived(kpiPerimeter(historicalResults));
     let portfolioLabel = $derived($t('risk.levels.l3.scatter.portfolioName'));
     let figures = $derived(buildRiskAdjusted(historicalResults, comparisonResult));
@@ -105,6 +108,10 @@
     );
     // Beta and correlation need a benchmark the comparison actually measured.
     let benchmarkApplies = $derived(figures.beta !== null || rows.some((row) => row.role === 'benchmark'));
+
+    $effect.pre(() => {
+        portfolio = portfolioReturn(rows);
+    });
 </script>
 
 <div class="space-y-4" data-testid="risk-l3" data-perimeter={perimeter ?? ''} data-risk-free-rate={chargedRate}>

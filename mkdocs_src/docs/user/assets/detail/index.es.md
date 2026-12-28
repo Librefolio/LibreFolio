@@ -80,6 +80,8 @@ Una radiografía de este único activo, dibujada con los mismos bloques que la [
 - 📈 **[¿Cómo se mueve?](../../dashboard/risk/move.md)** — los gemelos verdes: el mejor día, treinta buenos días, el mayor repunte y cómo han sido sus días.
 - 🔮 **[¿Y si…?](../../dashboard/risk/what-if.md)** — una crisis pasada reproducida sobre el activo, resumida en una frase; un choque por sector o región; en un bono, subidas o bajadas de tipos; una simulación.
 
+Como en el Panel, una pantalla estrecha muestra una pregunta cada vez y una ancha tiene una barra con sus nombres.
+
 La **tasa libre de riesgo** bajo la línea del periodo (en las demás páginas de riesgo aparece junto a **Comparar con**) es la del panel y la de todas las páginas de riesgo: cambiarla aquí la cambia allí → [pestaña Riesgo](../../dashboard/risk/index.md#risk-free-rate).
 
 En qué se diferencia del panel:

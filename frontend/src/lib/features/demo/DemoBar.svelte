@@ -153,8 +153,9 @@
         overflow-y: auto;
         align-items: safe center;
     }
-    /* The settings' category menu sticks under the header, which now sticks under the bar. */
-    :global(html.lf-demo-bar [data-testid$='-mobile-category-box']) {
+    /* The settings' category menu and the Risk tab's questions stick under the header, which now sticks under the bar. */
+    :global(html.lf-demo-bar [data-testid$='-mobile-category-box']),
+    :global(html.lf-demo-bar [data-testid='risk-level-nav']) {
         top: calc(var(--lf-demo-bar) + var(--lf-header-offset, 0px));
     }
     :global(html.lf-demo-bar [data-testid$='-category-nav']) {

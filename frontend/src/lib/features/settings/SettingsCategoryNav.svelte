@@ -26,7 +26,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import {_} from '$lib/i18n';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
-    import {HEADER_OFFSET_EVENT, readHeaderOffset, scrollStartIntoView} from '$lib/utils/layout/headerOffset';
+    import {scrollStartIntoView, watchStuck} from '$lib/utils/layout/headerOffset';
 
     export interface SettingsCategoryEntry {
         /** What `selected` holds when this entry is chosen. */
@@ -98,35 +98,9 @@
         return () => document.removeEventListener('click', handleClickOutside);
     });
 
-    // «Stuck» is a question about where the box WOULD stand: the sentinel, in the flow just above it, passed under the header.
-    // Asked against the offset the header publishes (its target, not its position mid-transition), on a scroll, a resize and
-    // every change of the offset.
     $effect(() => {
         if (mode !== 'phone' || !sentinelRef) return;
-        const sentinel = sentinelRef;
-        let frame: number | null = null;
-        let pending = false;
-        const measure = (): void => {
-            stuck = getComputedStyle(sentinel).display !== 'none' && sentinel.getBoundingClientRect().top < readHeaderOffset() - 0.5;
-        };
-        const schedule = (): void => {
-            if (pending) return;
-            pending = true;
-            frame = requestAnimationFrame(() => {
-                pending = false;
-                measure();
-            });
-        };
-        measure();
-        window.addEventListener('scroll', schedule, {passive: true});
-        window.addEventListener('resize', schedule);
-        window.addEventListener(HEADER_OFFSET_EVENT, schedule);
-        return () => {
-            window.removeEventListener('scroll', schedule);
-            window.removeEventListener('resize', schedule);
-            window.removeEventListener(HEADER_OFFSET_EVENT, schedule);
-            if (pending && frame !== null) cancelAnimationFrame(frame);
-        };
+        return watchStuck(sentinelRef, (now) => (stuck = now));
     });
 </script>
 

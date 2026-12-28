@@ -23,6 +23,7 @@
     import RiskBarsBeside from '../RiskBarsBeside.svelte';
     import RiskReturnLevel from '../RiskReturnLevel.svelte';
     import type {RiskReturnRow} from '../riskReturnLevel';
+    import {portfolioReturn, type PortfolioReturn} from './riskLevelNav';
     import {usedRiskFreeRate} from '../riskFreeRate';
     import {buildL3Trajectory, buildL3TrajectoryRows, instantIndex, L3_WINDOW_PRESETS, outsideAt, pointsAt, windowStart, type AbsenceReason, type L3TrajectoryTexts} from './l3Trajectory';
     import type {L3TrajectoryState} from './l3TrajectoryState.svelte';
@@ -33,6 +34,8 @@
         assetNames?: Record<number, string>;
         assetIcons?: ReadonlyMap<number, string>;
         tableRef?: DataTable<RiskReturnRow>;
+        /** The Portfolio's row as it stands in the table, for the tab's menu (TJ-F8). */
+        portfolio?: PortfolioReturn | null;
         /** The page's yearly bars, beside the chart. */
         bars?: Snippet;
         /** Prefix of the blocks' test ids, and the table's storage key. */
@@ -49,7 +52,7 @@
         note?: string;
     }
 
-    let {trajectory, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), bars, testIdPrefix = 'risk-l3', cellTestIdPrefix = 'risk-l3-row', returnAxis, relative = false, order, note}: Props = $props();
+    let {trajectory, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), portfolio = $bindable(null), bars, testIdPrefix = 'risk-l3', cellTestIdPrefix = 'risk-l3-row', returnAxis, relative = false, order, note}: Props = $props();
 
     /** A short window: the dots' vertical movement is mostly chance. */
     const A_YEAR = 365;
@@ -157,6 +160,10 @@
     let absences = $derived(rows.filter((row) => row.blank).map((row) => ({id: row.role === 'portfolio' ? 'portfolio' : String(row.assetId), text: row.blank ?? '', counted: !!tracks?.portfolio && row.role !== 'portfolio' && (typeof row.weight === 'number' || !!row.weightUnknown)})));
     let presetDays = $derived(L3_WINDOW_PRESETS.find((option) => option.days === tracks?.windowDays));
     let windowLabel = $derived(presetDays ? $t(`datePicker.presets.${presetDays.unit}`, {values: {n: presetDays.count}}) : spanName);
+
+    $effect.pre(() => {
+        portfolio = portfolioReturn(rows);
+    });
 </script>
 
 <div

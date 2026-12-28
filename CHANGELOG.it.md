@@ -182,6 +182,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - «Confrontato con» nella scheda Rischio, portafoglio e broker: la differenza, il tracking error, l'information ratio e il rendimento per anno ora coprono tutto il periodo anche quando possiedi un asset il cui primo prezzo cade al suo interno. Prima partivano dal giorno in cui tutti i tuoi asset avevano un prezzo. Esempio: da gennaio a giugno, con un ETF quotato per la prima volta il 1° marzo, ora partono dal 1° gennaio. Beta e Correlazione di ogni asset partono ancora da quel giorno successivo.
 - **Il portafoglio è misurato come lo hai avuto davvero**: in «Sto venendo pagato per questo rischio?» le sue cifre, il beta, la correlazione e le barre per anno rispetto a un benchmark leggono ora la sua storia vera, giorno per giorno, e non più le posizioni di oggi riportate nel passato. Il contributo al rischio e «Cosa succede se…?» usano ancora le posizioni che hai oggi.
 - Su uno schermo largo, «Sto venendo pagato per questo rischio?» disegna il rendimento per anno accanto al grafico di rischio e rendimento, che ora ha un titolo suo.
+- **La scheda Rischio sul telefono, una domanda alla volta**: su uno schermo stretto la scheda — Dashboard, broker, un asset — mostra una domanda, con le frecce per la successiva e un menu che le elenca tutte, ognuna con le sue cifre principali. Su uno schermo largo tutte le domande restano sulla pagina e una barra con i loro nomi segue lo scorrimento.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
