@@ -9,6 +9,7 @@
     import {Check, Flag} from 'lucide-svelte';
 
     import {_ as t} from '$lib/i18n';
+    import {expectedBackground} from '$lib/theme/expectedTint';
     import {hatchBackground, missingHatchOfRole} from '$lib/theme/missingHatch';
 
     interface Props {
@@ -25,13 +26,14 @@
     const PIECE = 'inline-flex h-3.5 w-4 shrink-0 items-center justify-center rounded text-[11px] leading-none font-extrabold';
     const CAPSULE = 'inline-flex h-4 w-[18px] shrink-0 items-center justify-center rounded-full text-[11px] leading-none font-extrabold';
     const HATCH = hatchBackground(missingHatchOfRole('--lf-cat-stock'));
+    const EXPECTED = expectedBackground('--lf-cat-stock');
 </script>
 
 <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-lf-muted" data-testid={testId} data-form={form}>
     {#if form === 'months'}
         <li class={ENTRY} data-testid="{testId}-collected"><span class="{PIECE} bg-lf-cat-stock" aria-hidden="true"></span>{$t('couponCalendar.mine.legend.collected')}</li>
         <li class={ENTRY} data-testid="{testId}-notRecorded"><span class="{PIECE} border-[1.8px] border-lf-warning bg-lf-warning-soft text-lf-warning-on-soft" aria-hidden="true">!</span>{$t('couponCalendar.mine.legend.notRecorded')}</li>
-        <li class={ENTRY} data-testid="{testId}-expected"><span class="{PIECE} border-[1.8px] border-lf-cat-stock bg-lf-cat-stock-soft" aria-hidden="true"></span>{$t('couponCalendar.mine.legend.expected')}</li>
+        <li class={ENTRY} data-testid="{testId}-expected"><span class="{PIECE} border-[1.8px] border-lf-cat-stock" style:background={EXPECTED} aria-hidden="true"></span>{$t('couponCalendar.mine.legend.expected')}</li>
         <li class={ENTRY} data-testid="{testId}-unknown">
             <span class="{PIECE} border-[1.8px] border-dashed border-lf-cat-stock" style:background={HATCH} aria-hidden="true"><span class="rounded-full bg-lf-card px-0.5 text-lf-cat-stock">?</span></span>{$t('couponCalendar.mine.legend.unknown')}
         </li>
@@ -45,7 +47,7 @@
             <li class={ENTRY} data-testid="{testId}-paid"><span class="{CAPSULE} bg-current text-lf-muted" aria-hidden="true"></span>{$t('couponCalendar.legend.paid')}</li>
         {/if}
         <li class={ENTRY} data-testid="{testId}-expected">
-            <span class="{CAPSULE} border-2 border-lf-cat-stock bg-lf-cat-stock-soft" aria-hidden="true"><span class="h-1 w-1 rounded-full bg-lf-cat-stock"></span></span>{$t(form === 'bonds' ? 'couponCalendar.mine.state.expected' : 'couponCalendar.state.expected')}
+            <span class="{CAPSULE} border-2 border-lf-cat-stock" style:background={EXPECTED} aria-hidden="true"><span class="h-1 w-1 rounded-full bg-lf-cat-stock"></span></span>{$t(form === 'bonds' ? 'couponCalendar.mine.state.expected' : 'couponCalendar.state.expected')}
         </li>
         {#if form === 'bonds'}
             <li class={ENTRY} data-testid="{testId}-notRecorded"><span class="{CAPSULE} bg-lf-warning text-lf-on-status" aria-hidden="true">!</span>{$t('couponCalendar.mine.state.notRecorded')}</li>

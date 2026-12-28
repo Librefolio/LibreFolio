@@ -18,6 +18,7 @@
     import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {expectedBackground} from '$lib/theme/expectedTint';
     import {hatchBackground, missingHatchOfRole} from '$lib/theme/missingHatch';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
@@ -36,6 +37,7 @@
     const PERSONAL = {sensitivity: 'personal'} as const;
     const PILL = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold';
     const HATCH = hatchBackground(missingHatchOfRole('--lf-cat-stock'));
+    const EXPECTED = expectedBackground('--lf-cat-stock');
 
     const next12 = $derived(calendar.next_12_months);
     const bar = $derived(headerBar(calendar));
@@ -83,7 +85,7 @@
                         <span class="block min-w-1.5 bg-lf-cat-stock" style:flex="{bar.collected} 1 0" data-testid="portfolio-coupons-bar-collected"></span>
                     {/if}
                     {#if bar.expected > 0}
-                        <span class="block min-w-1.5 overflow-hidden border-[1.5px] border-lf-cat-stock bg-lf-cat-stock-soft" style:flex="{bar.expected} 1 0" data-testid="portfolio-coupons-bar-expected">
+                        <span class="block min-w-1.5 overflow-hidden border-[1.5px] border-lf-cat-stock" style:background={EXPECTED} style:flex="{bar.expected} 1 0" data-testid="portfolio-coupons-bar-expected">
                             {#if bar.already > 0}
                                 <span class="block h-full bg-lf-cat-stock" style:width="{bar.already * 100}%" data-testid="portfolio-coupons-bar-already" data-share={bar.already.toFixed(3)}></span>
                             {/if}

@@ -279,6 +279,20 @@ describe('PortfolioCouponsCard — the legend', () => {
     });
 });
 
+describe('GR-D31 — the tint of an expected coupon in the card’s legend', () => {
+    it('is the drawing’s own, on the bars and on the lanes', async () => {
+        mount();
+        await barsDrawn();
+        /** The backgrounds of the entry's sign. */
+        const backgrounds = () => Array.from(screen.getByTestId('portfolio-coupons-legend-expected').querySelectorAll<HTMLElement>('[aria-hidden="true"]')).map((sign) => sign.style.background);
+        expect(backgrounds(), 'by month').toContain(EXPECTED_BACKGROUND);
+
+        await lanesDrawn();
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'bonds'), WAIT);
+        expect(backgrounds(), 'by bond').toContain(EXPECTED_BACKGROUND);
+    });
+});
+
 describe('PortfolioCouponsCard — one selection', () => {
     it('starts with nothing chosen', async () => {
         mount();

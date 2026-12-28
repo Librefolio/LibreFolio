@@ -357,6 +357,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/theme/roleColors.test.ts",
             "src/lib/theme/drawnColors.test.ts",
             "src/lib/theme/missingHatch.test.ts",
+            "src/lib/theme/expectedTint.test.ts",
             "src/lib/theme/roleColors.dom.test.ts",
             "src/lib/theme/seriesRoles.test.ts",
             "src/lib/theme/seriesRoles.reactive.svelte.test.ts",

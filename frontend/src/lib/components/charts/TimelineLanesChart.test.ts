@@ -120,6 +120,7 @@ import type {ComponentProps} from 'svelte';
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {boxOf, drawCustomSeries, plotOf, wordsOf, type DrawnDatum, type DrawnElement} from '$test/customSeries';
+import {mixOklab} from '$lib/theme/chartShades';
 import {contrastRatio} from '$lib/theme/contrast';
 import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
@@ -1072,5 +1073,15 @@ describe('TimelineLanesChart — wide or narrow, as the zoom goes', () => {
         const plain = mount({lanes: PLAIN});
         await firstDraw();
         expect(plain.host).not.toHaveAttribute('data-capsules');
+    });
+});
+
+describe('GR-D31 — an expected coupon is tinted 28 %', () => {
+    it.each([{theme: 'light'}, {theme: 'dark'}])('in its capsule too, $theme theme', async ({theme}) => {
+        const dark = theme === 'dark';
+        document.documentElement.classList.toggle('dark', dark);
+        mount({lanes: EVERY_TONE});
+        const roles = chartRoles(dark);
+        expect(capsuleOf(byTone(drawn(await firstDraw(), 'ticks'), 'expected')).style.fill).toBe(mixOklab(roles.color('--lf-surface-card'), roles.color('--lf-cat-stock'), 0.28));
     });
 });
