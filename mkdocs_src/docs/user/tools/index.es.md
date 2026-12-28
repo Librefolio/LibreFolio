@@ -12,7 +12,7 @@ La plataforma de Herramientas es **estable** y todavía se está perfeccionando.
 | Herramienta | Qué hace |
 |---|---|
 | [asignador PAC](pac-allocator/index.md) | Planifica qué compras acercan una asignación lo más cerca posible de su objetivo, usando el efectivo y las aportaciones disponibles ahora. |
-| [Reequilibrador de cartera](portfolio-rebalancer/index.md) | Parte de las posiciones que tienes y planifica qué compras acercan al máximo toda la cartera, efectivo incluido, a sus objetivos. |
+| [Reequilibrador de cartera](portfolio-rebalancer/index.md) | Parte de las posiciones que tienes y planifica qué compras y, si quieres, qué ventas acercan al máximo toda la cartera, efectivo incluido, a sus objetivos. |
 
 Cada tarjeta abre un planificador guiado: las dos herramientas comparten el mismo planificador, y el
 reequilibrador le añade tus posiciones. La página de cada herramienta explica cómo usarla y qué

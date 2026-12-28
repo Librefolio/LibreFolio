@@ -358,7 +358,7 @@
     }
   },
   "user/index.en.md": {
-    "md5": "1bd2e01eb0c02c74425efba3b126f1bc",
+    "md5": "aca7cf4c0eb01488d3ddf70a1f843db5",
     "langs_done": [
       "es",
       "fr",
@@ -378,7 +378,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 112.3,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-28T14:00:06.086580+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -391,7 +391,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 153.9,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-28T14:00:06.086580+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -404,7 +404,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 101.9,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-28T14:00:06.086580+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -516,7 +516,7 @@
     }
   },
   "user/brokers/index.en.md": {
-    "md5": "9f1e0526e7432b047f156e0c4bc6066b",
+    "md5": "68db83ae271e7949f0f9e575b9109d6f",
     "langs_done": [
       "es",
       "fr",
@@ -538,7 +538,7 @@
         "elapsed_s": 602.4,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=99, translated=98 (Δ-1)\n  L92: src=2 trn=1\n    EN: - **The whole broker.** Every amount on the page, Risk included, is the broker's **whole** amount (100%), also when you \n    TR: - **L'intero broker.** Ogni importo della pagina, Rischio incluso, è l'importo completo del broker (100%), anche quando \n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Brokers\n    ## ➕ Create a broker\n    ## ✏️ Edit or delete a broker\n    ## 🗂️ Inside a broker\n    ## 🧭 The broker page is the Dashboard on one broker {: #broker-page-is-dashboard }\n    ## 📈 Overview tab\n    ## 🔍 Positions tab\n    ## 📑 In this section",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-24T00:26:18.850193+00:00",
+        "stamped_at": "2026-12-28T14:00:20.411129+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -551,7 +551,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 380.0,
-        "stamped_at": "2026-12-24T00:26:18.850193+00:00",
+        "stamped_at": "2026-12-28T14:00:20.411129+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -564,7 +564,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.1,
-        "stamped_at": "2026-12-24T00:26:18.850193+00:00",
+        "stamped_at": "2026-12-28T14:00:20.411129+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -10055,7 +10055,7 @@
     }
   },
   "user/tools/index.en.md": {
-    "md5": "a4b0e7541520157f243ea07eb42daeba",
+    "md5": "5295fd0b8b66d64a082e43cc8a0c4f75",
     "langs_done": [
       "es",
       "fr",
@@ -10075,7 +10075,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 145.7,
-        "stamped_at": "2026-12-22T14:35:55.576861+00:00",
+        "stamped_at": "2026-12-28T14:00:12.975424+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10088,7 +10088,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 225.1,
-        "stamped_at": "2026-12-22T14:35:55.576861+00:00",
+        "stamped_at": "2026-12-28T14:00:12.975424+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10101,7 +10101,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 125.4,
-        "stamped_at": "2026-12-22T14:35:55.576861+00:00",
+        "stamped_at": "2026-12-28T14:00:12.975424+00:00",
         "stamped_by": "translate-stamp"
       }
     }
