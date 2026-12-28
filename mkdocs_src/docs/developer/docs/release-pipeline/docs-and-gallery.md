@@ -54,7 +54,7 @@ there, and the gallery spends no time on it.
 ## 📸 The gallery
 
 The gallery always runs: there is no screenshot cache, and no input to skip or force the step. Every run regenerates
-the screenshots. The step's timeout is 180 minutes.
+the screenshots. The step's timeout is 270 minutes, about a third of it margin.
 
 `dev.py mkdocs gallery`:
 
