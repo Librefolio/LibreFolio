@@ -344,6 +344,10 @@ export const SIGNAL_COLORS = {
     get measure() {
         return roleNow('--lf-cat-stock');
     },
+    /** The line of the prices or rates edited and not saved yet: the same violet (round 5, D4), solid where a measure is dotted. */
+    get preview() {
+        return roleNow('--lf-cat-stock');
+    },
 };
 
 /** Income events, one colour each (round 5, D17): the Growth chart's income bars, the lot charts and the event tooltip's badge. */
