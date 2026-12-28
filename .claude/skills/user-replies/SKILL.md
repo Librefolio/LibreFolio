@@ -24,6 +24,10 @@ an email, needs his explicit yes for that text.
   serious.
 - **Honest about time.** «No date yet», «it did not make it into 1.3, sorry», «ci potrebbe volere un mesetto». Never
   promise a release you do not control; say which release it is *planned* for only when the plan says so.
+- **Never insult the user or call them stupid, not even in a veiled way, and not even by denying it** (developer,
+  28/12/2026). «It's not ignorance on your part», «as you should know», «you only had to…» all put the doubt in the
+  reader's mind. When something is missing or hard to find, the gap is ours: «we haven't thought about X explicitly yet,
+  but what is already there can be adapted, and I can think of two ways», then the ways, one bullet each.
 - **Say what you learned from them** when it is true (#26: «Your two exports taught me something I didn't expect»).
 - **Close warmly and briefly**: «Thanks again!», «Grazie ancora!», «I'll keep you posted». Offer the thread for more
   ideas when it fits.
@@ -93,3 +97,6 @@ Always the same rules, written plainly (#86, #87, #90):
 
 (The lessons of 24/11/2026 are now rules: §2 «Structure», §3 «Asking for an export», §6 «Closing an issue after a
 PR».)
+- 28/12/2026 — A draft on savings accounts opened with «non è ignoranza tua»: meant kindly, it still calls the user
+  ignorant. Start from what we have not done yet and what can be adapted (§1). When an issue is closed with something
+  left out, no list of reasons for and against: we have no time now, it is secondary, it is on our list.
