@@ -199,7 +199,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A change too small to show, such as `0.00%`, no longer has an arrow or a gain or loss colour.
 - Icons kept on other sites (brokers, assets, data sources, avatars) now come from your instance; when one cannot be had, a generic icon takes its place.
 - Selected rows and options have a lighter background. A successful operation now has a green of its own, closer to teal, different from the green of a gain. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
-- **Forms and tables use the colours of the charts**: a split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes.
+- **Forms and tables use the colours of the charts**: a pair being split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes. When you link an event, dividends and interest have the colour they have in the charts.
 
 #### 📈 Charts
 
