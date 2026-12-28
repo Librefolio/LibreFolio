@@ -418,6 +418,36 @@ Tests:
 - `./dev.py test api restore-interrupted` (`backend/test_scripts/test_api/test_restore_interrupted_api.py`): the list
   pinned by name and route, the third dependency, `/system/instance`, wake-sync, `/panel/status`.
 
+### 🔁 A Second Restore Over an Owner Still Owed {: #restore-owner-owed }
+
+A restore can be confirmed over one whose owner has no account yet. Until it commits, the data of the first may come back,
+so the first one's state travels inside the new one (`RestoreState.owner_owed`), in the same file and the same atomic
+writes. Wherever the process dies, the instance stays closed.
+
+```mermaid
+flowchart LR
+    A["committed<br/>owner still owed"] -->|second confirmed| B["pending<br/>carries the first"]
+    B -->|cancel| A
+    B -->|applied, then undone| C["rolled_back<br/>carries the first"]
+    C -->|restore-commit| D["the first again<br/>holds the one undone"]
+    B -->|applied, committed| E["the second<br/>the first forgotten"]
+```
+
+- **The guard reads through.** While the state on top is not `committed`, `owner_assignment_problem()` answers for the one it
+  carries. `choices`, `owner_refusal` and the hosting panel's routes read the top only.
+- **What is owed** (`apply._owner_owed_by()`): an owner not given yet, refused, or whom nobody picked; also a managed
+  instance with no owner in its database.
+- **Given back in one write.** A cancel writes the first state back. After a rollback, `restore-commit` removes what the
+  second left, then writes the first back with the second in `undone`. A confirmation that expired reads so at once.
+- **Whoever asks about the second reads `RestoreState.latest`**: the ticket of its restart, `GET /backup/restore/status`, the
+  administrators' notice and the command that follows a restart. `backup pending` prints both restores. Neither field is in
+  a line of `--json` or in an answer of the API.
+- **Nobody names an owner meanwhile**: `user reassign-owner` is refused until the second restore ends. An owner given just
+  before the confirmation is recorded in the state carried (`apply._restore_in()`).
+
+Tests: `./dev.py test services backup-owner-real`, group (i): every way a second restore ends, for every kind of owner owed,
+and the process killed after each write.
+
 ### 🆕 An Account Created for the Owner {: #restore-new-owner }
 
 Whoever reads the owner's mailbox becomes administrator, so only a person's command creates the account: no start and no
