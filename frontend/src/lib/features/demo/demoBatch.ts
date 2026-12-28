@@ -64,8 +64,30 @@ const isEmpty = (value: unknown) => value === undefined || value === null || (Ar
 const rest = (entry: Json, names: readonly string[]): Json => Object.fromEntries(Object.entries(entry).filter(([name, value]) => !names.includes(name) && !(OPTIONAL.has(name) && isEmpty(value))));
 const firstItem = (answer: unknown) => (answer as {items: Json[]}).items[0];
 const inside = (day: string, {start, end}: Range) => (start === 'min' || day >= start) && (isEmpty(end) || day <= (end as string));
-/** The answers whose missing rates are counted over the days asked: only the whole history knows them. */
-const issuesHold = (issues: unknown, range: Range, recordedOn: string) => isEmpty(issues) || (range.start === 'min' && (isEmpty(range.end) || (range.end as string) >= recordedOn));
+
+interface MissingRate {
+    code: string;
+    from_currency: string;
+    last_date: string;
+}
+interface PriceDay {
+    date: string;
+    currency: string;
+}
+interface EventDay {
+    date: string;
+    value: {code: string};
+}
+/**
+ * The rates an answer says it lacks, counted over the days asked as the backend does: what had no rate stayed in its own
+ * currency, and that is so up to the last day the whole history says it of. After it, the currency is only the asset's.
+ */
+const missingRates = (issues: unknown, prices: PriceDay[], events: EventDay[]): unknown[] =>
+    ((issues ?? []) as MissingRate[]).flatMap((issue) => {
+        const values = issue.code === 'event_rate_missing' ? events.map(({date, value}) => ({date, currency: value.code})) : prices;
+        const days = [...new Set(values.filter(({date, currency}) => currency === issue.from_currency && date <= issue.last_date).map(({date}) => date))];
+        return days.length === 0 ? [] : [{...issue, first_date: days[0], last_date: days.at(-1), count: days.length}];
+    });
 
 /** One indicator, alone. Its name on the page is not part of the question. */
 const alone = (signal: Json): Json => ({...signal, instance_id: signal.signal_code, params: signal.params ?? {}});
@@ -83,10 +105,11 @@ const priceReader: Reader = (entry, {recordedOn}) => {
         keep: same,
         cut: (kept) => {
             const whole = firstItem(kept);
-            if (!issuesHold(whole.fx_issues, range, recordedOn)) return null;
-            const days = (rows: unknown, asked: boolean) => (asked ? (rows as Array<{date: string}>).filter((row) => inside(row.date, range)) : []);
-            // The route's own defaults: the prices unless refused, the events only when asked.
-            return {...whole, prices: days(whole.prices, entry.include_price !== false), events: days(whole.events, entry.include_events === true)};
+            const days = <T extends {date: string}>(rows: unknown) => (rows as T[]).filter((row) => inside(row.date, range));
+            const prices = days<PriceDay>(whole.prices);
+            // The route's own defaults: the prices unless refused, the events only when asked. A price is converted all the same.
+            const events = entry.include_events === true ? days<EventDay>(whole.events) : [];
+            return {...whole, prices: entry.include_price === false ? [] : prices, events, fx_issues: missingRates(whole.fx_issues, prices, events)};
         },
     };
     const signals = ((entry.signals ?? []) as Json[]).map((signal) => ({
@@ -150,9 +173,10 @@ const eventReader: Reader = (entry, {recordedOn}) => {
             keep: same,
             cut: (kept) => {
                 const whole = firstItem(kept);
-                if (!isEmpty(whole.fx_issues) || range.start < BEFORE_ANY_EVENT || (range.end ?? range.start) > last) return null;
+                if (range.start < BEFORE_ANY_EVENT || (range.end ?? range.start) > last) return null;
                 const asked = {start: range.start, end: range.end ?? range.start};
-                return {...whole, events: (whole.events as Array<{date: string}>).filter((event) => inside(event.date, asked))};
+                const events = (whole.events as EventDay[]).filter((event) => inside(event.date, asked));
+                return {...whole, events, fx_issues: missingRates(whole.fx_issues, [], events)};
             },
         },
     ];
