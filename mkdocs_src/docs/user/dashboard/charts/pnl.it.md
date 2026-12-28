@@ -8,7 +8,7 @@ Un secondo interruttore, in alto a sinistra nel grafico, sceglie come disegnarlo
 |------|---------------|------------------------|
 | **Linea** | P&L accumulato come un'unica linea | Come si è mosso il mio risultato nel tempo? |
 | **Candele** | Una candela per periodo, da un giorno a un anno | Quanto ampia è stata l'oscillazione all'interno di ciascun periodo? |
-| **Entrate** | Barre del denaro che si è effettivamente mosso | Da dove è arrivato il denaro e quanto mi è costato? |
+| **Proventi** | Barre del denaro che si è effettivamente mosso | Da dove è arrivato il denaro e quanto mi è costato? |
 
 **Linea** e **Candele** portano anche i [segni delle tue transazioni](growth.md#operations).
 
@@ -56,9 +56,9 @@ Attenditi anche:
 
 Il tooltip mostra il periodo, **Apertura**, **Chiusura**, **Massimo** e **Minimo**, più una riga per broker quando ce ne sono due o più nell'ambito.
 
-## Entrate — il denaro che si è effettivamente mosso {: #pnl-income }
+## Proventi — il denaro che si è effettivamente mosso {: #pnl-income }
 
-**Entrate** lascia da parte le valutazioni e traccia i tuoi flussi di cassa reali. Ogni barra è la **somma** dei flussi del suo periodo, in un massimo di tre colonne:
+**Proventi** lascia da parte le valutazioni e traccia i tuoi flussi di cassa reali. Ogni barra è la **somma** dei flussi del suo periodo, in un massimo di tre colonne:
 
 | Colonna | Barre | Cosa rappresenta |
 |--------|------|--------------------|
@@ -67,8 +67,8 @@ Il tooltip mostra il periodo, **Apertura**, **Chiusura**, **Massimo** e **Minimo
 | Acquisti | **Valore di acquisto**, in due zone: **Nuovo capitale** in basso, **Reinvestito** in alto | Quanto hai speso per gli acquisti, suddiviso per provenienza del denaro |
 
 <div class="lf-screenshot-carousel" style="margin: 1.5rem 0 2.5rem 0;">
-  <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Entrate a 1M: gruppi mensili di barre per Interessi, Commissioni e imposte sotto zero, Deposito e Valore di acquisto">
-     <img class="gallery-img" data-category="dashboard" data-name="growth-pnl-income" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Entrate a 1M: gruppi mensili di barre per Interessi, Commissioni e imposte sotto zero, Deposito e Valore di acquisto">
+  <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Proventi a 1M: gruppi mensili di barre per Interessi, Commissioni e imposte sotto zero, Deposito e Valore di acquisto">
+     <img class="gallery-img" data-category="dashboard" data-name="growth-pnl-income" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Proventi a 1M: gruppi mensili di barre per Interessi, Commissioni e imposte sotto zero, Deposito e Valore di acquisto">
   </div>
 </div>
 
@@ -76,7 +76,7 @@ Come leggerlo:
 
 - **Nuovo capitale o reinvestito.** Un acquisto utilizza prima i rendimenti già detenuti come liquidità presso quel broker (**Reinvestito**, verde come in **Abs**); il resto è **Nuovo capitale** (bronzo). Il denaro spostato da o verso un broker fuori dalla vista modifica quella liquidità come farebbe un deposito o un prelievo, come in **Abs** sopra. Le vendite non sono mai disegnate.
 - **I segni sono mantenuti.** Una correzione negativa su un dividendo passato riduce la barra del dividendo; commissioni e imposte restano sotto zero.
-- **Coincide con i KPI.** Per le stesse date e gli stessi broker, **Dividendo**, **Interessi** e **Premio** si sommano esattamente nella riga **Entrate** della [scheda P&L periodo](../kpi-cards.md#card-1-period-pl).
+- **Coincide con i KPI.** Per le stesse date e gli stessi broker, **Dividendo**, **Interessi** e **Premio** si sommano esattamente nella riga **Proventi** della [scheda P&L periodo](../kpi-cards.md#card-1-period-pl).
 - **Una sola voce di legenda.** Entrambe le zone di acquisto si chiamano **Valore di acquisto**: un clic nasconde entrambe, e anche l'area **Abs** con lo stesso nome.
 - **Tassi di cambio mancanti.** Un importo che non può essere convertito alla sua data viene escluso, non conteggiato come zero; il [banner di qualità dei dati](../index.md#data-quality-banner) lo segnala.
 
@@ -86,12 +86,12 @@ Come leggerlo:
 
 ## Larghezza delle candele — da 1D a 1Y {: #pnl-width }
 
-In **Candele** e **Entrate**, i pulsanti nell'angolo in alto a destra del grafico, da **1D** a **1Y**, impostano quanto tempo copre una candela, o un gruppo di barre. Il grafico mostra comunque l'intero intervallo e lo zoom non cambia mai la larghezza.
+In **Candele** e **Proventi**, i pulsanti nell'angolo in alto a destra del grafico, da **1D** a **1Y**, impostano quanto tempo copre una candela, o un gruppo di barre. Il grafico mostra comunque l'intero intervallo e lo zoom non cambia mai la larghezza.
 
 - **Periodi di calendario.** **1W** va dal lunedì alla domenica, **1M** è un mese di calendario, **3M** un trimestre, **6M** un semestre, **1Y** un anno; **3D** e **2W** sono blocchi fissi di giorni.
 - **Etichette dell'asse.** Ogni etichetta indica l'inizio del suo periodo, anche uno che l'intervallo copre solo in parte; mesi e anni compaiono solo dove cambiano, e le etichette affollate si inclinano o si diradano.
-- Vengono offerte **solo le larghezze compatibili con il grafico e con l'intervallo**; **Entrate** parte da **1W**.
-- **Da dove parte.** **Candele** usa la larghezza più granulare disponibile; **Entrate** si apre su **1M**, o sulla larghezza più vicina disponibile, ogni volta che vi accedi. Ricaricare la pagina reimposta la larghezza.
+- Vengono offerte **solo le larghezze compatibili con il grafico e con l'intervallo**; **Proventi** parte da **1W**.
+- **Da dove parte.** **Candele** usa la larghezza più granulare disponibile; **Proventi** si apre su **1M**, o sulla larghezza più vicina disponibile, ogni volta che vi accedi. Ricaricare la pagina reimposta la larghezza.
 - **I periodi parziali sono sbiaditi.** Un periodo in cui l'intervallo inizia a metà, o un ultimo periodo tagliato da un intervallo che termina nel passato, viene disegnato sbiadito, e il suo tooltip dice *Parziale: N di M giorni*. Altrimenti, il periodo in corso viene disegnato per intero, con *In corso: N di M giorni*.
 
 ---
