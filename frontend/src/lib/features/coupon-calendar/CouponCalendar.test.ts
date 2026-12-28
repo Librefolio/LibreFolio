@@ -417,3 +417,13 @@ describe('CouponCalendar — the legend', () => {
         expect(drawCustomSeries(option, 'period', 900, 44).flatMap(({elements}) => wordsOf(elements))).toContain(words('couponCalendar.legend.period'));
     });
 });
+
+describe('GR-D31 — the tint of an expected coupon in the profile’s legend', () => {
+    it('is the drawing’s own', async () => {
+        mount();
+        await firstDraw();
+        const entry = screen.queryByTestId('coupon-calendar-legend-expected');
+        expect(entry, 'the entry of the expected coupons').not.toBeNull();
+        expect(Array.from(entry!.querySelectorAll<HTMLElement>('[aria-hidden="true"]')).map((sign) => sign.style.background)).toContain(EXPECTED_BACKGROUND);
+    });
+});

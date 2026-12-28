@@ -100,7 +100,8 @@ import {_} from '$lib/i18n';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-import {setRoleReader} from '$lib/theme/roleColors';
+import {mixOklab} from '$lib/theme/chartShades';
+import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {invented} from './portfolioCoupons.fixture';
 import {axisTop, MONTH_SLOT_PX, monthBars, monthStack, monthTotalText, PLOT_MARGIN_PX, type MonthBar} from './couponMonthBars';
@@ -347,6 +348,24 @@ describe('CouponMonthBars — a month in pieces', () => {
         const march = drawMonth(last(), given, indexOf(given, '2027-03'));
         expect(march.rects.length).toBeGreaterThan(0);
         expect(march.texts).toEqual(['?']);
+    });
+});
+
+describe('GR-D31 — an expected amount is tinted 28 %', () => {
+    it.each([{theme: 'light'}, {theme: 'dark'}])('of the coupons’ colour, the rest the card, $theme theme', async ({theme}) => {
+        const dark = theme === 'dark';
+        document.documentElement.classList.toggle('dark', dark);
+        try {
+            const given = bars();
+            mount();
+            await firstDraw();
+            const roles = chartRoles(dark);
+            // February 2027: 30 expected, nothing else
+            const {rects} = drawMonth(last(), given, indexOf(given, '2027-02'));
+            expect(rects.map(({style}) => style?.fill)).toEqual([mixOklab(roles.color('--lf-surface-card'), roles.color('--lf-cat-stock'), 0.28)]);
+        } finally {
+            document.documentElement.classList.remove('dark');
+        }
     });
 });
 
