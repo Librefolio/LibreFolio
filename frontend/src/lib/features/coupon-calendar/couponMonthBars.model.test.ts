@@ -4,8 +4,8 @@
  * starting on last month or on the period’s first), and the click on a month. Pure; invented figures.
  *
  * How a month is drawn (GR-7b): each field of the route is read alone, no sum (GR-D19); the pieces from the axis up, what is
- * too thin to hold its symbol wears it above (`monthStack`); whether a month's total has room beside its neighbours'
- * (`totalFits`, GR-D24) and how it is written (`monthTotalText`); a value axis high enough for all of it (`axisTop`).
+ * too thin to hold its symbol wears it above (`monthStack`); which months have their total written, from the tallest column
+ * down (`chosenTotals`, GR-D30), and how it is written (`monthTotalText`); a value axis high enough for all of it (`axisTop`).
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -18,7 +18,7 @@ vi.mock('$lib/stores/reference/currencyStore', async (original) => ({
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {invented} from './portfolioCoupons.fixture';
-import {axisTop, barsWindow, isLabelledMonth, monthLabelStep, MONTH_LABEL_PX, MIN_MONTHS, MONTH_SLOT_PX, monthBars, monthsThatFit, monthStack, monthTotalText, nextMonthPick, OPENING_ANCHOR, openingWindow, PLOT_MARGIN_PX, totalFits, type MonthBar} from './couponMonthBars';
+import {axisTop, barsWindow, chosenTotals, isLabelledMonth, monthLabelStep, MONTH_LABEL_PX, MIN_MONTHS, MONTH_SLOT_PX, monthBars, monthsThatFit, monthStack, monthTotalText, nextMonthPick, OPENING_ANCHOR, openingWindow, PLOT_MARGIN_PX, type MonthBar} from './couponMonthBars';
 
 describe('monthBars', () => {
     let bars: ReturnType<typeof monthBars>;
@@ -314,35 +314,157 @@ describe('monthStack', () => {
     });
 });
 
-describe('totalFits', () => {
-    const FAR = 1_000;
+describe('GR-D30 — chosenTotals: which months have their total written', () => {
+    interface Column {
+        top: number;
+        width: number | null;
+    }
+    /** Columns 28 px wide, 40 px from one month to the next: 26 px from a month's middle to its neighbour's column. */
+    const SLOT = 40;
+    const COLUMN = 28;
+    const chosen = (columns: Column[], slot = SLOT, column = COLUMN) => chosenTotals(columns, slot, column);
 
-    it('needs 6 px between its text and the next month’s, on either side', () => {
-        // 40 px a month: two texts 34 px wide leave exactly 6
-        expect(totalFits([34, 34], 0, 40, FAR)).toBe(true);
-        expect(totalFits([34, 34], 1, 40, FAR)).toBe(true);
-        expect(totalFits([34, 34.5], 0, 40, FAR)).toBe(false);
-        expect(totalFits([34.5, 34], 1, 40, FAR)).toBe(false);
-        expect(totalFits([20, 34, 34.5], 1, 40, FAR), 'the right side alone is enough to say no').toBe(false);
-        expect(totalFits([34.5, 34, 20], 1, 40, FAR), 'and so is the left one').toBe(false);
+    /** Invented months, the same at every run: no clock and no chance in them. */
+    function invent(count: number, seed: number): Column[] {
+        let state = seed;
+        const next = (below: number) => (state = (state * 1_103_515_245 + 12_345) % 2_147_483_648) % below;
+        return Array.from({length: count}, () => ({top: next(12) * 13.5, width: next(5) === 0 ? null : 18 + next(60)}));
+    }
+    const CASES = [
+        {slot: 24, column: 17.28, seed: 7},
+        {slot: 40, column: 28.8, seed: 11},
+        {slot: 64, column: 30, seed: 5},
+        {slot: 12, column: 8.64, seed: 3},
+    ].map((entry) => ({...entry, columns: invent(48, entry.seed)}));
+
+    /** What stops the total of `index`, as the rule says it: a taller column beside it, or another total written near it. */
+    function obstacles(columns: Column[], written: boolean[], index: number, slot: number, column: number) {
+        const half = columns[index].width! / 2;
+        const others = columns.map((other, at) => ({...other, at, away: Math.abs(at - index) * slot})).filter(({at}) => at !== index);
+        return {
+            columns: others.filter(({top, away}) => top > columns[index].top + 2 && away - column / 2 - half < 3 - 1e-9).map(({at}) => at),
+            totals: others.filter(({at, top, width, away}) => written[at] && Math.abs(top - columns[index].top) < 14 && away - (width ?? 0) / 2 - half < 6 - 1e-9).map(({at}) => at),
+        };
+    }
+
+    it('says it for every month, and nothing for none', () => {
+        expect(chosen([])).toEqual([]);
+        for (const {columns, slot, column} of CASES) expect(chosen(columns, slot, column)).toHaveLength(columns.length);
     });
 
-    it('measures from the nearest month that has a total: the empty ones leave their room', () => {
-        // Two months away: 80 px from centre to centre
-        expect(totalFits([74, null, 74], 0, 40, FAR)).toBe(true);
-        expect(totalFits([74, null, 74], 2, 40, FAR)).toBe(true);
-        expect(totalFits([74, null, 75], 0, 40, FAR)).toBe(false);
-        expect(totalFits([null, null, 200, null, null], 2, 40, FAR), 'nobody beside it').toBe(true);
+    it('the tallest column always has its total, however long it is and however close its neighbours', () => {
+        expect(
+            chosen([
+                {top: 90, width: 60},
+                {top: 160, width: 200},
+                {top: 150, width: 60},
+            ]),
+        ).toEqual([false, true, false]);
+        for (const {columns, slot, column, seed} of CASES) {
+            const tallest = columns.reduce((best, entry, index) => (entry.width !== null && (best < 0 || entry.top > columns[best].top) ? index : best), -1);
+            const raised = columns.map((entry, index) => (index === tallest ? {...entry, top: 500} : entry));
+            expect(chosen(raised, slot, column)[tallest], `seed ${seed}`).toBe(true);
+        }
     });
 
-    it('writes nothing on a month with no total', () => {
-        expect(totalFits([null, 20], 0, 40, FAR)).toBe(false);
-        expect(totalFits([null, 20], 1, 40, FAR), 'the month beside it does').toBe(true);
+    it('two neighbours of different heights both have it, though side by side they would not fit', () => {
+        // 40 px of text each on 40 px a month: at one height there would be no room at all between them
+        expect(
+            chosen([
+                {top: 100, width: 40},
+                {top: 60, width: 40},
+            ]),
+        ).toEqual([true, true]);
+        expect(
+            chosen([
+                {top: 60, width: 40},
+                {top: 100, width: 40},
+            ]),
+        ).toEqual([true, true]);
+        expect(
+            chosen([
+                {top: 100, width: 40},
+                {top: 100, width: 40},
+            ]),
+        ).toEqual([true, false]);
     });
 
-    it('stays inside the plot: half of the text up to its nearest side', () => {
-        expect(totalFits([30], 0, 40, 15)).toBe(true);
-        expect(totalFits([30], 0, 40, 14.9)).toBe(false);
+    it('two totals 14 px one over the other do not touch, 13 px do', () => {
+        // Columns 10 px wide: only the texts can be in the way
+        const pair = (top: number) =>
+            chosen(
+                [
+                    {top: 100, width: 50},
+                    {top, width: 50},
+                ],
+                SLOT,
+                10,
+            );
+        expect(pair(86)).toEqual([true, true]);
+        expect(pair(87)).toEqual([true, false]);
+    });
+
+    it('two at one height need 6 px between them', () => {
+        const pair = (width: number) =>
+            chosen(
+                [
+                    {top: 80, width: 34},
+                    {top: 80, width},
+                ],
+                SLOT,
+                10,
+            );
+        expect(pair(34)).toEqual([true, true]);
+        expect(pair(34.5)).toEqual([true, false]);
+    });
+
+    it('a total stays 3 px from a taller column; one taller by 2 px at most is not in its way', () => {
+        // 26 px to the column: 23 px of half a text leave exactly 3
+        const beside = (top: number, width: number) =>
+            chosen([
+                {top, width: null},
+                {top: 50, width},
+            ])[1];
+        expect(beside(100, 46)).toBe(true);
+        expect(beside(100, 46.5)).toBe(false);
+        expect(beside(52, 60)).toBe(true);
+        expect(beside(52.5, 60)).toBe(false);
+    });
+
+    it('a month without a total is still a column', () => {
+        const middle = {top: 50, width: 60};
+        expect(chosen([{top: 100, width: null}, middle])).toEqual([false, false]);
+        expect(chosen([{top: 30, width: null}, middle])).toEqual([false, true]);
+        expect(
+            chosen([
+                {top: 0, width: null},
+                {top: 0, width: null},
+            ]),
+        ).toEqual([false, false]);
+    });
+
+    it('equal months, too narrow for all, are written one yes and one no, from the first', () => {
+        const equal = Array.from({length: 7}, () => ({top: 80, width: 36}));
+        expect(chosen(equal, 24, 17.28)).toEqual([true, false, true, false, true, false, true]);
+    });
+
+    it.each(CASES)('never writes one on a column or on another total, $slot px a month', ({columns, slot, column}) => {
+        const written = chosen(columns, slot, column);
+        expect(written.filter(Boolean).length, 'barrier: some are written').toBeGreaterThan(0);
+        written.forEach((yes, index) => {
+            if (yes) expect(obstacles(columns, written, index, slot, column), `month ${index}`).toEqual({columns: [], totals: []});
+        });
+    });
+
+    it.each(CASES)('leaves one out only for a taller column, or for a total that comes before it, $slot px a month', ({columns, slot, column}) => {
+        const written = chosen(columns, slot, column);
+        const left = columns.flatMap((entry, index) => (entry.width !== null && !written[index] ? [index] : []));
+        expect(left.length, 'barrier: some are left out').toBeGreaterThan(0);
+        for (const index of left) {
+            const {columns: taller, totals} = obstacles(columns, written, index, slot, column);
+            const before = totals.filter((at) => columns[at].top > columns[index].top || (columns[at].top === columns[index].top && at < index));
+            expect(taller.length + before.length, `month ${index}`).toBeGreaterThan(0);
+        }
     });
 });
 
