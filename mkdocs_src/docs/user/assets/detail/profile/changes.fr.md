@@ -36,17 +36,17 @@ Les valeurs qui changent à chaque lecture (encours du fonds, capitalisation bou
 
 L’icône d’horloge 🕘 ouvre la fenêtre **Historique de** pour un élément. Vous la trouvez sur une carte de chiffre clé, à côté des titres de la distribution sectorielle, de la distribution géographique et de la description ; un clic sur une ligne de détail comportant une valeur l’ouvre aussi.
 
-- Pour un **nombre** (un pourcentage, un montant, une durée…), un graphique depuis le premier jour de l’élément : un point marque chaque nouvelle valeur, coloré selon qui l’a fournie — une source, ou une valeur saisie à la main.
+- Pour un **nombre** (un pourcentage, un montant, une durée…), un graphique depuis le premier jour de l’élément : un signe ouvre chaque nouvelle valeur : un cercle pour une source, un losange pour une valeur saisie à la main, un losange vide pour une valeur d’avant le profil.
 - Pour les **pays** et les **secteurs**, un graphique d’une modification, la plus récente en premier ; cliquez sur une autre ligne du tableau pour voir celle-ci. **Barres** affiche uniquement les entrées dont le poids a changé, la plus forte variation en premier : le poids avant en gris, le poids après dans la couleur de l’entrée, et la différence en points de pourcentage. Dix au départ, puis **Afficher N de plus**. **Aires** affiche tout l’historique, empilé, comme sur le tableau de bord. Une entrée a la même couleur dans les deux graphiques. La fenêtre mémorise votre choix dans ce navigateur. Une part comportant un seul pays ou secteur n’a pas de graphique.
 - En dessous, le même tableau que **Dernières modifications**, avec chaque modification de cet élément, et le même **Oublier**.
-- Un texte ne dispose que du tableau.
+- Un texte n’a pas de graphique.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="L’historique du coût annuel : un graphique en escalier avec un point pour chaque nouvelle valeur, celle saisie à la main dans sa propre couleur, et chaque modification en dessous" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="L’historique du coût annuel : une ligne avec une bande par valeur dans la couleur de son auteur, un graphique en escalier avec un cercle pour chaque valeur d’une source et un losange pour celle saisie à la main, leur légende, et chaque modification en dessous" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="L’historique des pays : les barres de la modification la plus récente, le poids de chaque pays avant en gris et après dans sa couleur, avec la différence en points, et chaque modification en dessous" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="L’historique des pays : la ligne de ses versions avec sa légende, les barres de la modification la plus récente, le poids de chaque pays avant en gris et après dans sa couleur, avec la différence en points, et chaque modification en dessous" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 Pour saisir une nouvelle valeur, fermez la fenêtre et utilisez **Modifier les données**.
