@@ -57,7 +57,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {contrastRatio, parseTokens, readTokens, resolveColour, TOKEN_BLOCKS, tokenValue, toHex} from '../../../scripts/theme/theme-roles.mjs';
 import {ciede2000, deltaE00, labOf, OKLAB_XYZ, oklabOfXyz, oklchOf, SHARMA_PAIRS, SRGB_LAB, SRGB_OKLCH} from '$test/colorDistance';
 
-import {CATEGORY_BUCKETS, CATEGORY_KEYS, CATEGORY_ROLES, CATEGORY_SEQUENCE, categoryColor, type CategoryKind, type CategoryRef, COUNTRY_SEQUENCE, countryColors, isUnclassifiedCountry, LINE_SEQUENCE, lookupKey, sequenceColor} from './chartCategories';
+import {CATEGORY_BUCKETS, CATEGORY_KEYS, CATEGORY_ROLES, CATEGORY_SEQUENCE, categoryColor, type CategoryKind, type CategoryRef, COUNTRY_SEQUENCE, countryColors, isMissingCategory, isUnclassifiedCountry, LINE_SEQUENCE, lookupKey, sequenceColor} from './chartCategories';
 import {growthBrokerColor} from './chartPalettes';
 import {familyShade, shadePoles} from './chartShades';
 import {setRoleReader} from './roleColors';
@@ -224,6 +224,11 @@ describe('categoryColor — the lookup', () => {
         }
     });
 
+    it('isMissingCategory: what has no data, in any case — never «Other», a category of its own', () => {
+        for (const key of ['Unknown', 'unknown', 'UNKNOWN', ' unknown ']) expect(isMissingCategory(key), JSON.stringify(key)).toBe(true);
+        for (const key of ['Other', 'OTHER', 'Liquidity', 'Short', 'ITA', 'Technology', '']) expect(isMissingCategory(key), JSON.stringify(key)).toBe(false);
+    });
+
     it('isUnclassifiedCountry: the engine’s Unknown and a provider’s Other, in any case — nothing else', () => {
         for (const key of ['Unknown', 'unknown', 'UNKNOWN', 'Other', 'OTHER', ' other ']) expect(isUnclassifiedCountry(key), JSON.stringify(key)).toBe(true);
         for (const key of ['ITA', 'Others', 'Liquidity', 'european_union', '']) expect(isUnclassifiedCountry(key), JSON.stringify(key)).toBe(false);
@@ -246,7 +251,7 @@ describe('categoryColor — the lookup', () => {
 const NAMESPACE: Record<string, unknown> = await vi.importActual('./chartCategories');
 
 /** What the module's header documents, the types aside (`CategoryKind` and `CategoryRef` are erased). */
-const DOCUMENTED_EXPORTS = ['CATEGORY_BUCKETS', 'CATEGORY_KEYS', 'CATEGORY_ROLES', 'CATEGORY_SEQUENCE', 'COUNTRY_SEQUENCE', 'LINE_SEQUENCE', 'categoryColor', 'countryColors', 'isUnclassifiedCountry', 'lookupKey', 'sequenceColor'];
+const DOCUMENTED_EXPORTS = ['CATEGORY_BUCKETS', 'CATEGORY_KEYS', 'CATEGORY_ROLES', 'CATEGORY_SEQUENCE', 'COUNTRY_SEQUENCE', 'LINE_SEQUENCE', 'categoryColor', 'countryColors', 'isMissingCategory', 'isUnclassifiedCountry', 'lookupKey', 'sequenceColor'];
 
 /** Every path under `value`, at any depth, that holds a colour or a `{light, dark}` pair. */
 function colourLeaks(value: unknown, at: string): string[] {

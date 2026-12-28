@@ -6,10 +6,14 @@
  * - The colours come from the caller, resolved for a canvas ({@link missingHatchOf}) or as roles for CSS
  *   ({@link missingHatchOfRole}); the shares of the colour are the same. No colour is written here.
  * - Where there is no 2D canvas (a unit test) the pattern is its ground alone.
+ * - What has no data in a chart of categories or on a map — «No data» among the sectors, a country nobody holds — is one
+ *   hatch with two roles of its own (the designer's round 5, D11 and D12): {@link noDataFill} on a canvas,
+ *   {@link NO_DATA_BACKGROUND} in HTML. Its line reaches 3:1 on the card. «Other» is a category, never hatched.
  *
  * @module lib/theme/missingHatch
  */
 import {mixOklab} from './chartShades';
+import {chartRoles} from './roleColors';
 
 export interface HatchColours {
     line: string;
@@ -73,3 +77,17 @@ export function hatchBackground({line, ground}: HatchColours, thickness: number 
     const period = Number((HATCH_TILE_PX / Math.SQRT2).toFixed(3));
     return `repeating-linear-gradient(135deg, ${line} 0 ${thickness}px, ${ground} ${thickness}px ${period}px)`;
 }
+
+/**
+ * The fill of what has no data in a chart or a map, read on the chart's own element: the neutral of «unclassified» over the
+ * empty land. Where there is no 2D canvas it is the neutral alone, the colour the thing is known by.
+ */
+export function noDataFill(dark: boolean, scope?: Element | null): HatchPattern | string {
+    const roles = chartRoles(dark, scope);
+    const line = roles.color('--lf-cat-unclassified');
+    const fill = hatchPattern({line, ground: roles.color('--lf-map-empty')});
+    return typeof fill === 'string' ? line : fill;
+}
+
+/** The same hatch as a CSS `background`: a legend, the dot of a tooltip. */
+export const NO_DATA_BACKGROUND = hatchBackground({line: 'var(--lf-cat-unclassified)', ground: 'var(--lf-map-empty)'});
