@@ -129,6 +129,10 @@ The first four come from step 1 of [`005_release_1_3_0_schema`](migrations.md#mi
 Each session cookie carries the version it was issued at (the JWT's `sv` claim). `get_current_user()` refuses, on
 every request, a cookie whose version is not the account's. See [Session Revocation](../security/sessions.md#session-revocation).
 
+A new account starts at the time of its creation, in milliseconds
+([The version of a new account](../security/sessions.md#new-account-version)). The column's default, `0`, is for the
+accounts that the upgrade finds.
+
 `user_service.end_sessions()` raises it by one, ending every older session of the account, on:
 
 - a password change or reset (a reset link included);

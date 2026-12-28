@@ -2,9 +2,9 @@
 
 ## 🔁 Session Revocation {: #session-revocation }
 
-Each account has a session generation, `users.session_version` (`0` on a new account), and each session cookie carries
-the generation it was issued at, the `sv` claim. Raising the account's version ends every session issued before it, on
-every device, at its next request.
+Each account has a session generation, `users.session_version`, which starts at [the time of its
+creation](#new-account-version), and each session cookie carries the generation it was issued at, the `sv` claim.
+Raising the account's version ends every session issued before it, on every device, at its next request.
 
 There is no session store: the check compares one integer column of the user row that `get_current_user()` already
 loads on every request.
@@ -40,9 +40,9 @@ loads on every request.
 
 ??? info "Data from an earlier version"
 
-    A cookie issued before session versions existed has no `sv`: it counts as session version `0`, the starting value
-    of every account. Nobody is signed out by the upgrade, and the first raise of an account's version ends those
-    cookies like any other.
+    A cookie issued before session versions existed has no `sv`: it counts as session version `0`, the value the
+    upgrade gives the accounts it finds. Nobody is signed out by the upgrade, and the first raise of an account's
+    version ends those cookies like any other.
 
 ### 📋 What ends the sessions {: #what-ends-sessions }
 
@@ -55,7 +55,7 @@ by one, in the caller's transaction, and does not commit: the caller commits it 
 | Email change | `user_service.move_email()` (see below) | From the Profile tab: every other session, with a new cookie as for a password change. From the command line or the link: all of them |
 | Owner's email change | A link of the instance owner's address change, spent by `POST /api/v1/email/email-change/confirm` → `instance_owner.confirm_email_change()` | All of them |
 | Owner assignment | `instance_owner.assign_owner_and_send_reset()`, after a restore or the preparer of a backup | All of them |
-| Owner's account created | `instance_owner.create_owner_and_send_reset()`, after a restore with no account to take | None to end: the account is new, and its version starts above every other |
+| Owner's account created | `instance_owner.create_owner_and_send_reset()`, after a restore with no account to take | None to end: the account is new |
 | User limit | `user_service.deactivate_for_limit()`: an account deactivated because the user limit was lowered | All of them |
 | Password reset | `./dev.py user reset` → `user_service.reset_password()`; a [reset link](../access_control/reset_links.md#reset-links) spent by `POST /api/v1/auth/password-reset` → `user_service.complete_password_reset()` | All of them |
 | Deactivation | `./dev.py user deactivate` → `user_service.set_user_active(…, False)`; `PATCH /api/v1/users/{user_id}` with `is_active: false` → `user_service.update_user_status()` | All of them: a later activation does not bring them back |
@@ -130,6 +130,18 @@ change and spend it after, within its 30 minutes.
   ([Revocation](account-tokens.md#account-token-revocation)).
 - Nothing is revoked for a refused change, the same address in another A–Z case, or a username alone.
 - What it revokes is logged as *Account tokens revoked* (`count`, `user_id`, `purpose`), with no address.
+
+### 🆕 The version of a new account {: #new-account-version }
+
+Every account of the app is created by `user_service.create_user()`: registration, an invitation, the sign-in provider,
+the command line, the initial administrator and the owner created after a restore. Its version is
+`first_session_version()`: the time in milliseconds, or one more than the largest version of the database when the
+clock is behind it.
+
+- **The scale of a restore's value** (below), so versions only go up, whichever of the two gave them.
+- **A time, not a counter**: `end_sessions()` still adds one.
+
+`test_session_version.py` keeps `create_user()` the only place that creates an account.
 
 ### ♻️ After a restore {: #restore-session-version }
 

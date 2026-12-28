@@ -462,7 +462,7 @@ route reaches `owner.create_owner_by_command()`.
   `assign_owner_and_send_reset()`: the owner's mark, an unusable password, no link to a provider, one reset link.
 - **A password nobody knows, never `NO_PASSWORD`**: with that mark «Forgot password?» would answer «ask an administrator»,
   and this account is the administrator.
-- **`session_version` starts above every other**, as a restore leaves the accounts of the backup.
+- **Its `session_version` starts as that of [any new account](sessions.md#new-account-version).**
 - **The record comes after.** Killed before the commit, nothing happened. Killed after it, a closed instance offers `owner`,
   which finds the new account by its address; an open one has its owner already, and `user owner-link` sends the link.
 - **Nobody is named** with `--json` or `--yes`, nor in the command's log (`log_names_no_account()`): the username and the

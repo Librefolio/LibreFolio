@@ -9,8 +9,9 @@ LibreFolio authenticates with a **signed JWT** kept in an HTTP-only cookie. The 
 neither in memory nor in the database. Its one piece of session state is a version per account,
 `users.session_version`, raised by one to end all of the account's sessions at once.
 
-A restore sets every account's version to the restore time in milliseconds instead: a time, not a counter, which the
-next change still raises by one ([Session Revocation](security/sessions.md#session-revocation)).
+An account starts at the time of its creation, and a restore sets every account to the restore time, both in
+milliseconds: a time, not a counter, which the next change still raises by one
+([Session Revocation](security/sessions.md#session-revocation)).
 
 ### 🔄 How it Works
 
