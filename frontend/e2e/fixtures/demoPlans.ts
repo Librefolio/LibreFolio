@@ -7,6 +7,7 @@ import {expect, type Locator} from './playwright';
 import {attr, CALCULATION_TIMEOUT_MS, TOOLS_COMPUTE_STREAM_PATH, UI_TIMEOUT_MS} from './plannerCompute';
 import {continueTo, PAGE_TIMEOUT_MS, plannerToolCode, READ_TIMEOUT_MS} from './plannerSeed';
 import type {DemoRequest, Json} from '$lib/features/demo/demoKey';
+import type {Walk} from './demoPages';
 import type {DemoVisit} from './demoRecorder';
 
 export const COMPUTE = '/api/v1/tools/compute';
@@ -42,8 +43,14 @@ export const PLAN_DRAFTS: PlanDraft[] = [
     },
 ];
 
-/** Fills the draft and calculates it: the requests of its last preview and of the plan, as `/tools/compute` hears them. */
-export async function calculateExample(visit: DemoVisit, draft: PlanDraft, ids: {broker: number; assets: ReadonlyMap<string, number>}): Promise<DemoRequest[]> {
+interface PlanIds {
+    broker: number;
+    /** By name. */
+    assets: ReadonlyMap<string, number>;
+}
+
+/** Fills the draft of the Tool that is open, and calculates it. */
+export async function fillExample(visit: Walk, draft: PlanDraft, ids: PlanIds): Promise<void> {
     const {page} = visit;
     const {prefix} = draft;
     const targets = Object.entries(draft.targets).map(([name, target]) => {
@@ -53,7 +60,6 @@ export async function calculateExample(visit: DemoVisit, draft: PlanDraft, ids: 
     });
     const settled = (dialog: Locator, body: string) => expect(dialog.getByTestId(body)).toHaveAttribute('data-state', 'ready', {timeout: READ_TIMEOUT_MS});
 
-    await visit.go(draft.component, `/tools/${await plannerToolCode(page, draft.component)}`, prefix);
     const planner = page.getByTestId('tool-host').getByTestId(prefix);
     await expect(planner).toHaveAttribute('data-step', 'scenario', {timeout: PAGE_TIMEOUT_MS});
     await continueTo(planner, prefix, 'liquidity');
@@ -118,6 +124,13 @@ export async function calculateExample(visit: DemoVisit, draft: PlanDraft, ids: 
     await expect(planner).toHaveAttribute('data-view', 'result', {timeout: CALCULATION_TIMEOUT_MS});
     await expect(planner, 'the calculation ends').toHaveAttribute('data-busy', 'false', {timeout: CALCULATION_TIMEOUT_MS});
     await visit.settle();
+}
+
+/** Opens the Tool, fills the draft and calculates it: the requests of its last preview and of the plan, as `/tools/compute` hears them. */
+export async function calculateExample(visit: DemoVisit, draft: PlanDraft, ids: PlanIds): Promise<DemoRequest[]> {
+    const {prefix} = draft;
+    await visit.go(draft.component, `/tools/${await plannerToolCode(visit.page, draft.component)}`, prefix);
+    await fillExample(visit, draft, ids);
 
     const operationOf = ({request}: {request: DemoRequest}) => ((request.body as {items: Array<{parameters: Json}>}).items[0].parameters as {operation?: string}).operation;
     const asked = visit.seen.filter(({step: at, request}) => at.startsWith(draft.component) && request.url.startsWith(COMPUTE));
