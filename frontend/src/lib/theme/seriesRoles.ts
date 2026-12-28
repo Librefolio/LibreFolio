@@ -29,11 +29,11 @@ import {trackTheme} from './themeTick.svelte';
 
 /** The roles the series stand on, each with its value in both themes: tokens.css, resolved. Kept equal by the parity gate. */
 export const SERIES_ROLE_VALUES = {
-    '--lf-focus': {light: '#236b4d', dark: '#429e79'},
     '--lf-checked': {light: '#236b4d', dark: '#429e79'},
     '--lf-gain': {light: '#18794e', dark: '#5fb876'},
     '--lf-loss': {light: '#c82838', dark: '#ff7a86'},
     '--lf-info': {light: '#155eef', dark: '#3f86fa'},
+    '--lf-info-on-soft': {light: '#1e40af', dark: '#93c5fd'},
     '--lf-success': {light: '#135c4f', dark: '#3ed1b6'},
     '--lf-warning': {light: '#ae4e00', dark: '#f59e0b'},
     '--lf-warning-soft': {light: '#fef3c7', dark: '#291e0c'},

@@ -72,8 +72,10 @@
         periodBand?: boolean;
         /** The words written under the period's band, on lanes of coupons; left out where they would touch the mark. */
         periodLabel?: string;
-        /** The day chosen: a line crosses the lanes there. */
+        /** The day chosen: a column on lanes with a rail, else the band that holds it (its caller sets it `on`). */
         cursor?: string;
+        /** What the pill over that day says; no pill without it. */
+        cursorLabel?: string;
         /** The ids of the ticks chosen. */
         selected?: readonly string[];
         /** The days the axis opens on; the whole axis when absent. */
@@ -90,7 +92,7 @@
         testId?: string;
     }
 
-    let {lanes, start, end, today, todayLabel, period, periodBand = true, periodLabel, cursor, selected = [], open, onpick, oncursor, minSpanDays = 7, nameWidth, testId = 'timeline-lanes'}: Props = $props();
+    let {lanes, start, end, today, todayLabel, period, periodBand = true, periodLabel, cursor, cursorLabel, selected = [], open, onpick, oncursor, minSpanDays = 7, nameWidth, testId = 'timeline-lanes'}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
     /** The width ECharts measured, in pixels: it decides the layout (a phone puts the names above the lanes). */
@@ -157,7 +159,7 @@
 
     $effect(() => {
         // Everything the drawing depends on is read here, so each of them draws again.
-        void [lanes, start, end, today, todayLabel, period, periodBand, periodLabel, cursor, selected, win.start, win.end, host.dark, host.colorsRevision, layout, container];
+        void [lanes, start, end, today, todayLabel, period, periodBand, periodLabel, cursor, cursorLabel, selected, win.start, win.end, host.dark, host.colorsRevision, layout, container];
         void uiLocale();
         void tick().then(render);
     });
@@ -194,6 +196,8 @@
                 period,
                 periodBand,
                 cursor,
+                cursorLabel,
+                measure: textWidth,
                 selected,
                 window: win,
                 layout: measured,
