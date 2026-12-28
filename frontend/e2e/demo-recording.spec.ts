@@ -21,6 +21,7 @@ import {isComparisonCut, isYearlyCut, LOTS, PLANNER_SOURCE, yearlyAlone} from '$
 import {RISK, ROLLING_RETURN} from '$lib/features/demo/demoNearest';
 import {POSITIONS, REPORT, wholeReportBody} from '$lib/features/demo/demoQuestion';
 import {todayIso} from '$lib/utils/dateOnly';
+import {hiddenAssets} from '../scripts/demo/assets.mjs';
 import {requestProblem, schemaProblems} from '../scripts/demo/checks.mjs';
 import {checkPlans, toolFingerprints} from '../scripts/demo/plans.mjs';
 import {isBetweenShown} from '../scripts/demo/pairs.mjs';
@@ -98,12 +99,11 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     rmSync(reportOf(name), {force: true});
     const brokers = (await read<{items: Array<{id: number; name: string}>}>('/api/v1/brokers')).items;
     const brokerIds = brokers.map(({id}) => id);
-    const assets = await read<Asset[]>('/api/v1/assets/query');
+    const everyone = await read<Asset[]>('/api/v1/assets/query');
+    const moved = (await read<Array<{asset_id: number | null}>>('/api/v1/transactions')).map(({asset_id}) => asset_id);
     const {version} = await read<{version: string}>('/api/v1/system/info');
     const routes = (await read<{items: Array<{base: string; quote: string}>}>('/api/v1/fx/providers/routes')).items;
     const pairs = [...new Set(routes.map(({base, quote}) => `${base}/${quote}`))];
-    const benchmarks = [...assets].sort((a, b) => Number(b.is_benchmark ?? false) - Number(a.is_benchmark ?? false)).map(({id}) => id);
-    const marked = assets.filter((asset) => asset.is_benchmark).map(({id}) => id);
     expect(brokers, "Demo's three brokers").toHaveLength(3);
 
     const groups = groupsOf(brokerIds);
@@ -118,21 +118,24 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     );
     const firstDays = reports.map(({history}) => history[0].date);
     // The pages of assets and pairs begin it where their own line does: earlier than any broker.
-    const priced = await api.post(PRICES, {data: assets.map(({id}) => ({asset_id: id, date_range: {start: 'min', end: today}, include_price: true}))});
+    const priced = await api.post(PRICES, {data: everyone.map(({id}) => ({asset_id: id, date_range: {start: 'min', end: today}, include_price: true}))});
     const rated = await api.post(RATES, {data: pairs.map((pair) => ({from_amount: {code: pair.split('/')[0], amount: '1'}, to: pair.split('/')[1], date_range: {start: 'min', end: today}}))});
     expect([priced.ok(), rated.ok()], 'the lines of the assets and of the pairs').toEqual([true, true]);
     const {items} = (await priced.json()) as {items: Array<{asset_id: number; prices: Array<{date: string}>}>};
     const {results} = (await rated.json()) as {results: Array<{conversion_date: string; request_index: number}>};
     const ofPairs = results.filter(({request_index}, index) => results[index - 1]?.request_index !== request_index).map(({conversion_date}) => conversion_date);
     const lineDays = [...new Set([...items.flatMap(({prices}) => prices[0]?.date ?? []), ...ofPairs])];
-    const withPrices = new Set(items.filter(({prices}) => prices.length > 0).map(({asset_id}) => asset_id));
+    const hidden = hiddenAssets(everyone, {priced: items.filter(({prices}) => prices.length > 0).map(({asset_id}) => asset_id), moved});
+    const assets = everyone.filter(({id}) => !hidden.has(id));
+    const benchmarks = [...assets].sort((a, b) => Number(b.is_benchmark ?? false) - Number(a.is_benchmark ?? false)).map(({id}) => id);
+    const marked = assets.filter((asset) => asset.is_benchmark).map(({id}) => id);
     const positions = reports[0].positions_contribution.positions.flatMap(({asset_id, broker_id}) => (broker_id === null ? [] : [{asset_id, broker_id}]));
     const held = [...new Set(positions.map(({asset_id}) => asset_id))];
     const frame: DemoFrame = {recordedOn: today, periods: PERIODS.map((preset) => ({name: preset, start: starts[preset], ...(preset === 'MAX' ? {firstDay: firstDays[0]} : {})}))};
 
-    const recorder = new DemoRecorder(api, frame, {brokers: brokerIds, pairs, benchmarks, positions}, problem);
+    const recorder = new DemoRecorder(api, frame, {brokers: brokerIds, pairs, benchmarks, positions}, problem, hidden);
     recorder.section = openSection(folder, {...identity, periods: frame.periods.map((one) => ({...one})), version, whole: (ask: DemoRequest) => recorder.whole(ask)});
-    say(`${assets.length} assets, ${pairs.length} pairs, brokers from ${firstDays.join(', ')}, lines from ${lineDays.join(', ')}`);
+    say(`${assets.length} assets (${hidden.size} without prices left out), ${pairs.length} pairs, brokers from ${firstDays.join(', ')}, lines from ${lineDays.join(', ')}`);
 
     const problems: string[] = [];
     /** One visit of the pages, in a browser of its own: the only source of the questions. */
@@ -140,7 +143,7 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     const visit = async (title: string, choice: {start?: string; brokers?: number[]}, steps: (visit: DemoVisit) => Promise<void>) => {
         const own = await browser.newContext({...look, storageState: await context.storageState()});
         await openAs(own, {userId: user.id, start: choice.start ?? starts['3M'], end: today, brokers: choice.brokers});
-        const one = new DemoVisit(await own.newPage());
+        const one = new DemoVisit(await own.newPage(), hidden);
         await one.start();
         // What the page asked before a step went wrong is recorded all the same: the part stays open, and says every reason.
         await steps(one).catch(async (error: unknown) => {
@@ -182,7 +185,7 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     };
     const [category, part] = kind.split(' ');
     const sizes = CATEGORIES[category][part].groups ?? [brokerIds.length];
-    return {kind, read, problem, brokers, brokerIds, assets, priced: assets.filter(({id}) => withPrices.has(id)), held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, lineDays, recorder, problems, visit, say, end};
+    return {kind, read, problem, brokers, brokerIds, assets, held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, lineDays, recorder, problems, visit, say, end};
 }
 type Session = Awaited<ReturnType<typeof begin>>;
 
@@ -371,8 +374,8 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         await session.end([]);
     },
     async 'assets converted'(session, currency) {
-        const {priced, recorder, today, visit} = session;
-        const others = priced.filter((asset) => asset.currency !== currency);
+        const {assets, recorder, today, visit} = session;
+        const others = assets.filter((asset) => asset.currency !== currency);
         const pages = await visit(`assets in ${currency}`, {}, async (one) => {
             for (const {id} of others) await convertAsset(one, id, currency);
         });
@@ -383,7 +386,7 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         await recorder.flush();
         await variations(session, currency).everyPeriod([{requests}]);
         // A comparison names the currency of the page even for an asset that has it already.
-        for (const {id} of priced) recorder.add(post(PRICES, [{asset_id: id, target_currency: currency, date_range: {start: 'min', end: today}, include_price: true, include_events: true}]));
+        for (const {id} of assets) recorder.add(post(PRICES, [{asset_id: id, target_currency: currency, date_range: {start: 'min', end: today}, include_price: true, include_events: true}]));
         await assetIndicators(session, others, currency);
         await session.end(seen);
     },

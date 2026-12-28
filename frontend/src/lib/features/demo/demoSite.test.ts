@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {z} from 'zod';
 import {MOST_BYTES, schemaProblems, snapshotProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
+import {hiddenAssets, withoutAssets} from '../../../../scripts/demo/assets.mjs';
 import {shownCurrencies} from '../../../../scripts/demo/currencies.mjs';
 import {markedIndexes} from '../../../../scripts/demo/indexes.mjs';
 import {asksWeights, weightedSets, weightQuestions} from '../../../../scripts/demo/weights.mjs';
@@ -145,6 +146,52 @@ describe('the pairs of currencies the demo lists', () => {
 
     it('are left alone where the list was not recorded', () => {
         expect(shownPairs(recorded([rates('EUR', 'USD', 1)]).answers)).toBeNull();
+    });
+});
+
+describe('the assets the demo shows', () => {
+    const ASSETS = '/api/v1/assets/query';
+    const all = [
+        {id: 1, display_name: 'Apple Inc.', currency: 'USD'},
+        {id: 2, display_name: 'Korea Tech Stock', currency: 'KRW'},
+    ];
+
+    it('are not those without prices that «Demo» never had', () => {
+        expect(hiddenAssets(all, {priced: [1], moved: [1]})).toEqual(new Set([2]));
+        expect(hiddenAssets(all, {priced: [1, 2], moved: []})).toEqual(new Set());
+    });
+
+    it('stop the recording when «Demo» had one that has no prices: it is a fault, and is not hidden', () => {
+        expect(() => hiddenAssets(all, {priced: [1], moved: [1, 2]})).toThrow(/Korea Tech Stock.*no prices/);
+    });
+
+    it('are the only ones in the lists of the pages and of the planners, and the currencies follow', () => {
+        const hidden = new Set([2]);
+        expect(withoutAssets(ASSETS, all, hidden)).toEqual([all[0]]);
+        const source = {
+            assets: [
+                {asset_id: 'asset:1', source_asset_id: 1},
+                {asset_id: 'asset:2', source_asset_id: 2},
+            ],
+            brokers: [{broker_id: 2}],
+        };
+        expect(withoutAssets('/api/v1/portfolio/allocation-source', source, hidden)).toEqual({...source, assets: [source.assets[0]]});
+        const currencies = {items: ['EUR', 'KRW', 'USD'].map((code) => ({code}))};
+        const recording = recorded([
+            [get('/api/v1/utilities/currencies?language=en'), currencies],
+            [get(ASSETS), withoutAssets(ASSETS, all, hidden)],
+        ]);
+        expect(shownCurrencies(recording.answers)[0].answer.items.map(({code}) => code)).toEqual(['EUR', 'USD']);
+    });
+
+    it('leave every other answer as it is', () => {
+        for (const [url, answer] of [
+            ['/api/v1/transactions', all],
+            [ASSETS, null],
+            [ASSETS, {detail: 'refused'}],
+        ] as const)
+            expect(withoutAssets(url, answer, new Set([2]))).toBe(answer);
+        expect(withoutAssets(ASSETS, all, new Set())).toBe(all);
     });
 });
 
