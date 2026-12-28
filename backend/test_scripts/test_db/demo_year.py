@@ -6,10 +6,15 @@ splits that make its charts jump. The guide's pictures and the public demo want 
 beside those rows, on a user and three brokers of its own that nobody else can open, so no test sees it by accident.
 
 - ``demo_operations`` is the year: a pure function of the day it is counted back from and of the prices. Fourteen monthly
-  cycles, so the number of rows is the same whatever the day. It decides how much to spend, never how many units to buy:
-  the units are what the money buys at the close of the day, rounded down, so the cash cannot go below zero.
+  cycles, so the number of rows is the same whatever the day. It decides how much to spend, never how many units to buy
+  (but for the bonds): the units are what the money buys at the close of the day, rounded down, so the cash cannot go
+  below zero.
 - ``fund_closes`` prices the three funds the mock leaves without a history. They move with the mock's own MSCI World
   Index, and end at the prices the gallery shows on their cards.
+- ``DEMO_BONDS`` are three made-up government bonds, the only assets this module adds. Their dates count back from a
+  maturity set in months from today, so whatever the day some coupons are collected and the next is near. Here the nominal
+  is what is decided: the deposit of the same days pays for it, and ``bond_closes`` keeps the price near 100.
+- ``complete_profiles`` fills what a fund and a share say of themselves.
 - ``populate_demo_year`` writes it all. It runs after every other step: the ids of the rows of today do not move, and the
   simulated prices depend on the assets' ids.
 
@@ -18,19 +23,25 @@ Names, amounts and fees are invented.
 
 from __future__ import annotations
 
+import json
 import math
 import random
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
-from decimal import ROUND_DOWN, Decimal
+from decimal import ROUND_CEILING, ROUND_DOWN, Decimal
 
 from sqlmodel import Session, select
 
-from backend.app.db import Asset, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User, UserRole
+from backend.app.db import Asset, AssetType, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User, UserRole
+from backend.app.db.models import AssetProfileUpdate
 from backend.app.schemas.broker_profile import BrokerOperatingProfile, operating_profile_text
 from backend.app.services.accounts.auth_service import hash_password
+from backend.app.services.assets.profile.catalogue import CATALOGUE, normalize_value
+from backend.app.services.files.static_uploads import SYSTEM_USER_ID
 from backend.app.services.financial_math.fees import calculate_fee
+from backend.app.services.financial_math.interest import COUPONS_PER_YEAR, anchored_coupon_date
+from backend.app.services.financial_math.valuation import compute_holding_value
 from backend.app.services.transactions.charges import charge_link_issue
 from backend.test_scripts.test_db.sample_icons import SAMPLE_ICONS
 
@@ -110,6 +121,100 @@ _SWING = 0.65
 _PIECE = {APPLE: "1", MICROSOFT: "1", TESLA: "1", BITCOIN: "0.00001", ETHEREUM: "0.0001"}
 _THOUSANDTH = "0.001"
 
+#: A bond is quoted per 100 of nominal, and its quantity is the nominal.
+NOMINAL_BASE = 100
+
+
+@dataclass(frozen=True)
+class DemoBond:
+    """A government bond nobody issued. The months count from the one of today, and every payment is on the 15th.
+
+    ``rates`` are the annual ones: one, or two for a coupon that steps up ``step_back`` months before the maturity.
+    """
+
+    name: str
+    currency: str
+    nominal: Decimal
+    frequency: str
+    coupon_type: str
+    rates: tuple[Decimal, ...]
+    maturity_in: int
+    life: int
+    last_close: Decimal
+    country: str
+    issuer: str
+    description: str
+    purchase: str
+    step_back: int = 0
+
+    def maturity(self, today: date) -> date:
+        return _fifteenth(today, self.maturity_in)
+
+    def issued(self, today: date) -> date:
+        """A regular coupon day, years before the first price: no coupon is a short one."""
+        return anchored_coupon_date(self.maturity(today), -self.life)
+
+    def steps_up_on(self, today: date) -> date:
+        return anchored_coupon_date(self.maturity(today), -self.step_back)
+
+    def coupons(self, today: date) -> list[tuple[date, Decimal]]:
+        """The payments of the bond's life up to ``today``, the oldest first: day, and amount for the nominal."""
+        per_year = COUPONS_PER_YEAR[self.frequency]
+        days = [anchored_coupon_date(self.maturity(today), -back) for back in range(self.life - 12 // per_year, -1, -12 // per_year)]
+        return [(day, self.nominal * self.rates[0 if day <= self.steps_up_on(today) else -1] / per_year) for day in days if day < today]
+
+
+DEMO_BONDS: tuple[DemoBond, ...] = (
+    DemoBond(
+        name="BTP 3.5%",
+        currency="EUR",
+        nominal=Decimal("4000"),
+        frequency="semiannual",
+        coupon_type="fixed",
+        rates=(Decimal("0.035"),),
+        maturity_in=34,
+        life=84,
+        last_close=Decimal("101.35"),
+        country="ITA",
+        issuer="Italian Treasury",
+        description="Italian government bond with a fixed coupon every six months",
+        purchase="My first bond: a coupon every six months",
+    ),
+    DemoBond(
+        name="US Treasury 4%",
+        currency="USD",
+        nominal=Decimal("3000"),
+        frequency="semiannual",
+        coupon_type="fixed",
+        rates=(Decimal("0.04"),),
+        maturity_in=25,
+        life=84,
+        last_close=Decimal("99.60"),
+        country="USA",
+        issuer="US Treasury",
+        description="US government note with a fixed coupon every six months, in dollars",
+        purchase="A government bond in dollars too",
+    ),
+    DemoBond(
+        name="BTP Step-up",
+        currency="EUR",
+        nominal=Decimal("3000"),
+        frequency="quarterly",
+        coupon_type="step_up",
+        rates=(Decimal("0.028"), Decimal("0.036")),
+        step_back=24,
+        maturity_in=20,
+        life=72,
+        last_close=Decimal("100.45"),
+        country="ITA",
+        issuer="Italian Treasury",
+        description="Italian government bond for savers: a coupon every quarter, higher in the last years",
+        purchase="Coupons every quarter, and they grow",
+    ),
+)
+#: The month of the purchases, counted from today's: after a coupon of the third bond, before one of the second.
+_BONDS_BOUGHT = -12
+
 _CENT = Decimal("0.01")
 _ZERO = Decimal("0")
 CYCLES = 14
@@ -145,6 +250,11 @@ def _weekday(day: date) -> date:
 
 def _next_weekday(day: date) -> date:
     return _weekday(day + timedelta(days=1))
+
+
+def _fifteenth(today: date, months: int) -> date:
+    """The 15th of the month ``months`` from the one of ``today``."""
+    return anchored_coupon_date(today.replace(day=15), months)
 
 
 def cycle_starts(today: date) -> list[date]:
@@ -194,6 +304,10 @@ class _Ledger:
         self._commission(trade)
         return trade
 
+    def buy_bond(self, broker: str, day: date, bond: DemoBond) -> None:
+        cost = compute_holding_value(bond.nominal, self.price(bond.name, day), NOMINAL_BASE)
+        self._commission(self.write(Operation(broker=broker, type=TransactionType.BUY, date=day, amount=-cost.quantize(_CENT), currency=bond.currency, asset=bond.name, quantity=bond.nominal, description=bond.purchase, tags="core,long-term")))
+
     def sell(self, broker: str, day: date, asset: str, part: str, currency: str, description: str) -> Operation:
         """A ``part`` of the units held, at the close of the day."""
         units = (self.held(broker, asset, day) * Decimal(part)).quantize(Decimal(_PIECE.get(asset, _THOUSANDTH)), rounding=ROUND_DOWN)
@@ -206,6 +320,10 @@ class _Ledger:
 
     def income(self, broker: str, day: date, asset: str, kind: TransactionType, gross: Decimal, currency: str, description: str) -> Operation:
         return self.write(Operation(broker=broker, type=kind, date=day, amount=gross.quantize(_CENT), currency=currency, asset=asset, description=description, tags="long-term"))
+
+    def coupon(self, broker: str, day: date, bond: DemoBond, gross: Decimal) -> None:
+        coupon = self.income(broker, day, bond.name, TransactionType.INTEREST, gross, bond.currency, description="Coupon")
+        self.withheld(coupon, "0.125", description="Tax withheld on the coupon")
 
     def loan_interest(self, day: date, *, last: bool) -> None:
         """A quarter's interest on the loan and its tax. ``last``: the mock has the loan paid back by then, «Demo» still holds it."""
@@ -269,7 +387,133 @@ def demo_operations(today: date, price: Price, rate: Rate) -> list[Operation]:
         day = _weekday(today - timedelta(days=days_ago))
         dividend = ledger.income(SAVINGS, day, APPLE, TransactionType.DIVIDEND, ledger.held(SAVINGS, APPLE, day) * Decimal(per_share), "USD", description="Quarterly dividend")
         ledger.withheld(dividend, "0.15", description="US tax withheld on the dividend")
+    _bond_operations(ledger, today)
     return sorted(ledger.operations, key=lambda one: one.date)
+
+
+def _bond_operations(ledger: _Ledger, today: date) -> None:
+    """The three bonds bought together a year ago, and the coupons received since: on the 15th, or the Monday after a weekend."""
+    arrival = _weekday(_fifteenth(today, _BONDS_BOUGHT).replace(day=5))
+    changed = _next_weekday(arrival)
+    bought = _next_weekday(changed)
+    ledger.deposit(SAVINGS, arrival, "10000", description="Money from a savings account, for some bonds")
+    dollars = sum(compute_holding_value(bond.nominal, ledger.price(bond.name, bought), NOMINAL_BASE) for bond in DEMO_BONDS if bond.currency == "USD")
+    # A hundredth more than the bond costs, for its commission; whole tens of euros
+    euros = (dollars * Decimal("1.01") / ledger.rate(changed)).quantize(Decimal("1E+1"), rounding=ROUND_CEILING)
+    ledger.exchange(SAVINGS, changed, format(euros, "f"), description="Dollars for the Treasury")
+    for bond in DEMO_BONDS:
+        ledger.buy_bond(SAVINGS, bought, bond)
+        for due, gross in bond.coupons(today):
+            if due > bought:
+                ledger.coupon(SAVINGS, _weekday(due), bond, gross)
+
+
+def bond_closes(days: Iterable[date]) -> dict[str, list[tuple[date, Decimal]]]:
+    """The closes of the three bonds on ``days``, per 100 of nominal, up to their ``last_close``: a government bond with two or
+    three years to go moves by tenths, and comes back."""
+    days = list(days)
+    closes = {}
+    for bond in DEMO_BONDS:
+        away = 0.0  # logarithm of the distance from the pace
+        path = []
+        for day in days:
+            away = 0.94 * away + random.Random(f"demo bond|{bond.name}|{day.isoformat()}").uniform(-0.0022, 0.0022)
+            path.append(away)
+        closes[bond.name] = [(day, (bond.last_close * Decimal(str(math.exp(one - path[-1])))).quantize(_CENT)) for day, one in zip(days, path, strict=True)]
+    return closes
+
+
+def bond_profile(bond: DemoBond, today: date) -> dict[str, object]:
+    """What the bond says of itself, voice by voice; the coupon calendar is counted from here."""
+    maturity, issued = bond.maturity(today), bond.issued(today)
+    voices: dict[str, object] = {
+        "description": bond.description,
+        "geography": {bond.country: "1"},
+        "sector": {"Government Bonds": "1"},
+        "coupon_rate": bond.rates[-1],
+        "maturity_date": maturity,
+        "coupon_frequency": bond.frequency,
+        "coupon_type": bond.coupon_type,
+        "day_count": "act_act_icma",
+        "interest_start_date": issued,
+        "issuer_name": bond.issuer,
+        "issuer_type": "sovereign",
+        "legal_form": "bond",
+        "min_lot": "1000" if bond.currency == "EUR" else "100",
+    }
+    if bond.step_back:
+        change = bond.steps_up_on(today)
+        first, last = bond.rates
+        voices["coupon_schedule"] = [{"from": issued, "to": change - timedelta(days=1), "rate": first}, {"from": change, "to": maturity, "rate": last}]
+    if bond is DEMO_BONDS[0]:
+        voices |= {
+            "coupon_period_rate": bond.rates[0] / COUPONS_PER_YEAR[bond.frequency],
+            "withholding_tax": "0.125",
+            "outstanding_amount": {"amount": "15000000000", "currency": bond.currency},
+            "yield_gross": "0.03",
+            "yield_net": "0.026",
+            "modified_duration": "2.7",
+        }
+    return voices
+
+
+#: What the fund says of itself beside its costs and size, which have a history already (``populate_profile_history``).
+_FUND_PROFILE: dict[str, object] = {
+    "sector": {"Technology": "0.26", "Financials": "0.16", "Industrials": "0.11", "Health Care": "0.10", "Consumer Discretionary": "0.10", "Telecommunication": "0.08", "Consumer Staples": "0.06", "Energy": "0.04", "Basic Materials": "0.03", "Utilities": "0.03", "Real Estate": "0.03"},
+    "fund_provider": "Amundi",
+    "index_name": "MSCI World",
+    "replication": "physical_sampling",
+    "distribution_policy": "accumulating",
+    "fund_domicile": "IRL",
+    "fund_currency": "USD",
+    "management_fee": "0.0012",
+    "legal_form": "ucits_fund",
+}
+#: Round and invented, in dollars: the value of the company at each reading (days ago), and its last year.
+_APPLE_VALUES = ((90, "2900000000000"), (45, "3100000000000"), (7, "3000000000000"))
+_APPLE_YEAR = {"revenue": "400000000000", "net_income": "100000000000"}
+#: A figure that changes at every reading goes stale after a month: the last one is of this many days ago.
+_READ_AGO = 7
+
+
+def _profile_row(asset: Asset, key: str, value: object, day: date, source: str, of: date | None = None) -> AssetProfileUpdate:
+    """One reading of ``day``, written on that day; ``of`` is the day the data are of."""
+    stored = json.dumps(normalize_value(key, value), ensure_ascii=False, separators=(",", ":"))
+    return AssetProfileUpdate(asset_id=asset.id, key=key, value=stored, source=source, read_on=day, source_date=of or day, created_at=datetime.combine(day, time(12), UTC))
+
+
+def create_bonds(session: Session, today: date, days: Iterable[date]) -> dict[str, Asset]:
+    """The three bonds, priced on ``days``, with their profile true from the first of them."""
+    days = list(days)
+    assets = {bond.name: Asset(display_name=bond.name, currency=bond.currency, asset_type=AssetType.BOND, quote_base_quantity=NOMINAL_BASE) for bond in DEMO_BONDS}
+    for bond in DEMO_BONDS:
+        session.add(assets[bond.name])
+        session.flush()  # the ids in the order of the list
+    for name, closes in bond_closes(days).items():
+        volume = random.Random(f"demo bond volume|{name}")
+        for day, close in closes:
+            session.add(_quote(assets[name], day, close, spread="0.001", volume=volume.randint(100_000, 900_000), source="manual_seed"))
+        print(f"  ✅ {name}: {len(closes)} price points, up to {closes[-1][1]}")
+    for bond in DEMO_BONDS:
+        source = "borsa_italiana" if bond.country == "ITA" else "yfinance"
+        for key, value in bond_profile(bond, today).items():
+            session.add(_profile_row(assets[bond.name], key, value, today - timedelta(days=_READ_AGO) if CATALOGUE[key].volatile else days[0], source))
+    session.flush()
+    return assets
+
+
+def complete_profiles(session: Session, today: date) -> None:
+    """The voices a fund and a share lacked. Apple keeps its sectors and countries: other tests read them."""
+    fund, apple = (session.exec(select(Asset).where(Asset.display_name == name)).one() for name in (WORLD, APPLE))
+    first = session.exec(select(PriceHistory.date).where(PriceHistory.asset_id == fund.id).order_by(PriceHistory.date)).first()  # type: ignore[arg-type]
+    for key, value in {**_FUND_PROFILE, "inception_date": _fifteenth(today, -96)}.items():
+        session.add(_profile_row(fund, key, value, first, "justetf"))
+    for ago, value in _APPLE_VALUES:
+        session.add(_profile_row(apple, "market_cap", {"amount": value, "currency": "USD"}, today - timedelta(days=ago), "yfinance"))
+    year_end = date((today - timedelta(days=60)).year - 1, 12, 31)
+    for key, value in _APPLE_YEAR.items():
+        session.add(_profile_row(apple, key, {"amount": value, "currency": "USD"}, year_end + timedelta(days=45), "yfinance", of=year_end))
+    session.flush()
 
 
 def fund_closes(index: Iterable[tuple[date, Decimal]], rates: dict[date, Decimal]) -> dict[str, list[tuple[date, Decimal]]]:
@@ -302,27 +546,40 @@ def fund_closes(index: Iterable[tuple[date, Decimal]], rates: dict[date, Decimal
     return {name: [(day, (last * Decimal(str(math.exp(one - path[name][-1])))).quantize(Decimal("0.0001"))) for (day, _), one in zip(days, path[name], strict=True)] for name, last in ETF_LAST_CLOSES.items()}
 
 
+def _quote(asset: Asset, day: date, close: Decimal, *, spread: str, volume: int, source: str) -> PriceHistory:
+    """The price row of one day; ``spread`` is how far the day went on each side of its close, as a share of it."""
+    wide = Decimal(spread)
+    return PriceHistory(
+        asset_id=asset.id,
+        date=day,
+        open=close * (1 - wide / 5),
+        high=close * (1 + wide),
+        low=close * (1 - wide),
+        close=close,
+        volume=Decimal(volume),
+        currency=asset.currency,
+        source_plugin_key=source,
+    )
+
+
 def _price_the_funds(session: Session, assets: dict[str, Asset]) -> None:
     index = session.exec(select(PriceHistory.date, PriceHistory.close).where(PriceHistory.asset_id == assets[INDEX].id).order_by(PriceHistory.date)).all()  # type: ignore[arg-type]
     rates = dict(session.exec(select(FxRate.date, FxRate.rate).where(FxRate.base == "EUR", FxRate.quote == "USD")).all())
     for name, closes in fund_closes(index, rates).items():
         volume = random.Random(f"demo year volume|{name}")
         for day, close in closes:
-            session.add(
-                PriceHistory(
-                    asset_id=assets[name].id,
-                    date=day,
-                    open=close * Decimal("0.998"),
-                    high=close * Decimal("1.01"),
-                    low=close * Decimal("0.99"),
-                    close=close,
-                    volume=Decimal(volume.randint(100_000, 900_000)),
-                    currency=assets[name].currency,
-                    source_plugin_key="justetf",
-                )
-            )
+            session.add(_quote(assets[name], day, close, spread="0.01", volume=volume.randint(100_000, 900_000), source="justetf"))
         print(f"  ✅ {name}: {len(closes)} price points, up to {closes[-1][1]}")
     session.flush()
+
+
+def _wear_icons(owners: Mapping[str, Asset | Broker], user_id: int, today: date) -> None:
+    """Upload the drawing of each owner, as a file older than the first operation: the newest ones come first in the lists."""
+    opened = datetime.combine(today - timedelta(days=430), time(9), UTC)
+    for icon in SAMPLE_ICONS:
+        owner = owners.get(icon.asset or icon.broker or "")
+        if owner is not None:
+            owner.icon_url = icon.upload(user_id, opened)
 
 
 def _create_user_and_brokers(session: Session, today: date) -> dict[str, Broker]:
@@ -336,10 +593,7 @@ def _create_user_and_brokers(session: Session, today: date) -> dict[str, Broker]
         session.flush()  # the ids in the order of the list
         session.add(BrokerUserAccess(user_id=user.id, broker_id=broker.id, role=UserRole.OWNER, share_percentage=Decimal("1")))
         print(f"  ✅ {user.username} → {broker.name} (OWNER, 100%)")
-    opened = datetime.combine(today - timedelta(days=430), time(9), UTC)  # when it wrote its brokers down, before the first operation
-    for icon in SAMPLE_ICONS:
-        if icon.broker in brokers:
-            brokers[icon.broker].icon_url = icon.upload(user.id, opened)
+    _wear_icons(brokers, user.id, today)
     _set_avatar(session, user, DEMO_AVATAR, _default_avatar_ids())  # the populate's own avatar step ran before this user was there
     session.commit()
 
@@ -348,7 +602,8 @@ def _create_user_and_brokers(session: Session, today: date) -> dict[str, Broker]
 
 
 def populate_demo_year(session: Session, today: date) -> None:
-    """Write «Demo», its brokers, the prices of the three funds and the year of operations counted back from ``today``.
+    """Write «Demo», its brokers, the prices of the three funds, the three bonds and the year of operations counted back
+    from ``today``.
 
     The last step of the populate: it reads the prices and rates of the others and moves none of their rows.
     """
@@ -359,11 +614,24 @@ def populate_demo_year(session: Session, today: date) -> None:
     assets = {asset.display_name: asset for asset in session.exec(select(Asset)).all()}
     brokers = _create_user_and_brokers(session, today)
     _price_the_funds(session, assets)
+    index = session.exec(select(PriceHistory.date).where(PriceHistory.asset_id == assets[INDEX].id).order_by(PriceHistory.date)).all()  # type: ignore[arg-type]
+    bonds = create_bonds(session, today, index)
+    _wear_icons(bonds, SYSTEM_USER_ID, today)
+    assets |= bonds
 
     closes = {(asset_id, day): close for asset_id, day, close in session.exec(select(PriceHistory.asset_id, PriceHistory.date, PriceHistory.close)).all()}
     rates = dict(session.exec(select(FxRate.date, FxRate.rate).where(FxRate.base == "EUR", FxRate.quote == "USD")).all())
     operations = demo_operations(today, lambda asset, day: closes[assets[asset].id, day], lambda day: rates[day])
+    write_operations(session, operations, brokers, assets)
+    session.commit()
+    date_legacy_profile_rows(session)  # again: the three funds have a first price now
+    complete_profiles(session, today)
+    session.commit()
+    print(f"  ✅ {len(operations)} operations, {operations[0].date} → {operations[-1].date}")
 
+
+def write_operations(session: Session, operations: list[Operation], brokers: dict[str, Broker], assets: dict[str, Asset]) -> None:
+    """A row for each operation, then the links between the two legs of an exchange and from a charge to its parent."""
     rows: dict[int, Transaction] = {}
     for operation in operations:
         row = Transaction(
@@ -390,6 +658,4 @@ def populate_demo_year(session: Session, today: date) -> None:
             if issue is not None:
                 raise RuntimeError(f"{operation.description!r} → #{parent.id}: {issue[0]} ({issue[1]})")
             row.parent_transaction_id = parent.id
-    session.commit()
-    date_legacy_profile_rows(session)  # again: the three funds have a first price now
-    print(f"  ✅ {len(operations)} operations, {operations[0].date} → {operations[-1].date}")
+    session.flush()
