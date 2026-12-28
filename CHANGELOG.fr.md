@@ -109,6 +109,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **Pour les panneaux d'hébergement et les scripts** : la ligne de `backup pending --json` dit aussi si une sauvegarde de sécurité est conservée et quand la plus récente a été faite (`newest_safety_backup`), même quand l'état de la restauration ne peut pas être lu, et que `--recover previous` ne déplace aucune donnée (`previous_moves_data`).
 - **Pour les panneaux d’hébergement et les scripts : pourquoi le propriétaire n’a pas de compte après une restauration.** La ligne de `backup pending --json` et `GET /api/v1/panel/status` (dans `restore`) donnent `owner_refusal`, un mot comme `email_taken` ou `no_account`, ou `null`. Jamais un nom ni une adresse.
+- **Instances gérées : `backup pending --recover new_owner` crée un compte pour le propriétaire** lorsque personne, dans les données restaurées, ne peut être repris pour lui. Elle affiche le nom d’utilisateur et l’adresse, et demande avant d’écrire ; un script ajoute `--yes`. Le propriétaire reçoit par e-mail un lien pour choisir un mot de passe, et tous les autres comptes restent tels quels.
 
 ### 🔄 Modifié
 
@@ -481,6 +482,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **`./dev.py db` travaille sur la base de données qu'il indique** : avec `LIBREFOLIO_TEST_MODE` activée, ou avec des réglages différents dans `.env` et dans le shell, `db create-clean` pouvait supprimer une base de données et en recréer une autre.
 - **Les commandes `./dev.py db` et un serveur qui démarre ne modifient plus ensemble la même base de données** : `db upgrade` attend la fin de la migration du serveur ; `db downgrade` et `db create-clean` refusent et ne changent rien.
 - **Instances gérées : `user reassign-owner` rouvre aussi une instance dont la restauration n’avait pas pu donner de compte au propriétaire.** Après la commande, la page « Le compte du propriétaire n'est pas prêt » restait, car la restauration gardait encore le refus : un redémarrage suffit désormais.
+- **Le compte du propriétaire après une restauration : `backup pending --recover owner` prend le compte qui a l’adresse du propriétaire** lorsque celui choisi lors de la restauration n’existe plus. Avant, il réessayait celui qui manquait, pour rien. La ligne de `backup pending --json` le dit avec `owner_changed`.
+- **Instances gérées : une seconde restauration ne rouvre plus une instance qui attend son propriétaire.** Confirmée par-dessus une restauration dont le propriétaire n’a pas encore de compte, puis annulée, par quelqu’un ou par un démarrage, elle laissait l’instance ouverte, et personne ne donnait de compte au propriétaire. Désormais, LibreFolio reste fermé, et `backup pending` dit de nouveau ce qu’il faut au propriétaire. Tant que la seconde restauration n’est pas terminée, `user reassign-owner` est refusé.
 
 ### ⚠️ Changements incompatibles
 

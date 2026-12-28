@@ -31,12 +31,15 @@ not write it a second time, and uvicorn's own «Exception in ASGI application» 
 #   "Value X for date Y"  → TRACE (if repeated N times per operation)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+import contextlib
 import gzip
 import logging
 import logging.handlers
 import re
 import shutil
 import sys
+from collections.abc import Iterator
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import unquote_plus
@@ -95,6 +98,23 @@ def _line_request_id(context: Any, event_kw: dict[str, Any]) -> str | None:
     return structlog.contextvars.get_contextvars().get("request_id")
 
 
+#: The fields that tell which account a line is about.
+ACCOUNT_FIELDS = frozenset({"user_id", "username", "owner_id", "account_id"})
+
+_names_no_account: ContextVar[bool] = ContextVar("names_no_account", default=False)
+
+
+@contextlib.contextmanager
+def log_names_no_account() -> Iterator[None]:
+    """Every line logged in the block leaves out ``ACCOUNT_FIELDS``, whoever writes it: for a command whose output a program
+    collects and which must not say whose account it touched (``backup pending``). The server's own lines keep them."""
+    token = _names_no_account.set(True)
+    try:
+        yield
+    finally:
+        _names_no_account.reset(token)
+
+
 class LibreFolioBoundLogger(structlog.stdlib.BoundLogger):
     """structlog's stdlib logger, with one traceback per exception and the «reported» mark (lot H-60).
 
@@ -104,6 +124,7 @@ class LibreFolioBoundLogger(structlog.stdlib.BoundLogger):
       about (``exc_info``, else the one being handled), for the request the line names (its ``request_id``, H-60r), with
       every exception the line's traceback shows when it renders one. In the wrapper, not in a processor:
       ``capture_logs()`` replaces the processors, and the code under test must behave as in production.
+    - Inside ``log_names_no_account()`` a line loses the fields that name an account.
     """
 
     def exception(self, event: str | None = None, *args: Any, **kw: Any) -> Any:
@@ -111,6 +132,8 @@ class LibreFolioBoundLogger(structlog.stdlib.BoundLogger):
         return self._proxy_to_logger("error", event, *args, **kw)
 
     def _proxy_to_logger(self, method_name: str, event: str | None = None, *event_args: Any, **event_kw: Any) -> Any:
+        if _names_no_account.get():
+            event_kw = {name: value for name, value in event_kw.items() if name not in ACCOUNT_FIELDS}
         level = _REPORTING_LEVELS.get(method_name)
         if level is not None and self._logger.isEnabledFor(level):
             error, with_traceback = _reported_exception(event_kw.get("exc_info"))

@@ -50,8 +50,8 @@ from backend.app.services.accounts.onboarding_service import reset_onboarding_pr
 from backend.app.services.accounts.registration_service import RegistrationError
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.email import verification as email_verification
-from backend.app.services.platform.instance_backup.apply import RestoreInUseError, restore_awaiting_owner
-from backend.app.services.platform.instance_backup.owner import AssignmentByHand, RestoreNotWritableError, assign_owner_by_hand
+from backend.app.services.platform.instance_backup.apply import RestoreAlreadyPendingError, RestoreInUseError, restore_owing_owner
+from backend.app.services.platform.instance_backup.owner import AssignmentByHand, RestoreNotWritableError, SecondRestoreHalfWayError, assign_owner_by_hand
 from backend.app.utils.runtime.errors import code_site, visible_causes
 from scripts.cli_base import text_to_stderr
 
@@ -283,7 +283,7 @@ async def cmd_reassign_owner(username: str):
     start then serves, and gives the account to nobody else (``owner.assign_owner_by_hand``).
     """
     data_dir = get_data_dir()
-    if restore_awaiting_owner(data_dir) is not None:
+    if restore_owing_owner(data_dir) is not None:
         from scripts import backup_cli  # noqa: PLC0415 — only this command, and only then
 
         # The state of the restore is private to its owner: written by root, the server could not read it.
@@ -303,6 +303,21 @@ async def cmd_reassign_owner(username: str):
             done = await assign_owner_by_hand(session, user.id, data_dir)
         except instance_owner.OwnerAssignmentError as exc:
             print(f"❌ {_OWNER_REFUSALS.get(exc.code, exc.code)}")
+            return False
+        except RestoreAlreadyPendingError as exc:
+            print(f"❌ Nothing changed: {exc} ({exc.code})")
+            print("   It may replace the data of now, so nobody can become the owner until it ends.")
+            print()
+            print("👉 Drop the restore that waits, then run the command again:")
+            print("      ./dev.py backup pending --cancel")
+            print(again)
+            return False
+        except SecondRestoreHalfWayError as exc:
+            print(f"❌ Nothing changed: {exc} (restore_in_use)")
+            print("   It may replace the data of now, so nobody can become the owner until it ends.")
+            print()
+            print("👉 Start LibreFolio, which ends that restore, then run the command again:")
+            print(again)
             return False
         except RestoreInUseError as exc:
             print(f"❌ Nothing changed: {exc} (restore_in_use)")

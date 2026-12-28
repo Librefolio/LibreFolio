@@ -174,6 +174,7 @@ def _follow(data_dir: Path, stage_id: str, until: float, old: tuple[int, int] | 
         except apply.RestoreStateUnreadableError as exc:
             _say(f"❌ {exc} ({exc.code})")
             return 1
+        state = state.latest if state is not None else None  # undone, it may have given back the restore it was confirmed over
         if state is None or state.stage_id != stage_id:
             _say("⚠️  The restore was cancelled meanwhile: the data stays as it is")
             return 1
@@ -218,7 +219,7 @@ def _settled(data_dir: Path, state) -> int:
 
     if state.status == "committed":
         _say("✅ The restore was applied\n   Sign in with an administrator of the backup.")
-        backup_cli._print_owner_outcome(state)
+        backup_cli._print_owner_outcome(state, data_dir)
         return 0
     if state.status == "rolled_back":
         if state.reason == "allowed_backups_not_enough":

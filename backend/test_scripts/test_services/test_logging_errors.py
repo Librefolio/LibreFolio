@@ -56,6 +56,9 @@ rendered chain with the traceback; any other true ``exc_info``, ``exception()`` 
 exception being handled; no ``exc_info``, or a false one, the exception being handled alone, without the traceback.
 The filter on ``uvicorn.error`` does not change: it drops the record of an exception reported in any request.
 
+``log_names_no_account()`` (request 161): inside it a line loses the fields that name an account, whatever module writes it,
+in the coroutines and the threads the block starts too; outside it a line keeps them.
+
 Pure: no server, no database, no network, no file written outside ``tmp_path``. The tests that call
 ``configure_logging()`` (file logging off) put every logger, the root handlers pytest attached for the test and
 structlog's configuration back before they end. A ``request_id`` goes into structlog's contextvars only through
@@ -65,6 +68,7 @@ interpreter, which writes no bytecode. Every exception is built here, and no mes
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import contextvars
 import importlib
@@ -1572,3 +1576,25 @@ def test_a_failure_the_app_wrote_is_not_written_again_by_uvicorn():
     assert written == 1, f"the app wrote the failure: its traceback must reach the log once, not again from uvicorn ({written} times):\n{app_output}{uvicorn_output}"
     assert "Exception in ASGI application" not in uvicorn_output, f"uvicorn wrote again a failure the app had written: {uvicorn_output}"
     print_success("✓ The app's line once, uvicorn's record of the same failure dropped")
+
+
+def test_inside_log_names_no_account_a_line_loses_the_fields_that_name_an_account():
+    """Request 161: a command run for the owner of a hosted instance logs what it did, never whose account it was."""
+    print_section("log_names_no_account")
+    logger = get_logger(LOGGER_NAME)
+    account = {"user_id": 7, "username": "ada", "owner_id": 7, "account_id": 7}
+
+    async def elsewhere() -> None:
+        logger.info("in a coroutine", outcome="sent", **account)
+        await asyncio.to_thread(logger.warning, "in a thread", outcome="sent", **account)
+
+    with capture_logs() as events:
+        with logging_config.log_names_no_account():
+            logger.info("here", outcome="sent", **account)
+            asyncio.run(elsewhere())
+        logger.info("after", outcome="sent", **account)
+    inside, after = events[:-1], events[-1]
+    assert [event["event"] for event in inside] == ["here", "in a coroutine", "in a thread"], f"barrier: every line is written: {events}"
+    assert all(set(event) == {"event", "log_level", "outcome"} for event in inside), f"no account, the rest whole: {inside}"
+    assert {key: after[key] for key in account} == account, f"outside, a line says which account: {after}"
+    print_success("no account inside, as ever outside")

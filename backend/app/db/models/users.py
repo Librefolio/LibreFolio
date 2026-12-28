@@ -58,7 +58,7 @@ class User(SQLModel, table=True):
     donation_popup_logins_since_shown: int = Field(default=0, nullable=False, sa_column_kwargs={"server_default": text("0")})
 
     # Session version of the account, carried by the session JWT as `sv`: raising it (user_service.end_sessions)
-    # ends every session issued before.
+    # ends every session issued before. A new account gets a value of its own (user_service.first_session_version).
     session_version: int = Field(default=0, nullable=False, sa_column_kwargs={"server_default": text("0")})
     # When the email address was verified; NULL for the accounts that existed before migration 005.
     email_verified_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)

@@ -109,6 +109,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Per i pannelli di hosting e gli script**: la riga di `backup pending --json` dice anche se è conservato un backup di sicurezza e quando è stato fatto il più recente (`newest_safety_backup`), pure quando lo stato del ripristino non si può leggere, e che `--recover previous` non sposta dati (`previous_moves_data`).
 - **Per i pannelli di hosting e gli script: perché il proprietario non ha un account dopo un ripristino.** La riga di `backup pending --json` e `GET /api/v1/panel/status` (in `restore`) danno `owner_refusal`, una parola come `email_taken` o `no_account`, oppure `null`. Mai un nome o un indirizzo.
+- **Istanze gestite: `backup pending --recover new_owner` crea un account per il proprietario** quando nei dati ripristinati non c'è nessuno da prendere al suo posto. Mostra il nome utente e l'indirizzo, e chiede prima di scrivere; uno script aggiunge `--yes`. Il proprietario riceve per email un link con cui scegliere una password, e ogni altro account resta com'è.
 
 ### 🔄 Modifiche
 
@@ -481,6 +482,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **`./dev.py db` lavora sul database che indica**: con `LIBREFOLIO_TEST_MODE` attiva, o con `.env` e shell impostati in modo diverso, `db create-clean` poteva eliminare un database e ricrearne un altro.
 - **I comandi `./dev.py db` e un server che si avvia non modificano più insieme lo stesso database**: `db upgrade` aspetta la fine della migrazione del server; `db downgrade` e `db create-clean` rifiutano e non cambiano nulla.
 - **Istanze gestite: `user reassign-owner` riapre anche un'istanza il cui ripristino non era riuscito a dare un account al proprietario.** Dopo il comando la pagina «L'account del titolare non è pronto» restava, perché il ripristino conservava ancora il rifiuto: ora basta un riavvio.
+- **L'account del proprietario dopo un ripristino: `backup pending --recover owner` prende l'account che ha l'indirizzo del proprietario** quando quello scelto al ripristino non c'è più. Prima riprovava quello mancante, a vuoto. La riga di `backup pending --json` lo dice con `owner_changed`.
+- **Istanze gestite: un secondo ripristino non riapre più un'istanza che aspetta il proprietario.** Confermato sopra un ripristino il cui proprietario non ha ancora un account, e poi annullato, da qualcuno o da un avvio, lasciava l'istanza aperta e nessuno dava un account al proprietario. Ora LibreFolio resta chiuso, e `backup pending` dice di nuovo che cosa serve al proprietario. Finché il secondo ripristino non finisce, `user reassign-owner` viene rifiutato.
 
 ### ⚠️ Modifiche incompatibili
 

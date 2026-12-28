@@ -83,6 +83,7 @@ def storage_notices(data_dir: Path, limit_mb: int | None) -> list[AdminNotice]:
 def restore_notices(data_dir: Path) -> list[AdminNotice]:
     """The last restore was rolled back. The one place that says when this notice is on (the Restore card shows the same)."""
     state = read_restore(data_dir)
+    state = state.latest if state is not None else None
     if state is None or state.status != "rolled_back":
         return []
     return [AdminNotice("backup.restore_rolled_back", "backup", event=state.finished_at.isoformat() if state.finished_at else state.stage_id)]
