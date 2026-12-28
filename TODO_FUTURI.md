@@ -51,13 +51,10 @@ Yahoo, il registro ESMA), e la pagina dell'asset le mostra nella scheda «Profil
 - **Rendimento e duration calcolati da noi** invece che letti dalle fonti (ex C-87), in
   `backend/app/services/financial_math/`.
 - **Il calendario di cedole e dividendi attesi** (journal, `68_assetProfile/calendario-cedole-PROF.md`).
-- **Portafoglio diviso per obiettivi** (GitHub #52, @Xgialippo, 17/10/2026; qui dal 22/10, decisione del developer):
-  raggruppare gli asset per obiettivo («i pilastri di Coletti»: fondo emergenze, pensione…), con sottogruppi o tag, e
-  filtrare la Dashboard per gruppo. Oggi la Dashboard si filtra solo per broker. Si lega all'idea dei «Portafogli»,
-  gruppi di broker, di asset o di entrambi (vedi «Idee sparse»). Domande poste all'utente il 18/10, ancora
-  senza risposta: un asset sta in un solo obiettivo o si divide (a quote o a lotti)? gruppi di broker, di asset o
-  tutti e due? cosa vedere per ogni portafoglio (Dashboard filtrata, KPI e allocazione propri, allocazione obiettivo
-  per il PAC)? Registro: `PROSSIMI_LAVORI.md`, #52.
+- **Portafoglio diviso per obiettivi** (GitHub #52, @Xgialippo, 17/10/2026): raggruppare asset e broker per obiettivo
+  («i pilastri di Coletti»: fondo emergenze, pensione…) e filtrare la Dashboard per gruppo. Lo studio del 14/12 è pronto e
+  il lavoro è nella lista della 1.6 (developer, 23/12/2026): journal, `Release_2/Phase_1.5/ATTIVITA_INIZIO_1.6.md`,
+  «Portafogli per obiettivo».
 - **Documenti attaccati all'asset** (il KID) e **note personali**.
 - **Nuove fonti e aiuti**:
   - **GLEIF**: nome e paese dell'emittente, dal LEI che il profilo già salva (`issuer_lei`);
