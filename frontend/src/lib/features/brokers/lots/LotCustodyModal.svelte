@@ -131,12 +131,11 @@
         return signed === undefined ? 'text-lf-primary' : signTone(signed, 'portfolio');
     }
 
-    /* colour: closest role, to review: open/transfer/close markers on success/info/warning tints; "other" stays categorical violet until the categorical roles exist */
     function markerClass(kind: string): string {
         if (kind === 'open') return 'bg-lf-success-soft text-lf-success-on-soft';
         if (kind === 'transfer') return 'bg-lf-info-soft text-lf-info-on-soft';
         if (kind === 'close') return 'bg-lf-warning-soft text-lf-warning-on-soft';
-        return 'bg-violet-100 px-2 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300';
+        return 'bg-lf-cat-stock-soft px-2 text-lf-cat-stock-on-soft';
     }
 
     function stateLabel(state: string): string {
@@ -459,7 +458,6 @@
                                         {:else}
                                             <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                                 <ArrowRightLeft size={16} class="text-lf-info" />
-                                                <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
                                                 <span>{$_('brokers.lots.states.IN_TRANSIT')}</span>
                                             </div>
                                         {/if}
@@ -482,7 +480,6 @@
                                     {:else}
                                         <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                             <ArrowRightLeft size={16} class="text-lf-info" />
-                                            <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
                                             <span>{$_('brokers.lots.states.IN_TRANSIT')}</span>
                                         </div>
                                     {/if}
