@@ -1065,6 +1065,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/result/TaxSummary.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OrderDetail.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ProofPanel.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/BackendTimingBar.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerExposureBullets.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/rebalancerExposureTooltip.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OutcomeHeader.rebalancer.test.ts",
