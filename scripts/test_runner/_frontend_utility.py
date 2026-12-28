@@ -366,6 +366,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/brokers/lots/lotWacChartData.test.ts",
             "src/lib/features/brokers/lots/lotReturnPercent.test.ts",
             "src/lib/features/brokers/lots/lotComparisonChartHelpers.test.ts",
+            "src/lib/features/brokers/lots/lotBadges.test.ts",
             "src/lib/features/brokers/lots/lotSelectionReturn.test.ts",
             "src/lib/features/brokers/lots/lotComparisonTooltips.test.ts",
             "src/lib/features/brokers/lots/lotComparisonSeries.test.ts",

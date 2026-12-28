@@ -117,16 +117,15 @@ export function createLotCells(context: LotCellsContext) {
     }
 
     function statusBadgeHtml(state: LotState, secondary: boolean): string {
-        /* colour: closest role, to review: lot states on success, warning, neutral, info and danger tints; DISTRIBUTED stays violet (categorical) */
         const classes =
             state === 'OPEN'
                 ? 'border border-lf-success-line bg-lf-success-soft text-lf-success-on-soft'
                 : state === 'PARTIALLY_CLOSED'
                   ? 'border border-lf-warning-line bg-lf-warning-soft text-lf-warning-on-soft'
                   : state === 'CLOSED'
-                    ? 'border border-lf-subtle bg-lf-neutral text-lf-secondary'
+                    ? 'border border-lf-cat-other/40 bg-lf-cat-other-soft text-lf-cat-other-on-soft'
                     : state === 'DISTRIBUTED'
-                      ? 'border border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-300'
+                      ? 'border border-lf-cat-stock/40 bg-lf-cat-stock-soft text-lf-cat-stock-on-soft'
                       : state === 'IN_TRANSIT'
                         ? 'border border-lf-info-line bg-lf-info-soft text-lf-info-on-soft'
                         : 'border border-lf-danger-line bg-lf-danger-soft text-lf-danger-on-soft';
@@ -303,11 +302,10 @@ export function createLotCells(context: LotCellsContext) {
         }
 
         const distributedLabel = brokerIds.length > 1 ? label('brokers.lots.brokersCount', '{count} brokers').replace('{count}', String(brokerIds.length)) : label('brokers.lots.states.IN_TRANSIT', 'In transit');
-        /* colour: closest role, to review: the transit badge, sky blue as in the status badge, on the info tint */
         const transitBadge = hasInTransit ? `<span class="rounded-full border border-lf-info-line bg-lf-info-soft px-1.5 py-0.5 text-[11px] font-semibold text-lf-info-on-soft">${escapeHtml(label('brokers.lots.inTransitShort', 'Transit'))}</span>` : '';
         return {
             type: 'html',
-            html: `<span class="inline-flex max-w-full items-center gap-1.5" data-testid="unified-lots-custody-${row.lotId}"><span class="rounded-full border border-violet-200 bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-700 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-300">${escapeHtml(distributedLabel)}</span>${transitBadge}</span>`,
+            html: `<span class="inline-flex max-w-full items-center gap-1.5" data-testid="unified-lots-custody-${row.lotId}"><span class="rounded-full border border-lf-cat-stock/40 bg-lf-cat-stock-soft px-2 py-1 text-xs font-semibold text-lf-cat-stock-on-soft">${escapeHtml(distributedLabel)}</span>${transitBadge}</span>`,
             tooltip: {html: tooltip, position: 'top', maxWidth: '280px'},
             onClick: () => context.openCustody(row.lot),
         };
