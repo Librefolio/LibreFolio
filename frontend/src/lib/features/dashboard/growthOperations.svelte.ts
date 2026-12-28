@@ -27,7 +27,7 @@ import {getUserStorage, setUserStorage} from '$lib/utils/storage';
 import type {AggregatedResolutionData, PctSeriesKey} from './growthChartData';
 import {GROWTH_LEGEND_ITEM_HEIGHT} from './growthChartOption';
 import type {GrowthTooltipView, Translate} from './growthChartTooltip';
-import {groupOperations, isOperationType, markOffsets, OPERATION_MARK_PX, OPERATION_TYPES, type OperationGroup, type OperationHeights, type OperationMark, type OperationRow, type OperationType} from './growthOperationMarks';
+import {groupOperations, isOperationType, markOffsets, operationsWithin, OPERATION_MARK_PX, OPERATION_TYPES, type OperationGroup, type OperationHeights, type OperationMark, type OperationRow, type OperationType} from './growthOperationMarks';
 import {operationSymbol} from './growthOperationSymbols';
 import {buildOperationTooltip} from './growthOperationTooltip';
 
@@ -61,6 +61,10 @@ export interface GrowthOperationsSources {
     chart: () => ECharts | undefined;
     container: () => HTMLElement | undefined;
     entry: () => AggregatedResolutionData | null;
+    /** The first and last day the chart draws. */
+    days: () => {start: string; end: string} | null;
+    /** The plot's top edge in pixels, as last laid out (`growthResolution.syncPlotGeometry`); 0 before the first layout. */
+    plotTop: () => number;
     stepped: () => boolean;
     tooltipView: () => Omit<GrowthTooltipView, 'isDark' | 'theme'>;
     translate: () => Translate;
@@ -147,7 +151,7 @@ export function createGrowthOperations(sources: GrowthOperationsSources) {
         const view = sources.tooltipView();
         const pixelX = (x: string) => Number(chart.convertToPixel({xAxisIndex: 0}, x));
         const groups = groupOperations({rows, hidden, entry, heights: heights(entry, view), pixelOf: pixelX});
-        const plotTop = (chart as unknown as {getModel(): {getComponent(type: string): {coordinateSystem: {getRect(): {y: number}}}}}).getModel().getComponent('grid').coordinateSystem.getRect().y + (view.viewMode === 'pnl' ? CONTROLS_PX : 0);
+        const plotTop = sources.plotTop() + (view.viewMode === 'pnl' ? CONTROLS_PX : 0);
         const data = new Map<OperationType, Array<{value: [string, number]; symbolOffset: [number, number]; mark: OperationMark}>>();
         for (const group of groups) {
             const {below, offsets} = markOffsets({count: group.types.length, y: Number(chart.convertToPixel({yAxisIndex: 0}, group.value)), topPx: plotTop, candles: entry.ladder});
@@ -225,12 +229,16 @@ export function createGrowthOperations(sources: GrowthOperationsSources) {
             if (sources.settled()) return settle(rows, 0);
             return;
         }
-        const present = rows ? OPERATION_TYPES.filter((type) => rows.some((row) => row.type === type)) : [];
+        const held = rows ? operationsWithin(rows, sources.days()) : [];
+        const present = OPERATION_TYPES.filter((type) => held.some((row) => row.type === type));
         if (present.length === 0 && Object.keys(named).length === 0) return settle(rows, 0);
+
+        // Not laid out yet: the drawing that lays it out calls again.
+        if (sources.plotTop() <= 0) return;
 
         const all = legendNames(sources.translate());
         const names = Object.fromEntries(present.map((type) => [type, all[type]])) as Partial<Record<OperationType, string>>;
-        const next = plan(chart, entry, present.length > 0 ? rows! : []);
+        const next = plan(chart, entry, held);
         const marks = next.groups.reduce((sum, group) => sum + group.types.length, 0);
         const key = JSON.stringify([next.isDark, names, baseNames, [...hidden], next.groups.map(groupKey), [...next.data].map(([type, points]) => [type, points.map((point) => [point.value, point.symbolOffset[1]])])]);
         if (key === applied) return settle(rows, marks);

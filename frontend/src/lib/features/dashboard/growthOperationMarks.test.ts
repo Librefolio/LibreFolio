@@ -8,7 +8,7 @@
 import {describe, expect, it} from 'vitest';
 import {daysBetween} from '$lib/utils/dateOnly';
 import type {AggregatedResolutionData, BucketInfo} from './growthChartData';
-import {groupOperations, isOperationType, markOffsets, OPERATION_GAP_PX, type OperationHeights, type OperationRow} from './growthOperationMarks';
+import {groupOperations, isOperationType, markOffsets, OPERATION_GAP_PX, operationsWithin, type OperationHeights, type OperationRow} from './growthOperationMarks';
 
 let nextId = 1;
 const op = (date: string, type: string, extra: Partial<OperationRow> = {}): OperationRow => ({id: nextId++, date, type, broker_id: 1, asset_id: 1, quantity: '1', cash: {code: 'EUR', amount: '-10'}, ...extra});
@@ -53,6 +53,18 @@ describe('groupOperations — a mark per type and day', () => {
     it('rows in any order come out by day, then by id', () => {
         const [first, second] = [op('2026-01-12', 'BUY'), op('2026-01-11', 'BUY')];
         expect(group([first, second], 1)[0].types[0].rows).toEqual([second, first]);
+    });
+});
+
+describe('operationsWithin — only what the drawn days hold', () => {
+    it('drops the rows before the first day and after the last, whatever the answer held, and the types without a mark', () => {
+        const [first, last] = [op('2026-01-07', 'BUY'), op('2026-01-15', 'SELL')];
+        const rows = [op('2026-01-06', 'BUY'), first, op('2026-01-10', 'FEE'), last, op('2026-01-16', 'REWARD')];
+        expect(operationsWithin(rows, {start: '2026-01-07', end: '2026-01-15'})).toEqual([first, last]);
+    });
+
+    it('drops nothing by day while the drawn days are not known', () => {
+        expect(operationsWithin([op('2026-01-06', 'BUY')], null)).toHaveLength(1);
     });
 });
 
