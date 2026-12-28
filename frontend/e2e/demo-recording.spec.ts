@@ -3,8 +3,8 @@
  *
  * One test records one part (`scripts/demo/parts.mjs`) in a folder of its own, whatever happens to the others: «Demo» opens
  * the part's pages, and what they asked is asked again for every ready period, group of brokers and index. Nothing is
- * computed and nothing is written by hand: a question that no page asked is not in the demo, and an answer that is not fit
- * for a public site stops the part (`scripts/demo/recording.mjs`).
+ * computed, and nothing but the administration is written by hand (`scripts/demo/adminAnswers.mjs`): a question that no page
+ * asked is not in the demo, and an answer that is not fit for a public site stops the part (`scripts/demo/recording.mjs`).
  *
  * `LF_DEMO_RECORDING`: `all` the parts chosen, or `missing` for the ones not recorded yet from this database. Without it
  * nothing runs.
@@ -20,6 +20,7 @@ import {isComparisonCut, isYearlyCut, LOTS, PLANNER_SOURCE, yearlyAlone} from '$
 import {ELIGIBILITY, RISK, ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
 import {POSITIONS, REPORT, wholeReportBody} from '$lib/features/demo/demoQuestion';
 import {todayIso} from '$lib/utils/dateOnly';
+import {ASKED_AS_ADMIN, writtenAnswers} from '../scripts/demo/adminAnswers.mjs';
 import {hiddenAssets} from '../scripts/demo/assets.mjs';
 import {requestProblem, schemaProblems} from '../scripts/demo/checks.mjs';
 import {checkPlans, toolFingerprints} from '../scripts/demo/plans.mjs';
@@ -33,9 +34,9 @@ import {PLACES, placeName} from './fixtures/demoPlaces';
 import {asksWindow, convertAsset, isConverted, visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
 import {calculateExample, COMPUTE, openHeldAssets, PLAN_BROKER, PLAN_DRAFTS, readySets} from './fixtures/demoPlans';
 import {plannerToolCode} from './fixtures/plannerSeed';
-import {DemoRecorder, DemoVisit, openAs, type Seen} from './fixtures/demoRecorder';
+import {DemoRecorder, DemoVisit, openAs, type DemoAdministration, type Seen} from './fixtures/demoRecorder';
 import {expect, test, type Browser} from './fixtures/playwright';
-import {SUPPORTED_LANGUAGES, TEST_DEMO} from './fixtures/test-users';
+import {SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_DEMO} from './fixtures/test-users';
 
 const MODE = process.env.LF_DEMO_RECORDING;
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -80,8 +81,15 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
 
     const context = await browser.newContext(look);
     const api = context.request;
-    const signedIn = await api.post('/api/v1/auth/login', {data: {username: TEST_DEMO.username, password: TEST_DEMO.password}});
-    expect(signedIn.ok(), 'Demo signs in').toBe(true);
+    // Every page of the visitor, who is shown as an administrator, asks something of the administration.
+    const office = await browser.newContext(look);
+    for (const [who, {username, password}] of [
+        [context, TEST_DEMO],
+        [office, TEST_ADMIN],
+    ] as const) {
+        const signedIn = await who.request.post('/api/v1/auth/login', {data: {username, password}});
+        expect(signedIn.ok(), `${username} signs in`).toBe(true);
+    }
     const read = async <T>(url: string): Promise<T> => {
         const answer = await api.get(url);
         expect(answer.ok(), url).toBe(true);
@@ -102,7 +110,9 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     const brokerIds = brokers.map(({id}) => id);
     const everyone = await read<Asset[]>('/api/v1/assets/query');
     const moved = (await read<Array<{asset_id: number | null}>>('/api/v1/transactions')).map(({asset_id}) => asset_id);
-    const {version} = await read<{version: string}>('/api/v1/system/info');
+    const info = await read<{version: string}>('/api/v1/system/info');
+    const {version} = info;
+    const administration: DemoAdministration = {api: office.request, written: writtenAnswers({recordedOn: today, visitorId: user.id, versions: info})};
     const routes = (await read<{items: Array<{base: string; quote: string}>}>('/api/v1/fx/providers/routes')).items;
     const pairs = [...new Set(routes.map(({base, quote}) => `${base}/${quote}`))];
     expect(brokers, "Demo's three brokers").toHaveLength(3);
@@ -134,7 +144,7 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     const held = [...new Set(positions.map(({asset_id}) => asset_id))];
     const frame: DemoFrame = {recordedOn: today, periods: PERIODS.map((preset) => ({name: preset, start: starts[preset], ...(preset === 'MAX' ? {firstDay: firstDays[0]} : {})}))};
 
-    const recorder = new DemoRecorder(api, frame, {brokers: brokerIds, pairs, benchmarks, positions}, problem, hidden);
+    const recorder = new DemoRecorder(api, frame, {brokers: brokerIds, pairs, benchmarks, positions}, problem, hidden, administration);
     recorder.section = openSection(folder, {...identity, periods: frame.periods.map((one) => ({...one})), version, whole: (ask: DemoRequest) => recorder.whole(ask)});
     say(`${assets.length} assets (${hidden.size} without prices left out), ${pairs.length} pairs, brokers from ${firstDays.join(', ')}, lines from ${lineDays.join(', ')}`);
 
@@ -144,7 +154,7 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
     const visit = async (title: string, choice: {start?: string; brokers?: number[]}, steps: (visit: DemoVisit) => Promise<void>) => {
         const own = await browser.newContext({...look, storageState: await context.storageState()});
         await openAs(own, {userId: user.id, start: choice.start ?? starts['3M'], end: today, brokers: choice.brokers});
-        const one = new DemoVisit(await own.newPage(), hidden);
+        const one = new DemoVisit(await own.newPage(), hidden, administration);
         await one.start();
         // What the page asked before a step went wrong is recorded all the same: the part stays open, and says every reason.
         await steps(one).catch(async (error: unknown) => {
@@ -181,12 +191,16 @@ async function begin(browser: Browser, baseURL: string | undefined, {name, kind,
         expect(refused, 'the app accepts every answer').toEqual([]);
         expect(differences, 'the demo hands out what the page received').toEqual([]);
         expect(problems, 'every page came to rest').toEqual([]);
+        // Asked directly, past what the demo shows: an administrator would have been given the brokers and the files of the others.
+        const {user: visitor} = await read<{user: {is_superuser: boolean}}>('/api/v1/auth/me');
+        expect(visitor.is_superuser, '«Demo» is a normal user in the database').toBe(false);
         recorder.section.close();
         await context.close();
+        await office.close();
     };
     const [category, part] = kind.split(' ');
     const sizes = CATEGORIES[category][part].groups ?? [brokerIds.length];
-    return {kind, read, problem, brokers, brokerIds, assets, held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, lineDays, recorder, problems, visit, say, end};
+    return {kind, read, administration, problem, brokers, brokerIds, assets, held, pairs, benchmarks, marked, today, groups: groups.filter(({length}) => sizes.includes(length)), starts, firstDays, lineDays, recorder, problems, visit, say, end};
 }
 type Session = Awaited<ReturnType<typeof begin>>;
 
@@ -383,10 +397,12 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
     'brokers one-press': onePress('brokers'),
     'lists pages': pagesOf('lists', visitLists),
     async 'lists settings'(session, currency) {
-        const {recorder} = session;
+        const {recorder, administration} = session;
         const pages = await session.visit('settings', {}, visitSettings);
         await variations(session, currency).asAsked(asked(pages));
         for (const language of SUPPORTED_LANGUAGES) for (const list of ['currencies', 'countries']) recorder.add(get(`/api/v1/utilities/${list}?language=${language}`));
+        // One press away in the administration's tabs: a person's deletion, the runs, the search of people.
+        for (const url of [...Object.keys(administration.written), ...ASKED_AS_ADMIN]) recorder.add(get(url));
         await recorder.flush();
         await session.end(seenIn(pages));
     },

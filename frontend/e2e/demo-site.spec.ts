@@ -8,7 +8,7 @@ import {ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
 import {openPlace, pressAsking, pressEverything} from './fixtures/demoClicks';
-import {convertAsset, type Walk} from './fixtures/demoPages';
+import {ADMIN_TABS, convertAsset, type Walk} from './fixtures/demoPages';
 import {isNamed, placeName, PLACES, REFUSED, TOLD, type Place} from './fixtures/demoPlaces';
 import {addHeldAssets, fillExample, openHeldAssets, openWeights, PLAN_BROKER, PLAN_DRAFTS, readySets, type PlanDraft} from './fixtures/demoPlans';
 
@@ -26,7 +26,9 @@ const PAGES: Array<[path: string, ready: string]> = [
     ['/fx', 'fx-page'],
     ['/tools', 'tools-catalog-cards'],
     ['/files', 'files-page'],
+    ['/files?tab=backup', 'files-backup-panel'],
     ['/settings/profile', 'settings-page'],
+    ...ADMIN_TABS,
 ];
 
 /** A pair of currencies with no rate at all: the app's own backend refuses it in the same words, and the page says so. */
@@ -115,6 +117,17 @@ const missing = async (page: Page, from = 0) => [
     ...(await failures(page)),
 ];
 
+/** An administrator is told what is not in order beside the entries of the menu, and a visitor that a page is not for them: the demo has neither. */
+const ONLY_FOR_ADMINISTRATORS = /\bonly (?:an )?administrators?\b|admin access required/i;
+const asksAttention = async (page: Page) => {
+    const {dots, count, text} = await page.evaluate(() => ({
+        dots: [...document.querySelectorAll<HTMLElement>('[data-testid$="-attention-dot"], [data-testid="mobile-menu-security-dot"]')].map((one) => one.dataset.testid),
+        count: document.querySelector<HTMLElement>('[data-testid="connection-security"]')?.dataset.securityAttention ?? '0',
+        text: document.querySelector<HTMLElement>('main')?.innerText ?? '',
+    }));
+    return [...dots.map((dot) => `the page shows ${dot}`), ...(count === '0' ? [] : [`${count} things to look at beside the connection`]), ...(ONLY_FOR_ADMINISTRATORS.test(text) ? [`the page says «${ONLY_FOR_ADMINISTRATORS.exec(text)![0]}»`] : [])];
+};
+
 /** The recorder's own steps, taken on the site: after each one, what went wrong is added to the list. */
 function walkOn(page: Page, wrong: string[]): Walk {
     let read = 0;
@@ -195,7 +208,7 @@ for (const daysLater of DAYS_LATER) {
             await expect(page.getByTestId(ready).first()).toBeVisible();
             await expect(page.getByTestId('demo-bar')).toBeVisible();
             await still(page);
-            wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+            wrong.push(...[...(await missing(page)), ...(await asksAttention(page))].map((line) => `${path}: ${line}`));
         }
         expect(await page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.clockLagDays)).toBe(daysLater);
         expect(wrong).toEqual([]);
@@ -967,6 +980,99 @@ test('compared with an asset that is not an index, the figures are there and the
     expect(await choose(indexes[0].id)).toBe(true);
     await expect(bar, 'back to an index').toHaveAttribute('data-state', 'normal');
     await expect(lost).toHaveCount(0);
+});
+
+test('the administration is there to be looked at: one save in each tab is refused in the words of the demo', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const bar = page.getByTestId('demo-bar');
+    const said = refusalText('save', 'en');
+    /** Opens a tab, saves in it, and reads what the visitor reads. */
+    const refused = async (path: string, ready: string, save: () => Promise<void>, shown: Locator) => {
+        await page.goto(path);
+        const tab = page.getByTestId(ready);
+        await expect(tab, path).toBeVisible();
+        await still(page);
+        await expect(bar, `${path}: nothing to say yet`).toHaveAttribute('data-state', 'normal');
+        wrong.push(...[...(await missing(page)), ...(await asksAttention(page))].map((line) => `${path}: ${line}`));
+        await save();
+        await expect(bar, path).toHaveAttribute('data-state', 'read_only');
+        await expect(page.getByTestId('demo-bar-title'), path).toContainText(said);
+        await expect(shown, path).toBeVisible();
+        await still(page);
+        expect((await logOf(page)).filter(({outcome}) => outcome === 'refused').length, `${path}: one save was sent`).toBe(1);
+        // No code of an answer, no name of a message, no «only an administrator».
+        await expect(tab, path).not.toContainText(/\b40[03]\b|demo_read_only|\b\w+\.errors\.\w+/);
+        wrong.push(...(await asksAttention(page)).map((line) => `${path}, after the save: ${line}`));
+    };
+
+    const setting = page.getByTestId('global-setting-max_file_upload_mb');
+    const banner = page.getByTestId('info-banner-error');
+    await refused(
+        '/settings/admin/global',
+        'global-settings-tab',
+        async () => {
+            await page.getByTestId('settings-lock-toggle').click();
+            await setting.getByRole('spinbutton').fill('20');
+            await setting.getByTestId('setting-save').click();
+        },
+        banner,
+    );
+    await expect(banner).toContainText(said);
+
+    const invite = page.getByTestId('users-invite-error');
+    await refused(
+        '/settings/admin/users',
+        'users-tab',
+        async () => {
+            await page.getByTestId('users-invite-button').click();
+            await page.getByTestId('users-invite-create').click();
+        },
+        invite,
+    );
+    await expect(invite).toContainText(said);
+
+    // These two have a sentence of the app's own for a failed save, and the bar has the demo's.
+    await refused('/settings/admin/backup', 'backup-tab', () => page.getByTestId('backup-create').click(), page.getByTestId('backup-error'));
+    await refused(
+        '/files?tab=backup',
+        'files-backup-panel',
+        async () => {
+            await page.getByTestId('backup-cleanup-fold-toggle').click();
+            await page.getByTestId('backup-cleanup-max-days').fill('30');
+            await page.getByTestId('backup-cleanup-save').click();
+        },
+        page.getByTestId('backup-cleanup-error'),
+    );
+
+    const isRefusal = (line: string) => /^console: \[API\] 400 (?:PATCH|POST) \/api\/v1\/(?:settings\/global\/bulk|users\/invites|backup\/instance) /.test(line);
+    expect(wrong.filter((line) => !isRefusal(line))).toEqual([]);
+});
+
+test('what is one press away in the administration is there: the people, the runs, who could join a broker', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('global', '/settings/admin/global', 'global-settings-tab');
+    // It asks for the runs since a moment of the visitor's own clock.
+    await walk.press('scheduler-status-row');
+    await walk.go('users', '/settings/admin/users', 'users-tab');
+    const answers = await page.evaluate(async () => {
+        const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
+        const {items} = await read<{items: Array<{id: number; username: string}>}>('/api/v1/users');
+        const others = items.filter(({username}) => username !== 'Demo');
+        return {
+            people: items.length,
+            deletions: await Promise.all(others.map(async ({id}) => (await read<{username?: string}>(`/api/v1/users/${id}/deletion-preview`)).username)),
+            names: others.map(({username}) => username),
+            found: (await read<{items: Array<{username: string}>}>('/api/v1/users/search?q=car&exclude_broker_id=1')).items.map(({username}) => username),
+            runs: (await read<{entries: unknown[]}>(`/api/v1/settings/scheduler/log?since=${new Date().toISOString()}`)).entries.length,
+        };
+    });
+    expect(answers).toEqual({people: 5, deletions: answers.names, names: answers.names, found: ['Carol'], runs: 3});
+    expect(answers.names).toHaveLength(4);
+    expect([...wrong, ...(await missing(page))]).toEqual([]);
 });
 
 test.describe('a first visit with a browser in Italian', () => {
