@@ -124,7 +124,7 @@ LibreFolio télécharge gratuitement les taux de change auprès des banques cent
     </a>
     <a href="cbk/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="icône CBK">
+            <img src="https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="icône CBK">
             <span class="card-title" style="margin: 0;">Banque centrale du Kenya (CBK)</span>
         </div>
         <span class="card-desc">21 devises contre KES, dont UGX, TZS, RWF et BIF, depuis 2004.</span>
@@ -203,7 +203,7 @@ Chaque banque centrale cote les autres devises contre la sienne, la **devise de 
 | <img src="https://www.superfinanciera.gov.co/info/superfinancierav8/web/portal/img/favicon.png" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **TRM** (TRM Colombie) | COP 🇨🇴 | Chaque jour bancaire colombien, la veille de sa date de validité ; une valeur pour chaque jour | Le taux officiel du dollar américain en Colombie |
 | <img src="https://cpx.cbc.gov.tw/favicon.ico" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **CBC** (Banque centrale de la République de Chine (Taïwan)) | TWD 🇹🇼 | Chaque jour ouvré taïwanais, entre 16:00 et 17:00, heure de Taïwan | Le dollar taïwanais le jour même |
 | <img src="https://www.cbn.gov.ng/favicon.ico" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **CBN** (Banque centrale du Nigeria) | NGN 🇳🇬 | Jours ouvrés nigérians | Le taux officiel du naira |
-| <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **CBK** (Banque centrale du Kenya) | KES 🇰🇪 | Jours ouvrés kényans | Afrique de l'Est (UGX, TZS, RWF, BIF) |
+| <img src="https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **CBK** (Banque centrale du Kenya) | KES 🇰🇪 | Jours ouvrés kényans | Afrique de l'Est (UGX, TZS, RWF, BIF) |
 | <img src="https://www.rbi.org.in/favicon.ico" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **RBI** (Banque de réserve de l'Inde) | INR 🇮🇳 | Jours ouvrés de Mumbai, vers 13:30, heure indienne | Le taux de référence de la roupie (FBIL) |
 | <img src="https://www.bog.gov.gh/wp-content/uploads/2020/08/logo-150x150.png" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **BOG** (Banque du Ghana) | GHS 🇬🇭 | Jours ouvrés ghanéens | Afrique de l'Ouest (NGN, XOF, GMD, SLE) |
 | <img src="https://www.bnr.ro/favicon.ico" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **BNR** (Banque nationale de Roumanie) | RON 🇷🇴 | Quotidien, les jours ouvrés roumains | Europe de l'Est et Moyen-Orient (MDL, UAH, RSD, EGP) |

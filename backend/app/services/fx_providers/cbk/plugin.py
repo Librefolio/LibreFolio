@@ -131,7 +131,7 @@ class CBKProvider(FXRateProvider):
 
     @property
     def icon(self) -> str | None:
-        return "https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png"
+        return "https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png"
 
     @property
     def docs_url(self) -> str | None:

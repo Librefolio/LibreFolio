@@ -1,4 +1,4 @@
-# <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" alt="" width="32"> Banco Central de Kenia (CBK)
+# <img src="https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png" alt="" width="32"> Banco Central de Kenia (CBK)
 
 El proveedor **Banco Central de Kenia (CBK)** obtiene los tipos de cambio diarios publicados por el banco central de Kenia, cotizados frente al chelín keniano (KES), con un historial que se remonta a 2004. Además de las principales monedas, incluye los chelines de Uganda y Tanzania y los francos de Ruanda y Burundi.
 

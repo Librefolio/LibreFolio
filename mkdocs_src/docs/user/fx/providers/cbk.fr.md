@@ -1,4 +1,4 @@
-# <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" alt="" width="32"> Central Bank of Kenya (CBK)
+# <img src="https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png" alt="" width="32"> Central Bank of Kenya (CBK)
 
 Le fournisseur **Central Bank of Kenya (CBK)** récupère les taux de change quotidiens publiés par la banque centrale du Kenya, cotés par rapport au shilling kényan (KES), avec un historique remontant à 2004. Outre les principales devises, il fournit les shillings ougandais et tanzaniens ainsi que les francs rwandais et burundais.
 
