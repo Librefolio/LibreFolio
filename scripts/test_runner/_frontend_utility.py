@@ -392,6 +392,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/portfolio-view/PortfolioRiskTab.test.ts",
             "src/lib/features/portfolio-view/portfolioTransactions.test.ts",
             "src/lib/features/portfolio-view/portfolioTransactionsCache.test.ts",
+            "src/lib/features/portfolio-view/portfolioOperations.svelte.test.ts",
             "src/lib/features/portfolio-view/portfolioBannerActions.test.ts",
             "src/lib/features/portfolio-view/portfolioScopeProfile.test.ts",
             "src/lib/features/portfolio-view/PortfolioToolbar.test.ts",
@@ -913,6 +914,8 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/dashboard/ExposureTreemap.test.ts",
             "src/lib/features/dashboard/GrowthChart.tooltip.test.ts",
             "src/lib/features/dashboard/GrowthChart.steps.test.ts",
+            # The marks of the operations (CO-1), on the real ECharts: their list, the chart's own tooltip beside it, every redraw.
+            "src/lib/features/dashboard/GrowthChart.operations.test.ts",
             "src/lib/features/dashboard/GrowthChart.candlesLoading.test.ts",
             "src/lib/features/dashboard/GrowthChart.daySnap.test.ts",
             "src/lib/features/dashboard/growthChartOption.test.ts",
