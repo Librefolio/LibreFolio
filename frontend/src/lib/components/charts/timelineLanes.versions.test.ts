@@ -339,6 +339,37 @@ describe('the pill of the cursor', () => {
         expect(text.whole).toBe(true);
         expect(text.left, 'its words go with it').toEqual(px(left + 8));
     });
+
+    it.each([
+        {name: 'on a date of the axis', cursor: 243, window: WHOLE},
+        {name: 'between two dates', cursor: 258, window: WHOLE},
+        {name: 'with the axis zoomed', cursor: 243, window: QUARTER},
+        {name: 'held inside the chart', cursor: 0, window: WHOLE},
+    ])('leaves out the dates of the axis it would cut, and only those: $name', ({cursor, window}) => {
+        const cursorLabel = 'before the profile';
+        const built = build(VERSIONS, {window, cursor: day(cursor), cursorLabel, plotWidth: 780});
+        const {left, right} = pillOf(built);
+        const plain = build(VERSIONS, {window}).option.xAxis.axisLabel.formatter as (at: number) => string;
+        const firsts = Array.from({length: 26}, (_, month) => Date.UTC(2026, month, 1)).filter((at) => at <= dayMs(day(DAYS)));
+        let hidden = 0;
+        for (const at of firsts) {
+            const words = plain(at);
+            const centre = built.x(msDay(at));
+            const half = widthOf(words) / 2;
+            const written = built.option.xAxis.axisLabel.formatter(at);
+            if (centre + half > left && centre - half < right) {
+                expect(written, msDay(at)).toBe('');
+                hidden++;
+            } else if (centre + half < left - 5 || centre - half > right + 5) expect(written, msDay(at)).toBe(words);
+        }
+        expect(hidden, 'precondition: the pill meets a date').toBeGreaterThan(0);
+    });
+
+    it('leaves every date where it is while its own day is out of the window', () => {
+        const built = build(VERSIONS, {window: QUARTER, cursor: day(500), cursorLabel: 'words', plotWidth: 780});
+        const at = Date.UTC(2026, 9, 1);
+        expect(built.option.xAxis.axisLabel.formatter(at)).toBe(build(VERSIONS, {window: QUARTER}).option.xAxis.axisLabel.formatter(at));
+    });
 });
 
 // ─── bands ───────────────────────────────────────────────────────────────────────────────────────────────────────────

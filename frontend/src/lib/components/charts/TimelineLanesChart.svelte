@@ -198,6 +198,7 @@
                 cursor,
                 cursorLabel,
                 measure: textWidth,
+                plotWidth,
                 selected,
                 window: win,
                 layout: measured,
