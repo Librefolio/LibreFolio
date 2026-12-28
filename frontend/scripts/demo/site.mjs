@@ -7,7 +7,7 @@ import {DEMO_SCRIPTS, manifestScript} from './build.mjs';
 import {shownCurrencies} from './currencies.mjs';
 import {copyIcons} from './icons.mjs';
 import {markedIndexes} from './indexes.mjs';
-import {shownPairs} from './pairs.mjs';
+import {isOfHiddenPair, shownPairs} from './pairs.mjs';
 import {CURRENCIES, PORTFOLIO_PERIODS} from './parts.mjs';
 import {writeAnswers} from './pieces.mjs';
 import {checkPlans} from './plans.mjs';
@@ -26,7 +26,8 @@ export async function writeSite({folder, app, sections, api, tools, missing = []
     const page = path.join(app, '200.html');
     if (!existsSync(page) || !readFileSync(page, 'utf8').includes(DEMO_SCRIPTS)) throw new Error(`${app} is not a build of the demo: make one with ./dev.py front build --demo`);
     const recording = readRecording(sections, api);
-    const {recordedOn, periods, answers, refusals, versions, api: recordedApi} = recording;
+    const {recordedOn, periods, refusals, versions, api: recordedApi} = recording;
+    const answers = Object.fromEntries(Object.entries(recording.answers).filter(([key]) => !isOfHiddenPair(key)));
     if (recordedApi !== api) throw new Error('The API changed after the recording: record the demo again');
     checkPlans(recording, tools);
 

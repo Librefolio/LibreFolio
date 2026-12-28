@@ -12,16 +12,18 @@
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
 import {computeStartDate} from '$lib/components/ui/date/datePresets';
 import type {DemoFrame, DemoRequest, Json} from '$lib/features/demo/demoKey';
 import {api as client} from '$lib/api/generated';
 import {PRICES, RATES} from '$lib/features/demo/demoBatch';
 import {isComparisonCut, isYearlyCut, LOTS, PLANNER_SOURCE, yearlyAlone} from '$lib/features/demo/demoParts';
-import {RISK} from '$lib/features/demo/demoNearest';
+import {RISK, ROLLING_RETURN} from '$lib/features/demo/demoNearest';
 import {POSITIONS, REPORT, wholeReportBody} from '$lib/features/demo/demoQuestion';
 import {todayIso} from '$lib/utils/dateOnly';
 import {requestProblem, schemaProblems} from '../scripts/demo/checks.mjs';
 import {checkPlans, toolFingerprints} from '../scripts/demo/plans.mjs';
+import {isBetweenShown} from '../scripts/demo/pairs.mjs';
 import {CATEGORIES, CURRENCIES, groupsIn, HOME, partFolder, PARTS, PERIODS as READY} from '../scripts/demo/parts.mjs';
 import {apiFingerprint, isRecorded, openSection} from '../scripts/demo/recording.mjs';
 import {PENDING_START, periodQuestions, vary} from '../scripts/demo/vary.mjs';
@@ -35,7 +37,8 @@ const MODE = process.env.LF_DEMO_RECORDING;
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(FRONTEND, 'demo-recording');
 const PERIODS: Array<Parameters<typeof computeStartDate>[0]> = [...READY];
-const WINDOW_DAYS = [30, 7, 90, 365];
+/** The rolling return over each window its buttons have: another one is never given in its place. */
+const ROLLING_RETURNS: Json[] = CALENDAR_RETURN_PRESETS.map(({windowDays}) => ({instance_id: 'x', signal_code: ROLLING_RETURN, params: {window_days: windowDays}}));
 
 interface Asset {
     id: number;
@@ -288,25 +291,20 @@ async function dashboardGroups(session: Session, currency: string) {
     await session.end([]);
 }
 
-/** Each indicator alone, in every period: «everything» also from the Dashboard's first day, which goes with the visitor, and from the line's own. */
-async function everyIndicator({read, starts, firstDays, lineDays, recorder, say}: Session, catalogue: string, more: Json[], ask: (start: string, signals: Json[]) => DemoRequest[]) {
+/** Each indicator alone, and the rolling return over each ready window, in every period: «everything» also from the Dashboard's first day, which goes with the visitor, and from the line's own. */
+async function everyIndicator({read, starts, firstDays, lineDays, recorder, say}: Session, catalogue: string, ask: (start: string, signals: Json[]) => DemoRequest[]) {
     const signals: Json[] = (await read<{items: Signal[]}>(catalogue)).items.map(({signal_code, default_params}) => ({instance_id: signal_code, signal_code, params: default_params ?? {}}));
     for (const preset of PERIODS) {
         const from = preset === 'MAX' ? new Set([starts[preset], firstDays[0], ...lineDays]) : [starts[preset]];
-        for (const start of from) for (const request of ask(start, [...signals, ...more])) recorder.add(request);
+        for (const start of from) for (const request of ask(start, [...signals, ...ROLLING_RETURNS])) recorder.add(request);
         await recorder.flush();
         say(`${preset}: ${JSON.stringify(recorder.counts)}`);
     }
 }
 
-/** The indicators of some assets, in their own currency or turned into another one; the rolling return with each window of its menu. */
+/** The indicators of some assets, in their own currency or turned into another one. */
 const assetIndicators = (session: Session, assets: Asset[], target_currency?: string) =>
-    everyIndicator(
-        session,
-        '/api/v1/assets/prices/signals',
-        WINDOW_DAYS.map((window_days) => ({instance_id: 'x', signal_code: 'ASSET_CALENDAR_ROLLING_RETURN', params: {window_days}})),
-        (start, signals) => assets.map(({id}) => post(PRICES, [{asset_id: id, ...(target_currency ? {target_currency} : {}), date_range: {start, end: session.today}, include_price: true, include_events: true, signals}])),
-    );
+    everyIndicator(session, '/api/v1/assets/prices/signals', (start, signals) => assets.map(({id}) => post(PRICES, [{asset_id: id, ...(target_currency ? {target_currency} : {}), date_range: {start, end: session.today}, include_price: true, include_events: true, signals}])));
 
 const everyAsset = async (one: DemoVisit, {assets}: Session) => {
     for (const {id} of assets) await visitAsset(one, id);
@@ -382,7 +380,12 @@ const RECORD: Record<string, (session: Session, currency: string) => Promise<voi
         for (const slug of bothWays(pairs)) await visitPair(one, slug.join('-'));
     }),
     async 'rates indicators'(session) {
-        await everyIndicator(session, '/api/v1/fx/currencies/signals', [], (start, signals) => bothWays(session.pairs).map(([code, to]) => post(RATES, [{from_amount: {code, amount: '1'}, to, date_range: {start, end: session.today}, signals}])));
+        const shown = session.pairs.filter((pair) => {
+            const [base, quote] = pair.split('/');
+            return isBetweenShown({base, quote});
+        });
+        if (shown.length === 0) throw new Error(`No pair between ${CURRENCIES.join(' and ')}: the demo would show no rate`);
+        await everyIndicator(session, '/api/v1/fx/currencies/signals', (start, signals) => bothWays(shown).map(([code, to]) => post(RATES, [{from_amount: {code, amount: '1'}, to, date_range: {start, end: session.today}, signals}])));
         await session.end([]);
     },
 };
