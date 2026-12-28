@@ -186,7 +186,7 @@ describe('buttonClasses — segment, bar, shape options (C1, C2, C3, C7, C9)', (
 
     it('a lone segment’s colours on and off are the presets’', () => {
         expect(tokens(buttonClasses({segment: true, pressed: true}))).toEqual(expect.arrayContaining(['bg-lf-checked', 'text-lf-on-checked']));
-        expect(tokens(buttonClasses({segment: true, pressed: false}))).toEqual(expect.arrayContaining(['bg-lf-panel', 'text-lf-secondary', `${GUARD}bg-lf-neutral`]));
+        expect(tokens(buttonClasses({segment: true, pressed: false}))).toEqual(expect.arrayContaining(['bg-lf-panel', 'text-lf-secondary', `${GUARD}bg-lf-panel-hover`]));
     });
 
     it('a segment joined in a group is on the card and muted at rest, like the groups it replaces (C18); pressed it is the same', () => {
@@ -429,7 +429,7 @@ describe('buttonClasses — outline toggle and the AI segment (BTN-COL)', () => 
         const on = tokens(buttonClasses({pressed: true, outline: true}));
         const off = tokens(buttonClasses({pressed: false, outline: true}));
         expect(on).toEqual(expect.arrayContaining(['border', 'border-lf-input', 'bg-lf-card', 'text-lf-primary']));
-        expect(off).toEqual(expect.arrayContaining(['border', 'border-lf-subtle', 'bg-lf-panel', 'text-lf-muted', `${GUARD}bg-lf-neutral`, `${GUARD}text-lf-secondary`]));
+        expect(off).toEqual(expect.arrayContaining(['border', 'border-lf-subtle', 'bg-lf-panel', 'text-lf-muted', `${GUARD}bg-lf-panel-hover`, `${GUARD}text-lf-secondary`]));
         for (const checked of ['bg-lf-checked', 'border-lf-checked', 'text-lf-on-checked']) expect(on, `no checked fill: ${checked}`).not.toContain(checked);
     });
 
