@@ -60,6 +60,8 @@ La chiave è assente quando l'account viene impostato al prossimo avvio, e quand
 
 Una volta annullato, da te o da un avvio, la riga torna quella del primo ripristino, mai `rolled_back`, salvo che un disco pieno abbia impedito di scriverla: allora resta `rolled_back` fino all'avvio successivo. `backup pending` senza `--json` dice anche perché un avvio lo ha annullato.
 
+Nel frattempo, un'istanza chiusa per il proprietario del primo resta chiusa finché non ha il suo account, qualunque cosa dica questa riga: `GET /api/v1/system/instance` risponde con `restore_interrupted_reason` `owner_assignment`.
+
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
 {"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null,"owner_changed":false}

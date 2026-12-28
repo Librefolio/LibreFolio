@@ -17525,7 +17525,7 @@
     }
   },
   "admin/cli_backup/pending_scripts.en.md": {
-    "md5": "67018f3ed37fe790037d8f042c0fa072",
+    "md5": "fe736c730131d4cdd6c8086ffa88036c",
     "langs_done": [
       "es",
       "fr",
@@ -17534,15 +17534,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-28T20:55:03.562151+00:00",
+        "stamped_at": "2026-12-28T21:42:36.643897+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-28T20:55:03.562151+00:00",
+        "stamped_at": "2026-12-28T21:42:36.643897+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-28T20:55:03.562151+00:00",
+        "stamped_at": "2026-12-28T21:42:36.643897+00:00",
         "stamped_by": "translate-stamp"
       }
     }

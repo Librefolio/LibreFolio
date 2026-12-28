@@ -174,6 +174,9 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
       data has no account yet. `owner_refusal` says why ([the owner's account](../architecture/security/instance-block.md#restore-interrupted-owner)).
     - `owner_refusal` `no_account` is different: the instance serves and `reason` is `null`, but nobody is recorded as its
       owner.
+    - `state` `rolled_back` does not say that the instance serves. A restore undone over one whose owner has no account yet
+      stays on top until the next start when a full disk kept the first from being written back. The instance is still
+      closed: `GET /system/instance` says `restore_interrupted_reason` `owner_assignment`.
 
 ---
 
