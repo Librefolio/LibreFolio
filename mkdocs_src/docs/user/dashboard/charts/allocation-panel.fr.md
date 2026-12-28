@@ -43,6 +43,10 @@ l'une, ou appuyez longuement, pour lire son nom.
 - **Historique** montre comment la répartition a évolué, pratique pour voir le rééquilibrage. Par type, chaque famille forme une aire ;
   survoler une date liste ses sous-types, comme *ETF générique* et *ETF actions*.
 
+**Sans donnée**, la part sans secteur ni pays enregistré, est **hachurée** dans le diagramme en anneau et dans
+**Historique** ([Non classé](../allocation.md#filters-outside)). Sur la carte **Zone**, les pays hachurés sont ceux où vous
+n'avez rien.
+
 Le panneau mémorise la vue et l'onglet dans ce navigateur, pour chaque utilisateur, et les partage avec les pages de courtier.
 
 Pour n'examiner qu'une partie de votre portefeuille, avec des filtres, un tableau et une matrice des classes par dimension, cliquez sur le

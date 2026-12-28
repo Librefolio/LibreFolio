@@ -74,8 +74,8 @@ What the designer's words and choices say, round after round. When no rule below
    same colour, lightly tinted, with a clear edge. It is not known yet: a dashed edge. Something is missing and the
    user can fix it: amber. A small symbol inside (✓, a dot, ?, !) says the same without colour.
 6. **What is missing is not a category.** «Other» is a real amount, grouped: a quiet colour, as solid as its
-   neighbours. A sector nobody gave, a country without data: a neutral that steps back, never a hue, best with a fine
-   diagonal hatch, so nobody reads it as one more slice.
+   neighbours. A sector nobody gave, a country without data: a neutral that steps back, never a hue, under a fine
+   diagonal hatch, so nobody reads it as one more slice. The hatch comes from `missingHatch.ts`, never drawn again.
 7. **In dark, colours deepen; they do not fade.** A chalky pastel (an HSL lightness of 79 % and over) has a high
    contrast and still looks washed out, and all pastels look alike. No neon either.
 8. **One figure leads.** A header has one large figure; the others are a step smaller, and what comes next (the next
@@ -105,14 +105,15 @@ means a helper both halves read.
 | File | What it holds | A component uses it when… | Owner | To add an entry |
 |---|---|---|---|---|
 | `tokens.css` | The 160 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 150 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
-| `components/media.css`, `table.css` | The last component tokens `--lf-cmp-<component>-<role>` (with `-dark` twins) that workstream R moved out of the `<style>` blocks at pixel parity, all categorical and waiting for the categorical roles: the image icon of `FileUploader` (`media.css`, 2 tokens, one colour per file type, AF-11) and the portfolio and benchmark row tints of `RiskReturnLevel` (`table.css`, 4, the designer's point 2.5). The dialogs, the files, the rest of the media and the tables, `CompactCashCell` included, read the roles | it is `FileUploader` or `RiskReturnLevel`; it loads its file with a side-effect import (`import '$lib/theme/components/table.css'`) | T | **Never a new token**: a new colour is a role. Migrating such a component replaces its `var(--lf-cmp-…)` with roles, deletes the tokens nobody reads any more, and deletes the file once it holds none (`src/themeComponentTokens.gate.test.ts`: each token defined once, imported where read, read by someone; every area file defines tokens) |
 | `toneClasses.ts` | Whole class strings on the roles: signed figures (`SIGN_TEXT`, `SIGN_BAR`, `SIGN_BADGE`), diverging measures (`POLARITY_TONES`), states (`STATUS_TONES`: sync, PAC, toasts, the chips and buttons inside a banner (`bannerChip`), import report and file sets, risk chips, data quality, live updates; `DATA_QUALITY_TONE`, the state a data-quality severity is drawn in). The kinds told apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the nearest category's roles | it colours a sign, a polarity, a state or a kind: it takes the entry by name; a signed figure's text goes through `signTone` (zero neutral); elsewhere the threshold (`>= 0`, `> 0`) stays with the caller | T | A new named entry, a whole literal string of role utilities (never assembled), in the table of its meaning. An entry keeps its own name even when its classes equal another's |
-| `chartCategories.ts` | The fixed colour of every sector and the fourteen colours of the countries, in both themes (GR1–GR3, GR-D9), and the roles of the asset types, the cash and «unclassified» (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `countryColors`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
+| `chartCategories.ts` | The fixed colour of every sector and the fourteen colours of the countries, in both themes (GR1–GR3, GR-D9), and the roles of the asset types, the cash and «unclassified» (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `countryColors`, `lookupKey`, `isUnclassifiedCountry`, `isMissingCategory` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
 | `chartShades.ts` | The colour arithmetic of the category charts: `mixOklab`, `familyShade` (subtypes, GR4; rounds past a sequence, GR5), `shadePoles`, `scaleColor` | it draws a subtype, a sequence past its end, a value on a continuous scale | DV | A new mixing rule here, with its test. Never mix colours in a component |
 | `chartPalettes.ts` | `SIGNAL_DEFAULT_PALETTE` (the chart signals' twenty colours, a list per theme, used in order: a new signal takes the first free position; the user's own colour stays the user's), with `legacySignalPosition` (where the six colours proposed before round 5 now are), both read through `features/signals/signalColour.ts`; `GEO_CHOROPLETH_SCALE` (the world maps, GR5.1); and `growthBrokerColor` (the broker lines of the Growth chart), which reads `categoryColor` of the eight asset types of `LINE_SEQUENCE` at each draw (TD-1b), so it follows the Designer Lab | it is one of those charts | DV | Through DV. A palette that colours categories goes through `chartCategories.ts` instead |
+| `expectedTint.ts` | The tint of what is expected and not received yet, 28 % of its colour on the card (GR-D31): `expectedFill` for a canvas, `expectedBackground` for HTML | it draws an expected coupon, on a bar, a capsule or a legend, with the full colour as its edge | DV | One share, here; a `-soft` role stays the background of a text |
 | `chartColorScales.ts` | Colours computed from a value: `treemapPnlColor` (a treemap tile by its P&L; a legacy formula, for the designer), `timingEffectColor` (`color-mix` over `--lf-gain`/`--lf-loss`) | it is one of those | T and DV | A new value → colour formula here, on the roles: `color-mix(in oklab, var(--lf-…) …)` for CSS, `chartRoles` for a canvas |
-| `chartTheme.ts` | The colours of the ECharts charts, by meaning. **The neutrals on roles** (B4): `chartNeutrals(dark, scope)` reads, at each draw and on the chart's own element, the roles of the axes, grids and rules, labels, tooltip boxes, pointers and the gaps and rings in the card's colour, under the names of the tables they left. **The rest as named pairs**, `{light, dark}` or one string for both themes, each the nearest role of `tokens.css` through `seriesRoles.ts` (D-T28, «da rivedere» with the designer): series (prices, signals, income events, growth, performance, risk overlays, lots), gain and loss, states, the points of the risk-return chart, the map's land and highlight, divergences kept under two names | a neutral: `chartNeutrals`; a series, a state or a sign: `themed(pair, dark)` | DV | Reuse a name. A new neutral is a role in `chartNeutrals`, never a hex; a new series name only through DV; never a category: categories go to `chartCategories.ts` |
+| `chartTheme.ts` | The colours of the ECharts charts, by meaning. **The neutrals on roles** (B4): `chartNeutrals(dark, scope)` reads, at each draw and on the chart's own element, the roles of the axes, grids and rules, labels, tooltip boxes, pointers and the gaps and rings in the card's colour, under the names of the tables they left. **The rest as named pairs**, `{light, dark}` or one string for both themes, each the nearest role of `tokens.css` through `seriesRoles.ts` (D-T28, «da rivedere» with the designer): series (prices, signals, income events, growth, performance, risk overlays, lots), gain and loss, states, the points of the risk-return chart, the map's highlight, divergences kept under two names | a neutral: `chartNeutrals`; a series, a state or a sign: `themed(pair, dark)` | DV | Reuse a name. A new neutral is a role in `chartNeutrals`, never a hex; a new series name only through DV; never a category: categories go to `chartCategories.ts` |
 | `seriesRoles.ts` | The roles the series of `chartTheme.ts` stand on, as tokens.css resolves them per theme (`SERIES_ROLE_VALUES`, kept equal by `seriesRoles.test.ts`) and the helpers: `rolePair`, `rolePairSplit` (a fill dark enough for white text in both themes), `rolePairAlpha`, and `roleNow`/`pairNow` for a string the same in both themes | `chartTheme.ts` builds a pair or a getter; a component never calls it | DV (C2) | A new series reuses a row; a role not yet in the table is added to it with its parity |
+| `missingHatch.ts` | The diagonal hatch of what is missing, one 8 px tile in two forms: `hatchPattern` for a canvas, `hatchBackground` for CSS; `missingHatchOf` and `missingHatchOfRole` take the hatch of a colour (a coupon not known yet); `noDataFill` and `NO_DATA_BACKGROUND` are the one of what has no data in a chart or a map, on `--lf-cat-unclassified` and `--lf-map-empty` | it draws a missing datum; a sign on it needs a disc in the card's colour, or it cannot be read | DV | A new missing thing takes a form that is there, with its colour; never a second tile |
 | `roleColors.ts` | The bridge from roles to whatever draws outside CSS: `chartRoles(dark, scope)` reads `--lf-*` on the drawing's own element, once per draw. `color(role)` is always sRGB, `#rrggbb` or `rgba()` for a translucent role (`--lf-selected`), whatever the canvas reports (`oklab()`, `oklch()` and `color(srgb …)` are converted, anything else stands in); `readableText(background)` picks the primary or the inverse text. Stand-ins equal to `tokens.css` answer where no stylesheet is loaded. **46 roles (`ChartRole`):** the card, panel, neutral, field and hover surfaces; the primary, secondary, muted and inverse texts; the subtle, raised and input borders; focus, selected, checked; the primary button and its text; the text on a state fill; warning, danger, info; the mark; the four quadrant tints of the moving risk/return chart; the twelve categories and «unclassified»; the chart grid, the map's empty country, the track and the period of the coupons. **Read by** the charts — the neutrals (`chartNeutrals`), the GR4 shades and the broker lines (the card), the correlation scale (danger, panel, info), the PAC's ideal weight (the secondary text), `readableText` — and by the colours drawn outside CSS (`drawnColors.ts`, 18 of them) | a canvas chart or a drawn colour needs a role: take `chartRoles(dark, element)` once per draw and read `roles.color('--lf-…')` | DV | A missing role is added to `ChartRole` with its stand-in (an `rgba()` if translucent), which the parity test `roleColors.test.ts` keeps equal to `tokens.css`, channels and alpha, and **with its first reader**: production code must read every role through a literal `.color('--lf-…')` or `readableText` — a read through a variable or a loop is invisible — or the test's dead-role check fails. A role declared ahead of its reader waits in the test's `PENDING_READERS`, named with the batch that will read it; the list only shrinks: once the role is read, the test goes red until that batch removes the line. Ask as «Asking for a new role» says |
 | `drawnColors.ts` | Colours drawn outside CSS — handed to a canvas library or baked into an SVG data URL, where a `var(--lf-…)` cannot reach: the spreadsheet preview (cheetah-grid, `FilePreviewModal`: the rows the caller points at and the whole sheet, in both themes), the `LazyImage` placeholders, the initial of an uploader's avatar (`FilesTable`); no chart. **Each colour is a role**, read when the caller draws, through the `chartRoles` it takes once per drawing: 18 of the roles of `roleColors.ts`, and `readableText` for the initial (AF, 17/10). The CSV sheet reads the roles in the light theme too, and a placeholder's figure is in the secondary text (round 5, D8). Provisional choices, point 35 of the designer's collection: the pointed rows on the mark, the initial by `readableText` | it draws one of those: it takes `chartRoles(dark, element)` and passes it in | T | Only for a colour that cannot be a `var()`, and then as a role read through the caller's `chartRoles`, never a hex. A translucent role is composited over its surface (`over()`) where the library does not clear what it fills, as cheetah-grid does. A role `roleColors.ts` lacks comes through DV, as its row says |
 | `colorAlpha.ts` | Alpha for a computed colour: `parseRgb`, `parseRgba`, `toRgba`, `withAlpha`, `withHexAlpha` | a chart or canvas colour needs transparency. Never build an `rgba(…)` string by hand | T and DV | With its test |
@@ -211,7 +212,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 
 ### 5. Contrast: the WCAG minimums, in both themes
 
-- **Text 4.5:1** (WCAG 1.4.3). **3:1 for what is not text** (WCAG 1.4.11): the boundary of a field, a focus ring, a
+- **Text 4.5:1** (WCAG 1.4.3), **3:1 when it is large**: 24 px, or 18.66 px in bold. The one large text that needs it is
+  the initial on an owner's disc in the semi-donut, 19 px bold (GR-D32): the first eight discs still reach 4.5:1, the
+  shades after them 3:1. **3:1 for what is not text** (WCAG 1.4.11): the boundary of a field, a focus ring, a
   selected fill, a mark.
 - The roles keep these minimums by construction, **on the pairs the gate measures**: `CONTRAST_PAIRS` in
   `src/themeTokens.gate.test.ts`, in both themes. `KNOWN_EXCEPTIONS` is empty, and an entry needs the designer's
@@ -249,11 +252,15 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 | `warning`, `info` | `danger-soft`; and `info` on `warning-soft`: the icon and the chip edge of a row inside a banner of a worse state | 3 |
 | `cat-X-on-soft` | its tint `cat-X-soft`: an asset type's badge | 4.5 |
 | `cat-X` | `card`: every category, 3:1 at least (round 3) | 3 |
+| `cat-stock`, `cat-fund` | `card`, `hover`, `info-soft`, `success-soft`, `danger-soft`, and `selected` over the card: the word of a grid's cell (rule 11) | 4.5 |
+| `info-on-soft` | `hover`, `success-soft`, `warning-soft`, and `selected` over the card: the rate of an imported pair | 4.5 |
 | `cat-stock-on-soft`, `cat-bond-on-soft`, `cat-commodity-on-soft`, `cat-real-estate-on-soft`, `cat-crypto-on-soft`, `cat-liquidity-on-soft` | `cat-etf-soft`; and `cat-real-estate-on-soft` on `cat-crowdfund-soft`: the content dot of a subtype | 3 |
 | `series-nav`, `series-book-value`, `series-cash-in` | `card` | 4.5 |
 | `side-long`, `side-short`, `kind-garnet`, `kind-cocoa` | `card`, and their own tint `-soft` | 4.5 |
 | `cat-unclassified`, `track-line` | `card` | 3 |
-| `text-primary`, `text-secondary` | `panel-hover`, `neutral` | 4.5 |
+| `text-primary`, `text-secondary` | `panel-hover`, `neutral`, `kind-garnet-soft` | 4.5 |
+| `X-on-soft` | `panel-hover`: the text of a state on a hovered panel (GR-D33) | 4.5 |
+| `focus` | `kind-garnet-soft` | 3 |
 | `bar-text` | the sidebar, its hover, the active item, the logout button and its hover | 4.5 |
 | `bar-text-muted`, `bar-warning` | the sidebar and its hover | 4.5 |
 | `bar-active-text` | the active item, the sidebar, its hover | 4.5 |
@@ -266,11 +273,14 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 - **On `neutral` and on the hover of a panel** (`panel-hover`) the text is `text-lf-primary` or `text-lf-secondary`: the
   muted text falls to 4.01 and 3.69:1 there (D6, D7), and `link`, `info`, `gain` and `loss` fall short too. A muted caption
   inside a hovered panel turns secondary with it: `group/<name>` on the panel, `group-hover/<name>:text-lf-secondary` on
-  the caption, `group-hover/<name>:text-lf-primary` on a link or a signed figure. The gate refuses `text-lf-muted` on
-  `bg-lf-neutral` in one class string, and `hover:bg-lf-neutral` anywhere.
+  the caption, `group-hover/<name>:text-lf-primary` on a link or a signed figure (GR-D29), and on the text of a state its
+  own `-on-soft` (GR-D33). The gate refuses `text-lf-muted` on `bg-lf-neutral` in one class string, and the neutral grey as
+  a hover anywhere, as `hover:bg-lf-neutral` or in a CSS rule on `:hover`.
 - **On a selected row, option or chip** (`bg-lf-selected`), the text is `text-lf-primary`, `text-lf-secondary` or
   `text-lf-link`, and `link` never on a `selected` that lies on a `panel` (4.21:1 in dark): there a link is primary,
-  underlined. **The muted text fails there** (4.37:1 over the dark card, 3.95:1 over a panel; a lighter tint would not
+  underlined. A badge with that tint on a selected row is the same case, 4.04:1 over the dark card: its text is primary, and on a
+  row not chosen it turns primary under the pointer, `group-hover/<name>:text-lf-primary` (4.21:1 on the hover's colour,
+  GR-D41; `IdentifierPrimaryChooser`). **The muted text fails there** (4.37:1 over the dark card, 3.95:1 over a panel; a lighter tint would not
   cure it): a muted caption of a row becomes `text-lf-secondary` while the row is selected or highlighted (D5), with one
   ternary on the caption (`HINT_ON_TINT` in the planner). Over a panel a warning, a danger, an info and a sign fail
   too (3.95–4.02:1 in light): a status takes its `-on-soft`, a signed figure the primary text. The selects of `ui/select` do
@@ -286,7 +296,11 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   twice where the cell repaints its row's background: put the tint over an opaque surface. A `DataTable` row paints the
   card and, over it, its state's tint in one image layer, `--dt-row-tint` (registered in its `<style>`), and its fixed
   cells inherit both layers. A list that tints its rows through `getRowClass` sets `--dt-row-tint` on the row, never the
-  row's background (`AssetTable`, the inactive asset).
+  row's `background` (`AssetTable`, the inactive asset). A tint that is opaque, such as an `X-soft`, may take the card's
+  place instead, with `background-color` alone: the image layer stays above it, so the row still answers the pointer and
+  the selection (`RiskReturnLevel`, the portfolio and the benchmark). A row class of `DataTableRow` itself changes the
+  row's opaque base, `--dt-row-base` (`row-in-period`, the coupons of the chosen period): the pointer, the highlight and
+  the choice still add up on it.
 - **What no pair can hold:** the switch turned off is recognised by the edge of its knob, and a translucent colour that
   is no role (`bg-lf-bar-danger/20`) has no role to compose. Both are checked by hand.
 
@@ -360,6 +374,22 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 - **Sectors and countries** have no roles: a chart takes `categoryColor`. **The kinds a badge tells apart by hue alone**
   (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the roles of the nearest category: reuse the entries, never copy
   their classes.
+- **A kind that a form, a grid or a bar tells apart by hue** (round 5, D4) borrows a category's colour, so no screen has a
+  hue of its own. Beside each colour there is always a word or an icon. Two kinds that meet on one screen never share one:
+
+  | Colour | The kinds it marks |
+  |---|---|
+  | `cat-stock` (violet) | a pair being split (Bulk), a measurement, the preview line of the data editors, an installed signal |
+  | `cat-fund` (indigo) | a pair whose two rows are both new; the Frankfurter exchange rates |
+  | `cat-etf` (blue) | an image file; the ECB's exchange rates |
+  | `kind-garnet` | the second transaction of a merge, beside the first in `info` |
+  | `kind-cocoa` | a fixed exchange rate |
+
+  An asset's event is no kind of this table: its tile wears the colour of the price tooltip, a dividend `cat-crypto`, an
+  interest `cat-stock`, a split, an adjustment and a maturity neutral (D17, GR-D40).
+
+  A colour with a meaning keeps its role: a rate written by hand is `warning`, the portfolio and the benchmark of a table
+  `info` and `warning`. The bar «Where the time went» has eight steps, each with its role in `BackendTimingBar.svelte`.
 - **The full green stays the brand's, a gain's and a success's** (round 3, §1.1, rewritten in round 5). Three hues of the
   categories come near it, and each is at least ΔE00 10 from the gain and from the success: the cash, a teal (9.5 from the
   success in dark, GR-D18); the bond, an olive; and the held asset in light, a slate that the test counts in the green
@@ -489,9 +519,14 @@ draw. Owner: DV.
     same order (a profile's bars and «Area»: `mapColorOrder`, by `rankByAverageWeight` as the history ranks);
   - a sequence names categories (`CategoryRef`), never colours: the tables are the only colours of the file (C2);
   - past the end of a sequence, the same colours one shade further, never a silent repeat.
+- **What has no data is hatched (D11, D12, GR-D10):** the engine's `Unknown` (`isMissingCategory`) and the planner's
+  uncategorised remainder, by their key and never by their colour, which a short, an asset with no rank and a country
+  filed under `Other` wear too. `noDataFill(dark, element)` fills a slice, an area, a bar or a map;
+  `NO_DATA_BACKGROUND` a tooltip's dot or a legend in HTML. Always opaque: the line reaches 3:1 on the card only whole.
 - **Scales, values of their own (round 3, §1.6):**
   - the world maps: `GEO_CHOROPLETH_SCALE` (`chartPalettes.ts`), six blues, the same on the Dashboard, the asset page
-    and the PAC; the countries with no data: `GEO_MAP_COLORS.land` (`chartTheme.ts`);
+    and the PAC; the countries with no data: `noDataFill()` (`missingHatch.ts`), as the series' own
+    fill, so ECharts draws it under every country without a value and neither the scale nor a tooltip counts one;
   - the correlation matrix: `CORRELATION_SCALE`, red ↔ neutral grey (round 5) ↔ cobalt, no longer on roles; the value in a cell is
     pure black or pure white, whichever reads best (`CORRELATION_CELL_TEXT` through `readableOn()`).
 - **The PAC's bars, «ideal vs actual»:** the ideal in its own neutral grey, `PAC_EXPOSURE_COLORS.ideal` of
@@ -515,9 +550,13 @@ draw. Owner: DV.
   the deposits, the area of the contributed cash: GR-D27). Areas are judged as they show, at 27 % on the card. An income
   event has one entry, `INCOME_EVENT_COLORS`, in the Growth chart, in the lots and in the event tooltip's badge; an event
   that is no income is neutral. A lot's state wears its status role: open success, partial warning, closed «other».
+- **Who wrote a value, one look on every timeline of the profile (round 5, GR-8):** a source a circle in `--lf-series-nav`, a
+  hand a diamond in `--lf-info`, the value from before the profile a hollow, dashed neutral; never by colour alone. A band
+  is `versionTint` of that colour, with its words on the roles that read there (`PROFILE_TIMELINE_COLORS`: `sourceText`,
+  `handText`, `beforeText`). A figure in a band is whole or left out, only free text is shortened (GR-D45).
 - **Series, states and signs:** the named pairs of `chartTheme.ts`, read with `themed(pair, dark)`, on the nearest role
   since D-T28 (`seriesRoles.ts`, parity-gated against `tokens.css`; a string the same in both themes is a getter of the
-  active theme); the map's land and the PAC's ideal weight are the designer's own values. Computed scales are in
+  active theme); the PAC's ideal weight is the designer's own value. Computed scales are in
   `chartColorScales.ts`, alpha in `colorAlpha.ts`, contrast in `contrast.ts`.
 - **Redraw** when the theme changes (`onThemeClassChange`) and when the Designer Lab edits a colour
   (`onChartColorsChange`, contract C4). A chart that otherwise updates its data only must rebuild its options at that
@@ -573,7 +612,9 @@ For whoever proposes a value or checks the designer's; a component never needs i
 - **The distance is ΔE00:** under 5 two colours are confused; from 5 to 9.9 they are near, acceptable only when the
   shape differs too; from 10 they are distinct. The functions are in
   `src/__tests__/colorDistance.ts`; the limits a test holds and its named exceptions in `chartCategories.test.ts`; the
-  places where colours meet, each with its list and its limit, in `colourContexts.test.ts`: a new place is a new row there.
+  places where colours meet, each with its list and its limit, in `src/__tests__/colourContexts.ts`: a new place is a new
+  row there. `colourContexts.test.ts` judges them, and the designer's workbench draws them, with the values to judge
+  beside the ones in use (`scripts/visual_review/README.md`, «The designer's workbench»).
 - **A list used in order** (countries, new signals) is judged by its neighbours: each colour against the three before
   and the three after, and against whatever is always on that chart, such as the price line.
 - **The contrast is measured on the real surface:** the card, the panel, the tint, the selected row, the inverted
@@ -669,6 +710,7 @@ The sources:
 | D2, D3, D4, D14 | One role for one thing: the net worth and the price, the book value, the cash in, LONG and SHORT, two kinds of the forms (`--lf-series-*`, `--lf-side-*`, `--lf-kind-*`) | round 5 |
 | D5, D7, D9 | The selection at 10 %; a hover made for a panel, `--lf-surface-panel-hover`; a gain with a green of its own, and the edge of a badge with a sign, `--lf-gain-line` and `--lf-loss-line` | round 5 |
 | D6, D8, D9, GR-D5 | No muted text on a neutral fill; the CSV sheet reads the roles in both themes; a sign is an outline, only a state fills its badge. The states of a lot: open success, partial warning, closed «Other» (`cat-other`), in transit info, distributed «Stock» (`cat-stock`); in its history a transfer is info, a split «Stock» | round 5, GR |
+| D4 | The hues written by hand in forms, grids and bars (violet, indigo, sky, pink) take the categories' colours, the garnet and the cocoa (rule 11). No component has colour tokens of its own any more (`src/themeComponentTokens.gate.test.ts`) | round 5 |
 | D11, D12, D15 | «Unclassified» a neutral that steps back; a country with no data, always hatched (GR-D10); the grid of the charts, `--lf-chart-grid` | round 5 |
 | GR-D4 | In light every shade of a subtype goes toward white, so the six ETFs stay apart (ΔE00 4.3, 2.3 with the old rule) | round 5, GR |
 | GR-D9 | The countries have fourteen colours of their own | round 5, GR |

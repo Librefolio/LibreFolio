@@ -4,13 +4,14 @@
   Handles:
   - Converting FxDataPoint[] ↔ DataRow[] (a 'rate' column and the 'direction' it is written in, DF-8h-7: fxEditorRows.ts)
   - API calls for upsert (edited + appended) and delete
-  - Dirty tracking → chart preview (pending orange points)
+  - Dirty tracking → chart preview (a violet line for the dirty rates)
   - scrollToDate() API for chart-to-editor navigation
 
   Replaces FxEditSection.svelte.
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
+    import {untrack} from 'svelte';
     import {Save, X} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
@@ -19,6 +20,7 @@
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import type {FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {RenderedSignal} from '$lib/features/signals';
+    import {SIGNAL_COLORS} from '$lib/theme/chartTheme';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {rejectedMessage, saveErrorText, type Rejection} from '$lib/api/writeRefusal';
     import {t} from '$lib/i18n';
@@ -47,7 +49,7 @@
         onsave?: (expandedRange?: {start: string; end: string}) => void;
         /** Called when edit is cancelled */
         oncancel?: () => void;
-        /** Dirty rows emitted as a preview RenderedSignal overlay (purple) */
+        /** Dirty rows emitted as a preview RenderedSignal overlay, in the violet of the stocks */
         onpendingchange?: (previewSignal: RenderedSignal | null) => void;
     }
 
@@ -113,32 +115,35 @@
     // Dirty tracking → chart preview
     // =========================================================================
 
+    /** The dirty rates the chart previews; null until the first edit. */
+    let previewPoints = $state.raw<LineDataPoint[] | null>(null);
+
     function handleDataChange(dirtyRows: DataRow[]) {
-        // Edited/appended rows as a RenderedSignal overlay for the chart preview: only those written the way the chart
-        // shows the pair, the others appear once saved (DF-8h-7)
-        const pendingPoints: LineDataPoint[] = fxPreviewPoints(dirtyRows, base, quote);
-
-        if (pendingPoints.length === 0) {
-            onpendingchange?.(null);
-            return;
-        }
-
-        // Build a RenderedSignal overlay (purple preview line)
-        const previewSignal: RenderedSignal = {
-            id: '__preview__',
-            label: $t('common.preview'),
-            data: pendingPoints,
-            color: '#a855f7',
-            lineWidth: 3,
-            lineType: 'solid',
-            markerStart: null,
-            markerEnd: null,
-            yAxisIndex: 0,
-            aggregationProfile: 'last_with_range',
-        };
-
-        onpendingchange?.(previewSignal);
+        // Edited/appended rows only, and only those written the way the chart shows the pair: the others appear once
+        // saved (DF-8h-7)
+        previewPoints = fxPreviewPoints(dirtyRows, base, quote);
     }
+
+    // The preview line. An effect, so that a theme switched with edits not saved yet draws it again in that theme's colour.
+    $effect(() => {
+        if (!previewPoints) return;
+        const previewSignal: RenderedSignal | null =
+            previewPoints.length === 0
+                ? null
+                : {
+                      id: '__preview__',
+                      label: $t('common.preview'),
+                      data: previewPoints,
+                      color: SIGNAL_COLORS.preview,
+                      lineWidth: 3,
+                      lineType: 'solid',
+                      markerStart: null,
+                      markerEnd: null,
+                      yAxisIndex: 0,
+                      aggregationProfile: 'last_with_range',
+                  };
+        untrack(() => onpendingchange?.(previewSignal));
+    });
 
     // =========================================================================
     // Save & Cancel
@@ -252,6 +257,7 @@
     function handleCancel() {
         // Reset rows from original chart data
         rows = chartDataToRows(chartData);
+        previewPoints = null;
         onpendingchange?.(null);
         oncancel?.();
     }

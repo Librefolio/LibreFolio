@@ -8,8 +8,8 @@
  * it — `#rrggbb` when opaque, so the GR4 shades can mix it, `rgba()` when translucent — or nothing, and the table's own
  * colour stands. The engine then tells the charts to read again (C4, `notifyChartColorsChange`).
  *
- * A change is found by key, never by value: asset types and sectors share values (`ETF` and `Technology`), and so do
- * some roles. The buckets (`Liquidity`, `Unknown`) are one entry for every kind, as in the tables.
+ * A change is found by key, never by value: sectors and countries share values (`Technology` and the first country),
+ * and so do some roles. The buckets (`Liquidity`, `Unknown`) are one entry for every kind, as in the tables.
  */
 
 import {lookupKey} from '$lib/theme/chartCategories';

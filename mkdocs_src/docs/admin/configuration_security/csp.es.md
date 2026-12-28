@@ -16,9 +16,11 @@ LibreFolio y el navegador añade un script a la página ([Un script que no envia
 | Las páginas de la aplicación web | `connect-src 'self'`, y el origen de [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) cuando está configurado | A dónde puede enviar peticiones la página: solo a tu propia instancia. |
 | Cada respuesta, con [Protección de marcos](frame_protection.md#frame-protection) activada (el valor predeterminado) | `frame-ancestors 'self'`, y después las direcciones de `LIBREFOLIO_FRAME_ANCESTORS` | Solo las páginas propias de LibreFolio, y las páginas que incluyas en la lista, pueden mostrarlo en un marco. |
 
-**No** aplica `default-src`, `style-src`, `img-src`, `font-src` ni `frame-src`: las imágenes (los iconos de activos y
-brókers son un enlace a cualquier dirección), los estilos, las fuentes y los marcos quedan libres. Si otra página puede
-mostrar LibreFolio en un marco lo decide solo la [Protección de marcos](frame_protection.md#frame-protection).
+**No** aplica `default-src`, `style-src`, `img-src`, `font-src` ni `frame-src`: las imágenes, los estilos, las fuentes
+y los marcos quedan libres. Los iconos y avatares alojados en otros sitios llegan al navegador a través de tu instancia;
+[Lo que contacta el navegador de quien mira](../privacy_for_hosts.md#browser-requests) enumera las excepciones. Si otra
+página puede mostrar LibreFolio en un marco lo decide solo la
+[Protección de marcos](frame_protection.md#frame-protection).
 
 Cuando recompilas la aplicación web desde las fuentes mientras LibreFolio se ejecuta, los hashes siguen la nueva
 compilación: no necesitas reiniciarlo.

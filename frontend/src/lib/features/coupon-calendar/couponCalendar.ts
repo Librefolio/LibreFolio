@@ -105,6 +105,19 @@ export function nextRow(rows: readonly CouponRow[]): CouponRow | null {
     return rows.find((row) => row.isNext) ?? null;
 }
 
+/**
+ * A row lies in the page's period: its day is not after «a» (GR-D36). The days are the route's, counted from «a»; a row before
+ * «da» is not in the tables. Not «before today»: with «a» in the past, a coupon collected after it is out of the period.
+ */
+export function inPeriod(row: {daysFromReference: number}): boolean {
+    return row.daysFromReference <= 0;
+}
+
+/** The class of a row of the coupon tables: the period's background (`DataTableRow`, `row-in-period`), or none. */
+export function periodRowClass(row: {daysFromReference: number}): string {
+    return inPeriod(row) ? 'row-in-period' : '';
+}
+
 /** The words of a count of days from «a»: an i18n key under `couponCalendar.days` and its count. */
 export interface DaysWords {
     key: 'couponCalendar.days.future' | 'couponCalendar.days.past' | 'couponCalendar.days.today' | 'couponCalendar.days.thatDay';
@@ -199,8 +212,8 @@ export interface CouponLaneTexts {
 
 /**
  * The profile's two lanes (PF-C4, «larga»): «Piano», the rate bands, the one holding «a» `on`; «Cedole», a tick per
- * payment day — paid `past`, expected `expected`, only the date `unknown`, «next» `big` — and the maturity `end`. A tick
- * can be chosen only when its day has a row (`rowIds`); the maturity never.
+ * payment day — paid `past`, expected `expected`, only the date `unknown` — and the maturity `end`, on the track of the
+ * bond's whole life (`held`). A tick can be chosen only when its day has a row (`rowIds`); the maturity never.
  */
 export function profileLanes(calendar: CouponCalendarData, allRows: readonly CouponRow[], rowIds: ReadonlySet<string>, view: CouponView, texts: CouponLaneTexts): TimelineLane[] {
     const bands = rateBands(calendar);
@@ -213,10 +226,10 @@ export function profileLanes(calendar: CouponCalendarData, allRows: readonly Cou
         id: rowIds.has(row.id) ? row.id : null,
         day: row.payDate,
         tone: row.state === 'paid' ? 'past' : row.state === 'expected' ? 'expected' : 'unknown',
-        big: row.isNext,
         tip: texts.rowTip(row),
     }));
     const redemption = calendar.occurrences.find((occurrence) => occurrence.kind === 'redemption');
     if (redemption) ticks.push({id: null, day: redemption.pay_date, tone: 'end', tip: texts.maturityTip(redemption.pay_date, one(redemption.amount_per_100))});
-    return [plan, {id: 'coupons', label: texts.couponsLabel, ticks}];
+    const life = couponAxis(calendar, view);
+    return [plan, {id: 'coupons', label: texts.couponsLabel, segments: [{from: life.start, to: life.end, kind: 'held'}], ticks}];
 }

@@ -203,6 +203,9 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/components/charts/scatterTrajectory.test.ts",
             "src/lib/components/charts/scatterTrajectoryOption.test.ts",
             "src/lib/components/charts/timelineLanes.test.ts",
+            "src/lib/components/charts/timelineLanes.unchanged.test.ts",
+            "src/lib/components/charts/timelineLanes.versions.test.ts",
+            "src/lib/components/charts/textWidth.test.ts",
             "src/lib/components/charts/returnHistogramChartHelpers.test.ts",
             "src/lib/components/charts/ReturnHistogramChart.test.ts",
             "src/lib/features/risk/horizonExpression.test.ts",
@@ -351,10 +354,12 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/theme/chartCategories.test.ts",
             "src/lib/theme/chartShades.test.ts",
             "src/lib/theme/colourContexts.test.ts",
+            "src/lib/theme/reviewWorkbench.test.ts",
             "src/lib/theme/contrast.test.ts",
             "src/lib/theme/roleColors.test.ts",
             "src/lib/theme/drawnColors.test.ts",
             "src/lib/theme/missingHatch.test.ts",
+            "src/lib/theme/expectedTint.test.ts",
             "src/lib/theme/roleColors.dom.test.ts",
             "src/lib/theme/seriesRoles.test.ts",
             "src/lib/theme/seriesRoles.reactive.svelte.test.ts",
@@ -673,6 +678,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/DataTable.focusableRows.test.ts",
             "src/lib/components/table/DataTable.opensPage.test.ts",
             "src/lib/components/table/DataTable.rowDeleted.test.ts",
+            "src/lib/components/table/DataTable.rowInPeriod.test.ts",
             "src/lib/components/table/DataTable.cellRules.test.ts",
             "src/lib/components/table/DataTablePagination.test.ts",
             "src/lib/components/table/DataTable.selectionPanel.test.ts",
@@ -706,6 +712,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/transactions/EventReconciliationModal.test.ts",
             "src/lib/features/assets/AssetDataEditorSection.test.ts",
             "src/lib/features/assets/ProviderComparisonModal.test.ts",
+            "src/lib/features/assets/IdentifierPrimaryChooser.test.ts",
             "src/lib/features/assets/profile/ProfileEditModal.test.ts",
             "src/lib/features/assets/profile/ProfileKeyFigureCard.test.ts",
             "src/lib/features/assets/profile/ProfileDetails.test.ts",
@@ -720,6 +727,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/assets/profile/ProfileMapBars.test.ts",
             "src/lib/features/assets/profile/ProfileChangesPanel.test.ts",
             "src/lib/features/assets/profile/ProfileHistoryModal.test.ts",
+            "src/lib/features/assets/profile/ProfileWhoLegend.test.ts",
             "src/lib/features/assets/profile/profileAutoAsk.test.ts",
             "src/lib/features/assets/profile/AssetModalProfileRow.test.ts",
             "src/lib/features/assets/enrichers/AssetEnrichersModal.test.ts",
@@ -894,6 +902,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/brokers/BrokerImportFilesModal.test.ts",
             "src/lib/features/assets/AssetTable.test.ts",
             "src/lib/features/assets/AssetCard.test.ts",
+            "src/lib/features/assets/AssetIcon.test.ts",
             "src/lib/features/assets/AssetPriceSummary.test.ts",
             "src/lib/features/assets/ProviderAttributionNote.test.ts",
             "src/lib/features/assets/AssetTable.privacy.test.ts",
@@ -1065,6 +1074,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/result/TaxSummary.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OrderDetail.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ProofPanel.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/BackendTimingBar.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerExposureBullets.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/rebalancerExposureTooltip.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OutcomeHeader.rebalancer.test.ts",
@@ -1538,6 +1548,30 @@ def front_rebalancer_invest_only(verbose: bool = False, ui: bool = False, headed
     if not _ensure_test_users():
         return False
     return _run_playwright("tools/rebalancer-invest-only.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_rebalancer_plans(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's plans on real data (S10-S13 and S16 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Plans Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/portfolio-rebalancer.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_broker_operating_profile(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run «Save to broker profile» from the Rebalancer, read back through the API (S15 of lot T1a, project 67), on the desktop project."""
+    print_section("Frontend Broker Operating Profile Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/broker-operating-profile.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -2393,6 +2427,24 @@ def populate_registry(registry: dict) -> None:
         desc="The portfolio Rebalancer, «Invest only», end to end on real data (S6 of lot T1a, project 67): a disposable account holds two priced positions and a fifth of its wealth in cash in its own broker, one position above the target typed; the Tools hub opens the Rebalancer (tool code read from the catalogue by its interface), «copy from LibreFolio» brings the broker's cash and the positions with their quantities and stored prices, the targets are typed and «Calculate plan» runs the real engine; the request carries the strategy invest_only, the positions with their quantities and no cost basis, the default fidelity «Balanced»; the answer buys only (no sell row, no position reduced, the overweight one still above its target), and the screen prints it — per row of the allocation before, target and after as weights and values and the signed gap, the key figures, per order the amount and the fee, no order beyond the answer's — on sign and digits at the currency's minor unit",
         prereq="Populated DB + test users (registration enabled)",
         tests="tools/rebalancer-invest-only.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-plans",
+        front_rebalancer_plans,
+        name="Rebalancer Plans Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest only», end to end on real data (S10-S13 and S16 of lot T1a, project 67), each test with its own account, Brokers and manual Assets copied from LibreFolio: cash with a target is an entry with a weight and a maximum, on the wire and on the result row; money on one Broker and a purchase allowed only on another give one transfer numbered before it; a dollar Asset bought with euros gives one numbered conversion at the rate typed in the draft; cash too small to pay an order and its fee gives «nothing to do» with no order or step; a custom fidelity sends its lambda, and a zero or empty field stops «Continue»",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/portfolio-rebalancer.spec.ts",
+    )
+    add_test(
+        cat,
+        "broker-operating-profile",
+        front_broker_operating_profile,
+        name="Broker Operating Profile From The Rebalancer Tests",
+        desc="«Save to broker profile» from the Rebalancer's Broker editor, read back through the Broker's API (S15 of lot T1a, project 67): on a Broker with rules in euros and dollars a new euro purchase fee is announced as updated, written, and the dollar rule stays as it was; on a Broker with no profile the euros are announced as created and written",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/broker-operating-profile.spec.ts",
     )
     add_test(
         cat,

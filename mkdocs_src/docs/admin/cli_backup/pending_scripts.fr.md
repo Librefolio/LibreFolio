@@ -10,9 +10,11 @@ Un script, ou une machine qui accède au serveur via `ssh`, lit l’état avec `
 | `reason` | La raison du retour arrière d’un état `rolled_back` (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`, `stage_expired`, `allowed_backups_not_enough`), `owner_assignment` pour un état `committed` dont le compte du propriétaire a échoué, ou `io`, `not_a_file`, `invalid` pour un état `unreadable` ; `null` sinon |
 | `waiting` | Pourquoi un démarrage n’a pas appliqué une restauration en attente : `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, `no_space` (pas de place pour la sauvegarde de sécurité), ou `null` |
 | `backup_created_at` | Quand la sauvegarde de la restauration a été créée, sous la forme `2026-10-23T03:00:12Z` (UTC) ; `null` sans état, ou avec un état illisible |
-| `safety_copy` | `{"present": true, "at": "<date>Z"}` tant que la sauvegarde de sécurité de cette restauration même est conservée, `at` étant le moment où elle a été faite ; sinon `{"present": false, "at": null}`. Avec `unreadable`, `false` signifie que ce n’est pas connu : cherchez une sauvegarde `pre-restore` dans `backups/` |
+| `safety_copy` | `{"present": true, "at": "<date>Z"}` tant que la sauvegarde de sécurité de cette restauration même est conservée, `at` étant le moment où elle a été faite ; sinon `{"present": false, "at": null}`. Avec `unreadable`, `false` signifie que ce n’est pas connu : lisez `newest_safety_backup` |
 | `choices` | Les mots que `--recover` accepte maintenant, dans le tableau ci-dessous |
 | `space` | Avec `"waiting":"no_space"`, ce dont la restauration a besoin maintenant, dans le tableau ci-dessous ; `null` sinon, et lorsqu’il ne peut pas être mesuré |
+| `newest_safety_backup` | La sauvegarde de sécurité la plus récente dans `backups/`, de n’importe quelle restauration et quel que soit `state` : `{"present": true, "at": "<date>Z"}`, ou `{"present": false, "at": null}` lorsqu’il n’y en a aucune. `"present": null` signifie que ce n’est pas connu : quelque chose dans `backups/` n’a pas pu être lu, et le reste n’en contient aucune |
+| `previous_moves_data` | Si `--recover previous` déplace des données : toujours `false` |
 
 **`space`.** Un objet avec trois clés : `remedy`, dans le tableau ci-dessous ; `missing_bytes`, combien libérer pour que le prochain démarrage applique la restauration sans autre autorisation, `0` avec `restart` ; `backups`, combien de sauvegardes conservées l’autorisation permet à la restauration de supprimer, ou lui permettrait.
 
@@ -41,9 +43,9 @@ La clé est absente lorsque le compte est configuré au prochain démarrage, et 
 | `unreadable` | L’état ne peut pas être lu : [Un état de restauration illisible](pending.md#backup-pending-unreadable) | `previous` |
 
 ```json
-{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null}
-{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null}
-{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4}}
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false}
+{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false}
 ```
 
 La ligne ne contient jamais de nom d’utilisateur, d’adresse e-mail, de chemin ni d’identifiant : qui a confirmé, le répertoire de données et la copie vérifiée n’y figurent pas.

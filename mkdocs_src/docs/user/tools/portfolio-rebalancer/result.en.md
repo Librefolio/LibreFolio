@@ -29,13 +29,15 @@ does not choose which limit to relax.
       plan. Assets and cash entries count, **All the cash** with a target
       included; the part with no target does not.
     - **Left in cash**: all the cash at the end of the plan, with, currency by
-      currency, how much there was at the start and how much is left.
+      currency, how much there was at the start and how much is left. The tax you
+      set aside stays on the Broker but is not counted here: you cannot spend it.
     - **Orders**: how many orders the plan asks you to place, with how many
       Brokers, transfers, and currency exchanges it involves.
 2. **Allocation per entry**: for every Asset and every cash entry, its
    **Share today** and **Value today**, its **Target share** and
    **Ideal value**, its **Final share** and **Final value**, the
-   **Gap from ideal**, and the **Value bought**. Every share is a share of the
+   **Gap from ideal**, the **Value bought** and, when the plan sells, the
+   **Value sold**. Every share is a share of the
    whole portfolio today, cash included. Two last rows split what has no
    target: **Cash with no target** and **Costs and fees**. When a row has a
    limit, **Minimum** and **Maximum** columns appear.
@@ -44,17 +46,40 @@ does not choose which limit to relax.
       **Cash with no target**.
     - With limits only, it is an extra row that repeats **Cash with no
       target**, to compare with your limits. It does not add to the 100 %.
-3. **Operational plan**: the steps to follow, numbered. First the deposits,
-   transfers, and currency exchanges, in the order shown, then the purchases,
-   one table per Broker (**Purchases on** followed by the Broker's name). An
-   order's detail works as in the PAC.
-4. **Exposures – today, after the plan, target**: how the whole portfolio,
+3. **Operational plan**: the steps to follow, numbered: deposits, transfers,
+   currency exchanges, and the tables of orders, one per Broker (**Purchases
+   on** or **Sales on** followed by its name). An order's detail works as in the
+   PAC.
+
+    <!-- [Screenshot Placeholder: tools/rebalancer-result-plan — the numbered plan, with the sales before the purchases] -->
+
+    - Without sales, the purchases come after the other steps. With sales,
+      follow the numbers: each sale comes before what it pays for.
+    - On each Broker, the sales at a loss come first.
+    - A sale's detail adds the gain or loss, the fee, the foreign withholding,
+      the tax (**withheld by the Broker** or **to set aside**), and **Net you
+      can spend**.
+    - A sale at a loss made to offset a gain, of an Asset that was not above its
+      target, is marked **offsetting**.
+
+4. **Taxes of the plan** (only when the plan sells): what the Broker withholds,
+   what you set aside, and the foreign withholding. Then one row per place (a
+   Broker that withholds, or those you declare together) and basket, gains
+   without one included: gains, losses, earlier losses used, taxable amount,
+   tax, and losses left.
+
+    Below, the gains and losses by Asset type, and **To set aside**, per Broker
+    and currency. See [Taxes on sales](tax.md).
+
+    <!-- [Screenshot Placeholder: tools/rebalancer-result-taxes — the Taxes of the plan section] -->
+
+5. **Exposures – today, after the plan, target**: how the whole portfolio,
    cash included, spreads by Asset type, sector, and country, today, after the
    plan, and at your target. Cash is the last row of each chart. The charts do
    not change the plan.
-5. **Balances per Broker and currency**: how each cash balance moves, with
+6. **Balances per Broker and currency**: how each cash balance moves, with
    **Transfers in** and **Transfers out** among the columns, and what is left.
-6. **Proof and solver**: as in the PAC.
+7. **Proof and solver**: as in the PAC.
 
 Privacy mode hides the same figures as in the PAC, and the quantities of your
 positions too.

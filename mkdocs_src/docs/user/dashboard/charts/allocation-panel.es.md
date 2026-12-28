@@ -43,6 +43,10 @@ una, o púlsala largo rato, para ver su nombre.
 - **Historial** muestra cómo cambió el reparto, útil para ver el rebalanceo. Por tipo, cada familia es un área; al pasar el cursor
   sobre una fecha se listan sus subtipos, como *ETF genérico* y *ETF de renta variable*.
 
+**Sin dato**, la parte sin sector o país registrado, aparece **rayada** en el donut y en **Historial**
+([Sin clasificar](../allocation.md#filters-outside)). En el mapa de **Área**, los países rayados son aquellos donde no
+tienes nada.
+
 El panel recuerda la vista y la pestaña en este navegador, para cada usuario, y las comparte con las páginas de bróker.
 
 Para examinar solo una parte de tu cartera, con filtros, una tabla y una matriz de clase por dimensión, haz clic en la insignia

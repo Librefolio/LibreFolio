@@ -2544,11 +2544,12 @@ test.describe('Risk analysis functional integration', () => {
                 await page.mouse.move(0, 0);
 
                 // 1. The tints, computed. Red: the references are plain again, painted like any row — the
-                //    review-4 defect. The sky and the amber are categorical and stay written out. A plain row
-                //    is the card role, no longer white since T's lot «le tabelle» (16/10): a holding row is
-                //    compared with `--lf-surface-card` as the page resolves it, never with a hex.
-                await expect.soft(portfolioRow, 'the portfolio row is not tinted like its dot (sky, at a tenth)').toHaveCSS('background-color', 'rgba(2, 132, 199, 0.1)');
-                await expect.soft(benchmarkRow, 'the benchmark row is not tinted like its dot (amber, at a tenth)').toHaveCSS('background-color', 'rgba(217, 119, 6, 0.1)');
+                //    review-4 defect. Each row is compared with its role as the page resolves it, never with
+                //    a hex: the portfolio's is `info-soft`, the benchmark's `warning-soft`, a holding's the card.
+                const portfolioTint = await roleBackground(page, '--lf-info-soft');
+                const benchmarkTint = await roleBackground(page, '--lf-warning-soft');
+                await expect.soft(portfolioRow, 'the portfolio row is not on the tint of its dot').toHaveCSS('background-color', portfolioTint);
+                await expect.soft(benchmarkRow, 'the benchmark row is not on the tint of its dot').toHaveCSS('background-color', benchmarkTint);
                 const plainRowColour = await roleBackground(page, '--lf-surface-card');
                 await expect.soft(holdingRow, 'a holding row is tinted: only the references are').toHaveCSS('background-color', plainRowColour);
 

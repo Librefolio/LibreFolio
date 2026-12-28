@@ -43,6 +43,23 @@ export function day(input: DayInput): PortfolioCouponPaymentDay {
     } as PortfolioCouponPaymentDay;
 }
 
+/**
+ * `calendar` as the route answers it for another «a»: the days counted from it again, each bond's «next» its first held day on
+ * or after it. The states stay: they are of the real day (PF-D40).
+ */
+export function seenFrom(calendar: PortfolioCouponCalendar, to: string): PortfolioCouponCalendar {
+    const daysTo = (payDate: string) => Math.round((Date.parse(`${payDate}T00:00:00Z`) - Date.parse(`${to}T00:00:00Z`)) / 86_400_000);
+    return {
+        ...calendar,
+        period_to: to,
+        bonds: (calendar.bonds ?? []).map((bond) => {
+            const days = bond.payment_days ?? [];
+            const next = days.find((entry) => entry.status !== 'not_held' && entry.pay_date >= to);
+            return {...bond, payment_days: days.map((entry) => ({...entry, days_from_reference: daysTo(entry.pay_date), is_next: entry === next}))};
+        }),
+    };
+}
+
 function month(year: number, monthNumber: number, extra: Partial<NonNullable<PortfolioCouponCalendar['months']>[number]> = {}): NonNullable<PortfolioCouponCalendar['months']>[number] {
     return {year, month: monthNumber, collected: '0.00', expected: '0.00', not_recorded: '0.00', unknown: 0, not_recorded_unknown: 0, total: '0.00', other_currencies_collected: '0.00', other_currencies_expected: '0.00', other_currencies_not_recorded: '0.00', ...extra};
 }

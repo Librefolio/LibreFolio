@@ -12,7 +12,7 @@ La piattaforma degli Strumenti è **stabile** e ancora in fase di rifinitura. Il
 | Strumento | Cosa fa |
 |---|---|
 | [allocatore PAC](pac-allocator/index.md) | Pianifica quali acquisti portano un'allocazione il più vicino possibile al suo obiettivo, usando la liquidità e i contributi disponibili al momento. |
-| [Ribilanciatore](portfolio-rebalancer/index.md) | Parte dalle posizioni che possiedi e pianifica quali acquisti portano l'intero portafoglio, liquidità compresa, il più vicino possibile ai suoi obiettivi. |
+| [Ribilanciatore](portfolio-rebalancer/index.md) | Parte dalle posizioni che possiedi e pianifica quali acquisti e, se vuoi, quali vendite portano l'intero portafoglio, liquidità compresa, il più vicino possibile ai suoi obiettivi. |
 
 Ogni scheda apre un pianificatore guidato: i due strumenti condividono lo stesso pianificatore, e il
 ribilanciatore vi aggiunge le tue posizioni. La pagina di ciascuno strumento spiega come usarlo e cosa

@@ -80,7 +80,7 @@ The tooltip gives the period, **Open**, **Close**, **High**, and **Low**, plus a
 
 How to read it:
 
-- **New capital or reinvested.** A purchase first spends the returns already held as cash at that broker (**Reinvested**, green as in **Abs**); the rest is **New capital** (blue). Money moved to or from a broker outside the view changes that cash as a deposit or a withdrawal would, as in **Abs** above. Sales are never drawn.
+- **New capital or reinvested.** A purchase first spends the returns already held as cash at that broker (**Reinvested**, green as in **Abs**); the rest is **New capital** (bronze). Money moved to or from a broker outside the view changes that cash as a deposit or a withdrawal would, as in **Abs** above. Sales are never drawn.
 - **Signs are kept.** A negative correction on a past dividend shrinks the dividend bar; fees and taxes stay below zero.
 - **It matches the KPIs.** For the same dates and brokers, **Dividend**, **Interest** and **Reward** add up exactly to the **Income** row of the [Period P&L card](../kpi-cards.md#card-1-period-pl).
 - **One legend entry.** Both purchase zones are named **Purchase Cost**: one click hides both, and the **Abs** area of the same name too.

@@ -56,6 +56,7 @@
             src={iconUrl}
             alt={altText}
             class="w-full h-full object-cover"
+            referrerpolicy="no-referrer"
             onload={() => {}}
             onerror={() => {
                 imgFailed = true;

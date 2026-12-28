@@ -21,11 +21,11 @@ import {sourceIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 // 1. SHARED — colours, chain parsing
 // =========================================================================
 
+/** A source's badge, on the colours of one family each (round 5, D4); amber for a rate or a price written by hand, as the Manual badge of AssetTable. */
 export const PROVIDER_COLORS: Record<string, string> = {
-    ECB: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400',
-    FRANKFURTER: 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400',
-    FIXED_RATE: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400',
-    /* colour: closest role, to review: MANUAL amber read as the warning tint (as the Manual badge of AssetTable); a provider identity, could be a categorical role */
+    ECB: 'bg-lf-cat-etf-soft text-lf-cat-etf-on-soft',
+    FRANKFURTER: 'bg-lf-cat-fund-soft text-lf-cat-fund-on-soft',
+    FIXED_RATE: 'bg-lf-kind-cocoa-soft text-lf-kind-cocoa',
     MANUAL: 'bg-lf-warning-soft text-lf-warning-on-soft',
 };
 /* colour: closest role, to review: the neutral chip for a provider with no colour of its own */

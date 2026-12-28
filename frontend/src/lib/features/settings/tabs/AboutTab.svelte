@@ -577,17 +577,16 @@ Generated: ${new Date().toISOString()}
                     <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                 </summary>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3 pl-1">
-                    <!-- colour: signal cards keep the purple category accent: left whole as palette classes until the categorical roles come -->
                     {#each installedSignals as signal}
                         <svelte:element
                             this={mkdocsUrl(signal.docsPath) ? 'a' : 'div'}
                             href={mkdocsUrl(signal.docsPath) || undefined}
                             target={mkdocsUrl(signal.docsPath) ? '_blank' : undefined}
                             rel={mkdocsUrl(signal.docsPath) ? 'noopener noreferrer' : undefined}
-                            class="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-lg shadow-sm {mkdocsUrl(signal.docsPath) ? 'hover:border-purple-400 hover:shadow-md cursor-pointer transition-all' : ''}"
+                            class="flex items-center gap-3 p-3 bg-lf-card border border-lf-subtle rounded-lg shadow-sm {mkdocsUrl(signal.docsPath) ? 'hover:border-lf-cat-stock hover:shadow-md cursor-pointer transition-all' : ''}"
                             data-testid={'about-installed-signal-' + signal.type}
                         >
-                            <div class="w-8 h-8 rounded bg-purple-500/10 text-purple-600 flex items-center justify-center text-xs font-bold shrink-0">
+                            <div class="w-8 h-8 rounded bg-lf-cat-stock-soft text-lf-cat-stock-on-soft flex items-center justify-center text-xs font-bold shrink-0">
                                 {signal.icon}
                             </div>
                             <div class="min-w-0">

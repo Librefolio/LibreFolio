@@ -31,9 +31,10 @@
     import {themed} from '$lib/theme/themePair';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {hatchPattern, missingHatchOf} from '$lib/theme/missingHatch';
-    import {mixOklab} from '$lib/theme/chartShades';
+    import {expectedFill} from '$lib/theme/expectedTint';
+    import {textWidth} from '$lib/components/charts/textWidth';
     import {formatAxisAmount, hideRawEdgeLabels} from '$lib/components/charts/valueAxisTicks';
-    import {ABOVE_LINE_PX, axisTop, isLabelledMonth, isTotalPartial, monthLabelStep, monthStack, monthTotalText, nextMonthPick, openingWindow, PLOT_MARGIN_PX, totalFits, type MonthBar, type MonthPieceKind} from './couponMonthBars';
+    import {ABOVE_LINE_PX, axisTop, chosenTotals, isLabelledMonth, isTotalPartial, monthLabelStep, monthStack, monthTotalText, nextMonthPick, openingWindow, PLOT_MARGIN_PX, type MonthBar, type MonthPieceKind} from './couponMonthBars';
 
     interface Props {
         bars: readonly MonthBar[];
@@ -61,20 +62,9 @@
     const PIECE_MIN_PX = 6;
     const PIECE_MAX_PX = 30;
     const PIECE_EDGE_PX = 1.8;
-    /** How much of the coupons' colour is in the tint of an expected amount, the rest the card: the share of the `-soft` roles, which the legend wears. */
-    const EXPECTED_TINT = 0.14;
     const DISC_RADIUS_PX = 7;
     const SIGN_FONT = '800 12px sans-serif';
     const TOTAL_FONT = '600 11px sans-serif';
-
-    let ruler: CanvasRenderingContext2D | null = null;
-    /** The width of a total as it is written; a generous count of letters where there is no canvas. */
-    function textWidth(text: string): number {
-        ruler ??= document.createElement('canvas').getContext('2d');
-        if (!ruler) return text.length * 6.5;
-        ruler.font = TOTAL_FONT;
-        return ruler.measureText(text).width;
-    }
 
     let container: HTMLDivElement | undefined = $state(undefined);
     /** The window on screen, as indices of the bars; follows the user's zoom and pan. */
@@ -171,7 +161,8 @@
         const coupon = themed(COUPON_CALENDAR_COLORS.coupon, dark);
         const box = buildTooltipTheme(dark, element);
         const totals = bars.map((bar) => monthTotalText(bar, currency));
-        const totalWidths = totals.map((text) => (text === null ? null : textWidth(text)));
+        const totalWidths = totals.map((text) => (text === null ? null : textWidth(text, TOTAL_FONT)));
+        const written = totalsChooser(totalWidths);
         const plotHeight = Math.max((element.clientHeight || FALLBACK_HEIGHT) - GRID_TOP - GRID_BOTTOM - AXIS_LABELS_PX, 1);
         const top = axisTop(
             bars,
@@ -239,7 +230,7 @@
                         clip: true,
                         encode: {x: 0, y: 1},
                         data: bars.map((bar, index) => [index, bar.total]),
-                        renderItem: (params: RenderParams, api: RenderApi) => drawMonth(params, api, {paint, totals, totalWidths, totalColor: neutrals.timeline.laneLabel}),
+                        renderItem: (params: RenderParams, api: RenderApi) => drawMonth(params, api, {paint, totals, totalWidths, written, totalColor: neutrals.timeline.laneLabel}),
                     },
                 ],
             },
@@ -276,20 +267,39 @@
             collected: {fill: coupon, lineWidth: 0, text: coupon},
             notRecorded: {...edge, fill: themed(COUPON_CALENDAR_COLORS.notRecordedSoft, dark), stroke: amber, text: amberText},
             notRecordedUnknown: {...dashed, fill: hatchPattern(missingHatchOf(amber, card)), stroke: amber, text: amberText},
-            expected: {...edge, fill: mixOklab(card, coupon, EXPECTED_TINT), stroke: coupon, text: coupon},
+            expected: {...edge, fill: expectedFill(coupon, card), stroke: coupon, text: coupon},
             unknown: {...dashed, fill: hatchPattern(missingHatchOf(coupon, card)), stroke: coupon, text: coupon},
         };
     }
 
+    /** Which totals are written (`chosenTotals`), worked out once for all the months at a zoom and a scale, not at every column. */
+    function totalsChooser(totalWidths: readonly (number | null)[]): (slot: number, width: number, heightOf: (amount: number) => number) => boolean[] {
+        let at = '';
+        let chosen: boolean[] = [];
+        return (slot, width, heightOf) => {
+            const now = `${slot}|${heightOf(1)}`;
+            if (now !== at) {
+                at = now;
+                const columns = bars.map((bar, index) => {
+                    const stack = monthStack(bar, heightOf, width);
+                    return {top: stack.top + stack.above.length * ABOVE_LINE_PX, width: totalWidths[index]};
+                });
+                chosen = chosenTotals(columns, slot, width);
+            }
+            return chosen;
+        };
+    }
+
     /** One month: its pieces, the signs that found no room in them, its total where it touches no other. */
-    function drawMonth(params: RenderParams, api: RenderApi, {paint, totals, totalWidths, totalColor}: {paint: ReturnType<typeof pieceStyles>; totals: (string | null)[]; totalWidths: (number | null)[]; totalColor: string}) {
+    function drawMonth(params: RenderParams, api: RenderApi, {paint, totals, totalWidths, written, totalColor}: {paint: ReturnType<typeof pieceStyles>; totals: (string | null)[]; totalWidths: (number | null)[]; written: ReturnType<typeof totalsChooser>; totalColor: string}) {
         const index = params.dataIndex;
         const bar = bars[index];
         if (!bar) return undefined;
         const [centre, base] = api.coord([index, 0]);
         const slot = api.size([1, 0])[0];
         const width = Math.min(PIECE_MAX_PX, Math.max(PIECE_MIN_PX, slot * PIECE_SHARE));
-        const stack = monthStack(bar, (amount) => api.size([1, amount])[1], width);
+        const heightOf = (amount: number) => api.size([1, amount])[1];
+        const stack = monthStack(bar, heightOf, width);
         const text = (y: number, content: string, fill: string, font: string) => ({type: 'text', silent: true, style: {x: centre, y, text: content, fill, font, align: 'center', verticalAlign: 'middle'}});
         const children: object[] = [];
         for (const piece of stack.pieces) {
@@ -310,8 +320,10 @@
             line -= ABOVE_LINE_PX;
         }
         const total = totals[index];
+        // A total cut by the edge of the plot is left out, and gives its place to no other.
         const edge = Math.min(centre - params.coordSys.x, params.coordSys.x + params.coordSys.width - centre);
-        if (total !== null && totalFits(totalWidths, index, slot, edge)) children.push(text(line, total, totalColor, TOTAL_FONT));
+        const half = (totalWidths[index] ?? 0) / 2;
+        if (total !== null && half <= edge && written(slot, width, heightOf)[index]) children.push(text(line, total, totalColor, TOTAL_FONT));
         return {type: 'group', children};
     }
 

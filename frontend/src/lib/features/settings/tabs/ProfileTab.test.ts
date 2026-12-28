@@ -691,6 +691,18 @@ describe('ProfileTab — the avatar', () => {
         await waitFor(() => expect(within(screen.getByTestId('profile-avatar')).getByRole('img')).toHaveAttribute('src', 'https://example.test/a.png'));
     });
 
+    it('asks for a picked avatar without telling its site which instance asks', async () => {
+        // Until the save answers, the preview holds the address as picked, and the browser asks its site
+        settingsPut().mockReturnValue(deferred<never>().promise);
+        await mountUnlocked();
+
+        await fireEvent.click(screen.getByTestId('profile-avatar-trigger'));
+        await fireEvent.click(screen.getByTestId('stub-icon-pick'));
+
+        await waitFor(() => expect(within(screen.getByTestId('profile-avatar')).getByRole('img')).toHaveAttribute('src', 'https://example.test/icons/my%20logo.png'));
+        expect(within(screen.getByTestId('profile-avatar')).getByRole('img')).toHaveAttribute('referrerpolicy', 'no-referrer');
+    });
+
     it('shows the placeholder when the account has no avatar', async () => {
         await mount();
 

@@ -211,7 +211,7 @@ says what it contains with a dot, `assetTypeBadgeDotClass()`, in the content's `
 
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
-| `--lf-cat-stock` | `bg-lf-cat-stock` | `#79269c` | `#c579e7` | `STOCK`: the colour of a stock in the charts, as a fill or a mark |
+| `--lf-cat-stock` | `bg-lf-cat-stock`, `text-lf-cat-stock` | `#79269c` | `#c579e7` | `STOCK`: the colour of a stock in the charts, as a fill or a mark; the word of a pair being split or of an adjustment in a grid, 7.87 and 6.03:1 on the card |
 | `--lf-cat-stock-soft` | `bg-lf-cat-stock-soft` | `color-mix(in srgb, #79269c 14%, #fafbfa)` | `color-mix(in srgb, #c579e7 14%, #151b19)` | The tint of a stock's badge (≈ `#e8dded` in light, `#2e2836` in dark) |
 | `--lf-cat-stock-on-soft` | `text-lf-cat-stock-on-soft`, `bg-lf-cat-stock-on-soft` | `#79269c` | `#c579e7` | The text of a stock's badge, 6.22 and 4.93:1 on its tint; the dot of `ETF_STOCK` |
 | `--lf-cat-etf` | `bg-lf-cat-etf` | `#164577` | `#62aef2` | `ETF`: the colour of an ETF in the charts, as a fill or a mark |
@@ -223,7 +223,7 @@ says what it contains with a dot, `assetTypeBadgeDotClass()`, in the content's `
 | `--lf-cat-crypto` | `bg-lf-cat-crypto` | `#756313` | `#e4cc62` | `CRYPTO`: the colour of a crypto-asset in the charts, as a fill or a mark |
 | `--lf-cat-crypto-soft` | `bg-lf-cat-crypto-soft` | `color-mix(in srgb, #756313 14%, #fafbfa)` | `color-mix(in srgb, #e4cc62 14%, #151b19)` | The tint of a crypto-asset's badge (≈ `#e7e6da` in light, `#323423` in dark) |
 | `--lf-cat-crypto-on-soft` | `text-lf-cat-crypto-on-soft`, `bg-lf-cat-crypto-on-soft` | `#756313` | `#e4cc62` | The text of a crypto-asset's badge, 4.70 and 7.95:1 on its tint; the dot of `ETF_CRYPTO` |
-| `--lf-cat-fund` | `bg-lf-cat-fund` | `#312b85` | `#9280ff` | `FUND`: the colour of a fund in the charts, as a fill or a mark |
+| `--lf-cat-fund` | `bg-lf-cat-fund`, `text-lf-cat-fund` | `#312b85` | `#9280ff` | `FUND`: the colour of a fund in the charts, as a fill or a mark; the word of a new pair in a grid, 11.15 and 5.61:1 on the card |
 | `--lf-cat-fund-soft` | `bg-lf-cat-fund-soft` | `color-mix(in srgb, #312b85 14%, #fafbfa)` | `color-mix(in srgb, #9280ff 14%, #151b19)` | The tint of a fund's badge (≈ `#dedeea` in light, `#272939` in dark) |
 | `--lf-cat-fund-on-soft` | `text-lf-cat-fund-on-soft` | `#312b85` | `#9280ff` | The text of a fund's badge, 8.66 and 4.61:1 on its tint |
 | `--lf-cat-hold` | `bg-lf-cat-hold` | `#466772` | `#9cb2ba` | `HOLD`: the colour of a held asset in the charts, as a fill or a mark |
@@ -264,9 +264,9 @@ on it is the colour itself, so there is no `-on-soft`.
 | `--lf-side-long-soft` | `bg-lf-side-long-soft` | `color-mix(in srgb, #195e6c 14%, #fafbfa)` | `color-mix(in srgb, #5ec4d4 14%, #151b19)` | Its tint (≈ `#dbe5e6` in light, `#1f3333` in dark) |
 | `--lf-side-short` | `text-lf-side-short`, `bg-lf-side-short` | `#60671e` | `#d2ce5e` | The SHORT lots (D3); 5.85 and 10.58:1 on the card, 4.82 and 7.76:1 on its tint |
 | `--lf-side-short-soft` | `bg-lf-side-short-soft` | `color-mix(in srgb, #60671e 14%, #fafbfa)` | `color-mix(in srgb, #d2ce5e 14%, #151b19)` | Its tint (≈ `#e4e6db` in light, `#2f3423` in dark) |
-| `--lf-kind-garnet` | `text-lf-kind-garnet`, `bg-lf-kind-garnet` | `#ae295d` | `#df7ea5` | A kind a form tells apart by hue (D4), where no category's colour fits: the garnet; 6.18 and 6.37:1 on the card, 4.94 and 5.16:1 on its tint |
+| `--lf-kind-garnet` | `text-lf-kind-garnet`, `bg-lf-kind-garnet` | `#ae295d` | `#df7ea5` | A kind a form tells apart by hue (D4), where no category's colour fits: the garnet, the second transaction of a merge; 6.18 and 6.37:1 on the card, 4.94 and 5.16:1 on its tint |
 | `--lf-kind-garnet-soft` | `bg-lf-kind-garnet-soft` | `color-mix(in srgb, #ae295d 14%, #fafbfa)` | `color-mix(in srgb, #df7ea5 14%, #151b19)` | Its tint (≈ `#efdee4` in light, `#31292d` in dark) |
-| `--lf-kind-cocoa` | `text-lf-kind-cocoa`, `bg-lf-kind-cocoa` | `#5e4337` | `#b88b6a` | The same: the cocoa; 8.67 and 5.76:1 on the card, 6.92 and 4.71:1 on its tint |
+| `--lf-kind-cocoa` | `text-lf-kind-cocoa`, `bg-lf-kind-cocoa` | `#5e4337` | `#b88b6a` | The same: the cocoa, a fixed exchange rate; 8.67 and 5.76:1 on the card, 6.92 and 4.71:1 on its tint |
 | `--lf-kind-cocoa-soft` | `bg-lf-kind-cocoa-soft` | `color-mix(in srgb, #5e4337 14%, #fafbfa)` | `color-mix(in srgb, #b88b6a 14%, #151b19)` | Its tint (≈ `#e4e1df` in light, `#2c2b24` in dark) |
 
 ## The neutrals of the drawings (round 5)
@@ -276,9 +276,9 @@ What stands behind the data of a chart. They are quiet on purpose, and none of t
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
 | `--lf-chart-grid` | — | `#bac7c0` | `#35443e` | The axes and the grids of a chart (D15), 1.68 and 1.70:1 on the card. No utility: only a canvas draws them |
-| `--lf-map-empty` | — | `#e4e9e6` | `#161e1b` | A country with no data on a map (D12), 1.18 and 1.02:1 on the card: always under its diagonal hatch, or in dark it disappears (GR-D10). No utility: only a canvas draws it |
+| `--lf-map-empty` | — | `#e4e9e6` | `#161e1b` | A country with no data on a map (D12), 1.18 and 1.02:1 on the card: always under its diagonal hatch, or in dark it disappears (GR-D10). The ground of `noDataFill` and `NO_DATA_BACKGROUND` (`missingHatch.ts`). No utility |
 | `--lf-track` | `bg-lf-track` | `#e5efea` | `#1d2c27` | The coupons (D18): the stretch of a security's life in which it is yours |
 | `--lf-track-line` | `border-lf-track-line` | `#6d877b` | `#5b786c` | The edge of that stretch, 3.74 and 3.61:1 on the card |
 | `--lf-track-outer` | `border-lf-track-outer`, `bg-lf-track-outer` | `#aebbb4` | `#3a4943` | The life of the security outside it: a line at 1.91 and 1.84:1, under 3:1 by decision (GR-D15), because the coupons and the flag of the maturity say the same |
-| `--lf-period` | `bg-lf-period` | `#f1f4f2` | `#1b2320` | The background of the period chosen on the page (D18) |
+| `--lf-period` | `bg-lf-period` | `#f1f4f2` | `#1b2320` | The background of the period chosen on the page (D18), in a chart and under its rows in a table (`row-in-period`, GR-D36) |
 | `--lf-period-line` | `border-lf-period-line` | `#d2dcd7` | `#2c3a34` | The edge of that background |

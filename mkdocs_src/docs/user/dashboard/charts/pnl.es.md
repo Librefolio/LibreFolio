@@ -72,7 +72,7 @@ La información emergente indica el periodo, **Apertura**, **Cierre**, **Máximo
 
 Cómo leerlo:
 
-- **Capital nuevo o reinvertido.** Una compra gasta primero los rendimientos que ya se mantenían como efectivo en ese bróker (**Reinvertido**, en verde como en **Abs**); el resto es **Capital nuevo** (azul). El dinero movido hacia o desde un bróker fuera de la vista modifica ese efectivo como lo haría un depósito o un retiro, como en **Abs** más arriba. Las ventas nunca se dibujan.
+- **Capital nuevo o reinvertido.** Una compra gasta primero los rendimientos que ya se mantenían como efectivo en ese bróker (**Reinvertido**, en verde como en **Abs**); el resto es **Capital nuevo** (bronce). El dinero movido hacia o desde un bróker fuera de la vista modifica ese efectivo como lo haría un depósito o un retiro, como en **Abs** más arriba. Las ventas nunca se dibujan.
 - **Los signos se conservan.** Una corrección negativa sobre un dividendo pasado reduce la barra de dividendo; las comisiones e impuestos se mantienen por debajo de cero.
 - **Coincide con los KPI.** Para las mismas fechas y brókeres, **Dividendo**, **Interés** y **Recompensa** coinciden exactamente con la fila **Ingresos** de la [tarjeta de P&L período](../kpi-cards.md#card-1-period-pl).
 - **Una sola entrada de leyenda.** Ambas zonas de compra se llaman **Coste de compra**: un clic oculta las dos, y también el área **Abs** del mismo nombre.

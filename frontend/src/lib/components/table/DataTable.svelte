@@ -772,7 +772,7 @@
     }
 
     .th-data.sortable:hover {
-        background: var(--lf-surface-neutral);
+        background: var(--lf-surface-panel-hover);
         color: var(--lf-text-secondary);
     }
 

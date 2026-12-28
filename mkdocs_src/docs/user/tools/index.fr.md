@@ -12,7 +12,7 @@ La plateforme Outils est **stable** et encore en cours de perfectionnement. Le c
 | Outil | Ce qu'il fait |
 |---|---|
 | [Allocateur PAC](pac-allocator/index.md) | Planifie les achats qui rapprochent le plus possible une allocation de sa cible, en utilisant les liquidités et les versements disponibles maintenant. |
-| [Rééquilibreur de portefeuille](portfolio-rebalancer/index.md) | Part des positions que vous détenez et planifie les achats qui rapprochent le plus possible l'ensemble du portefeuille, liquidités comprises, de ses cibles. |
+| [Rééquilibreur de portefeuille](portfolio-rebalancer/index.md) | Part des positions que vous détenez et planifie les achats et, si vous le souhaitez, les ventes qui rapprochent le plus possible l'ensemble du portefeuille, liquidités comprises, de ses cibles. |
 
 Chaque carte ouvre un planificateur guidé : les deux outils partagent le même planificateur, et le
 rééquilibreur y ajoute vos positions. La page de chaque outil explique comment l'utiliser et ce que

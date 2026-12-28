@@ -4,7 +4,7 @@ Quando pagano le tue obbligazioni, quanto, e i soldi sono arrivati? La scheda **
 **Panoramica** della Dashboard, riunisce le cedole di tutte le tue obbligazioni.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La scheda Calendario delle cedole nella vista Per mese: in alto Incassato nel periodo, Attesi nei prossimi 12 mesi e Prossima cedola, poi una barra per mese, piena per le cedole incassate, vuota per quelle attese e tratteggiata per una ancora da fissare, e la tabella dei giorni di pagamento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La scheda Calendario delle cedole nella vista Per mese: in alto Incassato nel periodo, Attesi nei prossimi 12 mesi e Prossima cedola, poi una barra per mese, piena per le cedole incassate, chiara per quelle attese, a righe per una ancora da fissare, ambra per una non registrata, e la tabella dei giorni di pagamento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 La scheda compare quando hai avuto almeno un asset di tipo **Obbligazione** tra l'inizio dell'intervallo di date e oggi.
@@ -44,20 +44,22 @@ Una cedola appartiene al suo **giorno di pagamento**, non al giorno in cui il br
 
 ## 📊 Per mese {: #by-month }
 
-Una barra per mese, fino all'ultima scadenza: quanto entra, e quando. Una barra piena è denaro incassato, una vuota è
-denaro atteso, una tratteggiata è una cedola il cui importo è ancora da fissare. Una barra vuota in un mese passato è
-una cedola che doveva arrivare e non ha un incasso registrato.
+Una barra per mese, fino all'ultima scadenza: quanto entra, e quando. Le sue parti dicono a
+che punto è il denaro: piena è incassato, chiara è atteso, a righe con **?** è ancora da fissare, ambra con **!** doveva
+arrivare e non ha un incasso registrato.
 
 ## 📏 Per obbligazione {: #by-bond }
 
 Una linea per obbligazione, dal suo primo giorno di interessi alla scadenza: quale obbligazione paga, e da quando è tua.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La scheda Calendario delle cedole nella vista Per obbligazione: una linea per obbligazione, spessa nel tratto in cui è tua, con una tacca per cedola (incassata, attesa, non registrata, da fissare), una tacca alla scadenza e il segno di oggi, poi la tabella dei giorni di pagamento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La scheda Calendario delle cedole nella vista Per obbligazione: una linea per obbligazione con un binario nel tratto in cui è tua, una capsula per cedola (incassata, attesa, non registrata, da fissare), un punto per una cedola non tua, una bandierina alla scadenza e il segno di oggi, poi la tabella dei giorni di pagamento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-La linea è spessa nel tratto in cui l'obbligazione è tua. Una cedola pagata fuori da quel tratto non era tua: la leggi
-sulla linea, ma non ha una riga nella tabella.
+Un binario segna il tratto in cui l'obbligazione è tua. Una cedola pagata fuori da lì non era tua: è un punto che puoi
+leggere, e non ha una riga nella tabella.
+
+Su una linea con le cedole troppo vicine, le capsule si stringono e perdono il segno. Ingrandisci per rivederlo.
 
 ---
 
@@ -66,6 +68,9 @@ sulla linea, ma non ha una riga nella tabella.
 La tabella elenca ogni cedola delle tue obbligazioni dall'inizio dell'intervallo di date alla scadenza, e si apre sulla
 prossima. **Nominale tuo** è quanto avevi all'inizio del giorno di pagamento; per una cedola futura, quanto hai oggi.
 L'importo atteso ne deriva.
+
+Le righe dell'intervallo di date hanno uno sfondo colorato, lo stesso che l'intervallo ha nel grafico **Per
+obbligazione**.
 
 !!! example "Da 100 al tuo nominale"
 

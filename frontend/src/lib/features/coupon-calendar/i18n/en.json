@@ -45,8 +45,9 @@
     },
     "legend": {
       "maturity": "maturity",
-      "period": "the page's period",
-      "click": "click a tick: highlights its row"
+      "period": "Selected period",
+      "click": "click a coupon: its row is highlighted",
+      "paid": "paid by the issuer"
     },
     "zeroCoupon": "No coupons: only the redemption at maturity, on {date}.",
     "empty": "No coupon from {date} on.",
@@ -90,7 +91,8 @@
         "unknown": "a coupon still to be fixed",
         "held": "while you hold it",
         "clickMonth": "click a month: its rows are highlighted",
-        "clickTick": "click a tick: its row is highlighted"
+        "clickTick": "click a coupon: its row is highlighted",
+        "notHeld": "not yours"
       },
       "tip": {
         "collected": "Collected",
