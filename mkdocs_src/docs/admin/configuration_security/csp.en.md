@@ -16,9 +16,10 @@ LibreFolio and the browser adds a script to the page ([A Script You Did Not Send
 | The pages of the web app | `connect-src 'self'`, and the origin of [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) when it is set | Where the page may send requests: to your own instance only. |
 | Every response, with [Frame Protection](frame_protection.md#frame-protection) on (the default) | `frame-ancestors 'self'`, then the addresses of `LIBREFOLIO_FRAME_ANCESTORS` | Only LibreFolio's own pages, and the pages you list, may show it in a frame. |
 
-It does **not** enforce `default-src`, `style-src`, `img-src`, `font-src` and `frame-src`: images (the icons of assets and
-brokers are a link to any address), styles, fonts and frames stay free. Whether another page may show LibreFolio in a
-frame is decided by [Frame Protection](frame_protection.md#frame-protection) alone.
+It does **not** enforce `default-src`, `style-src`, `img-src`, `font-src` and `frame-src`: images, styles, fonts and
+frames stay free. The icons and avatars kept on other sites reach the browser through your instance;
+[What the Viewer's Browser Contacts](../privacy_for_hosts.md#browser-requests) lists the exceptions. Whether another
+page may show LibreFolio in a frame is decided by [Frame Protection](frame_protection.md#frame-protection) alone.
 
 When you rebuild the web app from the sources while LibreFolio is running, the hashes follow the new build: you do not
 need to restart it.
