@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
     import type {PlannerDraft} from '../draft.svelte';
+    import MoneyText from './MoneyText.svelte';
     import {formatPlannerMoneyPlain} from '../format';
     import {positionValue} from '../positionValue';
     import {getPlannerProfile, testId} from '../profile';
@@ -25,5 +26,6 @@
 </script>
 
 {#if position}
-    <span class="whitespace-nowrap font-mono text-lf-primary" data-testid={testId('position-value', profile)} data-position-key={positionKey}>{formatPlannerMoneyPlain(value, price?.currency ?? draft.data.valuationCurrency, {minorUnit: true})}</span>
+    {@const currency = price?.currency ?? draft.data.valuationCurrency}
+    <span class="font-mono text-lf-primary" data-testid={testId('position-value', profile)} data-position-key={positionKey}><MoneyText text={formatPlannerMoneyPlain(value, currency, {minorUnit: true})} {currency} /></span>
 {/if}
