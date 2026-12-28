@@ -35,7 +35,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-    class="flex w-full items-center gap-2 rounded-lg border border-lf-subtle bg-lf-panel px-4 py-2.5 text-sm text-lf-secondary transition-colors select-none {disabled ? 'opacity-60' : 'cursor-pointer hover:bg-lf-neutral'} focus-visible:outline-2 focus-visible:outline-lf-focus"
+    class="flex w-full items-center gap-2 rounded-lg border border-lf-subtle bg-lf-panel px-4 py-2.5 text-sm text-lf-secondary transition-colors select-none {disabled ? 'opacity-60' : 'group/row cursor-pointer hover:bg-lf-panel-hover'} focus-visible:outline-2 focus-visible:outline-lf-focus"
     role="button"
     tabindex={disabled ? -1 : 0}
     aria-disabled={disabled ? 'true' : undefined}
@@ -55,7 +55,7 @@
         <span class="shrink-0 rounded-full bg-lf-warning-soft px-2 py-0.5 text-xs font-medium text-lf-warning-on-soft" data-testid="asset-modal-profile-pending">
             {$t('assets.profile.row.pending', {values: {count: summary.count}})}
         </span>
-        <span class="min-w-0 flex-1 truncate text-xs text-lf-link" data-testid="asset-modal-profile-voices">{summary.keys.map(voiceLabel).join(', ')}</span>
+        <span class="min-w-0 flex-1 truncate text-xs text-lf-link group-hover/row:text-lf-primary" data-testid="asset-modal-profile-voices">{summary.keys.map(voiceLabel).join(', ')}</span>
     {:else}
         <span class="flex-1"></span>
     {/if}
