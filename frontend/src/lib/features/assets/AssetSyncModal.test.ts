@@ -22,7 +22,9 @@
  * a translated label.
  */
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {get} from 'svelte/store';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {_} from '$lib/i18n';
 
 vi.mock('$lib/api', () => ({
     zodiosApi: {
@@ -171,9 +173,9 @@ describe('AssetSyncModal — target selection', () => {
 /**
  * The dialog counts, before Start, the prices stored in the range it is about to sync: it asks
  * `POST /assets/prices/stored-count` for the assets it will sync (the ones with a provider), over its own range, and hands
- * the ids that hold some to its one section as `existingIds` — strings, like its targets — with the total of the ones entered
- * by hand as `manualCount`. SyncModalBase warns and names them; what it says is SyncModalBase.test.ts's. A count that
- * cannot be read leaves the dialog as it was: no warning, Start available.
+ * the ids that hold some to its one section as `existingIds` — strings, like its targets. SyncModalBase warns; what it says
+ * is SyncModalBase.test.ts's. However a price got there, by hand or by a sync, the warning does not tell them apart. A count
+ * that cannot be read leaves the dialog as it was: no warning, Start available.
  */
 describe('AssetSyncModal — the stored prices the sync would replace', () => {
     it('asks the count for the syncable assets alone, over its own range, and warns with the counts it gets', async () => {
@@ -197,7 +199,8 @@ describe('AssetSyncModal — the stored prices the sync would replace', () => {
         expect(warning).toHaveAttribute('data-section', 'assets');
         expect(warning).toHaveAttribute('data-existing', '2');
         expect(warning).toHaveAttribute('data-total', '3');
-        expect(warning, 'the manual prices of the assets that hold some: 2 of asset 1 and 1 of asset 3').toHaveAttribute('data-manual', '3');
+        expect(warning, 'no count apart for the prices entered by hand').not.toHaveAttribute('data-manual');
+        expect(warning.textContent?.replace(/\s+/g, ' ').trim(), 'the one sentence of the warning, nothing after it').toBe(get(_)('fx.sync.overwriteWarning', {values: {existing: 2, total: 3}}));
     });
 
     it('nothing stored in the range: no warning', async () => {

@@ -157,6 +157,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Modulo dell'asset, sezione del fornitore: l'etichetta ora dice «Storico aggiornato: …», con la data e l'ora dell'ultima lettura del fornitore.
 - La scelta dell'asset in **Unisci asset** e nella revisione dell'import usa lo stesso selettore del resto dell'app, con i filtri per tipo e valuta.
 - Nelle tabelle degli asset e dei cambi, ordinando per variazione i valori mancanti vanno in fondo, in entrambe le direzioni, invece di contare come zero.
+- **Avvisi di sincronizzazione.** Prima di una sincronizzazione, l'avviso sui dati già salvati non distingue più quelli inseriti a mano: dove arriva un dato per la stessa data, il nuovo sostituisce il precedente, comunque fosse stato inserito.
 
 #### 💱 Tassi di cambio
 
@@ -342,6 +343,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
 - **I prezzi sono aggiornati dopo il sonno del computer.** Un portatile, un NAS o una macchina virtuale rimasti sospesi mostravano per un po', al risveglio, i prezzi di prima, perché il tempo di sospensione non veniva contato. Ora si rileggono alla prima richiesta.
 - **Tabella degli asset.** Il filtro di «Mov.» non copre più il titolo «Tipo», e l'etichetta del tipo si legge per intero. Anche le colonne che si possono accendere (dati di rischio, «Unità/prezzo») hanno spazio per il loro titolo.
+- **Pagina dell'asset.** Aperta direttamente, ricaricando o da un segnalibro, ora mostra la bandiera di ogni valuta invece di una bandiera bianca.
 
 #### 💱 Tassi di cambio
 

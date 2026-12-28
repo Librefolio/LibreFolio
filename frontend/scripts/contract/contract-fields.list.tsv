@@ -51,6 +51,7 @@ http	BrokerProfileWholeQuantityMode	capability_id	the broker profile goes and co
 http	BrokerProfileWholeQuantityMode	quantity_unit	the broker profile goes and comes back whole
 http	FAAssetPatchResult	updated_fields	read by an API test: test_assets_patch_fields.py
 http	FAPricePoint	source_plugin_key	read by the AI Export backend (services/ai_export)
+http	FAStoredPriceCount	manual_count	to clean up: TODO_FUTURI.md, Campi da ripulire
 http	InviteRead	created_by_user_id	read by an API test: test_users_admin_api.py
 http	LotSummarySchema	realized_quantity	read by the AI Export backend (services/ai_export)
 http	LotSummarySchema	reference_price_source	read by the AI Export backend (services/ai_export)

@@ -3,8 +3,8 @@
  *
  * The Sync button of an asset's card used to start at once, with no word about the prices the range already holds. It now
  * asks `POST /api/v1/assets/prices/stored-count` for the range first: with stored prices, the page opens a confirmation
- * (`asset-sync-confirm`) that names how many it replaces and how many of them were entered by hand, and sends the sync only
- * on the user's yes; with none, the sync starts as before.
+ * (`asset-sync-confirm`) that names how many there are — however they got there — and sends the sync only on the user's
+ * yes; with none, the sync starts as before.
  *
  * 87 B7: the same Sync reads the asset's enrichers with its prices when it has some (`POST /assets/profile/refresh` with
  * its id, the event `asset.profile.refreshed`), and calls nothing more when it has none.
@@ -97,7 +97,7 @@ test.describe('Asset card Sync asks before replacing stored prices (X-R61)', () 
         await login(page, TEST_USER);
     });
 
-    test('stored prices in the range: the sync waits for a yes, and the count names the manual ones', async ({page}) => {
+    test('stored prices in the range: the sync waits for a yes, and one sentence counts them all', async ({page}) => {
         const sent = await mockPage(page, {stored_count: 3, manual_count: 2});
         await openPage(page);
 
@@ -110,9 +110,8 @@ test.describe('Asset card Sync asks before replacing stored prices (X-R61)', () 
         expect(sent.count[0], 'the count is asked for the card’s asset and the range the sync would ask for').toMatchObject([{asset_id: ASSET_ID, date_range: {end: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)}}]);
         const lang = await pageLanguage(page);
         const message = String(new IntlMessageFormat(t(lang, 'assets.sync.confirmMessage'), lang).format({stored: 3}));
-        const manual = String(new IntlMessageFormat(t(lang, 'assets.sync.confirmManual'), lang).format({manual: 2}));
         await expect(dialog.getByTestId('confirm-modal-message')).toHaveText(message);
-        await expect(dialog).toContainText(manual);
+        await expect(dialog.getByRole('paragraph'), 'no second sentence about the prices entered by hand').toHaveCount(1);
         expect(sent.sync, 'no sync left the page before the yes').toEqual([]);
 
         // No: nothing is sent, the dialog closes.
@@ -128,20 +127,6 @@ test.describe('Asset card Sync asks before replacing stored prices (X-R61)', () 
         await expect.poll(() => sent.sync.length, {message: 'the confirmed sync is sent once'}).toBe(1);
         expect(sent.sync[0]).toMatchObject([{asset_id: ASSET_ID}]);
         await waitForSettled(page.getByTestId('assets-page'), 20_000);
-    });
-
-    test('stored prices that are all from the provider: the confirmation names no manual ones', async ({page}) => {
-        await mockPage(page, {stored_count: 1, manual_count: 0});
-        await openPage(page);
-
-        await clickCardSync(page);
-
-        const dialog = confirmDialog(page);
-        await expect(dialog).toBeVisible();
-        const lang = await pageLanguage(page);
-        const manual = String(new IntlMessageFormat(t(lang, 'assets.sync.confirmManual'), lang).format({manual: 0}));
-        await expect(dialog.getByTestId('confirm-modal-message')).toBeVisible();
-        await expect(dialog.getByText(manual, {exact: false})).toHaveCount(0);
     });
 
     test('nothing stored in the range: the sync starts at once, with no confirmation', async ({page}) => {
