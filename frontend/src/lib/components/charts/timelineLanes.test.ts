@@ -9,11 +9,37 @@
  * Of a chart with coupons (GR-7c): when it draws capsules at all, how wide each lane's are and how far their click reaches
  * (`capsuleSizes`), the taller lanes they need, and whether the period's words have room beside the pill of its last day.
  *
+ * Of the versions of a profile (GR-8): how far a mark goes into its own band (`markShift`), that marks group where they are
+ * drawn (`markGroupsOf`), and that a rail is no reason for capsules.
+ *
  * Days are `YYYY-MM-DD` strings and are read as UTC midnights, so a test never depends on the machine's time zone.
  */
 import {describe, expect, it} from 'vitest';
 
-import {axisLabelText, capsuleSizes, DAY_MS, dayMs, dayPixel, drawsCapsules, groupMarks, groupZoomRange, laneLayout, markerLabel, msDay, nextPick, openWindow, periodLabelLeft, windowContaining, windowDays, zoomedWindow, type TickTone, type TimelineLane} from './timelineLanes';
+import {
+    axisLabelText,
+    capsuleSizes,
+    DAY_MS,
+    dayMs,
+    dayPixel,
+    drawsCapsules,
+    groupMarks,
+    groupZoomRange,
+    laneLayout,
+    markerLabel,
+    markGroupsOf,
+    markShift,
+    msDay,
+    nextPick,
+    openWindow,
+    periodLabelLeft,
+    windowContaining,
+    windowDays,
+    zoomedWindow,
+    type MarkWho,
+    type TickTone,
+    type TimelineLane,
+} from './timelineLanes';
 
 const D = (day: string) => dayMs(day);
 /** One pixel per day: a group is two marks fewer than `gap` days apart. */
@@ -54,6 +80,103 @@ describe('groupMarks — marks closer than 18 px become one group', () => {
 
     it('is empty for no marks', () => {
         expect(groupMarks([], onePerDay)).toEqual([]);
+    });
+});
+
+/** The day at a pixel, one pixel a day from 1 January 2026. */
+const dayAt = (pixel: number) => msDay(D('2026-01-01') + pixel * DAY_MS);
+type Written = {from: number; to: number; who?: MarkWho};
+/** A lane of bands with a value inside, each from a pixel to another, with a mark on the first day of each. */
+function bandLane(...bands: Written[]): TimelineLane {
+    return {
+        id: 'datum',
+        label: 'datum',
+        segments: bands.map(({from, to, who}) => ({from: dayAt(from), to: dayAt(to), kind: 'text' as const, text: 'value', who})),
+        marks: bands.map(({from, who}) => ({day: dayAt(from), who: who ?? 'source'})),
+    };
+}
+
+describe('markShift — a mark stands inside the band it opens (GR-D45)', () => {
+    /** How far the mark of the first band goes, for a band this wide. */
+    const shiftIn = (width: number, who: MarkWho = 'source') => markShift(bandLane({from: 10, to: 10 + width, who}), dayAt(10), onePerDay);
+
+    it.each(['source', 'hand', 'before'] as const)('goes 12 px in, whoever wrote it: %s', (who) => {
+        expect(shiftIn(200, who)).toBeCloseTo(12, 6);
+        expect(shiftIn(24, who)).toBeCloseTo(12, 6);
+    });
+
+    it('stands in the middle of a band narrower than 24 px', () => {
+        expect(shiftIn(20)).toBeCloseTo(10, 6);
+        expect(shiftIn(3)).toBeCloseTo(1.5, 6);
+    });
+
+    it('stays on its day in a band of no width: a value written today', () => {
+        expect(shiftIn(0)).toBe(0);
+    });
+
+    it('follows the zoom: the same band, wider on screen, takes the whole 12 px', () => {
+        const lane = bandLane({from: 0, to: 10, who: 'hand'});
+        expect(markShift(lane, dayAt(0), onePerDay)).toBeCloseTo(5, 6);
+        expect(markShift(lane, dayAt(0), (day) => onePerDay(day) * 5)).toBeCloseTo(12, 6);
+    });
+
+    it('is the shift of the band that starts that day, not of the one that ends there', () => {
+        const lane = bandLane({from: 0, to: 100, who: 'source'}, {from: 100, to: 110, who: 'hand'});
+        expect(markShift(lane, dayAt(100), onePerDay)).toBeCloseTo(5, 6);
+        expect(markShift(lane, dayAt(50), onePerDay), 'no band starts there').toBe(0);
+    });
+
+    it('is nothing on a rail, on a band with no author and on a lane with no band: the mark stands on its day', () => {
+        const rail: TimelineLane = {id: 'geography', label: 'geography', rail: true, segments: [{from: dayAt(10), to: dayAt(200), kind: 'thin', who: 'source'}], marks: [{day: dayAt(10), who: 'source'}]};
+        expect(markShift(rail, dayAt(10), onePerDay)).toBe(0);
+        expect(markShift(bandLane({from: 10, to: 200}), dayAt(10), onePerDay)).toBe(0);
+        expect(markShift({id: 'bare', label: 'bare', marks: [{day: dayAt(10), who: 'hand'}]}, dayAt(10), onePerDay)).toBe(0);
+    });
+});
+
+describe('markGroupsOf — marks group where they are drawn', () => {
+    const sizes = (lane: TimelineLane) => markGroupsOf([lane], onePerDay).map((group) => group.marks.length);
+
+    it('keeps apart two marks whose days are close, when the shift takes them 18 px from each other', () => {
+        // Days 12 px apart; drawn at 6 (the middle of 12 px) and at 24
+        const lane = bandLane({from: 0, to: 12, who: 'source'}, {from: 12, to: 200, who: 'hand'});
+        expect(groupMarks(lane.marks!, onePerDay), 'precondition: on their days they would be one').toHaveLength(1);
+        expect(sizes(lane)).toEqual([1, 1]);
+    });
+
+    it('fuses two marks whose days are 20 px apart, when the shift brings them under 18', () => {
+        // Drawn at 10 (the middle of 20 px) and at 22 (the middle of 4 px)
+        const lane = bandLane({from: 0, to: 20, who: 'source'}, {from: 20, to: 24, who: 'hand'});
+        expect(groupMarks(lane.marks!, onePerDay), 'precondition: on their days they would be two').toHaveLength(2);
+        expect(sizes(lane)).toEqual([2]);
+    });
+
+    it('says how far a single mark goes, and nothing for a group', () => {
+        const lane = bandLane({from: 0, to: 200, who: 'source'}, {from: 200, to: 205, who: 'hand'}, {from: 205, to: 210, who: 'source'});
+        const groups = markGroupsOf([lane], onePerDay);
+        expect(groups.map(({marks, shift}) => [marks.length, shift])).toEqual([
+            [1, 12],
+            [2, 0],
+        ]);
+    });
+
+    it('groups on the days themselves where nothing is shifted: a rail, and each lane alone', () => {
+        const rail = (id: string): TimelineLane => ({
+            id,
+            label: id,
+            rail: true,
+            marks: [
+                {day: dayAt(0), who: 'source'},
+                {day: dayAt(17), who: 'hand'},
+                {day: dayAt(35), who: 'hand'},
+            ],
+        });
+        expect(markGroupsOf([rail('a'), rail('b')], onePerDay).map(({lane, marks, shift}) => [lane, marks.length, shift])).toEqual([
+            [0, 2, 0],
+            [0, 1, 0],
+            [1, 2, 0],
+            [1, 1, 0],
+        ]);
     });
 });
 
@@ -255,6 +378,7 @@ describe('drawsCapsules — which charts have them', () => {
     it('not the classification card nor the history of a datum: bands, thin spans and marks', () => {
         expect(drawsCapsules(only({segments: [{from: '2026-01-01', to: '2026-02-01', kind: 'thin'}], marks: [{day: '2026-01-01', who: 'hand'}]}))).toBe(false);
         expect(drawsCapsules(only({segments: [], ticks: [], marks: []}))).toBe(false);
+        expect(drawsCapsules(only({rail: true, segments: [{from: '2026-01-01', to: '2026-02-01', kind: 'thin', who: 'source'}], marks: [{day: '2026-01-01', who: 'source'}]})), 'nor a rail').toBe(false);
         expect(drawsCapsules([])).toBe(false);
     });
 });

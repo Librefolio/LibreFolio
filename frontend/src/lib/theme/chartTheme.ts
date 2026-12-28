@@ -28,9 +28,11 @@
  * @module lib/theme/chartTheme
  */
 
+import {mixOklab} from './chartShades';
 import {toRgba} from './colorAlpha';
 import {chartRoles} from './roleColors';
 import {pairNow, rolePair, rolePairAlpha, rolePairSplit, roleNow, roleNowAlpha} from './seriesRoles';
+import {themed} from './themePair';
 
 /** The price family: line chart, full price chart, candlestick chart, and the compact chart of the cards. */
 export const PRICE_SERIES = {
@@ -211,7 +213,9 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
          * a capsule on the track too, but the outer line (GR-D15: the capsules and the flag say the same thing).
          */
         timeline: {
-            axisLine: subtle,
+            axisLine: grid,
+            /** The rail of a lane of versions (GR-D43): there, neither a source nor a person has written. As discreet as the axis. */
+            rail: grid,
             axisLabel: muted,
             laneLabel: secondary,
             laneLabelBackground: card,
@@ -221,7 +225,6 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             textSegment: roles.color('--lf-surface-panel'),
             textSegmentBorder: subtle,
             textSegmentOn: roles.color('--lf-selected'),
-            thinSegment: roles.color('--lf-surface-neutral'),
             segmentText: primary,
             track: roles.color('--lf-track'),
             trackLine: roles.color('--lf-track-line'),
@@ -234,7 +237,6 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             pastTick: muted,
             todayPillText: card,
             markRing: card,
-            markSelectedRing: primary,
             groupFill: roles.color('--lf-surface-panel'),
             groupBorder: input,
             groupText: secondary,
@@ -522,9 +524,21 @@ export const PROFILE_TIMELINE_COLORS = {
     source: PRICE_SERIES.line,
     hand: rolePair('--lf-info'),
     before: rolePair('--lf-text-muted'),
+    /** The words on the tint of each (GR-D14): the info and the muted text would fall under 4.5:1 there. */
+    sourceText: PRICE_SERIES.line,
+    handText: rolePair('--lf-info-on-soft'),
+    beforeText: rolePair('--lf-text-secondary'),
     selectedBand: LOT_GANTT_COLORS.highlightBand,
-    cursor: rolePair('--lf-focus'),
+    cursor: PRICE_SERIES.line,
 } as const;
+
+/** How much of its colour the band of a version holds, the rest the card. */
+const VERSION_TINTS = {source: {light: 0.16, dark: 0.24}, hand: {light: 0.15, dark: 0.24}, before: {light: 0.14, dark: 0.2}} as const;
+
+/** The band of a version, opaque: a tint of the colour of who wrote it, on `card`. */
+export function versionTint(who: keyof typeof VERSION_TINTS, dark: boolean, card: string): string {
+    return mixOklab(card, themed(PROFILE_TIMELINE_COLORS[who], dark), VERSION_TINTS[who][dark ? 'dark' : 'light']);
+}
 
 /**
  * The coupon calendar's ticks (PF-C4, PF-C6, drawn by the lane timeline). A coupon is an interest: the violet of the

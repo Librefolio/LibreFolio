@@ -10,6 +10,9 @@
  *     list is read again and the names follow; a portfolio mutation reads nothing;
  *   - an account change: the next call asks, and the previous account's sources are never handed over.
  *
+ * And the author of a version of the profile, in its timelines and their legend (`versionAuthorName`, GR-D46): «written by
+ * hand», never «by you» — another user may have written it.
+ *
  * Node environment. `$lib/api` is mocked with the two aliases. Both readers keep module state, so each case imports a
  * fresh graph (`vi.resetModules()`), and takes `clientSession`, the mutation bus and `savePluginSettings` from that
  * same graph. In a fresh graph the first account transition resolves the identity and runs no resetter: `load()`
@@ -201,5 +204,23 @@ describe('the enrichers’ list — another account', () => {
         expect((await waiting).perf1_enricher?.name).not.toBe('First account');
         expect((await sources.loadProfileSources()).perf1_enricher?.name).toBe('Second account');
         expect(listEnrichers).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('versionAuthorName — who wrote a version (GR-D46)', () => {
+    const KNOWN = {justetf: {name: 'justETF', icon: null}};
+
+    it('says «written by hand» for a person, never «by you»', async () => {
+        const {sources} = await load();
+        const said = sources.versionAuthorName('user', translate, KNOWN);
+        expect(said).toBe('assets.profile.history.byHand');
+        expect(said, 'the words of the edit window are for who is writing').not.toBe(sources.profileSourceName('user', translate, KNOWN));
+    });
+
+    it('says «before the profile», the declared name of a source, and the code of one it does not know', async () => {
+        const {sources} = await load();
+        expect(sources.versionAuthorName('legacy', translate, KNOWN)).toBe('assets.profile.edit.sourceLegacy');
+        expect(sources.versionAuthorName('justetf', translate, KNOWN)).toBe('justETF');
+        expect(sources.versionAuthorName('new_source', translate, KNOWN)).toBe('new_source');
     });
 });

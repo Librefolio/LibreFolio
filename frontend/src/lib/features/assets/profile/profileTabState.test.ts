@@ -418,3 +418,42 @@ describe('a web address the tab may open (BI-PROF)', () => {
         expect(tab.isWebAddress(text)).toBe(false);
     });
 });
+
+describe('GR-8b — the label of a day whose countries and sectors were both emptied', () => {
+    const at = (date: string, value: unknown, extra: Partial<ProfileStep> = {}) => ({...step(date, '2026-11-17', value, value === null ? 'user' : 'justetf'), opened_on: date, source_date: null, ...extra}) as ProfileStep;
+    const EMPTIED: ProfileVoices = {
+        geography: [at('2026-01-01', {USA: '1'}, {source_date: '2025-12-31'}), at('2026-10-18', null)],
+        sector: [at('2026-01-01', {Technology: '1'}), at('2026-10-18', null)],
+    };
+
+    it('says since when: the day of the emptying', () => {
+        expect(tab.compositionDays(EMPTIED)[0], 'precondition: the stepper offers that day').toBe('2026-10-18');
+        expect(tab.compositionLabel(EMPTIED, '2026-10-18')).toEqual({kind: 'opened_on', day: '2026-10-18'});
+        expect(tab.compositionLabel(EMPTIED, '2026-11-17')).toEqual({kind: 'opened_on', day: '2026-10-18'});
+    });
+
+    it('takes the newest of two emptyings, whichever part it is of', () => {
+        const [first, second] = [
+            [at('2026-01-01', {USA: '1'}), at('2026-09-01', null)],
+            [at('2026-01-01', {Technology: '1'}), at('2026-10-18', null)],
+        ];
+        expect(tab.compositionLabel({geography: first, sector: second}, '2026-11-01')).toEqual({kind: 'opened_on', day: '2026-10-18'});
+        expect(tab.compositionLabel({geography: second, sector: first}, '2026-11-01')).toEqual({kind: 'opened_on', day: '2026-10-18'});
+    });
+
+    it('says the true day of an emptying the period cut', () => {
+        const cut: ProfileVoices = {geography: [at('2026-10-20', null, {opened_on: '2026-10-18'})], sector: [at('2026-10-20', null, {opened_on: '2026-09-01'})]};
+        expect(tab.compositionLabel(cut, '2026-10-20')).toEqual({kind: 'opened_on', day: '2026-10-18'});
+    });
+
+    it('says it for the one part that ever had a version', () => {
+        expect(tab.compositionLabel({geography: EMPTIED.geography}, '2026-10-18')).toEqual({kind: 'opened_on', day: '2026-10-18'});
+    });
+
+    it('leaves the label to the part that still has a value, and says nothing with no version at all', () => {
+        expect(tab.compositionLabel({geography: EMPTIED.geography, sector: [at('2026-01-01', {Technology: '1'})]}, '2026-10-18')).toEqual({kind: 'opened_on', day: '2026-01-01'});
+        expect(tab.compositionLabel({geography: EMPTIED.geography, sector: [at('2026-01-01', {Technology: '1'}, {source: 'legacy'})]}, '2026-10-18')).toEqual({kind: 'legacy'});
+        expect(tab.compositionLabel(EMPTIED, '2025-06-01'), 'a day before the first version').toBeNull();
+        expect(tab.compositionLabel({}, '2026-10-18')).toBeNull();
+    });
+});
