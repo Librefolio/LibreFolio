@@ -75,8 +75,30 @@ aujourd'hui. Le montant attendu en découle.
     en dessous, *net 74,00 EUR*.
 
 Les montants d'une ligne sont dans la devise de l'obligation. Les chiffres du haut et les barres sont dans la devise du
-Tableau de bord. La **prime de fidélité** d'une obligation, payée à l'échéance, est dans la ligne du dernier coupon. Le
-remboursement du capital n'est pas un coupon : il n'est dans aucune ligne ni dans aucun total.
+Tableau de bord. Le remboursement du capital n'est pas un coupon : il n'est dans aucune ligne ni dans aucun total.
+
+### 🎁 La prime de fidélité {: #loyalty-bonus }
+
+La **prime de fidélité** d'une obligation, payée à l'échéance, est dans la ligne du dernier coupon. Elle est réservée à
+ceux qui détiennent le titre de l'émission à l'échéance.
+
+Votre montant attendu la compte sur le nominal détenu sans interruption depuis la date de jouissance : le plus bas que
+vous ayez eu à la fin d'une journée. Quand il diffère de votre nominal du jour, la ligne l'indique.
+
+!!! example "La prime sur ce que vous déteniez depuis le début"
+
+    Vous achetez 10 000 de nominal à la date de jouissance du titre, puis 5 000 un an plus tard. Avec une prime de
+    fidélité de 0,80 pour 100, le calendrier la compte sur 10 000 : 80,00 EUR.
+
+    Les coupons payés après le second achat comptent sur 15 000.
+
+??? info "Un titre hérité, ou déplacé entre courtiers"
+
+    Le calendrier peut afficher une prime plus faible que celle qui vous est due, car il voit une interruption : un
+    héritage, ou un déplacement entre courtiers dont les deux mouvements sont à des jours différents.
+
+    Sur la page du courtier d'arrivée, et quand vous filtrez le Tableau de bord sur lui, même un déplacement fait en un
+    seul jour est une interruption.
 
 ### 🚦 Quand un coupon est encaissé ou attendu {: #states }
 
@@ -104,6 +126,7 @@ Les lignes sous le tableau nomment chaque obligation que le calendrier ne peut p
 |------------------|-----------|
 | *sans calendrier ; manquent : …* | Il manque au profil de l'obligation son **Échéance** ou sa **Fréquence du coupon**. Cliquez sur **Ouvrir le profil** et [ajoutez-les](../assets/detail/profile/index.md#coupons-missing). |
 | *vos montants ne peuvent pas être calculés ; manquent : …* | Les dates sont là, pas les montants. Cliquez sur **Ouvrir le profil** et [ajoutez les données indiquées](../assets/detail/profile/index.md#coupons-missing). |
+| *prime de fidélité non comptée dans les montants attendus : la date de jouissance manque* | Les coupons sont comptés, pas la prime. Cliquez sur **Ouvrir le profil** et ajoutez la [**Date de jouissance**](../assets/detail/profile/index.md#coupons-missing). |
 | *manquent : la quantité en nominal* | Le prix de l'obligation n'est pas pour 100 (**Unités par prix unitaire** dans le [formulaire de l'actif](../assets/create-edit/index.md)), sa quantité ne peut donc pas se lire comme un nominal. Si son prix est pour 100, corrigez ce champ. |
 | *… n'a trouvé aucun coupon* | Un intérêt de la période est trop loin de tout jour de paiement. Renseignez son **Événement Lié**, comme ci-dessus. |
 | *Taux de change manquants pour …* | Les coupons qui ont besoin de ces taux sont exclus des totaux. [Synchronisez la paire](../fx/sync.md). |

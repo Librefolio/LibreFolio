@@ -1088,6 +1088,13 @@ class TestPortfolioReportEndpoint:
         coming = next(day for day in days if day["is_next"])
         assert isinstance(coming["expected"], str) and Decimal(coming["expected"]) == Decimal("400"), "20 000 of nominal at 4 %, semiannual: 400, as a string"
         assert isinstance(coming["nominal"], str) and Decimal(coming["nominal"]) == Decimal("20000")
+        months = report["coupon_calendar"]["months"]
+        assert months, "a bond with a maturity to come has months"
+        for month in months:  # GR-7a: «not recorded» apart from «expected»
+            assert isinstance(month["not_recorded"], str) and isinstance(month["other_currencies_not_recorded"], str), month
+            assert isinstance(month["not_recorded_unknown"], int), month
+            assert isinstance(month["total"], str), month  # GR-7b: written on every month, the empty ones too
+        assert {Decimal(month["total"]) for month in months} == {Decimal("0"), Decimal("400")}, "one coupon of 400 every six months, nothing in between"
         assert off_resp.status_code == 200, off_resp.text
         assert off_resp.json()["coupon_calendar"] is None
         print_success("coupon_calendar flag gates the section, decimals are strings")

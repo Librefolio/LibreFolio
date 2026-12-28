@@ -706,6 +706,34 @@ async function ownerModalOpen(choice: OwnerChoice = ownerChoice(), props: Record
     return view;
 }
 
+/*
+ * Who becomes the owner of a managed instance does not come back with the password of then: the restore closes it, and
+ * the link to choose a new one goes to the owner's address. One line under `signInAgain`, `restore-report-owner-sign-in`,
+ * worded by `backup.restore.report.ownerSignIn`, only when `owner_choice` is not null.
+ */
+describe('RestoreReportModal: how the owner signs in after the restore', () => {
+    it.each<[string, () => OwnerChoice]>([
+        ['an owner to choose', () => ownerChoice()],
+        ['an owner the backup already names', () => forcedChoice()],
+    ])('%s: the line stands right under «sign in with one of them»', (_case, choice) => {
+        mount(report({owner_choice: choice()}));
+
+        const line = within(screen.getByTestId('restore-report-admins')).getByTestId('restore-report-owner-sign-in');
+        expect(line).toHaveTextContent('backup.restore.report.ownerSignIn');
+        expect(line.previousElementSibling).toHaveTextContent('backup.restore.report.signInAgain');
+    });
+
+    it.each<[string, Partial<RestoreStageReport>]>([
+        ['owner_choice absent', {}],
+        ['owner_choice null', {owner_choice: null}],
+    ])('%s: no line about the owner (green before the line exists: the guard)', (_case, overrides) => {
+        mount(report(overrides));
+
+        expect(screen.getByTestId('restore-report-admins')).toHaveTextContent('backup.restore.report.signInAgain');
+        expect(screen.queryByTestId('restore-report-owner-sign-in')).toBeNull();
+    });
+});
+
 describe('B5-1b — RestoreReportModal: no owner to choose (self-hosted)', () => {
     it.each<[string, Partial<RestoreStageReport>]>([
         ['owner_choice absent', {}],

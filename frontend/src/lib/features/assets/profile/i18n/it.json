@@ -329,7 +329,9 @@
         "missing": "Il calendario non si può contare: manca {voices}.",
         "amountsMissing": "Gli importi per 100 non sono noti: manca {voices}.",
         "referenceNote": "Il periodo finisce il {date}: «prossima» e i giorni si contano da lì, come se fosse oggi. Una cedola già pagata resta «pagata».",
-        "loadFailed": "Non è stato possibile leggere il calendario delle cedole."
+        "loadFailed": "Non è stato possibile leggere il calendario delle cedole.",
+        "pastNotListed": "Le cedole passate non sono elencate: manca la data di godimento.",
+        "listedFromFirstPrice": "Le cedole sono elencate dal {date}, il giorno del primo prezzo salvato: manca la data di godimento."
       }
     }
   }

@@ -45,6 +45,7 @@ from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequen
 from backend.app.db.models import Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
 from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
+from backend.app.schemas.common import is_fiat_currency
 from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
@@ -243,6 +244,37 @@ def is_blank_row(row: Sequence[Any]) -> bool:
 # ---------------------------------------------------------------------------
 
 
+def lacks_a_cell(row: Mapping[str, Any], columns: Sequence[str]) -> bool:
+    """Whether a ``csv.DictReader`` row ends before a cell of ``columns``, those the plugin reads (a «Total» line, a cut file).
+
+    The reader gives ``None`` for a cell that is not there; an empty cell is there, and so is nothing to miss in a column the
+    file does not have. A row that lacks only cells nobody reads is whole.
+    """
+    return any(column in row and row[column] is None for column in columns)
+
+
+def unknown_currency(code: Optional[str]) -> bool:
+    """Whether a cell names a currency that does not exist: ``Currency`` would refuse the code, and with it the whole file.
+
+    Ask it about the code a figure is about to take, after the plugin's own default and aliases, and only when the row has that
+    figure. An empty cell is not an unknown currency: what it means is each plugin's own rule.
+    """
+    return bool(cell_str(code)) and not is_fiat_currency(cell_str(code))
+
+
+def fee_is_unreadable(amount_cell: Optional[str], amount: Optional[Decimal], currency_cell: Optional[str], *, coins: bool = False) -> bool:
+    """Whether the row writes a fee the plugin cannot read: an amount that is no number, or a currency that is none. Such a row is
+    left out: importing it without its fee would lose money in silence. A dash alone says «no fee», as an empty cell does.
+
+    ``coins``: the broker may take the fee in a coin, so any code but «NaN» can be read.
+    """
+    if amount is None:
+        return bool(cell_str(amount_cell).strip("-–—"))
+    if not amount or not cell_str(currency_cell):
+        return False
+    return not read_code(currency_cell) if coins else unknown_currency(currency_cell)
+
+
 def first_line_has(file_path: Path, labels: Sequence[str]) -> bool:
     """A ``.csv`` whose first line holds every one of ``labels`` (lower case, found anywhere in the line).
 
@@ -293,6 +325,20 @@ def may_link_asset(tx_type: TransactionType) -> bool:
     return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
 
 
+#: Coin tickers that are also (historic) ISO 4217 codes: in a crypto report SOL is Solana, not the old Peruvian sol.
+_COINS_WITH_AN_ISO_CODE = frozenset({"SOL"})
+
+
+def is_money(code: str) -> bool:
+    """Whether a crypto report's ``code``, trimmed and in capitals, is a currency (or a metal: XAU, XAG… are ISO 4217 codes)."""
+    return code not in _COINS_WITH_AN_ISO_CODE and is_fiat_currency(code)
+
+
+def is_coin(code: str) -> bool:
+    """Whether a crypto report's ``code``, trimmed and in capitals, is a coin: any code that is no currency."""
+    return bool(code) and not is_money(code)
+
+
 def crypto_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:
     """The fake asset ID of a coin, created on first sight. Returns ``(asset_id, next_fake_id)``."""
     if symbol in asset_to_fake_id:
@@ -317,10 +363,10 @@ def _coerce_number(value: Any, *, comma: LoneComma, dot_groups: bool = False) ->
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, Decimal):
-        return value
+        return finite(value)
     if isinstance(value, (int, float)):
         try:
-            return Decimal(str(value))
+            return finite(Decimal(str(value)))
         except InvalidOperation:
             return None
     s = str(value).strip()
@@ -376,7 +422,7 @@ _LONE_COMMA: Dict[str, Callable[[str], str]] = {
 
 
 def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: bool = False) -> Optional[Decimal]:
-    """A number written as text, read by one broker's rules; ``None`` when it is not one.
+    """A number written as text, read by one broker's rules; ``None`` when it is not one, «NaN» and «Infinity» included.
 
     With both ``,`` and ``.`` the last one is the decimal mark, for every broker. The rest is the broker's own:
     ``drop`` holds the characters it writes around or inside a number (the inside of a regex character class,
@@ -391,9 +437,20 @@ def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: boo
     elif dot_groups:
         cleaned = cleaned.replace(".", "")
     try:
-        return Decimal(cleaned)
+        return finite(Decimal(cleaned))
     except InvalidOperation:
         return None
+
+
+def finite(number: Optional[Decimal]) -> Optional[Decimal]:
+    """``number``, or ``None`` when it is «NaN» or infinite: ``Decimal`` reads both from a cell, and no broker writes one as an amount."""
+    return number if number is not None and number.is_finite() else None
+
+
+def read_code(text: Optional[str]) -> str:
+    """The code of a coin or a currency, trimmed and in capitals; empty for an empty cell and for «NaN», which names nothing."""
+    code = cell_str(text).upper()
+    return "" if code == "NAN" else code
 
 
 def cash_without_charge(cash: Decimal, charge: Decimal, file_cash: Optional[Decimal] = None) -> Optional[Decimal]:
@@ -743,6 +800,15 @@ def coded(code: str, message: str, **context: Any) -> BRIMNotice:
     return BRIMNotice(severity="warning", code=code, message=message, context=plain or None)
 
 
+def charge_unreadable(row: int) -> BRIMNotice:
+    """The notice of a row imported with its whole amount, because the fee or the tax the amount holds cannot be read (``fee_is_unreadable``)."""
+    return coded(
+        "charge_unreadable",
+        f"Row {row}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement",
+        row=row,
+    )
+
+
 class RowSkips:
     """The rows a plugin leaves out for a reason it cannot call safe, grouped into the two shared notices (W-B86).
 
@@ -778,6 +844,13 @@ class RowSkips:
     def unreadable(self, row_number: int, row: Union[Sequence[Any], Mapping[str, Any]], reason: str) -> None:
         """A row whose date, amount or required field cannot be read; ``reason`` names the field."""
         self._rows[ROWS_UNREADABLE].append((row_number, self._cells(row), reason))
+
+    def invalid_currency(self, row_number: int, row: Union[Sequence[Any], Mapping[str, Any]], code: Optional[str], reason: str = "invalid currency") -> bool:
+        """List the row as unreadable when ``code`` is no currency (``unknown_currency``), and say whether it did: the caller skips it."""
+        if not unknown_currency(code):
+            return False
+        self.unreadable(row_number, row, f"{reason}: '{cell_str(code).upper()}'")
+        return True
 
     def __bool__(self) -> bool:
         return any(self._rows.values())

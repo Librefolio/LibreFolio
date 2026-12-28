@@ -79,7 +79,7 @@ stores nothing.
 
 ## 📊 Reading the result {: #reading-the-result }
 
-The outcomes of a calculation and how a plan is laid out: [Reading the result](result.md).
+The outcomes of a calculation and how a plan is laid out: [Reading the result](result.md), [How a plan is laid out](plan-layout.md).
 
 ## 🔗 Related
 

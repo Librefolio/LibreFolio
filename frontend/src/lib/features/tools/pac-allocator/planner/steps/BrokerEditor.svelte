@@ -26,7 +26,7 @@
     import {brokerModesModified, defaultMode, type DraftBroker, type DraftFunding, type FundingSourceRef, type PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep, formatPlannerMoneyPlain} from '../format';
     import {fundingSourceHelp} from '../modeText';
-    import {BADGE, HINT, HOLD, ICON_BUBBLE, INPUT, INPUT_SUFFIX, LABEL_ROW, SECTION_TITLE, TITLE_INPUT, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
+    import {BADGE, HINT, HINT_ON_TINT, HOLD, ICON_BUBBLE, INPUT, INPUT_SUFFIX, LABEL_ROW, SECTION_TITLE, TITLE_INPUT, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
@@ -334,7 +334,7 @@
                                 {#if info.currency}<CurrencyCode code={info.currency} />{/if}
                                 {#if source.kind === 'contribution'}<span class={BADGE.neutral}>{$t('tools.pacAllocator.planner.contribution.kind', {default: 'contribution'})}</span>{/if}
                                 {#if info.currency && info.amount && info.amount.trim() !== ''}
-                                    <span class={HINT}>· {$t('tools.pacAllocator.planner.brokerEditor.sourceAmount', {default: 'source {amount}', values: {amount: formatPlannerMoneyPlain(info.amount, info.currency)}})}</span>
+                                    <span class={enabled ? HINT_ON_TINT : HINT}>· {$t('tools.pacAllocator.planner.brokerEditor.sourceAmount', {default: 'source {amount}', values: {amount: formatPlannerMoneyPlain(info.amount, info.currency)}})}</span>
                                 {/if}
                             </button>
                             {#if funding && enabled}

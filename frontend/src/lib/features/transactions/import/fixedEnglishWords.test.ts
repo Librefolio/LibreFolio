@@ -48,7 +48,7 @@ beforeEach(async () => {
 
 describe('the headers of the wizard tables go through the translator', () => {
     it('step 1 (files waiting): size and status', () => {
-        const columns = buildPendingFileColumns({t: wrap, brokers: () => [], renamePendingFile: () => {}, onFileBrokerChange: () => {}, requestCreateBroker: () => {}});
+        const columns = buildPendingFileColumns({t: wrap, brokers: () => [], canCreateBroker: () => true, renamePendingFile: () => {}, onFileBrokerChange: () => {}, requestCreateBroker: () => {}});
 
         expect(headerOf(columns, 'size')).toBe(wrap('uploads.fileSize'));
         expect(headerOf(columns, 'status')).toBe(wrap('common.status'));

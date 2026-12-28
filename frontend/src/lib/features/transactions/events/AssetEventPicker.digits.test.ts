@@ -16,6 +16,7 @@
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {writable} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import {zodiosApi} from '$lib/api';
 
 vi.mock('$lib/api', () => ({
@@ -104,5 +105,19 @@ describe('AssetEventPicker — the delta against the cash takes its currency’s
         const row = await eventRowText(event, code, {code, amount: cash});
 
         expect(row).toMatch(new RegExp(`Δ${delta.replace(/[+.]/g, '\\$&')}(?![.,]?\\d)`));
+    });
+});
+
+describe('AssetEventPicker — the chosen event is on the selection tint', () => {
+    it('writes its amount and its delta in the secondary text, across currencies too', async () => {
+        query.mockResolvedValue({items: [{events: [{id: 501, date: TX_DATE, type: 'DIVIDEND', value: {code: 'USD', amount: '12'}, notes: NOTE}]}]} as never);
+        render(AssetEventPicker, {props: {assetId: ASSET_ID, txDate: TX_DATE, value: 501, onChange: vi.fn(), txCash: {code: 'EUR', amount: '15'}}});
+        await waitFor(() => expect(query, 'premise: the picker asked for the events').toHaveBeenCalled(), {timeout: 5_000});
+        await fireEvent.click(screen.getByTestId('tx-form-event-picker-trigger'));
+        const dropdown = await screen.findByTestId('tx-form-event-picker-dropdown');
+        const chosen = await waitFor(() => within(dropdown).getByRole('option', {selected: true}), {timeout: 5_000});
+        expect(chosen.textContent, 'premise: the delta is shown').toContain('Δ');
+        expect(hasTint(chosen), 'premise: the chosen event is tinted').toBe(true);
+        expect(mutedOnTint(chosen)).toEqual([]);
     });
 });

@@ -74,8 +74,30 @@ L'importo atteso ne deriva.
     *netto 74,00 EUR*.
 
 Gli importi di una riga sono nella valuta dell'obbligazione. Le cifre in alto e le barre sono nella valuta della
-Dashboard. Il **premio fedeltà** di un'obbligazione, pagato alla scadenza, è nella riga dell'ultima cedola. Il
-rimborso del capitale non è una cedola: non è in nessuna riga e in nessun totale.
+Dashboard. Il rimborso del capitale non è una cedola: non è in nessuna riga e in nessun totale.
+
+### 🎁 Il premio fedeltà {: #loyalty-bonus }
+
+Il **premio fedeltà** di un'obbligazione, pagato alla scadenza, è nella riga dell'ultima cedola. Spetta solo a chi tiene
+il titolo dall'emissione alla scadenza.
+
+L'importo atteso per te lo conta sul nominale che hai tenuto senza interruzioni dalla data di godimento: il più basso
+che avevi alla fine di un giorno. Quando non coincide con il tuo nominale di quel giorno, la riga dice qual è.
+
+!!! example "Il premio su quello che avevi dall'inizio"
+
+    Compri 10.000 di nominale alla data di godimento del titolo, e altri 5.000 un anno dopo. Con un premio fedeltà di
+    0,80 per 100, il calendario lo conta su 10.000: 80,00 EUR.
+
+    Le cedole pagate dopo il secondo acquisto contano su 15.000.
+
+??? info "Un titolo ereditato, o spostato tra broker"
+
+    Il calendario può mostrare un premio più basso di quello che ti spetta, perché vede un'interruzione: un'eredità, o
+    uno spostamento tra broker con i due movimenti in giorni diversi.
+
+    Nella pagina del broker di arrivo, e quando filtri la Dashboard su di esso, è un'interruzione anche uno spostamento
+    fatto in un solo giorno.
 
 ### 🚦 Quando una cedola è incassata o attesa {: #states }
 
@@ -103,6 +125,7 @@ Le righe sotto la tabella nominano ogni obbligazione che il calendario non riesc
 |----------------|-----------|
 | *senza calendario; mancano: …* | Al profilo dell'obbligazione manca la **Scadenza** o la **Frequenza della cedola**. Clicca **Apri il profilo** e [aggiungile](../assets/detail/profile/index.md#coupons-missing). |
 | *importi per te non calcolabili; mancano: …* | Le date ci sono, gli importi no. Clicca **Apri il profilo** e [aggiungi i dati che nomina](../assets/detail/profile/index.md#coupons-missing). |
+| *premio fedeltà non contato negli importi attesi: manca la data di godimento* | Le cedole sono contate, il premio no. Clicca **Apri il profilo** e aggiungi la [**Data di godimento**](../assets/detail/profile/index.md#coupons-missing). |
 | *mancano: la quantità in valore nominale* | L'obbligazione non ha il prezzo per 100 (**Unità per singolo prezzo** nel [modulo dell'asset](../assets/create-edit/index.md)), quindi la sua quantità non si può leggere come nominale. Se il suo prezzo è per 100, correggi quel campo. |
 | *… non ha trovato la sua cedola* | Un interesse del periodo è troppo lontano da ogni giorno di pagamento. Imposta il suo **Evento Collegato**, come sopra. |
 | *Mancano i cambi …* | Le cedole che usano quei cambi restano fuori dai totali. [Sincronizza la coppia](../fx/sync.md). |

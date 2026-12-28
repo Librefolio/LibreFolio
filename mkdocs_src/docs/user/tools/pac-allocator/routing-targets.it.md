@@ -62,6 +62,19 @@ La colonna **Limiti** contiene un **min** e un **max** del valore di ogni asset 
 
 A differenza di un obiettivo, un limite è un vincolo rigido: il piano non termina mai sotto un minimo o sopra un massimo.
 
+### 🚫 Non comprare mai un Asset {: #never-buy }
+
+Un obiettivo dello 0 %, o una casella vuota, non tiene un Asset fuori dal piano: i soldi che avanzano contano come
+fuori obiettivo, quindi il piano può spenderne una parte lì. **Per non comprarlo mai, metti un massimo di `0`.**
+
+!!! example "Soldi che avanzano"
+
+    Versi 500,00 EUR. L’ETF A ha un obiettivo del 100 % e costa 300,00 a quota; l’ETF B ha un obiettivo dello 0 % e
+    costa 1,00. Con quote intere e senza costi, il piano compra 300,00 di A e anche 100,00 di B, e lascia 100,00 in
+    cassa.
+
+    Con un massimo di `0` su B, compra solo A e lascia 200,00.
+
 ### 💶 La cassa negli obiettivi {: #cash-as-a-target }
 
 Una riga degli obiettivi può anche essere cassa, di un broker o ovunque si trovi:

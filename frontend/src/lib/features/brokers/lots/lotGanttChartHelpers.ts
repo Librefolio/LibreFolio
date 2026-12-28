@@ -154,7 +154,7 @@ interface ColorSegment {
 }
 
 /**
- * A segment's base colour: violet while in transit, blue when unassigned to a
+ * A segment's base colour: the information blue while in transit, a neutral grey when unassigned to a
  * broker, else the broker's vivid colour (theme-adjusted).
  */
 export function segmentBaseColor(segment: ColorSegment, themeDark: boolean, brokers: ReadonlyArray<BrokerLike>): string {

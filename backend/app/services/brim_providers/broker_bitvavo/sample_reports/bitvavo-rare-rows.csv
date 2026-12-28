@@ -1,0 +1,10 @@
+Timezone,Date,Time,Type,Currency,Amount,Quote Currency,Quote Price,Received / Paid Currency,Received / Paid Amount,Fee currency,Fee amount,Status,Transaction ID,Address
+Europe/Amsterdam,2025-04-09,16:20:00,withdrawal,BTC,-0.004,,,,,BTC,0.00003,Pending,00000000-0000-4000-8000-000000000008,synthetic-address
+Europe/Amsterdam,2025-04-08,09:15:00,rebate,EUR,1.25,,,,,,,Completed,00000000-0000-4000-8000-000000000007,
+Europe/Amsterdam,2025-04-07,12:00:00,staking,ADA,-0.35,,,,,ADA,,Distributed,00000000-0000-4000-8000-000000000006,
+Europe/Amsterdam,2025-04-06,11:45:30.250,sell,ETH,-0.00001,EUR,2000,EUR,-0.03,EUR,0.05,Completed,00000000-0000-4000-8000-000000000005,
+Europe/Amsterdam,2025-04-05,10:30:10.100,buy,BTC,0.002,EUR,50000,EUR,-100.00,BTC,0.000004,Completed,00000000-0000-4000-8000-000000000004,
+Europe/Amsterdam,2025-04-04,08:05:00,withdrawal,EUR,-40,,,,,EUR,0.5,Completed,00000000-0000-4000-8000-000000000003,
+Europe/Amsterdam,2025-04-03,08:00:00,deposit,ADA,150,,,,,EUR,0.8,Completed,00000000-0000-4000-8000-000000000002,
+,,,,,,,,,,,,,,
+Europe/Amsterdam,2025-04-01,07:55:00,deposit,EUR,300,,,,,EUR,0,Completed,00000000-0000-4000-8000-000000000001,

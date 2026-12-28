@@ -23,7 +23,7 @@ import {fileURLToPath} from 'node:url';
 import {TEST_USER} from './test-users';
 import {cspCollectorEnabled, isKnown, loadBaseline, type CspViolation} from './csp';
 import {collectPageErrors} from './pageErrors';
-import {WorkerCoverageSink, TimingLog, addToTimeout, collectBeforeLeaving, giveMoreTime, parsePageRead, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
+import {WorkerCoverageSink, TimingLog, addToTimeout, collectBeforeLeaving, giveMoreTime, installHandOver, parsePageRead, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
 
 const COVERAGE_ON = process.env.COVERAGE_JS === '1';
 
@@ -468,6 +468,9 @@ const test = testBase.extend<
                     )
                 ).filter((read): read is PageRead => read !== null);
                 if (TIMING_ON) spent.evaluateMs += performance.now() - evaluateStart;
+                await addReads(reads);
+            };
+            const addReads = async (reads: PageRead[]): Promise<void> => {
                 const entries = reads.map((read) => read.light);
                 if (entries.length === 0) return;
                 spent.read = true;
@@ -508,6 +511,17 @@ const test = testBase.extend<
                 spent: (ms: number) => addToTimeout(testInfo, Math.ceil(ms)),
             };
             const undo = context.pages().map((page) => collectBeforeLeaving(page, beforeLeaving, leaving));
+            // A navigation the app starts itself is no call of this side: the document hands its counters over as it goes.
+            // Added after the reads already asked: they are what made the page's files known to the sink.
+            await installHandOver(context, {
+                known: () => jsCoverageSink.knownHashes(),
+                take: (text) => {
+                    if (!guarding) return;
+                    const earlier = Promise.all(pendingReads);
+                    pendingReads.push(earlier.then(() => addReads([parsePageRead(text)!])).catch((e) => console.warn('[coverage-js] collection from a page that left failed:', e)));
+                },
+                compare: COMPARE_ON,
+            });
             const onPage = (page: Page) => undo.push(collectBeforeLeaving(page, beforeLeaving, leaving));
             context.on('page', onPage);
 

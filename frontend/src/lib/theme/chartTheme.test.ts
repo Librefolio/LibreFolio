@@ -51,10 +51,10 @@
  */
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-import {chartNeutrals, GROWTH_SERIES, INCOME_EVENT_COLORS, LOT_GANTT_COLORS, LOT_WAC_COLORS} from './chartTheme';
+import {chartNeutrals, GROWTH_SERIES, INCOME_EVENT_COLORS, LOT_GANTT_COLORS, LOT_STATE_COLORS, LOT_WAC_COLORS, PRICE_SERIES, SIGNAL_COLORS} from './chartTheme';
 import {toRgba} from './colorAlpha';
 import {type ChartRole, type RoleReader, setRoleReader} from './roleColors';
-import {rolePair} from './seriesRoles';
+import {rolePair, type SeriesRole} from './seriesRoles';
 import {themed, type ThemePair} from './themePair';
 
 /**
@@ -183,7 +183,7 @@ describe('the chart colour tables — every export of chartTheme.ts and chartPal
         // A pair exported as it is (a pair of lists), a pair inside a table, a pair two tables down. No list of pairs is left.
         const pairs = ['chartPalettes.GEO_CHOROPLETH_SCALE', 'chartTheme.PRICE_SERIES.line', 'chartTheme.LOT_WAC_COLORS.markers.buy'];
         // The last entry of a theme's list, an entry of a plain list, a theme of a pair inside a table, a theme of a pair two tables down (an rgba()), a plain string inside a table.
-        const colours = ['chartPalettes.GEO_CHOROPLETH_SCALE.dark[5]', 'chartPalettes.SIGNAL_DEFAULT_PALETTE[0]', 'chartTheme.PRICE_SERIES.line.light', 'chartTheme.LOT_GANTT_COLORS.highlightBand.fill.dark', 'chartTheme.SIGNAL_COLORS.measure'];
+        const colours = ['chartPalettes.GEO_CHOROPLETH_SCALE.dark[5]', 'chartPalettes.SIGNAL_DEFAULT_PALETTE.light[0]', 'chartTheme.PRICE_SERIES.line.light', 'chartTheme.LOT_GANTT_COLORS.highlightBand.fill.dark', 'chartTheme.SIGNAL_COLORS.measure'];
 
         expect(SCAN.pairs.map(({path}) => path)).toEqual(expect.arrayContaining(pairs));
         expect(SCAN.colours).toEqual(expect.arrayContaining(colours));
@@ -271,11 +271,11 @@ function roleOf(read: NeutralRead): ChartRole {
  * mappa, per ruolo»), never read from the module under test. The groups keep the names of the tables they left.
  */
 const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
-    'priceAxis.line': '--lf-border-subtle',
+    'priceAxis.line': '--lf-chart-grid',
     'priceAxis.label': '--lf-text-muted',
-    'priceAxis.gridLine': '--lf-border-subtle',
+    'priceAxis.gridLine': '--lf-chart-grid',
     'dashboard.text': '--lf-text-muted',
-    'dashboard.gridLine': '--lf-border-subtle',
+    'dashboard.gridLine': '--lf-chart-grid',
     legendPageIconInactive: translucent('--lf-text-muted', 0.4, 0.4),
     secondaryAxisFallback: '--lf-text-muted',
     referenceLevelLabel: '--lf-text-muted',
@@ -294,7 +294,7 @@ const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
     'tooltip.staleWarning': '--lf-warning',
     'price.baseline': '--lf-border-input',
     'price.pendingEditPointRing': '--lf-surface-card',
-    'riskReturn.axis': '--lf-border-subtle',
+    'riskReturn.axis': '--lf-chart-grid',
     'riskReturn.axisText': '--lf-text-secondary',
     'riskReturn.capitalMarketLine': '--lf-border-input',
     'trajectory.efficient': '--lf-quadrant-efficient',
@@ -308,7 +308,7 @@ const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
     'trajectory.halo': '--lf-surface-card',
     'trajectory.hollow': translucent('--lf-surface-card', 0, 0),
     'returnHistogram.bar': '--lf-surface-neutral',
-    'returnHistogram.axis': '--lf-border-subtle',
+    'returnHistogram.axis': '--lf-chart-grid',
     'returnHistogram.axisText': '--lf-text-muted',
     'returnHistogram.hoverBand': translucent('--lf-text-muted', 0.16, 0.14),
     'returnHistogram.hitArea': translucent('--lf-text-muted', 0, 0),
@@ -425,6 +425,14 @@ const INJECTED_COLOURS: Readonly<Record<ChartRole, string>> = {
     '--lf-cat-index': '#1e0020',
     '--lf-cat-other': '#1e0021',
     '--lf-cat-liquidity': '#1e0022',
+    '--lf-chart-grid': '#1e0027',
+    '--lf-cat-unclassified': '#1e0028',
+    '--lf-map-empty': '#1e0029',
+    '--lf-track': '#1e002a',
+    '--lf-track-line': '#1e002b',
+    '--lf-track-outer': '#1e002c',
+    '--lf-period': '#1e002d',
+    '--lf-period-line': '#1e002e',
 };
 
 /** What the neutral `read` draws in a theme when every role answers its injected colour. */
@@ -598,5 +606,51 @@ describe('the reward magenta — one entry, read by the Growth chart and the thr
             const neighbours = [GROWTH_SERIES.dividend, GROWTH_SERIES.interest, GROWTH_SERIES.costs, GROWTH_SERIES.deposit, INCOME_EVENT_COLORS.lotInterest, LOT_GANTT_COLORS.events.buy, LOT_WAC_COLORS.markers.buy].map((pair) => pair[theme].toLowerCase());
             expect(neighbours, `${theme}: the reward magenta repeats a neighbour`).not.toContain(INCOME_EVENT_COLORS.reward[theme].toLowerCase());
         }
+    });
+});
+
+// =============================================================================
+// The designer's round 5 (lot GR-4): a series wears one colour wherever it is drawn
+// =============================================================================
+
+describe('one series, one role — the same in the card, the chart and the tooltip (round 5)', () => {
+    const inBoth = (role: SeriesRole) => rolePair(role);
+
+    it('the net worth and the price are one colour: the Growth lines, the price line, the market price of the lots', () => {
+        const nav = inBoth('--lf-series-nav');
+        expect(GROWTH_SERIES.nav).toEqual(nav);
+        expect(GROWTH_SERIES.totalPnl).toEqual(nav);
+        expect(PRICE_SERIES.line).toEqual(nav);
+        expect(LOT_WAC_COLORS.marketLine).toEqual(nav);
+    });
+
+    it('the Growth chart keeps the green of the cash that returns made, and the costs orange', () => {
+        expect(GROWTH_SERIES.cashGenerated).toEqual(inBoth('--lf-gain'));
+        expect(GROWTH_SERIES.costs).toEqual(inBoth('--lf-cat-commodity'));
+    });
+
+    it('the lots: a state, a transit and a transfer, a split, a segment with no broker', () => {
+        expect(LOT_STATE_COLORS).toEqual({open: inBoth('--lf-success'), partial: inBoth('--lf-warning'), closed: inBoth('--lf-cat-other')});
+        expect(LOT_GANTT_COLORS.inTransit).toEqual(inBoth('--lf-info'));
+        expect(LOT_GANTT_COLORS.noBroker).toEqual(LOT_WAC_COLORS.noBrokerBubble);
+        expect(LOT_GANTT_COLORS.noBroker).toEqual(inBoth('--lf-text-secondary'));
+        for (const events of [LOT_GANTT_COLORS.events, LOT_WAC_COLORS.markers]) {
+            expect(events.transfer).toEqual(inBoth('--lf-info'));
+            expect(events.split).toEqual(inBoth('--lf-cat-stock'));
+        }
+    });
+
+    it('the measure is the violet of the stocks, away from the price line it is drawn on', () => {
+        expect(SIGNAL_COLORS.measure).toBe(inBoth('--lf-cat-stock').light);
+    });
+});
+
+describe('one colour per event — the Growth chart and the lots read one entry (round 5, D17)', () => {
+    // The badge of the event tooltip, which reads the same entries, is tested where there is a page: `priceChartTooltip.test.ts`.
+    it('a dividend is the crypto gold, an interest the stock violet, a reward the index magenta', () => {
+        expect(INCOME_EVENT_COLORS).toEqual({dividend: rolePair('--lf-cat-crypto'), lotInterest: rolePair('--lf-cat-stock'), reward: rolePair('--lf-cat-index')});
+        expect(GROWTH_SERIES.dividend).toBe(INCOME_EVENT_COLORS.dividend);
+        expect(GROWTH_SERIES.interest).toBe(INCOME_EVENT_COLORS.lotInterest);
+        expect(GROWTH_SERIES.reward).toBe(INCOME_EVENT_COLORS.reward);
     });
 });

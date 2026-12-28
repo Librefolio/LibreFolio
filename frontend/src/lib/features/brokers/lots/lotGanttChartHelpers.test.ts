@@ -34,6 +34,7 @@ import {currentLanguage} from '$lib/stores/app/language';
 import {getBrokerColor} from '$lib/utils/broker/brokerColors';
 import {buildTooltipDivider, buildTooltipRow} from '$lib/components/charts/echartsTooltipHelpers';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {rolePair} from '$lib/theme/seriesRoles';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {maskableQuantity, PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {
@@ -385,8 +386,8 @@ describe('signedColorField', () => {
     });
 
     it('wraps a positive value in green (dark vs light theme)', () => {
-        expect(signedColorField(5, asIs, true)).toBe('<span style="color:#5ed69a">5</span>');
-        expect(signedColorField(5, asIs, false)).toBe('<span style="color:#18794e">5</span>');
+        expect(signedColorField(5, asIs, true)).toBe(`<span style="color:${rolePair('--lf-gain').dark}">5</span>`);
+        expect(signedColorField(5, asIs, false)).toBe(`<span style="color:${rolePair('--lf-gain').light}">5</span>`);
     });
 
     it('wraps a negative value in red (dark vs light theme)', () => {
@@ -395,21 +396,21 @@ describe('signedColorField', () => {
     });
 
     it('HTML-escapes the formatter output before wrapping', () => {
-        expect(signedColorField(5, () => '<b>&', true)).toBe('<span style="color:#5ed69a">&lt;b&gt;&amp;</span>');
+        expect(signedColorField(5, () => '<b>&', true)).toBe(`<span style="color:${rolePair('--lf-gain').dark}">&lt;b&gt;&amp;</span>`);
     });
 });
 
 describe('segmentBaseColor', () => {
     const brokers = [{id: 1, name: 'Alpha'}];
 
-    it('is violet while in transit (dark vs light)', () => {
-        expect(segmentBaseColor({custodyType: 'IN_TRANSIT', brokerId: null}, true, brokers)).toBe('#b69af0');
-        expect(segmentBaseColor({custodyType: 'IN_TRANSIT', brokerId: 7}, false, brokers)).toBe('#7041c6');
+    it('is the information while in transit (dark vs light)', () => {
+        expect(segmentBaseColor({custodyType: 'IN_TRANSIT', brokerId: null}, true, brokers)).toBe(rolePair('--lf-info').dark);
+        expect(segmentBaseColor({custodyType: 'IN_TRANSIT', brokerId: 7}, false, brokers)).toBe(rolePair('--lf-info').light);
     });
 
-    it('is blue when no broker is assigned (dark vs light)', () => {
-        expect(segmentBaseColor({custodyType: 'BROKER', brokerId: null}, true, brokers)).toBe('#3f86fa');
-        expect(segmentBaseColor({custodyType: 'BROKER', brokerId: null}, false, brokers)).toBe('#155eef');
+    it('is neutral when no broker is assigned (dark vs light)', () => {
+        expect(segmentBaseColor({custodyType: 'BROKER', brokerId: null}, true, brokers)).toBe(rolePair('--lf-text-secondary').dark);
+        expect(segmentBaseColor({custodyType: 'BROKER', brokerId: null}, false, brokers)).toBe(rolePair('--lf-text-secondary').light);
     });
 
     it("is the broker's vivid colour otherwise (dark vs light)", () => {

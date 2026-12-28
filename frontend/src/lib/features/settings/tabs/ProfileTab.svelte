@@ -13,6 +13,7 @@
     import {goto} from '$app/navigation';
     import {debug} from '$lib/debug';
     import {logLocalError} from '$lib/api/apiErrorConsole';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {Calendar, Camera, Key, Mail, Pencil, PencilOff, RefreshCw, Save, Undo, Unlink, User} from 'lucide-svelte';
     import PasswordChangeModal from '$lib/features/settings/PasswordChangeModal.svelte';
     import AccountDeletionDialog from '$lib/features/settings/AccountDeletionDialog.svelte';
@@ -272,7 +273,8 @@
             if (typeof code === 'string' && Object.hasOwn(PASSWORD_REFUSALS, code)) return {code, text: $_(PASSWORD_REFUSALS[code])};
             return {code: null, text: $_('settings.updateFailed')};
         }
-        return {code: null, text: e instanceof Error ? e.message : $_('settings.updateFailed')};
+        // Only an Error carries a reason: anything else would be shown as it prints.
+        return {code: null, text: e instanceof Error ? extractErrorMessage(e, $_('settings.updateFailed')) : $_('settings.updateFailed')};
     }
 
     function clearError() {
@@ -565,8 +567,7 @@
             });
         } catch (e: unknown) {
             if (!isApiError(e)) debug.error('ProfileTab', 'saveAvatarField failed', e);
-            const detail = isAxiosError(e) ? e.response?.data?.detail : null;
-            error = detail || (e instanceof Error ? e.message : $_('settings.updateFailed'));
+            error = extractErrorMessage(e, $_('settings.updateFailed'));
             editedAvatarUrl = originalAvatarUrl;
             setTimeout(() => (error = null), 5000);
         } finally {

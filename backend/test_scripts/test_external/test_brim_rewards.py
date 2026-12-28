@@ -26,7 +26,7 @@ one carries the ``reward_value`` todo (decision S4-Q4; the wizard's bulk workspa
   ADJUSTMENT, no todo. The status ``Distributed`` is settled for a staking row ONLY (every staking row of the sample has
   it, and 1.0.0 skipped them all); a ``Distributed`` buy or withdrawal is still left out, and a staking row with another
   status (``Pending``) too: since K3b (15/12/2026) in the shared notice ``rows_not_recognized``, with its status as reason.
-- CoinTracking 1.2.0 (1.2.1 since lane K3c G5): ``Staking`` in a crypto → REWARD + the todo, and its fiat fee a FREE FEE (``parent_ref`` None: the plugin
+- CoinTracking 1.2.0 (1.3.0 in release 1.5): ``Staking`` in a crypto → REWARD + the todo, and its fiat fee a FREE FEE (``parent_ref`` None: the plugin
   passes no parent, decision S4-Q3 (a)); ``Staking`` in a fiat currency stays a cash INTEREST whose fee names it.
 
 Every synthetic file is written in ``tmp_path`` and owned by its test, so its whole output is asserted exactly; a row is
@@ -740,8 +740,8 @@ class TestCoinTrackingRewards:
         return CoinTrackingBrokerProvider().parse(_cointracking_file(tmp_path, rows), broker_id=BROKER_ID)
 
     def test_version(self):
-        # 1.2.1 (lane K3c G5): RowSkips for the rows it leaves out, the crypto fee note coded
-        assert CoinTrackingBrokerProvider().plugin_version == "1.2.1"
+        # 1.3.0: RowSkips for the rows it leaves out (lane K3c G5), a row it cannot read no longer refuses the file
+        assert CoinTrackingBrokerProvider().plugin_version == "1.3.0"
 
     def test_the_rows_imported(self, output: BRIMParseOutput):
         assert output.validation_issues == [], f"no row may be refused: {output.validation_issues}"

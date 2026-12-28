@@ -72,7 +72,7 @@ What each plugin sends there:
 | Plugin | From version | `rows_not_recognized` | `rows_unreadable` | Left out quietly |
 |---|---|---|---|---|
 | DEGIRO | 2.1.0 | — (own codes: its six `degiro_*` notices carry `report_issue`) | — | information lines (no amount), internal rows (cash sweep, reservations) |
-| Crédit Agricole | 1.5.0 | — (own codes: `ca_securities_unknown_causale`, `ca_unknown_causale`, `ca_account_invalid_amount` carry `report_issue`) | — | — |
+| Crédit Agricole | 1.5.0 | — (own codes: `ca_securities_unknown_causale`, `ca_unknown_causale`, `ca_account_invalid_amount` carry `report_issue`) | a currency code that does not exist (one notice for the securities rows, one for the account rows) | — |
 | Scalable (both accounts) | 1.1.0 | a `status` not known | an empty `status` | `pending`, `cancelled`, `canceled`, `expired`, `rejected` |
 | Fineco | 1.5.0 | a `Descrizione` the plugin does not map (also a `compravendita` with another `Segno`) | too few cells, no readable date, an empty `Descrizione` | — |
 | Directa | 1.1.0 | a type not known | too few columns, an unreadable date, a missing type | — |
@@ -85,6 +85,19 @@ What each plugin sends there:
 | Intesa Sanpaolo (movements list) | 1.1.0 | an `Operazione` it does not map (the reason names it) | an `Operazione` without a readable `Data`; a mapped one without a readable `Importo` | a blank row, a row with no `Operazione` (a footer, a balance line) |
 | XTB (History report) | 2.0.0 | a `Type` not known; a `BUY` or `SELL` of amount 0; an amount whose sign does not fit its type; a sub-account transfer without its opposite row | an empty `Type`; an unreadable `Time` or `Amount`; a trade or dividend without a symbol; a trade whose comment gives no quantity | a total row; a cash row of amount 0 |
 | Deblock | 1.0.0 | a type or description not seen in a Deblock export; a fee in another currency than the one paid, or on a deposit | an amount that is not a plain number, a negative fee, an unreadable timestamp or time zone, a date after today, a missing or non-positive amount received or sent | a blank row |
+
+**A fee or a tax that cannot be read** adds to the table, in every plugin that reads one beside the amount
+(`io.fee_is_unreadable`):
+
+- the charge is money of its own, so the cash would be wrong without it → `rows_unreadable`, nothing of the row is imported;
+- the amount already holds the charge → the row is imported, with the shared warning `charge_unreadable` naming its line.
+
+**A currency code that does not exist** (`ZZZ`, `NaN`) never refuses the file for one row (`skips.invalid_currency`):
+
+- the code of the row's amount → `rows_unreadable`, nothing of the row is imported;
+- the code of its fee or tax only → the two rules above, as for a charge that cannot be read;
+- the code of a balance in the file's header → the file is refused, naming the code: it is the account's currency, and there is no
+  single row to leave out.
 
 Danske Bank has its own cure for the same rule (`excluded_status`,
 [Danske notices](../danske_bank/charges_and_notices.md#danske-notices)). The Generic CSV is the one plugin in `ROW_SKIPS_PENDING`: the user writes its

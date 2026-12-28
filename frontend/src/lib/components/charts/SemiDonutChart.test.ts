@@ -98,6 +98,7 @@ vi.mock('echarts', () => echartsModule);
 import {render, setupI18n, waitFor} from '$test/component';
 import {CATEGORY_SEQUENCE, categoryColor, sequenceColor} from '$lib/theme/chartCategories';
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
+import {contrastRatio} from '$lib/theme/contrast';
 import {chartRoles, setRoleReader, type ChartRole} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
 import SemiDonutChart from './SemiDonutChart.svelte';
@@ -335,15 +336,37 @@ describe('SemiDonutChart — the initial on each disc, in the text that reads be
         expect(slices.map((slice) => slice.label?.formatter?.split('|')[1]?.charAt(0))).toEqual(OWNERS.map(({name}) => name.charAt(0)));
     });
 
-    it('chooses per disc: in the light theme the dark discs carry the light text and the light ones the dark text', async () => {
+    it('chooses per disc: a dark disc carries the light text and a light one the dark text, in one draw', async () => {
+        // The first two colours of the sequence, the test's own: a deep one and a pale one. The theme's may all ask for the
+        // same text, and a constant one would pass the test above.
+        const discs: Partial<Record<ChartRole, string>> = {'--lf-cat-stock': '#102030', '--lf-cat-etf': '#f4ead8'};
+        const chartElement = () => document.querySelector('[data-testid="semi-donut"]');
+        setRoleReader((role, scope) => (scope !== null && scope === chartElement() ? (discs[role] ?? '') : ''));
+
         await mountDonut();
         const slices = ownerSlices();
         const roles = chartRoles(false);
-        const [primary, inverse] = [roles.color('--lf-text-primary'), roles.color('--lf-text-on-inverse')];
+        const drawn = (rank: number) => {
+            const slice = slices.find(({name}) => RANK[name] === rank);
+            return {disc: slice?.itemStyle?.color, initial: slice?.label?.rich?.avatar?.color};
+        };
 
-        // A constant text would pass the test above on discs that all asked for it: these ask for both.
-        const texts = new Set(slices.map((slice) => slice.label?.rich?.avatar?.color));
-        expect(texts, `the initials of the light theme's owners are all written in one text: ${[...texts].join(', ')}`).toEqual(new Set([primary, inverse]));
+        expect([drawn(0), drawn(1)]).toEqual([
+            {disc: discs['--lf-cat-stock'], initial: roles.color('--lf-text-on-inverse')},
+            {disc: discs['--lf-cat-etf'], initial: roles.color('--lf-text-primary')},
+        ]);
+    });
+
+    it.each(THEMES)("$theme theme: the initials of the first eight owners reach 4.5:1 on their discs, in the theme's own colours", async ({dark}) => {
+        document.documentElement.classList.toggle('dark', dark);
+        await mountDonut();
+
+        // Past the eighth owner a disc is a shade of a colour already used, and some are too halfway for either text to
+        // reach 4.5:1: there the initial takes the better of the two (above).
+        const firstRound = ownerSlices().filter(({name}) => RANK[name] < CATEGORY_SEQUENCE.length);
+        const measured = firstRound.map((slice) => ({name: slice.name, ratio: contrastRatio(String(slice.label?.rich?.avatar?.color), String(slice.itemStyle?.color))}));
+        expect(measured, 'the donut did not draw the whole first round').toHaveLength(CATEGORY_SEQUENCE.length);
+        expect(measured.filter(({ratio}) => !(ratio >= 4.5))).toEqual([]);
     });
 });
 

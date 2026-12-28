@@ -417,6 +417,33 @@ describe('ChartSignalsSection — asset comparison mode diagnostics', () => {
     });
 });
 
+describe('ChartSignalsSection — the colour a signal shows beside its settings (round 5, GR-D8)', () => {
+    beforeEach(async () => {
+        await setupI18n();
+    });
+    afterEach(() => document.documentElement.classList.remove('dark'));
+
+    const picker = (id: string) => screen.getByTestId(`signal-style-${id}`).querySelector<HTMLInputElement>('input[type="color"]');
+
+    it('shows a saved proposed colour with the theme’s value, and leaves the saved signal alone', () => {
+        document.documentElement.classList.add('dark');
+        const onchange = vi.fn();
+        render(ChartSignalsSection, {signals: [{...FAILED_COMPARISON_SIGNAL}], definitions: [ASSET_COMPARISON_DEFINITION], onchange});
+
+        // #f59e0b is one of the six old colours: position 4, whose dark value is #e6c65a (the input lower-cases).
+        expect(picker(FAILED_COMPARISON_SIGNAL.id)?.value).toBe('#e6c65a');
+        expect(onchange, 'showing it writes nothing').not.toHaveBeenCalled();
+    });
+
+    it('shows a colour of the user’s own as it is, in dark too', () => {
+        document.documentElement.classList.add('dark');
+        const own = {...FAILED_COMPARISON_SIGNAL, style: {...FAILED_COMPARISON_SIGNAL.style, color: '#123456'}};
+        render(ChartSignalsSection, {signals: [own], definitions: [ASSET_COMPARISON_DEFINITION]});
+
+        expect(picker(own.id)?.value).toBe('#123456');
+    });
+});
+
 describe('ChartSignalsSection — signal style popover', () => {
     beforeEach(async () => {
         await setupI18n();

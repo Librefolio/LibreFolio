@@ -26,6 +26,7 @@ class PortfolioCouponPart(StrictModel):
     period_end: Optional[date] = None
     annual_rate: Optional[SafeDecimal] = Field(None, description="The coupon's annual rate, as a fraction")
     amount_per_100: Optional[SafeDecimal] = Field(None, description="Amount per 100 of nominal; None when not known")
+    nominal: Optional[SafeDecimal] = Field(None, description="The loyalty bonus's own nominal: the one held without a break from the issue; None on a coupon, or when it cannot be told")
     expected: Optional[SafeDecimal] = Field(None, description="Expected for the holder, in the bond's currency")
     expected_report: Optional[SafeDecimal] = Field(None, description="Expected for the holder, in the report's currency at the rate of «a»")
 
@@ -41,7 +42,7 @@ class PortfolioCouponPaymentDay(StrictModel):
     is_next: bool = Field(..., description="The first payment day on or after «a», collected or not")
     days_from_reference: int = Field(..., description="Days from «a» to the payment day: negative when it is before «a»")
     nominal: Optional[SafeDecimal] = Field(None, description="The nominal held for it: at the start of its day when past, today's when future; None when the quantity is not a nominal")
-    expected: Optional[SafeDecimal] = Field(None, description="Expected for the holder (coupon + bonus), in the bond's currency; None when any part is not known")
+    expected: Optional[SafeDecimal] = Field(None, description="Expected for the holder (coupon + bonus), in the bond's currency; None when any part is not known. A bonus that lacks the interest start date is left out")
     expected_report: Optional[SafeDecimal] = Field(None, description="The same in the report's currency, at the rate of «a»")
     collected: Optional[SafeDecimal] = Field(None, description="Gross collected (the incomes matched to the day), in the bond's currency")
     collected_net: Optional[SafeDecimal] = Field(None, description="Collected net of the linked taxes, in the bond's currency; None when no tax is linked")
@@ -87,7 +88,7 @@ class PortfolioCouponBond(StrictModel):
     coupon_frequency: Optional[str] = None
     coupon_type: Optional[str] = None
     past_known: bool
-    amounts_missing: List[str] = Field(default_factory=list, description="Why amounts are missing: profile voices (coupon_type, coupon_rate…) or 'nominal' (PF-D54)")
+    amounts_missing: List[str] = Field(default_factory=list, description="Why amounts are missing: profile voices (coupon_type, coupon_rate…), 'nominal' (PF-D54) or 'loyalty_interest_start' (PF-C8: the loyalty bonus lacks the interest start date)")
     rate_periods: List[PortfolioCouponRatePeriod] = Field(default_factory=list)
     held: List[PortfolioCouponHeldSpan] = Field(default_factory=list, description="The stretches the bond is the holder's")
     payment_days: List[PortfolioCouponPaymentDay] = Field(default_factory=list, description="From «da» to maturity, in date order")
@@ -95,15 +96,21 @@ class PortfolioCouponBond(StrictModel):
 
 
 class PortfolioCouponMonth(StrictModel):
-    """One month of the bars, in the report's currency: collected, expected not collected, and how many are to be fixed."""
+    """One month of the bars, in the report's currency: collected, still to come (expected, and how many are to be fixed),
+    and past with no income found (not recorded, and how many of those have no known amount). What is past is decided on
+    the true today, never on «a» (PF-D64)."""
 
     year: int
     month: int
     collected: SafeDecimal
-    expected: SafeDecimal
-    unknown: int
+    expected: SafeDecimal = Field(..., description="Expected on the days not collected from today on")
+    unknown: int = Field(..., description="How many of the days from today on have no known amount")
+    not_recorded: SafeDecimal = Field(..., description="Expected on the past days with no income found")
+    not_recorded_unknown: int = Field(..., description="How many of the past days with no income found have no known amount")
+    total: SafeDecimal = Field(..., description="Collected, expected and not recorded together: a part of the whole when a day has no known amount")
     other_currencies_collected: SafeDecimal = Field(..., description="The part of collected from bonds in another currency")
     other_currencies_expected: SafeDecimal = Field(..., description="The part of expected from bonds in another currency")
+    other_currencies_not_recorded: SafeDecimal = Field(..., description="The part of not_recorded from bonds in another currency")
 
 
 class PortfolioCouponCollected(StrictModel):

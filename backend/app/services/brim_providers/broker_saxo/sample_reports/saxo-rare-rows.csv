@@ -1,0 +1,10 @@
+Client ID,Trade Date,Value Date,Type,Instrument,Instrument ISIN,Instrument currency,Exchange Description,Instrument Symbol,Event,Amount,Order ID,Conversion Rate
+,14-Apr-2025,14-Apr-2025,Corporate action,Synthetic Holding,US0000000002,USD,NASDAQ,SYNH:xnas,Spin-off,"12,40",,1
+,11-Apr-2025,15-Apr-2025,Trade,Synthetic World ETF,IE0000000001,EUR,Euronext Amsterdam,SYNW:xams,Buy 0 @ 20.10 EUR,"-1,00",,1
+,10-Apr-2025,14-Apr-2025,Trade,Synthetic World ETF,IE0000000001,EUR,Euronext Amsterdam,SYNW:xams,Sell 2 @ Market,"40,10",,1
+,09-Apr-2025,11-Apr-2025,Trade,Synthetic Holding,US0000000002,USD,NASDAQ,SYNH:xnas,Buy 1 @ 27.50 EUR,"-30,25",,1
+,08-Apr-2025,08-Apr-2025,Cash Transfer,,,EUR,Unknown,,Internal transfer,75,,1
+,07-April-2025,09-April-2025,Transactie,Synthetic World ETF,IE0000000001,EUR,Euronext Amsterdam,SYNW:xams,"Verkoop 1,5 @ 21,00 EUR","30,50",,1
+,04-Apr-2025,08-Apr-2025,Trade,Synthetic Unlisted Share,,EUR,Unknown,SYNU:xxxx,Buy 4 @ 5.00 EUR,"-21,00",,1
+,03-Apr-2025,07-Apr-2025,Transactie,Synthetic World ETF,IE0000000001,EUR,Euronext Amsterdam,SYNW:xams,Koop 3 @ 20.00 EUR,"-62,00",,1
+,02-Apr-2025,02-Apr-2025,Cash Transfer,,,EUR,Unknown,,Withdrawal,"-15,00",,1

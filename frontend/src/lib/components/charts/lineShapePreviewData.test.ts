@@ -20,4 +20,9 @@ describe('the welcome page example chart (Y2 FB-3)', () => {
         expect(signal.data.map((point) => point.date)).toEqual(price.map((point) => point.date));
         expect(signal.yAxisIndex).toBe(0);
     });
+
+    it('draws that signal in the amber of the signals’ list, the theme’s value', () => {
+        // Position 4 of the designer's twenty (round 5): the light value, since a unit test has no dark page.
+        expect(previewSignal(previewPrice(), 'Average').color).toBe('#946B08');
+    });
 });

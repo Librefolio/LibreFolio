@@ -249,7 +249,7 @@
                 {#if fileName}
                     <FileText size={18} class="text-lf-link shrink-0" />
                     <span class="text-sm font-medium text-lf-secondary">{fileName}</span>
-                    <span class="text-xs text-lf-muted">— {$t('csvImport.dropReplace')}</span>
+                    <span class="text-xs {isDragOver ? 'text-lf-secondary' : 'text-lf-muted'}">— {$t('csvImport.dropReplace')}</span>
                 {:else}
                     <Upload size={18} class="text-lf-muted shrink-0" />
                     <span class="text-sm text-lf-secondary">{$t('csvImport.dropFile')}</span>

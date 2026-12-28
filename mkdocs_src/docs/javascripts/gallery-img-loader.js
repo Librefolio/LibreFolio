@@ -107,22 +107,15 @@
         return scheme === 'slate' ? 'dark' : 'light';
     }
 
-    /**
-     * The gallery keeps two files per screenshot: the PNG Playwright writes and its WebP copy
-     * (`dev.py mkdocs gallery` converts them, about a third of the weight). Pages ask for the
-     * WebP; the PNG is the last resort of each place, because a site published before the
-     * conversion existed (GitHub Pages, until the next nightly) and a local gallery that was
-     * not converted yet only have PNGs.
-     */
-    var FORMATS = ['webp', 'png'];
-
-    function buildSrc(viewport, lang, theme, category, name, ext, base) {
-        return (base === undefined ? basePath() : base) + '/gallery/' + viewport + '/' + lang + '/' + theme + '/' + category + '/' + name + '.' + (ext || 'webp');
+    // A screenshot is asked for as WebP alone: the site publishes no gallery PNG (`exclude_docs` in mkdocs.yml).
+    // A local gallery shows once it is converted, which `dev.py mkdocs gallery` does when it ends.
+    function buildSrc(viewport, lang, theme, category, name, base) {
+        return base + '/gallery/' + viewport + '/' + lang + '/' + theme + '/' + category + '/' + name + '.webp';
     }
 
     /**
      * Addresses to try, in order: this site (requested lang, then the fallback lang) and then the
-     * public docs site (same two), each as WebP and then as PNG.
+     * public docs site (same two).
      * Local first, GitHub Pages after: a missing local screenshot is the normal case of the light image.
      */
     function candidateSources(viewport, lang, theme, category, name) {
@@ -130,12 +123,8 @@
         var bases = [basePath(), GITHUB_PAGES_BASE];
         var out = [];
         bases.forEach(function (base) {
-            // On one site, every language as WebP before any as PNG: the format is the lighter choice, so it is
-            // tried for the fallback language too before the heavier PNG of the requested one.
-            FORMATS.forEach(function (ext) {
-                langs.forEach(function (l) {
-                    out.push(buildSrc(viewport, l, theme, category, name, ext, base));
-                });
+            langs.forEach(function (l) {
+                out.push(buildSrc(viewport, l, theme, category, name, base));
             });
         });
         return out;
@@ -164,10 +153,8 @@
             if (img.getAttribute('src') === newSrc) return; // Already set
 
             // Cascading fallback chain, one step per load error:
-            // 1. Local WebP: requested lang, then fallback lang (en)
-            // 2. Local PNG: same two
-            // 3. GitHub Pages WebP: same two
-            // 4. GitHub Pages PNG: same two
+            // 1. This site: requested lang, then fallback lang (en)
+            // 2. GitHub Pages: same two
             var next = 0;
             img.onerror = function () {
                 next += 1;

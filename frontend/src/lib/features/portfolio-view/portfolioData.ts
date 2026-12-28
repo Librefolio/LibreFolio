@@ -75,6 +75,12 @@ export interface PortfolioDataState {
     appliedBrokerIds: number[] | null;
     /** The main report is on its way and the page says it is busy (a background load does not set it, Z-18). */
     reportLoading: boolean;
+    /**
+     * The main report failed and there is nothing to show for the scope: the page says so, and draws no figures. Never
+     * cleared by asking again, only by a report (or by having nothing to ask), so a retry keeps the notice until it is
+     * answered. With the figures of the same question on screen a failure does not set it: the figures stay.
+     */
+    reportFailed: boolean;
     /** The contribution is asked and none is on screen: the panel shows its skeleton. */
     contributionLoading: boolean;
     /** The contribution is asked again with the cached rows on screen. */
@@ -186,6 +192,7 @@ const EMPTY: PortfolioDataState = {
     appliedCurrency: null,
     appliedBrokerIds: null,
     reportLoading: false,
+    reportFailed: false,
     contributionLoading: false,
     contributionRefreshing: false,
     contributionInBackground: false,
@@ -301,6 +308,7 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
             couponCalendar: one(report?.coupon_calendar),
             appliedCurrency: scope.currency ?? null,
             appliedBrokerIds: scope.brokerIds ?? null,
+            reportFailed: false,
         });
         inputs.onFirstDay?.(history.length > 0 ? history[0].date : null);
         if (report) restartLivePoll();
@@ -336,7 +344,7 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
         const current = () => alive() && api.session.isCurrent(generation);
         if (!current() || !(inputs.brokersKnown?.() ?? true)) return;
         if (!inputs.canAsk()) {
-            patch({reportLoading: false});
+            patch({reportLoading: false, reportFailed: false});
             return;
         }
         const load = ++loadSeq;
@@ -356,15 +364,19 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
         try {
             const report = await request;
             if (!current() || load !== loadSeq) return;
+            // From here on null is a failure: the store also drops the answer of another session, and `current()` has
+            // just turned that one away.
             if (report) {
                 if (report !== shownReport) applyReport(report, scope);
-            } else if (propagateError) {
-                throw new Error(inputs.failureMessage?.() ?? 'The portfolio report could not be loaded');
-            } else if (cached) {
-                inputs.onRefreshFailed?.();
-            } else {
-                applyReport(null, scope);
+                return;
             }
+            // Nothing cached: what is on screen, if anything, answers another question and must not stay under this one's labels.
+            if (!cached) {
+                applyReport(null, scope);
+                patch({reportFailed: true});
+            }
+            if (propagateError) throw new Error(inputs.failureMessage?.() ?? 'The portfolio report could not be loaded');
+            if (cached) inputs.onRefreshFailed?.();
         } finally {
             if (current() && load === loadSeq) patch({reportLoading: false});
         }

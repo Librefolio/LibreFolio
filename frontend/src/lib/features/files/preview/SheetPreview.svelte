@@ -5,7 +5,7 @@
 <script lang="ts">
     import {browser} from '$app/environment';
     import {t} from '$lib/i18n';
-    import {buildDarkSpreadsheetTheme, spreadsheetLightBorders, spreadsheetTargetRowBg} from '$lib/theme/drawnColors';
+    import {buildSpreadsheetTheme, spreadsheetTargetRowBg} from '$lib/theme/drawnColors';
     import {chartRoles} from '$lib/theme/roleColors';
     import {isDarkTheme, onThemeClassChange} from '$lib/theme/themeMode';
     import type {FilePreviewResponse} from '$lib/types';
@@ -74,11 +74,9 @@
                 const cheetahGrid = (await import('cheetah-grid')) as CheetahGridModule;
                 if (token !== tableToken) return;
                 // The grid draws on a canvas: its colours are the roles read on the grid's own element when the
-                // grid is built; a theme switch builds it again (`themeRevision`). Firmer grid lines than the stock theme: with
-                // faint borders there is no way to tell a short value from one the column is cutting off.
-                const dark = isDarkTheme();
-                const roles = chartRoles(dark, host);
-                const tableTheme = dark ? buildDarkSpreadsheetTheme(roles) : (cheetahGrid.themes?.MATERIAL_DESIGN?.extends?.({...spreadsheetLightBorders(roles)}) ?? 'MATERIAL_DESIGN');
+                // grid is built; a theme switch builds it again (`themeRevision`).
+                const roles = chartRoles(isDarkTheme(), host);
+                const tableTheme = buildSpreadsheetTheme(roles);
 
                 // Tinting whole rows, not single cells: the rows are what the caller is
                 // pointing at, and a single highlighted cell reads as a selection instead.

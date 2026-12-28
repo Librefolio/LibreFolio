@@ -8,7 +8,8 @@ cache key (every date, up to today: what happened after «a» is known too, PF-D
 - **Which payments**: the calendar of ``services/assets/coupons.py`` from the first day the bond was held (PF-D44; the
   matching sees the coupons before «da» too), then only those from «da» on.
 - **The holder's figures** are ``financial_math/coupon_calendar.py``'s (``holder_calendar``, ``payment_lines`` and the
-  totals) and ``holding_window``'s (the nominal at the start of a day, PF-D50; the stretches held).
+  totals) and ``holding_window``'s (the nominal at the start of a day, PF-D50; the one held since the issue, which the
+  loyalty bonus is paid on, PF-C8; the stretches held).
 - **Currencies**: an income at the rate of its day, into the bond's currency and the report's; an expected amount at
   the rate of «a» (PF-D17). One ``convert_bulk`` for all; a missing rate leaves the amount empty and names its pair.
 """
@@ -63,6 +64,9 @@ _ZERO = Decimal(0)
 _ONE = Decimal(1)
 #: The quote base under which a bond's quantity is its nominal (PF-D54): quoted per 100 of nominal
 NOMINAL_QUOTE_BASE = 100
+#: In ``amounts_missing``: the interest start date, which the loyalty bonus alone lacks (PF-C8). Not the voice's own key,
+#: because the coupons are counted without it.
+LOYALTY_START_MISSING = "loyalty_interest_start"
 
 
 @dataclass
@@ -181,14 +185,14 @@ async def build_coupon_calendar(
         incomes = _incomes(by_bond[bond_id], shares=shares, taxes=taxes, event_days=event_days, conversions=conversions, bond_currency=asset.currency, report_currency=report_currency)
         nominal_known = asset.quote_base_quantity == NOMINAL_QUOTE_BASE
         records = [IncomeRecord(id=income_id, day=income.day, amount=income.gross, event_day=income.event_day, tax=income.tax) for income_id, income in incomes.items()]
-        holder = holder_calendar(answer.calendar, moves_of[bond_id], records, today=today, nominal_known=nominal_known)
+        holder = holder_calendar(answer.calendar, moves_of[bond_id], records, today=today, interest_start=answer.rule.interest_start, nominal_known=nominal_known)
         plan = _Bond(
             asset=asset,
             holder=holder,
             spans=spans_of[bond_id],
             calendar_rule=answer.rule,
             past_known=answer.calendar.past_known,
-            amounts_missing=list(answer.calendar.amounts_missing) + ([] if nominal_known else ["nominal"]),
+            amounts_missing=[*answer.calendar.amounts_missing, *([] if nominal_known else ["nominal"]), *([LOYALTY_START_MISSING] if holder.loyalty_start_missing else [])],
             periods=rate_periods(answer.calendar),
             incomes=incomes,
         )
@@ -353,6 +357,7 @@ def _payment_day(day: HolderPaymentDay, plan: _Bond, conversions: _Conversions, 
                 period_end=part.occurrence.period_end,
                 annual_rate=part.occurrence.annual_rate,
                 amount_per_100=part.occurrence.amount_per_100,
+                nominal=part.nominal,
                 expected=part.expected,
                 expected_report=conversions.answer(plan.part_asks[index][part_index]),
             )
@@ -386,8 +391,12 @@ def _months(lines: Sequence[PaymentLine], foreign: Sequence[PaymentLine], date_f
                 collected=total.collected if total is not None else _ZERO,
                 expected=total.expected if total is not None else _ZERO,
                 unknown=total.unknown if total is not None else 0,
+                not_recorded=total.not_recorded if total is not None else _ZERO,
+                not_recorded_unknown=total.not_recorded_unknown if total is not None else 0,
+                total=total.total if total is not None else _ZERO,
                 other_currencies_collected=other.collected if other is not None else _ZERO,
                 other_currencies_expected=other.expected if other is not None else _ZERO,
+                other_currencies_not_recorded=other.not_recorded if other is not None else _ZERO,
             )
         )
         year, month = (year + 1, 1) if month == 12 else (year, month + 1)

@@ -181,6 +181,7 @@ class SchwabBrokerProvider(BRIMProvider):
         # (lane K3c G3: the rows it leaves out go to the shared notices (``RowSkips``), the dividend note and «no valid transactions» carry a code; not bumped again, one bump per release.)
         # 1.2.0 — a dividend with no ticker, read as interest, has no asset (it got one with an empty symbol).
         # 1.1.0 — an operation's cash is «Amount» without «Fees & Comm», and the fee is linked to the operation.
+        # 1.2.0, also — a fee that cannot be read stays inside the amount, with a ``charge_unreadable`` notice; a row whose amount does not hold it is left out whole.
         return "1.2.0"
 
     @property
@@ -212,10 +213,8 @@ class SchwabBrokerProvider(BRIMProvider):
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
-
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
 
                     action = row.get(COL_ACTION, "").strip().lower()
                     if not action:
@@ -242,6 +241,14 @@ class SchwabBrokerProvider(BRIMProvider):
                     tx_date = _parse_schwab_date(row.get(COL_DATE, ""))
                     if not tx_date:
                         skips.unreadable(row_num, row, "invalid date")
+                        continue
+
+                    # «Amount» is net of «Fees & Comm» on an operation with cash: a fee that cannot be read stays inside it, with a notice once
+                    # the row is booked. On any other row (a corporate action) the fee is money of its own, so the row is left out whole.
+                    fees = _parse_schwab_amount(row.get(COL_FEES, ""))
+                    fee_unreadable = io.fee_is_unreadable(row.get(COL_FEES), fees, None)
+                    if fee_unreadable and not (tx_type in charge_parent_types() and _parse_schwab_amount(row.get(COL_AMOUNT, ""))):
+                        skips.unreadable(row_num, row, "invalid fee")
                         continue
 
                     # Get symbol and description
@@ -319,7 +326,6 @@ class SchwabBrokerProvider(BRIMProvider):
                         tx_tags.append("corporate-action")
 
                     # «Amount» is net of «Fees & Comm», which has its own row below.
-                    fees = _parse_schwab_amount(row.get(COL_FEES, ""))
                     if fees and amount and tx_type in charge_parent_types():
                         amount = cash_without_charge(amount, fees) or amount
 
@@ -337,6 +343,9 @@ class SchwabBrokerProvider(BRIMProvider):
                         description=f"{action}: {description}" if description else action,
                         tags=tx_tags,
                     )
+
+                    if fee_unreadable and operation is not None:
+                        warnings.append(io.charge_unreadable(row_num))
 
                     # Handle fees as separate transaction
                     if fees and fees != 0:

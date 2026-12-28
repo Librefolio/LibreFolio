@@ -534,6 +534,17 @@ describe('ProfileTab — when a per-field save is refused', () => {
         expect(error()!).toHaveTextContent('Network Error');
     });
 
+    it('falls back to a translated failure when the error has no words of its own', async () => {
+        profilePut().mockRejectedValue(new Error(''));
+        await mountUnlocked();
+        await type(username(), 'bob');
+
+        await fireEvent.click(fieldButtons('profile-username', 'save')[0]);
+
+        await waitFor(() => expect(error()).not.toBeNull());
+        expect(error()!).toHaveTextContent('settings.updateFailed');
+    });
+
     it('falls back to a translated failure when the rejection is not an Error at all', async () => {
         profilePut().mockRejectedValue('just a string');
         await mountUnlocked();
@@ -2216,5 +2227,18 @@ describe('ProfileTab — a saved avatar is the one the instance serves (PV-I4)',
         expect(sessionSettings.read()).toMatchObject({avatar_url: served});
         expect(JSON.stringify(setDirect.mock.calls)).not.toContain('example.test/icons');
         expect(within(screen.getByTestId('profile-avatar')).getByRole('img')).toHaveAttribute('src', served);
+    });
+
+    it('a refused avatar says the reason the server gave, also when it is a validation list', async () => {
+        settingsPut().mockRejectedValue(axiosError([{loc: ['body', 'avatar_url'], msg: 'fake reason of the avatar', type: 'value_error'}]));
+        sessionSettings.held.set({language: 'en', base_currency: 'EUR', avatar_url: null});
+        render(ProfileTab);
+        await fireEvent.click(screen.getByTestId('profile-edit-toggle'));
+        await fireEvent.click(await screen.findByTestId('profile-avatar-trigger'));
+        await fireEvent.click(screen.getByTestId('stub-icon-pick'));
+
+        await waitFor(() => expect(error()).not.toBeNull());
+        expect(error()!).toHaveTextContent('fake reason of the avatar');
+        expect(error()!).not.toHaveTextContent('[object Object]');
     });
 });

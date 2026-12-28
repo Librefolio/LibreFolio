@@ -9,12 +9,14 @@ export interface PendingFileColumnsDeps {
     /** The component's translator, read at every call so a language change is picked up. */
     t: (key: string) => string;
     brokers: () => BrokerInfo[];
+    /** False until the Broker list is read: the row's picker then offers no new Broker (BRK-2). */
+    canCreateBroker: () => boolean;
     renamePendingFile: (rowId: string, newName: string) => void;
     onFileBrokerChange: (rowId: string, brokerId: number | null) => void;
     requestCreateBroker: (rowId: string) => void;
 }
 
-export function buildPendingFileColumns({t, brokers, renamePendingFile, onFileBrokerChange, requestCreateBroker}: PendingFileColumnsDeps): ColumnDef<PendingFileEntry>[] {
+export function buildPendingFileColumns({t, brokers, canCreateBroker, renamePendingFile, onFileBrokerChange, requestCreateBroker}: PendingFileColumnsDeps): ColumnDef<PendingFileEntry>[] {
     return [
         {
             id: 'fileName',
@@ -56,7 +58,7 @@ export function buildPendingFileColumns({t, brokers, renamePendingFile, onFileBr
                               onchange: (v: number | null) => onFileBrokerChange(row.id, v),
                               placeholder: t('common.broker'),
                               createLabel: t('common.createNew'),
-                              onCreateNew: () => requestCreateBroker(row.id),
+                              onCreateNew: canCreateBroker() ? () => requestCreateBroker(row.id) : undefined,
                           },
                       } as const),
             type: 'custom',

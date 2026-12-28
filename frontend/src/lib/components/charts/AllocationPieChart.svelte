@@ -49,7 +49,7 @@
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {ALLOCATION_CHART_COLORS, chartNeutrals} from '$lib/theme/chartTheme';
-    import {CATEGORY_SEQUENCE, categoryColor, sequenceColor} from '$lib/theme/chartCategories';
+    import {LINE_SEQUENCE, categoryColor, sequenceColor} from '$lib/theme/chartCategories';
     import {familyShade, shadePoles} from '$lib/theme/chartShades';
     import {chartRoles} from '$lib/theme/roleColors';
     import {ensureSectorsLoaded, getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
@@ -352,7 +352,7 @@
         const assetColor = (item: {assetId: number | null}) => {
             if (item.assetId == null) return categoryColor('type', 'Liquidity', isDark, chartContainer);
             const rank = colorRanks?.get(item.assetId);
-            return rank === undefined ? categoryColor('type', 'Unknown', isDark, chartContainer) : sequenceColor(CATEGORY_SEQUENCE, rank, isDark, poles, chartContainer);
+            return rank === undefined ? categoryColor('type', 'Unknown', isDark, chartContainer) : sequenceColor(LINE_SEQUENCE, rank, isDark, poles, chartContainer);
         };
         const chartData =
             mode === 'type'

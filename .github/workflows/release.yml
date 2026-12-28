@@ -62,7 +62,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
-          fetch-depth: 0 # Required for mkdocs gh-deploy (history and branches)
+          fetch-depth: 0 # The version stamp needs the history and the tags
 
       - name: Setup Python
         id: setup-python

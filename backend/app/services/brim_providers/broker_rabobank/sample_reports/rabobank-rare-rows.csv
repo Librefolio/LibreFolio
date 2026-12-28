@@ -1,0 +1,6 @@
+﻿Portefeuille;Naam;Datum;Type mutatie;Valuta mutatie;Volume;Koers;Valuta koers;Valuta kosten €;Waarde;Bedrag;Isin code;Tijd;Beurs
+12345678;Synthetisch Aandelenfonds;11-04-2025;Omwisseling;EUR;4,0000;25,00 ;EUR;0;100,00;0,00;NL0000000001;09:00:00.000;
+12345678;Synthetisch Aandelenfonds;10-04-2025;Verkoop;EUR;1,5000;26,00 ;EUR;0;39,00;39,00;NL0000000001;11:30:00.000;Clearstream - Vestima
+12345678;;08-04-2025;Opname;EUR;0;0,00 ;EUR;0;0,00;-200,00;;;
+12345678;Synthetisch Aandelenfonds;03-04-2025;Koop;EUR;40,0000;25,00 ;EUR;0;1.000,00;-1.000,00;NL0000000001;11:30:00.000;Clearstream - Vestima
+12345678;;01-04-2025;Storting;EUR;0;0,00 ;EUR;0;0,00;1.250,00;;;

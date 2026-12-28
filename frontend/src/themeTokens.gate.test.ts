@@ -65,7 +65,7 @@ import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {APP_CSS, TOKEN_BLOCKS, blankCssComments, classUses, contrastRatio, over, p1Classes, parseTokens, readTokens, resolveColour, roleNames, toHex} from '../scripts/theme/theme-roles.mjs';
+import {APP_CSS, SRC_DIR, TOKEN_BLOCKS, blankCssComments, classUses, codeOf, contrastRatio, listSources, over, p1Classes, parseTokens, readTokens, resolveColour, roleNames, toHex} from '../scripts/theme/theme-roles.mjs';
 
 type Tokens = ReturnType<typeof parseTokens>;
 type Rgba = ReturnType<typeof resolveColour>;
@@ -199,6 +199,15 @@ describe('tokens.css: the table of the roles (C1, C2)', () => {
         expect(roleNames(tokens).size, 'every utility names a distinct role').toBe(tokens.utilities.size);
     });
 
+    it('a gain and a loss have their colour and their line, and no tint: a sign is an outline, only a state fills its badge', () => {
+        const declared = declaredRoles(readTokens());
+        for (const sign of SIGNS) {
+            expect(declared).toEqual(expect.arrayContaining([`--lf-${sign}`, `--lf-${sign}-line`]));
+            expect(declared).not.toContain(`--lf-${sign}-soft`);
+            expect(declared).not.toContain(`--lf-${sign}-on-soft`);
+        }
+    });
+
     it('C2: every utility resolves to a colour in both themes', () => {
         const tokens = readTokens();
         const unreadable: string[] = [];
@@ -229,7 +238,7 @@ describe('tokens.css: the table of the roles (C1, C2)', () => {
 const TEXT = 4.5;
 const NON_TEXT = 3;
 const STATUSES = ['success', 'warning', 'danger', 'info'];
-/** A gain and a loss: the signed figures, as text and on their own tints (the sign badges). */
+/** A gain and a loss: the signed figures, as text. Their badge is an outline on the card, with no tint (round 5, D9). */
 const SIGNS = ['gain', 'loss'];
 /** The neutral surfaces text and controls are set on, the header's among them (D-T23); the green sidebar's pairs are its own. */
 const SURFACES = ['surface-app', 'surface-page', 'surface-header', 'surface-card', 'surface-panel', 'surface-field'];
@@ -239,6 +248,9 @@ const SURFACES = ['surface-app', 'surface-page', 'surface-header', 'surface-card
  * `cat-<key>-on-soft`.
  */
 const CATEGORIES = ['stock', 'etf', 'bond', 'crypto', 'fund', 'hold', 'crowdfund', 'commodity', 'real-estate', 'index', 'other', 'liquidity'];
+
+/** Round 5 (26/12): the hues with a tint whose text is the hue itself, with no `-on-soft`: the sides of a lot, two kinds of the forms. */
+const TINTED_HUES = ['side-long', 'side-short', 'kind-garnet', 'kind-cocoa'];
 
 interface ContrastPair {
     foreground: string;
@@ -265,10 +277,9 @@ const pairsOver = (foregrounds: string[], background: string, unders: string[], 
  * page's --lf-focus; «Offrimi un caffè», --lf-donate, is text on it and, under the pointer, on --lf-surface-hover. A
  * status is legible as text on the surfaces — the danger dot of the mobile menu, ringed in the header's colour, among
  * them — and on its own tint, where its on-soft text, the muted and the primary text are held to the same minimum. A
- * gain and a loss are held like the statuses, as text on the surfaces and on their own tints, --lf-gain-soft and
- * --lf-loss-soft (the sign badges): roles apart from the state tints, so the designer can part them. Text on a solid
- * status is --lf-on-status, on the hover of a solid success, warning, info or donation button too (the success and
- * info hovers, --lf-success-hover and --lf-info-hover, provisional), and on a solid destructive button
+ * gain and a loss are held as text on the surfaces only: a sign has no tint, its badge is an outline on the card. Text
+ * on a solid status is --lf-on-status, on the hover of a solid success, warning, info or donation button too (the
+ * success and info hovers, --lf-success-hover and --lf-info-hover, provisional), and on a solid destructive button
  * --lf-on-danger-solid, at rest and hovered. A selected control (D-T16: checkbox, radio, switch on, selected day or
  * preset): its fill, --lf-checked, reaches 3:1 on every surface it sits on; its mark, --lf-on-checked, is held to the
  * text minimum on the fill, as the decision quotes it; and the knob of a switch turned on, --lf-switch-knob-on,
@@ -303,10 +314,12 @@ const pairsOver = (foregrounds: string[], background: string, unders: string[], 
  *
  * And a selected row, option or chip, --lf-selected: a translucent tint of the focus green, so its pairs name the
  * surface under it, `over`, as the backdrop's do. The link green is held on it over the app, the page, the header, the
- * card and the field, never over a panel: 4.09:1 in dark. The primary and the secondary text are held over all six.
- * The muted text, the statuses and the signs reach only 3.84–4.48:1 on it over most surfaces, so they are not promised
- * there; a lighter tint would not cure it — at 6% the muted text still gives 4.17:1 — and it is an open item, TC-15.
- * Measured on 16/10: the link 4.53:1 at worst, over the dark card; the secondary text 5.45:1, over the dark panel.
+ * card and the field, never over a panel: 4.21:1 in dark. The primary and the secondary text are held over all six.
+ * The muted text reaches only 3.95–4.37:1 on it over a panel, the light app and the dark card, and over a panel a
+ * warning, a danger, an info and a sign fall short too, so none is promised there; a lighter tint would not cure it — at
+ * 6% the muted text still gives 4.17:1. So a muted caption turns secondary while its row is tinted (D5 of round 5).
+ * Measured on 26/12, the tint at 10% (round 5): the link 4.66:1 at worst, over the dark card; the secondary text
+ * 5.61:1, over the dark panel.
  *
  * And round 3 of the designer (17/10), the toasts and the banners (§2), X one of `STATUSES`. The toasts are tints now,
  * like the banners: their text, --lf-X-on-soft, and their icon, --lf-X, on --lf-X-soft were held already. A chip or a
@@ -324,15 +337,25 @@ const pairsOver = (foregrounds: string[], background: string, unders: string[], 
  * And round 3's categories (§1.9), K one of `CATEGORIES`: the colour of a family of asset types or of the cash bucket,
  * --lf-cat-K, the one the charts draw it in. Its badge is a tint, --lf-cat-K-soft, the colour at 14% on the card, mixed
  * in sRGB as the designer mixed her badge values — the resolver reads `in srgb` for them — and its text,
- * --lf-cat-K-on-soft, the colour itself or the colour moved in lightness alone, reaches 4.5:1 on it. One text is a D-T6
- * correction of hers, BOND's in light: her #50679b, 4.51:1 on her tint rounded to #e3e7ed, gives 4.49:1 on the exact
- * one, and #4f669a 4.56:1, for her to confirm. Drawn on its own, as a bar or a swatch, every colour reaches 3:1 on the
- * card, her rule for every category. A subtype wears its family's badge and says what it holds with a dot in the badge
- * text of its content, held at 3:1 on the family's tint: an ETF's stock, bond, commodity, real estate, crypto and money
- * market (the liquidity's) on --lf-cat-etf-soft, a crowdfunding's real estate on --lf-cat-crowdfund-soft; in the
- * content's own colour, the crypto dot gave 2.84:1 in light. Measured on 17/10, the worst in light and in dark: a badge
- * text 4.51 (OTHER) and 4.62:1 (FUND), a colour on the card 3.50 (CRYPTO) and 5.62:1 (FUND), a dot 4.30 (ETF_CRYPTO)
- * and 4.52:1 (ETF_MONETARY).
+ * --lf-cat-K-on-soft, the colour itself or the colour moved in lightness alone, reaches 4.5:1 on it. Drawn on its own,
+ * as a bar or a swatch, every colour reaches 3:1 on the card, her rule for every category. A subtype wears its family's
+ * badge and says what it holds with a dot in the badge text of its content, held at 3:1 on the family's tint: an ETF's
+ * stock, bond, commodity, real estate, crypto and money market (the liquidity's) on --lf-cat-etf-soft, a crowdfunding's
+ * real estate on --lf-cat-crowdfund-soft; never in the content's own colour, which in round 3 gave 2.84:1 for the crypto
+ * dot in light. Measured on 26/12, on the values of round 5, the worst in light and in dark: a badge text 4.64 (OTHER)
+ * and 4.61:1 (FUND), a colour on the card 4.73 (the cash) and 5.61:1 (FUND), a dot 4.49 (ETF_CRYPTO) and 4.73:1
+ * (ETF_STOCK).
+ *
+ * And round 5 (26/12/2026). As text on the card, 4.5:1: the series a card names with a figure — the net worth, the book
+ * value, the cash that comes in — and `TINTED_HUES`, the two sides of a lot and the two kinds of the forms, held on
+ * their own tint too, where the text is the colour itself: no -on-soft. As a mark on the card, 3:1: «unclassified» and
+ * the edge of the stretch of the coupons. The primary and the secondary text on the hover of a panel and on the neutral
+ * grey (D6, D7), where the muted text falls to 3.69 and 4.01:1: a check below reads the class strings and keeps it off
+ * the grey. The worst in light and in dark: a series 5.25 and 6.68:1 (the cash in), a hue on its tint 4.82 (SHORT) and
+ * 4.71:1 (the cocoa), «unclassified» 3.01 and 3.13:1, the secondary text on the hover 5.36 and 5.24:1. No pair for what
+ * is quiet by decision and says nothing alone: the chart grid (1.68 and 1.70:1), the edge of a badge with a sign (1.67
+ * at worst: the figure and its sign say it), a country with no data (always under its hatch, GR-D10), the life of a
+ * security outside the stretch (1.91 and 1.84:1, GR-D15: the coupons and the flag of the maturity say the same).
  *
  * What C3 cannot express: a control told apart by two colours at once. The knob of a switch turned off,
  * --lf-switch-knob-off, is white on the light track of --lf-switch-off in light, and the control is recognised by the
@@ -351,7 +374,6 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
     ...pairs(SIGNS, SURFACES, TEXT),
     ...pairs(['donate'], ['surface-app', 'surface-page', 'surface-header', 'surface-hover'], TEXT),
     ...STATUSES.flatMap((status) => pairs([status, `${status}-on-soft`, 'text-muted', 'text-primary'], [`${status}-soft`], TEXT)),
-    ...SIGNS.flatMap((sign) => pairs([sign, `${sign}-on-soft`, 'text-muted', 'text-primary'], [`${sign}-soft`], TEXT)),
     ...pairs(['on-brand'], ['brand'], TEXT),
     ...pairs(['on-action'], ['action', 'action-hover'], TEXT),
     ...pairs(['on-status'], [...STATUSES, 'success-hover', 'warning-hover', 'info-hover'], TEXT),
@@ -395,6 +417,12 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
     ...CATEGORIES.flatMap((category) => pairs([`cat-${category}`], ['surface-card'], NON_TEXT)),
     ...pairs(['cat-stock-on-soft', 'cat-bond-on-soft', 'cat-commodity-on-soft', 'cat-real-estate-on-soft', 'cat-crypto-on-soft', 'cat-liquidity-on-soft'], ['cat-etf-soft'], NON_TEXT),
     ...pairs(['cat-real-estate-on-soft'], ['cat-crowdfund-soft'], NON_TEXT),
+
+    // Round 5 of the designer (26/12): the series that write a figure too, the sides of a lot, the kinds of the forms
+    ...pairs(['series-nav', 'series-book-value', 'series-cash-in'], ['surface-card'], TEXT),
+    ...TINTED_HUES.flatMap((hue) => pairs([hue], ['surface-card', `${hue}-soft`], TEXT)),
+    ...pairs(['cat-unclassified', 'track-line'], ['surface-card'], NON_TEXT),
+    ...pairs(['text-primary', 'text-secondary'], ['surface-panel-hover', 'surface-neutral'], TEXT),
 ];
 
 interface KnownException {
@@ -515,6 +543,40 @@ describe('tokens.css: contrast in both themes (C3)', () => {
             KNOWN_EXCEPTIONS.filter((entry) => entry.reason.trim().length < 20).map((entry) => pairName(entry.theme, entry)),
             'an exception carries the reason of the designer and its date',
         ).toEqual([]);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// C3: what no pair can hold, read in the class strings (round 5, D6 and D7)
+// ---------------------------------------------------------------------------
+
+/**
+ * The class strings of one source that put a text where it falls under 4.5:1, or a hover where there is a role for it:
+ * the muted text on the neutral grey (4.01:1 in light, 4.11:1 in dark), and the neutral grey as a hover, the step a
+ * panel takes on --lf-surface-panel-hover. A string runs between two quotes, so the two branches of a ternary are two.
+ */
+function neutralFindings(rel: string, code: string): string[] {
+    const out: string[] = [];
+    for (const text of code.split(/["'`]/)) {
+        if (!text.includes('bg-lf-neutral')) continue;
+        const classes = text.split(/\s+/);
+        if (classes.includes('bg-lf-neutral') && classes.includes('text-lf-muted')) out.push(`${rel}: text-lf-muted on bg-lf-neutral, use text-lf-secondary`);
+        if (classes.some((name) => name.endsWith('hover:bg-lf-neutral'))) out.push(`${rel}: hover:bg-lf-neutral, use hover:bg-lf-panel-hover`);
+    }
+    return out;
+}
+
+describe('the neutral grey carries no muted text and is no hover (round 5)', () => {
+    it('reads the class strings, one branch of a ternary at a time (positive control)', () => {
+        const code = `<i class="p-1 bg-lf-neutral text-lf-muted"></i><i class="{on ? 'bg-lf-neutral text-lf-secondary' : 'text-lf-muted'}"></i><i class="bg-lf-panel not-disabled:hover:bg-lf-neutral"></i>`;
+        expect(neutralFindings('Sample.svelte', code)).toEqual(['Sample.svelte: text-lf-muted on bg-lf-neutral, use text-lf-secondary', 'Sample.svelte: hover:bg-lf-neutral, use hover:bg-lf-panel-hover']);
+    });
+
+    it('holds in every production source', () => {
+        const sources = listSources();
+        expect(sources.length, 'positive control: the tree is read').toBeGreaterThan(0);
+        const findings = sources.flatMap((rel) => neutralFindings(rel, codeOf(rel, readFileSync(join(SRC_DIR, rel), 'utf8'))));
+        expect(findings, ['', ...findings, ''].join('\n  ')).toEqual([]);
     });
 });
 

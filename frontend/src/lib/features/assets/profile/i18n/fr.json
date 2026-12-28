@@ -329,7 +329,9 @@
         "missing": "Le calendrier ne peut pas être calculé : il manque {voices}.",
         "amountsMissing": "Les montants pour 100 ne sont pas connus : il manque {voices}.",
         "referenceNote": "La période se termine le {date} : « prochain » et les jours se comptent à partir de là, comme si c'était aujourd'hui. Un coupon déjà payé reste « payé ».",
-        "loadFailed": "Le calendrier des coupons n'a pas pu être lu."
+        "loadFailed": "Le calendrier des coupons n'a pas pu être lu.",
+        "pastNotListed": "Les coupons passés ne sont pas listés : il manque la date de jouissance.",
+        "listedFromFirstPrice": "Les coupons sont listés à partir du {date}, jour du premier prix enregistré : il manque la date de jouissance."
       }
     }
   }

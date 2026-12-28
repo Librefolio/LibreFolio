@@ -31,7 +31,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency, is_fiat_currency
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
@@ -66,6 +66,9 @@ REQUIRED_COLUMNS = [
     COL_NOTES,
 ]
 
+#: The columns the plugin cannot do without: a row that ends before one of them cannot be read.
+READ_COLUMNS = (COL_DATE, COL_WAY, COL_BASE_AMOUNT, COL_BASE_CURRENCY, COL_BASE_TYPE, COL_QUOTE_AMOUNT, COL_QUOTE_CURRENCY, COL_FEE_AMOUNT, COL_FEE_CURRENCY)
+
 
 def _parse_delta_date(value: str) -> Optional[date_type]:
     """Parse Delta ISO date/time, including timezone offsets."""
@@ -85,8 +88,8 @@ def _parse_delta_asset(value: str) -> Dict[str, Optional[str]]:
         return {"symbol": None, "name": None}
     if " (" in value and value.endswith(")"):
         symbol, name = value.split(" (", 1)
-        return {"symbol": symbol.strip().upper() or None, "name": name[:-1].strip() or None}
-    return {"symbol": value.upper(), "name": None}
+        return {"symbol": io.read_code(symbol) or None, "name": name[:-1].strip() or None}
+    return {"symbol": io.read_code(value) or None, "name": None}
 
 
 @register_provider(BRIMProviderRegistry)
@@ -127,7 +130,9 @@ class DeltaBrokerProvider(BRIMProvider):
         # 1.2.0 — a crypto-to-crypto BUY/SELL is left out whole, no longer half-imported as an ADJUSTMENT of its base leg (D1); so is a
         #   BUY/SELL without a quote currency, or with a fiat quote but no positive quote amount (unreadable, it was an ADJUSTMENT too);
         #   the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
-        #   the crypto fee note is coded; the «Summary» lines are gone.
+        #   the crypto fee note is coded; the «Summary» lines are gone;
+        #   a short row, a «NaN» or a currency that is none leaves out its row, no longer refuses the file;
+        #   SOL is Solana, no longer the old Peruvian sol: its rows are imported, no longer refused.
         return "1.2.0"
 
     @property
@@ -178,7 +183,7 @@ class DeltaBrokerProvider(BRIMProvider):
             fee_symbol = fee_asset["symbol"]
             if not fee_symbol:
                 return
-            if is_fiat_currency(fee_symbol):
+            if io.is_money(fee_symbol):
                 self._create_charge_of(
                     parent,
                     row_num=row_num,
@@ -221,9 +226,11 @@ class DeltaBrokerProvider(BRIMProvider):
                     raise BRIMParseError("Unexpected Delta header", details={"code": "header_mismatch"})
                 skips.set_headers(reader.fieldnames)
 
-                row_num = 1
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
+                        continue
                     way = (row.get(COL_WAY) or "").strip().upper()
                     tx_date = _parse_delta_date(row.get(COL_DATE, ""))
                     if not tx_date:
@@ -248,6 +255,9 @@ class DeltaBrokerProvider(BRIMProvider):
                     if way == "TRANSFER":
                         skips.unknown(row_num, row, "TRANSFER: not imported yet")
                         continue
+                    if io.fee_is_unreadable(row.get(COL_FEE_AMOUNT), fee_amount, row.get(COL_FEE_CURRENCY), coins=True):
+                        skips.unreadable(row_num, row, "invalid fee")
+                        continue
 
                     if way in ("BUY", "SELL"):
                         if base_amount is None or base_amount <= 0 or not base_symbol:
@@ -256,7 +266,7 @@ class DeltaBrokerProvider(BRIMProvider):
                         if not quote_symbol:
                             skips.unreadable(row_num, row, f"{way} without a quote currency")
                             continue
-                        if not is_fiat_currency(quote_symbol):
+                        if not io.is_money(quote_symbol):
                             # Two crypto legs and no cash: one trade cannot hold them, and half of it would leave a balance wrong.
                             # The row is left out whole, with its fee (D1, 15/12/2026).
                             skips.unknown(row_num, row, f"crypto-to-crypto {way} ({base_symbol}/{quote_symbol}): not imported yet")
@@ -288,7 +298,10 @@ class DeltaBrokerProvider(BRIMProvider):
                         if base_amount is None or base_amount <= 0 or not base_symbol:
                             skips.unreadable(row_num, row, f"invalid {way} base asset/amount")
                             continue
-                        if base_type == "FIAT" or is_fiat_currency(base_symbol):
+                        if base_type == "FIAT" and not io.is_money(base_symbol):
+                            skips.unreadable(row_num, row, f"invalid currency: '{base_symbol}'")
+                            continue
+                        if io.is_money(base_symbol):
                             tx_type = TransactionType.DEPOSIT if way == "DEPOSIT" else TransactionType.WITHDRAWAL
                             cash_amount = abs(base_amount) if way == "DEPOSIT" else -abs(base_amount)
                             parent = self._create_transaction(
@@ -326,7 +339,7 @@ class DeltaBrokerProvider(BRIMProvider):
                             create_fee(row_num, tx_date, fee_amount, row.get(COL_FEE_CURRENCY, ""), asset_id, context, parent)
 
                     elif way == "DIVIDEND":
-                        if not base_symbol or quote_amount is None or quote_amount <= 0 or not quote_symbol or not is_fiat_currency(quote_symbol):
+                        if not base_symbol or quote_amount is None or quote_amount <= 0 or not quote_symbol or not io.is_money(quote_symbol):
                             skips.unreadable(row_num, row, "invalid dividend")
                             continue
                         asset_id = get_asset_id(base_symbol, base_asset["name"], base_type)

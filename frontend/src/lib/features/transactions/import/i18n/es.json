@@ -239,6 +239,7 @@
       "demerger_old_leg": "Fila {row}: {name} sale en una escisión — el capital invertido no baja por sí solo.",
       "values_rounded": "{count, plural, one {# valor tiene} other {# valores tienen}} más de 15 cifras significativas y {count, plural, one {se redondeó} other {se redondearon}} a la 15.ª cifra.",
       "no_valid_transactions": "No se encontró ninguna transacción válida en el archivo",
+      "charge_unreadable": "Fila {row}: una comisión o un impuesto no se puede separar del importe, porque un número no se puede leer. El total en efectivo es correcto, pero ese gasto no se importa aparte: compruébalo en tu extracto.",
       "row_discarded_quantity": "Fila {row}: cantidad descartada para {type}",
       "dividend_without_ticker_as_interest": "Fila {row}: el dividendo «{name}» no tiene ticker, así que se registra como Interés.",
       "reward_without_units": "Fila {row}: la recompensa «{name}» del {date}, por un valor de {amount}, no tiene cantidad de cripto que abonar, así que no se importa. Si la recibiste, añádela a mano como Recompensa.",
@@ -621,7 +622,9 @@
       "credit_agricole_combined_line_incomplete": "La línea {line} del archivo combinado está incompleta.",
       "credit_agricole_no_dated_rows": "Las exportaciones no tienen filas con fecha: no hay nada que combinar.",
       "xtb_account_currency_missing": "No se encontró la divisa de la cuenta: falta la hoja Open Positions del informe de XTB o no tiene resumen.",
-      "xtb_account_currency_ambiguous": "El informe de XTB indica más de una divisa de cuenta ({currencies}): genera un informe por cuenta."
+      "xtb_account_currency_ambiguous": "El informe de XTB indica más de una divisa de cuenta ({currencies}): genera un informe por cuenta.",
+      "credit_agricole_balance_currency_unknown": "El saldo del banco en la línea {line} del archivo combinado está en una divisa desconocida ({currency}).",
+      "xtb_account_currency_unknown": "La divisa de la cuenta en la hoja Open Positions del informe de XTB es desconocida ({currency})."
     },
     "brimEvidence": {
       "scalable_unreadable_rows": "En estas filas falta, o no se puede leer, una fecha, un importe, una divisa, las participaciones o el valor.",

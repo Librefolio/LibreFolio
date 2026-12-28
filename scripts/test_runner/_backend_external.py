@@ -594,6 +594,76 @@ def external_brim_shared_helpers(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "BRIM shared helpers tests", verbose=verbose)
 
 
+def external_brim_rabobank(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Rabobank plugin's signs and its dividend tax."""
+    print_section("External: BRIM Rabobank Tests")
+    print_info("Testing: broker_rabobank — signs and its dividend tax")
+    print_info("Tests: A sign the type does not explain leaves the row out, the file's sign kept, interest charged as a FEE, Dividendbelasting linked to the one dividend of its day and ISIN")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_rabobank.py", test_names or None)
+    return run_command(cmd, "BRIM Rabobank tests", verbose=verbose)
+
+
+def external_brim_saxo(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Saxo plugin's signs."""
+    print_section("External: BRIM Saxo Tests")
+    print_info("Testing: broker_saxo — signs")
+    print_info("Tests: A sign the type does not explain leaves the row out, the file's sign kept")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_saxo.py", test_names or None)
+    return run_command(cmd, "BRIM Saxo tests", verbose=verbose)
+
+
+def external_brim_rare_rows(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the rare rows of five beta plugins: the ``*-rare-rows.csv`` samples of Bitvavo, CoinTracking, Delta, Rabobank and Saxo."""
+    print_section("External: BRIM Rare Rows Tests")
+    print_info("Testing: broker_bitvavo, broker_cointracking, broker_delta, broker_rabobank, broker_saxo on their *-rare-rows.csv sample")
+    print_info("Tests: each transaction, the linked and the free charges, the rows left out with their reason, the blank rows passed over in silence")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_rare_rows.py", test_names or None)
+    return run_command(cmd, "BRIM rare rows tests", verbose=verbose)
+
+
+def external_brim_broken_rows(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that one broken row never stops the rest of the file, in Bitvavo, CoinTracking, Delta, Rabobank and Saxo."""
+    print_section("External: BRIM Broken Rows Tests")
+    print_info("Testing: broker_bitvavo, broker_cointracking, broker_delta, broker_rabobank, broker_saxo on a file with one row they cannot read")
+    print_info("Tests: a row shorter than the header, a NaN in each cell the plugin reads, a currency that is none; the rows beside it imported")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_broken_rows.py", test_names or None)
+    return run_command(cmd, "BRIM broken rows tests", verbose=verbose)
+
+
+def external_brim_unknown_currencies(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a row in a currency code that does not exist never refuses the whole file, in seventeen BRIM plugins."""
+    print_section("External: BRIM Unknown Currencies Tests")
+    print_info("Testing: Avanza, BUX, Coinbase, Crypto.com, Directa, Disnat, eToro, Fineco, Freetrade, IBKR, Intesa, Parqet, Relai, Revolut, Swissquote, Trade Republic, Trading 212")
+    print_info("Tests: the row is listed whole with the code, the rows beside it are imported; a code no money of the row uses changes nothing")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_unknown_currencies.py", test_names or None)
+    return run_command(cmd, "BRIM unknown currencies tests", verbose=verbose)
+
+
+def external_brim_unreadable_charges(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a fee or a tax the importer cannot read is never lost in silence, in sixteen BRIM plugins."""
+    print_section("External: BRIM Unreadable Charges Tests")
+    print_info("Testing: Avanza, BUX, Coinbase, eToro, Fineco, Freetrade, IBKR, Intesa, Parqet, Relai, Revolut, Scalable (both), Schwab, Swissquote, Trade Republic, Trading 212")
+    print_info("Tests: the row is listed whole when the charge is money of its own, imported with a charge_unreadable notice when the amount holds it")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_unreadable_charges.py", test_names or None)
+    return run_command(cmd, "BRIM unreadable charges tests", verbose=verbose)
+
+
+def external_brim_solana(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that SOL is Solana, not the old Peruvian sol, in Bitvavo, CoinTracking, Crypto.com and Delta."""
+    print_section("External: BRIM Solana Tests")
+    print_info("Testing: broker_bitvavo, broker_cointracking, broker_cryptocom, broker_delta on rows in SOL, beside the same rows in ETH")
+    print_info("Tests: a trade, a deposit, a withdrawal, a reward and a fee in SOL move units of the coin, never cash; a coin paid in SOL is a swap")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_external/test_brim_solana.py", test_names or None)
+    return run_command(cmd, "BRIM Solana tests", verbose=verbose)
+
+
 def external_all(verbose: bool = False, providers: list = None, exclude_providers: list = None) -> bool:
     """Run all external tests (network-dependent)."""
     return _run_test_suite(
@@ -1011,6 +1081,83 @@ These tests verify external API integrations:
         prereq="None",
         tests="first_line_has, header_has, per-plugin header labels, cash sign and asset rules per transaction type, coin fake IDs, combined file order and reading",
         # PURE: literals and files of tmp_path; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-rabobank",
+        external_brim_rabobank,
+        name="BRIM Rabobank",
+        desc="Test the Rabobank plugin's signs and its dividend tax",
+        prereq="None (invented rows)",
+        tests="A sign the type does not explain leaves the row out, the file's sign kept, interest charged as a FEE, Dividendbelasting linked to the one dividend of its day and ISIN",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-saxo",
+        external_brim_saxo,
+        name="BRIM Saxo",
+        desc="Test the Saxo plugin's signs",
+        prereq="None (invented rows)",
+        tests="A sign the type does not explain leaves the row out, the file's sign kept",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-rare-rows",
+        external_brim_rare_rows,
+        name="BRIM Rare Rows",
+        desc="Test the *-rare-rows.csv samples of five beta plugins",
+        prereq="Sample files in test fixtures",
+        tests="Each transaction, linked and free charges, rows left out with their reason, blank rows passed over in silence",
+        # PURE: parses of repository samples; no server, no database, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-broken-rows",
+        external_brim_broken_rows,
+        name="BRIM Broken Rows",
+        desc="Test that one broken row never stops the rest of the file, in five beta plugins",
+        prereq="Sample files in test fixtures (their header)",
+        tests="A row shorter than the header, a NaN in each cell the plugin reads and in one it does not, a currency that is none: listed with the reason, the other rows imported",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-unknown-currencies",
+        external_brim_unknown_currencies,
+        name="BRIM Unknown Currencies",
+        desc="Test that a row in a currency code that does not exist never refuses the whole file, in seventeen BRIM plugins",
+        prereq="Sample files in test fixtures (their header)",
+        tests="ZZZ and NaN in the currency of an amount, a fee or a tax: the row is listed whole with the code, the rows beside it are imported",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-unreadable-charges",
+        external_brim_unreadable_charges,
+        name="BRIM Unreadable Charges",
+        desc="Test that a fee or a tax the importer cannot read is never lost in silence, in sixteen BRIM plugins",
+        prereq="Sample files in test fixtures (their header)",
+        tests="A row whose charge is money of its own is listed whole, a row whose amount holds the charge keeps its cash and gives a charge_unreadable notice; a dash, a zero and an empty cell give neither",
+        # PURE: tmp_path files; no server, no database.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-solana",
+        external_brim_solana,
+        name="BRIM Solana",
+        desc="Test that SOL is Solana, not the old Peruvian sol, in four crypto plugins",
+        prereq="Sample files in test fixtures (their header)",
+        tests="A trade, a deposit, a withdrawal, a reward and a fee in SOL move units as the same row in ETH does; a coin paid in SOL is a swap, listed",
+        # PURE: tmp_path files; no server, no database.
         isolation="pure",
     )
     add_test(cat, "all", external_all, test_names=False, name="All External Tests", desc="Run all external tests")

@@ -26,6 +26,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {readable} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, within} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import en from '$lib/i18n/en.json';
 import itCatalogue from '$lib/i18n/it.json';
 import fr from '$lib/i18n/fr.json';
@@ -130,6 +131,18 @@ describe('OwnerChoiceModal — nobody has the owner’s email yet: the person ch
     });
 });
 
+describe('OwnerChoiceModal — the chosen user is on the selection tint', () => {
+    it('writes the email in the secondary text while chosen, in the muted one before', async () => {
+        mount([MARIO, ANNA]);
+        expect(optionOf(11).querySelector('.text-lf-muted'), 'premise: a quiet email at rest').not.toBeNull();
+
+        await fireEvent.click(optionOf(11));
+
+        expect(hasTint(optionOf(11)), 'premise: the chosen user is tinted').toBe(true);
+        expect(mutedOnTint(optionOf(11))).toEqual([]);
+    });
+});
+
 describe('OwnerChoiceModal — a user already has the owner’s email: the choice is forced (OCM-07…09)', () => {
     it('OCM-07: it is selected at once, whatever the case of the address, and the modal is locked', () => {
         mount([MARIO, HOLDER, ANNA]);
@@ -214,5 +227,18 @@ describe('OwnerChoiceModal — its words (OCM-13)', () => {
             expect(typeof message === 'string' && message.trim() !== '', `${language}: ${key}`).toBe(true);
             expect(placeholdersOf(message as string), `${language}: ${key}`).toEqual(filled);
         }
+    });
+
+    // The owner's link is in no log: whoever reads the notice is sent to the host, never to a log.
+    it.each([
+        ['en', en, /\blogs?\b/i],
+        ['it', itCatalogue, /\blog\b/i],
+        ['fr', fr, /\bjourna(l|ux)\b/i],
+        ['es', es, /\bregistros?\b/i],
+    ])('OCM-14: the notice in %s names no log', (_language, catalogue, log) => {
+        const notice = leafOf(catalogue, 'backup.ownerChoice.notice');
+
+        expect(typeof notice).toBe('string');
+        expect(notice).not.toMatch(log);
     });
 });

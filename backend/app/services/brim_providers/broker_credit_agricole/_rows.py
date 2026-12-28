@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim_providers import _brim_io as io
-from backend.app.services.brim_providers.broker_credit_agricole._classify import is_recap_footer, resolve_currency
+from backend.app.services.brim_providers.broker_credit_agricole._classify import SUCCESSION_CAUSALI, is_recap_footer, resolve_currency
 
 ROLE_SECURITIES = "securities"
 ROLE_ACCOUNT = "account"
@@ -106,6 +106,11 @@ class SecuritiesRow(core.SourcedRow):
         return (self.op, self.value, core.norm(self.name), self.causale, self.price, self.qty, self.ctv, self.currency)
 
     @property
+    def currency_unknown(self) -> bool:
+        """Whether a figure of the row is in a code that is no currency (securities transferred in have one only when they have a price)."""
+        return io.unknown_currency(self.currency) and (self.causale not in SUCCESSION_CAUSALI or self.price is not None)
+
+    @property
     def trade_signature(self) -> Tuple[Any, ...]:
         """What the row imports, whichever account row it is paired with."""
         return (self.klass, core.norm(self.name), self.op, self.qty, self.ctv, self.currency)
@@ -136,6 +141,16 @@ class AccountRow(core.SourcedRow):
     @property
     def signature(self) -> Tuple[Any, ...]:
         return (self.op, self.value, self.causale, core.norm(self.description), self.amount, self.currency)
+
+    @property
+    def currency_unknown(self) -> bool:
+        """Whether the row's amount is in a code that is no currency."""
+        return self.amount is not None and io.unknown_currency(self.currency)
+
+    @property
+    def can_be_summed(self) -> bool:
+        """Whether the row's money is known: a row with no readable amount or currency is not imported, and no balance can count on it."""
+        return self.amount is not None and not self.currency_unknown
 
 
 # =============================================================================
@@ -278,10 +293,10 @@ class AccountFile:
     def chain_closes(self) -> Optional[bool]:
         """Whether ``opening + the sum of the file's rows = closing``, to the cent; ``None`` when the file states no balances.
 
-        A row whose amount cannot be read is no sum: the chain of a file that has one is not checked.
+        A row whose amount or currency cannot be read is no sum: the chain of a file that has one is not checked.
         """
         testata = self.testata
-        if testata.opening is None or testata.closing is None or any(row.amount is None for row in self.rows):
+        if testata.opening is None or testata.closing is None or not all(row.can_be_summed for row in self.rows):
             return None
         total = sum((row.amount for row in self.rows if row.amount is not None), Decimal("0"))
         return abs(testata.opening + total - testata.closing) <= _CENT

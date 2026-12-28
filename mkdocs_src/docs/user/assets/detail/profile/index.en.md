@@ -102,12 +102,12 @@ hand](changes.md#edit-data). For a listed bond, an [enricher](enrichers.md) may 
 | Data | What it gives |
 |------|---------------|
 | **Maturity** and **Coupon frequency** | The payment days. Without them there is no calendar. A **Zero coupon** bond needs the maturity alone. |
-| **Interest start date** | The coupons already paid. Without it, the calendar starts from today, or from the end of the period if that comes first. |
+| **Interest start date** | The coupons already paid. Without it, they are listed from the first stored price; with no older price, from today, or from the end of the period if that comes first. A line under the calendar says so. |
 | **Coupon type** | How the amounts are read. Without it, the days are there, and an amount only for a period with its own **Coupon per period**. |
 | **Annual coupon** or **Coupon per period** | The amount of a **Fixed** coupon. |
 | **Coupon schedule** | The amounts of a **Step-up** coupon, one rate per stretch. |
 | **Coupon per period**, updated at each period | The amount of a **Floating**, **Inflation-linked** or **Structured** coupon. A period with no value stays *to be fixed*. |
-| **Loyalty bonus** | A second amount on the last payment day. |
+| **Loyalty bonus** | A second amount on the last payment day, only for those who hold the bond from its issue to its maturity. |
 
 A **Zero coupon** bond, or one that pays **At maturity**, has no coupons to list: the chart shows its maturity only.
 

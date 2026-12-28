@@ -45,7 +45,9 @@
     import type {ColumnDef, CellContent} from '$lib/components/table/types';
     import {zodiosApi} from '$lib/api';
     import {ensureAssetsLoaded, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
-    import {ensureBrokersLoaded, getAccessibleBrokers, getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {getAccessibleBrokers, getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {createBrokerListRead} from '$lib/features/brokers/brokerListRead.svelte';
+    import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {type TransactionTypeCode, getTypeRule, ensureTypesLoaded, isTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
@@ -694,7 +696,7 @@
         void (async () => {
             // K-4: the language read untracked. Tracked, a language change re-ran this whole effect, which rebuilds the
             // rows from the intent: every unsaved edit was lost.
-            await Promise.all([ensureBrokersLoaded(), ensureCurrenciesLoaded(untrack(() => $currentLanguage)), ensureAssetsLoaded(), ensureTypesLoaded()]);
+            await Promise.all([brokerList.read(), ensureCurrenciesLoaded(untrack(() => $currentLanguage)), ensureAssetsLoaded(), ensureTypesLoaded()]);
             const cloneRead = cloneParents.length > 0 ? await readCloneCharges(cloneParents) : [];
             // An answer for an editor closed or reopened meanwhile changes nothing.
             if (!isCloneGeneration(cloneGeneration) || !untrack(() => open)) return;
@@ -713,6 +715,9 @@
             });
         })();
     });
+
+    /** BRK-2: whether the Broker list arrived; without it the rows lose their Broker's name. */
+    const brokerList = createBrokerListRead();
 
     /** Display lookups (names, icons, issue messages): every broker the user can see, read-only ones
      *  included, so a pair landing on a VIEWER broker names it. New rows default to an editable broker. */
@@ -1504,6 +1509,11 @@
             </h2>
             <CloseButton onclick={requestClose} data-testid="tx-bulk-close" />
         </div>
+
+        <!-- BRK-2: without the Broker list the rows show no Broker name. -->
+        {#if brokerList.failed}
+            <BrokerListNotice incomplete={topRows.length > 0} onretry={brokerList.read} class="px-5 pt-3 shrink-0" />
+        {/if}
 
         <!-- Banners -->
         <TxBulkBanners

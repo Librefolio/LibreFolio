@@ -21,6 +21,8 @@
     interface Props {
         brokers: BrokerInfo[];
         brokersLoading: boolean;
+        /** BRK-2: false until the Broker list is read, so no new Broker is offered over an unread list. */
+        canCreateBroker: boolean;
         createBrokerContext: 'global' | string | null;
         createBrokerOpen: boolean;
         dropZoneContainerRef: HTMLDivElement | undefined;
@@ -46,6 +48,7 @@
     let {
         brokers,
         brokersLoading,
+        canCreateBroker,
         createBrokerContext = $bindable(),
         createBrokerOpen = $bindable(),
         dropZoneContainerRef = $bindable(),
@@ -138,10 +141,12 @@
                         onchange={onGlobalBrokerChange}
                         placeholder={$t('common.broker')}
                         createLabel={$t('common.createNew')}
-                        onCreateNew={() => {
-                            createBrokerContext = 'global';
-                            createBrokerOpen = true;
-                        }}
+                        onCreateNew={canCreateBroker
+                            ? () => {
+                                  createBrokerContext = 'global';
+                                  createBrokerOpen = true;
+                              }
+                            : undefined}
                     />
                 </div>
             </div>

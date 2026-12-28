@@ -110,12 +110,12 @@ main](changes.md#edit-data). Pour une obligation cotée, un [enrichisseur](enric
 | Donnée | Ce qu'elle apporte |
 |--------|--------------------|
 | **Échéance** et **Fréquence du coupon** | Les jours de paiement. Sans elles, pas de calendrier. À une obligation **Zéro coupon**, l'échéance suffit. |
-| **Date de jouissance** | Les coupons déjà payés. Sans elle, le calendrier commence aujourd'hui, ou à la fin de la période si elle vient avant. |
+| **Date de jouissance** | Les coupons déjà payés. Sans elle, ils sont listés à partir du premier prix enregistré ; sans prix plus ancien, à partir d'aujourd'hui, ou de la fin de la période si elle vient avant. Une ligne sous le calendrier le précise. |
 | **Type de coupon** | La façon de lire les montants. Sans lui, les jours sont là, et un montant seulement pour une période qui a son propre **Coupon par période**. |
 | **Coupon annuel** ou **Coupon par période** | Le montant d'un coupon **Fixe**. |
 | **Calendrier des coupons** | Les montants d'un coupon **Progressif**, un taux par tranche de temps. |
 | **Coupon par période**, mis à jour à chaque période | Le montant d'un coupon **Variable**, **Indexé sur l'inflation** ou **Structuré**. Une période sans valeur reste *à fixer*. |
-| **Prime de fidélité** | Un second montant au dernier jour de paiement. |
+| **Prime de fidélité** | Un second montant au dernier jour de paiement, réservé à ceux qui détiennent le titre de l'émission à l'échéance. |
 
 Une obligation **Zéro coupon**, ou qui paie **À l'échéance**, n'a aucun coupon à lister : le graphique montre seulement
 son échéance.

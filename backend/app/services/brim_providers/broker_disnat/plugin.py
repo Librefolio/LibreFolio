@@ -112,6 +112,7 @@ class DisnatBrokerProvider(BRIMProvider):
     def plugin_version(self) -> str:
         # 1.0.2 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta).
         # 1.0.1 — the warnings carry a code and their values (``io.coded``), their text unchanged.
+        # 1.0.2, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.0.2"
 
     @property
@@ -139,9 +140,8 @@ class DisnatBrokerProvider(BRIMProvider):
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
                 skips.set_headers(reader.fieldnames)
-                row_num = 1
                 for row in reader:
-                    row_num += 1
+                    row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
 
                     tx_type_raw = _clean_cell(row.get(COL_TYPE))
                     if not tx_type_raw:
@@ -172,6 +172,8 @@ class DisnatBrokerProvider(BRIMProvider):
                         quantity = Decimal("0")
 
                     currency = _normalize_currency(row.get(COL_CURRENCY) or "")
+                    if skips.invalid_currency(row_num, row, currency):
+                        continue
                     symbol = _clean_cell(row.get(COL_SYMBOL))
                     description_text = _clean_cell(row.get(COL_DESCRIPTION))
 

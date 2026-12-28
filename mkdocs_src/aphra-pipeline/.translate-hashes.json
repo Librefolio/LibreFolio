@@ -7910,7 +7910,7 @@
     }
   },
   "user/transactions/import/rabobank.en.md": {
-    "md5": "534aabe44d4b7cdae1e7357cd1153321",
+    "md5": "894b04e4a517648a1074c689e1ec967a",
     "langs_done": [
       "es",
       "fr",
@@ -7919,15 +7919,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-26T18:06:31.191556+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-26T18:06:31.191556+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-26T18:06:31.191556+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7956,7 +7956,7 @@
     }
   },
   "user/transactions/import/saxo.en.md": {
-    "md5": "95cbf14dfc6fd1fe823f106d48ed8539",
+    "md5": "d066a0830c0f874e24ab1f765a8a0712",
     "langs_done": [
       "es",
       "fr",
@@ -7965,15 +7965,15 @@
     "last_translated": "2026-07-22T10:06:25.975277+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-26T18:06:44.227188+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-26T18:06:44.227188+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-26T18:06:44.227188+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -10211,7 +10211,7 @@
     }
   },
   "user/tools/pac-allocator/index.en.md": {
-    "md5": "0eba38cee4983079eaadb319ca735221",
+    "md5": "f3f5107a5cf905b2cc7d4e07d475a0c1",
     "langs_done": [
       "es",
       "fr",
@@ -10231,7 +10231,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 515.0,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10244,7 +10244,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 3133.3,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10257,7 +10257,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 575.5,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19572,7 +19572,7 @@
     }
   },
   "admin/cli_backup/restore.en.md": {
-    "md5": "40675da14a1c8e049b2a9698e2ca9ecb",
+    "md5": "d1d93a86bf2152e1211f7c0b37396b96",
     "langs_done": [
       "es",
       "fr",
@@ -19581,15 +19581,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T18:48:37.781943+00:00",
+        "stamped_at": "2026-12-26T15:42:08.911343+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T18:48:37.781943+00:00",
+        "stamped_at": "2026-12-26T15:42:08.911343+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T18:48:37.781943+00:00",
+        "stamped_at": "2026-12-26T15:42:08.911343+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20222,7 +20222,7 @@
     }
   },
   "user/tools/portfolio-rebalancer/routing-targets.en.md": {
-    "md5": "d86734f423a9bbbe8f8dd81bd7e0e098",
+    "md5": "b02ce222a9bf00138a22088da9468abe",
     "langs_done": [
       "es",
       "fr",
@@ -20242,7 +20242,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 290.3,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T15:53:27.262928+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20255,7 +20255,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 338.2,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T15:53:27.262928+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20268,7 +20268,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 397.5,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T15:53:27.262928+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21742,7 +21742,7 @@
     }
   },
   "user/tools/pac-allocator/result.en.md": {
-    "md5": "ddf7c562d83be3e330b5af3ac57728bb",
+    "md5": "4a682d709488fd70630dc76475bcb0d0",
     "langs_done": [
       "es",
       "fr",
@@ -21764,7 +21764,7 @@
         "elapsed_s": 358.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=87, translated=90 (Δ+3)\n  L5: src=0 trn=1\n    EN: \n    TR: - Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)); la sua spiegazione riporta il $\\lambda$, la\n  L6: src=1 trn=2\n    EN: - **Score** is the plan's $J$ ([Strategy](strategy.md)); its explanation gives the $\\lambda$, the\n    TR: **Distanza in denaro** e i **Costi e commissioni**.\n  L7: src=2 trn=1\n    EN: **Distance in money** and the **Costs and fees**.\n    TR: - Un badge conta le note lasciate dal calcolo; sono elencate sotto **Note sul calcolo**.\n  L8: src=1 trn=3\n    EN: - A badge counts the notes the calculation left; they are listed under **Notes on the calculation**.\n    TR: - **Modifica configurazione** ti riporta a **Riepilogo**; **Calcola nuovo piano** esegue di nuovo il calcolo.\n  L9: src=3 trn=0\n    EN: - **Edit configuration** takes you back to **Review**; **Calculate new plan** runs the calculation again.\n    TR: \n  L20: src=0 trn=1\n    EN: |---|---|\n    TR: | **Piano disponibile** | Un piano che rispetta ogni vincolo. Un secondo badge dice quanto è buono: vedi sotto |\n  L22: src=1 trn=2\n    EN: | **No operation** | With the cash you chose, no purchase meets the constraints: the plan is to do nothing |\n    TR: | **Impossibile con questi vincoli** | Nessuna combinazione soddisfa insieme ogni vincolo rigido (**Impossibilità dimost\n  L24: src=2 trn=1\n    EN: | **No plan within the limits** | The search found no plan before its limit (**Optimality not proven**). It is not a pro\n    TR: | **Servono più dati** | Manca qualcosa. La tua bozza è intatta: aggiungi il dato mancante o rimuovi l'Asset |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 📊 5. Reading the result {: #reading-the-result }\n    ## 🏁 The outcome\n      ### 🏅 Proven or not\n      ### 🚧 When nothing fits\n    ## 🗂️ How a plan is laid out\n      ### 🔎 An order in detail\n    ## 🙈 Privacy mode\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T19:49:07.761872+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21777,7 +21777,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 579.5,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T19:49:07.761872+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21790,7 +21790,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 634.3,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T19:49:07.761872+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -22314,7 +22314,7 @@
     }
   },
   "admin/backup_restore/restore_app.en.md": {
-    "md5": "49a1196b6e3b670f609c6c6d436c2f9a",
+    "md5": "ce320f72c5a923c21ab224431249dab7",
     "langs_done": [
       "es",
       "fr",
@@ -22334,7 +22334,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 540.9,
-        "stamped_at": "2026-12-24T18:48:25.064026+00:00",
+        "stamped_at": "2026-12-26T15:42:08.911343+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22347,7 +22347,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.0,
-        "stamped_at": "2026-12-24T18:48:25.064026+00:00",
+        "stamped_at": "2026-12-26T15:42:08.911343+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22360,7 +22360,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.8,
-        "stamped_at": "2026-12-24T18:48:25.064026+00:00",
+        "stamped_at": "2026-12-26T15:42:08.911343+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23314,7 +23314,7 @@
     }
   },
   "user/tools/pac-allocator/routing-targets.en.md": {
-    "md5": "55e150cc2ebadeb04c5169fc3597f17f",
+    "md5": "ed7e1407dc7db4df37474d1221f0dd63",
     "langs_done": [
       "es",
       "fr",
@@ -23334,7 +23334,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 640.9,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T15:43:20.890919+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23347,7 +23347,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 575.2,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T15:43:20.890919+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23360,7 +23360,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 267.5,
-        "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_at": "2026-12-26T15:43:20.890919+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23884,7 +23884,7 @@
     }
   },
   "user/assets/detail/profile/index.en.md": {
-    "md5": "6e093f7737f459335a068e9d7457f78b",
+    "md5": "9dc778bdcda5e1e4853f9a52e0f60799",
     "langs_done": [
       "es",
       "fr",
@@ -23904,7 +23904,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 469.8,
-        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
+        "stamped_at": "2026-12-26T16:22:51.421473+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23917,7 +23917,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 513.9,
-        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
+        "stamped_at": "2026-12-26T16:22:51.421473+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23930,7 +23930,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.2,
-        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
+        "stamped_at": "2026-12-26T16:22:51.421473+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25991,7 +25991,7 @@
     }
   },
   "user/dashboard/coupon-calendar.en.md": {
-    "md5": "ddd27140e012c7747a2e669d9e0a4be7",
+    "md5": "de68bf25fbb651164a3298cea4daca70",
     "langs_done": [
       "es",
       "fr",
@@ -26000,15 +26000,15 @@
     "last_translated": "2026-12-24T00:25:41.115826+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -26032,6 +26032,29 @@
       },
       "es": {
         "stamped_at": "2026-12-24T14:10:54.235210+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "user/tools/pac-allocator/plan-layout.en.md": {
+    "md5": "7a7ed037b205af3aef4cd55c38b8bffc",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-26T16:07:24.393921+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-26T16:07:24.393921+00:00",
         "stamped_by": "translate-stamp"
       }
     }

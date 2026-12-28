@@ -8,6 +8,7 @@
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {createRawSnippet} from 'svelte';
 import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import BrokerTile from './BrokerTile.svelte';
 import type {ScopeBroker} from '../scope';
 
@@ -35,6 +36,16 @@ describe('BrokerTile', () => {
         expect(tile().getAttribute('aria-checked')).toBe('false');
         await fireEvent.click(tile());
         expect(ontoggle).toHaveBeenCalledWith(true);
+    });
+
+    it('writes its share in the secondary text while ticked: the muted one is too faint on the tint', () => {
+        render(BrokerTile, {broker: broker({share: '0.5'}), pressed: true, testid: 't', ontoggle: () => {}});
+        expect(hasTint(tile()), 'premise: a ticked tile is tinted').toBe(true);
+        expect(mutedOnTint(tile())).toEqual([]);
+        cleanup();
+
+        render(BrokerTile, {broker: broker({share: '0.5'}), pressed: false, testid: 't', ontoggle: () => {}});
+        expect(tile().querySelector('.text-lf-muted'), 'a quiet share at rest').not.toBeNull();
     });
 
     it('is off for a Broker that cannot be read from, with its reason', () => {

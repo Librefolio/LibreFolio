@@ -9,9 +9,11 @@ Body ``{asset_ids, date_range?}``; answer ``{today, reference, items: [{asset_id
    is ``today``. ``next_payment`` and every ``days_from_reference`` are counted from it; ``is_past`` is judged on today.
 3. The occurrences' amounts (``amount_per_100``, ``annual_rate``) are JSON strings, never floats.
 4. ``asset_ids`` empty: 422; more than ``MAX_BULK_ITEMS``: 422 ``bulk_too_many_items``, as the profile's reads.
+5. Without an interest start date the past coupons start from the asset's first stored price, and
+   ``listed_from_first_price`` is its day; without a price it is null and nothing past is listed (PF-C7).
 
-Every test registers its own user and creates its own assets under unique names. The profile rows are seeded straight on
-the lane database through the ``AssetProfileUpdate`` model for the test's own assets; no enricher is bound. The server
+Every test registers its own user and creates its own assets under unique names. The profile rows and the prices are
+seeded straight on the lane database through their models, for the test's own assets; no enricher is bound. The server
 answers ``today`` itself, so every expectation is computed from the answer's ``today`` and ``reference``, never from the
 test's clock; the maturity is three years ahead of it, on the 15th, so the coupons fall on 15 January and 15 July.
 
@@ -31,7 +33,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config import get_settings
-from backend.app.db.models import AssetProfileUpdate
+from backend.app.db.models import AssetProfileUpdate, PriceHistory
 from backend.app.db.session import get_async_engine
 from backend.app.utils.date_range_limits import MAX_BULK_ITEMS
 from backend.test_scripts.test_server_helper import _TestingServerManager
@@ -103,6 +105,13 @@ async def _seed(asset_id: int, key: str, value: Any, read_on: date = date(2026, 
     """One profile row straight on the lane database, its value as JSON text."""
     async with AsyncSession(get_async_engine()) as session:
         session.add(AssetProfileUpdate(asset_id=asset_id, key=key, value=json.dumps(value), source=SOURCE, user_id=None, read_on=read_on, source_date=None))
+        await session.commit()
+
+
+async def _seed_prices(asset_id: int, days: list[date]) -> None:
+    """One stored price for each day straight on the lane database; they go with the asset (``CASCADE``)."""
+    async with AsyncSession(get_async_engine()) as session:
+        session.add_all([PriceHistory(asset_id=asset_id, date=day, close=Decimal("98.5"), currency="EUR", source_plugin_key="MANUAL") for day in days])
         await session.commit()
 
 
@@ -259,3 +268,32 @@ async def test_more_than_the_bulk_limit_of_assets_is_refused(test_server):
         assert resp.status_code == 422, f"{MAX_BULK_ITEMS + 1} asset_ids: {resp.status_code} {resp.text[:500]}"
         detail = resp.json().get("detail")
         assert isinstance(detail, dict) and detail.get("code") == "bulk_too_many_items", f"bulk_too_many_items: {detail}"
+
+
+# =============================================================================
+# 5. the first stored price
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_without_an_interest_start_date_the_past_starts_from_the_first_stored_price(test_server):
+    async with httpx.AsyncClient() as client:
+        await _login(client)
+        priced = await _fixed_bond(client, "PRICED")
+        unpriced = await _fixed_bond(client, "UNPRICED")
+        try:
+            first_price = date.today() - timedelta(days=400)
+            await _seed_prices(priced, [first_price + timedelta(days=30), first_price])
+
+            answer = await _query(client, [priced, unpriced])
+
+            with_price, without_price = (item["calendar"] for item in answer["items"])
+            first_coupon = with_price["occurrences"][0]
+            # Two semiannual coupons are at most 184 days apart: the first one is within them, so past
+            assert first_price <= date.fromisoformat(first_coupon["pay_date"]) <= first_price + timedelta(days=184), f"from the first price {first_price}: {first_coupon}"
+            assert first_coupon["is_past"] is True
+            assert with_price["listed_from_first_price"] == first_price.isoformat() and with_price["past_known"] is False
+            assert without_price["occurrences"] and not any(occurrence["is_past"] for occurrence in without_price["occurrences"]), "no price: from today"
+            assert without_price["listed_from_first_price"] is None
+        finally:
+            await _delete_assets(client, [priced, unpriced])

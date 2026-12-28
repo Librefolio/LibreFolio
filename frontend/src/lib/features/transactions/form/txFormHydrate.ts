@@ -12,7 +12,8 @@ import {zodiosApi} from '$lib/api';
 import {logLocalError} from '$lib/api/apiErrorConsole';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {ensureAssetsLoaded} from '$lib/stores/reference/assetStore';
-import {ensureBrokersLoaded, getEditableBrokers, getBrokerRole} from '$lib/stores/reference/brokerStore';
+import {getEditableBrokers, getBrokerRole} from '$lib/stores/reference/brokerStore';
+import type {createBrokerListRead} from '$lib/features/brokers/brokerListRead.svelte';
 import {type TransactionTypeCode, type PairFormLayout, getPairFormLayout, ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
 import {emptyDualTo, withPartnerSides} from './txFormDraft';
 import type {TXReadItem} from '../types';
@@ -32,6 +33,7 @@ export interface TxFormHydrateContext {
     readonly forcedBroker: number | null;
     readonly defaultBrokerId: number | null;
     readonly links: ReturnType<typeof createTxFormLinks>;
+    readonly brokerList: ReturnType<typeof createBrokerListRead>;
     readonly trade: ReturnType<typeof createTradeEntry>;
     readonly _injectedPartner: TXReadItem | null;
     readonly _inaccessibleFromItems: {broker_id: number} | null;
@@ -209,7 +211,7 @@ export function createTxFormHydrate(form: TxFormHydrateContext) {
         });
         // Async hydration (brokers + currencies + asset cache for the picked asset).
         void (async () => {
-            await Promise.all([ensureBrokersLoaded(), ensureCurrenciesLoaded(language), ensureAssetsLoaded(), ensureTypesLoaded()]);
+            await Promise.all([form.brokerList.read(), ensureCurrenciesLoaded(language), ensureAssetsLoaded(), ensureTypesLoaded()]);
             untrack(() => {
                 // P-18 (66 TL-1d): opened before the type rules arrived, `fromTx` read the permissive fallback, so a Buy's
                 // amount kept its minus. Rebuild the draft of a saved row standing alone, if nobody has touched it yet.
@@ -220,26 +222,40 @@ export function createTxFormHydrate(form: TxFormHydrateContext) {
                     form.lastTypeForReset = form.draft.type;
                 }
             });
-            // After brokers loaded, backfill broker_id only if a single broker is
-            // available (Bugfix-2 §C9) — otherwise leave it 0 so the user must
-            // pick. `forcedBroker` (locked) and `defaultBrokerId` (soft) still win.
             untrack(() => {
-                if (form.mode === 'create' && form.draft.broker_id === 0) {
-                    if (form.forcedBroker != null) {
-                        form.draft = {...form.draft, broker_id: form.forcedBroker};
-                    } else if (form.defaultBrokerId != null) {
-                        form.draft = {...form.draft, broker_id: form.defaultBrokerId};
-                    } else {
-                        const all = getEditableBrokers();
-                        if (all.length === 1) form.draft = {...form.draft, broker_id: all[0].id};
-                    }
-                }
+                backfillBroker();
                 // Refresh the unsaved-changes baseline now that any auto-set
                 // broker_id is in place — otherwise the user would be asked
                 // to confirm "discard" on a broker we ourselves just picked.
                 form.initialDraftKey = baselineKey();
             });
         })();
+    }
+
+    /** After brokers loaded, backfill broker_id only if a single broker is
+     *  available (Bugfix-2 §C9) — otherwise leave it 0 so the user must
+     *  pick. `forcedBroker` (locked) and `defaultBrokerId` (soft) still win. */
+    function backfillBroker(): void {
+        if (form.mode !== 'create' || form.draft.broker_id !== 0) return;
+        if (form.forcedBroker != null) {
+            form.draft = {...form.draft, broker_id: form.forcedBroker};
+        } else if (form.defaultBrokerId != null) {
+            form.draft = {...form.draft, broker_id: form.defaultBrokerId};
+        } else {
+            const all = getEditableBrokers();
+            if (all.length === 1) form.draft = {...form.draft, broker_id: all[0].id};
+        }
+    }
+
+    /** «Retry» on an unread Broker list (BRK-2): reads it again, then picks the only Broker as the opening would have. A
+     *  form nobody touched stays untouched. */
+    async function retryBrokerList(): Promise<void> {
+        if (!(await form.brokerList.read())) return;
+        untrack(() => {
+            const untouched = baselineKey() === form.initialDraftKey;
+            backfillBroker();
+            if (untouched) form.initialDraftKey = baselineKey();
+        });
     }
 
     // =========================================================================
@@ -360,5 +376,5 @@ export function createTxFormHydrate(form: TxFormHydrateContext) {
         if (await commit()) show();
     }
 
-    return {hydrateOnOpen, applyAndOpen, confirmDiscardAndClose, keepingBaseline, requestClose, requestOpenRow, requestOpenTransaction};
+    return {hydrateOnOpen, applyAndOpen, confirmDiscardAndClose, keepingBaseline, requestClose, requestOpenRow, requestOpenTransaction, retryBrokerList};
 }

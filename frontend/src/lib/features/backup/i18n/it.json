@@ -146,6 +146,7 @@
         },
         "admins": "Amministratori del backup: {names}.",
         "signInAgain": "Dopo il ripristino si accede con uno di loro, con la password di allora; tutte le sessioni aperte ora si chiudono.",
+        "ownerSignIn": "Chi sarà il titolare dell'istanza, invece, entra con una password nuova: la sceglie dal link che riceve per email.",
         "linksExpired": "Gli inviti e i link inviati prima del ripristino saranno scaduti: inviali di nuovo se serve.",
         "warningsTitle": "Il ripristino può procedere, ma:",
         "warning": {
@@ -327,7 +328,7 @@
     "ownerChoice": {
       "title": "Chi è il titolare di questa istanza?",
       "intro": "Scegli quale utente di questo backup diventa l'amministratore che paga l'istanza.",
-      "notice": "A questo utente verrà messa l'email del titolare ({email}) e diventerà amministratore protetto. La sua password verrà reimpostata: un link per sceglierne una nuova viene inviato a quell'indirizzo. Se l'email non può partire, il link è scritto nel log dell'istanza, perché chi la gestisce lo consegni al titolare.",
+      "notice": "A questo utente verrà messa l'email del titolare ({email}) e diventerà amministratore protetto. La sua password di adesso e i suoi collegamenti a un provider non varranno più: un link per scegliere una password nuova viene inviato a quell'indirizzo. Se l'email non può partire, chiedi a chi ospita questa istanza di mandarti un link nuovo.",
       "locked": "Un utente di questo backup ha già l'email del titolare: è lui il titolare.",
       "adminBadge": "Amministratore",
       "inactiveBadge": "Disattivato",

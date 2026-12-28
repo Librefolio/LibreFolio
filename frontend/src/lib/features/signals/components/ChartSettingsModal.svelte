@@ -13,6 +13,7 @@
 <script lang="ts">
     import {CalendarSync, Settings} from 'lucide-svelte';
     import {untrack} from 'svelte';
+    import {trackTheme} from '$lib/theme/themeTick.svelte';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -301,6 +302,8 @@
             calendarPreview = {state: 'idle', points: [], overlays: []};
             return;
         }
+        // The lines of the answer take their colour of the theme when they are drawn (GR-6): a theme switch asks again.
+        trackTheme();
         const resolver = calendarPreviewResolver!;
         const configs = untrack(() => $state.snapshot(signals));
         const firstShown = mode === 'global' || !pairData?.length ? syntheticData[0].date : null;
@@ -358,6 +361,8 @@
             return;
         }
 
+        // As in the rolling-return view above: the answer's lines take the theme's colour when they are drawn (GR-6).
+        trackTheme();
         const resolver = backendPreviewLiveResolver!;
         const configsSnapshot = untrack(() => signals.map((config) => ({...config, params: {...config.params}})));
         const token = ++livePreviewToken;
