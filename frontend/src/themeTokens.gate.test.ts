@@ -438,6 +438,13 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
     ...pairs(['text-primary', 'text-secondary', 'text-muted'], ['period'], TEXT),
     ...pairsOver(['text-primary', 'text-secondary'], 'selected', ['period'], TEXT),
     ...pairs(['focus'], ['period'], NON_TEXT),
+
+    // GR-10 (28/12): the diagrams of the guide (`mkdocs_src/docs/javascripts/mermaid-early.js`). A group is filled with
+    // the border colour: the borders of its boxes and the words sit on it. The two series of an XY chart, on a panel.
+    ...pairs(['text-muted', 'text-primary', 'success', 'danger', 'warning'], ['border-subtle'], NON_TEXT),
+    ...pairs(['cat-stock', 'cat-etf'], ['surface-panel'], NON_TEXT),
+    // The guide's header: the text of its two menus, under the pointer.
+    ...pairs(['on-brand'], ['bar-hover'], TEXT),
 ];
 
 interface KnownException {

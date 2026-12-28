@@ -1728,6 +1728,18 @@ def front_docs_diagram_zoom(verbose: bool = False, ui: bool = False, headed: boo
     return _run_playwright("layout/docs-diagram-zoom.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_docs_diagram_colours(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the documentation's diagrams in the app's colours: only the listed roles painted, each name on its box, both themes, the enlarged copy too (GR-10)."""
+    print_section("Frontend Docs Diagram Colours Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("layout/docs-diagram-colours.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_docs_search_language(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the documentation's search by language: each language's home page finds its own pages only, the toggle widens it to all four, the preference holds (DOC-2)."""
     print_section("Frontend Docs Search Language Tests")
@@ -2562,6 +2574,15 @@ def populate_registry(registry: dict) -> None:
         desc="A Mermaid diagram of the documentation opens full screen (H6-4): Material's closed shadow root is opened by diagram-zoom.js (attachShadow patch, written in <head> ahead of Material's bundle); every diagram is a focusable button with a label in the page's language (English, Italian); a click opens a flowchart and a sequence diagram in a dialog; the wheel zooms around the pointer (the point under it stays still), + and - zoom, 0 and a double click fit; a drag pans without closing, a click on the diagram keeps it open, a click on the backdrop closes; Esc closes and the focus returns to the diagram; Enter and Space open, Tab and Shift+Tab stay on the four buttons and wrap; light and dark, the stage takes the page's background of that scheme and the diagram still opens after the palette toggle; every request to another origin refused and none made, no console or page error",
         prereq="Docs site built with the script and the stylesheet (dev.py mkdocs build)",
         tests="layout/docs-diagram-zoom.spec.ts",
+    )
+    add_test(
+        cat,
+        "docs-diagram-colours",
+        front_docs_diagram_colours,
+        name="Docs Diagram Colours",
+        desc="The documentation's diagrams wear the app's colours (GR-10), read from what the browser paints, in the light and the dark theme: on seven pages (flowcharts, sequence diagrams, an ER diagram, two XY charts) every fill, stroke and text is one of a short list of roles of lf-tokens.css, and no diagram is Mermaid's error drawing; each of lf-ok, lf-no, lf-warn and lf-main gives its box its own fill, border and label colour (lf-main thick), a box with no name is neutral; a control proves the reading sees a foreign colour; the palette toggle recolours the drawing that is there without drawing it again; the copy enlarged by diagram-zoom.js has the colours of the page",
+        prereq="Docs site built from these sources (dev.py mkdocs build)",
+        tests="layout/docs-diagram-colours.spec.ts",
     )
     add_test(
         cat,

@@ -314,10 +314,10 @@ def utils_docs_absolute_hreflang(verbose: bool = False, test_names: list = None)
 
 
 def utils_docs_mermaid_colours(verbose: bool = False, test_names: list = None) -> bool:
-    """Test that a Mermaid node with its own fill also sets its text colour (E9C)."""
+    """Test that the documentation writes no colour by hand: its diagrams, stylesheets, scripts and page styles (GR-10)."""
     print_section("Utils: Docs Mermaid Colours")
-    print_info("Testing: every style/classDef line of every Mermaid block of mkdocs_src/docs")
-    print_info("Tests: a fill without a colour is an unreadable pale box in the dark theme")
+    print_info("Testing: the Mermaid blocks, stylesheets, scripts and page styles of mkdocs_src/docs, and javascripts/mermaid-early.js")
+    print_info("Tests: no hand-written colour (two named exceptions), every lf- name defined and used, no «;» in a sequence diagram's text")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_mermaid_colours.py", test_names)
     return run_command(cmd, "Docs Mermaid colours tests", verbose=verbose)
 
@@ -997,8 +997,8 @@ Tests for utility modules and helper functions:
         "docs-mermaid-colours",
         utils_docs_mermaid_colours,
         name="Docs Mermaid Colours",
-        desc="every Mermaid style or classDef line of the documentation that sets a fill also sets the text colour, and the early script appends the rule that lets a node's <p> inherit it (Material colours .nodeLabel p with the theme's light label colour in the dark theme: a pale box showed white text)",
-        # Reads Markdown under mkdocs_src/docs: no DB, no server, no network, no writes.
+        desc="the documentation writes no colour by hand (GR-10): a diagram has no hex, rgb(), style fill/stroke/color or <font>, and says what a box means with class lf-ok, lf-no, lf-warn or lf-main, each defined in mermaid-early.js and each used; stylesheets, scripts, <style> blocks and style/fill/stroke attributes of the pages write none either, but for the icon boxes (checked against tokens.css) and the black shadow under pictures; a sequence diagram has no «;» in its text; and the early script appends, after Material's CSS, the rules that colour the names and let a node's <p> inherit the colour of its label",
+        # Reads sources under mkdocs_src/docs and the app's tokens.css: no DB, no server, no network, no writes outside tmp_path.
         isolation="pure",
     )
     add_test(
