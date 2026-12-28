@@ -448,6 +448,11 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
     ...pairs(['cat-stock', 'cat-etf'], ['surface-panel'], NON_TEXT),
     // The guide's header: the text of its two menus, under the pointer.
     ...pairs(['on-brand'], ['bar-hover'], TEXT),
+
+    // GR-11 (28/12): the icons of the guide's callouts on their tint (`mkdocs_src/docs/static/extra.css`): the muted
+    // one of an example, and the focus green of a tip over what lies under a box, the page in light, a card in dark.
+    ...pairs(['text-muted'], ['surface-neutral'], NON_TEXT),
+    ...pairsOver(['focus'], 'selected', ['surface-page', 'surface-card'], NON_TEXT),
 ];
 
 interface KnownException {

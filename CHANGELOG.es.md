@@ -249,7 +249,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Instancias gestionadas: antes de una restauración, LibreFolio dice que el nuevo titular entra con una contraseña nueva, elegida desde el enlace enviado por correo, y que su contraseña anterior y sus vínculos con un proveedor de acceso dejan de ser válidos.
 - La imagen Docker completa pesa unos 60 MB menos: las capturas de la guía se comprimen más y a simple vista se ven igual.
 - La guía en línea pesa mucho menos: publica sus capturas solo en WebP. Con una imagen ligera 1.2.1 o anterior, la guía no muestra capturas hasta que actualices.
-- Los diagramas de la guía siguen los colores de la app en los dos temas, y sus gráficos se leen bien en el oscuro.
+- Los diagramas de la guía y sus recuadros de nota, consejo, ejemplo, advertencia y peligro siguen los colores de la app en los dos temas, y sus gráficos se leen bien en el oscuro.
 
 #### 🛠️ Servidor, API y línea de comandos
 
