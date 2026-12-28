@@ -495,7 +495,7 @@ test.describe('Portfolio rebalancer on a phone (S9)', () => {
         });
 
         await continueTo(planner, PREFIX, 'review');
-        type Sales = {result_state: string; issues: unknown[]; primary_solution?: {order_rows: Array<{kind: string; order_id: string; broker_id: string}>}};
+        type Sales = {result_state: string; issues: unknown[]; primary_solution?: {asset_rows: Array<{asset_id: string}>; order_rows: Array<{kind: string; order_id: string; broker_id: string}>}};
         const {since, result} = await calculate<{operation: string}, Sales>(page, planner, code);
         const sales = result.primary_solution?.order_rows.filter((order) => order.kind === 'sell') ?? [];
         if (result.result_state !== 'ready_incumbent' || sales.length === 0) throw new Error(`The seed must be revised: a plan with sales was expected, the answer is ${result.result_state}, issues ${JSON.stringify(result.issues)}`);
@@ -507,12 +507,23 @@ test.describe('Portfolio rebalancer on a phone (S9)', () => {
             rows: (container) => sales.filter((order) => order.broker_id === broker).map((order) => container.locator(`tbody tr[data-row-id="${attr(order.order_id)}"]`)),
         }));
         const taxes: Named = {label: 'taxes', selector: byTestId(`${PREFIX}-taxes`), rows: anyRow};
+        // Every table on screen is measured, so each is named: the allocation and, per Broker, the purchases the sales pay for.
+        const allocation: Named = {
+            label: 'allocation',
+            selector: byTestId(`${PREFIX}-allocation-table`),
+            rows: (container) => (result.primary_solution?.asset_rows ?? []).map((row) => container.locator(`tbody tr[data-row-id="${attr(row.asset_id)}"]`)),
+        };
+        const buys = result.primary_solution?.order_rows.filter((order) => order.kind !== 'sell') ?? [];
+        const buyBlocks: Named[] = [...new Set(buys.map((order) => order.broker_id))].map((broker) => ({
+            label: `plan-orders ${broker}`,
+            selector: byTestId(`${PREFIX}-plan-orders`, `[data-broker="${attr(broker)}"]`),
+            rows: (container) => buys.filter((order) => order.broker_id === broker).map((order) => container.locator(`tbody tr[data-row-id="${attr(order.order_id)}"]`)),
+        }));
 
         await test.step('the plan with its sales, and «Taxes of the plan»', async () => {
             for (const id of ['plan', 'taxes']) await expect(view.locator(`[data-testid="${PREFIX}-result-section"][data-section="${id}"]`), `${id} opens by default`).toHaveAttribute('data-open', 'true');
-            const measured = await measure(page, view, [...salesBlocks, taxes]);
+            const measured = await measure(page, view, [allocation, ...salesBlocks, ...buyBlocks, taxes]);
             await attachScreen(page, testInfo, 'rebalancer-sales-phone');
-            // The allocation is measured too: every wrapper on screen is.
             expectFits(measured, 'the plan with sales');
         });
 
