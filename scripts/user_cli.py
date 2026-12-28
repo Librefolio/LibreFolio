@@ -28,6 +28,7 @@ Use --test-db to operate on the test database:
 import argparse
 import asyncio
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -40,7 +41,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.config import set_test_mode
+from backend.app.config import get_data_dir, set_test_mode
 from backend.app.config.accounts import public_url
 from backend.app.db.models import AccountTokenPurpose, OnboardingFlow
 from backend.app.db.session import get_async_engine
@@ -49,6 +50,8 @@ from backend.app.services.accounts.onboarding_service import reset_onboarding_pr
 from backend.app.services.accounts.registration_service import RegistrationError
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.email import verification as email_verification
+from backend.app.services.platform.instance_backup.apply import RestoreInUseError, restore_awaiting_owner
+from backend.app.services.platform.instance_backup.owner import AssignmentByHand, RestoreNotWritableError, assign_owner_by_hand
 from backend.app.utils.runtime.errors import code_site, visible_causes
 from scripts.cli_base import text_to_stderr
 
@@ -235,6 +238,38 @@ _OWNER_REFUSALS = {
 }
 
 
+def _print_reassigned(username: str, done: AssignmentByHand, again: str) -> bool:
+    """What ``user reassign-owner`` did, then what is left to do. ``False`` when the restore still waits for its owner."""
+    sent = done.result.outcome == instance_owner.OwnerResetOutcome.SENT
+    if done.not_recorded:
+        print(f"⚠️  '{username}' now owns this instance, but the last restore could not be told ({done.not_recorded})")
+    elif sent:
+        print(f"✅ '{username}' now owns this instance")
+    else:
+        print(f"⚠️  '{username}' now owns this instance, but the email with the link could not go")
+    print("   Their old password no longer works, and their open sessions ended.")
+    if sent:
+        print("   A link to choose a new password went to the address in LIBREFOLIO_ADMIN_EMAIL.")
+    else:
+        print("   The account has the address in LIBREFOLIO_ADMIN_EMAIL. The warning above says why the email failed.")
+    if done.not_recorded:
+        print("   The restore still waits for its owner: the next start may give the instance to another account.")
+        print()
+        print("👉 Remove the cause, then run the command again before you start LibreFolio:")
+        print(again)
+        return False
+    if done.reopens:
+        print("   The restore kept LibreFolio closed until it had an owner.")
+    if done.reopens or not sent:
+        print()
+    if done.reopens:
+        print("👉 Restart LibreFolio: it serves again")
+    if not sent:
+        print("👉 Repair the email, then send the owner a new link:")
+        print("      ./dev.py user owner-link")
+    return True
+
+
 async def cmd_reassign_owner(username: str):
     """Give a managed instance back to its owner: the account takes the address of ``LIBREFOLIO_ADMIN_EMAIL`` (A5-4).
 
@@ -243,7 +278,20 @@ async def cmd_reassign_owner(username: str):
     active administrator and the only owner, its password stops working, its sessions end, its links are cancelled, and ONE
     password-reset link goes to that address. The link is never printed nor logged: if the email cannot go, ``user owner-link``
     sends a new one once the email is repaired.
+
+    A restore that still waits for its owner (refused, not given yet, or nobody could be picked) is closed with it: the next
+    start then serves, and gives the account to nobody else (``owner.assign_owner_by_hand``).
     """
+    data_dir = get_data_dir()
+    if restore_awaiting_owner(data_dir) is not None:
+        from scripts import backup_cli  # noqa: PLC0415 — only this command, and only then
+
+        # The state of the restore is private to its owner: written by root, the server could not read it.
+        problem = backup_cli._drop_root_privileges(data_dir)
+        if problem:
+            print(f"❌ Nothing changed: {problem}")
+            return False
+    again = f"      ./dev.py user reassign-owner {shlex.quote(username)}"
     engine = get_async_engine()
 
     async with AsyncSession(engine) as session:
@@ -252,21 +300,23 @@ async def cmd_reassign_owner(username: str):
             print(f"❌ User '{username}' not found")
             return False
         try:
-            result = await instance_owner.assign_owner_and_send_reset(session, user.id)
+            done = await assign_owner_by_hand(session, user.id, data_dir)
         except instance_owner.OwnerAssignmentError as exc:
             print(f"❌ {_OWNER_REFUSALS.get(exc.code, exc.code)}")
             return False
-    sent = result.outcome == instance_owner.OwnerResetOutcome.SENT
-    print(f"✅ '{username}' now owns this instance" if sent else f"⚠️  '{username}' now owns this instance, but the email with the link could not go")
-    print("   Their old password no longer works, and their open sessions ended.")
-    if sent:
-        print("   A link to choose a new password went to the address in LIBREFOLIO_ADMIN_EMAIL.")
-    else:
-        print("   The account has the address in LIBREFOLIO_ADMIN_EMAIL. The warning above says why the email failed.")
-        print()
-        print("👉 Repair the email, then send the owner a new link:")
-        print("      ./dev.py user owner-link")
-    return True
+        except RestoreInUseError as exc:
+            print(f"❌ Nothing changed: {exc} (restore_in_use)")
+            print()
+            print("👉 Once that is over, run the command again:")
+            print(again)
+            return False
+        except RestoreNotWritableError as exc:
+            print(f"❌ Nothing changed: {exc}")
+            print()
+            print("👉 Remove the cause, then run the command again:")
+            print(again)
+            return False
+    return _print_reassigned(username, done, again)
 
 
 #: The exit codes of ``owner-link`` (contract CLD-6 with the hosting panel); 2 is argparse's, for a usage error.
