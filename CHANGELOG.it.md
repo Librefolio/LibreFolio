@@ -248,7 +248,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Istanze gestite: prima di un ripristino LibreFolio dice che il nuovo titolare entra con una password nuova, scelta dal link inviato per email, e che la password di prima e i collegamenti a un provider non valgono più.
 - L'immagine Docker completa è più leggera di circa 60 MB: gli screenshot della guida sono compressi di più, e a occhio sono uguali.
 - La guida online è molto più leggera: pubblica gli screenshot solo in WebP. Chi usa ancora un'immagine light 1.2.1 o precedente non vede più gli screenshot nella guida finché non aggiorna.
-- I diagrammi della guida seguono i colori dell'app in entrambi i temi, e i suoi grafici si leggono anche in quello scuro.
+- I diagrammi della guida e i suoi riquadri di nota, consiglio, esempio, attenzione e pericolo seguono i colori dell'app in entrambi i temi, e i suoi grafici si leggono anche in quello scuro.
 
 #### 🛠️ Server, API e riga di comando
 

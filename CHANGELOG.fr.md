@@ -248,7 +248,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Instances gérées : avant une restauration, LibreFolio indique que le nouveau titulaire se connecte avec un nouveau mot de passe, choisi depuis le lien envoyé par e-mail, et que son ancien mot de passe et ses associations avec un fournisseur de connexion ne sont plus valables.
 - L'image Docker complète est plus légère d'environ 60 Mo : les captures d'écran du guide sont davantage compressées et, à l'œil, identiques.
 - Le guide en ligne est beaucoup plus léger : il ne publie ses captures d'écran qu'en WebP. Avec une image allégée 1.2.1 ou antérieure, le guide n'affiche plus de captures tant que vous ne mettez pas à jour.
-- Les diagrammes du guide suivent les couleurs de l'application dans les deux thèmes, et ses graphiques restent lisibles dans le thème sombre.
+- Les diagrammes du guide et ses encadrés de note, d'astuce, d'exemple, d'avertissement et de danger suivent les couleurs de l'application dans les deux thèmes, et ses graphiques restent lisibles dans le thème sombre.
 
 #### 🛠️ Serveur, API et ligne de commande
 
