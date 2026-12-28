@@ -28,7 +28,7 @@ El panel [Análisis de lotes](lots.md) muestra los lotes de una posición en cin
 
 ## 🕒 2. Vida y custodia del lote
 
-¿Cuándo estuvo abierto cada lote y qué bróker lo tenía? Una **barra** por lote, coloreada según el bróker que lo tiene y con un grosor proporcional a la cantidad en custodia. Se muestra como una barra discontinua de color violeta mientras está en tránsito, con un carril por bróker después de una transferencia.
+¿Cuándo estuvo abierto cada lote y qué bróker lo tenía? Una **barra** por lote, coloreada según el bróker que lo tiene y con un grosor proporcional a la cantidad en custodia. Se muestra como una barra discontinua de color azul mientras está en tránsito, con un carril por bróker después de una transferencia.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-gantt-chart" alt="El gráfico Vida y custodia del lote: una barra horizontal por lote desde la apertura hasta el cierre, coloreada según el bróker que lo tiene" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

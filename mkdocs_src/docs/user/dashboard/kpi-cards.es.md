@@ -127,7 +127,7 @@ Un activo sin ningún precio se valora por lo que te costó: ese día no tiene n
 - **Valor de mercado** — cuánto valen los activos que posees a precios de mercado → [NAV / Patrimonio neto](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Coste de compra** — lo que te costaron las posiciones que aún mantienes, cada compra al tipo de cambio de su propia fecha → [Valor contable](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
 - **Efectivo** — el efectivo en tus brókeres; pasa el ratón para separar el capital que depositaste de las rentabilidades que obtuviste → [Grupos de efectivo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
-- **Capital depositado (período)** — depósitos menos retiros en el período, en verde a la derecha y en rojo a la izquierda; pasa el ratón para ver los totales → [Capital depositado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
+- **Capital depositado (período)** — depósitos menos retiros en el período, en azul a la derecha y en gris a la izquierda; pasa el ratón para ver los totales → [Capital depositado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
 
 $$
 \text{P}\&\text{L total} = \text{Patrimonio neto} - \text{Capital aportado desde el inicio}

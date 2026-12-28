@@ -127,7 +127,7 @@ Quanto vale il tuo portafoglio alla fine del periodo, e quanto ha guadagnato da 
 - **Valore di mercato** — quanto valgono ai prezzi di mercato gli asset che detieni → [NAV / Patrimonio netto](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Valore di acquisto** — quanto ti sono costate le posizioni che detieni ancora, ogni acquisto al tasso di cambio della propria data → [Valore contabile](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
 - **Liquidità** — la liquidità presso i tuoi broker; passaci sopra il mouse per separare il capitale versato dai rendimenti ottenuti → [Pool di liquidità](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
-- **Capitale versato (periodo)** — depositi meno prelievi nel periodo, verde a destra e rosso a sinistra; passaci sopra il mouse per i totali → [Capitale versato](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
+- **Capitale versato (periodo)** — depositi meno prelievi nel periodo, blu a destra e grigio a sinistra; passaci sopra il mouse per i totali → [Capitale versato](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
 
 $$
 \text{P}\&\text{L totale} = \text{Patrimonio netto} - \text{Capitale conferito dall'inizio}
