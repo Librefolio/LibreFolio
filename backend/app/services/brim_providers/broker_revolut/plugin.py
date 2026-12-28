@@ -274,7 +274,7 @@ def _most_frequent_currency(rows: List[Dict[str, str]]) -> Optional[str]:
     counts: Dict[str, int] = {}
     for row in rows:
         code = (row.get(COL_CURRENCY) or "").strip().upper()
-        if len(code) == 3 and code.isalpha():
+        if len(code) == 3 and code.isalpha() and not io.unknown_currency(code):
             counts[code] = counts.get(code, 0) + 1
     return max(counts, key=lambda code: counts[code]) if counts else None
 
@@ -316,6 +316,8 @@ class RevolutBrokerProvider(BRIMProvider):
         #   «Unstake» left out with an info note, rows near midnight listed in an info note (the file's time zone is unknown).
         # 1.5.1 — every row it leaves out (Invest and Crypto) is in the shared notices (``RowSkips``) with the link to open an issue;
         #   «no valid transactions» carries a code. Replaces D-W85-4's plain strings (D4, 15/12/2026).
+        # 1.5.1, also — a crypto row whose fee or tax cannot be read is left out whole, no longer imported without it.
+        # 1.5.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
         return "1.5.1"
 
     def can_parse(self, file_path: Path) -> bool:
@@ -405,6 +407,13 @@ class RevolutBrokerProvider(BRIMProvider):
 
             ticker = row.get(COL_TICKER, "").strip()
 
+            amount, amount_currency = _parse_revolut_amount(row.get(COL_TOTAL, ""))
+            currency = row.get(COL_CURRENCY, "").strip().upper() or amount_currency
+            # A split's zero cost needs a currency but no rate: the row's own, else the file's usual one, else the symbol's.
+            cost_currency = row.get(COL_CURRENCY, "").strip().upper() or file_currency or currency
+            if (is_split or amount) and skips.invalid_currency(row_num, row, cost_currency if is_split else currency):
+                continue
+
             asset_id = None
             asset_required = tx_type in [
                 TransactionType.BUY,
@@ -433,9 +442,6 @@ class RevolutBrokerProvider(BRIMProvider):
 
                     next_fake_id -= 1
 
-            amount, amount_currency = _parse_revolut_amount(row.get(COL_TOTAL, ""))
-            currency = row.get(COL_CURRENCY, "").strip().upper() or amount_currency
-
             quantity = _parse_revolut_quantity(row.get(COL_QUANTITY, ""))
             if quantity is None:
                 quantity = Decimal("0")
@@ -447,8 +453,6 @@ class RevolutBrokerProvider(BRIMProvider):
 
             if is_split:
                 quantity = split_quantity  # the shares added, as the file wrote them
-                # A zero cost needs a currency but no rate: the row's own, else the file's usual one, else the symbol's.
-                cost_currency = row.get(COL_CURRENCY, "").strip().upper() or file_currency or currency
             held_before = held.get(ticker) if ticker else None
             created = self._create_transaction(
                 row_num=row_num,
@@ -576,6 +580,13 @@ class RevolutBrokerProvider(BRIMProvider):
             if amount is None or not currency:
                 skips.unreadable(row_num, row, "invalid cash value")
                 continue
+            if skips.invalid_currency(row_num, row, currency):
+                continue
+            # The value is without the fee: a row whose fee cannot be read is left out whole.
+            fee_amount, fee_currency = _parse_revolut_money_with_currency(row.get(COL_FEES, ""))
+            if io.fee_is_unreadable(row.get(COL_FEES), fee_amount, fee_currency):
+                skips.unreadable(row_num, row, "invalid fee")
+                continue
 
             if tx_type == TransactionType.BUY:
                 quantity = abs(quantity)
@@ -603,7 +614,6 @@ class RevolutBrokerProvider(BRIMProvider):
             if booking is not None and _near_midnight(moment):
                 near_midnight.append((row_num, [row.get(column) or "" for column in header]))
 
-            fee_amount, fee_currency = _parse_revolut_money_with_currency(row.get(COL_FEES, ""))
             if fee_amount and fee_amount != 0:
                 self._create_charge_of(
                     booking,  # project 66 P4: linked to the booking of its own row; free when that booking was refused

@@ -363,7 +363,9 @@ describe('SyncModalBase — several sections at once', () => {
         // alpha resolves first, which is what makes the result area visible at all;
         // beta is still in flight, so its group stands in for itself.
         await waitFor(() => expect(document.querySelector('[data-testid="sync-section"][data-section-id="beta"]')).not.toBeNull());
-        expect(within(sectionOf('beta')).getByTestId('sync-section-pending')).toBeInTheDocument();
+        const pending = within(sectionOf('beta')).getByTestId('sync-section-pending');
+        // The message ends with its own dots: the line adds none.
+        expect(pending.textContent!.trim()).toBe(enCatalogue.common.syncing);
         expect(within(sectionOf('alpha')).queryByTestId('sync-section-pending')).toBeNull();
         // The row snippet is told the modal is busy — that is what hides the
         // per-row retry control in the production wrappers.

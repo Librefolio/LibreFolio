@@ -689,8 +689,9 @@ class DegiroBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         """2.0.0: columns read by position in any language, amounts and currencies per row, FX pairs. 2.1.0: every note about rows left out asks for an issue (W-B86).
-        2.2.0: the costs of an order are linked to its trade, the withholding on a dividend to its dividend (project 66, P2b)."""
-        return "2.2.0"
+        2.2.0: the costs of an order are linked to its trade, the withholding on a dividend to its dividend (project 66, P2b).
+        2.2.1: a cell that says «NaN» or «Infinity» is no number: its row is listed, the file is still read."""
+        return "2.2.1"
 
     @property
     def docs_url(self) -> Optional[str]:

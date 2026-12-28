@@ -16,3 +16,9 @@ export function initialBrokerAssignments(fileCount: number, brokers: ReadonlyArr
 export function allReportsAssigned(fileCount: number, assignments: BrokerAssignments): boolean {
     return fileCount > 0 && [...assignments.values()].every((brokerId) => brokerId !== null);
 }
+
+/** The selection without the reports already sent. The assignments are by position, so each of the others moves with its own. */
+export function withoutSentReports<T>(files: ReadonlyArray<T>, assignments: BrokerAssignments, sent: ReadonlySet<T>): {files: T[]; assignments: BrokerAssignments} {
+    const left = files.map((file, index) => ({file, brokerId: assignments.get(index) ?? null})).filter(({file}) => !sent.has(file));
+    return {files: left.map(({file}) => file), assignments: new Map(left.map(({brokerId}, index) => [index, brokerId]))};
+}

@@ -229,6 +229,118 @@ describe('the main report', () => {
         expect(failures).toEqual([]);
     });
 
+    it('a failure with nothing on screen is marked, so the page can say it instead of drawing an empty account', async () => {
+        const {data, answers} = setup();
+        expect(get(data).reportFailed).toBe(false);
+        answers.push(() => Promise.resolve(null));
+        await data.loadAll();
+        expect(get(data).reportFailed).toBe(true);
+    });
+
+    it('a new scope with no cache that fails takes the figures of the old one away, and is marked', async () => {
+        const {data, state, answers, failures} = setup();
+        await data.loadAll();
+        expect(get(data).summary).toMatchObject({net_worth: 1});
+        state.scope = {...state.scope, currency: 'USD'};
+        answers.push(() => Promise.resolve(null));
+        await data.loadAll();
+        expect(get(data).summary).toBeNull();
+        expect(get(data).reportFailed).toBe(true);
+        expect(failures).toEqual([]);
+    });
+
+    it('stays marked while the next question is on its way, until a report answers it', async () => {
+        const {data, answers} = setup();
+        answers.push(() => Promise.resolve(null));
+        await data.loadAll();
+        const pending = deferred<PortfolioReport | null>();
+        answers.push(() => pending.promise);
+        const again = data.loadAll();
+        expect(get(data).reportFailed).toBe(true);
+        expect(get(data).reportLoading).toBe(true);
+        pending.resolve(report());
+        await again;
+        expect(get(data).reportFailed).toBe(false);
+        expect(get(data).summary).toMatchObject({net_worth: 1});
+    });
+
+    it('is no longer marked when the cache answers for another scope', async () => {
+        const {data, cache, answers} = setup();
+        answers.push(() => Promise.resolve(null));
+        await data.loadAll();
+        cache.set('main', {report: report({summary: {net_worth: 4}}), stale: false});
+        await data.loadAll();
+        expect(get(data).reportFailed).toBe(false);
+        expect(get(data).summary).toMatchObject({net_worth: 4});
+    });
+
+    it('is not marked by a failure with figures on screen', async () => {
+        const {data, cache, answers} = setup();
+        cache.set('main', {report: report({summary: {net_worth: 7}}), stale: true});
+        answers.push(() => Promise.resolve(null));
+        await data.loadAll();
+        expect(get(data).reportFailed).toBe(false);
+    });
+
+    it('is not marked by an answer dropped because the session changed', async () => {
+        const {data, state, answers} = setup();
+        const pending = deferred<PortfolioReport | null>();
+        answers.push(() => pending.promise);
+        const asked = data.loadAll();
+        state.generation += 1;
+        pending.resolve(null);
+        await asked;
+        expect(get(data).reportFailed).toBe(false);
+    });
+
+    it('is not marked by the failure of a question a newer one replaced', async () => {
+        const {data, answers} = setup();
+        const first = deferred<PortfolioReport | null>();
+        answers.push(() => first.promise);
+        answers.push(() => Promise.resolve(report()));
+        const older = data.loadAll();
+        await data.loadAll(true);
+        first.resolve(null);
+        await older;
+        expect(get(data).reportFailed).toBe(false);
+    });
+
+    it('a thrown failure marks an empty screen, and leaves the figures of the same question', async () => {
+        const empty = setup();
+        empty.answers.push(() => Promise.resolve(null));
+        await expect(empty.data.loadAll(true, true)).rejects.toThrow();
+        expect(get(empty.data).reportFailed).toBe(true);
+
+        const full = setup();
+        await full.data.loadAll();
+        // The store keeps what it answered, stale once something changed: the question on screen is the cached one.
+        full.cache.set('main', {report: report(), stale: true});
+        full.answers.push(() => Promise.resolve(null));
+        await expect(full.data.loadAll(true, true)).rejects.toThrow();
+        expect(get(full.data).reportFailed).toBe(false);
+        expect(get(full.data).summary).toMatchObject({net_worth: 1});
+    });
+
+    it('a thrown failure for a new scope takes the figures of the old one away, as any other', async () => {
+        // The reload of a banner's sync (it asks to see the failure), after the period or the currency changed.
+        const {data, state, answers} = setup();
+        await data.loadAll();
+        state.scope = {...state.scope, currency: 'USD'};
+        answers.push(() => Promise.resolve(null));
+        await expect(data.loadAll(true, true)).rejects.toThrow();
+        expect(get(data).summary).toBeNull();
+        expect(get(data).reportFailed).toBe(true);
+    });
+
+    it('is not marked once there is nothing to ask', async () => {
+        const {data, state, answers} = setup();
+        answers.push(() => Promise.resolve(null));
+        await data.loadAll();
+        state.canAsk = false;
+        await data.loadAll();
+        expect(get(data).reportFailed).toBe(false);
+    });
+
     it('a failure the caller asked to see is thrown (the FX sync waits for the answer)', async () => {
         const {data, answers} = setup();
         answers.push(() => Promise.resolve(null));

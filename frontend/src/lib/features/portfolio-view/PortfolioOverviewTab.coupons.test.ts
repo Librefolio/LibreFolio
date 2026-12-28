@@ -58,6 +58,7 @@ function snapshot(couponCalendar: PortfolioDataState['couponCalendar']): Portfol
         appliedCurrency: 'EUR',
         appliedBrokerIds: null,
         reportLoading: false,
+        reportFailed: false,
         contributionLoading: false,
         contributionRefreshing: false,
         contributionInBackground: false,

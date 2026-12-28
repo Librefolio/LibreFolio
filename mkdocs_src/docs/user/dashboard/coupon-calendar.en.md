@@ -124,7 +124,7 @@ The lines under the table name each bond the calendar cannot fully count:
 |---------------|------------|
 | *no calendar; missing: …* | The bond's profile lacks its **Maturity** or its **Coupon frequency**. Click **Open the profile** and [add them](../assets/detail/profile/index.md#coupons-missing). |
 | *your amounts can't be counted; missing: …* | The dates are there, the amounts are not. Click **Open the profile** and [add the data it names](../assets/detail/profile/index.md#coupons-missing). |
-| *missing: the interest start date, for the loyalty bonus* | The coupons are counted, the bonus is not. Click **Open the profile** and add the [**Interest start date**](../assets/detail/profile/index.md#coupons-missing). |
+| *loyalty bonus not counted in the expected amounts: the interest start date is missing* | The coupons are counted, the bonus is not. Click **Open the profile** and add the [**Interest start date**](../assets/detail/profile/index.md#coupons-missing). |
 | *missing: the quantity as a nominal* | The bond is not priced per 100 (**Units per single price** in the [asset form](../assets/create-edit/index.md)), so its quantity cannot be read as a nominal. If its price is per 100, correct that field. |
 | *… found no coupon* | An interest of the period is too far from every payment day. Set its **Linked Event**, as above. |
 | *Exchange rates missing for …* | The coupons that need those rates are left out of the totals. [Sync the pair](../fx/sync.md). |

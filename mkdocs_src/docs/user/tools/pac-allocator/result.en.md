@@ -72,7 +72,7 @@ The last badge tells how the search ended: **Completed**, **Time limit** or **No
   Brokers, with a link to the **Cash** step. The planner does not choose what to relax.
 - In the PAC, when the plan cannot reach part of the cash you chose, **Infeasible with these constraints**, with or
   without limits, says how much. To use it, let a Broker that can buy take it (**Brokers** step, **Usable cash**), or
-  let the Broker that holds it buy an Asset (**Routing** step).
+  let the Broker that holds it buy an Asset with a target above 0 % (**Routing** step).
 - **No plan within the limits**: try a lighter search, with fewer Assets or routes, a lower **Maximum purchase**, or a
   larger **Increment**.
 - A timeout, a full queue or a crashed worker is a platform error, not a conclusion about your scenario. Your draft

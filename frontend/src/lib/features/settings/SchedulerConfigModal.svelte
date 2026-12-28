@@ -19,6 +19,8 @@
     import {Clock, Calendar, Search, Plus, X, Globe, FileText} from 'lucide-svelte';
 
     import {numericArrows} from '$lib/actions/numericArrows';
+    import {extractErrorMessage} from '$lib/utils/trySave';
+
     interface Props {
         open: boolean;
         serverTz: string;
@@ -200,7 +202,7 @@
                 toast: {variant: 'success', message: $_('settings.savedSuccessfully')},
             });
         } catch (e: any) {
-            const msg = e?.response?.data?.detail || e?.message || 'Save failed';
+            const msg = extractErrorMessage(e, 'Save failed');
             error = msg;
             notify({name: 'settings.scheduler.save.failed', detail: {reason: msg}, toast: {variant: 'error', message: msg}});
         } finally {
