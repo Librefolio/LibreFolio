@@ -200,6 +200,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le icone che stanno su altri siti (broker, asset, fonti dei dati, avatar) ora arrivano dalla tua istanza; quando una non si può avere, al suo posto compare un'icona generica.
 - Le righe e le opzioni selezionate hanno uno sfondo più leggero. Un'operazione riuscita ora ha un verde tutto suo, vicino al verde acqua, diverso dal verde di un guadagno. Nel tema scuro i guadagni hanno un verde più morbido, e il rosso dei pulsanti che confermano un'eliminazione ora è lo stesso nei due temi.
 - **Moduli e tabelle usano i colori dei grafici**: una coppia da scollegare, una misura e la linea di anteprima dei prezzi o dei tassi che stai modificando hanno tutte lo stesso viola; nella finestra che unisce due transazioni la seconda è granata; le fasi di «Come si distribuisce il tempo» hanno nuovi colori. Tutti si leggono bene nei due temi. Quando colleghi un evento, dividendi e interessi hanno il colore che hanno nei grafici.
+- Un nome troppo lungo per il suo spazio, in una tabella o in una card, ora finisce con i puntini di sospensione (…) invece di essere tagliato a metà di una lettera. Continua a scorrere da solo per mostrarsi per intero, a meno che il sistema non chieda di ridurre il movimento.
 
 #### 📈 Grafici
 

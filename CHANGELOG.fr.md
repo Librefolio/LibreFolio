@@ -200,6 +200,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les icônes hébergées sur d'autres sites (courtiers, actifs, sources de données, avatars) viennent désormais de votre instance ; quand l'une est introuvable, une icône générique la remplace.
 - Les lignes et les options sélectionnées ont un fond plus léger. Une opération réussie a désormais un vert à elle, proche du bleu-vert, différent du vert d'un gain. Dans le thème sombre, les gains ont un vert plus doux, et le rouge des boutons qui confirment une suppression est désormais le même dans les deux thèmes.
 - **Les formulaires et les tableaux utilisent les couleurs des graphiques** : une paire à dissocier, une mesure et la ligne d'aperçu des prix ou des taux que vous modifiez ont toutes le même violet ; dans la fenêtre qui fusionne deux transactions, la seconde est grenat ; les étapes de « Répartition du temps » ont de nouvelles couleurs. Toutes se lisent bien dans les deux thèmes. Quand vous liez un événement, les dividendes et les intérêts ont la couleur qu'ils ont dans les graphiques.
+- Un nom trop long pour sa place, dans un tableau ou sur une carte, se termine désormais par des points de suspension (…) au lieu d'être coupé au milieu d'une lettre. Il continue de défiler seul pour se montrer en entier, sauf si votre système demande de réduire les animations.
 
 #### 📈 Graphiques
 
