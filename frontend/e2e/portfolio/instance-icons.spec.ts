@@ -5,6 +5,8 @@
  * In test mode the backend fetches nothing: it draws a plain square for every address, and none for a name ending in
  * `.invalid`, which is how a test gets an icon that cannot be read. The browser may then be sent to that address, which
  * never resolves: such a request leaves no machine, and is the only one to another origin these pages may make.
+ *
+ * A form is the exception: it previews an address as typed. The test of that answers the typed site itself.
  */
 import {waitForSettled} from '../fixtures/app-events';
 import {login} from '../fixtures/auth-helpers';
@@ -14,6 +16,8 @@ import {uniqueSuffix} from '../fixtures/unique';
 
 const API = '/api/v1';
 const ICONS_PATH = `${API}/icons/`;
+// A one-pixel PNG, for a picture a route answers in place of another site.
+const PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a3cAAAAASUVORK5CYII=', 'base64');
 
 // Every record is the test's own and deleted after it, and the image log is the page's own.
 test.describe.configure({mode: 'parallel'});
@@ -31,7 +35,7 @@ async function createBroker(page: Page, owned: Owned, name: string, iconFields: 
     return created.broker_id;
 }
 
-async function createAsset(page: Page, owned: Owned, name: string, iconUrl: string): Promise<number> {
+async function createAsset(page: Page, owned: Owned, name: string, iconUrl?: string): Promise<number> {
     const response = await page.request.post(`${API}/assets`, {data: [{display_name: name, currency: 'EUR', asset_type: 'STOCK', icon_url: iconUrl}]});
     const created = ((await response.json()) as {results: Array<{asset_id: number | null; display_name: string; success: boolean}>}).results.find((item) => item.display_name === name);
     if (!created?.success || typeof created.asset_id !== 'number') throw new Error(`Asset creation failed: ${await response.text()}`);
@@ -126,5 +130,62 @@ test.describe('Icons come from the instance', () => {
 
         expect(instanceIcons, 'premise: these pages do show icons of the instance').toBeGreaterThan(0);
         expect(elsewhere, 'an image asked of another site').toEqual([]);
+    });
+
+    test('an icon address typed in a form is previewed without naming the instance, and once saved only the instance is asked', async ({page, baseURL}) => {
+        await login(page, TEST_USER);
+        const suffix = uniqueSuffix();
+        const host = `preview-${suffix}.example.com`;
+        const address = `https://${host}/icon.png`;
+        const asked: {url: string; referer: string | undefined}[] = [];
+        await page.route(
+            (url) => url.hostname === host,
+            async (route) => {
+                asked.push({url: route.request().url(), referer: route.request().headers()['referer']});
+                await route.fulfill({status: 200, contentType: 'image/png', body: PIXEL_PNG});
+            },
+        );
+        const assetId = await createAsset(page, owned, `Typed icon ${suffix}`);
+
+        await page.goto(`/assets/${assetId}`);
+        await settled(page, 'asset-detail-page');
+        await page.getByTestId('asset-detail-edit-btn').click();
+        await settled(page, 'asset-modal');
+        await expect(page.getByTestId('asset-modal-form')).toHaveAttribute('data-snapshot-ready', 'true');
+
+        const pick = page.getByTestId('asset-modal-icon-pick');
+        await pick.click();
+        await page.getByTestId('asset-picker-url-tab').click();
+        await page.getByTestId('asset-picker-url-input').fill(address);
+        await expect.poll(() => asked.length, {message: 'premise: the preview asked the icon’s site'}).toBeGreaterThan(0);
+        await page.getByTestId('asset-picker-confirm').click();
+        await expect(page.getByTestId('asset-picker-modal')).toHaveCount(0);
+
+        // The form's own picture holds the address as typed, until the save
+        await expect(pick.locator('img')).toHaveAttribute('src', address);
+        await expect(pick.locator('img')).toHaveAttribute('referrerpolicy', 'no-referrer');
+        // Positive control: the same page does send its origin when an image asks for nothing else
+        const control = `https://${host}/control.png`;
+        await page.evaluate((source) => {
+            new Image().src = source;
+        }, control);
+        await expect.poll(() => asked.find((entry) => entry.url === control)?.referer).toBe(`${new URL(baseURL!).origin}/`);
+        // Read after the control has arrived, so the requests made before it are in: the preview's and the form's
+        const typed = asked.filter((entry) => entry.url === address);
+        expect(typed.length, 'premise: the typed address was asked').toBeGreaterThan(0);
+        const named = typed.filter((entry) => entry.referer !== undefined);
+        expect(named, 'a request for the typed address that told the site where it came from').toEqual([]);
+
+        const [saved] = await Promise.all([page.waitForResponse((response) => new URL(response.url()).pathname === `${API}/assets` && response.request().method() === 'PATCH'), page.getByTestId('asset-modal-save').click()]);
+        expect(saved.ok()).toBe(true);
+        await expect(page.getByTestId('asset-modal')).toHaveCount(0);
+
+        const before = asked.length;
+        await page.reload();
+        await settled(page, 'asset-detail-page');
+        const detail = page.getByTestId('asset-detail-page');
+        await expect(detail.locator(`img[src^="${ICONS_PATH}"]`)).not.toHaveCount(0);
+        await expect(detail.locator(`img[src^="https://${host}/"]`)).toHaveCount(0);
+        expect(asked.length, 'a request to the icon’s site after the save').toBe(before);
     });
 });
