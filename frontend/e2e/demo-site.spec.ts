@@ -140,6 +140,8 @@ interface ListedAsset {
     id: number;
     display_name: string;
     currency: string;
+    /** The list of the assets opens on the active ones alone. */
+    active: boolean;
 }
 /** What the demo speaks of, asked as its pages do: a page must be open. */
 const listed = (page: Page) =>
@@ -520,7 +522,9 @@ test('a window written by hand draws no curve of another one: the bar names the 
     await page.getByTestId('assets-global-view-calendar-return').click();
     await still(page);
     await expect(asked).toHaveAttribute('data-calendar-state', 'error');
-    for (const {id} of priced.slice(1)) await expect(page.getByTestId(`asset-card-${id}`), `asset ${id}`).toHaveAttribute('data-calendar-state', /^(ready|partial|unavailable)$/);
+    const others = priced.slice(1).filter(({active}) => active);
+    expect(others.length, 'premise: other cards').toBeGreaterThan(0);
+    for (const {id} of others) await expect(page.getByTestId(`asset-card-${id}`), `asset ${id}`).toHaveAttribute('data-calendar-state', /^(ready|partial|unavailable)$/);
     expect(wrong).toEqual([]);
 });
 
