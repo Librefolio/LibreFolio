@@ -1098,6 +1098,10 @@ _WAITING_LINES = {
 }
 
 
+#: The instance is closed for the owner of a restore that another one, on top of it, was confirmed over.
+_CLOSED_MEANWHILE_LINE = "⚠️  LibreFolio serves no data meanwhile: the owner has no account in the data of now"
+
+
 def _print_pending(data_dir: Path, state, backup: str) -> None:
     """A restore that waits, and why the last start left it waiting. ``backup``: the backup it restores, in words."""
     from backend.app.services.platform.instance_backup.apply import owner_assignment_problem  # noqa: PLC0415 — keep dev.py's start light
@@ -1116,7 +1120,7 @@ def _print_pending(data_dir: Path, state, backup: str) -> None:
     if state.waiting == "instance_blocked" or (state.waiting != "other_data_directory" and _instance_blocked()):
         print(INSTANCE_BLOCKED_LINE)
     if owner_assignment_problem(data_dir) is not None:
-        print("⚠️  LibreFolio serves no data meanwhile: the owner has no account in the data of now")
+        print(_CLOSED_MEANWHILE_LINE)
         print("\n👉 To give the owner an account first, drop this restore:\n      ./dev.py backup pending --cancel")
 
 
@@ -1124,7 +1128,8 @@ def _print_restore_state(data_dir: Path, state) -> None:
     if state is None:
         print("ℹ️  No restore waits for the next start")
         return
-    from scripts import backup_room  # noqa: PLC0415 — keep dev.py's start light
+    from backend.app.services.platform.instance_backup.apply import owner_assignment_problem  # noqa: PLC0415 — keep dev.py's start light
+    from scripts import backup_room  # noqa: PLC0415
 
     backup = f"backup made by LibreFolio {_safe(state.backup_app_version)} on {_when(state.backup_created_at)}"
     if state.status == "pending":
@@ -1146,6 +1151,11 @@ def _print_restore_state(data_dir: Path, state) -> None:
         print("👉 Start once the version you used before: it puts the data in order. Then update again.")
     else:
         print("⏳ A restore is being applied by the server")
+    # Undone, but the restore before it could not be written back (a full disk): the next start does it.
+    if state.status == "rolled_back" and state.owner_owed is not None and owner_assignment_problem(data_dir) is not None:
+        print(f"\n{_CLOSED_MEANWHILE_LINE}")
+        print("\n👉 If the data disk is full, free some space. Then restart the server, which tries again")
+        print("👉 After that, this command says what to do for the owner:\n      ./dev.py backup pending")
 
 
 #: What the first start did with the account the owner chose (B5-1), as ``dev.py backup pending`` says it.
