@@ -84,9 +84,15 @@ export class AiExportUnknownError extends Error {
 }
 
 export type AiExportClientError = AiExportContractMismatchError | AiExportProblemError | AiExportValidationError | AiExportNetworkError | AiExportUnknownError;
-export type AiExportSnapshotTransport = (request: AiExportSnapshotRequestInput) => Promise<unknown>;
+export type AiExportSnapshotTransport = (request: AiExportSnapshotRequestInput, signal?: AbortSignal) => Promise<unknown>;
 
-const generatedAiExportSnapshotTransport: AiExportSnapshotTransport = (request) => zodiosApi.build_ai_export_snapshot_api_v1_ai_export_snapshot_post(request);
+/**
+ * How long the page waits for an export, instead of the common 30 s: the server builds one at a time, so the request may
+ * wait for the others (EX-P5). Its own two limits are in `backend/app/services/ai_export/turns.py`.
+ */
+export const AI_EXPORT_TIMEOUT_MS = 90_000;
+
+const generatedAiExportSnapshotTransport: AiExportSnapshotTransport = (request, signal) => zodiosApi.build_ai_export_snapshot_api_v1_ai_export_snapshot_post(request, {timeout: AI_EXPORT_TIMEOUT_MS, signal});
 
 function canonicalCurrency(value: string): string {
     return value.trim().toUpperCase();
@@ -202,7 +208,7 @@ function assertResponseMatchesRequest(request: AiExportSnapshotRequestInput, res
     if (mismatches.length) throw new AiExportContractMismatchError(mismatches);
 }
 
-export async function fetchAiExportSnapshot(request: AiExportSnapshotRequestInput, selection: AiExportCompatibleSelection, transport: AiExportSnapshotTransport = generatedAiExportSnapshotTransport): Promise<AiExportSnapshotResponse> {
+export async function fetchAiExportSnapshot(request: AiExportSnapshotRequestInput, selection: AiExportCompatibleSelection, transport: AiExportSnapshotTransport = generatedAiExportSnapshotTransport, signal?: AbortSignal): Promise<AiExportSnapshotResponse> {
     const canonicalRequest = canonicalizeAiExportSnapshotRequest(request);
     const requestResult = schemas.build_ai_export_snapshot_api_v1_ai_export_snapshot_post_Body.safeParse(canonicalRequest);
     if (!requestResult.success) throw new AiExportValidationError('request', undefined, requestResult.error, requestResult.error);
@@ -210,7 +216,7 @@ export async function fetchAiExportSnapshot(request: AiExportSnapshotRequestInpu
 
     let rawResponse: unknown;
     try {
-        rawResponse = await transport(requestResult.data);
+        rawResponse = await transport(requestResult.data, signal);
     } catch (error) {
         throw normalizeAiExportClientError(error);
     }

@@ -827,7 +827,7 @@
         }
     }
 
-    function handleFxAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
+    function handleFxAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void, signal: AbortSignal): Promise<PreparedAiExport> {
         return prepareAiExport(
             {
                 context: {
@@ -841,7 +841,7 @@
                 compatibility: fxAiExportCompatibility,
                 translate: (key) => $t(key),
             },
-            {onstep},
+            {onstep, signal},
         );
     }
 

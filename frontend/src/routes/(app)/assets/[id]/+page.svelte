@@ -1214,7 +1214,7 @@
         }
     }
 
-    function handleAssetAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
+    function handleAssetAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void, signal: AbortSignal): Promise<PreparedAiExport> {
         if (!assetInfo) return Promise.reject(new Error('Asset is not loaded'));
         return prepareAiExport(
             {
@@ -1228,7 +1228,7 @@
                 compatibility: assetAiExportCompatibility,
                 translate: (key) => $t(key),
             },
-            {onstep},
+            {onstep, signal},
         );
     }
 
