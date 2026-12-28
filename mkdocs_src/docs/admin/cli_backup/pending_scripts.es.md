@@ -60,6 +60,8 @@ La clave no aparece cuando la cuenta se configura en el siguiente inicio, ni cua
 
 Una vez descartada o deshecha, la línea vuelve a ser la de la primera restauración, nunca `rolled_back`, salvo que un disco lleno haya impedido escribirla: entonces sigue en `rolled_back` hasta el siguiente arranque. `backup pending` sin `--json` dice también por qué se deshizo.
 
+Mientras tanto, una instancia cerrada por el propietario de la primera sigue cerrada hasta que este tenga su cuenta, diga lo que diga esta línea: `GET /api/v1/system/instance` responde con `restore_interrupted_reason` `owner_assignment`.
+
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
 {"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false,"owner_refusal":null,"owner_changed":false}

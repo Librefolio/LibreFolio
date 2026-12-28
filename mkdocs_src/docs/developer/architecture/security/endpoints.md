@@ -203,7 +203,8 @@ Notes on the table:
 - **The setup status.** `GET /panel/status` answers what [`admin_setup_status()`](../access_control/setup_link.md#setup-status)
   reads, with the instance's `mode` and its `restore`, the counts `users_used` and `users_limit`, `owner_email_change`
   (`pending`, `blocked` or `null`), `instance_key` ([The Key Check](secrets.md#instance-key-check)) and
-  `users_over_limit`, a yes or no ([Over the limit](../access_control/registration.md#user-limit)): never a name or an address.
+  `users_over_limit`, a yes or no ([Over the limit](../access_control/registration.md#user-limit)), and
+  `owner_email_confirmed` ([The Address Confirmed](../access_control/admin_api.md#owner-email-confirmed)): never a name or an address.
   Every field is in [`GET /panel/status`](../../api/index.md).
 - **The metrics.** `collect_panel_metrics()` in `backend/app/services/platform/hosting_panel/metrics.py` collects them;
   the answer is `PanelMetricsResponse`.

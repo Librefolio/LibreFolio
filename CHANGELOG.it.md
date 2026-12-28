@@ -112,6 +112,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Per i pannelli di hosting e gli script**: la riga di `backup pending --json` dice anche se è conservato un backup di sicurezza e quando è stato fatto il più recente (`newest_safety_backup`), pure quando lo stato del ripristino non si può leggere, e che `--recover previous` non sposta dati (`previous_moves_data`).
 - **Per i pannelli di hosting e gli script: perché il proprietario non ha un account dopo un ripristino.** La riga di `backup pending --json` e `GET /api/v1/panel/status` (in `restore`) danno `owner_refusal`, una parola come `email_taken` o `no_account`, oppure `null`. Mai un nome o un indirizzo.
 - **Istanze gestite: `backup pending --recover new_owner` crea un account per il proprietario** quando nei dati ripristinati non c'è nessuno da prendere al suo posto. Mostra il nome utente e l'indirizzo, e chiede prima di scrivere; uno script aggiunge `--yes`. Il proprietario riceve per email un link con cui scegliere una password, e ogni altro account resta com'è.
+- **Per i pannelli di hosting: se il proprietario ha confermato il suo indirizzo.** `GET /api/v1/panel/status` dà `owner_email_confirmed`: `true` quando il proprietario apre un link inviato per email all'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`, `false` fino ad allora, `null` quando non si può dire nulla. Mai l'indirizzo.
 
 ### 🔄 Modifiche
 
