@@ -1520,8 +1520,10 @@ def services_sleep_wake_suspend(verbose: bool = False, test_names: list = None) 
 def services_session_version(verbose: bool = False, test_names: list = None) -> bool:
     """Test session revocation through the session version (the sv claim of the session cookie)."""
     print_section("Services: Session Version")
-    print_info("Testing: auth_service.py (SessionClaims, sv), api/v1/auth.py (get_current_user), user_service.py (end_sessions, reset/active/admin)")
-    print_info("Tests: claims round trip, cookies without sv at version 0, untrusted tokens never raise, another version refused, raised by one only by reset/deactivate/demote, bcrypt off the loop; A-27, the live reset links revoked by reset_password and a real address change, and by nothing else")
+    print_info("Testing: auth_service.py (SessionClaims, sv), api/v1/auth.py (get_current_user), user_service.py (end_sessions, reset/active/admin, the version an account is born with)")
+    print_info(
+        "Tests: claims round trip, cookies without sv at version 0, untrusted tokens never raise, another version refused, raised by one only by reset/deactivate/demote, bcrypt off the loop; A-27, the live reset links revoked by reset_password and a real address change, and by nothing else; every account born in create_user, at the time in milliseconds or above the largest"
+    )
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_session_version.py", test_names)
     return run_command(cmd, "Session version tests", verbose=verbose)

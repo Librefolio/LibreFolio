@@ -90,7 +90,8 @@ case of (f), a copy that cannot be removed, before B-31; those of (o) before B-3
     clock ahead of both databases, behind the one before (an account at R + 5000) or behind the restored one (R + 9):
     no cookie at any version either database held signs in, a login does. A restore on top of a committed restore, the
     clock forward or back: every account strictly above both histories, the cookies of both refused. Then a password
-    change (``end_sessions``) raises that account alone by one.
+    change (``end_sessions``) raises that account alone by one. An account created after the restore opens with its own
+    sessions only, whatever the clock says.
 (j) §7, §10 The startup steps: ``pending-restore`` between ``tool-catalog`` and ``data-directories``; ``serving-lock``
     after ``data-directories`` and before ``risk-scenarios`` and ``database`` (held before any data is read);
     ``restore-commit`` between ``global-settings`` and ``provider-prewarm``, and after ``admin-bootstrap`` (decision N57:
@@ -4133,6 +4134,33 @@ async def test_a_password_change_after_the_restore_raises_that_account_alone_by_
     finally:
         await engine.dispose()
     print_success("ada value + 1, the others at the value")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("clock", ["forward", "back"])
+async def test_an_account_created_after_a_restore_opens_with_its_own_sessions_only(tmp_path, databases, checked, monkeypatch, clock):
+    """(i) The backup is of this very instance, with accounts created before and after the restore. ``back``: at the second
+    creation the clock is again where it was at the first."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    database = instance.root / DATABASE_ENTRY
+    shutil.copy2(instance.copy / DATABASE_ENTRY, database)
+    born_at = instance.committed_at - timedelta(hours=1)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{database}", poolclass=NullPool)
+    try:
+        first = await sessions._born(engine, monkeypatch, "first", at=born_at)
+        earlier = {"its login": sessions._cookie(first.id, first.session_version), "at version 0": sessions._cookie(first.id, 0), "without sv": sessions._legacy_cookie(first.id)}
+        state, _held = committed_with(apply, instance, {}, {})
+        assert state.status == "committed" and "first" not in versions_of(database), "barrier: the data of the backup is back"
+
+        second = await sessions._born(engine, monkeypatch, "second", at=born_at if clock == "back" else instance.committed_at + timedelta(minutes=5))
+
+        assert second.id == first.id, "barrier"
+        await sessions._assert_only_its_own_login_opens(engine, second, earlier)
+        assert second.session_version > state.session_version, "above what the restore gave everybody"
+    finally:
+        await engine.dispose()
+    print_success(f"clock {clock}: only its own login")
 
 
 # =============================================================================
