@@ -192,6 +192,20 @@ it('the visitor is shown as an administrator, and nothing else of the answer cha
     expect(asAdministrator('/api/v1/auth/me', undefined)).toBeUndefined();
 });
 
+it('the caches keep their names, but for the supplier some are of', () => {
+    const files = (readdirSync(BACKEND, {recursive: true}) as string[]).filter((entry) => entry.endsWith('.py'));
+    const names = [...new Set(files.flatMap((entry) => [...source(entry).matchAll(/get_ttl_cache\(\s*"(\w+)"/g)].map(([, name]) => name)))];
+    expect(names.length).toBeGreaterThan(10);
+    const items = names.map((name) => ({name, current_size: 0, maxsize: 1, ttl_seconds: 1}));
+    const shown = showcase(scrub('/api/v1/settings/cache/status', {items}));
+    expect(leftovers(shown)).toEqual([]);
+    const after: string[] = shown.items.map(({name}: {name: string}) => name);
+    // The page makes a row of each name: two alike would stop it.
+    expect(new Set(after).size).toBe(names.length);
+    expect(after).toContain('portfolio_wac');
+    expect(after).toContain('simulated_chart');
+});
+
 describe('the settings of the plugins, read as an administrator', () => {
     const plain = {key: 'calls_per_day', secret: false, default: 100, value: 100, is_set: false, source: 'default', locked: false, env_variable: null, updated_at: null};
     const secret = {key: 'api_key', secret: true, default: null, value: null, is_set: false, source: 'none', locked: false, env_variable: null, updated_at: null};
