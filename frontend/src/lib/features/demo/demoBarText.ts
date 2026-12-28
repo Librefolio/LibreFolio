@@ -6,12 +6,20 @@
  *
  * @module features/demo/demoBarText
  */
+import {CALENDAR_RETURN_PRESETS, CALENDAR_RETURN_UNIT_LABEL_KEYS} from '$lib/components/charts/calendarReturnWindow';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import type {DemoNotice} from './demoNotice';
 
 export interface BarMessage {
     key: string;
-    values?: Record<string, string>;
+    /** A list of messages is written with its commas. */
+    values?: Record<string, string | BarMessage[]>;
+}
+
+/** The message in the reader's words: `translate` is the page's translator. */
+export function writeMessage({key, values = {}}: BarMessage, translate: (key: string, options: {values: Record<string, string>}) => string): string {
+    const written = Object.entries(values).map(([name, value]) => [name, Array.isArray(value) ? value.map((one) => writeMessage(one, translate)).join(', ') : value]);
+    return translate(key, {values: Object.fromEntries(written)});
 }
 
 /** The bold sentence and the one after it; `body` is null when there is nothing more to say. */
@@ -24,6 +32,9 @@ const ELIDED_DAYS = new Set([8, 11]);
 
 const article = (day: string): string => (ELIDED_DAYS.has(Number(day.slice(8, 10))) ? 'elided' : 'plain');
 
+/** The ready windows of the rolling return, as their buttons are named. */
+const WINDOWS: BarMessage[] = CALENDAR_RETURN_PRESETS.map(({count, unit}) => ({key: CALENDAR_RETURN_UNIT_LABEL_KEYS[unit], values: {n: String(count)}}));
+
 /** A day without its year, `11 Jan`: the first end of a period inside one year. */
 const shortDay = (day: string, locale: string): string => new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'short', timeZone: 'UTC'}).format(new Date(`${day}T00:00:00Z`));
 
@@ -32,6 +43,7 @@ const KINDS = {
     filter: {title: {key: 'demoBar.notice.filter.title'}, body: {key: 'demoBar.notice.filter.body'}},
     example: {title: {key: 'demoBar.notice.example.title'}, body: {key: 'demoBar.notice.example.body'}},
     download: {title: {key: 'demoBar.notice.download.title'}, body: {key: 'demoBar.notice.download.body'}},
+    window: {title: {key: 'demoBar.notice.window.title'}, body: {key: 'demoBar.notice.window.body', values: {windows: WINDOWS}}},
     missing: {title: {key: 'demoBar.notice.missing.title'}, body: null},
     signed_in: {title: {key: 'demoBar.notice.signedIn.title'}, body: {key: 'demoBar.notice.signedIn.body'}},
 } as const satisfies Record<Exclude<DemoNotice['kind'], 'period' | 'currency' | 'curve'>, BarText>;

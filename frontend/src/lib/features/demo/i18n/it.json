@@ -36,6 +36,10 @@
         "title": "La curva di questo confronto non è nella demo.",
         "body": "Puoi usare: {indexes}."
       },
+      "window": {
+        "title": "Questa finestra non è nella demo.",
+        "body": "Puoi usare: {windows}."
+      },
       "missing": {
         "title": "Questa scelta non è nella demo."
       }
