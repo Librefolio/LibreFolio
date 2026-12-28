@@ -55,6 +55,8 @@ import {
     type TimelineTip,
     type TickTone,
     type ZoomWindow,
+    dayPixel,
+    msDay,
 } from './timelineLanes';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -253,6 +255,8 @@ export interface TimelineOptionInput {
     cursor?: string;
     /** What the pill over the chosen day says, already written; no pill without it. */
     cursorLabel?: string;
+    /** The width of the plot, in pixels: with it, a date of the axis the pill would half cover is left out. */
+    plotWidth?: number;
     /** How wide a text is, in a font: a value and a name are written where they fit. */
     measure: (text: string, font: string) => number;
     selected: readonly string[];
@@ -297,6 +301,9 @@ const STRETCH_PX = 3.5;
 /** The column of the cursor: its width, and how far it goes past the middle of the last lane. */
 const COLUMN_WIDTH = 22;
 const COLUMN_FOOT_PX = 16;
+/** The dates of the axis, and the air one keeps from the pill. */
+const AXIS_FONT = `11px ${CHART_FONT_FAMILY}`;
+const AXIS_AIR_PX = 3;
 const PILL_HEIGHT = 16;
 const PILL_SIDE_PX = 8;
 /** The air between the plot and the pill over it: the column starts there too. */
@@ -475,11 +482,14 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
             : [];
     /** The pill over the sign of the day chosen: whole inside the chart, also at its two edges. */
     const pillShift = input.markGroups.find((group) => group.marks.length === 1 && group.marks[0].day === cursor)?.shift ?? 0;
+    const pillPlace = (text: string, x: number, chartWidth: number) => {
+        const width = measure(text, PILL_FONT) + 2 * PILL_SIDE_PX;
+        return {left: clamp(x + pillShift - width / 2, 0, Math.max(0, chartWidth - width)), width};
+    };
     const pillItem = (text: string) => (params: any, api: any) => {
         const x = cursorX(params, api);
         if (x === null) return undefined;
-        const width = measure(text, PILL_FONT) + 2 * PILL_SIDE_PX;
-        const left = clamp(x + pillShift - width / 2, 0, Math.max(0, api.getWidth() - width));
+        const {left, width} = pillPlace(text, x, api.getWidth());
         const y = cursorTop - PILL_HEIGHT;
         return {
             type: 'group',
@@ -491,6 +501,19 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
         };
     };
     const pillSeries = cursor && cursorLabel ? [{id: 'pill', type: 'custom', silent: true, clip: false, z: 6, encode: {x: 0}, data: [{value: [dayMs(cursor), 0]}], renderItem: pillItem(cursorLabel)}] : [];
+
+    /** The words of a date of the axis; none where the pill would cut them, its tick stays. */
+    const axisWords = (value: number): string => {
+        const words = axisLabelText(value, input.monthNames, withYear);
+        if (!cursor || !cursorLabel || !input.plotWidth) return words;
+        const pixel = dayPixel(startMs, endMs, input.window, input.plotWidth);
+        const at = pixel(cursor);
+        if (at < -1 || at > input.plotWidth + 1) return words;
+        const pill = pillPlace(cursorLabel, layout.gridLeft + at, layout.gridLeft + input.plotWidth + layout.gridRight);
+        const middle = layout.gridLeft + pixel(msDay(value));
+        const half = measure(words, AXIS_FONT) / 2 + AXIS_AIR_PX;
+        return middle + half > pill.left && middle - half < pill.left + pill.width ? '' : words;
+    };
 
     /** The names stand clear of the column when the day chosen is the first of the axis. */
     const nameAir = railData.length > 0 ? 6 : 0;
@@ -523,7 +546,7 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
             axisLine: {lineStyle: {color: colors.axisLine}},
             axisTick: {lineStyle: {color: colors.axisLine}},
             splitLine: {show: false},
-            axisLabel: {color: colors.axisLabel, fontSize: 11, hideOverlap: true, formatter: (value: number) => axisLabelText(value, input.monthNames, withYear)},
+            axisLabel: {color: colors.axisLabel, fontSize: 11, hideOverlap: true, formatter: axisWords},
         },
         yAxis: {
             type: 'category',
