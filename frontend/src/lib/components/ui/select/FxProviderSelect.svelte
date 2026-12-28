@@ -955,7 +955,7 @@
                         <div class="px-2.5 py-1.5 rounded-lg border border-dashed border-lf-subtle bg-lf-panel/50">
                             <div class="flex flex-wrap gap-1.5">
                                 {#each filteredUnusable as prov}
-                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-lf-neutral text-lf-muted line-through">
+                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-lf-neutral text-lf-secondary line-through">
                                         {prov.code}
                                     </span>
                                 {/each}

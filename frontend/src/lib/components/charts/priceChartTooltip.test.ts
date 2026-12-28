@@ -7,14 +7,18 @@
  */
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
-import {beforeAll, describe, expect, it} from 'vitest';
+import {afterEach, beforeAll, describe, expect, it} from 'vitest';
 import type {PriceAxisTooltipView, PriceTooltipTranslate} from './priceChartTooltip';
 import type {LineDataPoint} from './LineChart.svelte';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {formatMonthLabel} from './priceChartHelpers';
 import {formatPrice, formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
-import {CHART_TOOLTIP_COLORS} from '$lib/theme/chartTheme';
+import {CHART_TOOLTIP_COLORS, INCOME_EVENT_COLORS} from '$lib/theme/chartTheme';
+import {toRgba} from '$lib/theme/colorAlpha';
+import {contrastRatio} from '$lib/theme/contrast';
+import {chartRoles} from '$lib/theme/roleColors';
+import {rolePair} from '$lib/theme/seriesRoles';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 
 type Module = typeof import('./priceChartTooltip');
@@ -297,5 +301,41 @@ describe('buildEventMarkerTooltip', () => {
         expect(out).toContain(formatDay('2024-03-06'));
         expect(out).toContain('assetDetail.eventType.DIVIDEND');
         expect(out).toContain('assetDetail.eventType.INTEREST');
+    });
+});
+
+/**
+ * One colour per event (the designer's round 5, D17): the badge that names an event reads the entry the Growth chart and the
+ * lots draw it with, `INCOME_EVENT_COLORS`; a maturity, a price adjustment and a split are no income, so they stay neutral.
+ */
+describe('the badge of an event wears the colour of its income in the other charts', () => {
+    afterEach(() => {
+        document.documentElement.classList.remove('dark');
+    });
+
+    describe.each([
+        ['light', false],
+        ['dark', true],
+    ] as const)('the badge of the event tooltip, %s theme', (theme, dark) => {
+        const badge = (type: string) => {
+            document.documentElement.classList.toggle('dark', dark);
+            return CHART_TOOLTIP_COLORS.eventBadge(type);
+        };
+
+        it.each([
+            ['DIVIDEND', INCOME_EVENT_COLORS.dividend],
+            ['INTEREST', INCOME_EVENT_COLORS.lotInterest],
+            ['REWARD', INCOME_EVENT_COLORS.reward],
+            ['MATURITY_SETTLEMENT', rolePair('--lf-text-secondary')],
+            ['PRICE_ADJUSTMENT', rolePair('--lf-text-secondary')],
+            ['SPLIT', rolePair('--lf-text-secondary')],
+        ])('%s', (type, pair) => {
+            expect(badge(type)).toEqual({text: pair[theme], background: toRgba(pair[theme], 0.15)});
+        });
+
+        it.each(['DIVIDEND', 'INTEREST', 'REWARD', 'SPLIT'])('%s: its text reads at 4.5:1 or more on its own tint, on the card', (type) => {
+            const {text, background} = badge(type);
+            expect(contrastRatio(text, background, chartRoles(dark).color('--lf-surface-card'))).toBeGreaterThanOrEqual(4.5);
+        });
     });
 });

@@ -13,7 +13,7 @@
     import {compareDecimal} from '$lib/utils/core/exactDecimal';
     import {formatPlannerPercent} from '../format';
     import type {ScopeBroker} from '../scope';
-    import {BADGE, HINT} from '../ui';
+    import {BADGE, HINT, HINT_ON_TINT} from '../ui';
 
     interface Props {
         broker: ScopeBroker;
@@ -53,7 +53,7 @@
     <span class="min-w-0 max-w-full break-words text-sm font-medium">{broker.name}</span>
     {#if broker.selectable}
         {#if partial(broker.share)}
-            <span class={HINT}>{$t('tools.pacAllocator.planner.scope.share', {default: 'share {share}', values: {share: formatPlannerPercent(broker.share)}})}</span>
+            <span class={pressed && !off ? HINT_ON_TINT : HINT}>{$t('tools.pacAllocator.planner.scope.share', {default: 'share {share}', values: {share: formatPlannerPercent(broker.share)}})}</span>
         {/if}
         {#if !broker.active}
             <span class={BADGE.warning}>{$t('tools.pacAllocator.planner.scope.inactive', {default: 'Inactive'})}</span>

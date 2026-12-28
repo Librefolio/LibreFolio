@@ -20,6 +20,7 @@
 import {describe, expect, it, vi} from 'vitest';
 import type {ComponentProps} from 'svelte';
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import type {SelectOption} from './types';
 import SimpleSelect from './SimpleSelect.svelte';
 
@@ -665,6 +666,15 @@ describe('SimpleSelect — an option that needs setting up first (76 N3b)', () =
         expect(keyed).toHaveAttribute('data-needs-setup', 'true');
         expect(keyed).toHaveAttribute('title', 'Keyed needs configuring');
         expect(option('yahoo')).toHaveAttribute('data-needs-setup', 'false');
+    });
+
+    it('N3b-1b: quiet at rest, it reads on the tint while highlighted', async () => {
+        const {trigger} = mountProviders();
+        await fireEvent.click(trigger);
+        expect(option('keyed'), 'quiet at rest').toHaveClass('text-lf-muted');
+        await fireEvent.mouseEnter(option('keyed'));
+        expect(hasTint(option('keyed')), 'premise: the highlighted option is tinted').toBe(true);
+        expect(mutedOnTint(option('keyed'))).toEqual([]);
     });
 
     it('N3b-2: a click calls onneedssetup with the option, closes the list, and never changes the value', async () => {

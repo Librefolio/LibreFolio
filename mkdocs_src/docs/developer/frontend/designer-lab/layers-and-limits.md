@@ -14,7 +14,7 @@ The limits below are what the preview, the categories and the picker cannot do.
 | `chart-color` | A colour written in a chart script, as it reaches an ECharts option | [L3](engines.md#l3-chart-colours) | The value with its translucent variants |
 | `proposal` | Colours with no live path: inline styles, other markup and scripts, generated colours, `app.html`, `offline.html`, `manifest.json` | — | Exported only, with `preview: false` |
 | `element` | A specialisation: one colour property of a picked element, or one colour of the charts inside its component | [Specialisation rules](engines.md#specialisations); L3 for a chart colour | The elements the selector matches, in every instance of the component |
-| `category` | The fixed colour of a [chart category](chart-categories.md#chart-categories): `sector:<Key>`, `bucket:Unknown` (asset types and `Liquidity` are `css-var` changes of their `--lf-cat-*` role) | `engine/categories.ts`, through the hook `categoryColor` asks (C3), then the redraw signal (C4) | That category in every chart that reads it, subtype shades included; never another category with the same value |
+| `category` | The fixed colour of a [chart category](chart-categories.md#chart-categories): `sector:<Key>`, `country:<place>` (asset types, `Liquidity` and `Unknown` are `css-var` changes of their `--lf-cat-*` role) | `engine/categories.ts`, through the hook `categoryColor` asks (C3), then the redraw signal (C4) | That category in every chart that reads it, subtype shades included; never another category with the same value |
 
 ---
 
@@ -69,10 +69,6 @@ columns do not move. A colour or class named only in a comment has no use in the
   slice reports the edited colour.
 - **Translucent category colours.** The engine answers `rgba()` and the charts draw the category with it, but its
   subtype shades come out opaque: `familyShade` reads the channels and drops the alpha.
-- **`bucket:Unknown` and keys outside the tables.** An edit of `bucket:Unknown` reaches the categories the tables call
-  `Unknown`, of both kinds, and the charts that ask for `Unknown` by name (the unclassified countries of the allocation
-  history). `categoryColor` also draws a key outside its tables in the `Unknown` colour, but the edit does not reach
-  such a key. The enum gates keep such keys out of real data.
 
 ### 🎯 The Element Picker {: #picker-limits }
 

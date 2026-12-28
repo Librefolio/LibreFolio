@@ -20,6 +20,7 @@
     import {withRequestId} from '$lib/api/requestIdMessage';
     import type {AiExportRequestContext} from '$lib/features/ai-export/aiExportClipboard';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
 
@@ -134,7 +135,7 @@
         rollingPeriod: () => ({start: dateRangeCtl.start, end: dateRangeCtl.end || undefined}),
         rollingWindow: () => (rollingSelection ? (calendarReturnWindowDays(rollingSelection) ?? undefined) : undefined),
         onFirstDay: (day) => dateRangeCtl.markMaxResolved(day),
-        onRefreshFailed: () => toasts.error(`${$_('common.refresh')} — ${escapeHtml(portfolioError() ?? $_('common.error'))}`),
+        onRefreshFailed: () => toasts.error(`${$_('common.refresh')} — ${escapeHtml(extractErrorMessage(portfolioError(), $_('common.error')))}`),
         failureMessage: () => $_('common.error'),
         initialLoading: true,
         grouping: () => grouping,
@@ -455,7 +456,8 @@
         try {
             await pageBusy.track(busy('refresh'), async () => {
                 await Promise.all([extraLoad?.(), loadAll(true)]);
-                await txCtl.reload();
+                // A failed read is said by the tab itself: it is not an error nobody handles.
+                await txCtl.reload().catch(() => undefined);
             });
         } finally {
             refreshing = false;

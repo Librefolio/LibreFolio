@@ -81,13 +81,17 @@ describe('the use — no dead row, no unknown role', () => {
 });
 
 describe('the helpers', () => {
+    const tokens = readTokens();
+    /** The role as tokens.css resolves it in `theme`: the expected value, never a copy of it. */
+    const inTokens = (role: SeriesRole, theme: (typeof THEMES)[number]): string => toHex(resolveColour(tokens, `var(${role})`, theme)).toLowerCase();
+
     it('rolePair gives both themes of a role, as a copy', () => {
-        expect(rolePair('--lf-gain')).toEqual({light: '#18794e', dark: '#5ed69a'});
+        expect(rolePair('--lf-gain')).toEqual({light: inTokens('--lf-gain', 'light'), dark: inTokens('--lf-gain', 'dark')});
         expect(rolePair('--lf-gain')).not.toBe(SERIES_ROLE_VALUES['--lf-gain']);
     });
 
     it('rolePairSplit takes the light of one role and the dark of another', () => {
-        expect(rolePairSplit('--lf-cat-hold-on-soft', '--lf-border-input')).toEqual({light: '#5c677a', dark: '#606f6a'});
+        expect(rolePairSplit('--lf-cat-hold-on-soft', '--lf-border-input')).toEqual({light: inTokens('--lf-cat-hold-on-soft', 'light'), dark: inTokens('--lf-border-input', 'dark')});
     });
 
     it('rolePairAlpha writes the role at an opacity per theme, rgba() with commas', () => {

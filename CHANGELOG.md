@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📊 Dashboard and Allocation
 
-- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the coupons stay counted and the card says that the bonus is not, and that the date is missing.
+- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected, not recorded, expected and still to be fixed, each a piece of its own, with the month's total above it where there is room) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross» and a bar of the two, the next coupon with its gross amount, and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the coupons stay counted and the card says that the bonus is not, and that the date is missing.
 
 #### 📦 Assets: list, search and editing
 
@@ -145,6 +145,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In the allocation by type, a family's share is now taken on the family's total, so it can differ by 0.01 from the sum of its parts (66.67% instead of 66.66%).
 - The world map of the geographic allocation now moves smoothly to its new colours when the values change, instead of jumping.
+- In the «Other Period Effects» table, the badge of an income or a cost is now an outline in the colour of the gain or the loss: a full badge is only for a state.
 
 #### 📦 Assets: list, search and editing
 
@@ -163,6 +164,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
 - The lot history window writes its dates like the rest of the app, with the month's short name.
+- **New colours for the lots.** LONG and SHORT each have a colour of their own, used for nothing else, instead of the green of a success and the red of an error. A closed lot is now a warm grey, and a split in the lot history has the colour of a distributed lot.
 
 #### 📉 Risk Analysis
 
@@ -196,6 +198,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Where an arrow shows whether a value rose or fell, the figure no longer repeats it with a + or −; screen readers say «rising» or «falling».
 - A change too small to show, such as `0.00%`, no longer has an arrow or a gain or loss colour.
 - Icons kept on other sites (brokers, assets, data sources, avatars) now come from your instance; when one cannot be had, a generic icon takes its place.
+- Selected rows and options have a lighter background. A successful operation now has a green of its own, closer to teal, different from the green of a gain. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
 
 #### 📈 Charts
 
@@ -203,6 +206,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Range filters write the values under the slider in the short form of your language from a thousand up (12.345K), with every digit; the percentage axis of the lot comparison writes the percent sign the way your language does (12,5 % in French).
 - Charts library updated (ECharts 6.1): the date axis of some charts, the lot charts among them, now labels slightly different days.
 - The texts a chart writes by itself — month names on date axes, the zoom bar — follow the app language instead of the browser's.
+- **New colours for the asset types, the sectors and the countries**, in charts and badges: deeper, and easier to tell apart in both themes. Liquidity is now teal, bonds and the «Utilities» sector are olive green. In the light theme the types of ETF are all lighter shades of the ETF blue. The part with no data is a quiet grey, and so is a correlation near zero.
+- **New colours for chart signals**: twenty, in a light and a dark set, used in order: a new signal takes the first free one. The signals you already saved take the new colours too and follow the theme; none of the twenty is green, so the old lime turns ochre. A colour you picked yourself stays as it is.
+- **One colour for one thing, in the cards and in the charts:** the net worth and a price line are slate blue, no longer the green of a gain; the purchase cost is bronze in the **Net Worth** card and in the growth chart; money paid in is blue and money taken out grey, neither a gain nor a loss. A dividend, an interest and a reward keep their colour in the growth chart, in the lots and in the price chart's tooltip. An open lot is green, and one in transit is blue. The lines of the brokers no longer use the slate of the «held» assets, too close to the total. The axes and the grids of the charts are a little easier to see.
 
 #### 🗂️ Files and storage
 
@@ -210,6 +216,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
 - **Uploads go to the disk a piece at a time.** A large file on the Files page no longer takes its whole size in the server's memory, and an upload of a file or a broker report that fails half way leaves nothing behind.
 - **Previews open sooner in the grid of the Files page**: the file you open no longer waits for the thumbnails of the whole folder.
+- The preview of a table (CSV, Excel) now has the app's own colours in the light theme too.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -306,6 +313,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Assets sold short are now part of the portfolio's value**: with Allow Short Selling on, the money from the sale was counted and the units you still have to buy back were not, so the net worth, the gain and the returns were too high. A short position now counts as a debt at today's price: it gains when the price falls and loses when it rises. It is a row marked «SHORT», a «Short positions» line under the pies says what is owed, the allocation history draws it below zero, and the analyses on today's weights say they cannot count it.
 - **Brokers**: while the figures of a broker are still loading, or cannot be read, its card shows «—» instead of «No cash positions» and zero assets.
 - **Dashboard and broker page**: when the data could not be loaded, they showed zero figures and «No data available», like an empty account, with nothing to say something had gone wrong. Now they say «The data could not be loaded.», with **Retry**.
+- **Dashboard and broker page, Transactions tab**: when the list could not be read, nothing said so, and after changing the period or the brokers it kept showing the previous rows. Now the tab says «The data could not be loaded.», with **Retry**.
+- **Dashboard and broker page, «Refresh»**: when it failed, the message showed the technical words of the request (such as «Request failed with status code 500»). It now shows the reason the server gives, when there is one.
 
 #### 📦 Assets: list, search and editing
 
@@ -396,6 +405,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, an asset's profile now reads in full: figure names wrap inside their card, the names under «Asset enrichers» are no longer cut, and «Latest changes» shows its page selector only when there is more than one page, so it no longer covers the rows.
 - **A broker list that cannot be loaded is now said on screen**, with **Retry**. The Dashboard and the Brokers page no longer look like an empty account, and the pages that still show data say it may be incomplete.
 - **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
+- The lighter text is now easy to read also on a selected row, on a grey badge and on a panel under the pointer, where it was too faint.
 
 #### 📈 Charts
 
@@ -412,7 +422,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Upload areas** (Files page and «Import Files» window): after renaming or cropping a file, taking another one off the list could put «Restore original» on the wrong row, and pressing it overwrote that file with a different one. Each file now keeps its own «Restore original», and none is left once the list is cleared or sent.
 - **Files page, uploading files**: when an upload failed half way, the files not sent disappeared from the upload area and those already received did not show in the list. The files not sent now stay, so «Upload» sends only them; those received leave the area and appear in the list. After a change of tab, «Close» no longer asks about files that are not listed.
 - **Files page, uploading broker reports**: after an upload that failed half way, pressing «Upload» again sent once more the reports already received. A report received now leaves the window, the others keep their broker, and sending them again keeps them in the same report set. While they are being sent, the window shows it and cannot be changed or closed.
-- **Files page, broker report upload errors**: an error other than the space limit was written on the page, hidden behind the window. It is now shown inside the window.
+- **Files page, broker report upload errors**: an error other than the space limit was written on the page, hidden behind the window. It is now shown inside the window, with the reason the server gives when there is one, instead of the technical words of the request. A list that cannot be loaded, a file upload and a deletion that fail now show the reason the server gives too, when there is one.
 
 #### ⚙️ Settings, plugins and accounts
 

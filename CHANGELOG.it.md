@@ -28,7 +28,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 #### 📊 Dashboard e Allocazione
 
-- **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate e attese) o «Per obbligazione», con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo», la prossima cedola e una tabella dei giorni di pagamento con il tuo nominale, l'atteso lordo e l'incassato. Le obbligazioni senza calendario sono elencate con un link al loro profilo. Un clic su una riga apre il profilo dell'obbligazione. Sul telefono la tabella tiene le sue colonne e scorre di lato, e il grafico per mese si apre sui mesi che restano leggibili, a partire dal mese scorso. Il premio fedeltà conta solo il nominale che tieni senza interruzioni dall'emissione, e la riga dice quale nominale è quando non è tutto il tuo; senza la data di godimento le cedole restano contate, e la card dice che il premio non lo è e che manca la data.
+- **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate, non registrate, attese e ancora da fissare, ognuna un pezzo a sé, con il totale del mese sopra dove c'è spazio) o «Per obbligazione», con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo» e una barra dei due, la prossima cedola con il suo importo lordo e una tabella dei giorni di pagamento con il tuo nominale, l'atteso lordo e l'incassato. Le obbligazioni senza calendario sono elencate con un link al loro profilo. Un clic su una riga apre il profilo dell'obbligazione. Sul telefono la tabella tiene le sue colonne e scorre di lato, e il grafico per mese si apre sui mesi che restano leggibili, a partire dal mese scorso. Il premio fedeltà conta solo il nominale che tieni senza interruzioni dall'emissione, e la riga dice quale nominale è quando non è tutto il tuo; senza la data di godimento le cedole restano contate, e la card dice che il premio non lo è e che manca la data.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -145,6 +145,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Nell'allocazione per tipo, la quota di una famiglia è presa sul totale della famiglia, quindi può differire di 0,01 dalla somma delle parti (66,67% invece di 66,66%).
 - La mappa del mondo dell'allocazione geografica ora passa gradualmente ai nuovi colori quando i valori cambiano, invece di saltare.
+- Nella tabella «Altri effetti del periodo», il badge di un ricavo o di un costo ora è un contorno del colore del guadagno o della perdita: il badge pieno è solo per uno stato.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -163,6 +164,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Analisi dei lotti: i marcatori dei redditi si leggono allo stesso modo nel grafico dei prezzi e in quello di confronto: un colore per tipo (dividendo, interesse, premio), la data con l'anno e l'importo con il segno. Il grafico di custodia nomina un lotto con il suo anno e chiama «Short» un lotto corto, come gli altri grafici.
 - La finestra dello storico di un lotto scrive le date come il resto dell'app, con il nome breve del mese.
+- **Nuovi colori per i lotti.** LONG e SHORT hanno ciascuno un colore proprio, usato solo per loro, al posto del verde di un'operazione riuscita e del rosso di un errore. Un lotto chiuso ora è un grigio caldo, e nello storico del lotto uno split ha il colore di un lotto distribuito.
 
 #### 📉 Analisi del rischio
 
@@ -196,6 +198,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Dove una freccia dice se un valore è salito o sceso, la cifra non lo ripete più con + o −; gli screen reader dicono «in aumento» o «in calo».
 - Una variazione troppo piccola per vedersi, come `0,00%`, non ha più la freccia né il colore di guadagno o perdita.
 - Le icone che stanno su altri siti (broker, asset, fonti dei dati, avatar) ora arrivano dalla tua istanza; quando una non si può avere, al suo posto compare un'icona generica.
+- Le righe e le opzioni selezionate hanno uno sfondo più leggero. Un'operazione riuscita ora ha un verde tutto suo, vicino al verde acqua, diverso dal verde di un guadagno. Nel tema scuro i guadagni hanno un verde più morbido, e il rosso dei pulsanti che confermano un'eliminazione ora è lo stesso nei due temi.
 
 #### 📈 Grafici
 
@@ -203,6 +206,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I filtri a intervallo scrivono i valori sotto il cursore nella forma corta della tua lingua da mille in su (12,345K), con tutte le cifre; l'asse percentuale del confronto dei lotti scrive il segno di percentuale come lo scrive la tua lingua (12,5 % in francese).
 - Aggiornata la libreria dei grafici (ECharts 6.1): l'asse delle date di alcuni grafici, tra cui quelli dei lotti, ora mostra date leggermente diverse.
 - I testi che un grafico scrive da sé — i nomi dei mesi sugli assi delle date, la barra dello zoom — seguono la lingua dell'app invece di quella del browser.
+- **Nuovi colori per i tipi di asset, per i settori e per i paesi**, nei grafici e nei badge: più intensi, e più facili da distinguere nei due temi. La liquidità ora è verde acqua; le obbligazioni e il settore «Servizi pubblici» sono verde oliva. Nel tema chiaro i tipi di ETF sono tutti sfumature più chiare del blu degli ETF. La parte senza dati è un grigio discreto, e così una correlazione vicina a zero.
+- **Nuovi colori per i segnali dei grafici**: venti, con una serie per il tema chiaro e una per quello scuro, usati in ordine: un segnale nuovo prende il primo libero. Anche i segnali già salvati passano ai nuovi colori e seguono il tema; nessuno dei venti è verde, quindi il vecchio lime diventa ocra. Un colore scelto da te resta com'è.
+- **Un colore per ogni cosa, nelle card e nei grafici:** il patrimonio e la linea di un prezzo sono blu ardesia, non più del verde di un guadagno; il valore di acquisto è bronzo nella card **Patrimonio Netto** e nel grafico di crescita; il denaro versato è blu e quello prelevato grigio, né guadagno né perdita. Un dividendo, un interesse e un premio hanno lo stesso colore nel grafico di crescita, nei lotti e nel tooltip del grafico dei prezzi. Un lotto aperto è verde, uno in transito blu. Le linee dei broker non usano più l'ardesia dei beni «detenuti», troppo vicina al totale. Gli assi e le griglie dei grafici si vedono un po' meglio.
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -210,6 +216,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La tabella dei prezzi perde la colonna del prezzo di chiusura rettificato: nessuna fonte la riempiva e nessuno la leggeva. Il database si aggiorna da solo al primo avvio.
 - **I caricamenti vanno su disco un pezzo alla volta.** Un file grande della pagina File non occupa più tutta la sua dimensione nella memoria del server, e il caricamento di un file o di un report del broker che si interrompe a metà non lascia niente.
 - **Le anteprime si aprono prima nella griglia della pagina File**: il file che apri non aspetta più le miniature di tutta la cartella.
+- L'anteprima di una tabella (CSV, Excel) ora ha i colori dell'app anche nel tema chiaro.
 
 #### ⚙️ Impostazioni, plugin e account
 
@@ -306,6 +313,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Le vendite allo scoperto entrano nel valore del portafoglio**: con le vendite allo scoperto permesse, il denaro incassato era contato e le quote ancora da ricomprare no, quindi patrimonio, guadagno e rendimenti erano troppo alti. Ora uno scoperto conta come un debito al prezzo di oggi: guadagna quando il prezzo scende e perde quando sale. È una riga segnata «SHORT», sotto le torte la riga «Scoperti» dice quanto si deve, lo storico dell'allocazione lo disegna sotto lo zero e le analisi sui pesi di oggi dicono che non sanno contarlo.
 - **Broker**: finché i dati di un broker non sono arrivati, o se non si riescono a leggere, la sua card mostra «—» invece di «Nessuna posizione di cassa» e zero asset.
 - **Dashboard e pagina del broker**: se i dati non si potevano caricare, mostravano cifre a zero e «Nessun dato disponibile», come un conto vuoto, senza dire che qualcosa era andato storto. Ora dicono «Non è stato possibile caricare i dati.», con **Riprova**.
+- **Dashboard e pagina del broker, scheda Transazioni**: se l'elenco non si poteva leggere, niente lo diceva, e cambiando periodo o broker restavano le righe di prima. Ora la scheda dice «Non è stato possibile caricare i dati.», con **Riprova**.
+- **Dashboard e pagina del broker, «Aggiorna»**: se falliva, il messaggio mostrava le parole tecniche della richiesta (come «Request failed with status code 500»). Ora mostra il motivo dato dal server, quando c'è.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -396,6 +405,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Sul telefono, il profilo di un asset ora si legge per intero: i nomi dei dati vanno a capo dentro la loro scheda, i nomi in «Arricchitori dell'asset» non sono più troncati e «Ultime variazioni» mostra il selettore di pagina solo quando le pagine sono più di una, così non copre più le righe.
 - **Se l'elenco dei broker non si carica, ora lo schermo lo dice**, con **Riprova**. La Dashboard e la pagina dei broker non sembrano più un account vuoto, e le pagine che mostrano ancora dati avvisano che possono essere incompleti.
 - **Pagina del broker, scheda «Info»**: lo stato del conto («Attivo» o «Chiuso») è mostrato nella tua lingua.
+- Il testo più chiaro ora si legge bene anche su una riga selezionata, su un badge grigio e su un pannello sotto il mouse, dove era troppo debole.
 
 #### 📈 Grafici
 
@@ -412,7 +422,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Aree di caricamento** (pagina File e finestra «File di Importazione»): dopo aver rinominato o ritagliato un file, togliendone un altro dalla lista «Ripristina originale» poteva finire sulla riga sbagliata, e premendolo quel file veniva sovrascritto con uno diverso. Ora ogni file tiene il proprio «Ripristina originale», e non ne resta nessuno dopo aver pulito o inviato la lista.
 - **Pagina File, caricamento dei file**: quando un caricamento si interrompeva per un errore, i file non inviati sparivano dall'area di caricamento e quelli già ricevuti non comparivano nell'elenco. Ora quelli non inviati restano, così «Carica» invia solo loro; quelli ricevuti escono dall'area e compaiono nell'elenco. Dopo un cambio di scheda, «Chiudi» non chiede più conferma per file che non sono in elenco.
 - **Pagina File, caricamento dei report dei broker**: dopo un caricamento interrotto, premendo di nuovo «Carica» si inviavano un'altra volta i report già ricevuti. Ora un report ricevuto esce dalla finestra, gli altri tengono il loro broker, e inviandoli di nuovo restano nello stesso set di report. Durante l'invio la finestra lo mostra e non si può modificare né chiudere.
-- **Pagina File, errori nel caricamento dei report**: un errore diverso dal limite di spazio veniva scritto sulla pagina, nascosto dietro la finestra. Ora compare dentro la finestra.
+- **Pagina File, errori nel caricamento dei report**: un errore diverso dal limite di spazio veniva scritto sulla pagina, nascosto dietro la finestra. Ora compare dentro la finestra, con il motivo dato dal server quando c'è, invece delle parole tecniche della richiesta. Anche l'elenco che non si carica, il caricamento di un file e l'eliminazione che falliscono mostrano ora il motivo dato dal server, quando c'è.
 
 #### ⚙️ Impostazioni, plugin e account
 

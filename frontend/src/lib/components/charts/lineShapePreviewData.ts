@@ -5,6 +5,7 @@
  */
 
 import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
+import {drawnSignalColour} from '$lib/features/signals/signalColour';
 import {SIGNAL_DEFAULT_PALETTE} from '$lib/theme/chartPalettes';
 import type {LineDataPoint} from './LineChart.svelte';
 
@@ -31,5 +32,5 @@ export function previewSignal(price: readonly LineDataPoint[], label: string): R
         const window = price.slice(Math.max(0, index - 5), index + 1);
         return {date: point.date, value: Math.round((window.reduce((sum, item) => sum + item.value, 0) / window.length) * 100) / 100};
     });
-    return {id: 'preview:average', label, data, color: SIGNAL_DEFAULT_PALETTE[1], lineWidth: 2, lineType: 'dashed', markerStart: null, markerEnd: null, yAxisIndex: 0, aggregationProfile: 'last_with_range'};
+    return {id: 'preview:average', label, data, color: drawnSignalColour(SIGNAL_DEFAULT_PALETTE.light[3]), lineWidth: 2, lineType: 'dashed', markerStart: null, markerEnd: null, yAxisIndex: 0, aggregationProfile: 'last_with_range'};
 }

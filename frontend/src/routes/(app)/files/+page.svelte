@@ -23,6 +23,7 @@
     import {t} from '$lib/i18n';
     import {axiosInstance, zodiosApi} from '$lib/api';
     import {generateUUID} from '$lib/utils/core/uuid';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {auth} from '$lib/stores/app/auth';
     import BackupsSection from '$lib/features/backup/BackupsSection.svelte';
@@ -365,7 +366,7 @@
                 brimFiles = (await zodiosApi.list_files_api_v1_brokers_import_files_get()) as BrimFile[];
             }
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to load files';
+            error = extractErrorMessage(e, $t('common.errorOccurred'));
         } finally {
             loading = false;
         }
@@ -395,7 +396,7 @@
             // The files sent before this one are in the list now.
             await reloadFiles('files-reload', {soft: true});
             uploadRefusal = storageLimitNumbersOfError(e);
-            const reason = e instanceof Error ? e.message : 'Upload failed';
+            const reason = extractErrorMessage(e, $t('uploads.uploadFailed'));
             // No toast: a refusal of the space limit is said in the uploader; any other error in the page.
             if (uploadRefusal === null) error = reason;
             notify({name: 'file.upload.failed', detail: {reason}});
@@ -485,9 +486,9 @@
             // The list shows the reports that arrived; then they leave the dialog, so «Upload» again sends only the others.
             await reloadFiles('files-reload', {soft: true});
             ({files: pendingBrimFiles, assignments: fileBrokerAssignments} = withoutSentReports(pendingBrimFiles, fileBrokerAssignments, sent));
-            // Said in the dialog: the space limit with what to do (C9-1), any other error as it is.
+            // Said in the dialog: the space limit with what to do (C9-1), any other error in the server's words.
             brimRefusal = storageLimitNumbersOfError(e);
-            if (brimRefusal === null) brimError = e instanceof Error ? e.message : 'Upload failed';
+            if (brimRefusal === null) brimError = extractErrorMessage(e, $t('uploads.uploadFailed'));
             return;
         } finally {
             sendingReports = false;
@@ -599,7 +600,7 @@
             await reloadFiles('files-reload', {soft: true});
             notify({name: 'file.deleted', detail: {fileId, isBrim}});
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Delete failed';
+            error = extractErrorMessage(e, $t('uploads.deleteFailed'));
             notify({name: 'file.delete.failed', detail: {fileId, isBrim, reason: error}});
         }
     }
@@ -634,7 +635,7 @@
             await reloadFiles('files-reload', {soft: true});
             notify({name: 'file.deleted.bulk', detail: {count: deletedCount, isBrim}});
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Delete failed';
+            error = extractErrorMessage(e, $t('uploads.deleteFailed'));
             notify({name: 'file.delete.failed', detail: {isBrim, reason: error}});
         }
     }

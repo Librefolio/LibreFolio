@@ -101,7 +101,7 @@
                     >
                         <span class="min-w-0 flex-1">
                             <span class="block truncate font-medium">{user.username}</span>
-                            <span class="block truncate text-xs text-lf-muted">{user.email}</span>
+                            <span class="block truncate text-xs {selected === user.id ? 'text-lf-secondary' : 'text-lf-muted'}">{user.email}</span>
                         </span>
                         {#if matches}
                             <span class="inline-flex items-center gap-1 rounded-full border border-lf-subtle bg-lf-neutral px-2 py-0.5 text-xs text-lf-secondary"><Crown aria-hidden="true" class="h-3 w-3" />{$_('backup.ownerChoice.ownerBadge')}</span>

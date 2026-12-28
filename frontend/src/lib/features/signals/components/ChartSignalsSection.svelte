@@ -25,6 +25,7 @@
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import type {PickerAsset, PickerVerdict} from '$lib/components/ui/select/assetPicker';
     import SignalStyleEditor from './SignalStyleEditor.svelte';
+    import {drawnSignalColour, drawnSignalStyle} from '$lib/features/signals/signalColour';
     import SignalParamControl from './SignalParamControl.svelte';
     import SignalVisualLegend from './SignalVisualLegend.svelte';
     import SignalTreeSelect, {type SignalTreeGroup} from './SignalTreeSelect.svelte';
@@ -819,16 +820,16 @@
                         <!-- Local signal style strip. Backend components own their individual editors above. -->
                         {#if typeInfo?.source !== 'backend' && signal.signalType !== 'macd'}
                             <div class="pt-1.5 border-t border-lf-subtle" data-testid={`signal-style-${signal.id}`}>
-                                <SignalStyleEditor style={signal.style} onstylechange={(key, value) => updateSignalStyle(signal.id, key, value)} hideLineType={typeInfo?.source === 'local' && signal.signalType === 'rsi'} />
+                                <SignalStyleEditor style={drawnSignalStyle(signal.style)} onstylechange={(key, value) => updateSignalStyle(signal.id, key, value)} hideLineType={typeInfo?.source === 'local' && signal.signalType === 'rsi'} />
                             </div>
                         {/if}
 
                         <!-- MACD: simplified single color+line style (full MACD popover stays in modal for now) -->
                         {#if typeInfo?.source === 'local' && signal.signalType === 'macd'}
                             <div class="flex items-center gap-1.5 pt-1.5 border-t border-lf-subtle" data-testid={`signal-style-${signal.id}`}>
-                                <input type="color" value={signal.style.color} class="w-6 h-6 p-0 border border-lf-subtle rounded cursor-pointer shrink-0" title={$t('chartSettings.macdLineColor')} oninput={(e) => updateSignalStyle(signal.id, 'color', e.currentTarget.value)} />
+                                <input type="color" value={drawnSignalColour(signal.style.color)} class="w-6 h-6 p-0 border border-lf-subtle rounded cursor-pointer shrink-0" title={$t('chartSettings.macdLineColor')} oninput={(e) => updateSignalStyle(signal.id, 'color', e.currentTarget.value)} />
                                 <span class="text-[10px] text-lf-muted">MACD</span>
-                                <SignalStyleEditor style={signal.style} onstylechange={(key, value) => updateSignalStyle(signal.id, key, value)} />
+                                <SignalStyleEditor style={drawnSignalStyle(signal.style)} onstylechange={(key, value) => updateSignalStyle(signal.id, key, value)} />
                             </div>
                         {/if}
                     </div>

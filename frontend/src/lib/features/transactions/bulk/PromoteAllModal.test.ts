@@ -20,6 +20,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {ComponentProps} from 'svelte';
 import {readable, writable} from 'svelte/store';
 import {fireEvent, render, screen, within} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 
 vi.mock('$lib/i18n', () => {
     const shown = (key: string, options?: {values?: Record<string, unknown>}) => {
@@ -87,6 +88,13 @@ describe('PromoteAllModal — the answer for every pair', () => {
         await fireEvent.click(screen.getByTestId('promote-all-confirm'));
         expect(onConfirm).toHaveBeenCalledExactlyOnceWith(strategy);
         expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it('writes the hint of the chosen answer in the secondary text: the muted one is too faint on the tint', () => {
+        render(PromoteAllModal, props());
+        const group = screen.getByTestId('promote-all-choices');
+        expect(hasTint(group), 'premise: the chosen answer is tinted').toBe(true);
+        expect(mutedOnTint(group)).toEqual([]);
     });
 
     it('confirms the last answer picked', async () => {

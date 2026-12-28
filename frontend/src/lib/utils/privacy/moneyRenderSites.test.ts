@@ -200,6 +200,12 @@ const REGISTRY: Site[] = [
         why: "The one Intl exit of the file: the fifth currency formatter (formatCurrencyAmount, with the currency's CLDR digits since FMT-1) and, since DF-8h-5, the compact amount of the tornado table and its whole value for Copy. Masked in the same expression by maskCurrencyParts, which hides the digits and keeps the currency and the sign; the copy text is null under privacy before it is reached.",
     },
     {
+        file: 'lib/features/coupon-calendar/couponMonthBars.ts',
+        snippet: "`${number} ${currencyParts(currency).symbol || currency}${isTotalPartial(bar) ? ' +' : ''}`",
+        status: 'masked',
+        why: 'monthTotalText, the total written above a month of the coupon bars. `number` comes out of formatCurrencyAmountNumber (personal), and with privacy on the function returns before it: nothing is written on the canvas. Pinned by couponMonthBars.model.test.ts and CouponMonthBars.test.ts.',
+    },
+    {
         file: 'lib/features/brokers/lots/lotComparisonChartHelpers.ts',
         snippet: "style: 'currency',",
         status: 'masked',

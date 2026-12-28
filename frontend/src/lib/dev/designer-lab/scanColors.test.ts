@@ -1221,21 +1221,23 @@ describe('scanColors — the real tree, invariants only', () => {
         expect(lf.reduce((n, p) => n + p.uses, 0)).toBeLessThanOrEqual(first.meta.parity.custom);
     });
 
-    it('catalogues every chart category of DV’s file once — the sectors and «Unknown» — each theme on the line that writes the colour the charts read', () => {
+    it('catalogues every chart category of DV’s file once — the sectors and the countries — each theme on the line that writes the colour the charts read', () => {
         const categories = first.categories ?? [];
-        // In table order: the sectors as `CATEGORY_KEYS` lists them, then the bucket. The asset types and the cash are
-        // roles of tokens.css since DV-11 (`CATEGORY_ROLES`): no line of the file writes them, the Lab shows the roles.
-        expect(categories.map((c) => c.kind)).toEqual([...CATEGORY_KEYS.sector.map(() => 'sector'), 'bucket']);
-        expect(categories.filter((c) => c.kind === 'sector').map((c) => c.key)).toEqual([...CATEGORY_KEYS.sector]);
-        expect(categories.filter((c) => c.kind === 'bucket').map((c) => c.key)).toEqual(['Unknown']);
+        // In table order: the sectors as `CATEGORY_KEYS` lists them, then the countries by their place. The asset types,
+        // the cash and «Unknown» are roles of tokens.css (`CATEGORY_ROLES`): no line of the file writes them, the Lab
+        // shows the roles.
+        const expected = (['sector', 'country'] as const).flatMap((kind) => CATEGORY_KEYS[kind].map((key) => ({kind, key})));
+        expect(categories.map(({kind, key}) => ({kind, key}))).toEqual(expected);
         expect(
             categories.filter((c) => CATEGORY_ROLES.some((r) => r.target === c.target)),
             'a category drawn in a role has no line of its own',
         ).toEqual([]);
-        expect(CATEGORY_BUCKETS, 'barrier: the engine adds the cash and «Unknown»').toEqual(['Liquidity', 'Unknown']);
+        expect(
+            CATEGORY_ROLES.filter((r) => r.kind === 'bucket').map((r) => r.key),
+            'barrier: the engine adds the cash and «Unknown», both roles',
+        ).toEqual([...CATEGORY_BUCKETS]);
 
         const bad: string[] = [];
-        const expected = [...CATEGORY_KEYS.sector.map((key) => ({kind: 'sector' as const, key})), {kind: 'bucket' as const, key: 'Unknown'}];
         for (const {kind, key} of expected) {
             const target = `${kind}:${key}`;
             const found = categories.filter((c) => c.target === target);
@@ -1250,7 +1252,7 @@ describe('scanColors — the real tree, invariants only', () => {
                     bad.push(`${target} ${theme}: no literal`);
                     continue;
                 }
-                const read = chartCategoryColor(kind === 'bucket' ? 'sector' : kind, key, theme === 'dark');
+                const read = chartCategoryColor(kind, key, theme === 'dark');
                 if (lit.raw.toLowerCase() !== read.toLowerCase()) bad.push(`${target} ${theme}: the line writes ${lit.raw}, the charts read ${read}`);
                 if (first.files[lit.file] !== CATEGORY_FILE || lit.category !== target || lit.theme !== theme) bad.push(`${target} ${theme}: literal ${lit.id} is ${first.files[lit.file]}:${lit.line} ${lit.category ?? '-'} ${lit.theme}`);
             }
@@ -1259,7 +1261,7 @@ describe('scanColors — the real tree, invariants only', () => {
         expect(categories).toHaveLength(expected.length);
     });
 
-    it('shows each asset type and the cash as a view of its role, at the value tokens.css gives it and the charts read (DV-11)', () => {
+    it('shows each asset type and each bucket as a view of its role, at the value tokens.css gives it and the charts read (DV-11, round 5)', () => {
         const rows = categoryRows(first).filter((r) => r.role);
         expect(rows.map((r) => r.target)).toEqual(CATEGORY_ROLES.map((r) => r.target));
         const bad = rows.flatMap((r) =>

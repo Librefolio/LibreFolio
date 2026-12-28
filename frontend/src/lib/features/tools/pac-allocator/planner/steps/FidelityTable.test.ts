@@ -27,6 +27,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {t} from '$lib/i18n';
@@ -142,6 +143,14 @@ describe('the table «Maximum acceptable cost»', () => {
         // «Custom» chosen reads its own λ, never the one remembered: a new figure still converting has no column.
         mount(previewWith('ready', ready()), {kind: 'custom', lambda: ''}, '0.6');
         expect(cells('custom')).toEqual([]);
+    });
+
+    it('stale figures go quiet, the ones on the tint of the «Custom» column no further than the secondary text', () => {
+        mount(previewWith('waiting', ready()), {kind: 'custom', lambda: '0.6'});
+        const table = screen.getByTestId('rebalancer-planner-fidelity');
+        expect(table.getAttribute('data-stale'), 'premise').toBe('true');
+        expect(hasTint(table), 'premise: the chosen column is tinted').toBe(true);
+        expect(mutedOnTint(table)).toEqual([]);
     });
 
     it('stale figures stay, marked; a failed preview removes the table and says why', () => {
