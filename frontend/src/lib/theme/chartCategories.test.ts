@@ -58,7 +58,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {contrastRatio, parseTokens, readTokens, resolveColour, TOKEN_BLOCKS, tokenValue, toHex} from '../../../scripts/theme/theme-roles.mjs';
 import {ciede2000, deltaE00, labOf, OKLAB_XYZ, oklabOfXyz, oklchOf, SHARMA_PAIRS, SRGB_LAB, SRGB_OKLCH} from '$test/colorDistance';
 
-import {CATEGORY_BUCKETS, CATEGORY_KEYS, CATEGORY_ROLES, CATEGORY_SEQUENCE, categoryColor, type CategoryKind, type CategoryRef, COUNTRY_SEQUENCE, countryColors, isUnclassifiedCountry, lookupKey, sequenceColor} from './chartCategories';
+import {CATEGORY_BUCKETS, CATEGORY_KEYS, CATEGORY_ROLES, CATEGORY_SEQUENCE, categoryColor, type CategoryKind, type CategoryRef, COUNTRY_SEQUENCE, countryColors, isUnclassifiedCountry, LINE_SEQUENCE, lookupKey, sequenceColor} from './chartCategories';
 import {growthBrokerColor} from './chartPalettes';
 import {familyShade, shadePoles} from './chartShades';
 import {setRoleReader} from './roleColors';
@@ -247,7 +247,7 @@ describe('categoryColor — the lookup', () => {
 const NAMESPACE: Record<string, unknown> = await vi.importActual('./chartCategories');
 
 /** What the module's header documents, the types aside (`CategoryKind` and `CategoryRef` are erased). */
-const DOCUMENTED_EXPORTS = ['CATEGORY_BUCKETS', 'CATEGORY_KEYS', 'CATEGORY_ROLES', 'CATEGORY_SEQUENCE', 'COUNTRY_SEQUENCE', 'categoryColor', 'countryColors', 'isUnclassifiedCountry', 'lookupKey', 'sequenceColor'];
+const DOCUMENTED_EXPORTS = ['CATEGORY_BUCKETS', 'CATEGORY_KEYS', 'CATEGORY_ROLES', 'CATEGORY_SEQUENCE', 'COUNTRY_SEQUENCE', 'LINE_SEQUENCE', 'categoryColor', 'countryColors', 'isUnclassifiedCountry', 'lookupKey', 'sequenceColor'];
 
 /** Every path under `value`, at any depth, that holds a colour or a `{light, dark}` pair. */
 function colourLeaks(value: unknown, at: string): string[] {
@@ -453,13 +453,18 @@ describe('countryColors — the countries in the order given take the country se
 });
 
 describe('growthBrokerColor — the Growth chart’s broker lines (GR5, TD-1b, DV-8)', () => {
-    /** The designer's colours of her first eight types, in her order, as `same` reads them: the bases of lines 0–7. */
+    /** The types of lines 0–7, by hand: the designer's order without the «hold» type, too near the total line (round 5). */
+    const LINE_TYPES = ['STOCK', 'ETF', 'BOND', 'CRYPTO', 'FUND', 'CROWDFUND', 'COMMODITY', 'REAL_ESTATE'];
+
+    /** The designer's colours of those types, as `same` reads them: the bases of lines 0–7. */
     function designerEight(dark: boolean): string[] {
-        return CATEGORY_SEQUENCE.map(({kind, key}) => {
-            if (kind !== 'type') throw new Error(`${kind} ${key}: the broker lines take the first eight types`);
-            return same(designerValue('type', key, dark));
-        });
+        return LINE_TYPES.map((key) => same(designerValue('type', key, dark)));
     }
+
+    it('the sequence is those eight types, and the other charts keep the «hold» type in theirs', () => {
+        expect(LINE_SEQUENCE).toEqual(LINE_TYPES.map((key) => ({kind: 'type', key})));
+        expect(CATEGORY_SEQUENCE.map(({key}) => key)).toContain('HOLD');
+    });
 
     /** The roles read while `draw` runs, through an injected reader that answers none: the stand-ins stand. */
     function rolesReadBy(draw: () => unknown): string[] {
@@ -478,7 +483,7 @@ describe('growthBrokerColor — the Growth chart’s broker lines (GR5, TD-1b, D
         setRoleReader(null);
     });
 
-    it.each(THEME_CASES)("%s: lines 0–7 take the designer's first eight types, in her order", (_theme, dark) => {
+    it.each(THEME_CASES)("%s: lines 0–7 take eight of the designer's types, in her order, without the «hold» one", (_theme, dark) => {
         const eight = designerEight(dark);
         expect(eight, 'barrier: eight distinct colours, so a line out of place is seen').toHaveLength(8);
         expect(new Set(eight).size).toBe(8);
@@ -504,7 +509,7 @@ describe('growthBrokerColor — the Growth chart’s broker lines (GR5, TD-1b, D
 
         // Eight rounds: the bases, their six shades, and the round the cycle restarts with.
         const lines = Array.from({length: 64}, (_, index) => growthBrokerColor(index, dark));
-        expect(lines, 'every line: the sequence of the eight types, on the default poles').toEqual(lines.map((_, index) => sequenceColor(CATEGORY_SEQUENCE, index, dark, poles)));
+        expect(lines, 'every line: the sequence of the eight types, on the default poles').toEqual(lines.map((_, index) => sequenceColor(LINE_SEQUENCE, index, dark, poles)));
     });
 
     it.each(THEME_CASES)('%s: lines 0–55 are 56 distinct colours, never a silent repeat; line 56 starts the cycle again at the first shade', (_theme, dark) => {
@@ -528,7 +533,7 @@ describe('growthBrokerColor — the Growth chart’s broker lines (GR5, TD-1b, D
 
     it.each(THEME_CASES)('%s: reads the page’s card only where a shade needs the default poles — not for lines 0–7, not when the poles are given', (_theme, dark) => {
         expect(
-            rolesReadBy(() => CATEGORY_SEQUENCE.map((_, index) => growthBrokerColor(index, dark))),
+            rolesReadBy(() => LINE_SEQUENCE.map((_, index) => growthBrokerColor(index, dark))),
             'lines 0–7 are base colours: no role is read for them',
         ).toEqual([]);
         expect(

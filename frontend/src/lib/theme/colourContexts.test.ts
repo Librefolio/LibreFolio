@@ -26,7 +26,10 @@ import {readTokens, resolveColour, toHex} from '../../../scripts/theme/theme-rol
 import {deltaE00, oklchOf} from '$test/colorDistance';
 
 import {categoryColor, COUNTRY_SEQUENCE} from './chartCategories';
-import {CORRELATION_SCALE} from './chartPalettes';
+import {CORRELATION_SCALE, growthBrokerColor} from './chartPalettes';
+import {GROWTH_SERIES} from './chartTheme';
+import {parseRgb, parseRgba, withHexAlpha} from './colorAlpha';
+import {over} from './contrast';
 import {themed} from './themePair';
 
 /** The distance from which two colours are distinct (round 5, §2): under it a pair needs a name. */
@@ -69,6 +72,21 @@ const roles =
     (dark: boolean): Member[] =>
         names.map((name) => [name, roleColour(`--lf-${name}`, dark)]);
 
+/** Series of the Growth chart, each named by its key: the pairs of `chartTheme.ts`, which stand on roles. */
+const growth =
+    (...keys: Array<keyof typeof GROWTH_SERIES>) =>
+    (dark: boolean): Member[] =>
+        keys.map((key) => [key, themed(GROWTH_SERIES[key], dark)]);
+
+/** `colour` as an area of the Growth chart shows it: at 27 % (`44`, as `growthChartSeries.ts` writes it) on the card. */
+function areaOnCard(colour: string, dark: boolean): string {
+    const area = parseRgba(withHexAlpha(colour, '44'));
+    const card = parseRgb(roleColour('--lf-surface-card', dark));
+    if (!area || !card) throw new Error(`not a colour: ${colour}`);
+    const {r, g, b} = over(area, card);
+    return `#${[r, g, b].map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** The eleven families of asset types. */
 const ASSET_TYPES = ['cat-stock', 'cat-etf', 'cat-bond', 'cat-crypto', 'cat-fund', 'cat-hold', 'cat-crowdfund', 'cat-commodity', 'cat-real-estate', 'cat-index', 'cat-other'];
 
@@ -90,6 +108,29 @@ const CONTEXTS: readonly Context[] = [
         size: 14,
         reach: 3,
         members: (dark) => COUNTRY_SEQUENCE.map(({kind, key}, index) => [`country ${index + 1}`, categoryColor(kind, key, dark)]),
+    },
+    {
+        // The «hold» type is not among them: it measured 9.8 and 3.7 from the total. From the ninth line on a colour is a shade.
+        name: 'the P&L of the Growth chart: the first eight broker lines and the total',
+        size: 9,
+        members: (dark) => [...Array.from({length: 8}, (_, index): Member => [`broker line ${index + 1}`, growthBrokerColor(index, dark)]), ...roles('series-nav')(dark)],
+    },
+    {
+        // The colour of the cash would be 3.6 from the returns in light: a fill at 27 % brings two colours near (GR-D27).
+        name: 'the Value view of the Growth chart: the three stacked areas, as they show on the card',
+        size: 3,
+        members: (dark) => growth('bookAssetLike', 'cashContributed', 'cashGenerated')(dark).map(([name, colour]): Member => [name, areaOnCard(colour, dark)]),
+    },
+    {
+        name: 'the Income view of the Growth chart: the events, the costs, the deposits and the purchases',
+        size: 7,
+        members: growth('dividend', 'interest', 'reward', 'costs', 'deposit', 'bookAssetLike', 'cashGenerated'),
+        exceptions: (['light', 'dark'] as const).map((theme) => ({
+            theme,
+            pair: ['dividend', 'bookAssetLike'] as const,
+            measured: theme === 'dark' ? 8.7 : 8.5,
+            reason: 'two approved values (GR-D28): they stand in different columns, always in the same order, and the legend and the tooltip name them',
+        })),
     },
 ];
 
