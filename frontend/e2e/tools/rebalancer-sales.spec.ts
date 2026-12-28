@@ -177,6 +177,19 @@ test.describe('Portfolio rebalancer — sales and taxes on real data (S7, S18, S
             for (const sale of sales) {
                 await shows(block.locator(`tr[data-row-id="${attr(sale.order_id)}"]`).getByTestId(`${PREFIX}-plan-sale-gain`), computedAmount(sale.realized_gain, places, true, 'realized gain'), 'the gain of the row');
             }
+            // On a desktop the sales fit their card and no amount is cut; on a phone the table scrolls inside it.
+            if ((page.viewportSize()?.width ?? 0) >= 1280) {
+                await page.evaluate(async () => {
+                    await document.fonts.ready;
+                });
+                for (const sale of sales) {
+                    for (const column of ['proceeds', 'gain']) {
+                        const cell = block.locator(`tr[data-row-id="${attr(sale.order_id)}"] [data-column-id="${column}"]`);
+                        await expect.poll(async () => cell.evaluate((node) => node.scrollWidth - node.clientWidth), {message: `the ${column} of a sale is whole`}).toBeLessThanOrEqual(0);
+                    }
+                }
+                expect(await block.getByTestId('dt-scroll').evaluate((node) => node.scrollWidth - node.clientWidth), 'the sales do not scroll sideways').toBeLessThanOrEqual(0);
+            }
             await checkSaleDetail(page, view, gain, places);
         });
 
