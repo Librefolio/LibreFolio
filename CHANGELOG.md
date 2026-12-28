@@ -281,7 +281,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saxo: a quantity such as `1,250` is read as 1250 when the price beside it has a decimal point (`Buy 1,250 @ 2.00 EUR`); before, it was read as 1.25. When the row does not say which it is, it is left out and listed in a warning.
 - Revolut (investment account): a row that ends too early no longer makes the import of the whole file fail, and a row with no currency, neither in its column nor beside the amount, is no longer read in dollars. Only that row is left out and listed in a warning.
 - Trading 212: when no row of a file can be imported, you now see the warning that lists the rows left out. Before, the file was refused with «The file holds no valid transactions.» and nothing else.
-- Deblock and the Central Bank of Kenya show their logo again.
+- Deblock shows its logo again.
 - Bitvavo, CoinTracking, Crypto.com and Delta: SOL is now read as Solana. It is also the code of an old Peruvian currency, so a deposit, a withdrawal, a reward or a fee in SOL was refused with an error, and CoinTracking and Crypto.com left out purchases and sales of Solana. To add those rows, import the file again and skip the ones you already have.
 - Saxo: a file whose column names have a space beside them is recognised. Bitvavo: a row without a type is listed in a warning, no longer left out in silence. In 23 CSV importers, the generic one included, a warning names the right line of the file also after a blank line.
 - Investimental (beta): an order with a quantity, an amount, a fee, a time or a trade number that cannot be read is no longer imported from its other lines. Before, a sale filled in several parts could be saved with only some of its shares. The whole order is listed in a warning with a link to open an issue, and the other orders are imported.
@@ -350,6 +350,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed, or the rate of the new amounts once you change one.
 - FX pair page: when a newly added pair is opened before its rates arrive, the comparisons now appear once the first sync ends, without «Reload».
 - The CSV file of exchange rates that the app exports can be imported back as it is: its "base" and "quote" columns give the direction.
+- The Central Bank of Kenya shows its logo again.
 
 #### 🧮 Lots analysis
 
@@ -488,6 +489,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Freetrade**: in new imports, the Stamp Duty and FX Fee of a buy or sell become a TAX and a FEE linked to the trade, and the trade amount no longer includes them. Transactions imported before are not changed.
 - **Crédit Agricole 2.2.0**: to get the history before your account export, delete the broker's Crédit Agricole transactions and import again.
 - **Rabobank and Saxo (🧪 Beta)**: an amount imported with its sign turned round stays as it is: for example a reversed dividend saved as a dividend received, a credit saved as a Fee or, for Rabobank, interest charged saved as interest received and a dividend tax saved as a dividend. Delete those transactions first, then import the file again: Rabobank's interest and dividend tax come in right; every other such row, of either broker, is listed in a warning, for you to add by hand.
+- **Saxo (🧪 Beta)**: a quantity such as `1,250` imported as 1.25 stays as it is, and importing the file again adds the right row beside it. Delete that transaction first, then import again.
 
 #### ⚙️ Settings, plugins and accounts
 
