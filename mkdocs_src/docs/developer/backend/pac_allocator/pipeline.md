@@ -94,8 +94,9 @@ Checks worth knowing before touching the contracts:
 - **Targets**: every Asset needs a weight, each in `[0, 1]`; the weights of every entry (Assets, cash
   entries, all the cash) sum to exactly one (`allocation.target_weight_missing`, `target_weight_out_of_range`,
   `target_total_not_one`).
-- **Money to invest**: with no selected cash and no contribution at all, `allocation.no_selected_funding` (`missing`,
-  hence `needs_input`).
+- **Money to invest**: with no selected cash and no contribution at all, a plan that only buys answers
+  `allocation.no_selected_funding` (`missing`, hence `needs_input`). «Invest and sell» funds itself by selling, and the
+  Rebalancer's [preview](tool_envelope.md#preview) counts with no money.
 - **Quote**: a missing quote is `allocation.price_missing` plus `quote_base_quantity_missing` (both `missing`, hence
   `needs_input`); a non-positive price or quote basis is `invalid` (`allocation.nonpositive_price`,
   `invalid_quote_basis`).
