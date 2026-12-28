@@ -153,7 +153,7 @@ interface DrawnSlice {
     name: string;
     value: number;
     itemStyle?: {color?: string};
-    label?: {formatter?: string; rich?: {avatar?: {color?: string; backgroundColor?: unknown}}};
+    label?: {formatter?: string; rich?: {avatar?: {color?: string; backgroundColor?: unknown; fontSize?: number; fontWeight?: string}}};
 }
 
 /** What one draw handed ECharts: its slices, owners first, the available share last. */
@@ -357,16 +357,21 @@ describe('SemiDonutChart — the initial on each disc, in the text that reads be
         ]);
     });
 
-    it.each(THEMES)("$theme theme: the initials of the first eight owners reach 4.5:1 on their discs, in the theme's own colours", async ({dark}) => {
+    it.each(THEMES)("$theme theme: the initials are large text, at 4.5:1 on the discs of the first eight owners and at 3:1 past them, in the theme's own colours", async ({dark}) => {
         document.documentElement.classList.toggle('dark', dark);
-        await mountDonut();
+        // Three rounds of the sequence, the owners listed in the order of their keys.
+        const owners: Owner[] = Array.from({length: 3 * CATEGORY_SEQUENCE.length}, (_, rank) => ({key: rank + 1, name: `Owner ${rank + 1}`, percentage: 4, avatarUrl: null}));
+        await mountDonut(owners);
 
+        const initials = ownerSlices().map((slice, rank) => {
+            const avatar = slice.label?.rich?.avatar;
+            return {name: slice.name, rank, size: avatar?.fontSize ?? 0, weight: avatar?.fontWeight, ratio: contrastRatio(String(avatar?.color), String(slice.itemStyle?.color))};
+        });
+        expect(initials, 'the donut did not draw every owner').toHaveLength(owners.length);
         // Past the eighth owner a disc is a shade of a colour already used, and some are too halfway for either text to
-        // reach 4.5:1: there the initial takes the better of the two (above).
-        const firstRound = ownerSlices().filter(({name}) => RANK[name] < CATEGORY_SEQUENCE.length);
-        const measured = firstRound.map((slice) => ({name: slice.name, ratio: contrastRatio(String(slice.label?.rich?.avatar?.color), String(slice.itemStyle?.color))}));
-        expect(measured, 'the donut did not draw the whole first round').toHaveLength(CATEGORY_SEQUENCE.length);
-        expect(measured.filter(({ratio}) => !(ratio >= 4.5))).toEqual([]);
+        // reach 4.5:1. From 18.66 px in bold WCAG asks 3:1, so a smaller initial would need another colour there.
+        expect(initials.filter(({size, weight}) => !(size >= 18.66 && weight === 'bold'))).toEqual([]);
+        expect(initials.filter(({rank, ratio}) => !(ratio >= (rank < CATEGORY_SEQUENCE.length ? 4.5 : 3)))).toEqual([]);
     });
 });
 
