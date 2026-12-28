@@ -194,7 +194,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Export IA : les tableaux de lots montrent FIFO et LIFO côte à côte ; l'IA demande lequel vos règles fiscales utilisent.
 - AI Export : **Stratégies de protection** et **Régime de marché** donnent deux fois le mauvais mois et la volatilité du portefeuille, sur les positions actuelles et sur l'historique du portefeuille. Auparavant, seules les positions actuelles étaient mesurées. L'IA décide d'après les positions actuelles ; après un achat, une vente ou un dépôt important, les deux chiffres peuvent être très différents.
 - AI Export : **Rééquilibrage du portefeuille** et **Régime de marché** savent que l'outil de rééquilibrage peut aussi vendre. L'IA indique « Investir et vendre » seulement si vous autorisez les ventes, et laisse à l'outil le nombre de parts et l'estimation des impôts ; les étapes qu'elle vous donne comprennent l'étape Fiscalité.
-- AI Export : pour l'export d'un portefeuille ou d'un courtier, l'application calcule le portefeuille une seule fois, et non plus de deux à quatre. L'export est prêt un peu plus tôt, surtout **Stratégies de protection** et **Régime de marché**.
+- AI Export : pour l'export d'un portefeuille ou d'un courtier, l'application calcule le portefeuille une seule fois, et non plus de deux à quatre, et lit les données des tableaux de lots pour tous vos actifs ensemble. L'export est prêt un peu plus tôt, surtout **Stratégies de protection** et **Régime de marché**.
 
 #### 🖥️ Interface et accessibilité
 
@@ -324,7 +324,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📊 Tableau de bord et Allocation
 
 - Les bougies de profits et pertes du week-end ne dépendent plus d'un actif que vous ne possédez pas encore.
-- Une période qui commence un week-end ou un autre jour sans prix s'ouvre désormais avec la même bougie de profits et pertes qu'une période plus longue montre pour ce jour. Auparavant, sa première bougie était plate.
+- Une période qui commence un week-end ou un autre jour sans prix s'ouvre désormais avec la même bougie de profits et pertes qu'une période plus longue montre pour ce jour. Auparavant, sa première bougie était plate. La valeur de clôture ne change pas.
 - Tableau de bord › Vos positions › Carte : la valeur et le poids dans la VNI d'un courtier ou d'un type d'actif sont désormais les totaux du portefeuille — le poids n'est plus une somme de pourcentages arrondis, et une position de valeur négative est comptée.
 - Sur téléphone, le titre de la carte Allocation tient sur une ligne : le bouton «Analyser» passe sur sa propre ligne, sous le titre.
 - Le tableau de l'Allocation s'utilise désormais au clavier : Tab atteint une ligne, Entrée ou Espace ouvre une part.
