@@ -440,6 +440,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Sul telefono, l'email e la data di un account restano dentro la sua riga nella scheda **Utenti**, e un elenco delle impostazioni in fondo alla pagina si apre verso l'alto.
 - **Preferenze**: quando il server rifiuta il salvataggio, la pagina dice il motivo, invece di «Request failed with status code 403».
 - **Impostazioni Globali**: anche qui, quando il server rifiuta, la pagina dice perché, invece di un messaggio tecnico come «Request failed with status code 400».
+- Mentre scegli un'icona o un avatar con il suo indirizzo, al sito che ospita l'immagine non viene più detto quale istanza la chiede.
 
 #### 🐳 Docker, backup e documentazione
 
