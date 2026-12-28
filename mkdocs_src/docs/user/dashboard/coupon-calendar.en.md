@@ -59,6 +59,8 @@ One line per bond, from its first interest day to its maturity: which bond pays,
 A track marks the time you hold the bond. A coupon paid outside it was not yours: it shows as a dot you can read, and
 it has no row in the table.
 
+On a line whose coupons are too close together, the capsules narrow and lose their sign. Zoom in to see it again.
+
 ---
 
 ## 📋 The payment days {: #payment-days }
@@ -66,6 +68,8 @@ it has no row in the table.
 The table lists every coupon of your bonds from the start of the time range to maturity, and opens on the next one.
 **Your nominal** is what you held at the start of the payment day; for a future coupon, what you hold today. The
 expected amount follows from it.
+
+The rows of the time range have a tinted background, the same the range has in the **By bond** chart.
 
 !!! example "From 100 to your nominal"
 
