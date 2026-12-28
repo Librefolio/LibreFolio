@@ -894,13 +894,14 @@ def _owner_becomes(state: RestoreState, user_id: int) -> dict[str, Any]:
     return {"owner_user_id": user_id, "owner_changed": True if user_id != state.owner_user_id else state.owner_changed}
 
 
-def record_owner_by_hand(data_dir: Path, stage_id: str, user_id: int, outcome: str) -> bool:
-    """Record in the restore ``stage_id`` the account the operator made the owner's (``user reassign-owner``), and that it is
-    done: no start gives it to another account nor keeps the instance closed. Whether it kept the instance closed until
-    now. Nothing is written when the restore no longer waits for its owner."""
+def record_owner_by_hand(data_dir: Path, stage_id: str, user_id: int, outcome: str, *, settled_too: bool = False) -> bool:
+    """Record in the restore ``stage_id`` the account the operator made the owner's (``user reassign-owner``, ``backup
+    pending --recover new_owner``), and that it is done: no start gives it to another account nor keeps the instance closed.
+    Whether it kept the instance closed until now. Nothing is written when the restore no longer waits for its owner, unless
+    ``settled_too``: the account it gave is gone, and this one is in its place."""
     with _apply_lock(data_dir):
         state = _read_state(data_dir)
-        if state is None or state.stage_id != stage_id or not _awaits_owner(state):
+        if state is None or state.stage_id != stage_id or not (_awaits_owner(state) or (settled_too and state.status == "committed")):
             return False
         _write_state(data_dir, state.model_copy(update={**_owner_becomes(state, user_id), "owner_outcome": outcome}))
     logger.warning("The owner of the restored data was set by hand", stage_id=stage_id, user_id=user_id, outcome=outcome)

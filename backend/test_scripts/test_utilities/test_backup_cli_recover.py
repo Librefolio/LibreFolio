@@ -68,6 +68,11 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
 (i) ``owner_changed`` (request 161, point 1): ``true`` when the state records it, ``false`` when it does not or there is no
     restore, ``null`` when the state cannot be read or an earlier version wrote it, without the field.
 
+(j) ``--recover new_owner`` and ``--yes`` (request 161, point 2): what it does is ``test_backup_owner_real.py``'s, on a real
+    restored database; here its usage. ``--yes`` goes with ``new_owner`` only, and ``new_owner`` needs it with ``--json`` or
+    without a terminal to ask on: exit 2, on standard error, before anything is read. Where the state does not offer it,
+    exit 4 (3 without a restore), as for every choice, and no question.
+
 Pure, as ``test_backup_cli_restore.py``, whose fixtures and helpers are imported: data directories under ``tmp_path`` seen
 through ``LIBREFOLIO_DATA_DIR`` (production mode, checked); the commands run in this process through the parser
 ``register_subparser`` builds, standard output and standard error told apart by ``capsys``; the cases that must not hang
@@ -1360,17 +1365,89 @@ def test_pending_json_says_whether_the_owner_s_account_changed(tmp_path, monkeyp
 
 
 def test_the_help_and_the_choices_name_owner():
-    """(g) §9.2: ``RECOVER_CHOICES`` is ``("previous", "cancel", "owner")``."""
-    assert backup_cli.RECOVER_CHOICES == ("previous", "cancel", "owner"), f"the choices: {backup_cli.RECOVER_CHOICES}"
+    """(g) §9.2, (j): the words a program may find in ``choices`` and may give to ``--recover``: few, and each one that its
+    reader takes (the hosting panel's: a letter, then letters, digits and ``_``, up to 64; six words at most)."""
+    assert backup_cli.RECOVER_CHOICES == ("previous", "cancel", "owner", "new_owner"), f"the choices: {backup_cli.RECOVER_CHOICES}"
+    assert len(backup_cli.RECOVER_CHOICES) <= 6 and all(re.fullmatch(r"[a-z][a-z0-9_]{0,63}", word) for word in backup_cli.RECOVER_CHOICES)
     print_success("RECOVER_CHOICES")
 
 
 def test_pending_help_names_the_owner_choice(monkeypatch, capsys):
-    """(g) §9.2: the help of ``--recover`` names ``owner``."""
+    """(g) §9.2, (j): the help of ``--recover`` names ``owner`` and ``new_owner``, and ``--yes`` has its own entry."""
     text = cli.help_of(monkeypatch, capsys, "backup", "pending")
     recover = text[text.rindex("--recover") :].split(" --json ")[0]
-    assert recover.startswith("--recover CHOICE") and "owner" in recover, f"--recover's own entry of the help names owner: {recover}"
+    assert recover.startswith("--recover CHOICE") and " owner:" in recover and " new_owner:" in recover, f"--recover's own entry of the help names both: {recover}"
+    assert " --yes " in text[text.rindex("--recover") :], f"--yes: {text}"
     print_success("pending --help: owner")
+
+
+# --- (j) --recover new_owner: its usage --------------------------------------------
+
+
+def usage_error(capsys, *argv: str) -> str:
+    """What ``dev.py backup pending <argv>`` says when it is used wrongly: exit 2, nothing on standard output."""
+    capsys.readouterr()
+    args = parser().parse_args(["backup", "pending", *argv])
+    with pytest.raises(SystemExit) as done:
+        args.func(args)
+    said = capsys.readouterr()
+    assert (done.value.code, said.out) == (2, ""), f"exit {done.value.code}: {said.out}{said.err}"
+    return said.err
+
+
+@pytest.fixture
+def nothing_to_read(tmp_path, monkeypatch) -> Path:
+    """A data directory that is not there: whatever reads it answers exit 5, so an exit 2 read nothing."""
+    monkeypatch.delenv("LIBREFOLIO_TEST_MODE", raising=False)
+    monkeypatch.setenv("LIBREFOLIO_DATA_DIR", str(tmp_path / "gone"))
+    return tmp_path / "gone"
+
+
+def terminals(monkeypatch, *, stdin: bool, stdout: bool) -> None:
+    monkeypatch.setattr("sys.stdin.isatty", lambda: stdin, raising=False)
+    monkeypatch.setattr("sys.stdout.isatty", lambda: stdout, raising=False)
+
+
+@pytest.mark.parametrize(
+    ("argv", "stdin", "stdout"),
+    [
+        pytest.param(("--json",), True, True, id="json-at-a-terminal"),
+        pytest.param(("--json",), False, False, id="json"),
+        pytest.param((), False, True, id="nobody-types"),
+        pytest.param((), True, False, id="the-text-goes-to-a-file"),
+        pytest.param((), False, False, id="a-script"),
+    ],
+)
+def test_new_owner_without_a_person_to_ask_needs_yes(monkeypatch, capsys, nothing_to_read, argv, stdin, stdout):
+    """(j) The question names an address: it is asked only where a person reads it and types. Anywhere else ``--yes``, and
+    without it nothing is read, written or made."""
+    terminals(monkeypatch, stdin=stdin, stdout=stdout)
+    said = usage_error(capsys, *argv, "--recover", "new_owner")
+    assert "--yes" in said and "new_owner" in said, said
+    assert not nothing_to_read.exists()
+    assert go(capsys, "pending", *argv, "--recover", "new_owner", "--yes").code == 5, "barrier: with --yes the data directory is read"
+    print_success("exit 2")
+
+
+@pytest.mark.parametrize("argv", [("--yes",), ("--yes", "--json"), ("--recover", "owner", "--yes"), ("--recover", "previous", "--yes", "--json"), ("--recover", "cancel", "--yes"), ("--cancel", "--yes"), ("--allow-removing-backups", "--yes"), ("--recover", "tomorrow", "--yes")])
+def test_yes_goes_with_new_owner_only(monkeypatch, capsys, nothing_to_read, argv):
+    """(j) The other choices never ask, so a ``--yes`` there is somebody who means another command: exit 2, nothing read."""
+    said = usage_error(capsys, *argv)
+    assert "--yes" in said and "new_owner" in said, said
+    print_success(f"{' '.join(argv)}: exit 2")
+
+
+@pytest.mark.parametrize("arrange", [pytest.param(_none, id="no-state"), pytest.param(owner_state(), id="refused-nobody-can-tell"), pytest.param(owner_state("pending"), id="pending"), pytest.param(_unreadable("invalid"), id="unreadable")])
+def test_new_owner_where_it_is_not_offered_asks_nothing_and_changes_nothing(tmp_path, monkeypatch, capsys, arrange):
+    """(j) At a terminal too: the question comes only once the choice is a valid one (``asks_nothing`` fails on any)."""
+    root = instance(tmp_path, monkeypatch)
+    arrange(monkeypatch, root)
+    before = base.everything(root)
+    terminals(monkeypatch, stdin=True, stdout=True)
+    ran = go(capsys, "pending", "--recover", "new_owner")
+    assert ran.code == (3 if before == base.everything(root) and not base.state_path(root).exists() else 4), ran.out
+    assert base.everything(root) == before, "nothing changed"
+    print_success(f"exit {ran.code}")
 
 
 # --- --recover owner where the state does not offer it ----------------------------
