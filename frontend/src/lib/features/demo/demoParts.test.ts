@@ -484,5 +484,5 @@ describe('the comparison with an index', () => {
 
 it('the whole question of any other route is the question itself', () => {
     const body = {dimension: 'sector', broker_ids: [1]};
-    expect(wholeBody({method: 'POST', url: '/api/v1/portfolio/allocation', body}, {brokers: [1, 2], pairs: [], benchmarks: [], positions: []})).toBe(body);
+    expect(wholeBody({method: 'POST', url: '/api/v1/portfolio/summary', body}, {brokers: [1, 2], pairs: [], benchmarks: [], positions: []})).toBe(body);
 });

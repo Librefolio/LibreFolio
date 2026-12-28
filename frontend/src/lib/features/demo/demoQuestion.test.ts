@@ -1,7 +1,7 @@
 /** demoQuestion: which recorded answer a request asks for (its key), and what of that answer the page asked (its cut). */
 import {describe, expect, it} from 'vitest';
 import {addDays} from '$lib/utils/dateOnly';
-import {readKey} from './demoKey';
+import {ALLOCATION, readKey} from './demoKey';
 import {POSITIONS, readQuestion, REPORT, TRANSACTIONS, wholeReportBody, type DemoFrame, type DemoRequest} from './demoQuestion';
 
 type Json = Record<string, unknown>;
@@ -165,6 +165,26 @@ describe('the report', () => {
         expect(whole).toEqual({...body, ...Object.fromEntries(Object.keys(SWITCHES).map((name) => [name, true]))});
         expect(body).toEqual(before);
         expect(cut(whole)).toEqual(RECORDED);
+    });
+});
+
+describe('the allocation', () => {
+    const body: Json = {dimension: 'geography', broker_ids: [1, 2], target_currency: 'EUR'};
+    const recorded: Json = {slices: [{key: 'ITA'}], history: [{date: '2027-01-11'}]};
+
+    it('with its history or without is one question, asked with it', () => {
+        const [wide, narrow] = [onlyPiece(post(ALLOCATION, {...body, include_history: true})), onlyPiece(post(ALLOCATION, body))];
+        expect(narrow.key).toBe(wide.key);
+        expect(narrow.ask.body).toEqual({...body, include_history: true});
+        expect(keyOf(post(ALLOCATION, {...body, dimension: 'asset'}))).not.toBe(wide.key);
+    });
+
+    it('has a history only for who asks it', () => {
+        const before = structuredClone(recorded);
+        expect(cutOf(post(ALLOCATION, {...body, include_history: true}), recorded)).toEqual(recorded);
+        expect(cutOf(post(ALLOCATION, body), recorded)).toEqual({...recorded, history: null});
+        expect(cutOf(post(ALLOCATION, {...body, include_history: false}), recorded)).toEqual({...recorded, history: null});
+        expect(recorded).toEqual(before);
     });
 });
 
