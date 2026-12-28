@@ -4,9 +4,10 @@
  */
 import {describe, expect, it} from 'vitest';
 import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
+import {L3_WINDOW_PRESETS} from '$lib/features/risk/levels/l3Trajectory';
 import {CALENDAR_RETURN_SIGNAL_CODE} from '$lib/features/signals/calendarReturn';
 import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
-import {createNearest, isCustomWindow} from './demoNearest';
+import {createNearest, isCustomWindow, RISK_WINDOWS, ROLLING_WINDOWS} from './demoNearest';
 import {answerQuestion, readQuestion} from './demoQuestion';
 
 const END = '2027-02-11';
@@ -40,6 +41,7 @@ const ALLOCATION = '/api/v1/portfolio/allocation';
 const RISK = '/api/v1/risk/query';
 const PRICES = '/api/v1/assets/prices/query';
 const RATES = '/api/v1/fx/currencies/convert';
+const ELIGIBILITY = '/api/v1/risk/eligibility';
 
 describe('the bars by year', () => {
     const bars = (date_range: {start: string; end: string}): DemoRequest =>
@@ -203,30 +205,38 @@ describe('the changes of a price or a rate, on free days', () => {
     });
 });
 
+it("the windows of the risk's curves are its buttons', and the two years «Custom» opens on", () => {
+    expect(RISK_WINDOWS).toEqual([...L3_WINDOW_PRESETS.map(({days}) => days), 730]);
+});
+
 describe('the filter of the allocation', () => {
     const allocation = (filter: Json, range = MONTH) => post(ALLOCATION, {broker_ids: [1], date_range: range, dimension: 'sector', ...filter});
-    const recorded = [allocation({}), allocation({classes: ['STOCK', 'BOND']}), allocation({classes: ['STOCK']})];
+    // First what one press leaves out, «no class at all» too: the whole view must be found behind them.
+    const pressed = [{classes: []}, {classes: ['STOCK', 'BOND']}, {classes: ['BOND'], types: ['ETF_STOCK']}, {exclude_asset_ids: [8]}, {exclude_buckets: ['Unknown']}];
+    const recorded = [...pressed.map((filter) => allocation(filter)), allocation({})];
+    const WHOLE = pressed.length;
+
+    it.each(pressed.map((filter, index) => [JSON.stringify(filter), filter, index] as const))('%s, recorded: it is its own answer, and nothing is told', async (_case, filter, index) => {
+        expect(await answer(recorded, allocation(filter))).toEqual({from: [index], told: {[ALLOCATION]: null}});
+    });
 
     it.each([
-        ['a title', {exclude_asset_ids: [7]}, 0],
-        ['a sector', {exclude_buckets: ['Unknown']}, 0],
-        ['both, inside two classes', {classes: ['BOND', 'STOCK'], exclude_asset_ids: [7], exclude_buckets: ['Other']}, 1],
-        ['a title, inside a class', {classes: ['STOCK'], exclude_asset_ids: [7]}, 2],
-    ])('without %s: the view that still counts it, the classes kept', async (_case, filter, from) => {
-        expect(await answer(recorded, allocation(filter))).toEqual({from: [from], told: {[ALLOCATION]: {kind: 'filter'}}});
+        ['a title', {exclude_asset_ids: [7]}],
+        ['another part of a sector', {exclude_buckets: ['Other']}],
+        ['a class nobody recorded', {classes: ['CRYPTO']}],
+        ['a type kept in part', {classes: ['STOCK'], types: ['ETF_STOCK']}],
+        ['two filters, each of them recorded', {classes: ['BOND', 'STOCK'], exclude_asset_ids: [8]}],
+    ])('%s: the view that counts everything', async (_case, filter) => {
+        expect(await answer(recorded, allocation(filter))).toEqual({from: [WHOLE], told: {[ALLOCATION]: {kind: 'filter'}}});
     });
 
-    it('a class nobody recorded, or a type kept in part, is not another one', async () => {
-        expect(await answer(recorded, allocation({classes: ['CRYPTO']}))).toBeNull();
-        expect(await answer(recorded, allocation({classes: ['STOCK'], types: ['ETF_STOCK']}))).toBeNull();
-    });
-
-    it('another exclusion is no answer', async () => {
-        expect(await answer([allocation({exclude_asset_ids: [8]})], allocation({exclude_asset_ids: [7]}))).toBeNull();
+    it('a view with something left out never stands for another one, nor for the whole', async () => {
+        for (const asked of [{exclude_asset_ids: [7]}, {classes: ['CRYPTO']}, {}]) expect(await answer(recorded.slice(0, WHOLE), allocation(asked)), JSON.stringify(asked)).toBeNull();
+        expect(await answer(recorded.slice(0, WHOLE), allocation({}, since('2027-01-15'))), 'on free days too').toBeNull();
     });
 
     it('with free days too, both differ and the filter is told', async () => {
-        expect(await answer(recorded, allocation({exclude_asset_ids: [7]}, since('2027-01-15', '2027-02-01')))).toEqual({from: [0], told: {[ALLOCATION]: {kind: 'filter'}}});
+        expect(await answer(recorded, allocation({exclude_asset_ids: [7]}, since('2027-01-15', '2027-02-01')))).toEqual({from: [WHOLE], told: {[ALLOCATION]: {kind: 'filter'}}});
     });
 });
 
@@ -321,8 +331,15 @@ describe('the numbers typed by hand', () => {
         }
         const one = (asset_id: number) => risk([analytic('asset_set_kpi', {})], {scope: {kind: 'asset', asset_id}});
         expect(await answer([one(1)], one(2)), 'for a set only').toBeNull();
-        const eligible = (asset_ids: number[]) => post('/api/v1/risk/eligibility', {asset_ids, date_range: MONTH, target_currency: 'EUR'});
-        expect(await answer([eligible([1, 2])], eligible([1])), 'the check names each asset').toBeNull();
+    });
+
+    it('whether each asset can be measured: a set that has them all, and nothing is told', async () => {
+        const eligible = (asset_ids: number[], range = MONTH) => post(ELIGIBILITY, {asset_ids, date_range: range, target_currency: 'EUR'});
+        const recorded = [eligible([1, 2]), eligible([1, 2, 3, 4])];
+        expect(await answer(recorded, eligible([1]))).toEqual({from: [0], told: {[ELIGIBILITY]: null}});
+        expect(await answer(recorded, eligible([4, 1]))).toEqual({from: [1], told: {[ELIGIBILITY]: null}});
+        expect(await answer(recorded, eligible([1, 5])), 'one of them is in none').toBeNull();
+        expect(await answer(recorded, eligible([1], since('2027-01-15'))), 'on free days, the days are told').toEqual({from: [0], told: {[ELIGIBILITY]: period('2027-01-11')}});
     });
 
     it('only the analysis that differs is told, the others are exact', async () => {
@@ -361,9 +378,11 @@ describe('the numbers typed by hand', () => {
             expect((await answer(recorded, windowed(90)))?.told[family]).toBeNull();
         });
 
-        it('with a window none of the buttons has is told apart from a hole', () => {
-            for (const {windowDays} of CALENDAR_RETURN_PRESETS) expect(isCustomWindow(signalKey(windowed(windowDays))), `${windowDays} days`).toBe(false);
-            for (const days of [1, 45, 364, 1095]) expect(isCustomWindow(signalKey(windowed(days))), `${days} days`).toBe(true);
+        it('with a window that no single press shows is told apart from a hole', () => {
+            // «Custom» opens on three years.
+            expect(ROLLING_WINDOWS).toEqual([...CALENDAR_RETURN_PRESETS.map(({windowDays}) => windowDays), 1095]);
+            for (const days of ROLLING_WINDOWS) expect(isCustomWindow(signalKey(windowed(days))), `${days} days`).toBe(false);
+            for (const days of [1, 45, 364, 730]) expect(isCustomWindow(signalKey(windowed(days))), `${days} days`).toBe(true);
             expect(isCustomWindow(signalKey(ask(signal({window_days: 45}, 'RISK_ROLLING_VOLATILITY')))), 'another indicator').toBe(false);
         });
     });

@@ -18,9 +18,9 @@
 
 import {readBatch, type DemoAnswer} from './demoBatch';
 import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
-import {COMPUTE, familiesOf, RISK, type Near} from './demoNearest';
+import {COMPUTE, ELIGIBILITY, familiesOf, RISK, type Near} from './demoNearest';
 import type {DemoNotice} from './demoNotice';
-import {comparisonName, cutComparison, cutLots, cutSet, cutSource, cutYearly, isComparisonCut, isSetCut, isSourceCut, isYearlyCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeComparisonBody, wholeLotsBody, wholeSourceBody, wholeYearlyBody, yearlyName} from './demoParts';
+import {comparisonName, cutComparison, cutEligibility, cutLots, cutSet, cutSource, cutYearly, isComparisonCut, isSetCut, isSourceCut, isYearlyCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeComparisonBody, wholeLotsBody, wholeSourceBody, wholeYearlyBody, yearlyName} from './demoParts';
 
 export type {DemoFrame, DemoRequest} from './demoKey';
 
@@ -203,6 +203,7 @@ function readWhole(request: DemoRequest): DemoPiece {
     // So is the comparison with an index (`demoParts.wholeComparisonBody`).
     if (isPost && pathname === RISK && isComparisonCut(body)) return piece({...request, body: comparisonName(body)}, request, (recorded) => cutComparison(recorded, body));
     if (isPost && pathname === COMPUTE) return piece({...request, body: computeBody(body)}, request, (recorded) => answerCompute(recorded, body));
+    if (isPost && pathname === ELIGIBILITY) return piece(request, request, (recorded) => cutEligibility(recorded, body));
     // The laboratory: the recorder asks the sets as they are, and another selection is cut from the closest of them.
     const scope = (body.scope ?? {}) as Json;
     if (isPost && pathname === RISK && scope.kind === 'asset_set' && isSetCut(body.analytics)) return {...piece(request, request, (recorded, assets) => cutSet(recorded, body, assets)), beside: questionKey(ASSET_LIST)};

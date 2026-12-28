@@ -1,5 +1,5 @@
 /**
- * The routes that take a list: prices, rates, events, period changes, profiles.
+ * The routes that take a list: prices, rates, events, period changes, profiles, and the assets by their ids.
  *
  * The app puts in one request whatever it misses at that moment, so the same list hardly ever comes twice. A request is
  * therefore read entry by entry, and an entry in pieces, each with one recorded answer:
@@ -225,6 +225,8 @@ const joinRates: Joiner = (entries) => {
 };
 
 const PROFILES = '/api/v1/assets/profile/query';
+/** The assets by their ids, which travel in the address. */
+const ASSETS = '/api/v1/assets';
 
 const ROUTES: Readonly<Record<string, {read: Reader; join: Joiner}>> = {
     [PRICES]: {read: priceReader, join: joinPrices},
@@ -238,8 +240,21 @@ const ROUTES: Readonly<Record<string, {read: Reader; join: Joiner}>> = {
     },
 };
 
+/** The rows of some assets: each is written from that asset alone, so each is asked alone. An asset there is not has no row. */
+function readAssets({method, url}: DemoRequest): Batch | null {
+    const {pathname, searchParams} = new URL(url, 'http://demo.invalid');
+    const ids = searchParams.getAll('asset_ids');
+    if (method.toUpperCase() !== 'GET' || pathname !== ASSETS || ids.length === 0 || ids.length !== searchParams.size) return null;
+    return {
+        pieces: ids.map((id) => ({ask: {method: 'GET', url: `${ASSETS}?asset_ids=${id}`, body: null}, keep: same, cut: same})),
+        join: (rows) => ({status: 200, body: rows.flat()}),
+    };
+}
+
 /** The request read entry by entry; null when it is not a list one of these routes takes. */
 export function readBatch(request: DemoRequest, frame: DemoFrame): Batch | null {
+    const assets = readAssets(request);
+    if (assets !== null) return assets;
     const route = request.method.toUpperCase() === 'POST' && Object.hasOwn(ROUTES, request.url) ? ROUTES[request.url] : undefined;
     if (!route || !Array.isArray(request.body) || request.body.length === 0) return null;
     const entries = (request.body as Json[]).map((entry) => route.read(entry, frame));

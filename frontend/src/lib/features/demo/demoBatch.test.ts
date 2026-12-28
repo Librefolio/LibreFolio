@@ -80,7 +80,11 @@ function rates(asked: Entry[]): Json | null {
     return {results, success_count: results.length, errors: [], fx_issues, signal_results, samples: entries.map((_entry, request_index) => ({request_index, resolution: 'daily', sample_bounds: null}))};
 }
 
-function live({url, body}: DemoRequest): unknown {
+/** An asset that was deleted: the route skips it. */
+const GONE = 9;
+
+function live({method, url, body}: DemoRequest): unknown {
+    if (method === 'GET') return new URL(url, 'http://demo.invalid').searchParams.getAll('asset_ids').flatMap((id) => (Number(id) === GONE ? [] : [{asset_id: Number(id)}]));
     const entries = body as Entry[];
     if (url === RATES) return rates(entries);
     if (url === PRICES) return {items: entries.map(priceItem)};
@@ -250,6 +254,23 @@ describe('events', () => {
         expect(await recorded.ask(ask('2027-02-01', '2040-01-01'))).toHaveProperty('missing');
         // One recording for every range.
         expect(recorded.kept.size).toBe(1);
+    });
+});
+
+describe('the assets by their ids', () => {
+    const assets = (...ids: number[]): DemoRequest => ({method: 'GET', url: `/api/v1/assets?${ids.map((id) => `asset_ids=${id}`).join('&')}`, body: null});
+
+    it('any of them, in the order asked, from the answer of each one alone; one that is not there has no row', async () => {
+        const {ask, kept} = record(assets(1), assets(2, 3), assets(GONE));
+        expect(kept.size).toBe(4);
+        expect(await ask(assets(3, 1))).toEqual({status: 200, body: [{asset_id: 3}, {asset_id: 1}]});
+        expect(await ask(assets(2, GONE, 1))).toEqual({status: 200, body: live(assets(2, GONE, 1))});
+        expect(await ask(assets(1, 4))).toHaveProperty('missing');
+    });
+
+    it('with anything else in the address it is another question', async () => {
+        const {ask} = record(assets(1));
+        expect(await ask({...assets(1), url: `${assets(1).url}&written_tomorrow=1`})).toHaveProperty('missing');
     });
 });
 
