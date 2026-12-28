@@ -59,7 +59,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency, iso_currency_code
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
@@ -125,13 +125,8 @@ def _extract_currency_from_account(value: str) -> Optional[str]:
     if "[" not in value or "]" not in value:
         return None
     code = value.rsplit("[", 1)[1].split("]", 1)[0].strip().upper()
-    if not code:
-        return None
-    try:
-        # An ISO 4217 alphabetic code only: a name or a number in the brackets is no currency (E-18)
-        return iso_currency_code(code)
-    except ValueError:
-        return None
+    # An ISO 4217 alphabetic code only: a name, a number or XXX in the brackets is no currency
+    return code if code and not io.unknown_currency(code) else None
 
 
 def _row_is_deleted_or_rejected(row: Dict[str, str]) -> bool:
