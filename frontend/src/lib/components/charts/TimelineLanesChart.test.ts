@@ -17,7 +17,10 @@
  * - with coupons (GR-7c) each state has its own capsule, told by its shape and its sign, wide or narrow as the zoom goes
  *   (`data-capsules`); the maturity's pole stands behind them and its flag above, so the last coupon can be chosen; the
  *   stretch that is yours is a track, the period a background with its words, its last day a pill. What is drawn is read by
- *   asking `renderItem` as ECharts does (`$test/customSeries`). A chart without coupons: `timelineLanes.unchanged.test.ts`.
+ *   asking `renderItem` as ECharts does (`$test/customSeries`);
+ * - with the versions of a profile (GR-8) the day chosen has a column behind the rails and a pill with the caller's words
+ *   (`cursorLabel`), and texts are measured with the canvas (`textWidth`): what a band writes depends on it. The drawing
+ *   itself: `timelineLanes.versions.test.ts`; what no lot changes: `timelineLanes.unchanged.test.ts`.
  *
  * Not asserted: pixels, and any translated text — the zoom buttons are found by `data-testid`.
  */
@@ -154,7 +157,8 @@ const LANES: TimelineLane[] = [
     {
         id: 'versions',
         label: 'Versions (fixture)',
-        segments: [{from: '2026-01-01', to: '2027-01-01', kind: 'thin'}],
+        rail: true,
+        segments: [{from: '2026-01-01', to: '2027-01-01', kind: 'thin', who: 'source'}],
         marks: [
             {day: '2026-02-01', who: 'source', pickable: true},
             {day: '2026-02-05', who: 'hand', pickable: true},
@@ -164,7 +168,7 @@ const LANES: TimelineLane[] = [
     },
 ];
 
-/** A chart without coupons: what its marks and its band look like does not change with the capsules. */
+/** A chart without coupons: a lane of bands and a rail. */
 const PLAIN = LANES.filter((lane) => !lane.ticks);
 
 function mount(props: Partial<ComponentProps<typeof TimelineLanesChart>> = {}) {
@@ -449,13 +453,13 @@ describe('TimelineLanesChart — the vertical mark on «to», without coupons (P
         expect(text).toMatch(/2026/);
     });
 
-    it('draws the band of the period, and the cursor line when there is a cursor', async () => {
+    it('draws the band of the period, and no line on the day chosen: the column of GR-8 took its place', async () => {
         mount({lanes: PLAIN, period: {from: '2026-06-15', to: '2026-12-15'}, cursor: '2026-02-10'});
         const chart = await firstDraw();
 
         const series = seriesOf(chart, 'segs');
         expect(series.markArea?.data).toHaveLength(1);
-        expect(series.markLine!.data.some((entry) => entry.xAxis === dayMs('2026-02-10'))).toBe(true);
+        expect(series.markLine!.data.map((entry) => entry.xAxis)).toEqual([dayMs('2026-12-15')]);
     });
 
     // PF-T2: the classification card's axis is the period itself, so a band over all of it says nothing: the mark stays
@@ -466,6 +470,69 @@ describe('TimelineLanesChart — the vertical mark on «to», without coupons (P
         const series = seriesOf(chart, 'segs');
         expect(series.markArea).toBeUndefined();
         expect(series.markLine!.data.some((entry) => entry.xAxis === dayMs('2026-12-15'))).toBe(true);
+    });
+});
+
+describe('TimelineLanesChart — the day chosen and its words (GR-8)', () => {
+    /** How wide the canvas writes a letter. `textWidth` keeps the first canvas it gets, so the one of this file reads this at each measure; the coupons below count on 6. */
+    let letter = 6;
+    beforeEach(() => {
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({font: '', measureText: (text: string) => ({width: text.length * letter})} as never);
+    });
+    afterEach(() => {
+        letter = 6;
+        vi.restoreAllMocks();
+    });
+
+    const elementsOf = (chart: FakeChart, id: string) => drawn(chart, id).flatMap(({elements}) => elements);
+    const pillWords = (chart: FakeChart) => wordsOf(elementsOf(chart, 'pill'));
+    const middleX = (element: DrawnElement) => middleOf(element).x;
+
+    it('hands the words of the day chosen to the drawing: a column on the rail, a pill as wide as the canvas writes them', async () => {
+        letter = 10;
+        mount({lanes: PLAIN, cursor: '2026-06-01', cursorLabel: 'words of the caller'});
+        const chart = await firstDraw();
+
+        const [column] = elementsOf(chart, 'cursor');
+        expect(column, 'no column was drawn').toBeDefined();
+        expect(middleX(column)).toBeCloseTo(pixelOf(chart, '2026-06-01'), 4);
+        expect(pillWords(chart)).toEqual(['words of the caller']);
+        const pill = elementsOf(chart, 'pill').find((element) => element.type === 'rect')!;
+        expect(pill.shape.width).toBeCloseTo('words of the caller'.length * 10 + 16, 4);
+    });
+
+    it('draws no pill when the caller gives no words', async () => {
+        const {rerender} = mount({lanes: PLAIN, cursor: '2026-06-01', cursorLabel: 'words of the caller'});
+        const chart = await firstDraw();
+        expect(pillWords(chart), 'precondition: with the words there is one').toHaveLength(1);
+
+        await rerender({cursorLabel: undefined});
+        await waitFor(() => expect(pillWords(chart)).toEqual([]), WAIT);
+        expect(elementsOf(chart, 'cursor'), 'the column stays').toHaveLength(1);
+    });
+
+    it('draws again when the day or its words change', async () => {
+        const {rerender} = mount({lanes: PLAIN, cursor: '2026-06-01', cursorLabel: 'first words'});
+        const chart = await firstDraw();
+
+        // Twice: a second drawing still on its way after the first one would take the first change by chance
+        for (const words of ['other words', 'and others again']) {
+            await rerender({cursorLabel: words});
+            await waitFor(() => expect(pillWords(chart)).toEqual([words]), WAIT);
+        }
+
+        await rerender({cursor: '2026-08-01'});
+        await waitFor(() => expect(middleX(elementsOf(chart, 'cursor')[0])).toBeCloseTo(pixelOf(chart, '2026-08-01'), 4), WAIT);
+    });
+
+    it.each([
+        {name: 'narrow letters: the figure is written', px: 2, written: ['0.1234 %']},
+        {name: 'wide letters: it is left out, not cut', px: 60, written: []},
+    ])('measures the figure of a band with the canvas — $name', async ({px, written}) => {
+        letter = px;
+        mount({lanes: [{id: 'ter', label: 'TER (fixture)', segments: [{from: '2026-03-01', to: '2026-07-01', kind: 'text', who: 'source', text: '0.1234 %'}]}]});
+        const chart = await firstDraw();
+        expect(wordsOf(elementsOf(chart, 'segs'))).toEqual(written);
     });
 });
 

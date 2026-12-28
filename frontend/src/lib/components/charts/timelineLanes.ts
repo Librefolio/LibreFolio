@@ -9,7 +9,7 @@
  * Everything the component decides without drawing lives here, so it is proved with no ECharts and no DOM
  * (`timelineLanes.test.ts`): which marks fuse into a «3», where a click on a group zooms to, how the window follows a
  * chosen tick, what the second click on a tick means, what the vertical mark on «to» says, how a lane is laid out on a
- * phone, what the axis calls a day, how wide a coupon's capsule is at this zoom.
+ * phone, what the axis calls a day, how wide a coupon's capsule is at this zoom, where a version's mark sits in its band.
  *
  * Days are `YYYY-MM-DD` strings, read as UTC midnights: the axis never depends on the machine's time zone.
  *
@@ -40,8 +40,15 @@ export interface TimelineTip {
     note?: string;
 }
 
-/** `thin`: a version's span; `text`: a band with its value written inside; `life`: the line of a bond's life; `held`: the track, the stretch where the bond is yours. */
+/**
+ * `thin`: a stretch of a lane's rail, in the colour of who wrote it; `text`: a band with its value written inside; `life`: the
+ * line of a bond's life; `held`: the track — the stretch where the bond is yours or, in the profile, the bond's whole life,
+ * from the first day of interest to the maturity (GR-D38).
+ */
 export type SegmentKind = 'thin' | 'text' | 'life' | 'held';
+
+/** Who wrote a version: a source, a hand, or the value from before the profile. */
+export type MarkWho = 'source' | 'hand' | 'before';
 
 export interface LaneSegment {
     from: string;
@@ -49,6 +56,12 @@ export interface LaneSegment {
     kind: SegmentKind;
     /** The text written inside a `text` band. */
     text?: string;
+    /** Free text may be shortened to fit; anything else is written whole or left out: «0,1…» reads as another figure (GR-D45). */
+    shorten?: boolean;
+    /** Who wrote the value: the colour of the band, or of the stretch. A band without it is a neutral one (the coupons' plan). */
+    who?: MarkWho;
+    /** The name of who wrote it, at the band's right where there is room. */
+    whoName?: string;
     /** The band holding the chosen day. */
     on?: boolean;
     tip?: TimelineTip;
@@ -69,9 +82,6 @@ export interface LaneTick {
     tip?: TimelineTip;
 }
 
-/** Who wrote a version: a source, a hand, or the value from before the profile. */
-export type MarkWho = 'source' | 'hand' | 'before';
-
 export interface LaneMark {
     day: string;
     who: MarkWho;
@@ -83,6 +93,8 @@ export interface LaneMark {
 export interface TimelineLane {
     id: string;
     label: string;
+    /** A grey rail over the whole axis, even with no version: the stretches lie on it, and the cursor is a column (GR-D43, GR-D44). */
+    rail?: boolean;
     segments?: readonly LaneSegment[];
     ticks?: readonly LaneTick[];
     marks?: readonly LaneMark[];
@@ -131,15 +143,32 @@ export function groupMarks<T extends {day: string}>(marks: readonly T[], pxOf: (
     return groups;
 }
 
+/** Where a mark stands inside the band it opens: this far from its start, or at the middle of a band narrower than twice that. */
+const MARK_IN_BAND_PX = 12;
+
+/**
+ * How far from its day a mark is drawn, in pixels. A mark that opens a band with its writer's colour goes inside it, so the
+ * band's start stays the day (GR-D45); a band of no width (a value written today) keeps its mark on the day, and so does a rail.
+ */
+export function markShift(lane: TimelineLane, day: string, pxOf: (day: string) => number): number {
+    const band = lane.segments?.find((segment) => segment.kind === 'text' && segment.who && segment.from === day);
+    return band ? Math.min(MARK_IN_BAND_PX, (pxOf(band.to) - pxOf(band.from)) / 2) : 0;
+}
+
 /** A group of marks of one lane. */
 export interface MarkGroup {
     lane: number;
     marks: LaneMark[];
+    /** How far a mark alone is drawn from its day ({@link markShift}); 0 for a group. */
+    shift: number;
 }
 
-/** Every lane's marks, grouped by {@link groupMarks}: the flat list the marks series draws from. */
+/** Every lane's marks, grouped by {@link groupMarks} where they are drawn: the flat list the marks series draws from. */
 export function markGroupsOf(lanes: readonly TimelineLane[], pxOf: (day: string) => number, gap: number = MARK_GROUP_GAP_PX): MarkGroup[] {
-    return lanes.flatMap((lane, index) => groupMarks(lane.marks ?? [], pxOf, gap).map((marks) => ({lane: index, marks})));
+    return lanes.flatMap((lane, index) => {
+        const shift = (day: string) => markShift(lane, day, pxOf);
+        return groupMarks(lane.marks ?? [], (day) => pxOf(day) + shift(day), gap).map((marks) => ({lane: index, marks, shift: marks.length === 1 ? shift(marks[0].day) : 0}));
+    });
 }
 
 /** The days a click on a group zooms to: the group, with a margin of one and a half times its width and never less than ten days. */
