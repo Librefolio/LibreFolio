@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import MoneyText from './MoneyText.svelte';
     import {t} from '$lib/i18n';
     import {signTone} from '$lib/theme/toneClasses';
     import {formatExactMoneyPlain} from '../format';
@@ -34,9 +35,9 @@
     const tone = $derived(gain?.kind === 'available' && !stale ? signTone(exactSign(gain.value.value) ?? 0, 'portfolio') : 'text-lf-muted');
 </script>
 
-<span class="whitespace-nowrap font-mono {tone}" data-testid={testId('position-gain', profile)} data-position-key={positionKey} data-reason={reason ?? undefined} data-stale={stale ? 'true' : 'false'}>
+<span class="font-mono {tone}" data-testid={testId('position-gain', profile)} data-position-key={positionKey} data-reason={reason ?? undefined} data-stale={stale ? 'true' : 'false'}>
     {#if gain?.kind === 'available'}
-        {formatExactMoneyPlain(gain.value, {signed: true})}
+        <MoneyText text={formatExactMoneyPlain(gain.value, {signed: true})} currency={gain.value.currency} />
     {:else if reason}
         <ExplainLabel text="—" name={$t('common.note')} help={$t(issueMessageKey(reason, 'rebalancer'))} />
     {:else}
