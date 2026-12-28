@@ -13,7 +13,8 @@
  *
  * Registered in `scripts/test_runner/_frontend_utility.py`, `front_component_unit` (action `component-unit`).
  */
-import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {tick} from 'svelte';
 
 vi.hoisted(() => {
     vi.stubGlobal('navigator', {language: 'en-US', languages: ['en-US']});
@@ -39,6 +40,8 @@ import {get} from 'svelte/store';
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {_ as t} from '$lib/i18n';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
+import {rolePair} from '$lib/theme/seriesRoles';
+import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
 import FxDataEditorSection from './FxDataEditorSection.svelte';
 
 /** A stored day of the pair, and one it does not have yet. */
@@ -56,8 +59,9 @@ type SentRate = {base: string; quote: string; date: string; rate: unknown};
 function mount({base, quote}: Page = EUR_USD) {
     const onsave = vi.fn();
     const chartData = [{date: STORED, rate: 1.25, inverseRate: 0.8, backwardFillInfo: null}];
-    const {container} = render(FxDataEditorSection, {props: {base, quote, chartData, onsave}});
-    return {onsave, container};
+    const onpendingchange = vi.fn<(signal: RenderedSignal | null) => void>();
+    const {container} = render(FxDataEditorSection, {props: {base, quote, chartData, onsave, onpendingchange}});
+    return {onsave, onpendingchange, container};
 }
 
 /** The rate field of the row of `date`. */
@@ -282,5 +286,42 @@ describe('FxDataEditorSection — the file the pair’s own export writes comes 
         await waitFor(() => expect(screen.getByTestId('fx-import-header-mismatch-error')).toBeInTheDocument());
         expect(screen.getByTestId('data-import-confirm')).toBeDisabled();
         expect(screen.getByTestId('data-import-confirm')).toHaveAttribute('data-valid-rows', '0');
+    });
+});
+
+describe('FxDataEditorSection — the line of the rates not saved yet (round 5, D4)', () => {
+    afterEach(() => document.documentElement.classList.remove('dark'));
+
+    it('takes the stock violet of the theme in use, and the other theme’s when it changes with the editor open', async () => {
+        const {onpendingchange, container} = mount();
+        const line = () => onpendingchange.mock.lastCall?.[0];
+        await ready(container);
+
+        await editRate(container, STORED, '1.5');
+
+        await waitFor(() => expect(line()).toMatchObject({id: '__preview__', color: rolePair('--lf-cat-stock').light}));
+        const points = line()?.data;
+        expect(points).toMatchObject([{date: STORED, value: 1.5}]);
+
+        document.documentElement.classList.add('dark');
+
+        await waitFor(() => expect(line()?.color).toBe(rolePair('--lf-cat-stock').dark));
+        expect(line()?.data, 'the same points, drawn again').toEqual(points);
+    });
+
+    it('is gone after a cancel, and a theme changed later does not bring it back', async () => {
+        const {onpendingchange, container} = mount();
+        await ready(container);
+        await editRate(container, STORED, '1.5');
+        await waitFor(() => expect(onpendingchange.mock.lastCall?.[0], 'premise: the line is drawn').toMatchObject({id: '__preview__'}));
+
+        await fireEvent.click(screen.getByTestId('fx-editor-cancel-btn'));
+        expect(onpendingchange).toHaveBeenLastCalledWith(null);
+
+        document.documentElement.classList.add('dark');
+        // The theme's watchers run in a microtask of the class change, the effect after them.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await tick();
+        expect(onpendingchange).toHaveBeenLastCalledWith(null);
     });
 });

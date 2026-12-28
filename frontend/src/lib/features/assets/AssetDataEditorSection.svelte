@@ -6,7 +6,7 @@
   - Converting chartData[] → price DataRow[], events[] → event DataRow[]
   - API calls for upsert + delete (prices via range, events via individual ID)
   - Dirty tracking across both tabs → unified Save/Cancel bar
-  - Chart preview (pending purple overlay for dirty price rows)
+  - Chart preview (a violet line for the dirty price rows)
   - scrollToDate() API for chart-to-editor navigation
 
   Uses Svelte 5 runes.
@@ -20,6 +20,7 @@
     import type {ColumnDef, DataRow} from '$lib/components/ui/data-editor/DataEditorTypes';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import type {RenderedSignal} from '$lib/features/signals';
+    import {SIGNAL_COLORS} from '$lib/theme/chartTheme';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {assetDataSaveSummary, type AssetDataSaveCounts} from './assetDataSaveSummary';
     import PriceDataImportModal from './PriceDataImportModal.svelte';
@@ -63,7 +64,7 @@
         onsave?: (expandedRange?: {start: string; end: string}) => void;
         /** Called when edit is cancelled */
         oncancel?: () => void;
-        /** Dirty price rows emitted as a preview RenderedSignal overlay (purple) */
+        /** Dirty price rows emitted as a preview RenderedSignal overlay, in the violet of the stocks */
         onpendingchange?: (previewSignal: RenderedSignal | null) => void;
     }
 
@@ -269,36 +270,40 @@
         dirtyCount = _dirtyCount;
     });
 
+    /** The dirty prices the chart previews; null until the first edit. */
+    let previewPoints = $state.raw<LineDataPoint[] | null>(null);
+
     function handlePriceDataChange(dirtyRows: DataRow[]) {
-        // Emit preview signal from dirty price rows (close values)
-        const pendingPoints: LineDataPoint[] = dirtyRows
+        previewPoints = dirtyRows
             .filter((r) => r.status === 'edited' || r.status === 'appended')
             .filter((r) => r.values.close !== undefined && r.values.close !== null)
             .map((r) => ({
                 date: r.date,
                 value: Number(r.values.close),
-            }));
-
-        if (pendingPoints.length === 0) {
-            onpendingchange?.(null);
-            return;
-        }
-
-        const previewSignal: RenderedSignal = {
-            id: '__preview__',
-            label: $t('common.preview'),
-            data: pendingPoints.sort((a, b) => a.date.localeCompare(b.date)),
-            color: '#a855f7',
-            lineWidth: 3,
-            lineType: 'solid',
-            markerStart: null,
-            markerEnd: null,
-            yAxisIndex: 0,
-            aggregationProfile: 'last_with_range',
-        };
-
-        onpendingchange?.(previewSignal);
+            }))
+            .sort((a, b) => a.date.localeCompare(b.date));
     }
+
+    // The preview line. An effect, so that a theme switched with edits not saved yet draws it again in that theme's colour.
+    $effect(() => {
+        if (!previewPoints) return;
+        const previewSignal: RenderedSignal | null =
+            previewPoints.length === 0
+                ? null
+                : {
+                      id: '__preview__',
+                      label: $t('common.preview'),
+                      data: previewPoints,
+                      color: SIGNAL_COLORS.preview,
+                      lineWidth: 3,
+                      lineType: 'solid',
+                      markerStart: null,
+                      markerEnd: null,
+                      yAxisIndex: 0,
+                      aggregationProfile: 'last_with_range',
+                  };
+        untrack(() => onpendingchange?.(previewSignal));
+    });
 
     // =========================================================================
     // Save & Cancel
@@ -508,6 +513,7 @@
     function handleCancel() {
         priceRows = chartDataToPriceRows(chartData);
         eventRows = eventsToEventRows(events);
+        previewPoints = null;
         onpendingchange?.(null);
         oncancel?.();
     }
