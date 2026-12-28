@@ -153,6 +153,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Dans la répartition par type, la part d'une famille porte sur le total de la famille et peut donc différer de 0,01 de la somme de ses éléments (66,67 % au lieu de 66,66 %).
 - La carte du monde de la répartition géographique passe désormais en douceur à ses nouvelles couleurs quand les valeurs changent, au lieu de sauter.
 - Dans le tableau « Autres effets de la période », le badge d'un revenu ou d'un coût est désormais un contour de la couleur du gain ou de la perte : un badge plein est réservé à un état.
+- Changer de période sur le tableau de bord et sur la page d'un courtier est plus rapide : le portefeuille n'est plus recalculé pour chaque nouvelle date de début.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -193,6 +194,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Export IA : les tableaux de lots montrent FIFO et LIFO côte à côte ; l'IA demande lequel vos règles fiscales utilisent.
 - AI Export : **Stratégies de protection** et **Régime de marché** donnent deux fois le mauvais mois et la volatilité du portefeuille, sur les positions actuelles et sur l'historique du portefeuille. Auparavant, seules les positions actuelles étaient mesurées. L'IA décide d'après les positions actuelles ; après un achat, une vente ou un dépôt important, les deux chiffres peuvent être très différents.
 - AI Export : **Rééquilibrage du portefeuille** et **Régime de marché** savent que l'outil de rééquilibrage peut aussi vendre. L'IA indique « Investir et vendre » seulement si vous autorisez les ventes, et laisse à l'outil le nombre de parts et l'estimation des impôts ; les étapes qu'elle vous donne comprennent l'étape Fiscalité.
+- AI Export : pour l'export d'un portefeuille ou d'un courtier, l'application calcule le portefeuille une seule fois, et non plus de deux à quatre. L'export est prêt un peu plus tôt, surtout **Stratégies de protection** et **Régime de marché**.
 
 #### 🖥️ Interface et accessibilité
 
@@ -260,7 +262,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🛠️ Serveur, API et ligne de commande
 
 - Les commandes de sauvegarde, de restauration et de base de données disent d'abord ce qui s'est passé, puis quoi faire, avec chaque commande seule sur sa ligne. Les couleurs n'apparaissent que dans un terminal, et jamais quand `NO_COLOR` est définie.
-- **Moins de mémoire sur les petites machines :** le serveur garde jusqu'à 10 résultats du calcul de portefeuille, pendant 2 heures ; auparavant, il en gardait 30 pendant une journée entière. Une période qui n'est plus conservée est recalculée quand vous l'ouvrez, en une seconde environ.
+- **Moins de mémoire sur les petites machines :** le serveur garde jusqu'à 10 résultats du calcul de portefeuille, pendant 2 heures ; auparavant, il en gardait 30 pendant une journée entière. Un seul résultat sert désormais pour toutes les périodes qui se terminent le même jour.
 
 ### 🐛 Corrections
 
@@ -322,6 +324,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📊 Tableau de bord et Allocation
 
 - Les bougies de profits et pertes du week-end ne dépendent plus d'un actif que vous ne possédez pas encore.
+- Une période qui commence un week-end ou un autre jour sans prix s'ouvre désormais avec la même bougie de profits et pertes qu'une période plus longue montre pour ce jour. Auparavant, sa première bougie était plate.
 - Tableau de bord › Vos positions › Carte : la valeur et le poids dans la VNI d'un courtier ou d'un type d'actif sont désormais les totaux du portefeuille — le poids n'est plus une somme de pourcentages arrondis, et une position de valeur négative est comptée.
 - Sur téléphone, le titre de la carte Allocation tient sur une ligne : le bouton «Analyser» passe sur sa propre ligne, sous le titre.
 - Le tableau de l'Allocation s'utilise désormais au clavier : Tab atteint une ligne, Entrée ou Espace ouvre une part.
