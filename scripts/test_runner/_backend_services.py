@@ -1115,6 +1115,16 @@ def services_memory_limits(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Memory limits tests", verbose=verbose)
 
 
+def services_owned_workers(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a spawned worker that its server ends at once, whole, and that leaves with its server."""
+    print_section("Services: Owned Workers")
+    print_info("Testing: SpawnWorkerPool(owns_workers=True) of backend/app/services/risk/quant/spawn_worker.py, backend/app/services/platform/worker_process.py")
+    print_info("Tests: a job cancelled, timed out or crashed, a long request to a worker that starts, the shutdown, a group that cannot be ended, a server killed")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_spawn_worker_owned.py", test_names)
+    return run_command(cmd, "Owned workers tests", verbose=verbose)
+
+
 def services_broker(verbose: bool = False, test_names: list = None) -> bool:
     """Test BrokerService CRUD operations, initial balances, and flag validation."""
     print_section("Services: Broker Service")
@@ -4356,6 +4366,15 @@ Note: No backend server required.
         services_memory_limits,
         name="Memory Limits",
         desc="platform/memory_limits.py on made-up /proc and cgroup folders: MemAvailable, cgroup v2 and v1, the tightest of every ancestor, the files the kernel can drop taken off, never below zero, unknown when a file cannot be read; the memory a set of processes holds, by share",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "owned-workers",
+        services_owned_workers,
+        name="Owned Workers",
+        desc="SpawnWorkerPool(owns_workers=True): the worker stays between jobs, in a process group of its own; a job cancelled, twice too or while the worker starts with an 8 MB request, returns within a second and leaves no process; timeout, crash and the handler's error; the shutdown ends the job at work and the ones in line; a group that cannot be ended keeps its place; a server killed takes the worker with it, idle or at work",
+        # PURE: every process is started by the test, one worker at a time; no lane port, no DB.
         isolation="pure",
     )
     add_test(cat, "broker", services_broker, name="Broker Service", desc="CRUD, initial deposits, summaries")
