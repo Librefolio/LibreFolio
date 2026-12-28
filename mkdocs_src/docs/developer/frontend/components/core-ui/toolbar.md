@@ -17,11 +17,7 @@ graph TD
     PT -.->|used by| FX["FX List/Detail"]
     TB -.->|used by| ST["Settings<br/><small>scrollable, two bars</small>"]
 
-    style RL fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style PT fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style DRP fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style TB fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style LS fill:#fff3e0,color:#1b1b1b,stroke:#e65100
+    class PT lf-main
 ```
 
 **Key files**:

@@ -11,8 +11,7 @@ flowchart TD
     W -->|"24 hours: the link expires"| E["Waiting, link expired<br>(place free)"]
     E -->|"Send the link again"| W
     E -->|"Reactivate, or user activate"| A
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class A ok
+    class A lf-ok
 ```
 
 **To turn it away:**

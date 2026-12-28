@@ -41,23 +41,15 @@ graph TD
 
     APP["<b>AssetPickerPanel</b><br/><small>Portfolio assets · single or multi choice<br/>On <code>SelectPopover</code> + <code>CheckMenu</code></small>"]
 
-    style SS fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style SrS fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style TS fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style CSS fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style IPS fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style BSS fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style MORE fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style ATS fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style FPS fill:#fff3e0,color:#1b1b1b,stroke:#e65100,stroke-dasharray: 5 5
-    style APP fill:#fff3e0,color:#1b1b1b,stroke:#e65100,stroke-dasharray: 5 5
-    style STS fill:#f5f5f5,color:#1b1b1b,stroke:#9e9e9e
+    class SS,SrS,TS lf-main
+    style FPS stroke-dasharray: 5 5
+    style APP stroke-dasharray: 5 5
 ```
 
-- 🟢 **SimpleSelect / SearchSelect / TreeSelect** — generic, self-contained selects with rendering.
-- 🟠 **Specialized selects** — domain data and rendering on top of a generic one; the dashed `FxProviderSelect` and
+- **SimpleSelect / SearchSelect / TreeSelect** (thick outline) — generic, self-contained selects with rendering.
+- **Specialized selects** — domain data and rendering on top of a generic one; the dashed `FxProviderSelect` and
   `AssetPickerPanel` compose none of them.
-- ⚪ **SignalTreeSelect** — lives in `features/signals/components/`, a thin adapter over `TreeSelect`.
+- **SignalTreeSelect** — lives in `features/signals/components/`, a thin adapter over `TreeSelect`.
 
 ## 🗺️ Pages of this section
 

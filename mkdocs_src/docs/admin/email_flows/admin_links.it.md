@@ -35,10 +35,8 @@ flowchart TD
     V -->|"sì"| P{"Email partita?"}
     P -->|"no"| ERR["Il motivo<br>(Errori di invio)"]
     P -->|"sì"| OK["Inviata a …<br>indirizzo e lingua"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class NO,ERR no
-    class OK ok
+    class NO,ERR lf-no
+    class OK lf-ok
 ```
 
 | | Invito | Link di reimpostazione password |

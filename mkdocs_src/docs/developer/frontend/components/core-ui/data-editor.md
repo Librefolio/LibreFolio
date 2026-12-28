@@ -13,11 +13,7 @@ graph TD
     DIM -.->|used by| FXI["FX and asset CSV imports"]
     DE -.->|used by| FXD["FX and asset data editors"]
 
-    style DIM fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style CSE fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style DE fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style MB fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
-    style SDP fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
+    class DIM,CSE,DE lf-main
 ```
 
 ---
