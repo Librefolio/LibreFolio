@@ -175,6 +175,9 @@ and exact range (`(blob_key, actual_from, actual_to)`), so they pay the reads an
 The cache also answers a request whose start is later than a stored blob's, but a flight does not: an identical
 request with a later start builds on its own. The map is per process, like the cache.
 
+A full cache refuses most newcomers, but the last one stays until another arrives: the next request for it still finds
+it. When another portfolio is asked in between, the result is built again: time spent, never another number.
+
 ---
 
 ## 📄 One Run per Page {: #one-run-per-page }
