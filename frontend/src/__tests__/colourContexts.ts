@@ -13,7 +13,7 @@
  */
 import {CATEGORY_BUCKETS, CATEGORY_KEYS, categoryColor, COUNTRY_SEQUENCE} from '$lib/theme/chartCategories';
 import {GEO_CHOROPLETH_SCALE, growthBrokerColor, SIGNAL_DEFAULT_PALETTE} from '$lib/theme/chartPalettes';
-import {GROWTH_SERIES} from '$lib/theme/chartTheme';
+import {GROWTH_OPERATION_COLORS, GROWTH_SERIES} from '$lib/theme/chartTheme';
 import {parseRgb, parseRgba, withHexAlpha} from '$lib/theme/colorAlpha';
 import {over} from '$lib/theme/contrast';
 import {themed} from '$lib/theme/themePair';
@@ -179,6 +179,12 @@ export const CONTEXTS: readonly Context[] = [
             measured: theme === 'dark' ? 8.7 : 8.5,
             reason: 'two approved values (GR-D28): they stand in different columns, always in the same order, and the legend and the tooltip name them',
         })),
+    },
+    {
+        id: 'growth-operations',
+        name: 'the marks of the operations on the Growth chart, on the line of the total',
+        size: 7,
+        members: (dark) => Object.entries(GROWTH_OPERATION_COLORS).map(([type, colour]): Member => [type.toLowerCase(), themed(colour, dark)]),
     },
     {
         // The land steps back on purpose, so its three colours are near one another; what matters is the palest blue, the

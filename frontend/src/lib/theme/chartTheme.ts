@@ -392,6 +392,20 @@ export const GROWTH_SERIES = {
     deposit: rolePair('--lf-series-cash-in'),
 } as const;
 
+/**
+ * The marks of the user's operations on the Growth chart (CO-1): a disc per type, in the colour the app already gives it. The
+ * money taken out has no colour of its own in the other charts: the neutral secondary text, as a lot with no broker.
+ */
+export const GROWTH_OPERATION_COLORS = {
+    BUY: rolePair('--lf-gain'),
+    SELL: rolePair('--lf-loss'),
+    DIVIDEND: GROWTH_SERIES.dividend,
+    INTEREST: GROWTH_SERIES.interest,
+    REWARD: GROWTH_SERIES.reward,
+    DEPOSIT: GROWTH_SERIES.deposit,
+    WITHDRAWAL: rolePair('--lf-text-secondary'),
+} as const;
+
 /** The Performance chart's series and badges (`palette()` in `PerformanceChart.svelte`). Its rows and rules: `chartNeutrals().performance`. */
 export const PERFORMANCE_COLORS = {
     unrealized: rolePair('--lf-info'),
