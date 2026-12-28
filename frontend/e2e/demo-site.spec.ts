@@ -29,6 +29,8 @@ const PAGES: Array<[path: string, ready: string]> = [
 
 /** A pair of currencies with no rate at all: the app's own backend refuses it in the same words, and the page says so. */
 const NO_RATE = '[API] 404 POST /api/v1/fx/currencies/convert {}';
+/** An indicator tried in the chart settings: left out by choice, and the console says so at the level of the recorded instance. */
+const NO_PREVIEW = '[API] 404 POST /api/v1/signals/preview ';
 
 interface LogLine {
     outcome: string;
@@ -63,7 +65,7 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
     });
     page.on('pageerror', (error) => wrong.push(`error: ${String(error).split('\n')[0]}`));
     page.on('console', (line) => {
-        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE) wrong.push(`console: ${line.text().slice(0, 300)}`);
+        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE && !line.text().startsWith(NO_PREVIEW)) wrong.push(`console: ${line.text().slice(0, 300)}`);
     });
     return wrong;
 }
@@ -520,6 +522,61 @@ test('a window written by hand draws no curve of another one: the bar names the 
     await expect(asked).toHaveAttribute('data-calendar-state', 'error');
     for (const {id} of priced.slice(1)) await expect(page.getByTestId(`asset-card-${id}`), `asset ${id}`).toHaveAttribute('data-calendar-state', /^(ready|partial|unavailable)$/);
     expect(wrong).toEqual([]);
+});
+
+test('the chart settings open with nothing to ask; the preview of an indicator is left out by choice, and all the rest of the window is used', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    const bar = page.getByTestId('demo-bar');
+    const preview = page.getByTestId('chart-settings-preview');
+    const refused = page.getByTestId('chart-settings-calendar-preview-state');
+    const window = page.getByTestId('chart-settings-calendar-window');
+    const leftOut = async () => (await logOf(page)).filter(({outcome}) => outcome === 'left_out').length;
+    await walk.go('brokers', '/brokers', 'brokers-page');
+    const {priced, pairs} = await listed(page);
+    for (const [list, ready, card] of [
+        ['assets', 'assets-page', page.getByTestId(`asset-card-${priced[0].id}`).getByTestId('asset-card-settings')],
+        ['fx', 'fx-page', page.getByTestId(`fx-card-${pairs[0]}`).getByTestId('fx-card-settings')],
+    ] as const) {
+        await walk.go(list, `/${list}`, ready);
+        // A card's own window draws the card's figures: they are recorded, over every ready window.
+        await card.click();
+        await walk.settle();
+        await expect(preview.locator('canvas').first(), `${list}: the window of a card opens`).toBeVisible();
+        await walk.press('chart-settings-preview-view-calendar-return');
+        for (const {key, windowDays} of CALENDAR_RETURN_PRESETS) {
+            await window.getByTestId(`asset-calendar-window-${key}`).click();
+            await expect(window, `${list}, a card: ${key}`).toHaveAttribute('data-window-days', String(windowDays));
+            await walk.settle();
+            await expect(bar, `${list}, a card: ${key}`).toHaveAttribute('data-state', 'normal');
+        }
+        expect(await leftOut(), `${list}: nothing of a card is left out`).toBe(0);
+        await walk.go(list, `/${list}`, ready);
+
+        await walk.press(`${list}-chart-settings-button`);
+        await expect(preview.locator('canvas').first(), `${list}: the window opens`).toBeVisible();
+        await expect(bar, `${list}: the window opens`).toHaveAttribute('data-state', 'normal');
+        expect(await leftOut(), `${list}: one click asks nothing the demo lacks`).toBe(0);
+
+        await walk.press('chart-settings-preview-view-calendar-return');
+        await expect(refused).toHaveAttribute('data-state', 'error');
+        await expect(bar, list).toHaveAttribute('data-state', 'missing');
+        for (const {key, windowDays} of CALENDAR_RETURN_PRESETS) {
+            await window.getByTestId(`asset-calendar-window-${key}`).click();
+            await expect(window, `${list}: ${key}`).toHaveAttribute('data-window-days', String(windowDays));
+            await walk.settle();
+        }
+        await walk.press('chart-settings-preview-view-absolute');
+        await expect(preview.locator('canvas').first(), `${list}: back to the prices`).toBeVisible();
+        await walk.press('chart-settings-preview-view-calendar-return');
+        // What is applied is recorded: the page behind has the rolling return over every ready window.
+        await walk.press('chart-settings-apply');
+        await expect(preview).toHaveCount(0);
+        await expect(bar, `${list}: applied`).toHaveAttribute('data-state', 'normal');
+    }
+    expect([...new Set(wrong)]).toEqual([]);
 });
 
 test('a ready window taken away from the recording is seen: the bar says it, and so does this visit', async ({page}, info) => {
