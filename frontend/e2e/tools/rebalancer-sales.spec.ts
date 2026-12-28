@@ -252,7 +252,8 @@ test.describe('Portfolio rebalancer — sales and taxes on real data (S7, S18, S
             await shows(taxTotal(view, 'self_reserved_tax'), computedAmount(reserved, places, false, 'set aside'), 'the tax to set aside');
             for (const reserve of solution.tax_reserves) {
                 const row = view.locator(`[data-testid="${PREFIX}-taxes-reserve"][data-broker="${attr(reserve.broker_id)}"][data-currency="${reserve.amount.currency}"]`);
-                await shows(row, postedAmount(reserve.amount, places, 'reserve'), 'what to set aside on the Broker');
+                // The amount alone: the row also names the Broker, and a name may hold digits and hyphens.
+                await shows(row.getByTestId(`${PREFIX}-taxes-reserve-amount`), postedAmount(reserve.amount, places, 'reserve'), 'what to set aside on the Broker');
             }
         });
     });
