@@ -72,7 +72,7 @@ Il tooltip mostra il periodo, **Apertura**, **Chiusura**, **Massimo** e **Minimo
 
 Come leggerlo:
 
-- **Nuovo capitale o reinvestito.** Un acquisto utilizza prima i rendimenti già detenuti come liquidità presso quel broker (**Reinvestito**, verde come in **Abs**); il resto è **Nuovo capitale** (blu). Il denaro spostato da o verso un broker fuori dalla vista modifica quella liquidità come farebbe un deposito o un prelievo, come in **Abs** sopra. Le vendite non sono mai disegnate.
+- **Nuovo capitale o reinvestito.** Un acquisto utilizza prima i rendimenti già detenuti come liquidità presso quel broker (**Reinvestito**, verde come in **Abs**); il resto è **Nuovo capitale** (bronzo). Il denaro spostato da o verso un broker fuori dalla vista modifica quella liquidità come farebbe un deposito o un prelievo, come in **Abs** sopra. Le vendite non sono mai disegnate.
 - **I segni sono mantenuti.** Una correzione negativa su un dividendo passato riduce la barra del dividendo; commissioni e imposte restano sotto zero.
 - **Coincide con i KPI.** Per le stesse date e gli stessi broker, **Dividendo**, **Interessi** e **Premio** si sommano esattamente nella riga **Entrate** della [scheda P&L periodo](../kpi-cards.md#card-1-period-pl).
 - **Una sola voce di legenda.** Entrambe le zone di acquisto si chiamano **Valore di acquisto**: un clic nasconde entrambe, e anche l'area **Abs** con lo stesso nome.

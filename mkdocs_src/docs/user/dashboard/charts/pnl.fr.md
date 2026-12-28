@@ -72,7 +72,7 @@ La vue **Revenus** laisse les valorisations de côté et trace vos flux de trés
 
 Comment le lire :
 
-- **Nouveau capital ou réinvesti.** Un achat dépense d'abord les rendements déjà détenus en liquidités chez ce courtier (**Réinvesti**, en vert comme dans **Abs**) ; le reste est du **Nouveau capital** (en bleu). L'argent transféré vers ou depuis un courtier hors de la vue modifie ces liquidités comme le ferait un dépôt ou un retrait, comme dans **Abs** ci-dessus. Les ventes ne sont jamais dessinées.
+- **Nouveau capital ou réinvesti.** Un achat dépense d'abord les rendements déjà détenus en liquidités chez ce courtier (**Réinvesti**, en vert comme dans **Abs**) ; le reste est du **Nouveau capital** (en bronze). L'argent transféré vers ou depuis un courtier hors de la vue modifie ces liquidités comme le ferait un dépôt ou un retrait, comme dans **Abs** ci-dessus. Les ventes ne sont jamais dessinées.
 - **Les signes sont conservés.** Une correction négative sur un dividende passé réduit la barre de dividende ; les frais et impôts restent sous zéro.
 - **Cela correspond aux KPI.** Pour les mêmes dates et courtiers, **Dividende**, **Intérêts** et **Récompense** s'additionnent exactement à la ligne **Revenus** de la [carte P&L période](../kpi-cards.md#card-1-period-pl).
 - **Une seule entrée de légende.** Les deux zones d'achat portent le nom **Coût d'achat** : un clic masque les deux, ainsi que l'aire du même nom dans la vue **Abs**.
