@@ -41,7 +41,7 @@ interface LogLine {
     url: string;
     notices?: Array<{kind: string; start?: string}>;
 }
-type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}; __LF_DEMO_MANIFEST__: {recordedOn: string; periods: Array<{name: string; start: string; firstDay?: string}>; answers: Record<string, string>}};
+type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}; __LF_DEMO_MANIFEST__: {recordedOn: string; periods: Array<{name: string; start: string; firstDay?: string}>; currencies?: string[]; answers: Record<string, string>}};
 
 test.skip(!process.env.LF_DEMO_ORIGIN, 'needs the demo made: playwright.demo.config.ts');
 
@@ -169,18 +169,20 @@ async function currenciesOf(page: Page, part = ''): Promise<string[]> {
     return CURRENCIES.filter((code: string) => !unrecorded.some((name) => name.startsWith(part) && name.endsWith(` ${code}`)));
 }
 
-/** From the next page opened on, the recording is without the answers whose question holds all of these texts. */
-const forget = (page: Page, ...texts: string[]) =>
-    page.addInitScript((lost) => {
+/** From the next page opened on, the site is another one: without the answers whose question holds all the texts of `lost`, or recorded in these `currencies` alone. */
+const pretend = (page: Page, change: {lost?: string[]; currencies?: string[]}) =>
+    page.addInitScript(({lost, currencies}) => {
         let manifest: DemoPage['__LF_DEMO_MANIFEST__'];
         Object.defineProperty(globalThis, '__LF_DEMO_MANIFEST__', {
             configurable: true,
             get: () => manifest,
             set: (whole: typeof manifest) => {
-                manifest = {...whole, answers: Object.fromEntries(Object.entries(whole.answers).filter(([key]) => !lost.every((text) => key.includes(text))))};
+                const answers = lost === undefined ? whole.answers : Object.fromEntries(Object.entries(whole.answers).filter(([key]) => !lost.every((text) => key.includes(text))));
+                manifest = {...whole, answers, currencies: currencies ?? whole.currencies};
             },
         });
-    }, texts);
+    }, change);
+const forget = (page: Page, ...lost: string[]) => pretend(page, {lost});
 
 for (const daysLater of DAYS_LATER) {
     test(`every page opens, ${daysLater} days after the recording`, async ({page}) => {
@@ -923,25 +925,26 @@ test.describe('a first visit with a browser in Italian', () => {
 
     test('the preferences say Italian, and a save that is refused says why in Italian', async ({page}) => {
         await visit(page, 40);
+        // The one save of this page the demo refuses is a currency with no figures: here every currency offered has them.
+        const [home, other] = CURRENCIES;
+        await pretend(page, {currencies: [home]});
         await page.goto('/settings/preferences');
         await expect(page.getByTestId('settings-page')).toBeVisible();
         await still(page);
-        const {kept, preferred, ofAssets} = await page.evaluate(async () => {
+        const {kept, preferred} = await page.evaluate(async () => {
             const read = async <T>(url: string) => (await (await fetch(url)).json()) as T;
-            const assets = await read<Array<{currency: string}>>('/api/v1/assets/query');
             return {
                 kept: localStorage.getItem('librefolio-locale'),
                 preferred: (await read<{language: string}>('/api/v1/settings/user')).language,
-                ofAssets: assets.map(({currency}) => currency),
             };
         });
         expect([kept, preferred], 'premise: nothing kept from before').toEqual([null, 'it']);
-        const unknown = ofAssets.find((code) => !CURRENCIES.includes(code));
         const row = page.getByTestId('preference-currency');
         await row.getByRole('combobox').click();
-        await page.getByTestId(`search-select-option-${unknown}`).click();
+        await page.getByTestId(`search-select-option-${other}`).click();
         await row.getByTestId('setting-save').click();
         await expect(page.getByTestId('info-banner-error')).toContainText(refusalText('save', 'it'));
+        await expect(page.getByTestId('demo-bar')).toHaveAttribute('data-state', 'currency');
         expect(await missing(page)).toEqual([]);
     });
 });
