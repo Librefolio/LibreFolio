@@ -4,6 +4,8 @@ La pestaña **Riesgo** del [Panel](../index.md) muestra cuán arriesgada es tu c
 
 La pestaña es una columna de bloques, cada uno con una pregunta. Cada bloque de abajo tiene su propia página, con sus herramientas y cómo leerlas.
 
+En una pantalla estrecha la pestaña muestra una pregunta cada vez: las flechas pasan a la siguiente y el menú las enumera todas, cada una con sus cifras principales. En una pantalla ancha todas las preguntas están en la página, y una barra con sus nombres te acompaña mientras te desplazas.
+
 ---
 
 ## 📉 ¿Cuánto puede doler? {: #how-much-can-it-hurt }

@@ -4,6 +4,8 @@ La scheda **Rischio** della [Dashboard](../index.md) mostra quanto è rischioso 
 
 La scheda è una colonna di blocchi, ciascuno con una domanda. Ogni blocco qui sotto ha una sua pagina, con i suoi strumenti e come leggerli.
 
+Su uno schermo stretto la scheda mostra una domanda alla volta: le frecce passano alla successiva e il menu le elenca tutte, ognuna con le sue cifre principali. Su uno schermo largo tutte le domande sono sulla pagina, e una barra con i loro nomi ti segue mentre scorri.
+
 ---
 
 ## 📉 Quanto può fare male? {: #how-much-can-it-hurt }
