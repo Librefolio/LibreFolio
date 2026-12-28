@@ -227,7 +227,7 @@ export type PreviewLimitProblem = Pick<PlannerIssue, 'code' | 'path' | 'params'>
 const PREVIEW_LIMIT_FALLBACKS: Record<string, string> = {
     bound_min_above_max: 'The minimum is higher than the maximum.',
     bounds_min_sum_exceeds_reference: 'The minimums add up to {minimums}: more than the cash the plan can invest, {reference}.',
-    bound_max_below_current: 'The maximum is below what the plan already holds and sales are off.',
+    bound_max_below_current: 'The maximum is below what the plan already holds: only the “Invest and sell” strategy can respect it.',
 };
 
 /**

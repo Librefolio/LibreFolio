@@ -521,6 +521,7 @@
     "pac-planner-taxes-losses": 1,
     "pac-planner-taxes-no-reserves": 1,
     "pac-planner-taxes-reserve": 1,
+    "pac-planner-taxes-reserve-amount": 1,
     "pac-planner-taxes-tax": 1,
     "pac-planner-taxes-taxable": 1,
     "pac-planner-taxes-total": 1,

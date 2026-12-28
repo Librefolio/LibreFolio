@@ -127,7 +127,7 @@ one takes over.
     </a>
     <a href="cbk/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="CBK favicon">
+            <img src="https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="CBK favicon">
             <span class="card-title" style="margin: 0;">Central Bank of Kenya (CBK)</span>
         </div>
         <span class="card-desc">21 currencies against KES, among them UGX, TZS, RWF and BIF, from 2004.</span>
@@ -206,7 +206,7 @@ Each central bank quotes other currencies against its own, the **base currency**
 | <img src="https://www.superfinanciera.gov.co/info/superfinancierav8/web/portal/img/favicon.png" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **TRM** (TRM Colombia) | COP 🇨🇴 | Every Colombian banking day, the day before it is valid; a value for every day | The official dollar rate of Colombia |
 | <img src="https://cpx.cbc.gov.tw/favicon.ico" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **CBC** (Central Bank of the Republic of China (Taiwan)) | TWD 🇹🇼 | Every Taiwanese business day, between 16:00 and 17:00 Taiwan time | The Taiwan dollar on the same day |
 | <img src="https://www.cbn.gov.ng/favicon.ico" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **CBN** (Central Bank of Nigeria) | NGN 🇳🇬 | Nigerian business days | The official naira rate |
-| <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **CBK** (Central Bank of Kenya) | KES 🇰🇪 | Kenyan business days | East Africa (UGX, TZS, RWF, BIF) |
+| <img src="https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **CBK** (Central Bank of Kenya) | KES 🇰🇪 | Kenyan business days | East Africa (UGX, TZS, RWF, BIF) |
 | <img src="https://www.rbi.org.in/favicon.ico" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **RBI** (Reserve Bank of India) | INR 🇮🇳 | Mumbai business days, around 13:30 India time | The rupee's reference rate (FBIL) |
 | <img src="https://www.bog.gov.gh/wp-content/uploads/2020/08/logo-150x150.png" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **BOG** (Bank of Ghana) | GHS 🇬🇭 | Ghanaian business days | West Africa (NGN, XOF, GMD, SLE) |
 | <img src="https://www.bnr.ro/favicon.ico" width="16" height="16" style="vertical-align: middle; margin-right: 6px; border-radius: 2px;"> **BNR** (National Bank of Romania) | RON 🇷🇴 | Daily, on Romanian business days | Eastern Europe and the Middle East (MDL, UAH, RSD, EGP) |

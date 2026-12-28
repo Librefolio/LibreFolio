@@ -50,6 +50,7 @@ Cada tipo que se indica a continuación aparece en un aviso ámbar durante la im
 - **Operaciones corporativas** (cambios de producto o ISIN, desdoblamientos, fusiones, dividendos en acciones y sus liquidaciones en efectivo), filas de **fondos del mercado monetario** y **devoluciones de capital**: LibreFolio no las importa automáticamente; comprueba las posiciones a las que afectan.
 - **Filas de retiro de flatex** (`flatex Withdrawal`): LibreFolio no puede saber si el dinero salió realmente de tu cuenta. Si lo hizo, añade el retiro a mano.
 - **Filas de conversión de divisa sin contraparte**: la otra pata falta en el archivo o no se puede identificar.
+- **Las dos filas de una conversión de divisa** cuando una de ellas no tiene divisa, o tiene una que no existe.
 - **Filas con un signo inesperado** para su tipo, como un dividendo negativo.
 - **Operaciones cuya cantidad no se puede leer** en la descripción.
 - **Filas no reconocidas**: cualquier otra cosa que LibreFolio no haya podido clasificar.

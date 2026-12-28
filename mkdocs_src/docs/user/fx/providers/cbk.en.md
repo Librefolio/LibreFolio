@@ -1,4 +1,4 @@
-# <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" alt="" width="32"> Central Bank of Kenya (CBK)
+# <img src="https://centralbank.go.ke/wp-content/uploads/2025/06/cropped-Frame-1-32x32.png" alt="" width="32"> Central Bank of Kenya (CBK)
 
 The **Central Bank of Kenya (CBK)** provider retrieves the daily exchange rates published by Kenya's central bank, quoted against the Kenyan shilling (KES), with a history back to 2004. Besides the major currencies, it gives the shillings of Uganda and Tanzania and the francs of Rwanda and Burundi.
 

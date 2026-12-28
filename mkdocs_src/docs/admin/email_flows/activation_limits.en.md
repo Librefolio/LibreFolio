@@ -16,8 +16,7 @@ flowchart TD
     FULL -->|"yes, registration"| HELD["Account created,<br>email held"]
     FULL -->|"yes, the other two"| REJ["Refused at once,<br>before the password"]
     FULL -->|"no"| NEXT["The other checks<br>(diagram below)"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class REJ no
+    class REJ lf-no
 ```
 
 **When the counter is not full**, the place is spent only if the other checks pass:
@@ -29,8 +28,7 @@ flowchart TD
     SEND --> SMTP{"Does the SMTP server<br>accept it?"}
     SMTP -->|"no"| CNT["Stays counted:<br>it was tried"]
     SMTP -->|"yes"| OK["Sent"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class OK ok
+    class OK lf-ok
 ```
 
 These cost it nothing:

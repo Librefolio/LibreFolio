@@ -280,9 +280,9 @@ def assert_money(result: tuple, expected: str | None, currency: str | None) -> N
 @pytest.mark.parametrize(
     ("text", "expected", "currency"),
     [
-        ("", None, "USD"),
-        ("abc", None, "USD"),
-        ("12", "12", "USD"),
+        ("", None, None),
+        ("abc", None, None),
+        ("12", "12", None),
         ("$12.50", "12.50", "USD"),
         ("€12,50", "12.50", "EUR"),
         ("£12", "12", "GBP"),
@@ -290,7 +290,8 @@ def assert_money(result: tuple, expected: str | None, currency: str | None) -> N
         ("-$1,234.56", "-1234.56", "USD"),
     ],
 )
-def test_revolut_amount_currency(text: str, expected: str | None, currency: str) -> None:
+def test_revolut_amount_currency(text: str, expected: str | None, currency: str | None) -> None:
+    """The symbol names the currency; without one there is none, and it is never guessed."""
     assert_money(revolut._parse_revolut_amount(text), expected, currency)
 
 

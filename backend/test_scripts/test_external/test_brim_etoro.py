@@ -13,7 +13,9 @@ The export names the position of a row in the ``Position ID`` column. This modul
 - an ``Overnight refund`` is an INTEREST, not a charge: never linked, no asset;
 - against the previous version (snapshot taken at HEAD 381bdc5b6, plugin 1.4.0) only the names and the asset of the two
   overnight fees change, and reimporting the sample over its rows adds nothing. The version itself is pinned in
-  ``test_brim_row_skips.py``.
+  ``test_brim_row_skips.py``;
+- a row that ends before its ``Units`` is left out and listed (the plain cases are in ``test_brim_broken_rows.py``), but a short
+  ``Withdraw Request`` is still a second candidate for the fee of its second; one that lacks only what follows is imported.
 
 PURE: the sample of ``sample_reports/`` or a file written in ``tmp_path`` (invented values). The reimport opens a private
 in-memory SQLite and disposes it: no server, no shared database.
@@ -41,6 +43,7 @@ from backend.test_scripts.brim_charge_links import (
     changes_besides_links,
     load_previous_snapshot,
 )
+from backend.test_scripts.brim_left_out import assert_left_out
 from backend.test_scripts.brim_samples import SampleDir
 
 PLUGIN_CODE = "broker_etoro"
@@ -233,6 +236,52 @@ class TestEtoroWithdrawalFee:
         out = _plugin().parse(path, BROKER_ID)
 
         assert [tx.type for tx in out.transactions] == [TransactionType.WITHDRAWAL]
+
+
+def _parse_cut(tmp_path: Path, *rows: tuple[dict[str, str], int]) -> BRIMParseOutput:
+    """The parse of rows that really end after their first ``cells`` cells (``_parse`` writes the missing ones empty)."""
+    path = tmp_path / "etoro-cut.csv"
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        csv.writer(handle).writerows([COLUMNS, *([row.get(column, "") for column in COLUMNS][:cells] for row, cells in rows)])
+    out = _plugin().parse(path, BROKER_ID)
+    assert out.validation_issues == [], out.validation_issues
+    return out
+
+
+WHOLE = len(COLUMNS)
+NO_POSITION = COLUMNS.index(POSITION_COLUMN)
+
+
+class TestEtoroShortRows:
+    @pytest.mark.parametrize("cells", range(2, COLUMNS.index("Units") + 1))
+    @pytest.mark.parametrize("cut_first", [True, False], ids=["cut-first", "whole-first"])
+    def test_a_short_request_still_counts_for_the_fee_of_its_second(self, tmp_path: Path, cells: int, cut_first: bool):
+        """RED before: the file was refused. Without the short request the fee is linked to the whole one (the presence barrier)."""
+        fee, whole, short = (_WD_FEE, WHOLE), (_WD_REQUEST, WHOLE), ({**_WD_REQUEST, "Amount": "-50.00"}, cells)
+        assert [bool(tx.parent_ref) for tx in _parse_cut(tmp_path, fee, whole).transactions] == [True, False], "presence barrier"
+
+        out = _parse_cut(tmp_path, fee, *([short, whole] if cut_first else [whole, short]))
+
+        assert_expected_charge_links(out, f"{PLUGIN_CODE}: a short request", linked=[], free=[_key("FEE", "2024-01-03", "-1.36")])
+        assert [tx.cash.amount for tx in out.transactions if tx.type == TransactionType.WITHDRAWAL] == [Decimal("-100.11")]
+        assert_left_out(out, {3 if cut_first else 4: "insufficient columns"}, "rows_unreadable")
+
+    @pytest.mark.parametrize(("buy_cells", "fee_cells"), [(NO_POSITION, WHOLE), (WHOLE, NO_POSITION)], ids=["the-opening", "the-fee"])
+    def test_a_row_without_its_position_is_imported_and_the_charge_stays_free(self, tmp_path: Path, buy_cells: int, fee_cells: int):
+        """Guard, green before and after."""
+        out = _parse_cut(tmp_path, (_BUY, buy_cells), (_FEE, fee_cells))
+
+        assert [tx.type for tx in out.transactions] == [TransactionType.BUY, TransactionType.FEE]
+        assert_expected_charge_links(out, f"{PLUGIN_CODE}: no position", linked=[], free=[_FEE_KEY])
+        assert out.warnings == []
+
+    @pytest.mark.parametrize("cells", [2, 4])
+    def test_a_short_row_with_an_empty_type_says_nothing(self, tmp_path: Path, cells: int):
+        """Guard, green before and after: a row whose type is there and empty is quiet when it is whole too."""
+        out = _parse_cut(tmp_path, (_BUY, WHOLE), ({**_BUY, "Type": ""}, cells), (_BUY, WHOLE))
+
+        assert [tx.type for tx in out.transactions] == [TransactionType.BUY] * 2
+        assert out.warnings == []
 
 
 class TestEtoroRowSkips:

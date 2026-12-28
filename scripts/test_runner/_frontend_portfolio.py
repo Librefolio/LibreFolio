@@ -273,6 +273,18 @@ def front_portfolio_dashboard_growth_long_history(verbose: bool = False, ui: boo
     return _run_playwright("portfolio/dashboard-growth-long-history.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_dashboard_growth_operations(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the marks of the user's operations on the growth chart (CO-1)."""
+    print_section("Frontend Portfolio Dashboard Growth Operations Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/dashboard-growth-operations.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_dashboard_coupons(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the Dashboard's coupon calendar card over an invented section served on the real report (PF-C6)."""
     print_section("Frontend Portfolio Dashboard Coupons Tests")
@@ -844,6 +856,14 @@ def populate_registry(registry: dict) -> None:
         name="Dashboard Growth Chart, 26-Year History",
         desc="A served one-step-a-day history of 26 years: the growth chart groups the days and its resolution badge says how (Y2 FB-6)",
         tests="portfolio/dashboard-growth-long-history.spec.ts",
+    )
+    add_test(
+        cat,
+        "dashboard-growth-operations",
+        front_portfolio_dashboard_growth_operations,
+        name="Dashboard Growth Chart, the User's Operations",
+        desc="The marks of the operations on the growth chart (CO-1): a mouse and a finger (375 px) open a mark's list, off takes the marks and their request away, Income keeps the button off with its reason",
+        tests="portfolio/dashboard-growth-operations.spec.ts",
     )
     add_test(
         cat,

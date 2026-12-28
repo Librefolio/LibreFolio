@@ -29,6 +29,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📊 Dashboard e Allocazione
 
 - **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate, non registrate, attese e ancora da fissare, ognuna un pezzo a sé, con il totale del mese sopra dove c'è spazio) o «Per obbligazione» (ogni cedola una capsula col suo segno, sul tratto in cui l'obbligazione è tua, e una bandierina alla scadenza; in una riga con le cedole troppo vicine le capsule si stringono e perdono il segno, che torna con lo zoom), con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo» e una barra dei due, la prossima cedola con il suo importo lordo e una tabella dei giorni di pagamento: prima quale cedola è e com'è andata, poi il tuo nominale, l'atteso lordo e l'incassato, con le righe del periodo scelto su uno sfondo colorato. Le obbligazioni senza calendario sono elencate con un link al loro profilo. Un clic su una riga apre il profilo dell'obbligazione. Sul telefono la tabella tiene le sue colonne e scorre di lato, e il grafico per mese si apre sui mesi che restano leggibili, a partire dal mese scorso. Il premio fedeltà conta solo il nominale che tieni senza interruzioni dall'emissione, e la riga dice quale nominale è quando non è tutto il tuo; senza la data di godimento le cedole restano contate, e la card dice che il premio non lo è e che manca la data.
+- **Le tue transazioni sul grafico Crescita**: piccoli segni sulla linea mostrano i giorni in cui hai comprato, venduto o ricevuto un dividendo, un interesse o un premio, nella Dashboard e nella pagina di un broker. Ferma il mouse su un segno, o toccalo, per leggere l'elenco. La legenda nasconde un tipo (depositi e prelievi partono nascosti) e il nuovo pulsante accanto ad «Abs» li nasconde tutti.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -108,6 +109,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🛠️ Server, API e riga di comando
 
 - **Per i pannelli di hosting e gli script**: la riga di `backup pending --json` dice anche se è conservato un backup di sicurezza e quando è stato fatto il più recente (`newest_safety_backup`), pure quando lo stato del ripristino non si può leggere, e che `--recover previous` non sposta dati (`previous_moves_data`).
+- **Per i pannelli di hosting e gli script: perché il proprietario non ha un account dopo un ripristino.** La riga di `backup pending --json` e `GET /api/v1/panel/status` (in `restore`) danno `owner_refusal`, una parola come `email_taken` o `no_account`, oppure `null`. Mai un nome o un indirizzo.
 
 ### 🔄 Modifiche
 
@@ -204,6 +206,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le icone che stanno su altri siti (broker, asset, fonti dei dati, avatar) ora arrivano dalla tua istanza; quando una non si può avere, al suo posto compare un'icona generica.
 - Le righe e le opzioni selezionate hanno uno sfondo più leggero. Un'operazione riuscita ora ha un verde tutto suo, vicino al verde acqua, diverso dal verde di un guadagno. Nel tema scuro i guadagni hanno un verde più morbido, e il rosso dei pulsanti che confermano un'eliminazione ora è lo stesso nei due temi.
 - **Moduli e tabelle usano i colori dei grafici**: una coppia da scollegare, una misura e la linea di anteprima dei prezzi o dei tassi che stai modificando hanno tutte lo stesso viola; nella finestra che unisce due transazioni la seconda è granata; le fasi di «Come si distribuisce il tempo» hanno nuovi colori. Tutti si leggono bene nei due temi. Quando colleghi un evento, dividendi e interessi hanno il colore che hanno nei grafici.
+- Un nome troppo lungo per il suo spazio, in una tabella o in una card, ora finisce con i puntini di sospensione (…) invece di essere tagliato a metà di una lettera. Continua a scorrere da solo per mostrarsi per intero, a meno che il sistema non chieda di ridurre il movimento.
 
 #### 📈 Grafici
 
@@ -248,6 +251,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Istanze gestite: prima di un ripristino LibreFolio dice che il nuovo titolare entra con una password nuova, scelta dal link inviato per email, e che la password di prima e i collegamenti a un provider non valgono più.
 - L'immagine Docker completa è più leggera di circa 60 MB: gli screenshot della guida sono compressi di più, e a occhio sono uguali.
 - La guida online è molto più leggera: pubblica gli screenshot solo in WebP. Chi usa ancora un'immagine light 1.2.1 o precedente non vede più gli screenshot nella guida finché non aggiorna.
+- I diagrammi della guida e i suoi riquadri di nota, consiglio, esempio, attenzione e pericolo seguono i colori dell'app in entrambi i temi, e i suoi grafici si leggono anche in quello scuro.
 
 #### 🛠️ Server, API e riga di comando
 
@@ -275,6 +279,13 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Finestra «File di Importazione»**: quando un caricamento si interrompe per un errore, i file non inviati restano scelti: puoi togliere o rinominare quello che dà problemi e inviare di nuovo gli altri. Quelli già ricevuti escono dalla scelta e compaiono nell'elenco dei file.
 - Rabobank e Saxo: una riga il cui importo ha il segno sbagliato per il suo tipo (un dividendo che toglie denaro, una commissione che ne porta) non viene più importata con il segno girato; è elencata in un avviso con un link per aprire una segnalazione. Per Rabobank, gli interessi addebitati sono una commissione, e l'imposta sul dividendo (`Dividendbelasting`) è un'imposta collegata al suo dividendo. Le righe importate da una versione precedente restano come sono.
 - Rabobank, Saxo, Bitvavo, Delta e CoinTracking: una riga rotta (una riga «Total» più corta delle altre, un `NaN` al posto di un importo, una commissione che non è un numero, una valuta che non lo è, come una compravendita di Bitvavo pagata in USDC) non fa più fallire l'importazione di tutto il file, né viene importata senza la sua commissione. La riga è elencata in un avviso con un link per aprire una segnalazione, e le altre si importano. Anche in tutti gli altri importatori una cella con scritto `NaN` o `Infinity` al posto di un numero, o un codice di valuta che non esiste, non fa più fallire l'intero file: solo la sua riga è elencata, o mostrata con il problema da correggere.
+- **Importazioni: una riga la cui valuta non è una valuta resta fuori**, in ogni importatore: un nome o un numero al posto del codice (`EURO`, `978`), oppure `XXX`, che vuol dire «nessuna valuta». È elencata in un avviso; prima `XXX` veniva salvato com'era. `ALL` si legge ancora come il lek albanese. Un'eccezione, il file dei titoli di Crédit Agricole: i suoi importi sono già in euro, quindi un nome o un numero al posto del codice si legge ancora come euro.
+- Saxo: una quantità come `1,250` si legge 1250 quando il prezzo accanto ha il punto decimale (`Buy 1,250 @ 2.00 EUR`); prima si leggeva 1,25. Quando la riga non dice quale delle due è, resta fuori ed è elencata in un avviso.
+- Revolut (conto investimenti): una riga che finisce troppo presto non fa più fallire l'importazione di tutto il file, e una riga senza valuta, né nella sua colonna né accanto all'importo, non si legge più in dollari. Resta fuori solo quella riga, elencata in un avviso.
+- Coinbase, Crypto.com, eToro, Swissquote e Investimental: anche qui una riga che finisce troppo presto non fa più fallire l'importazione di tutto il file. Resta fuori solo quella riga, elencata in un avviso; per Investimental l'intero ordine a cui appartiene, e per un cambio di valuta di Swissquote tutte e due le sue righe.
+- eToro: uno strumento con una valuta che non si riconosce (`SYN/EURO`) resta fuori ed è elencato in un avviso, non si legge più in dollari. DEGIRO: quando una delle due righe di un cambio di valuta non ha valuta, o ne ha una che non esiste, restano fuori tutte e due; prima l'altra veniva importata da sola.
+- Trading 212: quando nessuna riga di un file si può importare, ora vedi l'avviso che elenca le righe lasciate fuori. Prima il file era rifiutato con «Il file non contiene transazioni valide.» e nient'altro.
+- Deblock mostra di nuovo il suo logo.
 - Bitvavo, CoinTracking, Crypto.com e Delta: SOL ora è letto come Solana. È anche il codice di una vecchia valuta peruviana, quindi un deposito, un prelievo, un premio o una commissione in SOL era rifiutato con un errore, e CoinTracking e Crypto.com lasciavano fuori acquisti e vendite di Solana. Per aggiungere quelle righe, importa di nuovo il file e salta quelle che hai già.
 - Saxo: un file con uno spazio accanto ai nomi delle colonne è riconosciuto. Bitvavo: una riga senza tipo è elencata in un avviso, non più lasciata fuori in silenzio. In 23 importatori CSV, compreso quello generico, un avviso indica la riga giusta del file anche dopo una riga vuota.
 - Investimental (beta): un ordine con una quantità, un importo, una commissione, un orario o un numero di eseguito illeggibile non si importa più dalle altre sue righe. Prima una vendita eseguita in più parti poteva essere salvata con solo una parte delle quote. L'ordine intero è elencato in un avviso con un link per aprire una segnalazione, e gli altri ordini si importano.
@@ -343,6 +354,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
 - Pagina della coppia di valute: se apri una coppia appena aggiunta prima che arrivino i tassi, ora i confronti compaiono alla fine della prima sincronizzazione, senza «Ricarica».
 - Il file CSV dei tassi di cambio esportato dall'app si reimporta così com'è: il verso lo dicono le colonne «base» e «quote».
+- La Banca Centrale del Kenya mostra di nuovo il suo logo.
 
 #### 🧮 Analisi dei lotti
 
@@ -469,6 +481,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **`./dev.py db` lavora sul database che indica**: con `LIBREFOLIO_TEST_MODE` attiva, o con `.env` e shell impostati in modo diverso, `db create-clean` poteva eliminare un database e ricrearne un altro.
 - **I comandi `./dev.py db` e un server che si avvia non modificano più insieme lo stesso database**: `db upgrade` aspetta la fine della migrazione del server; `db downgrade` e `db create-clean` rifiutano e non cambiano nulla.
+- **Istanze gestite: `user reassign-owner` riapre anche un'istanza il cui ripristino non era riuscito a dare un account al proprietario.** Dopo il comando la pagina «L'account del titolare non è pronto» restava, perché il ripristino conservava ancora il rifiuto: ora basta un riavvio.
 
 ### ⚠️ Modifiche incompatibili
 
@@ -480,6 +493,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Freetrade**: nelle nuove importazioni, lo Stamp Duty e la FX Fee di un acquisto o di una vendita diventano una TAX e una FEE collegate all'operazione, e l'importo dell'operazione non le include più. Le transazioni importate prima non cambiano.
 - **Crédit Agricole 2.2.0**: per avere lo storico precedente al tuo export del conto, cancella le transazioni di Crédit Agricole del broker e importa di nuovo.
 - **Rabobank e Saxo (🧪 Beta)**: un importo entrato con il segno girato resta com'è: per esempio un dividendo stornato salvato come dividendo ricevuto, un accredito salvato come commissione o, per Rabobank, interessi addebitati salvati come interessi ricevuti e un'imposta sul dividendo salvata come dividendo. Cancella prima quelle transazioni, poi importa di nuovo il file: gli interessi e l'imposta sul dividendo di Rabobank entrano giusti; ogni altra riga di questo tipo, dei due broker, è elencata in un avviso, da aggiungere a mano.
+- **Saxo (🧪 Beta)**: una quantità come `1,250` importata come 1,25 resta com'è, e reimportare il file aggiunge accanto la riga giusta. Prima cancella quella transazione, poi importa di nuovo.
 
 #### ⚙️ Impostazioni, plugin e account
 

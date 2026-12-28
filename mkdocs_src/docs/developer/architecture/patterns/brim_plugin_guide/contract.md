@@ -89,11 +89,12 @@ What several plugins do the same way is a function of `_brim_io.py` (imported as
 | `io.requires_asset(tx_type)`, `io.may_link_asset(tx_type)` | Which types are always about an asset, and which may be |
 | `io.row_get(row, columns, label)` | A cell by column label; `None` when the column or the cell is missing |
 | `io.crypto_asset_id(symbol, …)` | The fake asset ID of a coin, created on first sight |
-| `io.is_coin(code)`, `io.is_money(code)` | Whether a crypto report's code is a coin or a currency: SOL is Solana, though ISO 4217 lists it |
+| `io.is_coin(code)`, `io.is_money(code)` | Whether a crypto report's code is a coin or a currency: SOL is Solana, though ISO 4217 lists it. `EURO`, `978` and `XXX` are neither: `skips.invalid_symbol(line, row, code)` lists their row and answers `True` |
 | `io.finite(number)`, `io.read_code(text)` | The number, or `None` for «NaN» and infinite; the code of a coin or a currency, empty for «NaN». The shared number readers (`io.read_decimal`, `io.to_decimal_*`) already refuse both: call `finite` only on a number your plugin reads by itself |
 | `io.lacks_a_cell(row, columns)` | Whether a `csv.DictReader` row ends before a cell the plugin reads: list it, never let it refuse the file |
 | `io.fee_is_unreadable(…)` | Whether the row writes a fee or a tax that cannot be read. When the charge is money beside the amount, leave the row out; when the amount already holds it, import the row and add the shared notice `io.charge_unreadable(row_num)`. Never lose it in silence. A currency code that does not exist makes the charge unreadable too; pass `coins=True` when the code may be a coin |
-| `io.unknown_currency(code)`, `skips.invalid_currency(line, row, code)` | A code that is no currency: `Currency` would refuse it, and with it the whole file. Call `invalid_currency` before the row creates its asset and only when the row has money in that currency; it lists the row and answers `True`. An empty code is not «unknown»: what it means depends on the broker |
+| `io.money(code, amount)` | The amount as `Currency`; `ValueError` when the code names no currency. For a plugin that lists such a row with a notice of its own (DEGIRO, Scalable, Generic CSV) |
+| `io.unknown_currency(code)`, `skips.invalid_currency(line, row, code)` | A cell that names no currency: a code that does not exist, a name (`EURO`), a number (`978`), or `XXX`. Call `invalid_currency` before the row creates its asset and only when the row has money in that currency; it lists the row and answers `True`. An empty code is not «unknown»: what it means depends on the broker |
 
 The two plugins with a combined file read it with `read_combined_lines`, and order its lines with `data_key` and
 `truth_key` (`services/brim/brim_report_set_core.py`).

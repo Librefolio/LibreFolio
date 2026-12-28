@@ -19,8 +19,7 @@ flowchart TD
     NAME -->|"past"| WAIT
     INST -->|"yes"| WAIT
     INST -->|"no"| RESP["The same answer<br>for everyone"]
-    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
-    class NOPE,WAIT no
+    class NOPE,WAIT lf-no
 ```
 
 **After the answer, silently:**
@@ -40,8 +39,7 @@ flowchart TD
     ACC -->|"no"| BOX{"Per mailbox:<br>3 an hour past?"}
     BOX -->|"yes"| STOP2
     BOX -->|"no"| SEND["Email with the link:<br>30 minutes, once"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class SEND ok
+    class SEND lf-ok
 ```
 
 The email with the link is in the account's language.

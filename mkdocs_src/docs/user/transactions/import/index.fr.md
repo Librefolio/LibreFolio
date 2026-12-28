@@ -212,7 +212,7 @@ Les importateurs sans étiquette sont construits sur de vrais exports d'utilisat
     </a>
     <a href="deblock/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
-    <img src="https://www.deblock.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Deblock">
+    <img src="https://deblock.com/favicon.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Deblock">
     <span class="card-title" style="margin: 0;">Deblock</span>
     </div>
     <span class="card-desc">🔬 Alpha · CSV mensuel des transactions crypto</span>

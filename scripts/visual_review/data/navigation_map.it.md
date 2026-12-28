@@ -26,7 +26,9 @@
     - broker e file temporanei degli altri test sono nascosti;
     - le favicon sono riscritte con una query string.
 - **Utenti:**
-  - Quasi tutto usa **e2e_test_admin** (`TEST_ADMIN`). **e2e_test_user non viene mai usato.**
+  - Se la riga non dice altro, l'utente è **e2e_test_admin** (`TEST_ADMIN`).
+  - Usano **Demo** (`TEST_DEMO`, i dati di `demo_year.py`) quasi tutta la Dashboard, quasi tutti i Broker, `transactions/list` e `risk/whatif-simulation`.
+  - Usano **e2e_test_user** solo la scheda «Plugin» delle Impostazioni e il popup «Novità».
   - `dashboard/empty-state` usa **e2e_test_empty**.
   - Onboarding e Danske Bank usano **account usa-e-getta** registrati via API, poi cancellati.
   - **MOCK** = dati finti o replay, non riproducibili tali e quali con il DB di test normale.
@@ -55,43 +57,44 @@
 
 ## dashboard
 
-Tutti gli shot usano l'utente admin. Dove indicato, i dati vengono dal **REPLAY** `dashboard-report.json` (preset 1A selezionato).
+Quasi tutti gli shot usano l'utente **Demo** con i suoi dati LIVE (preset 1A selezionato); fanno eccezione i lotti FIFO e la qualità dati (admin) e la Dashboard vuota (e2e_test_empty). Dove indicato, il rapporto viene dal **REPLAY** `dashboard-report.json`.
 
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
-| dashboard/kpi-top | entrambi / 4 | `/dashboard` | Menu → Dashboard → periodo «1A» → in cima alla pagina | REPLAY | `routes/(app)/dashboard/+page.svelte`, `dashboard/KpiSection.svelte` |
-| dashboard/main | entrambi / 4 | `/dashboard` | Scorrere fino al grafico di crescita → selettore in valuta (€) | REPLAY | `dashboard/GrowthChart.svelte` |
-| dashboard/main-pct | entrambi / 4 | `/dashboard` | Grafico di crescita → selettore «%» | REPLAY | `GrowthChart.svelte` |
-| dashboard/growth-pnl-candles | entrambi / 4 | `/dashboard` | Grafico di crescita → modalità «P&L» → sotto-modo «Candele» (larghezza candela di default) | REPLAY | `GrowthChart.svelte` |
-| dashboard/growth-pnl-income | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Entrate» | REPLAY | `GrowthChart.svelte` |
-| dashboard/growth-pnl-line | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Linea» | REPLAY | `GrowthChart.svelte` |
-| dashboard/privacy-masked | entrambi / 4 | `/dashboard` | Icona occhio (privacy) nell'header → importi mostrati come «•••»; inquadrata la riga dei KPI | REPLAY | `ui/PrivacyToggle.svelte`, `KpiSection.svelte`, `layout/Header.svelte` |
-| dashboard/menu-open | **solo mobile** / 4 | `/dashboard` | Su telefono: icona ☰ in alto → menu laterale aperto | REPLAY | `layout/Sidebar.svelte`, `layout/Header.svelte` |
-| dashboard/allocation-type-now | entrambi / 4 | `/dashboard` | Scorrere al pannello Allocazione → scheda «Tipo» → vista «Ora» | REPLAY | `dashboard/AllocationPanel.svelte` |
-| dashboard/allocation-type-history | entrambi / 4 | `/dashboard` | Allocazione → «Tipo» → vista «Storico» | REPLAY | `AllocationPanel.svelte` |
-| dashboard/allocation-sector-now | entrambi / 4 | `/dashboard` | Allocazione → «Settore» → «Ora» | REPLAY | `AllocationPanel.svelte` |
-| dashboard/allocation-sector-history | entrambi / 4 | `/dashboard` | Allocazione → «Settore» → «Storico» | REPLAY | `AllocationPanel.svelte` |
-| dashboard/allocation-geo-now | entrambi / 4 | `/dashboard` | Allocazione → «Geografia» → «Ora» | REPLAY | `AllocationPanel.svelte` |
-| dashboard/allocation-geo-history | entrambi / 4 | `/dashboard` | Allocazione → «Geografia» → «Storico» | REPLAY | `AllocationPanel.svelte` |
-| dashboard/positions-holdings-table | entrambi / 4 | `/dashboard` | Scheda «Posizioni» → «Esposizione/Detenute» → vista «Tabella» (alto su desktop) | REPLAY | `dashboard/PositionsPanel.svelte`, `ExposureTable.svelte` |
-| dashboard/positions-holdings-map | entrambi / 4 | `/dashboard` | Posizioni → «Detenute» → vista «Mappa» (treemap) | REPLAY | `PositionsPanel.svelte`, `ExposureTreemap.svelte` |
-| dashboard/positions-performance-table | entrambi / 4 | `/dashboard` | Posizioni → «Performance» → «Tabella» | REPLAY | `ContributionTable.svelte` |
-| dashboard/positions-performance-map | entrambi / 4 | `/dashboard` | Posizioni → «Performance» → «Mappa» (grafico performance) | REPLAY | `PerformanceChart.svelte` |
+| dashboard/kpi-top | entrambi / 4 | `/dashboard` | Menu → Dashboard → periodo «1A» → in cima alla pagina | **Demo** (`signInAsDemo`), dati LIVE | `routes/(app)/dashboard/+page.svelte`, `dashboard/KpiSection.svelte` |
+| dashboard/main | entrambi / 4 | `/dashboard` | Scorrere fino al grafico di crescita → selettore in valuta (€) | **Demo** (`signInAsDemo`), dati LIVE | `dashboard/GrowthChart.svelte` |
+| dashboard/main-pct | entrambi / 4 | `/dashboard` | Grafico di crescita → selettore «%» | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
+| dashboard/growth-pnl-candles | entrambi / 4 | `/dashboard` | Grafico di crescita → modalità «P&L» → sotto-modo «Candele» (larghezza candela di default) | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
+| dashboard/growth-pnl-income | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Proventi» | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
+| dashboard/growth-pnl-line | entrambi / 4 | `/dashboard` | P&L → sotto-modo «Linea» | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
+| dashboard/growth-operations | entrambi / 4 | `/dashboard` | P&L → «Linea» → passare su un segno di acquisto (tocco sul telefono) | **Demo** (`signInAsDemo`), dati LIVE | `GrowthChart.svelte` |
+| dashboard/privacy-masked | entrambi / 4 | `/dashboard` | Icona occhio (privacy) nell'header → importi mostrati come «•••»; inquadrata la riga dei KPI | **Demo** (`signInAsDemo`), dati LIVE | `ui/PrivacyToggle.svelte`, `KpiSection.svelte`, `layout/Header.svelte` |
+| dashboard/menu-open | **solo mobile** / 4 | `/dashboard` | Su telefono: icona ☰ in alto → menu laterale aperto | **Demo** (`signInAsDemo`), dati LIVE | `layout/Sidebar.svelte`, `layout/Header.svelte` |
+| dashboard/allocation-type-now | entrambi / 4 | `/dashboard` | Scorrere al pannello Allocazione → scheda «Tipo» → vista «Ora» | **Demo** (`signInAsDemo`), dati LIVE | `dashboard/AllocationPanel.svelte` |
+| dashboard/allocation-type-history | entrambi / 4 | `/dashboard` | Allocazione → «Tipo» → vista «Storico» | **Demo** (`signInAsDemo`), dati LIVE | `AllocationPanel.svelte` |
+| dashboard/allocation-sector-now | entrambi / 4 | `/dashboard` | Allocazione → «Settore» → «Ora» | **Demo** (`signInAsDemo`), dati LIVE | `AllocationPanel.svelte` |
+| dashboard/allocation-sector-history | entrambi / 4 | `/dashboard` | Allocazione → «Settore» → «Storico» | **Demo** (`signInAsDemo`), dati LIVE | `AllocationPanel.svelte` |
+| dashboard/allocation-geo-now | entrambi / 4 | `/dashboard` | Allocazione → «Geografia» → «Ora» | **Demo** (`signInAsDemo`), dati LIVE | `AllocationPanel.svelte` |
+| dashboard/allocation-geo-history | entrambi / 4 | `/dashboard` | Allocazione → «Geografia» → «Storico» | **Demo** (`signInAsDemo`), dati LIVE | `AllocationPanel.svelte` |
+| dashboard/positions-holdings-table | entrambi / 4 | `/dashboard` | Scheda «Posizioni» → «Esposizione/Detenute» → vista «Tabella» (alto su desktop) | **Demo** (`signInAsDemo`), dati LIVE | `dashboard/PositionsPanel.svelte`, `ExposureTable.svelte` |
+| dashboard/positions-holdings-map | entrambi / 4 | `/dashboard` | Posizioni → «Detenute» → vista «Mappa» (treemap) | **Demo** (`signInAsDemo`), dati LIVE | `PositionsPanel.svelte`, `ExposureTreemap.svelte` |
+| dashboard/positions-performance-table | entrambi / 4 | `/dashboard` | Posizioni → «Performance» → «Tabella» | **Demo** (`signInAsDemo`), dati LIVE | `ContributionTable.svelte` |
+| dashboard/positions-performance-map | entrambi / 4 | `/dashboard` | Posizioni → «Performance» → «Mappa» (grafico performance) | **Demo** (`signInAsDemo`), dati LIVE | `PerformanceChart.svelte` |
 | dashboard/fifo-lots-panel | entrambi / 4 | `/dashboard` | Periodo «Max» (o 2A) → Posizioni → Detenute/Tabella → riga «Apple» → menu ⋮ → «Analizza lotti» → pannello in cima | admin, **dati LIVE** (niente replay) | `brokers/lots/LotsAnalysisPanel.svelte` |
-| dashboard/fifo-lots-wac-chart | entrambi / 4 | `/dashboard` | Stesso pannello, scorrere al grafico prezzo medio (WAC) | LIVE | `lots/LotWacPriceChart.svelte` |
-| dashboard/fifo-lots-gantt-chart | entrambi / 4 | `/dashboard` | Scorrere al Gantt dei lotti | LIVE | `lots/LotGanttChart.svelte` |
-| dashboard/fifo-lots-table | entrambi / 4 | `/dashboard` | Scorrere alla tabella unificata dei lotti | LIVE | `lots/UnifiedLotsTable.svelte` |
-| dashboard/fifo-lots-comparison-chart | entrambi / 4 | `/dashboard` | Scorrere al grafico di confronto dei lotti | LIVE | `lots/LotComparisonChart.svelte` |
-| dashboard/fifo-lots-comparison-chart-return | entrambi / 4 | `/dashboard` | Nel grafico di confronto → modalità «Rendimento» | LIVE | `LotComparisonChart.svelte` |
-| dashboard/fifo-lots-custody-modal | entrambi / 4 | `/dashboard` | Tabella lotti → prima riga ⋮ → «Vedi dettagli» → modale custodia | LIVE | `lots/LotCustodyModal.svelte` |
-| dashboard/transactions-tab | entrambi / 4 | `/dashboard` | Scheda «Transazioni» della dashboard | REPLAY (lista transazioni probabilmente live, ?) | `dashboard/+page.svelte`, `transactions/TransactionsTable.svelte` |
+| dashboard/fifo-lots-wac-chart | entrambi / 4 | `/dashboard` | Stesso pannello, scorrere al grafico prezzo medio (WAC) | admin, dati LIVE | `lots/LotWacPriceChart.svelte` |
+| dashboard/fifo-lots-gantt-chart | entrambi / 4 | `/dashboard` | Scorrere al Gantt dei lotti | admin, dati LIVE | `lots/LotGanttChart.svelte` |
+| dashboard/fifo-lots-table | entrambi / 4 | `/dashboard` | Scorrere alla tabella unificata dei lotti | admin, dati LIVE | `lots/UnifiedLotsTable.svelte` |
+| dashboard/fifo-lots-comparison-chart | entrambi / 4 | `/dashboard` | Scorrere al grafico di confronto dei lotti | admin, dati LIVE | `lots/LotComparisonChart.svelte` |
+| dashboard/fifo-lots-comparison-chart-return | entrambi / 4 | `/dashboard` | Nel grafico di confronto → modalità «Rendimento» | admin, dati LIVE | `LotComparisonChart.svelte` |
+| dashboard/fifo-lots-custody-modal | entrambi / 4 | `/dashboard` | Tabella lotti → prima riga ⋮ → «Vedi dettagli» → modale custodia | admin, dati LIVE | `lots/LotCustodyModal.svelte` |
+| dashboard/transactions-tab | entrambi / 4 | `/dashboard` | Scheda «Transazioni» della dashboard | **Demo** (`signInAsDemo`), dati LIVE | `dashboard/+page.svelte`, `transactions/TransactionsTable.svelte` |
 | dashboard/empty-state | entrambi / 4 | `/dashboard` | Accedere con un account senza dati → Dashboard vuota | **e2e_test_empty** | `dashboard/+page.svelte` |
-| dashboard/data-quality-banner | entrambi / 4 | `/dashboard` | Banner «Qualità dati» in alto → espanderlo: prezzi vecchi (Apple, Microsoft) e coppia FX USD-CHF mancante | **MOCK** (issues iniettate nel replay) | `ui/feedback/DataQualityBanner.svelte` |
-| dashboard/data-quality-sync-rates | entrambi / 4 | `/dashboard` | Banner espanso → problema «Tassi di cambio mancanti» (EUR-GBP, EUR-USD) con pulsante «Sincronizza tassi» | **MOCK** | `DataQualityBanner.svelte` |
-| dashboard/risk-hurt | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → blocco 1 «Quanto può far male?» (card, sott'acqua, istogramma) | admin LIVE (benchmark azzerato in localStorage) | `risk/levels/RiskLevelsPanel.svelte` |
-| dashboard/risk-diversification | entrambi / 4 | `/dashboard` | Rischio → blocco 2 «Sono diversificato quanto credo?» | LIVE | `RiskLevelsPanel.svelte` |
-| dashboard/risk-paid | entrambi / 4 | `/dashboard` | Rischio → blocco 3 «Sono pagato per questo rischio?» con benchmark «MSCI World Index» | LIVE (benchmark preimpostato in localStorage: sceglierlo a mano) | `RiskLevelsPanel.svelte` |
-| dashboard/risk-whatif | entrambi / 4 | `/dashboard` | Rischio → blocco 4 «E se…?» → aprirlo → «+ Replay storico» → preset «Crisi finanziaria globale» → «Esegui» | **MOCK** (finestra della crisi iniettata via route sulla query di rischio) | `risk/levels/l4/L4Replay.svelte`, `RiskLevelsPanel.svelte` |
+| dashboard/data-quality-banner | entrambi / 4 | `/dashboard` | Banner «Qualità dati» in alto → espanderlo: prezzi vecchi (Apple, Microsoft) e coppia FX USD-CHF mancante | admin. **MOCK** (issues iniettate nel REPLAY) | `ui/feedback/DataQualityBanner.svelte` |
+| dashboard/data-quality-sync-rates | entrambi / 4 | `/dashboard` | Banner espanso → problema «Tassi di cambio mancanti» (EUR-GBP, EUR-USD) con pulsante «Sincronizza tassi» | admin. **MOCK** (issues iniettate nel REPLAY) | `DataQualityBanner.svelte` |
+| dashboard/risk-hurt | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → blocco 1 «Quanto può far male?» (card, sott'acqua, istogramma) | **Demo** (`TEST_DEMO`), dati LIVE (benchmark azzerato in localStorage) | `risk/levels/RiskLevelsPanel.svelte` |
+| dashboard/risk-diversification | entrambi / 4 | `/dashboard` | Rischio → blocco 2 «Sono diversificato quanto credo?» | **Demo** (`TEST_DEMO`), dati LIVE (benchmark azzerato in localStorage) | `RiskLevelsPanel.svelte` |
+| dashboard/risk-paid | entrambi / 4 | `/dashboard` | Rischio → blocco 3 «Sono pagato per questo rischio?» con benchmark «MSCI World Index» | **Demo** (`TEST_DEMO`), dati LIVE (benchmark preimpostato in localStorage: sceglierlo a mano) | `RiskLevelsPanel.svelte` |
+| dashboard/risk-whatif | entrambi / 4 | `/dashboard` | Rischio → blocco 4 «E se…?» → aprirlo → «+ Replay storico» → preset «Crisi finanziaria globale» → «Esegui» | **Demo** (`TEST_DEMO`). **MOCK** (finestra della crisi iniettata via route sulla query di rischio) | `risk/levels/l4/L4Replay.svelte`, `RiskLevelsPanel.svelte` |
 
 ## security
 
@@ -141,6 +144,13 @@ Shot PAC: dati scenario, non scritti nel DB.
 | tools/pac-result | entrambi / 4 | idem | Bozza completa → «Calcola» → sezione allocazione del risultato | idem (solver locale) | `PacPlannerTool.svelte` |
 | tools/pac-result-plan | entrambi / 4 | idem | Risultato → «Piano operativo» | idem | idem |
 | tools/pac-result-proof | entrambi / 4 | idem | Risultato → «Prova e solver» | idem | idem |
+| tools/rebalancer-step-assets | entrambi / 4 | `/tools/portfolio_rebalancer` | Strumenti → card «Ribilanciatore» → compilare lo scenario → passo «Asset», posizioni di Microsoft | admin + bozza digitata | `pac-allocator/planner/steps/AssetsStep.svelte` |
+| tools/rebalancer-step-targets | entrambi / 4 | idem | Passo «Obiettivi» | idem | `pac-allocator/planner/steps/TargetsStep.svelte` |
+| tools/rebalancer-step-strategy | entrambi / 4 | idem | Passo «Strategia», «Investi e vendi» | idem | `pac-allocator/planner/steps/RebalancerStrategyStep.svelte` |
+| tools/rebalancer-step-tax | entrambi / 4 | idem | Passo «Tasse», preset «Personalizzato» | idem | `pac-allocator/planner/steps/TaxStep.svelte` |
+| tools/rebalancer-result | entrambi / 4 | idem | Bozza completa → «Calcola» → sezione allocazione del risultato | idem (solver locale) | `pac-allocator/planner/result/ResultView.svelte` |
+| tools/rebalancer-result-plan | entrambi / 4 | idem | Risultato → «Piano operativo» | idem (solver locale) | `pac-allocator/planner/result/OperationalPlan.svelte` |
+| tools/rebalancer-result-taxes | entrambi / 4 | idem | Risultato → «Tasse del piano» | idem (solver locale) | `pac-allocator/planner/result/TaxSummary.svelte` |
 
 ## support
 
@@ -167,7 +177,7 @@ Shot PAC: dati scenario, non scritti nel DB.
 
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
-| transactions/list | entrambi / 4 | `/transactions` | Menu → Transazioni | admin | `routes/(app)/transactions/+page.svelte`, `transactions/TransactionsTable.svelte` |
+| transactions/list | entrambi / 4 | `/transactions` | Menu → Transazioni | **Demo** (`signInAsDemo`), dati LIVE | `routes/(app)/transactions/+page.svelte`, `transactions/TransactionsTable.svelte` |
 | transactions/form-modal | entrambi / 4 | `/transactions` | Pulsante «+ Aggiungi» → modale nuova transazione (tipo di default) | admin | `modals/TransactionFormModal.svelte` |
 | transactions/form-modal-sell, -dividend, -deposit, -adjustment, -transfer, -fxconversion, -cash-transfer, -withdrawal, -interest, -fee, -tax (11 shot) | entrambi / 4 | `/transactions` | «+ Aggiungi» → menu «Tipo» → scegliere SELL / DIVIDEND / DEPOSIT / ADJUSTMENT / TRANSFER (alto su desktop) / FX_CONVERSION / CASH_TRANSFER / WITHDRAWAL / INTEREST / FEE / TAX | admin | `TransactionFormModal.svelte` |
 | transactions/picker-modal | entrambi / 4 | `/transactions` | Prima riga ⋮ → «Modifica» → chiudere il form → nell'editor multiplo, pulsante «Scegli transazioni» | admin | `modals/TransactionPickerModal.svelte`, `TransactionBulkModal.svelte` |
@@ -181,13 +191,13 @@ Shot PAC: dati scenario, non scritti nel DB.
 
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
-| brokers/list | entrambi / 4 | `/brokers` | Menu → Broker (alto su desktop) | admin | `routes/(app)/brokers/+page.svelte`, `brokers/BrokerCard.svelte` |
-| brokers/detail | entrambi / 4 | `/brokers/[id]` | Broker → card «Interactive Brokers» → scheda Panoramica | admin | `routes/(app)/brokers/[id]/+page.svelte` |
-| brokers/edit-modal | entrambi / 4 | `/brokers/[id]` | Prima card broker → pulsante «Modifica» | admin (primo broker in lista) | `brokers/BrokerModal.svelte` |
+| brokers/list | entrambi / 4 | `/brokers` | Menu → Broker (alto su desktop) | **Demo** (`signInAsDemo`), dati LIVE | `routes/(app)/brokers/+page.svelte`, `brokers/BrokerCard.svelte` |
+| brokers/detail | entrambi / 4 | `/brokers/[id]` | Broker → card «Harbourlane Savings» → scheda Panoramica | **Demo** (`signInAsDemo`), dati LIVE | `routes/(app)/brokers/[id]/+page.svelte` |
+| brokers/edit-modal | entrambi / 4 | `/brokers/[id]` | Card «Harbourlane Savings» → pulsante «Modifica» | **Demo** (`signInAsDemo`), dati LIVE | `brokers/BrokerModal.svelte` |
 | brokers/sharing-modal | entrambi / 4 | `/brokers` | Card «Coinbase» → icona condividi | admin | `brokers/BrokerSharingModal.svelte` |
 | brokers/info-tab | entrambi / 4 | `/brokers/[id]` | Card «Coinbase» → scheda «Info» | admin | `brokers/[id]/+page.svelte` |
-| brokers/positions-holdings-table / -holdings-map / -performance-table / -performance-map | entrambi / 4 | `/brokers/[id]` (Coinbase) | Coinbase → periodo 1A → scheda «Posizioni» → Detenute/Performance × Tabella/Mappa | admin LIVE | `dashboard/PositionsPanel.svelte`, `ExposureTable.svelte`, `ExposureTreemap.svelte`, `ContributionTable.svelte` |
-| brokers/fifo-lots-panel, -wac-chart, -gantt-chart, -table, -comparison-chart, -comparison-chart-return, -custody-modal | entrambi / 4 | `/brokers/[id]` (Coinbase) | Coinbase → periodo Max → Posizioni → Detenute/Tabella → prima riga ⋮ → «Analizza lotti» → stessi passi della dashboard | admin LIVE | `lots/LotsAnalysisPanel.svelte` + grafici dei lotti |
+| brokers/positions-holdings-table / -holdings-map / -performance-table / -performance-map | entrambi / 4 | `/brokers/[id]` (Harbourlane Savings) | Harbourlane Savings → periodo 1A → scheda «Posizioni» → Detenute/Performance × Tabella/Mappa | **Demo** (`signInAsDemo`), dati LIVE | `dashboard/PositionsPanel.svelte`, `ExposureTable.svelte`, `ExposureTreemap.svelte`, `ContributionTable.svelte` |
+| brokers/fifo-lots-panel, -wac-chart, -gantt-chart, -table, -comparison-chart, -comparison-chart-return, -custody-modal | entrambi / 4 | `/brokers/[id]` (Harbourlane Savings) | Harbourlane Savings → periodo Max → Posizioni → Detenute/Tabella → riga «Semiconductors» → menu ⋮ → «Analizza lotti» → stessi passi della dashboard | **Demo** (`signInAsDemo`), dati LIVE | `lots/LotsAnalysisPanel.svelte` + grafici dei lotti |
 | brokers/transactions-tab | entrambi / 4 | `/brokers/[id]` | Prima card broker → scheda «Transazioni» | admin | `brokers/[id]/+page.svelte` |
 | brokers/import-modal | entrambi / 4 | `/brokers/[id]` | Scheda Transazioni → «Storico importazioni» | admin | `brokers/BrokerImportFilesModal.svelte` |
 | brokers/import-wizard-step1 | entrambi / 4 | `/transactions` | Transazioni → «Importa» → passo 1 | admin | `modals/ImportWizardModal.svelte` |
@@ -282,7 +292,7 @@ Laboratorio di rischio:
 | risk/lab-benchmark-picker | entrambi / 4 | idem | Sezione rischio/rendimento → selettore benchmark aperto (elenco non utilizzabili visibile) | admin | idem |
 | risk/lab-notice | entrambi / 4 | idem | Senza benchmark → avviso di risultati parziali (prezzo vecchio su RE Loan Roma) | admin. **MOCK** (prezzo vecchio iniettato) | idem |
 | risk/lab-replay | entrambi / 4 | idem | Sezione «Replay storico» → aprire → «Esegui» → riquadro asset esclusi + tornado | admin. **MOCK** (RE Loan Roma escluso, iniettato) | idem |
-| risk/whatif-simulation | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «E se…?» → «+ Simulazione» → percorsi 2048, seed 123456 → «Esegui» | admin LIVE | `risk/levels/l4/L4Simulation.svelte`, `RiskLevelsPanel.svelte` |
+| risk/whatif-simulation | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «E se…?» → «+ Simulazione» → percorsi 2048, seed 123456 → «Esegui» | **Demo** (`signInAsDemo`), dati LIVE | `risk/levels/l4/L4Simulation.svelte`, `RiskLevelsPanel.svelte` |
 
 ---
 

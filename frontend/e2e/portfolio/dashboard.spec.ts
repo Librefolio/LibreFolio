@@ -2,6 +2,7 @@ import {expect, test, type Locator, type Page} from '../fixtures/playwright';
 import {schemas} from '../../src/lib/api/generated';
 import {waitForSettled} from '../fixtures/app-events';
 import {login} from '../fixtures/auth-helpers';
+import {withoutGrowthOperations} from '../fixtures/growthOperations';
 import {showChartTooltip} from '../fixtures/charts';
 import {optionsClosed} from '../fixtures/probe';
 import {focusHeaderControlByKeyboard} from '../fixtures/headerKeyboardFocus';
@@ -611,6 +612,8 @@ function growthHost(chart: Locator): Locator {
 
 /** Open the dashboard overview and wait until the GrowthChart has really drawn. */
 async function openGrowthChart(page: Page): Promise<Locator> {
+    // These tests are about the chart: a mark of an operation would open its own list, and be one redraw more (CO-1).
+    await withoutGrowthOperations(page);
     await page.goto('/dashboard');
     await expect(page.getByTestId('dashboard-page')).toBeVisible({timeout: 15_000});
     await expect(page.getByTestId('dashboard-page')).toHaveAttribute('data-busy', 'false', {timeout: 30_000});

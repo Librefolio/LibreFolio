@@ -10,6 +10,8 @@ Une seconde bascule, en haut à gauche du tracé, choisit comment le dessiner (i
 | **Chandeliers** | Un chandelier par période, d'un jour à une année | Quelle a été l'amplitude du mouvement à l'intérieur de chaque période ? |
 | **Revenus** | Des barres des liquidités qui ont réellement circulé | D'où vient l'argent, et combien m'a-t-il coûté ? |
 
+La **Ligne** et les **Chandeliers** portent aussi les [repères de vos transactions](growth.md#operations).
+
 ## Ligne — P&L accumulé {: #pnl-line }
 
 L'écart avec la ligne pointillée correspond à ce que vous avez gagné ou perdu depuis le bord gauche du graphique.

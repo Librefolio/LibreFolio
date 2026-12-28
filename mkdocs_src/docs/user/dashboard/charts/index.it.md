@@ -28,8 +28,8 @@ La terza vista dello stesso grafico: il denaro che il portafoglio ha guadagnato,
   <div class="lf-screenshot-carousel-item chart-crop-container" data-title="Candele" alt="Modalità P&L, vista Candele">
      <img class="gallery-img" data-category="dashboard" data-name="growth-pnl-candles" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Candele a 3D: le candele sintetiche di P&L, i pulsanti di larghezza da 3D a 6M nell'angolo in alto a destra del grafico, le etichette dei periodi sull'asse e la didascalia Sintetico sotto il grafico">
   </div>
-  <div class="lf-screenshot-carousel-item chart-crop-container" data-title="Entrate" alt="Modalità P&L, vista Entrate">
-     <img class="gallery-img" data-category="dashboard" data-name="growth-pnl-income" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Entrate a 1M: gruppi mensili di barre per Interessi, Commissioni e imposte sotto zero, Deposito e Valore di acquisto">
+  <div class="lf-screenshot-carousel-item chart-crop-container" data-title="Proventi" alt="Modalità P&L, vista Proventi">
+     <img class="gallery-img" data-category="dashboard" data-name="growth-pnl-income" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Proventi a 1M: gruppi mensili di barre per Interessi, Commissioni e imposte sotto zero, Deposito e Valore di acquisto">
   </div>
 </div>
 

@@ -17,8 +17,7 @@ flowchart TD
     H -->|"accesso effettuato, di nuovo sulla pagina"| E
     E -->|"accesso effettuato a quell'account"| R["Il pulsante Conferma"]
     R -->|"clic"| G["L'indirizzo cambia, verificato;<br>questo browser resta connesso,<br>le altre sessioni terminano"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class G ok
+    class G lf-ok
 ```
 
 L'amministratore vede l'account contrassegnato **Cambio email in sospeso** nella scheda [Utenti](../users/index.md), e può revocare il link. Le email di un cambio **completato** vengono inviate quando il clic conferma: vedi sotto.
@@ -87,8 +86,7 @@ flowchart TD
     EN -->|"no"| LOG["Nulla: una riga informativa<br>nel log, non un avviso"]
     EN -->|"sì"| SEND["Avviso al vecchio indirizzo,<br>nella lingua dell'account"]
     SEND --> NEW["Conferma al nuovo indirizzo,<br>nella lingua dell'account"]
-    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
-    class SEND,NEW ok
+    class SEND,NEW lf-ok
 ```
 
 | | L'avviso e la conferma |

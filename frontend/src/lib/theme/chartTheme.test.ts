@@ -322,7 +322,7 @@ const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
     'semiDonut.avatarBorder': '--lf-surface-card',
     'semiDonut.sliceGap': '--lf-surface-card',
     'semiDonut.available': '--lf-surface-neutral',
-    'geoMap.border': '--lf-surface-card',
+    'geoMap.border': '--lf-map-border',
     'geoMap.label': '--lf-text-primary',
     'geoMap.labelBackground': translucent('--lf-surface-card', 0.72, 0.55),
     'correlation.cellGap': '--lf-surface-card',
@@ -434,6 +434,8 @@ const INJECTED_COLOURS: Readonly<Record<ChartRole, string>> = {
     '--lf-track-outer': '#1e002c',
     '--lf-period': '#1e002d',
     '--lf-period-line': '#1e002e',
+    '--lf-map-hatch': '#1e002f',
+    '--lf-map-border': '#1e0030',
 };
 
 /** What the neutral `read` draws in a theme when every role answers its injected colour. */

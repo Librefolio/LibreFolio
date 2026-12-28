@@ -21,7 +21,7 @@ Under test, written by B-33 (H) and missing today:
   the scheduler's switches.
 - ``GET /panel/status`` while interrupted: still allowed, never the 423; an unreadable state → 200 with ``restore ==
   {"state": "unreadable", "reason": <io|not_a_file|invalid>, "waiting": null, "backup_created_at": null, "stage_id":
-  null}`` (D7; red until D7, the route answers Q7's 500).
+  null, "owner_refusal": null}`` (D7; red until D7, the route answers Q7's 500).
 - D7, ``POST /backup/panel/jobs`` while interrupted: with its valid token → 409 ``{"detail": {"code":
   "backup_restore_interrupted", "message": ...}}``, no job created (``job_views.start_job`` never called), refused by
   ``refuse_when_restore_interrupted`` for that endpoint only. The credential first: no token configured → 404, a token

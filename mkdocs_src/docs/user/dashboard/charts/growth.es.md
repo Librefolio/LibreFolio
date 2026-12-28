@@ -62,6 +62,38 @@ La brecha entre MWRR y TWRR es el [Efecto timing](../../../financial-theory/tech
 
 ---
 
+## 🔎 Tus transacciones en el gráfico {: #operations }
+
+Pequeñas marcas sobre la línea muestran los días en que compraste, vendiste o cobraste algo: así ves cómo iba la cartera en ese momento. Aparecen en **Abs**, en **%** y en la **Línea** y las **Velas** de P&L.
+
+<div class="lf-screenshot-carousel" style="margin: 1.5rem 0 2.5rem 0;">
+  <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="El gráfico Crecimiento de la cartera en modo P&L, vista Línea: las marcas redondas de compras, dividendos e intereses sobre la línea, una entrada de leyenda por tipo y la lista abierta de las compras bajo una marca">
+     <img class="gallery-img" data-category="dashboard" data-name="growth-operations" alt="El gráfico Crecimiento de la cartera en modo P&L, vista Línea: las marcas redondas de compras, dividendos e intereses sobre la línea, una entrada de leyenda por tipo y la lista abierta de las compras bajo una marca">
+  </div>
+</div>
+
+1. Deja el ratón sobre una marca, o tócala: se abre la lista de esas transacciones, cinco como máximo y luego *y N más*.
+2. Amplía para separar las marcas unidas porque sus días están demasiado cerca.
+3. Haz clic en un tipo de la leyenda para ocultar o mostrar solo sus marcas. El botón de las dos flechas junto a **Abs**, *Transacciones en el gráfico*, las oculta o las muestra todas.
+
+| Marca | Transacción | Al principio |
+|------|-------------|----------|
+| Triángulo hacia arriba | Compra | Visible |
+| Triángulo hacia abajo | Venta | Visible |
+| Monedas | Dividendo | Visible |
+| Signo de porcentaje | Intereses | Visible |
+| Regalo | Recompensa en especie | Visible |
+| Flecha que entra | Depósito | Oculta |
+| Flecha que sale | Retiro | Oculta |
+
+- **Una marca por tipo y día** — dos compras del mismo día comparten una; una compra y un dividendo se colocan una encima de otra.
+- **Cada fila es la transacción tal como la registraste**, en su divisa; la lista no tiene total.
+- **Tus elecciones se recuerdan** en este navegador, para cada usuario.
+- **Sin marca** para comisiones, impuestos, cambios de divisa, transferencias y ajustes.
+- **En Ingresos** el botón está desactivado: las barras ya muestran el mismo dinero.
+
+---
+
 ## 〰️ Cómo se dibujan las líneas {: #line-shape }
 
 Todos los gráficos unen sus puntos con una de tres formas:
