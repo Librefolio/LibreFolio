@@ -162,6 +162,7 @@ const series = () => section().dataset.series;
 const lastOption = () =>
     chartInstances.at(-1)?.options.at(-1) as {
         dataZoom: {startValue: number; endValue: number}[];
+        tooltip: {formatter: (params: {dataIndex: number}[]) => string};
         series: {id: string; data: (number | string)[]; label: {show: boolean; formatter: (item: {value: unknown; dataIndex: number}) => string}}[];
     };
 
@@ -269,6 +270,32 @@ describe('L3BenchmarkBars over the whole life', () => {
         expect(nine?.label.formatter({value: 0.04, dataIndex: 2}), 'four series: no values, only the star').toBe('*');
         expect(nine?.label.formatter({value: 0.02, dataIndex: 3})).toBe('');
         expect(lastOption().series.find((item) => item.id === 'portfolio')?.label.show).toBe(false);
+    });
+
+    it('the tooltip of a year gives every lit series’ figure, and from when to when a year is measured when it is not whole', async () => {
+        open();
+        await waitFor(() => expect(series()).toBe('portfolio,benchmark-7,benchmark-9,benchmark-12'));
+        await settle();
+        const rows = (index: number) => {
+            const box = document.createElement('div');
+            box.innerHTML = lastOption().tooltip.formatter([{dataIndex: index}]);
+            return [...box.querySelectorAll('[data-tooltip-row]')].map((row) => [row.querySelector('span')?.textContent?.trim(), row.querySelector('b')?.textContent, row.nextElementSibling?.matches('[data-tooltip-row]') === false]);
+        };
+        const portfolio = get(_)('risk.levels.l3.bars.portfolio');
+
+        expect(rows(3), '2025, whole for everyone').toEqual([
+            [portfolio, '+11.0%', false],
+            ['World Equity Index', '+12.0%', false],
+            ['Bond Index EUR', '+2.0%', false],
+            ['Emerging Index', '+5.0%', false],
+        ]);
+        expect(rows(4), '2026, not over for anyone').toEqual([
+            [portfolio, '+4.0%', true],
+            ['World Equity Index', '+5.0%', true],
+            ['Bond Index EUR', '+1.0%', true],
+            ['Emerging Index', '+3.0%', true],
+        ]);
+        expect(rows(2)[2], '2024, whole but for one benchmark').toEqual(['Bond Index EUR', '+4.0%', true]);
     });
 
     it('publishes whether the figures stand over the bars: never with no room for them', async () => {

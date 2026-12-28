@@ -22,7 +22,7 @@
     import {Button} from '$lib/components/ui/button';
     import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildGridColors, buildMarqueeTooltipBlockRow, buildTooltipHeader, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
+    import {buildGridColors, buildMarqueeTooltipBlockRow, buildTooltipHeader, buildTooltipTheme, fitTooltipToWidth} from '$lib/components/charts/echartsTooltipHelpers';
     import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartCoreHelpers';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -147,7 +147,10 @@
                             const range = span && !span.complete ? `<div style="font-size:11px;color:${box.mutedColor}">${escapeHtml($t('risk.levels.l3.bars.partial', {values: {start: formatDay(span.startDate), end: formatDay(span.endDate)}}))}</div>` : '';
                             return buildMarqueeTooltipBlockRow(escapeHtml(nameOf(series.id)), escapeHtml(value), colorOf(series.id, isDark)) + range;
                         });
-                    return buildTooltipHeader(escapeHtml(String(drawn.years[index])), box.mutedColor) + rows.join('');
+                    const html = buildTooltipHeader(escapeHtml(String(drawn.years[index])), box.mutedColor) + rows.join('');
+                    // Beside the moving chart the bars are 310 px wide: a long name gives way there, never a figure.
+                    const room = container?.clientWidth ?? 0;
+                    return room > 0 ? fitTooltipToWidth(html, room - 32) : html;
                 },
             },
             xAxis: {
@@ -260,7 +263,7 @@
                 </Button>
             {/each}
         </div>
-        <div bind:this={container} bind:clientWidth={width} class="h-64 w-full sm:h-72 @4xl/risk-beside:h-(--risk-beside-height)" data-testid="risk-l3-bars-chart" aria-hidden="true"></div>
+        <div bind:this={container} bind:clientWidth={width} class="h-64 w-full sm:h-72 @[50rem]/risk-beside:h-(--risk-beside-height)" data-testid="risk-l3-bars-chart" aria-hidden="true"></div>
         {#if hidesYears}
             <p class="text-xs leading-snug text-lf-secondary" data-testid="risk-l3-bars-hidden">{$t('risk.levels.l3.bars.hidden', {values: {count: shown.last - shown.first + 1, total: model.years.length}})}</p>
         {/if}
