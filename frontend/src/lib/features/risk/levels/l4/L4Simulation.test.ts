@@ -26,6 +26,7 @@ vi.mock('$lib/features/risk/riskStore.svelte', async (importOriginal) => {
 vi.mock('$lib/components/charts/LineChart.svelte', async () => ({default: (await import('$test/LineChartStub.svelte')).default}));
 
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import {effectRoot} from '$test/runes.svelte';
 import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
@@ -329,5 +330,15 @@ describe('L4Simulation — the parameter fields on a phone are of one width (81 
     it('keeps the width paths had from `sm` up', () => {
         mount();
         expect(widths(screen.getByTestId('risk-simulation-paths')).fromSm).toEqual(['sm:w-24']);
+    });
+});
+
+describe('L4Simulation — the chosen hypothesis is on the selection tint', () => {
+    it('writes it in the secondary text, the others in the muted one', () => {
+        mount();
+        const modes = screen.getByTestId('risk-simulation-modes');
+        expect(hasTint(modes), 'premise: the chosen mode is tinted').toBe(true);
+        expect(mutedOnTint(modes)).toEqual([]);
+        expect(modes.querySelector('.text-lf-muted'), 'the others stay quiet').not.toBeNull();
     });
 });

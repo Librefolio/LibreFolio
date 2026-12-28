@@ -517,7 +517,7 @@
                                 aria-selected={activeHistoryKey === rowKey}
                                 data-testid={`lot-custody-modal-history-row-${index}`}
                             >
-                                <div class="flex w-14 shrink-0 items-center pt-0.5 text-xs font-semibold tabular-nums text-lf-muted">
+                                <div class="flex w-14 shrink-0 items-center pt-0.5 text-xs font-semibold tabular-nums {activeHistoryKey === rowKey ? 'text-lf-secondary' : 'text-lf-muted'}">
                                     {formatAxisDate(uiLocale(), event.date)}
                                 </div>
 
@@ -537,7 +537,7 @@
                                         <div class="truncate text-sm font-medium text-lf-primary">
                                             {eventDescription(event)}
                                         </div>
-                                        <div class="mt-1 text-xs uppercase tracking-wide text-lf-muted">
+                                        <div class="mt-1 text-xs uppercase tracking-wide {activeHistoryKey === rowKey ? 'text-lf-secondary' : 'text-lf-muted'}">
                                             {eventKindLabel(eventLabelKind(event))}
                                         </div>
                                         {#if detailItems.length > 0}
