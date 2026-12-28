@@ -12,7 +12,7 @@
 
 import {daysBetween} from '$lib/utils/dateOnly';
 import {createKeptChoices, PREFERENCES} from './demoChoices';
-import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomWindow, previewFamily} from './demoNearest';
+import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomWindow, previewFamily, weightedAssets} from './demoNearest';
 import {createNoticeBoard, type DemoNotice} from './demoNotice';
 import {quietAnswer} from './demoQuiet';
 import {answerQuestion, readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
@@ -29,6 +29,8 @@ export interface DemoManifest {
     currencies?: string[];
     /** The assets marked as an index: a portfolio's curve was recorded against these alone. */
     indexes?: Array<{id: number; name: string}>;
+    /** The sets of assets whose weights of today were recorded (`scripts/demo/weights.mjs`). */
+    weightSets?: number[][];
     /** The recorded file of each question, by its key (`demoQuestion.readQuestion`). */
     answers: Record<string, string>;
     /** What the live app refused, by the question's key: the page has words for it, and the demo says the same. */
@@ -177,10 +179,13 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
     }, language());
     const currencyNotice: DemoNotice = {kind: 'currency', currencies: manifest.currencies ?? []};
     const isUnknownCurrency = (code: string) => manifest.currencies !== undefined && !manifest.currencies.includes(code);
-    /** The curve is recorded with the indexes alone, by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`). One missing with an index is a hole. */
-    const isLeftOut = (key: string) => {
+    const curveNotice: DemoNotice = {kind: 'curve', indexes: (manifest.indexes ?? []).map(({name}) => name)};
+    /** What the bar says of a question left out by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`), and null for a hole: a curve with an index, or the weights of a recorded set. */
+    const leftOut = (key: string): DemoNotice | null => {
         const index = curveIndex(key);
-        return index !== null && manifest.indexes !== undefined && !manifest.indexes.some(({id}) => id === index);
+        if (index !== null && manifest.indexes?.every(({id}) => id !== index)) return curveNotice;
+        const weighted = weightedAssets(key)?.join();
+        return weighted !== undefined && manifest.weightSets?.every((set) => set.join() !== weighted) ? {kind: 'missing'} : null;
     };
     /** Another window's curve would belie the one written on the page. The rest of the list is answered: one card must not empty the others. */
     const decline = (key: string) => (isCustomWindow(key) ? {message: refusalText('missing', language()), notice: {kind: 'window'} as const} : null);
@@ -253,14 +258,13 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         if ('missing' in found) {
             // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and it says that too.
             const isOtherCurrency = currenciesIn(found.missing).some(isUnknownCurrency);
-            const leftOut = !isOtherCurrency && isLeftOut(found.missing);
-            const curveNotice: DemoNotice = {kind: 'curve', indexes: (manifest.indexes ?? []).map(({name}) => name)};
-            const notice: DemoNotice = isOtherCurrency ? currencyNotice : leftOut ? curveNotice : {kind: 'missing'};
+            const byChoice = isOtherCurrency ? null : leftOut(found.missing);
+            const notice: DemoNotice = isOtherCurrency ? currencyNotice : (byChoice ?? {kind: 'missing'});
             board.answered(
                 asked,
                 familiesOf(found.missing).map((family) => [family, notice] as const),
             );
-            say(leftOut ? 'left_out' : 'unknown', {key: found.missing});
+            say(byChoice ? 'left_out' : 'unknown', {key: found.missing});
             return refusal(404, 'demo_not_recorded', 'missing');
         }
         board.answered(asked, found.notices);
