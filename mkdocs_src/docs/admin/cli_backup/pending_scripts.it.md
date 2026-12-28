@@ -56,7 +56,9 @@ La chiave è assente quando l'account viene impostato al prossimo avvio, e quand
 | `rolled_back` | L'ultimo ripristino è stato annullato, con la sua `reason` | nessuna |
 | `unreadable` | Lo stato non può essere letto: [Uno stato del ripristino illeggibile](pending.md#backup-pending-unreadable) | `previous` |
 
-**Un secondo ripristino, confermato mentre il proprietario del primo non ha un account.** Un'istanza chiusa per il suo proprietario resta chiusa finché il secondo non è completato, e `choices` contiene solo `cancel`: annullalo per dare prima un account al proprietario. Una volta annullato, da te o da un avvio, la riga torna quella del primo ripristino, mai `rolled_back`; `backup pending` senza `--json` dice anche perché un avvio lo ha annullato.
+**Un secondo ripristino, confermato mentre il proprietario del primo non ha un account.** Un'istanza chiusa per il suo proprietario resta chiusa finché il secondo non è completato, e `choices` contiene solo `cancel`: annullalo per dare prima un account al proprietario.
+
+Una volta annullato, da te o da un avvio, la riga torna quella del primo ripristino, mai `rolled_back`, salvo che un disco pieno abbia impedito di scriverla: allora resta `rolled_back` fino all'avvio successivo. `backup pending` senza `--json` dice anche perché un avvio lo ha annullato.
 
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
