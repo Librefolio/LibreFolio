@@ -3,11 +3,11 @@
  *
  * The same question never arrives twice in the same words: a card asks as many points as it has pixels, the report is
  * asked in pieces. So a request is read by meaning (`demoKey.ts`). Some routes are recorded once and answered in part: the
- * report's sections, the positions, the transactions, and those of `demoParts.ts`. The ones that take a list are read entry
+ * report's sections, the positions, the transactions, a search of people, and those of `demoParts.ts`. The ones that take a list are read entry
  * by entry (`demoBatch.ts`). Nothing is computed: an answer is chosen and cut.
  *
  * What may differ is a written list: `DRAWING_ONLY`, `asDashboard`, `REPORT_SECTIONS`, `positions`, `TRANSACTION_FILTERS`, the names
- * `demoBatch.ts` and `demoParts.ts` leave out, and what the visitor writes freely (`demoNearest.ts`), which the bar tells.
+ * `demoBatch.ts`, `demoParts.ts` and `demoAdmin.ts` leave out, and what the visitor writes freely (`demoNearest.ts`), which the bar tells.
  * Every other field, one written tomorrow too, is part of the question: a request that differs there is another question,
  * and the demo answers «not available» rather than another one's figures.
  *
@@ -16,11 +16,12 @@
  * @module features/demo/demoQuestion
  */
 
+import {cutPeople, PEOPLE, RUNS} from './demoAdmin';
 import {readBatch, type DemoAnswer} from './demoBatch';
-import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
-import {COMPUTE, familiesOf, RISK, type Near} from './demoNearest';
+import {ALLOCATION, questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
+import {COMPUTE, ELIGIBILITY, familiesOf, RISK, type Near} from './demoNearest';
 import type {DemoNotice} from './demoNotice';
-import {comparisonName, cutComparison, cutLots, cutSet, cutSource, cutYearly, isComparisonCut, isSetCut, isSourceCut, isYearlyCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeComparisonBody, wholeLotsBody, wholeSourceBody, wholeYearlyBody, yearlyName} from './demoParts';
+import {comparisonName, cutComparison, cutEligibility, cutLots, cutSet, cutSource, cutYearly, isComparisonCut, isSetCut, isSourceCut, isYearlyCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeComparisonBody, wholeLotsBody, wholeSourceBody, wholeYearlyBody, yearlyName} from './demoParts';
 
 export type {DemoFrame, DemoRequest} from './demoKey';
 
@@ -90,6 +91,11 @@ function cutReport(recorded: unknown, body: Json): unknown {
     if (!REPORT_STEP_SECTIONS.some((section) => asked(body, section))) answer.range = null;
     return answer;
 }
+
+/** The switch of the allocation's history: a wide page asks with it, a narrow one without until its chart is opened. */
+const HISTORY = 'include_history';
+const wholeAllocationBody = (body: Json): Json => ({...body, [HISTORY]: true});
+const cutAllocation = (recorded: unknown, body: Json): unknown => (body[HISTORY] === true ? recorded : {...(recorded as Json), history: null});
 
 /** Every row the positions' tables may tick: each asset in each of the brokers asked, and summed over them. */
 function wholePositionsBody(body: Json, everything: DemoEverything['positions']): Json {
@@ -193,6 +199,7 @@ function readWhole(request: DemoRequest): DemoPiece {
         // «Globale» (`group_by: asset`) is another question, not a section: it stays in the key, as the share and the currency do.
         return piece(but(Object.keys(REPORT_SECTIONS)), {...request, body: wholeReportBody(body)}, (recorded) => cutReport(recorded, body));
     }
+    if (isPost && pathname === ALLOCATION) return piece(but([HISTORY]), {...request, body: wholeAllocationBody(body)}, (recorded) => cutAllocation(recorded, body));
     // The recorder asks it with every position (`wholePositionsBody`): it knows them, a request does not.
     if (isPost && pathname === POSITIONS) return piece(but(['positions']), request, (recorded) => cutPositions(recorded, body));
     if (isPost && pathname === LOTS) return piece(but(LOT_CHOICES), {...request, body: wholeLotsBody(body)}, (recorded) => cutLots(recorded, body));
@@ -203,12 +210,18 @@ function readWhole(request: DemoRequest): DemoPiece {
     // So is the comparison with an index (`demoParts.wholeComparisonBody`).
     if (isPost && pathname === RISK && isComparisonCut(body)) return piece({...request, body: comparisonName(body)}, request, (recorded) => cutComparison(recorded, body));
     if (isPost && pathname === COMPUTE) return piece({...request, body: computeBody(body)}, request, (recorded) => answerCompute(recorded, body));
+    if (isPost && pathname === ELIGIBILITY) return piece(request, request, (recorded) => cutEligibility(recorded, body));
     // The laboratory: the recorder asks the sets as they are, and another selection is cut from the closest of them.
     const scope = (body.scope ?? {}) as Json;
     if (isPost && pathname === RISK && scope.kind === 'asset_set' && isSetCut(body.analytics)) return {...piece(request, request, (recorded, assets) => cutSet(recorded, body, assets)), beside: questionKey(ASSET_LIST)};
     if (request.method.toUpperCase() === 'GET' && pathname === TRANSACTIONS && [...searchParams.keys()].every((filter) => TRANSACTION_FILTERS.has(filter))) {
         const all = {method: 'GET', url: TRANSACTIONS, body: null};
         return piece(all, all, (recorded) => cutTransactions(recorded, searchParams));
+    }
+    // What is searched for, and the moment the runs are asked from, are never the ones recorded.
+    if (request.method.toUpperCase() === 'GET' && (pathname === PEOPLE || pathname === RUNS)) {
+        const all = {method: 'GET', url: pathname, body: null};
+        return piece(all, all, pathname === PEOPLE ? (recorded) => cutPeople(recorded, searchParams) : same);
     }
     return piece(request);
 }
@@ -231,6 +244,7 @@ export function wholeBody({method, url, body}: DemoRequest, {brokers, pairs, ben
     const {pathname} = new URL(url, 'http://demo.invalid');
     if (method.toUpperCase() !== 'POST') return body;
     if (pathname === REPORT) return wholeReportBody(body as Json);
+    if (pathname === ALLOCATION) return wholeAllocationBody(body as Json);
     if (pathname === LOTS) return wholeLotsBody(body as Json);
     if (pathname === POSITIONS) return wholePositionsBody(body as Json, positions);
     if (pathname === PLANNER_SOURCE && isSourceCut(body as Json)) return wholeSourceBody(body as Json, brokers, pairs);
@@ -246,7 +260,7 @@ export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuesti
 }
 
 /** Which notice speaks for a family that has more than one. */
-const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, window: 5, currency: 0, curve: 0, missing: 0, download: 0, signed_in: 0};
+const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, window: 5, currency: 0, curve: 0, missing: 0, download: 0, signed_in: 0, read_only: 0};
 
 /**
  * The answer to a question, from the recorded ones: `read` gives the one with that name, undefined when nobody recorded

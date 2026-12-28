@@ -337,7 +337,7 @@ describe('the window of a rolling return', () => {
         expect(others).toEqual([]);
         expect(signal).toMatchObject({instance_id: 'page', status: 'failed', series: [], error: {message: 'Not available in the demo'}});
         expect(extractCalendarReturnView([signal], 'page')).toMatchObject({state: 'error', points: [], problem: {code: 'calculation_failed', message: 'Not available in the demo'}});
-        expect(board.notice).toEqual({kind: 'window'});
+        expect(board.notice).toEqual({kind: 'window', of: 'return'});
         expect(log.map(({outcome}) => outcome)).toEqual(['left_out']);
         const ready = await fetch(url, sent('POST', body(30)));
         expect(signalsIn(await ready.json())[0]).toMatchObject({status: 'ok'});
@@ -368,16 +368,16 @@ describe('the window of a rolling return', () => {
     });
 });
 
-describe("a portfolio's curve against an index the demo does not have", () => {
+describe('a curve of the risk against an index the demo does not have, or over a window written by hand', () => {
     const RISK = '/api/v1/risk/query';
     const NOTICE = {kind: 'curve', indexes: ['World', 'America']};
-    const analytic = (analytic_code: string, comparison_asset_id: number) => ({instance_id: analytic_code, analytic_code, parameters: {comparison_asset_id}});
-    const risk = (index: number, {codes = ['trajectory_positions', 'trajectory_benchmark'], ...more}: {codes?: string[]; scope?: object; target_currency?: string} = {}) => ({
+    const analytic = (analytic_code: string, parameters: object) => ({instance_id: analytic_code, analytic_code, parameters});
+    const risk = (index: number, {codes = ['trajectory_positions', 'trajectory_benchmark'], window_days, ...more}: {codes?: string[]; window_days?: number; scope?: object; target_currency?: string} = {}) => ({
         scope: {kind: 'portfolio', broker_ids: [1, 2], apply_ownership_share: true},
         target_currency: 'EUR',
         date_range: REPORT_AT_RECORDING.date_range,
         ...more,
-        analytics: codes.map((code) => analytic(code, index)),
+        analytics: codes.map((code) => analytic(code, {comparison_asset_id: index, ...(window_days ? {window_days} : {})})),
     });
     const LABORATORY = {scope: {kind: 'asset_set', asset_ids: [1, 5]}};
     const manifest: DemoManifest = {
@@ -408,7 +408,8 @@ describe("a portfolio's curve against an index the demo does not have", () => {
 
     it.each<[string, object, DemoManifest]>([
         ['an index it should have', risk(8), manifest],
-        ['the laboratory, which is recorded with every asset', risk(1, LABORATORY), manifest],
+        ['the laboratory over the period, which is recorded with every asset', risk(1, LABORATORY), manifest],
+        ['a window one press shows', risk(9, {window_days: 730}), manifest],
         ['another analysis against that asset', risk(1, {codes: ['kpi', 'comparison']}), manifest],
         ['a recording that does not say its indexes', risk(1), {...manifest, indexes: undefined}],
     ])('%s: it is a hole, and the bar names no index for it', async (_case, body, recording) => {
@@ -416,6 +417,27 @@ describe("a portfolio's curve against an index the demo does not have", () => {
         expect(response.status).toBe(404);
         expect(board.notice).toEqual({kind: 'missing'});
         expect(log.map(({outcome}) => outcome)).toEqual(['unknown']);
+    });
+
+    it('the laboratory over a window has the marked indexes alone', async () => {
+        const {board, log} = await ask(risk(1, {...LABORATORY, window_days: 91}));
+        expect(board.notice).toEqual(NOTICE);
+        expect(log.map(({outcome}) => outcome)).toEqual(['left_out']);
+    });
+
+    it.each<[string, object]>([
+        ['a portfolio', {}],
+        ['the laboratory', LABORATORY],
+    ])('%s over a window written by hand: no curve, and the bar names the ready windows of the risk until one is chosen', async (_case, scope) => {
+        for (const index of [9, 1]) {
+            const {board, log, response} = await ask(risk(index, {...scope, window_days: 400}));
+            expect(response.status).toBe(404);
+            expect(board.notice, 'the window comes before the index').toEqual({kind: 'window', of: 'risk'});
+            expect(log.map(({outcome}) => outcome)).toEqual(['left_out']);
+        }
+        const {board, fetch} = await ask(risk(9, {window_days: 400}));
+        expect((await fetch(RISK, sent('POST', risk(9)))).status).toBe(200);
+        expect(board.notice).toBeNull();
     });
 
     it('in a currency it does not have either, the currency is what the bar says', async () => {
@@ -504,7 +526,6 @@ describe('a write', () => {
         ['POST', '/api/v1/brokers'],
         ['PATCH', '/api/v1/assets'],
         ['DELETE', '/api/v1/transactions?ids=1'],
-        ['PUT', '/api/v1/settings/global'],
         ['PATCH', PREFERENCES],
         ['DELETE', '/api/v1/brokers'],
         ['POST', '/api/v1/auth/logout'],
@@ -512,7 +533,6 @@ describe('a write', () => {
         ['POST', '/api/v1/tools/rounds/1'],
         ['POST', '/api/v1/brokers/import/upload'],
         ['POST', '/api/v1/written/tomorrow'],
-        ['POST', '/api/v1/users/1/onboarding/reset'],
     ])('%s %s is refused', async (method, url) => {
         const {fetch, log, nativeFetch} = demo();
         const response = await fetch(url, sent(method, {name: 'invented'}));
@@ -520,6 +540,25 @@ describe('a write', () => {
         expect(await refusalCode(response)).toBe('demo_read_only');
         expect(log).toEqual([{outcome: 'refused', method, url}]);
         expect(nativeFetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['PATCH', '/api/v1/settings/global/bulk'],
+        ['POST', '/api/v1/settings/cache/clear-all'],
+        ['PUT', '/api/v1/settings/plugins/yfinance'],
+        ['POST', '/api/v1/users/invites'],
+        ['PATCH', '/api/v1/users/2'],
+        ['POST', '/api/v1/users/1/onboarding/reset'],
+        ['POST', '/api/v1/backup/instance'],
+        ['DELETE', '/api/v1/backup/instance/jobs/one'],
+    ])("of the administration, %s %s, is refused in the demo's words, and the bar says it", async (method, url) => {
+        const {fetch, log, board} = demo({language: 'it'});
+        const response = await fetch(url, sent(method, {name: 'invented'}));
+        // Not 403, nor a code: the app would say that only an administrator can, or show the code.
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({detail: 'Nella demo non si salva'});
+        expect(board.notice).toEqual({kind: 'read_only'});
+        expect(log).toEqual([{outcome: 'refused', method, url}]);
     });
 
     it('is refused even when an answer was recorded for it', async () => {

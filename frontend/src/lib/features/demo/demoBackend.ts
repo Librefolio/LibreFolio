@@ -11,8 +11,9 @@
  */
 
 import {daysBetween} from '$lib/utils/dateOnly';
+import {isAdminSave} from './demoAdmin';
 import {createKeptChoices, PREFERENCES} from './demoChoices';
-import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomWindow, previewFamily, weightedAssets} from './demoNearest';
+import {COMPUTE, createNearest, curveIndex, familiesOf, isCustomRiskWindow, isCustomWindow, previewFamily, weightedAssets} from './demoNearest';
 import {createNoticeBoard, type DemoNotice} from './demoNotice';
 import {quietAnswer} from './demoQuiet';
 import {answerQuestion, readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
@@ -180,15 +181,16 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
     const currencyNotice: DemoNotice = {kind: 'currency', currencies: manifest.currencies ?? []};
     const isUnknownCurrency = (code: string) => manifest.currencies !== undefined && !manifest.currencies.includes(code);
     const curveNotice: DemoNotice = {kind: 'curve', indexes: (manifest.indexes ?? []).map(({name}) => name)};
-    /** What the bar says of a question left out by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`), and null for a hole: a curve with an index, or the weights of a recorded set. */
+    /** What the bar says of a question left out by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`), and null for a hole: a curve over a recorded window with an index, or the weights of a recorded set. */
     const leftOut = (key: string): DemoNotice | null => {
+        if (isCustomRiskWindow(key)) return {kind: 'window', of: 'risk'};
         const index = curveIndex(key);
         if (index !== null && manifest.indexes?.every(({id}) => id !== index)) return curveNotice;
         const weighted = weightedAssets(key)?.join();
         return weighted !== undefined && manifest.weightSets?.every((set) => set.join() !== weighted) ? {kind: 'missing'} : null;
     };
     /** Another window's curve would belie the one written on the page. The rest of the list is answered: one card must not empty the others. */
-    const decline = (key: string) => (isCustomWindow(key) ? {message: refusalText('missing', language()), notice: {kind: 'window'} as const} : null);
+    const decline = (key: string) => (isCustomWindow(key) ? {message: refusalText('missing', language()), notice: {kind: 'window', of: 'return'} as const} : null);
     const refusal = (status: number, code: string, reason: DemoRefusal) => json(status, {detail: {code, message: refusalText(reason, language())}});
 
     async function answer(request: DemoRequest, path: string): Promise<Response> {
@@ -228,6 +230,11 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             if (kept) return kept.body === null ? new Response(null, {status: 204}) : json(200, kept.body);
             const isSignOut = method === 'POST' && path === SIGN_OUT;
             if (isSignOut) board.tell({kind: 'signed_in'});
+            if (isAdminSave(method, path)) {
+                board.tell({kind: 'read_only'});
+                // The app's pages show the text of a 400 as it comes; for a 403, and for a code they do not know, they have words of their own.
+                return json(400, {detail: refusalText('save', language())});
+            }
             return refusal(403, 'demo_read_only', isSignOut ? 'sign_out' : 'save');
         }
         const asked = board.ask();

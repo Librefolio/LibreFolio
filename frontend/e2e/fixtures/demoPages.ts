@@ -11,7 +11,8 @@ import type {DemoVisit} from './demoRecorder';
 export type Walk = Pick<DemoVisit, 'page' | 'step' | 'go' | 'press' | 'settle'>;
 
 const DIMENSIONS = ['geography', 'type', 'asset', 'sector'];
-const WINDOWS = ['3m', '6m', '1y', 'period'];
+/** The windows of the risk's curves, each one press away. */
+const WINDOWS = ['3m', '6m', '1y', 'custom', 'period'];
 const SHOCKS = ['global_risk_off', 'equity_crash', 'banking_crisis', 'european_union_shock'];
 
 /** The first control whose test id begins so. */
@@ -91,11 +92,21 @@ export async function visitLists(visit: DemoVisit): Promise<void> {
     await visit.page.keyboard.press('Escape');
 }
 
-/** The files and the settings: nothing in them follows the period or the currency. */
+/** The administration's tabs of the settings: each one's address, and what says it is the one on screen. */
+export const ADMIN_TABS: ReadonlyArray<[path: string, ready: string]> = [
+    ['/settings/admin/global', 'global-settings-tab'],
+    ['/settings/admin/users', 'users-tab'],
+    ['/settings/admin/backup', 'backup-tab'],
+    ['/settings/admin/email', 'email-tab'],
+    ['/settings/admin/security', 'security-tab'],
+];
+
+/** The files and the settings, the administration's too: nothing in them follows the period or the currency. */
 export async function visitSettings(visit: DemoVisit): Promise<void> {
     await visit.go('files', '/files', 'files-page');
-    for (const tab of ['brim', 'static']) await visit.press(`files-tab-${tab}`);
+    for (const tab of ['brim', 'static', 'backup']) await visit.press(`files-tab-${tab}`);
     for (const category of ['profile', 'preferences', 'plugins', 'about']) await visit.go(`settings ${category}`, `/settings/${category}`, 'settings-page');
+    for (const [path, ready] of ADMIN_TABS) await visit.go(ready, path, ready);
 }
 
 /** One asset is measured alone: its page has no index to choose (`RiskLevelsPanel`, `oneAsset`), and none is asked. */
@@ -124,10 +135,16 @@ export async function visitPair(visit: DemoVisit, slug: string): Promise<void> {
     await visit.go(`rate ${slug}`, `/fx/${slug}`, 'fx-detail-page');
 }
 
+/** Whether a question asks the curves over a window that is not the period: the laboratory has them with no index and with the marked ones. */
+export const asksWindow = (body: unknown): boolean => JSON.stringify(body)?.includes('"window_days":') ?? false;
+
 /** The laboratory, on the set it opens with: every section, the replay too. */
 export async function visitLab(visit: DemoVisit, benchmark: number): Promise<void> {
     await visit.go('laboratory', '/assets?tab=correlation', 'assets-page');
+    for (const window of WINDOWS) await visit.press(`risk-l3-window-${window}`);
     await visit.page.getByTestId('risk-asset-set-benchmark-trigger').click();
     await visit.press(`search-select-option-${benchmark}`);
+    for (const window of WINDOWS) await visit.press(`risk-l3-window-${window}`);
     await visit.press('risk-replay-section-toggle');
+    await visit.press('risk-replay-run');
 }

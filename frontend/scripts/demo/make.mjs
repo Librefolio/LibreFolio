@@ -15,6 +15,7 @@ import {parseArgs} from 'node:util';
 import {MOST_BYTES, snapshotProblems, weightProblems} from './checks.mjs';
 import {toolFingerprints} from './plans.mjs';
 import {CATEGORIES, LEFT_OUT, oldParts, partFolder, PARTS, partsOnDisk, pickParts} from './parts.mjs';
+import {marksOf, privacyProblems, thisComputer} from './privacy.mjs';
 import {apiFingerprint, readIndex, readRecording} from './recording.mjs';
 import {serveSite, writeSite} from './site.mjs';
 
@@ -30,6 +31,8 @@ const {
     values: options,
     positionals: [category = 'all', part],
 } = parseArgs({allowPositionals: true, options: {list: flag, pick: flag, outcome: flag, new: flag, some: flag, make: flag, serve: flag, currency: {type: 'string'}, filter: {type: 'string'}}});
+/** The folders the app works in, whichever this one was started with. */
+const FOLDERS = [path.dirname(FRONTEND), ...['LIBREFOLIO_TEST_DATA_DIR', 'LIBREFOLIO_DATA_DIR'].flatMap((name) => (process.env[name] ? [path.resolve(path.dirname(FRONTEND), process.env[name])] : []))];
 const listed = (/** @type {string[]} */ lines) => lines.map((line) => `\n  ${line}`).join('');
 
 const now = () => ({recordedOn: new Date().toLocaleDateString('sv'), api: apiFingerprint(text('openapi.json'))});
@@ -130,6 +133,14 @@ async function make() {
     if (versions.length > 1) console.warn(`⚠️ Recorded by ${versions.length} versions of the app, so it cannot be published:${listed(versions)}`);
     const heavy = weightProblems(bytes);
     if (heavy.length > 0) throw new Error(heavy.join());
+    const {marks, skipped} = marksOf(thisComputer(FOLDERS), text('../i18n/en.json') + readFileSync(path.join(FRONTEND, '../CHANGELOG.md'), 'utf8'));
+    const telling = privacyProblems(SITE, marks);
+    if (telling.length > 0) {
+        // Left there, it could be published all the same.
+        rmSync(SITE, {recursive: true, force: true});
+        throw new Error(`the site speaks of this computer, and was thrown away:${listed([...telling.slice(0, 20), ...(telling.length > 20 ? [`… and ${telling.length - 20} more`] : [])])}`);
+    }
+    console.log(`🔒 Nothing in the site speaks of this computer${skipped.length > 0 ? `. Not looked for:${listed(skipped)}` : ''}`);
     if (missing.length === 0) return;
     console.warn(`⚠️ To look at, not to publish: ${missing.length} of ${PARTS.length} parts are not recorded:${listed(missing)}`);
     process.exitCode = PARTIAL;

@@ -75,6 +75,30 @@ describe('an answer enters the recording', () => {
         expect(() => one.keep(pieceOf(get('/api/v1/fx/providers')), [], 'offline')).not.toThrow();
     });
 
+    it('of the administration only from who answers it: refused to «Demo», and for real it speaks of the computer', () => {
+        const one = section();
+        const users = pieceOf(get('/api/v1/users'));
+        const caches = pieceOf(get('/api/v1/settings/cache/status'));
+        for (const from of ['backend', 'offline', 'admin'] as const) expect(() => one.keep(users, {items: []}, from), from).toThrow(/«written»/);
+        for (const from of ['backend', 'offline', 'written'] as const) expect(() => one.keep(caches, {items: []}, from), from).toThrow(/«admin»/);
+        for (const url of ['/api/v1/backup/restore/status', '/api/v1/backup/instance/jobs/1']) for (const from of ['backend', 'written', 'admin'] as const) expect(() => one.keep(pieceOf(get(url)), {}, from), url).toThrow(/administration/);
+        // What depends on the role: an administrator would be given the brokers of the others.
+        for (const url of ['/api/v1/brokers', '/api/v1/uploads', '/api/v1/brokers/import/files']) for (const from of ['written', 'admin'] as const) expect(() => one.keep(pieceOf(get(url)), {}, from), url).toThrow(/real backend/);
+        expect(written()).toEqual([]);
+        one.keep(users, {items: []}, 'written');
+        one.keep(caches, {items: []}, 'admin');
+        expect(() => one.refuse(pieceOf(get('/api/v1/settings/global/password-login')), {status: 404, body: {detail: 'x'}}, 'backend')).toThrow(/«admin»/);
+    });
+
+    it('with the plugins as they are installed: a setting of this computer stops it', () => {
+        const field = {key: 'api_key', secret: true, default: null, value: null, is_set: false, source: 'none', locked: false, env_variable: null, updated_at: null};
+        const plugins = pieceOf(get('/api/v1/settings/plugins'));
+        const one = section();
+        expect(() => one.keep(plugins, {plugins: [{plugin_code: 'ecb', fields: [{...field, source: 'db', is_set: true}]}]}, 'admin')).toThrow(/ecb\.api_key: a value is saved/);
+        expect(written()).toEqual([]);
+        expect(() => one.keep(plugins, {plugins: [{plugin_code: 'ecb', fields: [field]}]}, 'admin')).not.toThrow();
+    });
+
     it('only as data: a file the page loaded is not an answer', () => {
         expect(() => section().keep(pieceOf(get('/api/v1/uploads/file/1')), '\ufffdPNG', 'backend')).toThrow(/not data/);
     });
@@ -331,7 +355,7 @@ describe('the parts of the demo', () => {
             ).toEqual([]);
             expect(() => pickParts({category, part}), 'whoever asks for it reads why').toThrow(reason);
         }
-        expect(Object.keys(LEFT_OUT)).toEqual(['dashboard other-indexes', 'lists indicator-previews', 'tools other-weights']);
+        expect(Object.keys(LEFT_OUT)).toEqual(['dashboard other-indexes', 'assets other-index-windows', 'lists indicator-previews', 'tools other-weights']);
         expect(missing, 'the laboratory answers with any asset').toContain('assets other-indexes USD');
     });
 
