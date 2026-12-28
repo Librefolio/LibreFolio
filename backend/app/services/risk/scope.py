@@ -226,7 +226,8 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
             ),
             target_currency=request.target_currency,
             include_summary=True,
-            include_history=True,
+            # The returns come from the portfolio's own series (held_history), so no history is asked for
+            include_history=False,
             include_allocation_history=False,
             include_breakdown=False,
             include_positions_contribution=False,
