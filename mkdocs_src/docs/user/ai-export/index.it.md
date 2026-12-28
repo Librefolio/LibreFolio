@@ -91,6 +91,10 @@ Seleziona **Copia AI Export**. Durante **Preparazione dell'esportazione…**, un
 tre passaggi: *Calcolo dei dati sul server…*, *Scrittura del testo…* e *Copia negli appunti…*. Un messaggio
 conferma poi la copia con la dimensione stimata.
 
+Il server prepara un'esportazione alla volta: se ne vengono chieste più di una insieme, la tua aspetta il suo
+turno. Dopo circa 15 secondi il pannello dice che ci vuole più del solito; la pagina aspetta fino a 90 secondi.
+Chiudere il pannello libera il tuo posto.
+
 ??? warning "📏 Prompt lungo — quando il testo è lungo"
 
     Il pannello mostra prima la **Dimensione finale del prompt** con un avviso. Scegli **Usa compatto** per un
@@ -223,6 +227,9 @@ le analisi su Asset e FX mantengono una risposta più lunga in sezioni fisse.
 - *Non possiedi alcun broker: questa selezione legge le tue posizioni e la tua liquidità, ma le posizioni e
   la liquidità nei broker condivisi con te non sono incluse.*: in una pagina Asset o FX, scegli
   un'esportazione che legge solo i dati di mercato, come lo storico di mercato.
+- *L'export ha richiesto troppo tempo: altri export possono essere in corso. Riprova tra un minuto.*: la
+  risposta non è arrivata in tempo. Se succede a ogni esportazione, forse un proxy davanti a LibreFolio chiude
+  la connessione troppo presto: vedi [Il tuo proxy, passo per passo](../../admin/connection_proxy/per_proxy.md).
 - Un messaggio che termina con *Aggiorna e riprova.*: ricarica la pagina.
 - *L'accesso agli appunti non è disponibile. Controlla i permessi del browser.*: consenti l'accesso agli
   appunti per LibreFolio nel tuo browser.

@@ -30,7 +30,7 @@
         aiExportLabels: AiExportMenuLabels;
         /** The AI export catalogue is loading or failed, or the asset is not loaded yet. */
         aiExportDisabled: boolean;
-        onaiexportprepare: (options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void) => Promise<PreparedAiExport>;
+        onaiexportprepare: (options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void, signal: AbortSignal) => Promise<PreparedAiExport>;
         onaiexportcopied: (result: PreparedAiExport) => void;
         /** The asset or its classification is not loaded yet. */
         editDisabled: boolean;

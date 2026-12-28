@@ -17,6 +17,7 @@
     import {
         AI_EXPORT_PERIOD_PRESETS,
         AI_EXPORT_PERIOD_UNITS,
+        AI_EXPORT_SLOW_AFTER_MS,
         estimateAiExportTokenSeverity,
         normalizeAiExportPeriod,
         normalizeAiExportUserNotes,
@@ -140,6 +141,17 @@
         const draft = currentOptions;
         const notesDraft = userNotes;
         untrack(() => ondraftchange?.(draft, notesDraft));
+    });
+
+    /** The server has not answered for longer than usual; it cannot say whether the request waits for another export. */
+    let slow = $state(false);
+    $effect(() => {
+        if (!loading || step !== 'request') return;
+        const timer = setTimeout(() => (slow = true), AI_EXPORT_SLOW_AFTER_MS);
+        return () => {
+            clearTimeout(timer);
+            slow = false;
+        };
     });
 
     function setCategory(kind: AiExportSelectionKind) {
@@ -333,7 +345,12 @@
     {#if loading && step}
         <!-- The client's real steps as text (TL 25/11); the server reports none finer, so the bar only moves: no percentage. -->
         <div class="flex flex-col gap-1" data-testid="ai-export-progress" data-step={step}>
-            <p class="text-xs text-lf-muted" role="status">{labels.stepLabels[step]}</p>
+            <div class="flex flex-col gap-1 text-xs text-lf-muted" role="status">
+                <p>{labels.stepLabels[step]}</p>
+                {#if slow}
+                    <p data-testid="ai-export-slow">{labels.slowLabel}</p>
+                {/if}
+            </div>
             <ProgressBar label={labels.progressLabel} tone="ai" class="h-1.5" />
         </div>
     {/if}

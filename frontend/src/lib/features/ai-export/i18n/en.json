@@ -269,6 +269,8 @@
       "line3": "{strong}: we are not responsible for any errors the AI makes.",
       "accept": "I accept, copy the AI Export"
     },
-    "detailLevelUnsupported": "This export has no such level of detail"
+    "detailLevelUnsupported": "This export has no such level of detail",
+    "slow": "This is taking longer than usual: other exports may be running.",
+    "tooSlow": "The export took too long: other exports may be running. Try again in a minute."
   }
 }
