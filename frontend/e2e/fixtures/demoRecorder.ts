@@ -14,6 +14,7 @@ import {COMPUTE, RISK} from '$lib/features/demo/demoNearest';
 import {quietAnswer} from '$lib/features/demo/demoQuiet';
 import {answerQuestion, POSITIONS, readQuestion, wholeBody, type DemoEverything, type DemoPiece} from '$lib/features/demo/demoQuestion';
 import {joinComparisons, splitComparisons} from '$lib/features/demo/demoParts';
+import {withoutAssets} from '../../scripts/demo/assets.mjs';
 import {differences} from '../../scripts/demo/compare.mjs';
 import {packRisk, unpackRisk} from '../../scripts/demo/vary.mjs';
 import {OFFLINE_FX_PROVIDERS} from './galleryOfflineData';
@@ -82,7 +83,11 @@ export class DemoVisit {
     private readonly flying = new Set<Request>();
     private quietSince = Date.now();
 
-    constructor(readonly page: Page) {
+    constructor(
+        readonly page: Page,
+        /** The assets the page must not know of (`assets.mjs`). */
+        private readonly hidden: ReadonlySet<number> = new Set(),
+    ) {
         page.setDefaultTimeout(CONTROL_MS);
         page.setDefaultNavigationTimeout(PAGE_MS);
         page.on('request', (request) => {
@@ -115,8 +120,11 @@ export class DemoVisit {
                 const answer = await route.fetch({url: url.href, timeout: 120_000});
                 if (answer.status() === 429 || answer.status() >= 500) this.problems.push(`${this.step}: ${request.method} ${url.pathname} → ${answer.status()}`);
                 // An image is a file of the instance: the demo has none of them, and publishes its own icons (`icons.mjs`).
-                if (isRead(request) && !/^(?:image|font)\//.test(answer.headers()['content-type'] ?? '')) this.seen.push({step: this.step, request, answer: answer.ok() ? parse(await answer.text()) : undefined, status: answer.status()});
-                await route.fulfill({response: answer});
+                if (!isRead(request) || /^(?:image|font)\//.test(answer.headers()['content-type'] ?? '')) return await route.fulfill({response: answer});
+                const received = answer.ok() ? parse(await answer.text()) : undefined;
+                const shown = withoutAssets(url.pathname, received, this.hidden);
+                this.seen.push({step: this.step, request, answer: shown, status: answer.status()});
+                await route.fulfill({response: answer, ...(shown === received ? {} : {json: shown})});
             } catch {
                 // The page dropped the request: a tab left, a reload. It asks again when it needs it.
                 await route.abort().catch(() => {});
@@ -228,6 +236,8 @@ export class DemoRecorder {
         private readonly everything: DemoEverything,
         /** What the API would refuse in a question, before it is sent (`requestProblem`). */
         private readonly problem: (request: DemoRequest) => string | null,
+        /** The assets the demo does not show (`assets.mjs`). */
+        private readonly hidden: ReadonlySet<number> = new Set(),
     ) {}
 
     private fail(request: DemoRequest, error: unknown): void {
@@ -252,7 +262,7 @@ export class DemoRecorder {
         time.requests += 1;
         time.ms += Math.round(performance.now() - started);
         if (answer.status() >= 500 || [401, 403, 422, 429].includes(answer.status())) throw new Error(`${method} ${pathOf(url)} → ${answer.status()}${reasonOf(parse(await answer.text()))}`);
-        return {status: answer.status(), body: parse(await answer.text())};
+        return {status: answer.status(), body: withoutAssets(pathOf(url), parse(await answer.text()), this.hidden)};
     }
 
     /** Puts the questions of a request on the list; a question already there, or recorded, is not asked again. */
