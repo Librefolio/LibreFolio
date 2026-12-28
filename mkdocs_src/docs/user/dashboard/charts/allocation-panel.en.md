@@ -43,6 +43,10 @@ one, or press it long, for its name.
 - **History** shows how the split shifted, handy to see rebalancing. By type, each family is one area; hovering a date
   lists its subtypes, such as *Generic ETF* and *Equity ETF*.
 
+**No data**, the part with no sector or country on record, is **hatched** in the donut and in **History**
+([Unclassified](../allocation.md#filters-outside)). On the **Area** map, the hatched countries are those where you hold
+nothing.
+
 The panel remembers the view and the tab in this browser, for each user, and shares them with the broker pages.
 
 To look at only a part of your portfolio, with filters, a table and a class-by-dimension matrix, click the

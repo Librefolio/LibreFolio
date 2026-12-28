@@ -2640,7 +2640,7 @@
     "last_translated": "2026-06-30T15:11:29.707567+00:00"
   },
   "financial-theory/instruments/asset-types/real-estate.en.md": {
-    "md5": "44e9564256135fa6080a39aed00f9d6d",
+    "md5": "9ed61fdc4b1357db28df986a996ab940",
     "langs_done": [
       "es",
       "fr",
@@ -2659,7 +2659,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 170.0,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-28T14:26:19.324587+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -2672,7 +2672,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 149.7,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-28T14:26:19.324587+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -2685,7 +2685,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. LINE_COUNT: source=138, translated=116 (Δ-22, >15% difference)\n\nSOURCE_OUTLINE (for reference):\n  # ![](../../../static/icons/asset-types/crowdfunding.png){: width=\"32\" style=\"vertical-align: middle;\" } P2P / Crowdfunding\n    ## 🔑 Key Characteristics\n    ## 🏷️ Which Code to Choose {: #which-code-to-choose }\n    ## 📊 How It Works\n      ### 🏗️ Real Estate Crowdfunding — `CROWDFUND_REAL_ESTATE`\n      ### 💸 P2P Lending — `CROWDFUND`\n    ## ⚠️ Risk Factors\n    ## 🏠 Three Ways to Hold Property {: #three-ways-to-hold-property }\n    ## 🌪️ In Stress Scenarios {: #in-stress-scenarios }\n    ## 🔧 Modeling in LibreFolio\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 151.9,
-        "stamped_at": "2026-12-11T11:52:45.509952+00:00",
+        "stamped_at": "2026-12-28T14:26:19.324587+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -6725,7 +6725,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash"
   },
   "user/dashboard/kpi-cards.en.md": {
-    "md5": "a2c0ad1b6a031af9e1bf66ac8883d6c9",
+    "md5": "620cc55210dba3c10efcef03f2e52898",
     "langs_done": [
       "es",
       "fr",
@@ -6745,7 +6745,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 305.2,
-        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
+        "stamped_at": "2026-12-28T14:25:56.088335+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6758,7 +6758,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 312.8,
-        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
+        "stamped_at": "2026-12-28T14:25:56.088335+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6771,7 +6771,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 370.6,
-        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
+        "stamped_at": "2026-12-28T14:25:56.088335+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17272,7 +17272,7 @@
     }
   },
   "user/dashboard/charts/allocation-panel.en.md": {
-    "md5": "38fc383bb991d7cedbac698d316dd18e",
+    "md5": "a3d929e1cc73f00cfcb4f4090b679590",
     "langs_done": [
       "es",
       "fr",
@@ -17281,21 +17281,21 @@
     "last_translated": "2026-12-11T11:59:49.079181+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T14:26:05.582537+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T14:26:05.582537+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T14:26:05.582537+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/dashboard/charts/pnl.en.md": {
-    "md5": "dbe172f99ccb5673f92a2e55944e5cc0",
+    "md5": "01e4bd807182dc9bb4f5a47f60dff7fa",
     "langs_done": [
       "es",
       "fr",
@@ -17304,15 +17304,15 @@
     "last_translated": "2026-12-11T11:59:49.079181+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-28T14:26:00.854636+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20510,10 +20510,10 @@
     }
   },
   "user/dashboard/positions/lot-blocks.en.md": {
-    "md5": "613f34802487e2532cb577b4f31d679a",
+    "md5": "4b5b49d7d79fe3e8b6ae12d12b19b47e",
     "langs_done": [
-      "fr",
       "es",
+      "fr",
       "it"
     ],
     "last_translated": "2026-12-11T15:01:48.642663+00:00",
@@ -20529,7 +20529,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary — WAC/PMC.** The link label remains in English: `[Weighted Average Cost](...)`. The glossary requires `weighted average cost → prezzo medio di carico (PMC)` and `WAC → PMC`. Replace it with `[Prezzo medio di carico (PMC)](...)`. Also check the surrounding `**Costo medio**` / `linea di costo medio` labels: if they refer to the same WAC metric, align them to `PMC` / `prezzo medio di carico (PMC)`; if `Costo medio` is the exact UI label for “Avg. Cost”, keep it only as that literal UI label.\n\n- **Mandatory glossary — taxes.** `**Commissioni**, **Tasse**, **P&L netto**` must become `**Commissioni**, **Imposte**, **P&L netto**`. Likewise, `le commissioni e le tasse attribuite al lotto` must become `le commissioni e le imposte attribuite al lotto`. The glossary maps `taxes → imposte`.\n\n- **Mandatory glossary — split.** In the marker list, `│ frazionamento` must be `│ split`. The glossary explicitly maps `split (corporate action) → split`.\n\n- **Mandatory glossary — holding/posizione.** `Le quantità sono le consistenze complete del broker` should be `Le quantità rappresentano l'intera posizione del broker` or `le posizioni complete del broker`. The glossary maps `holding → posizione`.\n\n- **Link-label consistency.** Several human-readable link labels remain in English while `Lots Analysis` was translated: `[Valuation Price Chain]`, `[FIFO Lot Analysis]`, `[Costs & Net Metrics]`. Unless these are official untranslated page titles, localize them consistently, e.g. `[Catena dei prezzi di valutazione]`, `[Analisi dei lotti FIFO]`, `[Costi e metriche nette]`.\n\n- **Semantic accuracy — exchange rate.** `Un giorno il cui prezzo non ha un tasso di cambio viene escluso.` is ambiguous and slightly incorrect: the missing item is the exchange rate, not something the price “has”. Better: `Un giorno per il quale non è disponibile il tasso di cambio del prezzo viene escluso.`\n\n- **Clarity.** `Altre colonne, come **Valore di apertura**, attendono dietro l'icona a forma di occhio.` is literal and unnatural. Better: `Altre colonne, come **Valore di apertura**, sono nascoste dietro l'icona a forma di occhio.`\n\nStructural note: headings, HTML blocks, admonitions, links, emoji and technical attributes are preserved; no objective structural issues were found.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 293.4
+        "elapsed_s": 293.4,
+        "stamped_at": "2026-12-28T14:26:10.213861+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:09:23.229449+00:00",
@@ -20540,7 +20542,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Required terminology — custody → conservation.** “Custody” is consistently rendered as “Détention”, but the glossary mandates “conservation”. Replace:\n  - `## 🕒 2. Vie du lot et détention` → `## 🕒 2. Vie du lot et conservation`\n  - `**Détention**` (table column) → `**Conservation**`\n  - `cellule **Détention**` → `cellule **Conservation**`\n  - `**Détention actuelle**` → `**Conservation actuelle**`\n\n- **Required terminology — weighted average cost → prix de revient unitaire (PRU).** The link label `[Coût moyen pondéré](...)` violates the mandatory mapping. Correct it to `[Prix de revient unitaire (PRU)](...)`. If the section title and bullets “Coût moyen” refer to the same WAC metric, use `PRU` consistently there too: `PRU / Prix de marché`, `une ligne de PRU par courtier`, etc.\n\n- **Required terminology — split → division.** The marker list still contains `│ split`; it must be `│ division`.\n\n- **Terminology consistency — in transit.** `Elle est violette en pointillés pendant le transit` should use the glossary term: `... lorsqu'il est en transit` or `... en transit`. The History rows already correctly use `En transit`.\n\n- **Terminology consistency — holding → position.** `Les quantités correspondent aux avoirs complets chez le courtier` should be aligned with the glossary, for example: `... aux positions complètes chez le courtier` or `... aux quantités détenues chez le courtier`.\n\n- **Grammar/meaning — Open/Closed filter bullet.** `**Ouverts / Clôturés** n'affiche que les lots ouverts, seulement les clôturés, ou les deux.` is redundant and awkward. Correct to: `**Ouverts / Clôturés** affiche uniquement les lots ouverts, uniquement les lots clôturés, ou les deux.`\n\n- **Pronoun/reference — Lot Detail opening.** `Toute l'histoire d'un lot. Ouvrez-la avec ...` makes `la` refer to `histoire`, not the detail window. Correct to: `Toute l'histoire d'un lot. Ouvrez cette fenêtre avec ...` or `Ouvrez-le avec ...` if referring to `Détail du lot`.\n\n- **Grammar/meaning — transfer info block.** `Il compte comme des unités qui entrent ou qui sortent.` is not idiomatic. Correct to: `Il est comptabilisé comme des unités entrantes ou sortantes.` or `Il compte des unités qui entrent ou qui sortent.`\n\n- **Missing object — Rewards info.** `un lot ayant reçu des récompenses indique combien sous sa date` is incomplete. Correct to: `... indique combien il en a reçu sous sa date`.\n\n- **Semantic accuracy — Net breakdown.** `**Détail net**` does not clearly convey “breakdown”. Prefer `**Décomposition nette**` or `**Ventilation nette**`.\n\n- **Semantic accuracy — Cash yield.** `Rendement de trésorerie` can be read as “treasury yield”; for the lot metric “Cash yield”, prefer `Rendement des liquidités` or the product’s established UI label if different.\n\n- **Clarity — Gantt question.** `Quand chaque lot était-il ouvert` is less precise than the source’s timeframe question. Consider: `Sur quelle période chaque lot était-il ouvert, et quel courtier le détenait ?`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 362.5
+        "elapsed_s": 362.5,
+        "stamped_at": "2026-12-28T14:26:10.213861+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:09:23.229481+00:00",
@@ -20551,7 +20555,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Glossary violation: `dashboard → panel`.**  \n   In the final admonition, `sin filtro de bróker en el Dashboard` must be `sin filtro de bróker en el panel`. The glossary mapping is mandatory.\n\n2. **Glossary violation: `split → desdoblamiento`.**  \n   In section 2, the marker list has `│ split`. It must be `│ desdoblamiento`.\n\n3. **Glossary violation: `weighted average cost → precio medio de compra (PMC)`.**  \n   The link text `[Coste medio ponderado](...)` must be `[Precio medio de compra (PMC)](...)`. Also review the repeated `Coste medio` labels for **Avg. Cost** in the section title, bullets, and alt text: if they refer to the same WAC metric, use `Precio medio de compra (PMC)` or `PMC` consistently rather than mixing terminology.\n\n4. **Glossary violation: `holding → posición`.**  \n   In section 5, `las tenencias completas del bróker` should be `las posiciones completas del bróker` to follow the mandatory mapping.\n\n5. **Semantic inversion in the rewards bullet.**  \n   `Cada lote que abrió una Recompensa muestra una etiqueta **Recompensa** junto a su fecha` means the lot opened a Reward. The source means the Reward opened the lot. Correct it to:  \n   `Cada lote abierto por una Recompensa muestra una etiqueta **Recompensa** junto a su fecha.`\n\n6. **Incomplete phrase and gender agreement in section 1.**  \n   `cuando el activo está en varios` is unclear; add the noun: `cuando el activo está en varios brókers`.  \n   Also, `línea discontinua Combinado` has a gender agreement problem because `línea` is feminine. If **Combined** is an adjective, use `línea discontinua **Combinada**`; if it is an exact UI label, restructure to `la línea **Combinado**`.\n\n7. **Awkward grammar in section 2.**  \n   `Aparece en violeta discontinuo mientras está en tránsito` is not idiomatic. Prefer:  \n   `Aparece como una barra discontinua de color violeta mientras está en tránsito`  \n   or  \n   `Se muestra en violeta con trazo discontinuo mientras está en tránsito.`\n\n8. **Non-parallel construction in section 5.**  \n   `Ábrelo con **Ver detalle del lote** (⋮) o haciendo clic en su celda **Custodia**` mixes a prepositional phrase and a gerund. Better:  \n   `Ábrelo con **Ver detalle del lote** (⋮) o haz clic en su celda **Custodia**.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 578.5
+        "elapsed_s": 578.5,
+        "stamped_at": "2026-12-28T14:26:10.213861+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -25991,7 +25997,7 @@
     }
   },
   "user/dashboard/coupon-calendar.en.md": {
-    "md5": "de68bf25fbb651164a3298cea4daca70",
+    "md5": "80476f0ac8250772ca29dce26ad13cc5",
     "langs_done": [
       "es",
       "fr",
@@ -26000,15 +26006,15 @@
     "last_translated": "2026-12-24T00:25:41.115826+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
+        "stamped_at": "2026-12-28T14:26:14.782100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
+        "stamped_at": "2026-12-28T14:26:14.782100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-26T19:49:13.307632+00:00",
+        "stamped_at": "2026-12-28T14:26:14.782100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
