@@ -422,6 +422,28 @@ test('a pair is turned the other way round on its page: the rolling return follo
     expect([...new Set(wrong)]).toEqual([]);
 });
 
+test('the rates are there whatever ready period the pairs open on, and still are when it changes', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(300_000);
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('pairs', '/fx', 'date-range-picker-root');
+    const {pairs} = await listed(page);
+    const drawn = async () => {
+        for (const slug of pairs) await expect(page.getByTestId(`fx-card-${slug}`).locator('canvas').first(), `${slug}, ${walk.step}`).toBeVisible();
+    };
+    for (const name of await readyPeriods(page)) {
+        await walk.press(`date-preset-${name.toLowerCase()}`);
+        // Opened again the page has no rate yet, and the tab keeps the period, as it does from one page to the next. The app takes
+        // «no rate on these days» as an answer and never asks them again: three months after it would be empty too.
+        await walk.go(`the pairs on ${name}`, '/fx', 'date-range-picker-root');
+        await drawn();
+        await walk.press('date-preset-3m');
+        await drawn();
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
 test('a pair is turned the other way round in the list, as a card and as a row, and its rolling return follows', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
     test.setTimeout(180_000);
