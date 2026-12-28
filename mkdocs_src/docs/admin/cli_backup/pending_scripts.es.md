@@ -10,9 +10,11 @@ Un script, o una máquina que llega al servidor por `ssh`, lee el estado con `--
 | `reason` | El motivo de reversión de un estado `rolled_back` (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`, `stage_expired`, `allowed_backups_not_enough`), `owner_assignment` para un estado `committed` cuya cuenta del propietario falló, o `io`, `not_a_file`, `invalid` para uno `unreadable`; `null` en caso contrario |
 | `waiting` | Por qué un inicio no aplicó una restauración que espera: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, `no_space` (no hay espacio para la copia de seguridad previa), o `null` |
 | `backup_created_at` | Cuándo se hizo la copia de seguridad de la restauración, como `2026-10-23T03:00:12Z` (UTC); `null` sin estado, o con uno ilegible |
-| `safety_copy` | `{"present": true, "at": "<date>Z"}` mientras se conserva la copia de seguridad previa de esta misma restauración, siendo `at` cuándo se hizo; si no, `{"present": false, "at": null}`. Con `unreadable`, `false` significa que no se sabe: busca una copia de seguridad `pre-restore` en `backups/` |
+| `safety_copy` | `{"present": true, "at": "<date>Z"}` mientras se conserva la copia de seguridad previa de esta misma restauración, siendo `at` cuándo se hizo; si no, `{"present": false, "at": null}`. Con `unreadable`, `false` significa que no se sabe: lee `newest_safety_backup` |
 | `choices` | Las palabras que acepta `--recover` ahora, en la tabla de abajo |
 | `space` | Con `"waiting":"no_space"`, lo que la restauración necesita ahora, en la tabla de abajo; `null` en caso contrario, y cuando no se puede medir |
+| `newest_safety_backup` | La copia de seguridad previa más reciente en `backups/`, de cualquier restauración y con cualquier `state`: `{"present": true, "at": "<date>Z"}`, o `{"present": false, "at": null}` cuando no hay ninguna. `"present": null` significa que no se sabe: algo en `backups/` no se pudo leer, y en el resto no hay ninguna |
+| `previous_moves_data` | Si `--recover previous` mueve datos: siempre `false` |
 
 **`space`.** Un objeto con tres claves: `remedy`, en la tabla de abajo; `missing_bytes`, cuánto liberar para que el siguiente inicio aplique la restauración sin ningún otro permiso, `0` con `restart`; `backups`, cuántas copias de seguridad conservadas el permiso deja eliminar a la restauración, o le dejaría.
 
@@ -41,9 +43,9 @@ La clave no aparece cuando la cuenta se configura en el siguiente inicio, ni cua
 | `unreadable` | El estado no se puede leer: [Un estado de restauración ilegible](pending.md#backup-pending-unreadable) | `previous` |
 
 ```json
-{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null}
-{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null}
-{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4}}
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null,"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false}
+{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4},"newest_safety_backup":{"present":false,"at":null},"previous_moves_data":false}
 ```
 
 La línea nunca contiene un nombre de usuario, un correo, una ruta ni un identificador: quién confirmó, el directorio de datos y la copia comprobada no están en ella.
