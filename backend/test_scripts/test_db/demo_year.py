@@ -30,6 +30,7 @@ from sqlmodel import Session, select
 from backend.app.db import Asset, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User, UserRole
 from backend.app.schemas.broker_profile import BrokerOperatingProfile, operating_profile_text
 from backend.app.services.accounts.auth_service import hash_password
+from backend.app.services.accounts.user_service import first_session_version
 from backend.app.services.financial_math.fees import calculate_fee
 from backend.app.services.transactions.charges import charge_link_issue
 from backend.test_scripts.test_db.sample_icons import SAMPLE_ICONS
@@ -328,7 +329,7 @@ def _price_the_funds(session: Session, assets: dict[str, Asset]) -> None:
 def _create_user_and_brokers(session: Session, today: date) -> dict[str, Broker]:
     from backend.test_scripts.test_db.populate_mock_data import _default_avatar_ids, _grandfather_onboarding_for_test_users, _set_avatar  # noqa: PLC0415 — it imports this module
 
-    user = User(username=DEMO_USER["username"], email=DEMO_USER["email"], hashed_password=hash_password(DEMO_USER["password"]), is_active=True, is_superuser=False)
+    user = User(username=DEMO_USER["username"], email=DEMO_USER["email"], hashed_password=hash_password(DEMO_USER["password"]), is_active=True, is_superuser=False, session_version=first_session_version())
     brokers = {data["name"]: Broker(**{**data, "operating_profile": operating_profile_text(data["operating_profile"]) if "operating_profile" in data else None}) for data in DEMO_BROKERS}
     session.add(user)
     for broker in brokers.values():
