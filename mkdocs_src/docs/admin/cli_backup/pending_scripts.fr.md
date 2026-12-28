@@ -56,7 +56,9 @@ La clé est absente lorsque le compte est configuré au prochain démarrage, et 
 | `rolled_back` | La dernière restauration a été annulée, avec sa `reason` | aucun |
 | `unreadable` | L’état ne peut pas être lu : [Un état de restauration illisible](pending.md#backup-pending-unreadable) | `previous` |
 
-**Une seconde restauration, confirmée alors que le propriétaire de la première n’a pas de compte.** Une instance fermée pour son propriétaire reste fermée jusqu’à ce que la seconde soit terminée, et `choices` ne contient que `cancel` : annulez-la pour donner d’abord un compte au propriétaire. Une fois annulée, par vous ou par un démarrage, la ligne redevient celle de la première restauration, jamais `rolled_back` ; `backup pending` sans `--json` dit aussi pourquoi un démarrage l’a annulée.
+**Une seconde restauration, confirmée alors que le propriétaire de la première n’a pas de compte.** Une instance fermée pour son propriétaire reste fermée jusqu’à ce que la seconde soit terminée, et `choices` ne contient que `cancel` : annulez-la pour donner d’abord un compte au propriétaire.
+
+Une fois annulée, par vous ou par un démarrage, la ligne redevient celle de la première restauration, jamais `rolled_back`, sauf si un disque plein a empêché de l’écrire : elle reste alors `rolled_back` jusqu’au démarrage suivant. `backup pending` sans `--json` dit aussi pourquoi un démarrage l’a annulée.
 
 ```json
 {"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null,"newest_safety_backup":{"present":true,"at":"2026-10-22T21:41:12Z"},"previous_moves_data":false,"owner_refusal":null,"owner_changed":null}
