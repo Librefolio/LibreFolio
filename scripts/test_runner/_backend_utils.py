@@ -334,8 +334,8 @@ def utils_docs_browser_storage_names(verbose: bool = False, test_names: list = N
 def utils_release_image_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the release.yml / Dockerfile contract that keeps the gallery's debug build out of the images."""
     print_section("Utils: Release Image Contract")
-    print_info("Testing: .github/workflows/release.yml, Dockerfile")
-    print_info("Tests: production front build + docs rebuild between gallery and image builds, nightly report, guarded frontend stage")
+    print_info("Testing: .github/workflows/release.yml, .github/actions/setup, Dockerfile")
+    print_info("Tests: production front build + docs rebuild between gallery and image builds, nightly report, the public demo in its own jobs, guarded frontend stage")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_release_image_contract.py", test_names)
     return run_command(cmd, "Release image contract tests", verbose=verbose)
 
@@ -1015,8 +1015,8 @@ Tests for utility modules and helper functions:
         "release-image-contract",
         utils_release_image_contract,
         name="Release Image Contract",
-        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy is one gh-deploy --force --no-history of mkdocs_src/mkdocs.yml with its exit code returned (gh-pages holds only the latest site)",
-        # Reads .github/workflows/release.yml and Dockerfile, mutates copies in
+        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), the public demo is recorded in a job of its own that only reads, and published by another that alone sees its key, after the images and on a stable release; cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy is one gh-deploy --force --no-history of mkdocs_src/mkdocs.yml with its exit code returned (gh-pages holds only the latest site)",
+        # Reads .github/workflows/release.yml, .github/actions/setup and Dockerfile, mutates copies in
         # memory: no DB, no server, no network, no writes.
         isolation="pure",
     )

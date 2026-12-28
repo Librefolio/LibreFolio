@@ -1,0 +1,131 @@
+name: Setup
+description: Python, Node, the caches and every dependency of the repository, and the version of the app frozen for the whole job.
+# The two jobs of release.yml that build use it, release-pipeline and public-demo, each after its own checkout: with
+# the history and the tags (fetch-depth: 0), which the version needs. A step here cannot have a timeout-minutes: the
+# step that uses the action has one.
+
+outputs:
+  version:
+    description: The version of the app, as in VERSION and LF_APP_VERSION
+    value: ${{ steps.version.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Python
+      id: setup-python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+
+    - name: Install Pipenv
+      shell: bash
+      run: pip install pipenv
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version: '24'
+
+    # ubuntu-latest moves from 24.04 to 26.04 (actions/runner-images#14748), and
+    # runner.os is "Linux" on both: keyed on it alone, a venv or browser build made
+    # on one image would be restored on the other. ImageOS (e.g. "ubuntu24") is a
+    # runner environment variable, not in the expression `env` context, so it is
+    # exported first.
+    - name: Expose the runner image for cache keys
+      shell: bash
+      run: echo "RUNNER_IMAGE_OS=${ImageOS:-unknown}" >> "$GITHUB_ENV"
+
+    # The virtualenv links to the exact Python of the runner: a patch bump breaks it, so it is in the key.
+    - name: Cache Pipenv
+      uses: actions/cache@v5
+      with:
+        path: ~/.local/share/virtualenvs
+        key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-py${{ steps.setup-python.outputs.python-version }}-pipenv-${{ hashFiles('**/Pipfile.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-py${{ steps.setup-python.outputs.python-version }}-pipenv-
+
+    - name: Cache NPM
+      uses: actions/cache@v5
+      with:
+        path: ~/.npm
+        key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-node-${{ hashFiles('**/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-node-
+
+    # For Playwright we use a fixed cache per version
+    - name: Get Playwright version (from package.json)
+      id: playwright-version
+      working-directory: ./frontend
+      shell: bash
+      run: echo "PLAYWRIGHT_VERSION=$(node -p "require('./package.json').devDependencies['@playwright/test'].replace(/[\^~]/g, '')" || echo 'fallback')" >> $GITHUB_ENV
+
+    - name: Cache Playwright Browsers
+      uses: actions/cache@v5
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
+
+    - name: Install Python Dependencies
+      shell: bash
+      run: pipenv install --dev
+
+    - name: Generate VERSION file for Docker
+      # Must run BEFORE any step that could write tracked files: `git describe
+      # --dirty` would otherwise stamp the image version with a spurious "-dirty".
+      # (Gallery PNGs and the generated API client are gitignored.)
+      # The Dockerfile COPYs a VERSION file (gitignored build artifact) so the
+      # image can report its version at runtime — the image has no .git/, so
+      # git describe cannot run there. Freeze it here on the host (fetch-depth:0
+      # gives us tags) reusing the same get_git_version() the app uses.
+      # This freezes the backend's version only: the frontend's is the next step.
+      shell: bash
+      run: pipenv run python -c "from pathlib import Path; from backend.app.utils.runtime.version import get_git_version; get_git_version.cache_clear(); Path('VERSION').write_text(get_git_version())"
+
+    - name: Freeze the app version for the frontend builds
+      # The sidebar's version is not read from VERSION: frontend/vite.config.ts computes
+      # it at every frontend build of the job — in release-pipeline the first one, the
+      # debug rebuild in the gallery's build step (`dev.py server --test --build-only`) and
+      # the production rebuild for the images; in public-demo the test server's and the
+      # demo's — each after steps that may write tracked files, so `git describe --dirty`
+      # there read "-dirty" (the 1.1 screenshots, the nightlies).
+      # LF_APP_VERSION, frozen from VERSION here, takes precedence over git describe in
+      # vite.config.ts, and in the backend's get_git_version() too: the test servers
+      # report the same version. The output is the version the demo is published as.
+      id: version
+      shell: bash
+      run: |
+        echo "LF_APP_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
+        echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
+    - name: "[INFO] Environment summary before install"
+      shell: bash
+      run: |
+        pwd
+        ls -la
+        node -v
+        npm -v
+        python --version
+        pipenv --version
+        git log -1 --oneline
+        git status --short
+        node -p "require('./package.json').devDependencies?.['@playwright/test'] || require('./package.json').dependencies?.['@playwright/test'] || 'None'" || true
+        node -p "require('./frontend/package.json').devDependencies?.['@playwright/test'] || require('./frontend/package.json').dependencies?.['@playwright/test'] || 'None'" || true
+        ls -la ~/.cache/ms-playwright || true
+        find ~/.cache/ms-playwright -maxdepth 2 -type d | sort || true
+
+    - name: Install Frontend & Playwright Dependencies (via dev.py)
+      shell: bash
+      run: pipenv run ./dev.py install
+
+    # The "[CHECK] Checkout after …" steps, here and in release-pipeline, only warn
+    # (scripts/ci/warn_if_tree_changed.sh always exits 0): they name the step that rewrites a
+    # tracked file, the cause of "-dirty".
+    - name: "[CHECK] Checkout after dev.py install"
+      shell: bash
+      run: sh scripts/ci/warn_if_tree_changed.sh "dev.py install"
+
+    - name: "[INFO] Playwright installation check"
+      shell: bash
+      run: |
+        npm --prefix frontend exec -- playwright --version || true

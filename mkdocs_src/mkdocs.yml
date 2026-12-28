@@ -2859,6 +2859,7 @@ nav:
               - Version Stamps: developer/docs/release-pipeline/version-stamps.md
               - Docker Images: developer/docs/release-pipeline/docker-images.md
               - Deploy and Release Notes: developer/docs/release-pipeline/publish.md
+              - Public Demo: developer/docs/release-pipeline/public-demo.md
 
   - 🖼️ Gallery:
       - Overview: gallery/index.md
