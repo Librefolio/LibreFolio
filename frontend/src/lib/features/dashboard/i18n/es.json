@@ -30,7 +30,7 @@
     "feesAndTaxes": "Costes e impuestos",
     "feesLabel": "Comisiones",
     "taxesLabel": "Impuestos",
-    "feesAndTaxesTooltip": "Comisiones e impuestos registrados como transacciones separadas.\n\n🏦 Comisiones: {fees}\n🏛️ Impuestos: {taxes}",
+    "feesAndTaxesTooltip": "Comisiones e impuestos registrados como transacciones separadas.",
     "marketValue": "Valor de Mercado",
     "marketValueTooltip": "Valor de mercado actual del portafolio al final del período.",
     "bookValueTooltip": "Coste medio de adquisición de las posiciones abiertas (PMC × cantidad). Excluye efectivo.",

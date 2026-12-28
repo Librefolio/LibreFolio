@@ -30,7 +30,7 @@
     "feesAndTaxes": "Fees & taxes",
     "feesLabel": "Commissions",
     "taxesLabel": "Taxes",
-    "feesAndTaxesTooltip": "Commissions and taxes recorded as separate transactions.\n\n🏦 Commissions: {fees}\n🏛️ Taxes: {taxes}",
+    "feesAndTaxesTooltip": "Commissions and taxes recorded as separate transactions.",
     "marketValue": "Market Value",
     "marketValueTooltip": "Current market value of your portfolio at end of period.",
     "bookValueTooltip": "Average purchase cost of open positions (WAC × quantity). Excludes cash.",
