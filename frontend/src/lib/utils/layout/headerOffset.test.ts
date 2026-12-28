@@ -4,7 +4,7 @@
  * (81 U38). Real stand-under-a-scroll is `e2e/settings/settings-filter-menu.spec.ts`; here the arithmetic and the guards.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {clearHeaderOffset, HEADER_OFFSET_EVENT, publishHeaderOffset, readHeaderHeight, readHeaderOffset, scrollStartIntoView, START_GAP} from './headerOffset';
+import {clearHeaderOffset, HEADER_OFFSET_EVENT, jumpToStart, publishHeaderOffset, readHeaderHeight, readHeaderOffset, scrollStartIntoView, START_GAP, watchStuck} from './headerOffset';
 import {prefersReducedMotion} from '$lib/utils/reducedMotion';
 
 function anchorAt(top: number): Element {
@@ -105,5 +105,57 @@ describe('scrollStartIntoView', () => {
         expect(scrollStartIntoView(null)).toBe(false);
         expect(scrollStartIntoView(undefined)).toBe(false);
         expect(scrollTo).not.toHaveBeenCalled();
+    });
+});
+
+describe('jumpToStart (TJ-F8)', () => {
+    it('goes down and up at once, under the whole header and what sticks below it', () => {
+        expect(jumpToStart(anchorAt(900), 50)).toBe(true);
+        expect(scrollTo).toHaveBeenLastCalledWith({top: 2000 + 900 - 64 - 50, behavior: 'instant'});
+        jumpToStart(anchorAt(-900), 50);
+        expect(scrollTo).toHaveBeenLastCalledWith({top: 2000 - 900 - 64 - 50, behavior: 'instant'});
+    });
+
+    it('leaves the header its whole height while it is hidden', () => {
+        publishHeaderOffset(64, true);
+        jumpToStart(anchorAt(900));
+        expect(scrollTo).toHaveBeenLastCalledWith({top: 2000 + 900 - 64, behavior: 'instant'});
+    });
+
+    it('clears a bar the page keeps above the header', () => {
+        const read = vi.spyOn(window, 'getComputedStyle').mockReturnValue({scrollPaddingTop: '40px'} as CSSStyleDeclaration);
+        jumpToStart(anchorAt(900), 50);
+        read.mockRestore();
+        expect(scrollTo).toHaveBeenLastCalledWith({top: 2000 + 900 - 64 - 50 - 40, behavior: 'instant'});
+    });
+
+    it('never goes above the top of the page, and does nothing without a start', () => {
+        jumpToStart(anchorAt(-5000));
+        expect(scrollTo).toHaveBeenLastCalledWith({top: 0, behavior: 'instant'});
+        scrollTo.mockClear();
+        expect(jumpToStart(null)).toBe(false);
+        expect(scrollTo).not.toHaveBeenCalled();
+    });
+});
+
+describe('watchStuck (TJ-F8)', () => {
+    it('says at once and at every change whether the place of the box passed under the header, until stopped', async () => {
+        let top = 100;
+        const sentinel = anchorAt(0) as HTMLElement;
+        sentinel.getBoundingClientRect = () => ({top}) as DOMRect;
+        const report = vi.fn();
+        const stop = watchStuck(sentinel, report);
+        expect(report).toHaveBeenLastCalledWith(false);
+        top = 10;
+        window.dispatchEvent(new Event('scroll'));
+        await vi.waitFor(() => expect(report).toHaveBeenLastCalledWith(true));
+        publishHeaderOffset(64, true);
+        await vi.waitFor(() => expect(report).toHaveBeenLastCalledWith(false));
+        stop();
+        report.mockClear();
+        top = -10;
+        window.dispatchEvent(new Event('scroll'));
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        expect(report).not.toHaveBeenCalled();
     });
 });
