@@ -217,7 +217,7 @@ says what it contains with a dot, `assetTypeBadgeDotClass()`, in the content's `
 | `--lf-cat-stock` | `bg-lf-cat-stock` | `#79269c` | `#c579e7` | `STOCK`: the colour of a stock in the charts, as a fill or a mark |
 | `--lf-cat-stock-soft` | `bg-lf-cat-stock-soft` | `color-mix(in srgb, #79269c 14%, #fafbfa)` | `color-mix(in srgb, #c579e7 14%, #151b19)` | The tint of a stock's badge (≈ `#e8dded` in light, `#2e2836` in dark) |
 | `--lf-cat-stock-on-soft` | `text-lf-cat-stock-on-soft`, `bg-lf-cat-stock-on-soft` | `#79269c` | `#c579e7` | The text of a stock's badge, 6.22 and 4.93:1 on its tint; the dot of `ETF_STOCK` |
-| `--lf-cat-etf` | `bg-lf-cat-etf` | `#164577` | `#62aef2` | `ETF`: the colour of an ETF in the charts, as a fill or a mark; the book-value bar of the net-worth card |
+| `--lf-cat-etf` | `bg-lf-cat-etf` | `#164577` | `#62aef2` | `ETF`: the colour of an ETF in the charts, as a fill or a mark |
 | `--lf-cat-etf-soft` | `bg-lf-cat-etf-soft` | `color-mix(in srgb, #164577 14%, #fafbfa)` | `color-mix(in srgb, #62aef2 14%, #151b19)` | The tint of an ETF's badge (≈ `#dae2e8` in light, `#203037` in dark); every `ETF_*` subtype's badge |
 | `--lf-cat-etf-on-soft` | `text-lf-cat-etf-on-soft` | `#164577` | `#62aef2` | The text of an ETF's badge, 7.42 and 5.77:1 on its tint |
 | `--lf-cat-bond` | `bg-lf-cat-bond` | `#53683b` | `#9db880` | `BOND`: the colour of a bond in the charts, as a fill or a mark |

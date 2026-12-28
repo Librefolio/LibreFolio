@@ -205,6 +205,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Bibliothèque des graphiques mise à jour (ECharts 6.1) : l'axe des dates de certains graphiques, dont ceux des lots, affiche désormais des jours un peu différents.
 - Les textes qu'un graphique écrit de lui-même — les noms des mois sur les axes des dates, la barre de zoom — suivent la langue de l'application au lieu de celle du navigateur.
 - **De nouvelles couleurs pour les types d'actifs et les pays**, dans les graphiques et les badges : plus soutenues, et plus faciles à distinguer dans les deux thèmes. Les liquidités sont désormais bleu-vert et les obligations vert olive. Dans le thème clair, les types d'ETF sont tous des nuances plus claires du bleu des ETF. La part sans données est un gris discret, tout comme une corrélation proche de zéro.
+- **Une couleur pour chaque chose, dans les cartes et dans les graphiques :** la valeur du patrimoine et la ligne d'un cours sont bleu ardoise, et non plus du vert d'un gain ; le coût d'achat est bronze dans la carte **Valeur Nette** et dans le graphique de croissance ; l'argent versé est bleu et l'argent retiré gris, ni gain ni perte. Un dividende, un intérêt et une récompense gardent leur couleur dans le graphique de croissance, dans les lots et dans l'infobulle du graphique des cours. Un lot ouvert est vert, un lot en transit bleu. Les lignes des courtiers n'utilisent plus l'ardoise des biens « détenus », trop proche du total. Les axes et les grilles des graphiques se voient un peu mieux.
 
 #### 🗂️ Fichiers et stockage
 

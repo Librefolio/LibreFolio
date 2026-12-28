@@ -109,7 +109,7 @@ means a helper both halves read.
 | `toneClasses.ts` | Whole class strings on the roles: signed figures (`SIGN_TEXT`, `SIGN_BAR`, `SIGN_BADGE`), diverging measures (`POLARITY_TONES`), states (`STATUS_TONES`: sync, PAC, toasts, the chips and buttons inside a banner (`bannerChip`), import report and file sets, risk chips, data quality, live updates; `DATA_QUALITY_TONE`, the state a data-quality severity is drawn in). The kinds told apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) take the nearest category's roles | it colours a sign, a polarity, a state or a kind: it takes the entry by name; a signed figure's text goes through `signTone` (zero neutral); elsewhere the threshold (`>= 0`, `> 0`) stays with the caller | T | A new named entry, a whole literal string of role utilities (never assembled), in the table of its meaning. An entry keeps its own name even when its classes equal another's |
 | `chartCategories.ts` | The fixed colour of every sector and the fourteen colours of the countries, in both themes (GR1–GR3, GR-D9), and the roles of the asset types, the cash and «unclassified» (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `countryColors`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
 | `chartShades.ts` | The colour arithmetic of the category charts: `mixOklab`, `familyShade` (subtypes, GR4; rounds past a sequence, GR5), `shadePoles`, `scaleColor` | it draws a subtype, a sequence past its end, a value on a continuous scale | DV | A new mixing rule here, with its test. Never mix colours in a component |
-| `chartPalettes.ts` | Two lists read as they are: `SIGNAL_DEFAULT_PALETTE` (a new signal's line; one list for both themes) and `GEO_CHOROPLETH_SCALE` (the world maps, GR5.1); and `growthBrokerColor` (the broker lines of the Growth chart), which reads `categoryColor` of the first eight asset types at each draw (TD-1b), so it follows the Designer Lab | it is one of those charts | DV | Through DV. A palette that colours categories goes through `chartCategories.ts` instead |
+| `chartPalettes.ts` | Two lists read as they are: `SIGNAL_DEFAULT_PALETTE` (a new signal's line; one list for both themes) and `GEO_CHOROPLETH_SCALE` (the world maps, GR5.1); and `growthBrokerColor` (the broker lines of the Growth chart), which reads `categoryColor` of the eight asset types of `LINE_SEQUENCE` at each draw (TD-1b), so it follows the Designer Lab | it is one of those charts | DV | Through DV. A palette that colours categories goes through `chartCategories.ts` instead |
 | `chartColorScales.ts` | Colours computed from a value: `treemapPnlColor` (a treemap tile by its P&L; a legacy formula, for the designer), `timingEffectColor` (`color-mix` over `--lf-gain`/`--lf-loss`) | it is one of those | T and DV | A new value → colour formula here, on the roles: `color-mix(in oklab, var(--lf-…) …)` for CSS, `chartRoles` for a canvas |
 | `chartTheme.ts` | The colours of the ECharts charts, by meaning. **The neutrals on roles** (B4): `chartNeutrals(dark, scope)` reads, at each draw and on the chart's own element, the roles of the axes, grids and rules, labels, tooltip boxes, pointers and the gaps and rings in the card's colour, under the names of the tables they left. **The rest as named pairs**, `{light, dark}` or one string for both themes, each the nearest role of `tokens.css` through `seriesRoles.ts` (D-T28, «da rivedere» with the designer): series (prices, signals, income events, growth, performance, risk overlays, lots), gain and loss, states, the points of the risk-return chart, the map's land and highlight, divergences kept under two names | a neutral: `chartNeutrals`; a series, a state or a sign: `themed(pair, dark)` | DV | Reuse a name. A new neutral is a role in `chartNeutrals`, never a hex; a new series name only through DV; never a category: categories go to `chartCategories.ts` |
 | `seriesRoles.ts` | The roles the series of `chartTheme.ts` stand on, as tokens.css resolves them per theme (`SERIES_ROLE_VALUES`, kept equal by `seriesRoles.test.ts`) and the helpers: `rolePair`, `rolePairSplit` (a fill dark enough for white text in both themes), `rolePairAlpha`, and `roleNow`/`pairNow` for a string the same in both themes | `chartTheme.ts` builds a pair or a getter; a component never calls it | DV (C2) | A new series reuses a row; a role not yet in the table is added to it with its parity |
@@ -469,7 +469,9 @@ draw. Owner: DV.
 - **Categories without a key (GR5):**
   - the owners of the semi-donut: by their key (the user id), never by the order of the data. Sorted by key, they take
     `sequenceColor()` over `CATEGORY_SEQUENCE`, the first eight asset types, with the poles of `shadePoles()` (§1.5);
-  - the broker lines of the Growth chart: `growthBrokerColor()`, the same eight by the broker's index;
+  - the lines beside the net worth's: `growthBrokerColor()` over `LINE_SEQUENCE`, eight asset types without the «hold»
+    one, whose slate is too near `--lf-series-nav` (round 5, GR-D3): the brokers of the Growth chart by index, the assets
+    of a portfolio by weight, in their lines, in the allocation pie and in its history alike;
   - the countries of the geography history: `countryColors()` (`sequenceColor()` over `COUNTRY_SEQUENCE`), fourteen
     colours of their own since round 5 (GR-D9, `COUNTRY_COLORS`), no longer the types' and the sectors'. A
     country has no fixed colour: its place in an order decides, so two charts that must agree are handed the
@@ -484,8 +486,8 @@ draw. Owner: DV.
 - **The PAC's bars, «ideal vs actual»:** the ideal in its own neutral grey, `PAC_EXPOSURE_COLORS.ideal` of
   `chartTheme.ts`; the actual weight in its row's category colour, a subtype in a shade of its family (§1.7).
 - **The type colours outside the canvas** (§1.9, decision A): the HTML that draws a type reads T's roles
-  `--lf-cat-<type>` (`bg-lf-cat-etf`; `-soft` and `-on-soft` for a badge), as the book-value and cash bars of the
-  Dashboard's net-worth card do. The charts read the same roles (DV-11): `categoryColor` takes a type's and the cash's
+  `--lf-cat-<type>` (`bg-lf-cat-etf`; `-soft` and `-on-soft` for a badge), as the cash bar of the Dashboard's
+  net-worth card does. The charts read the same roles (DV-11): `categoryColor` takes a type's and the cash's
   colour from `--lf-cat-*` through `pageRoles` of `roleColors.ts`, so one edit of the role reaches badges and charts.
 - **Roles in a chart:** `chartRoles(dark, scope)` of `roleColors.ts` reads `--lf-*` on the chart's own element at each
   draw: `color(role)`, and `readableText(background)` for a label over a fill.
@@ -494,8 +496,14 @@ draw. Owner: DV.
   element:
   - text by its shade, as the interface's classes were migrated: `primary`, `secondary`, `muted`;
   - a tooltip box is a popover: the card, the raised border, the primary and the muted text;
-  - the structure lines (axes, grids, separators, frames) `subtle`; reference lines, pointers and leader lines `input`;
+  - the axes and the grids `--lf-chart-grid` (round 5, D15); separators and frames `subtle`; reference lines, pointers and
+    leader lines `input`;
   - always name a tooltip box and an axis pointer: ECharts' own are white and grey in both themes.
+- **One series, one role, in the card and in the chart (round 5):** the net worth and a price `--lf-series-nav`, the book
+  value the bronze `--lf-series-book-value`, the cash `--lf-cat-liquidity`, money paid in `--lf-series-cash-in` (the card,
+  the deposits, the area of the contributed cash: GR-D27). Areas are judged as they show, at 27 % on the card. An income
+  event has one entry, `INCOME_EVENT_COLORS`, in the Growth chart, in the lots and in the event tooltip's badge; an event
+  that is no income is neutral. A lot's state wears its status role: open success, partial warning, closed «other».
 - **Series, states and signs:** the named pairs of `chartTheme.ts`, read with `themed(pair, dark)`, on the nearest role
   since D-T28 (`seriesRoles.ts`, parity-gated against `tokens.css`; a string the same in both themes is a getter of the
   active theme); the map's land and the PAC's ideal weight are the designer's own values. Computed scales are in
