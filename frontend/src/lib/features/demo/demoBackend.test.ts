@@ -55,8 +55,9 @@ const serve = async (input: RequestInfo | URL): Promise<Response> => {
 function demo({visitorToday = '2027-03-31', manifest = MANIFEST, language = 'en', respond = serve as typeof fetch} = {}) {
     const nativeFetch = vi.fn<typeof fetch>(respond);
     const told: Array<DemoNotice | null> = [];
-    const backend = createDemoBackend({manifest, visitorToday, origin: ORIGIN, nativeFetch, filesPath: FILES, language: () => language, onNotice: (notice) => told.push(notice)});
-    return {...backend, nativeFetch, told};
+    const gone = vi.fn();
+    const backend = createDemoBackend({manifest, visitorToday, origin: ORIGIN, nativeFetch, filesPath: FILES, language: () => language, onNotice: (notice) => told.push(notice), onFileGone: gone});
+    return {...backend, nativeFetch, told, gone};
 }
 
 const sent = (method: string, body?: unknown): RequestInit => ({method, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
@@ -657,11 +658,19 @@ describe('a recorded file', () => {
         {failure: 'the network is down', fail: () => Promise.reject(new TypeError('Failed to fetch'))},
         {failure: 'the site answers an error', fail: () => Promise.resolve(new Response('', {status: 503}))},
     ])('is read again after a read that failed because $failure', async ({fail}) => {
-        const {fetch, nativeFetch} = demo();
+        const {fetch, nativeFetch, gone} = demo();
         nativeFetch.mockImplementationOnce(fail);
         await expect(fetch('/api/v1/brokers')).rejects.toBeInstanceOf(TypeError);
         expect((await fetch('/api/v1/brokers')).status).toBe(200);
         expect((await fetch('/api/v1/brokers')).status).toBe(200);
         expect(nativeFetch).toHaveBeenCalledTimes(2);
+        expect(gone, 'the site is still the one of this page').not.toHaveBeenCalled();
+    });
+
+    it('that the site does not have any more is told: the page is of an older recording', async () => {
+        const {fetch, nativeFetch, gone} = demo();
+        nativeFetch.mockResolvedValueOnce(new Response('', {status: 404}));
+        await expect(fetch('/api/v1/brokers'), 'never a refusal, which a page keeps as «there is none»').rejects.toBeInstanceOf(TypeError);
+        expect(gone).toHaveBeenCalledOnce();
     });
 });

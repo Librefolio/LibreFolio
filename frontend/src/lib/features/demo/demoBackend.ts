@@ -61,6 +61,8 @@ export interface DemoBackendInputs {
     language?: () => string;
     /** Called when the notice to show changes. */
     onNotice?: (notice: DemoNotice | null) => void;
+    /** Called when the site has no more a file the manifest names: it was published again after this page was read. */
+    onFileGone?: () => void;
 }
 
 /** The reads that travel as POST, a question too long for an address. Any other POST is a write. */
@@ -138,7 +140,7 @@ async function readRequest(input: RequestInfo | URL, init: RequestInit | undefin
     return {url, method: (init?.method ?? request?.method ?? 'GET').toUpperCase(), body, signal: init?.signal ?? request?.signal ?? null};
 }
 
-export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, filesPath, language = () => 'en', onNotice = () => {}}: DemoBackendInputs) {
+export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, filesPath, language = () => 'en', onNotice = () => {}, onFileGone = () => {}}: DemoBackendInputs) {
     const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods, portfolioPeriods: manifest.portfolioPeriods};
     /** How many days the app's clock runs late: it stands on the day of the recording. */
     const clockLagDays = daysBetween(manifest.recordedOn, visitorToday);
@@ -151,6 +153,7 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         let content = files.get(name);
         if (!content) {
             content = nativeFetch(`${filesPath}${name}`).then((answer) => {
+                if (answer.status === 404) onFileGone();
                 if (!answer.ok) throw new TypeError(`The recorded file ${name} answered ${answer.status}`);
                 return readFile(answer);
             });

@@ -9,6 +9,7 @@
  * @module features/demo/demoBoot
  */
 
+import {reloadOnceForChunkError} from '$lib/utils/core/chunkReload';
 import {localIso} from '$lib/utils/dateOnly';
 import {readStorage} from '$lib/utils/storedValue';
 import {createDemoBackend, type DemoLogLine, type DemoManifest} from './demoBackend';
@@ -49,6 +50,8 @@ const backend = createDemoBackend({
     filesPath: '/demo/answers/',
     language,
     onNotice: (detail) => dispatchEvent(new CustomEvent(DEMO_NOTICE_EVENT, {detail})),
+    // A tab left open, or a page the browser kept: read again it names the files there are. As for a missing chunk of the app, once.
+    onFileGone: () => reloadOnceForChunkError(),
 });
 
 page.Date = lateDate(RealDate, lagMs(RealDate, backend.clockLagDays));

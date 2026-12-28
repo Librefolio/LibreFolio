@@ -134,6 +134,20 @@ it("axios, with no XMLHttpRequest, asks through the page's fetch", async () => {
     expect(data).toEqual([{opened_on: '2026-02-11'}]);
 });
 
+it('a page older than the site is read again, once: a second failure is left to the page', async () => {
+    const kept = new Map<string, string>();
+    const reload = vi.fn();
+    vi.stubGlobal('sessionStorage', {getItem: (name: string) => kept.get(name) ?? null, setItem: (name: string, value: string) => kept.set(name, value)});
+    vi.stubGlobal('location', {origin: 'https://demo.example', reload});
+    vi.stubGlobal('window', globalThis);
+    await open();
+    network.mockImplementation(async () => new Response('', {status: 404}));
+    await expect(fetch('/api/v1/brokers')).rejects.toBeInstanceOf(TypeError);
+    expect(reload).toHaveBeenCalledOnce();
+    await expect(fetch('/api/v1/brokers')).rejects.toBeInstanceOf(TypeError);
+    expect(reload).toHaveBeenCalledOnce();
+});
+
 it('/sw.js is not registered', async () => {
     await open();
     void navigator.serviceWorker.register('/sw.js');

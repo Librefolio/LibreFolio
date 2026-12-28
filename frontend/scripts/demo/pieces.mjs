@@ -3,10 +3,10 @@
  * that begin before the portfolio draw the same days. Only what is equal to the byte is shared, and each answer is put
  * together again and compared before the site is made. The app puts it together in `demoBackend.ts`.
  */
-import {createHash} from 'node:crypto';
 import {copyFileSync, readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {gunzipSync, gzipSync} from 'node:zlib';
+import {digest} from './recording.mjs';
 
 /** Under this many characters a file of its own weighs more than the copy, and the page waits for one more. */
 const LEAST = 4000;
@@ -15,7 +15,6 @@ const DEEPEST = 4;
 
 /** @typedef {{answer: any, pieces: Array<[Array<string | number>, string]>}} Split An answer with `null` where each piece goes. */
 
-const digest = (/** @type {string} */ text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 const textOf = (/** @type {string} */ file) => gunzipSync(readFileSync(file)).toString('utf8');
 
 /**
