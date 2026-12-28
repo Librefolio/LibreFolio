@@ -418,7 +418,8 @@
             {#snippet l3Actions()}
                 <ColumnVisibilityToggle tableRef={l3Table} />
             {/snippet}
-            <!-- CF-6c: the yearly bars, between the table and the scatter; they ask the engine, so the panel owns them.
+            <!-- CF-6c: the yearly bars, beside the scatter; they ask the engine, so the panel owns them. Where the engine
+                 does not offer them there is nothing to draw, and the chart keeps the whole row.
                  Declared outside the section: a snippet among a component's children becomes one of its props. -->
             {#snippet l3Bars()}
                 <L3BenchmarkBars bars={yearlyBars} />
@@ -427,7 +428,7 @@
             <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} {errorValues} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
                 <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} bind:confirmed={confirmedBenchmark} />
                 {#if trajectory.drawn}
-                    <L3Trajectory {trajectory} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
+                    <L3Trajectory {trajectory} {assetNames} {assetIcons} bind:tableRef={l3Table} bars={yearlyBars.phase === 'off' ? undefined : l3Bars} />
                 {:else}
                     <!-- The rows of the still view stand as far apart as the moving view’s. -->
                     <div class="space-y-4">
@@ -436,7 +437,7 @@
                             <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
                             <p class="text-xs text-lf-warning" data-testid="risk-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
                         {/if}
-                        <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
+                        <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} bars={yearlyBars.phase === 'off' ? undefined : l3Bars} />
                     </div>
                 {/if}
             </RiskLevelSection>

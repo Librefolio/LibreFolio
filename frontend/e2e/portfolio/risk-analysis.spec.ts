@@ -3997,4 +3997,62 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
         expect(answered[0].analytics.map((analytic) => analytic.analytic_code)).toEqual(expect.arrayContaining(['trajectory_positions', 'trajectory_ratios', 'trajectory_portfolio']));
         expect(answered[0].analytics.map((analytic) => analytic.parameters?.window_days)).toEqual(answered[0].analytics.map(() => 91));
     });
+
+    // TJ-F9, B46: from 896 px of the section the yearly bars stand beside the moving chart, 2 to 3; below, above it.
+    test('the yearly bars stand beside the chart on a wide section, above it on a narrow one', async ({page}) => {
+        const benchmarkId = await unheldBenchmarkId(page);
+        await installRiskMocks(page, {trajectory: true});
+        await seedRiskBenchmark(page, benchmarkId);
+        try {
+            await page.setViewportSize({width: 1440, height: 1000});
+            const panel = await openDashboardRisk(page);
+            const bars = panel.getByTestId('risk-l3-bars');
+            const chart = panel.getByTestId('risk-l3-risk-return');
+            const barsChart = bars.getByTestId('risk-l3-bars-chart');
+            await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+            await expect(bars).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+            await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? []).toContain(`benchmark-${benchmarkId}`);
+            await expect(chart.getByTestId('risk-l3-chart-title')).toBeVisible();
+
+            const boxes = async () => {
+                const [left, right, row] = await Promise.all([bars.boundingBox(), chart.boundingBox(), panel.getByTestId('risk-bars-beside').boundingBox()]);
+                if (!left || !right || !row) throw new Error('the bars, the chart or their row is not drawn');
+                return {left, right, row};
+            };
+            const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+            const wide = await boxes();
+            expect(wide.left.x + wide.left.width, 'the bars are not on the left of the chart').toBeLessThanOrEqual(wide.right.x);
+            expect(Math.abs(wide.left.y - wide.right.y), 'the two headings do not start at the same height').toBeLessThanOrEqual(1);
+            const share = wide.left.width / wide.row.width;
+            expect(share, 'the bars do not take about two fifths of the row').toBeGreaterThan(0.36);
+            expect(share).toBeLessThan(0.44);
+            const heights = await Promise.all([barsChart, chart.getByTestId('risk-l3-scatter-surface')].map((item) => item.evaluate((element) => element.clientHeight)));
+            expect(heights[0], 'the bars’ chart is not as tall as the one beside it').toBe(heights[1]);
+            expect(await overflow(), 'the page scrolls sideways').toBeLessThanOrEqual(0);
+
+            // Three series at most, and still no figures over the bars: there is no room. The tooltip has them.
+            for (const id of ((await bars.getAttribute('data-series')) ?? '').split(',').slice(3)) await bars.getByTestId(`risk-l3-bars-legend-${id.replace('benchmark-', '')}`).click();
+            await expect.poll(async () => ((await bars.getAttribute('data-series')) ?? '').split(',').length).toBeLessThanOrEqual(3);
+            await expect(bars).toHaveAttribute('data-figures', 'false');
+            await barsChart.scrollIntoViewIfNeeded();
+            await expect(async () => {
+                await barsChart.hover({position: {x: Math.round(wide.left.width * 0.35), y: 200}});
+                await expect(barsChart).toContainText('%', {timeout: 1_000});
+            }, 'the tooltip does not give the year’s figures').toPass({timeout: 10_000});
+
+            for (const width of [1024, 375]) {
+                await page.setViewportSize({width, height: 1000});
+                await expect
+                    .poll(async () => {
+                        const {left, right} = await boxes();
+                        return left.y + left.height <= right.y && Math.abs(left.x - right.x) <= 1;
+                    }, `${width} px: the bars are not above the chart`)
+                    .toBe(true);
+                await expect.poll(overflow, `${width} px: the page scrolls sideways`).toBeLessThanOrEqual(0);
+            }
+        } finally {
+            await clearRiskBenchmark(page);
+        }
+    });
 });

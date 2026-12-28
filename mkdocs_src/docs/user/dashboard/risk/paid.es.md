@@ -15,7 +15,7 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 - **Beta** — cuánto se mueve una posición cuando se mueve el índice de referencia → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlación** — cuán estrechamente se mueve una posición con el índice de referencia → [Correlación](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 - **Diferencia**, **Tracking error** y **Ratio de información** — con un índice de referencia, en los tres recuadros bajo **Comparado con**, cada uno con una frase que lo lee y el periodo que cubre: cuánto terminó tu cartera por encima o por debajo de él en el periodo, en puntos porcentuales; cuánto se alejaron los dos, en un año; y cuán regular fue esa brecha. Si una posición tiene su primer precio dentro del periodo, los recuadros lo cubren igualmente entero, mientras que la **Beta** y la **Correlación** de cada posición empiezan el día en que todas tienen un precio. → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
-- **Rentabilidad por año** — las barras bajo la tabla: la rentabilidad de tu cartera en cada año natural junto a la de los índices de referencia → [Rentabilidad por año](#by-year)
+- **Rentabilidad por año** — las barras junto al gráfico de riesgo y rentabilidad: la rentabilidad de tu cartera en cada año natural junto a la de los índices de referencia → [Rentabilidad por año](#by-year)
 - **Comparado con** y la línea discontinua — tu índice de referencia y la línea entre una mejor y una peor retribución → [Selección del índice de referencia](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Cómo leerlo**
@@ -31,7 +31,7 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 
 ## 📊 Rentabilidad por año {: #by-year }
 
-Las barras responden a «¿cómo fue cada año?», desde que existe tu cartera. **No siguen el periodo** elegido en la parte superior de la página.
+Las barras responden a «¿cómo fue cada año?», desde que existe tu cartera. **No siguen el periodo** elegido en la parte superior de la página. En una pantalla ancha están junto al gráfico de riesgo y rentabilidad; en una más estrecha van primero, encima del gráfico.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="Las barras de la Rentabilidad por año: un grupo por año natural, la cartera junto a los índices de referencia, una insignia sobre el gráfico para cada serie y un asterisco en el año que no está completo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

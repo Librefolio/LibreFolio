@@ -515,7 +515,9 @@
             "benchmark": "Índice de referencia",
             "heldBenchmark": "Índice de referencia · en cartera, peso {share}"
           },
-          "portfolioName": "Cartera"
+          "portfolioName": "Cartera",
+          "chartTitle": "Riesgo y rentabilidad, en el tiempo",
+          "chartTitleStill": "Riesgo y rentabilidad"
         },
         "table": {
           "weight": "Peso",

@@ -35,6 +35,9 @@
 import {themed} from '$lib/theme/themePair';
 import {chartNeutrals, RISK_RETURN_COLORS} from '$lib/theme/chartTheme';
 
+/** The chart's height unless the caller says otherwise; what stands beside it takes the same. */
+export const SCATTER_CHART_HEIGHT = '420px';
+
 /** What a point stands for. Drives symbol and colour, never position. */
 export type RiskReturnRole = 'portfolio' | 'benchmark' | 'asset';
 
