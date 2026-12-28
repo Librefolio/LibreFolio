@@ -153,6 +153,7 @@ import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, GALLERY_RESTORE_TO_ALL
 import {GALLERY_RESET_LINK_PATH, GALLERY_USERS_SETUP, GALLERY_USERS_TARGET, GALLERY_USERS_UNVERIFIED, serveGalleryUsers} from './fixtures/galleryUsers';
 import {serveGalleryCacheStatus} from './fixtures/galleryCache';
 import {expectGallerySecurityServed, GALLERY_SECURITY_ATTENTION_COUNT, GALLERY_SECURITY_FINDING_IDS, gallerySecurityReads, serveGallerySecurityChecks, serveGallerySecurityFindings} from './fixtures/gallerySecurity';
+import {showRiskQuestion} from './fixtures/riskQuestion';
 import {extendScreenToBlock, fitScreenToDialog, PAGE_BLOCK, restoreTallScreen} from './fixtures/galleryTallShots';
 import {boxStill, bringIntoViewFromTop, CAPTURE_TIMEOUT_MS, captureShot, COLUMN_FILTER_GAP, DROPDOWN_GAP, expectDropdownAt, frameTarget, logApiOnFailure, scrollStill, settledToOpen, settleShot, type ShotOptions, trackApiRequests} from './fixtures/galleryShot';
 import {brimFileId, chooseTheme, closePreview, FILES_SAMPLES, filesTableReady, fontsLoaded, gridPreviewReady, imagePreviewReady, imagesInViewLoaded, languageMenuClosed, markdownPreviewReady, openPreview, pdfPreviewReady, staticFileId, textPreviewReady} from './fixtures/galleryFiles';
@@ -9000,7 +9001,9 @@ test.describe('Gallery Screenshots', () => {
                 // its title, then the simulation added the way a user adds it.
                 const whatIf = levels.getByTestId('risk-level-4');
                 await expect(whatIf).toHaveAttribute('data-open', 'false');
-                await whatIf.getByTestId('risk-level-4-toggle').click();
+                // On a phone it is one of the questions, open as soon as it is the one on screen (TJ-F8).
+                await showRiskQuestion(levels, 'l4');
+                if ((await whatIf.getAttribute('data-open')) !== 'true') await whatIf.getByTestId('risk-level-4-toggle').click();
                 await expect(whatIf).toHaveAttribute('data-open', 'true');
                 await expect(whatIf.getByTestId('risk-l4-tools')).toBeVisible();
                 const box = whatIf.getByTestId('risk-l4-simulation');
@@ -9043,11 +9046,12 @@ test.describe('Gallery Screenshots', () => {
                 // wrap differently in each language, and logged (📐). The width (1280) and the scale stay the desktop project's,
                 // so the image sits beside the other desktop shots. The four Dashboard Risk blocks follow the same rule. The
                 // mobile project keeps its phone: the top of the step, with its model warning.
+                const rowHeight = await levels.getByTestId('risk-level-nav').evaluate((row) => Math.ceil(row.getBoundingClientRect().height)); // it sticks over the box
                 if (viewport === 'desktop') {
-                    const fit = await fitViewportToBlock(page, box, SIMULATION_FRAME_MARGIN, projectScreen.height);
+                    const fit = await fitViewportToBlock(page, box, SIMULATION_FRAME_MARGIN + Math.ceil(rowHeight / 2), projectScreen.height);
                     console.log(`  📐 desktop/${lang}/${theme}: Simulation box ${fit.blockHeight} px → screen ${projectScreen.width}×${fit.viewportHeight}`);
                 }
-                await frameFromTop(page, box, SIMULATION_FRAME_MARGIN);
+                await frameFromTop(page, box, SIMULATION_FRAME_MARGIN + rowHeight);
                 await settleShot(page, box, 'the simulation');
                 await expect(box.getByTestId('risk-l4-model-warning'), 'the model warning falls outside the shot').toBeInViewport({ratio: 1});
                 if (viewport === 'desktop') {
@@ -9086,6 +9090,9 @@ test.describe('Gallery Screenshots', () => {
 
         /** The space the frame leaves above a block — and, on the desktop's fitted screen, below it: the simulation shot's. */
         const RISK_FRAME_MARGIN = 8;
+
+        /** Above a block the frame leaves the row of the questions as well: stuck at the top of the screen, it would cover the title. */
+        const underRiskRow = async (page: Page): Promise<number> => RISK_FRAME_MARGIN + (await page.getByTestId('risk-level-nav').evaluate((row) => Math.ceil(row.getBoundingClientRect().height)));
 
         /**
          * Load the Dashboard on its Risk tab and end on every answer the four levels read being in: the period, the
@@ -9136,12 +9143,56 @@ test.describe('Gallery Screenshots', () => {
          * the shot. One call per test: reverting the decision is deleting those four calls.
          */
         async function fitScreenToRiskBlock(page: Page, block: Locator, shot: string, what: string): Promise<void> {
-            const fit = await fitViewportToBlock(page, block, RISK_FRAME_MARGIN, 720);
+            // One margin for both ends: half of the row's room and the frame's own.
+            const fit = await fitViewportToBlock(page, block, Math.ceil(((await underRiskRow(page)) + RISK_FRAME_MARGIN) / 2), 720);
             console.log(`  📐 ${shot}: Risk block ${fit.blockHeight} px → screen ${page.viewportSize()?.width}×${fit.viewportHeight}`);
-            await frameFromTop(page, block, RISK_FRAME_MARGIN);
+            await frameFromTop(page, block, await underRiskRow(page));
             await settleRiskShot(page, block, what);
             await expect(block, `${what}: the block is not whole in the shot`).toBeInViewport({ratio: 1});
         }
+
+        test('risk questions on the dashboard and on an asset - all languages and themes', async ({page}, testInfo) => {
+            // Eight combinations, each a fresh Dashboard and a fresh asset page on their risk tabs. The way among the questions
+            // (TJ-F8): the menu open with its figures on a phone, the bar of names over a section reached by its name elsewhere.
+            test.setTimeout(480_000); // 8 minutes
+            const viewport = getViewport(testInfo);
+            const guard = await guardReadOnly(page);
+            await seedDashboardBenchmark(page, await currentUserId(page), null);
+            const assetId = await seededAssetId(page, 'AAPL');
+            await navigateTo(page, '/dashboard');
+            await selectOneYearPreset(page);
+
+            const shoot = async (levels: Locator, question: 'l2' | 'move', lang: Language, theme: Theme, category: 'dashboard' | 'assets') => {
+                const row = levels.getByTestId('risk-level-nav');
+                if ((await row.getAttribute('data-layout')) === 'narrow') {
+                    await row.getByTestId('risk-level-nav-name').click();
+                    const menu = row.getByTestId('risk-level-nav-menu');
+                    await expect(menu).toBeVisible();
+                    for (const id of ['worst', 'day', 'rally', 'bestDay']) await expect(menu.getByTestId(`risk-level-nav-badge-${id}`), `${id} has no figure in the menu`).toHaveAttribute('data-measured', 'true');
+                } else {
+                    await row.getByTestId(`risk-level-nav-go-${question}`).click();
+                    await expect(row).toHaveAttribute('data-current', question);
+                    await expect(row).toHaveAttribute('data-stuck', 'true');
+                }
+                await settleRiskShot(page, levels, 'the way among the questions');
+                await expect(row, 'the row of the questions falls outside the shot').toBeInViewport();
+                await screenshot(page, viewport, lang, theme, category, 'risk-questions');
+            };
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await shoot(await openRiskTab(page), 'l2', lang, theme, 'dashboard');
+
+                await navigateTo(page, `/assets/${assetId}?tab=risk`);
+                await expect(page.getByTestId('asset-risk-tab')).toBeVisible({timeout: 15_000});
+                await freezeAnimations(page);
+                const levels = page.getByTestId('risk-levels-panel');
+                await expect(levels).toHaveAttribute('data-catalog', 'ready', {timeout: 30_000});
+                await expect(levels).toHaveAttribute('data-busy', 'false', {timeout: 60_000});
+                await shoot(levels, 'move', lang, theme, 'assets');
+                await navigateTo(page, '/dashboard');
+            });
+            expect(guard.syncs, 'a sync, a metadata refresh or a provider probe was started').toEqual([]);
+        });
 
         test('dashboard risk how much can it hurt - all languages and themes', async ({page}, testInfo) => {
             // Eight combinations, each a fresh Dashboard load with the risk tab's two base waves over a year of Demo's
@@ -9157,6 +9208,7 @@ test.describe('Gallery Screenshots', () => {
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 const levels = await openRiskTab(page);
+                await showRiskQuestion(levels, 'l1');
                 const level = levels.getByTestId('risk-level-1');
                 await expect(level.getByTestId('risk-l1-loading')).toHaveCount(0);
                 await expect(level.getByTestId('risk-level-1-alert'), 'a measurement of How much can it hurt? did not come back').toHaveCount(0);
@@ -9193,7 +9245,7 @@ test.describe('Gallery Screenshots', () => {
                 }
 
                 // From the top of the block: its title and the first card in frame on every screen.
-                await frameFromTop(page, level, RISK_FRAME_MARGIN);
+                await frameFromTop(page, level, await underRiskRow(page));
                 await settleRiskShot(page, level, 'How much can it hurt?');
                 // DESKTOP — the simulation shot's rule (coordinator's decision, see its comment): a screen as tall as the whole block.
                 if (viewport === 'desktop') await fitScreenToRiskBlock(page, level, `desktop/${lang}/${theme}/dashboard/risk-hurt`, 'How much can it hurt?');
@@ -9227,6 +9279,7 @@ test.describe('Gallery Screenshots', () => {
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 const levels = await openRiskTab(page);
+                await showRiskQuestion(levels, 'move');
                 const level = levels.getByTestId('risk-level-move');
                 await expect(level.getByTestId('risk-move-loading')).toHaveCount(0, {timeout: 30_000});
                 await expect(level.getByTestId('risk-move-empty'), 'How does it move? has no figures').toHaveCount(0);
@@ -9238,7 +9291,7 @@ test.describe('Gallery Screenshots', () => {
                 for (const line of ['risk-move-best-day-date', 'risk-move-best-month-period', 'risk-move-rally-period']) await expect(cards.getByTestId(line), `the line ${line} is not drawn`).toBeVisible();
 
                 // From the top of the block: its title and the first card in frame on every screen.
-                await frameFromTop(page, level, RISK_FRAME_MARGIN);
+                await frameFromTop(page, level, await underRiskRow(page));
                 await settleRiskShot(page, level, 'How does it move?');
                 // DESKTOP — the simulation shot's rule (coordinator's decision, see its comment): a screen as tall as the whole block.
                 if (viewport === 'desktop') await fitScreenToRiskBlock(page, level, `desktop/${lang}/${theme}/dashboard/risk-move`, 'How does it move?');
@@ -9265,6 +9318,7 @@ test.describe('Gallery Screenshots', () => {
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 const levels = await openRiskTab(page);
+                await showRiskQuestion(levels, 'l2');
                 const level = levels.getByTestId('risk-level-2');
                 await expect(level.getByTestId('risk-l2-loading')).toHaveCount(0);
                 await expect(level.getByTestId('risk-level-2-alert'), 'a measurement of Am I as diversified as I think? did not come back').toHaveCount(0);
@@ -9295,7 +9349,7 @@ test.describe('Gallery Screenshots', () => {
                 await expect(matrix.getByTestId('risk-correlation-pairs-offsetting')).toBeVisible();
 
                 // From the top of the block: its title, the lead and the three cards in frame on every screen.
-                await frameFromTop(page, level, RISK_FRAME_MARGIN);
+                await frameFromTop(page, level, await underRiskRow(page));
                 await settleRiskShot(page, level, 'Am I as diversified as I think?');
                 // DESKTOP — the simulation shot's rule (coordinator's decision, see its comment): a screen as tall as the whole block.
                 if (viewport === 'desktop') await fitScreenToRiskBlock(page, level, `desktop/${lang}/${theme}/dashboard/risk-diversification`, 'Am I as diversified as I think?');
@@ -9331,6 +9385,7 @@ test.describe('Gallery Screenshots', () => {
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 const levels = await openRiskTab(page);
+                await showRiskQuestion(levels, 'l3');
                 const level = levels.getByTestId('risk-level-3');
                 await expect(level.getByTestId('risk-l3-loading')).toHaveCount(0);
 
@@ -9374,7 +9429,7 @@ test.describe('Gallery Screenshots', () => {
                 await waitForChart(bars.getByTestId('risk-l3-bars-chart'), 30_000);
 
                 // From the top of the block: its title, «Compared with» and the table's first two rows in frame on every screen.
-                await frameFromTop(page, level, RISK_FRAME_MARGIN);
+                await frameFromTop(page, level, await underRiskRow(page));
                 await settleRiskShot(page, level, 'Am I being paid for this risk?');
                 // DESKTOP — the simulation shot's rule (coordinator's decision, see its comment): a screen as tall as the whole block.
                 if (viewport === 'desktop') await fitScreenToRiskBlock(page, level, `desktop/${lang}/${theme}/dashboard/risk-paid`, 'Am I being paid for this risk?');
@@ -9386,13 +9441,13 @@ test.describe('Gallery Screenshots', () => {
                 // screen, since a phone's holds the top of the block alone.
                 if (viewport === 'desktop') await resizeViewport(page, projectScreen);
                 const timeBar = level.getByTestId('risk-l3-time');
-                await frameFromTop(page, scatter, RISK_FRAME_MARGIN);
+                await frameFromTop(page, scatter, await underRiskRow(page));
                 await settleRiskShot(page, level, 'Am I being paid for this risk?, the chart through time');
                 for (const part of [scatter, timeBar]) await expect(part, 'the chart or its time bar falls outside the shot').toBeInViewport({ratio: 1});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-time');
 
                 // Return by year (TJ-F7): the badges and the bars, on the project's own screen.
-                await frameFromTop(page, bars, RISK_FRAME_MARGIN);
+                await frameFromTop(page, bars, await underRiskRow(page));
                 await settleRiskShot(page, level, 'Am I being paid for this risk?, return by year');
                 await expect(bars.getByTestId('risk-l3-bars-chart'), 'the yearly bars fall outside the shot').toBeInViewport({ratio: 1});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-bars');
@@ -9430,7 +9485,9 @@ test.describe('Gallery Screenshots', () => {
                 // title, then the replay added the way a user adds it, the Add: buttons left for the other two tools.
                 const whatIf = levels.getByTestId('risk-level-4');
                 await expect(whatIf).toHaveAttribute('data-open', 'false');
-                await whatIf.getByTestId('risk-level-4-toggle').click();
+                // On a phone it is one of the questions, open as soon as it is the one on screen (TJ-F8).
+                await showRiskQuestion(levels, 'l4');
+                if ((await whatIf.getAttribute('data-open')) !== 'true') await whatIf.getByTestId('risk-level-4-toggle').click();
                 await expect(whatIf).toHaveAttribute('data-open', 'true');
                 const tools = whatIf.getByTestId('risk-l4-tools');
                 await expect(tools).toBeVisible();
@@ -9472,7 +9529,7 @@ test.describe('Gallery Screenshots', () => {
 
                 // From the top of the block: its title, the Add: buttons, the crisis, its period and the total sentence in frame
                 // on every screen; on the desktop, the table's first row as well.
-                await frameFromTop(page, whatIf, RISK_FRAME_MARGIN);
+                await frameFromTop(page, whatIf, await underRiskRow(page));
                 await settleRiskShot(page, whatIf, 'What if…?');
                 // DESKTOP — the simulation shot's rule (coordinator's decision, see its comment): a screen as tall as the whole block.
                 if (viewport === 'desktop') await fitScreenToRiskBlock(page, whatIf, `desktop/${lang}/${theme}/dashboard/risk-whatif`, 'What if…?');

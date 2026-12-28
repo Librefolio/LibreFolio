@@ -34,6 +34,7 @@ import {TEST_USER} from '../fixtures/test-users';
 import {uniqueSuffix} from '../fixtures/unique';
 import {API_BASE} from '../assets/assets-helpers';
 import {deleteOwned, jsonFrom, type Owned} from '../assets/asset-events-owned';
+import {showRiskQuestion} from '../fixtures/riskQuestion';
 import {installRiskMocks, openDashboardRisk} from './risk-mocks';
 import {schemas} from '../../src/lib/api/generated';
 import {OVERFLOW_MARQUEE_SELECTOR} from '../../src/lib/actions/scrollOnOverflow';
@@ -142,6 +143,7 @@ async function expectPanelInside(panel: Locator, where: string, minWidth = 0): P
  */
 async function openDashboardBenchmark(page: Page): Promise<Locator> {
     await openDashboardRisk(page);
+    await showRiskQuestion(page, 'l3');
     await expect(page.getByTestId(`${BENCHMARK}-control`), 'the picker asked the engine and has its answer').toHaveAttribute('data-eligibility', 'ready', {timeout: 20_000});
     const trigger = page.getByTestId(`${BENCHMARK}-trigger`);
     await expect(trigger).toBeVisible({timeout: UI_TIMEOUT});
