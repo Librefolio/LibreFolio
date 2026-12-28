@@ -199,7 +199,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Una variazione troppo piccola per vedersi, come `0,00%`, non ha più la freccia né il colore di guadagno o perdita.
 - Le icone che stanno su altri siti (broker, asset, fonti dei dati, avatar) ora arrivano dalla tua istanza; quando una non si può avere, al suo posto compare un'icona generica.
 - Le righe e le opzioni selezionate hanno uno sfondo più leggero. Un'operazione riuscita ora ha un verde tutto suo, vicino al verde acqua, diverso dal verde di un guadagno. Nel tema scuro i guadagni hanno un verde più morbido, e il rosso dei pulsanti che confermano un'eliminazione ora è lo stesso nei due temi.
-- **Moduli e tabelle usano i colori dei grafici**: uno split, una misura e la linea di anteprima dei prezzi o dei tassi che stai modificando hanno tutti lo stesso viola; nella finestra che unisce due transazioni la seconda è granata; le fasi di «Come si distribuisce il tempo» hanno nuovi colori. Tutti si leggono bene nei due temi.
+- **Moduli e tabelle usano i colori dei grafici**: una coppia da scollegare, una misura e la linea di anteprima dei prezzi o dei tassi che stai modificando hanno tutte lo stesso viola; nella finestra che unisce due transazioni la seconda è granata; le fasi di «Come si distribuisce il tempo» hanno nuovi colori. Tutti si leggono bene nei due temi. Quando colleghi un evento, dividendi e interessi hanno il colore che hanno nei grafici.
 
 #### 📈 Grafici
 
