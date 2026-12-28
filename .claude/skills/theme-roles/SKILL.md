@@ -97,7 +97,7 @@ Convert by **meaning and step**, not by colour family: `gray` and `slate` go to 
 | `bg-libre-green/10` + `dark:bg-libre-green/20` | `bg-lf-selected` |
 | `focus:ring-libre-green`, `focus:border-libre-green` | `focus:ring-lf-focus`, `focus:border-lf-focus` |
 | `red`/`rose`, `amber`/`yellow`/`orange`, `emerald`/`green`, `blue`/`sky` used for a state | the state roles: text 500–700 → `text-lf-X`; bg 50–100 → `-soft`; border 200–400 → `-line`; text 800–900 on a tint → `-on-soft`; `bg-*-500/600 text-white` → `bg-lf-X text-lf-on-status` |
-| `violet`, `purple`, `indigo`, `pink`, `teal`, `cyan`, `fuchsia`, `lime` (kinds: a split, a measurement, a side of a merge, a rate source) | the nearest category's colour, or the garnet and the cocoa: design-system, rule 11, «A kind that a form, a grid or a bar tells apart by hue». The AI violet: the `ai` roles (Q11). An asset type's badge: `assetTypeBadgeClass()` |
+| `violet`, `purple`, `indigo`, `pink`, `teal`, `cyan`, `fuchsia`, `lime` (kinds: a pair being split, a measurement, a side of a merge, a rate source) | the nearest category's colour, or the garnet and the cocoa: design-system, rule 11, «A kind that a form, a grid or a bar tells apart by hue». The AI violet: the `ai` roles (Q11). An asset type's badge: `assetTypeBadgeClass()` |
 
 ## Rules
 

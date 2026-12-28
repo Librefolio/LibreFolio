@@ -211,7 +211,7 @@ says what it contains with a dot, `assetTypeBadgeDotClass()`, in the content's `
 
 | Role | Utility | Light | Dark | When to use |
 |---|---|---|---|---|
-| `--lf-cat-stock` | `bg-lf-cat-stock`, `text-lf-cat-stock` | `#79269c` | `#c579e7` | `STOCK`: the colour of a stock in the charts, as a fill or a mark; the word of a split or an adjustment in a grid, 7.87 and 6.03:1 on the card |
+| `--lf-cat-stock` | `bg-lf-cat-stock`, `text-lf-cat-stock` | `#79269c` | `#c579e7` | `STOCK`: the colour of a stock in the charts, as a fill or a mark; the word of a pair being split or of an adjustment in a grid, 7.87 and 6.03:1 on the card |
 | `--lf-cat-stock-soft` | `bg-lf-cat-stock-soft` | `color-mix(in srgb, #79269c 14%, #fafbfa)` | `color-mix(in srgb, #c579e7 14%, #151b19)` | The tint of a stock's badge (≈ `#e8dded` in light, `#2e2836` in dark) |
 | `--lf-cat-stock-on-soft` | `text-lf-cat-stock-on-soft`, `bg-lf-cat-stock-on-soft` | `#79269c` | `#c579e7` | The text of a stock's badge, 6.22 and 4.93:1 on its tint; the dot of `ETF_STOCK` |
 | `--lf-cat-etf` | `bg-lf-cat-etf` | `#164577` | `#62aef2` | `ETF`: the colour of an ETF in the charts, as a fill or a mark |
