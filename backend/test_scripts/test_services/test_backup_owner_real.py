@@ -1329,6 +1329,8 @@ OWED = [
     pytest.param("sent", None, id="the-owner-was-deleted-later"),
 ]
 CLOSED = [case for case in OWED if case.values[1] is not None]
+#: What a person reads while the restore on top is another than the one whose owner has no account.
+CLOSED_MEANWHILE = "⚠️  LibreFolio serves no data meanwhile: the owner has no account in the data of now"
 #: How long after its confirmation a restore waits no more.
 OVER = timedelta(hours=25)
 
@@ -1683,7 +1685,8 @@ def test_killed_after_any_write_no_start_serves(tmp_path, databases, checked, mo
 @pytest.mark.parametrize(("outcome", "closing"), [case for case in OWED if case.id in ("refused", "nobody-picked")])
 def test_a_first_restore_that_cannot_be_written_back_comes_back_at_the_next_start(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, outcome, closing):
     """(i) A full disk is one reason a restore is undone, and the last write may fail too: the second one stays, rolled back,
-    the instance as closed as before, and nobody reads that a restore succeeded."""
+    the instance as closed as before, and nobody reads that a restore succeeded. A person reads why the instance is closed and
+    that a start tries again, whatever undid the second one; not where it serves, nor once the first is back."""
     restored = owing(tmp_path, databases, checked, monkeypatch, outcome)
     line = read_by_a_program(restored, capsys)
     confirm_over(restored)
@@ -1701,8 +1704,19 @@ def test_a_first_restore_that_cannot_be_written_back_comes_back_at_the_next_star
     assert json.loads(state_text(restored.root))["status"] == "rolled_back", "barrier: not written back"
     assert word(restored) == closing
     assert told_to_the_app(restored, monkeypatch) == ("rolled_back", base.OTHER_STAGE, "swap_failed")
+    undone = apply.read_restore(restored.root)
+    for reason in ("allowed_backups_not_enough", "swap_failed"):
+        real(restored.root, undone.model_copy(update={"reason": reason}))
+        ran = recover.go(capsys, "pending")
+        assert ran.code == 0 and f"({reason})" in ran.out, ran.out
+        assert (CLOSED_MEANWHILE in ran.out.splitlines()) is (closing is not None), ran.out
+        if closing is not None:
+            message = last_message(ran.out)
+            assert "restart the server" in ran.out and message[-1] == "      ./dev.py backup pending", ran.out
+            assert_shape(message)
     start(restored, 5)
     assert (word(restored), read_by_a_program(restored, capsys)) == (closing, line)
+    assert CLOSED_MEANWHILE not in recover.go(capsys, "pending").out, "the first is back, with its own lines"
     assert told_to_the_app(restored, monkeypatch) == ("rolled_back", base.OTHER_STAGE, "swap_failed")
     print_success("written at the next start")
 
