@@ -1196,6 +1196,20 @@ Los eventos corporativos aparecen como marcadores de colores en el gráfico; al 
 
 ## 📉 Análisis de riesgos
 
+### 🧭 Una pregunta cada vez
+
+Cómo moverse entre las preguntas de la pestaña Riesgo: un menú con las cifras principales de cada una en el teléfono, una barra con sus nombres en una pantalla ancha.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Una pregunta cada vez">
+</div>
+
+Lo mismo en la página de un activo, con sus tres preguntas.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="risk-questions" alt="🧭 Una pregunta cada vez">
+</div>
+
 ### 📉 ¿Cuánto puede doler?
 
 La pestaña Riesgo del Panel: lo que realmente atravesó tu cartera: las tarjetas Un mal día, Un mal mes y La peor caída, el tiempo pasado por debajo del pico y la distribución de rendimientos diarios.
