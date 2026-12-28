@@ -378,6 +378,20 @@
     border: 1px solid var(--lf-border-subtle);
 }
 
+/* «Stay updated?»: the one box of the page that invites the reader, in the app's accent (selected, focus, link). */
+.lf-quick-install-update {
+    background: linear-gradient(var(--lf-selected), var(--lf-selected)), var(--lf-surface-card);
+    border-color: var(--lf-focus);
+}
+.lf-quick-install-update h4 {
+    color: var(--lf-link);
+}
+.lf-quick-install-update .lf-quick-install-icon {
+    color: var(--lf-link);
+    background: var(--lf-surface-card);
+    border-color: var(--lf-focus);
+}
+
 /* Buttons */
 .lf-btn-primary {
     display: inline-block;
@@ -1607,24 +1621,30 @@
     font-size: clamp(0.9rem, 3.5vw, 1.05rem) !important;
 }
 
+/* «Stay updated» box: the number of watchers and stars inside its two buttons. */
+.lf-github-counter {
+    background: var(--lf-surface-neutral);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-left: 0.25rem;
+    color: var(--md-default-fg-color--light);
+}
+
 /* ── «Stay updated» box: download statistics strip (javascripts/home-stats.js) ──
-   Hidden until its numbers are read; the box's own greens, in both schemes. */
+   Hidden until its numbers are read; the box's accent, in both schemes. */
 .lf-dl-stats {
-    --lf-dl-accent: #047857;
-    --lf-dl-bar: #10b981;
+    --lf-dl-accent: var(--lf-link);
+    --lf-dl-bar: var(--lf-focus);
     display: grid;
     grid-template-columns: auto auto 1fr;
     align-items: end;
     gap: 0.5rem 1.75rem;
     margin-top: 1.1rem;
     padding-top: 1rem;
-    border-top: 1px solid rgba(16, 185, 129, 0.18);
+    border-top: 1px solid color-mix(in oklab, var(--lf-focus) 35%, transparent);
     animation: lf-dl-in 0.35s ease-out both;
-}
-[data-md-color-scheme="slate"] .lf-dl-stats {
-    --lf-dl-accent: #34d399;
-    --lf-dl-bar: #34d399;
-    border-top-color: rgba(16, 185, 129, 0.28);
 }
 .lf-dl-stats[hidden] {
     display: none;
@@ -1667,7 +1687,7 @@
     grid-column: 1 / -1;
     margin: 0;
     font-size: 0.68rem;
-    color: var(--md-default-fg-color--lighter);
+    color: var(--lf-text-secondary);
 }
 .lf-dl-stats__as-of a {
     color: inherit;
@@ -1715,7 +1735,7 @@
 .lf-dl-versions__name small {
     font-size: 0.65rem;
     white-space: nowrap;
-    color: var(--md-default-fg-color--lighter);
+    color: var(--lf-text-secondary);
 }
 .lf-dl-versions__track {
     display: block;
