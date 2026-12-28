@@ -10,6 +10,7 @@ import {DemoRecorder} from '../../../../e2e/fixtures/demoRecorder';
 import {requestProblem} from '../../../../scripts/demo/checks.mjs';
 import {PERIODS} from '../../../../scripts/demo/parts.mjs';
 import {PENDING_START, periodQuestions} from '../../../../scripts/demo/vary.mjs';
+import {weightQuestions} from '../../../../scripts/demo/weights.mjs';
 import {READS_BY_POST} from './demoBackend';
 import type {DemoRequest} from './demoKey';
 
@@ -82,6 +83,11 @@ describe('the questions of the recording', () => {
         const routes = new Set(sent.map(({url}) => url));
         expect(ASKED.map(({url}) => url).filter((url) => !routes.has(url))).toEqual([]);
         expect(new Set(sent.map(problem))).toEqual(new Set([null]));
+    });
+
+    it('of the weights of today are ones the API reads too, for every set, group of brokers and currency', () => {
+        const page = post('portfolio/allocation-source', {as_of: TODAY, target_currency: 'EUR', requested_sections: ['assets', 'current_distribution'], broker_ids: BROKERS, asset_ids: [4], fx_pairs: []});
+        expect(new Set(weightQuestions(page, {sets: [[4], [4, INDEX]], groups: [BROKERS, [2]], currencies: ['EUR', 'USD']}).map(problem))).toEqual(new Set([null]));
     });
 
     it('that cannot start at `min` are not asked so: a day follows', () => {

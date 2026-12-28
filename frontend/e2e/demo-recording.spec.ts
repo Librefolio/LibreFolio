@@ -27,8 +27,10 @@ import {isBetweenShown} from '../scripts/demo/pairs.mjs';
 import {CATEGORIES, CURRENCIES, groupsIn, HOME, partFolder, PARTS, PERIODS as READY} from '../scripts/demo/parts.mjs';
 import {apiFingerprint, isRecorded, openSection} from '../scripts/demo/recording.mjs';
 import {PENDING_START, periodQuestions, vary} from '../scripts/demo/vary.mjs';
+import {asksWeights, weightQuestions} from '../scripts/demo/weights.mjs';
 import {convertAsset, isConverted, visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
-import {calculateExample, COMPUTE, PLAN_BROKER, PLAN_DRAFTS} from './fixtures/demoPlans';
+import {calculateExample, COMPUTE, openHeldAssets, PLAN_BROKER, PLAN_DRAFTS, readySets} from './fixtures/demoPlans';
+import {plannerToolCode} from './fixtures/plannerSeed';
 import {DemoRecorder, DemoVisit, ELIGIBILITY, openAs, type Seen} from './fixtures/demoRecorder';
 import {expect, test, type Browser} from './fixtures/playwright';
 import {SUPPORTED_LANGUAGES, TEST_DEMO} from './fixtures/test-users';
@@ -236,12 +238,22 @@ const planOf =
             await one.go('tools', '/tools', /^tool-card-/);
             example = await calculateExample(one, draft, ids);
         });
+        // Apart from the example: whatever happens here, its plan is there to be judged.
+        let sets: number[][] = [];
+        await visit('ready sets', {}, async (one) => {
+            await one.go(draft.component, `/tools/${await plannerToolCode(one.page, draft.component)}`, draft.prefix);
+            sets = await readySets(await openHeldAssets(one, draft, broker.id), draft, {broker: broker.id, brokers: brokerIds});
+        });
         for (const request of example) recorder.add(request);
         const seen = page.seen.filter(({request}) => !request.url.startsWith(COMPUTE));
         for (const {request} of seen) {
             recorder.add(request);
+            if (request.url !== PLANNER_SOURCE) continue;
             // The draft may be valued in another currency.
-            for (const currency of CURRENCIES) if (request.url === PLANNER_SOURCE) recorder.add(vary(request, {brokers: brokerIds, currency: HOME, start: ''}, {currency}));
+            for (const currency of CURRENCIES) recorder.add(vary(request, {brokers: brokerIds, currency: HOME, start: ''}, {currency}));
+            // The weights of today: of the example's assets and of those a visitor finds ready ticked, in any of the brokers.
+            const {asset_ids} = request.body as {asset_ids: number[]};
+            if (asksWeights(request.body)) for (const one of weightQuestions(request, {sets: [asset_ids, ...sets], groups: groupsOf(brokerIds), currencies: CURRENCIES})) recorder.add(one);
         }
         await recorder.flush();
         checkPlans(recorder.section.recorded(), {[code]: toolFingerprints(readFileSync(path.join(FRONTEND, 'src/lib/api/tool-contracts.openapi.json'), 'utf8'))[code]});
