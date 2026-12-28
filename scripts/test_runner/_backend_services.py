@@ -5144,7 +5144,7 @@ Note: No backend server required.
         "engine-shared-run",
         services_engine_shared_run,
         name="Engine Shared Run",
-        desc="FB-14: the Portfolio page's report (every section), the positions series of the same window, the standalone Performance table and BUY funding split make one engine build, also with the report and the series concurrent (single-flight); the old per-caller flags made two; every output (report full and summary+history only, series, contribution, funding; mid-history window and none) equals the old flags' field by field",
+        desc="FB-14: the Portfolio page's report (every section), the positions series of the same window, the standalone Performance table and BUY funding split make one engine build, also with the report and the series concurrent (single-flight); the old per-caller flags made two; EX-P2: other periods up to the same day build nothing more, also with a full cache, and give the numbers they give alone in any order; every output (report full and summary+history only, series, contribution, funding; mid-history window and none) equals the old flags' field by field",
         # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
         # skips this action so that the file runs once there.
         in_all=False,

@@ -257,7 +257,6 @@ async def load_portfolio_run(db: AsyncSession, *, user_id: int, request: RiskQue
     result = await PortfolioService(db)._engine_run(
         user_id=user_id,
         broker_ids=list(scope.broker_ids) if scope.broker_ids else None,
-        date_from=min(request.date_range.start, date_end),
         date_to=date_end,
         target_currency=request.target_currency,
         apply_ownership_share=scope.apply_ownership_share,

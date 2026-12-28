@@ -77,9 +77,12 @@ from backend.app.services.ai_export.components.drawdown_context import (
     DrawdownContextStatus,
     _build_portfolio_drawdown,
 )
+from backend.app.services.ai_export.components.payloads.portfolio_broker import load_portfolio_report
+from backend.app.services.ai_export.components.resources import PORTFOLIO_REPORT_RESOURCE
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, build_bucket_plan_for_scope
 from backend.app.services.assets import price_query
+from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
 from backend.app.services.platform.date_sentinel import resolve_date_sentinels
 from backend.app.services.portfolio import report as report_module
 from backend.app.services.portfolio import wac as wac_module
@@ -343,6 +346,32 @@ async def test_fact1_owned_brokers_only_the_drawdown_is_the_old_one(private_engi
 
     assert component["maximum_drawdown"] == pytest.approx(OWNED_DRAWDOWN, abs=PREMISE_TOLERANCE), f"premise: U's owned drawdown is {OWNED_DRAWDOWN}, the component says {component['maximum_drawdown']}"
     _assert_same_drawdown(component, old, "owned only vs old None call")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("report_first", [True, False], ids=["report-first", "drawdown-first"])
+async def test_one_export_builds_the_engine_once(private_engine, monkeypatch, report_first):
+    """EX-P2 (release 1.5): the report reads the period and the drawdown the whole history, up to the same day. One replay
+    answers both, whichever component comes first: the start of the period is not part of it."""
+    book = await _seed(private_engine, share_b3_with_u=False)
+    built: list[date] = []
+    build = PortfolioCalculationEngine._compute_uncached
+
+    async def counted(engine_self, **kwargs):
+        built.append(kwargs["actual_to"])
+        return await build(engine_self, **kwargs)
+
+    monkeypatch.setattr(PortfolioCalculationEngine, "_compute_uncached", counted)
+    scope = _scope(book)
+    async with AsyncSession(book.engine, expire_on_commit=False) as session:
+        context = BuildContext(build_component_registry(), request_id=scope.request_id, scope=scope, bucket_plan=build_bucket_plan_for_scope(scope), session=session)
+        for report in (report_first, not report_first):
+            if report:
+                assert (await load_portfolio_report(context, scope, PORTFOLIO_REPORT_RESOURCE)).positions_contribution.positions
+            else:
+                assert (await _build_portfolio_drawdown(context, {})).maximum_drawdown_ratio == pytest.approx(OWNED_DRAWDOWN, abs=PREMISE_TOLERANCE)
+
+    assert built == [PERIOD_END], f"the engine was built {len(built)} times for one export"
 
 
 @pytest.mark.asyncio

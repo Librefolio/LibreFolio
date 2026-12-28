@@ -416,7 +416,7 @@ class PortfolioHistoryMixin:
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:
-            result = await self._engine_run(user_id=user_id, broker_ids=broker_ids, date_from=date_from, date_to=date_to, target_currency=base_currency)
+            result = await self._engine_run(user_id=user_id, broker_ids=broker_ids, date_to=date_to, target_currency=base_currency)
 
         if not result.daily_states:
             return AcquisitionFundingSeries(points=[])

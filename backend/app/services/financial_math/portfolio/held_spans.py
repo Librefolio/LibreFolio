@@ -1,4 +1,4 @@
-"""When each asset of a perimeter was held, from what the engine already replayed."""
+"""When each asset of a perimeter was held, and the positions held on a day, from what the engine already replayed."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import date as date_type
 from datetime import timedelta
 
-from backend.app.services.financial_math.portfolio.models import PortfolioCalculationResult
+from backend.app.services.financial_math.portfolio.models import PortfolioCalculationResult, PositionFrame
 
 
 def asset_held_spans(result: PortfolioCalculationResult) -> dict[int, tuple[tuple[date_type, date_type], ...]]:
@@ -33,3 +33,15 @@ def asset_held_spans(result: PortfolioCalculationResult) -> dict[int, tuple[tupl
                 joined.append((start, end))
         spans[asset_id] = tuple(joined)
     return spans
+
+
+def positions_held_on(result: PortfolioCalculationResult, day: date_type) -> dict[tuple[int, int], PositionFrame]:
+    """The positions held at the end of ``day``, by ``(broker_id, asset_id)``, one sold short included: the frame of each
+    carries its quantity, value, cost and unrealized gain of that day.
+
+    Any day of the run can be asked, so one run answers for every start of a period (EX-P2). Nothing is held on a day
+    outside it. ``result`` must come from a run with ``include_positions=True``.
+    """
+    if result.position_frames is None and len(result.daily_states):
+        raise ValueError("positions_held_on needs the position frames: run the engine with include_positions=True")
+    return {(frame.broker_id, frame.asset_id): frame for frame in result.position_frames or () if frame.start <= day <= frame.end}

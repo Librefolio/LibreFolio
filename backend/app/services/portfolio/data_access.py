@@ -38,17 +38,19 @@ class PortfolioDataMixin:
         *,
         user_id: int,
         broker_ids: list[int] | None,
-        date_from: date_type | None,
         date_to: date_type | None,
         target_currency: str,
         include_candles: bool = False,
         apply_ownership_share: bool = True,
     ):
-        """The one engine run of the report, the Performance table, the positions chart and the «Allocazione» tab (FB-14).
+        """The one engine run of the report, the Performance table, the positions chart, the «Allocazione» tab and the risk (FB-14).
 
-        Every caller asks the same run — the replay from t=0, with the position frames, the BUY funding split and the
-        positions at the end of ``date_from`` — so the requests of one page share the engine's blob-cache key: the first
-        builds the run, the others read it, or wait on it (single-flight). Each caller serializes only what its query asks.
+        Every caller asks the same run — the replay from t=0, with the position frames and the BUY funding split — so the
+        requests of one page share the engine's blob-cache key: the first builds the run, the others read it, or wait on it
+        (single-flight). Each caller serializes only what its query asks.
+        It takes no start of the period (EX-P2): the run is the same whatever the period starts on, so another period, or
+        an AI export that reads both the period and the whole history, builds nothing more. Who needs the positions of a
+        day reads them from the frames (``held_spans.positions_held_on``).
         The candles stay a flag of their own: their OHLC work is kept off the ordinary reports. ``apply_ownership_share``
         False counts every broker whole (the broker page, MF6-3): a run of its own, under its own key.
         """
@@ -62,7 +64,6 @@ class PortfolioDataMixin:
             target_currency=target_currency,
             include_candles=include_candles,
             include_acquisition_funding=True,
-            period_start=date_from,
             include_positions=True,
             apply_ownership_share=apply_ownership_share,
         )
