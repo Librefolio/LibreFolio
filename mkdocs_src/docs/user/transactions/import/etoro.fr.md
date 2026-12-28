@@ -62,7 +62,8 @@ deux sont dans la même devise. Sinon, les frais restent seuls. Les montants ne 
 !!! warning "Vérifiez la devise des instruments non cotés en USD"
 
     LibreFolio enregistre chaque ligne dans la devise indiquée après la barre oblique dans **Details** (`KER/EUR` en euros),
-    et toutes les autres lignes en dollars américains. eToro exprime ses montants dans la devise de votre compte (généralement
+    et toutes les autres lignes en dollars américains. Une ligne dont la devise n'existe pas (`SYN/EURO`)
+    est laissée de côté et listée dans un avertissement. eToro exprime ses montants dans la devise de votre compte (généralement
     USD) : vérifiez les lignes des instruments cotés dans une autre devise avant de les enregistrer.
 
 - **Conservez les dates d'eToro** : jour/mois/année, avec ou sans l'heure. Une ligne dont la date ne peut pas être lue

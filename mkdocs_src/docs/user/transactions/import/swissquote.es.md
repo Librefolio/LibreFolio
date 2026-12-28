@@ -48,6 +48,7 @@ moneda y el dinero que entra en la otra. Cada pata conserva su propia fecha y su
 - **Solo se importa un par limpio de patas de Forex.** Una pata de Forex se deja fuera y se enumera en el aviso ámbar con el enlace para abrir una incidencia (añade esa conversión a mano) cuando:
     - falta su pareja (no hay otra pata con el mismo **Order #**);
     - la orden tiene más de dos patas;
+    - una de sus dos filas termina demasiado pronto, como en un archivo cortado a la mitad;
     - una pata incluye **Costes** (el archivo no indica si el coste está dentro o fuera de su **importe neto**);
     - las dos patas están en la misma moneda, o ambas son créditos o ambas son débitos.
 - **¿Algo no cuadra?** Por favor, [abre un informe](../../../community/contribute.md) con un archivo de ejemplo anonimizado.
