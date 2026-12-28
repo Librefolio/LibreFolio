@@ -22,6 +22,7 @@ vi.mock('../scope', () => ({
 }));
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import {transitionClientSession, getClientSessionGeneration} from '$lib/stores/app/clientSession';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {draftAssetFromInfo} from '../copies';
@@ -98,6 +99,17 @@ async function addAll(profile: PlannerProfile | null, prepare: (draft: PlannerDr
     expect(allocationSource.mock.calls[0][0].requested_sections.includes('wac_contexts')).toBe(profile !== null);
     return draft;
 }
+
+describe('«Your Assets»: a ticked Asset is on the selection tint', () => {
+    it('writes its ticker in the secondary text', async () => {
+        render(ProfileHarness, {props: {profile: null, child: OwnedAssetsDialog, childProps: {draft: new PlannerDraft('EUR', 'proportional', PAC_PLANNER_PROFILE), accountGeneration: getClientSessionGeneration(), onadded: vi.fn(), onclose: vi.fn()}}});
+        await waitFor(() => expect(screen.getByTestId('pac-planner-owned-assets-body').getAttribute('data-state')).toBe('ready'));
+        const list = screen.getByTestId('pac-planner-owned-assets-list');
+        expect(list.textContent, 'premise: the ticker is shown').toContain('AAPL');
+        expect(hasTint(list), 'premise: every Asset starts ticked').toBe(true);
+        expect(mutedOnTint(list)).toEqual([]);
+    });
+});
 
 describe('«Your Assets» and the positions', () => {
     it('the Rebalancer copies the Asset and its position', async () => {

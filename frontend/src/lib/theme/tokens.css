@@ -215,10 +215,6 @@ html.light,
     --lf-tour-glow: color-mix(in oklab, var(--lf-focus) 40%, transparent); /* Q9: the guided tour's glow */
 
     --lf-loss: var(--lf-danger);
-    --lf-gain-soft: var(--lf-success-soft); /* a gain on a tint, a badge or a chip (toneClasses SIGN_BADGE): its own role, so the designer can part it from the success tint */
-    --lf-gain-on-soft: var(--lf-success-on-soft);
-    --lf-loss-soft: var(--lf-danger-soft); /* a loss on a tint, as --lf-gain-soft */
-    --lf-loss-on-soft: var(--lf-danger-on-soft);
     --lf-donate: var(--lf-warning); /* designer: the warm amber suits «Offrimi un caffè» */
     --lf-donate-hover: var(--lf-warning-hover); /* Q3 */
 
@@ -499,10 +495,6 @@ html.dark,
     /* Meaning in the domain */
     --color-lf-gain: var(--lf-gain);
     --color-lf-loss: var(--lf-loss);
-    --color-lf-gain-soft: var(--lf-gain-soft);
-    --color-lf-gain-on-soft: var(--lf-gain-on-soft);
-    --color-lf-loss-soft: var(--lf-loss-soft);
-    --color-lf-loss-on-soft: var(--lf-loss-on-soft);
     --color-lf-gain-line: var(--lf-gain-line);
     --color-lf-loss-line: var(--lf-loss-line);
     --color-lf-donate: var(--lf-donate);

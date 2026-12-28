@@ -287,38 +287,38 @@ Generated: ${new Date().toISOString()}
     <!-- Links -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- Website -->
-        <a class="flex items-center space-x-3 p-4 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-all group" href={websiteUrl} rel="noopener noreferrer" target="_blank">
+        <a class="flex items-center space-x-3 p-4 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-all group/link" href={websiteUrl} rel="noopener noreferrer" target="_blank">
             <Globe class="text-lf-secondary" size={24} />
             <div class="flex-1">
                 <p class="font-medium text-lf-secondary flex items-center">
                     {$_('settings.officialWebsite')}
-                    <ExternalLink class="ml-1 opacity-0 group-hover:opacity-100 transition-opacity" size={14} />
+                    <ExternalLink class="ml-1 opacity-0 group-hover/link:opacity-100 transition-opacity" size={14} />
                 </p>
-                <p class="text-sm text-lf-muted">{$_('settings.visitWebsite')}</p>
+                <p class="text-sm text-lf-muted group-hover/link:text-lf-secondary">{$_('settings.visitWebsite')}</p>
             </div>
         </a>
 
         <!-- GitHub -->
-        <a class="flex items-center space-x-3 p-4 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-all group" href={githubUrl} rel="noopener noreferrer" target="_blank">
+        <a class="flex items-center space-x-3 p-4 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-all group/link" href={githubUrl} rel="noopener noreferrer" target="_blank">
             <Github class="text-lf-secondary" size={24} />
             <div class="flex-1">
                 <p class="font-medium text-lf-secondary flex items-center">
                     {$_('settings.githubRepo')}
-                    <ExternalLink class="ml-1 opacity-0 group-hover:opacity-100 transition-opacity" size={14} />
+                    <ExternalLink class="ml-1 opacity-0 group-hover/link:opacity-100 transition-opacity" size={14} />
                 </p>
-                <p class="text-sm text-lf-muted">{$_('settings.viewSource')}</p>
+                <p class="text-sm text-lf-muted group-hover/link:text-lf-secondary">{$_('settings.viewSource')}</p>
             </div>
         </a>
 
         <!-- License -->
-        <a class="flex items-center space-x-3 p-4 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-all group md:col-span-2" href={githubUrl + '/blob/main/LICENSE'} rel="noopener noreferrer" target="_blank">
+        <a class="flex items-center space-x-3 p-4 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-all group/link md:col-span-2" href={githubUrl + '/blob/main/LICENSE'} rel="noopener noreferrer" target="_blank">
             <Scale class="text-lf-secondary" size={24} />
             <div class="flex-1">
                 <p class="font-medium text-lf-secondary flex items-center">
                     {$_('settings.license')}
-                    <ExternalLink class="ml-1 opacity-0 group-hover:opacity-100 transition-opacity" size={14} />
+                    <ExternalLink class="ml-1 opacity-0 group-hover/link:opacity-100 transition-opacity" size={14} />
                 </p>
-                <p class="text-sm text-lf-muted">GNU Affero General Public License v3.0 (AGPL-3.0)</p>
+                <p class="text-sm text-lf-muted group-hover/link:text-lf-secondary">GNU Affero General Public License v3.0 (AGPL-3.0)</p>
             </div>
         </a>
     </div>
@@ -440,7 +440,7 @@ Generated: ${new Date().toISOString()}
             <!-- Asset Providers -->
             {#if assetProviders.length > 0}
                 <details class="mb-3 group">
-                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-colors">
                         <span class="text-sm font-medium text-lf-secondary">{$_('settings.assetProviders')} ({assetProviders.length})</span>
                         <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                     </summary>
@@ -474,7 +474,7 @@ Generated: ${new Date().toISOString()}
             <!-- FX Providers -->
             {#if fxProviders.length > 0}
                 <details class="mb-3 group">
-                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-colors">
                         <span class="text-sm font-medium text-lf-secondary">{$_('settings.fxProviders')} ({fxProviders.length})</span>
                         <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                     </summary>
@@ -507,7 +507,7 @@ Generated: ${new Date().toISOString()}
             <!-- Import Plugins -->
             {#if importPlugins.length > 0}
                 <details class="mb-3 group">
-                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-colors">
                         <span class="text-sm font-medium text-lf-secondary">{$_('settings.importPlugins')} ({importPlugins.length})</span>
                         <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                     </summary>
@@ -540,7 +540,7 @@ Generated: ${new Date().toISOString()}
             <!-- Enrichers (plan 68; 76 plan §3.10, C68) -->
             {#if installedEnrichers.length > 0}
                 <details class="mb-3 group" data-testid="about-installed-enrichers">
-                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                    <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-colors">
                         <span class="text-sm font-medium text-lf-secondary">{$_('settings.enrichers')} ({installedEnrichers.length})</span>
                         <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                     </summary>
@@ -572,7 +572,7 @@ Generated: ${new Date().toISOString()}
 
             <!-- Installed Signals -->
             <details class="mb-3 group" data-testid="about-installed-signals">
-                <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-colors">
                     <span class="text-sm font-medium text-lf-secondary">{$_('settings.installedSignals')} ({installedSignals.length})</span>
                     <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                 </summary>
@@ -601,7 +601,7 @@ Generated: ${new Date().toISOString()}
 
             <!-- Plugin Diagnostics -->
             <details bind:open={toolPanelOpen} class="mb-3 group" data-testid="about-plugin-diagnostics">
-                <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-colors">
                     <span class="text-sm font-medium text-lf-secondary">{$_('settings.pluginDiagnostics')}</span>
                     <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                 </summary>
@@ -646,7 +646,7 @@ Generated: ${new Date().toISOString()}
         {#if systemInfo}
             <!-- Backend Libraries (foldable) -->
             <details class="mb-3 group">
-                <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-colors">
                     <span class="text-sm font-medium text-lf-secondary">{$_('settings.backendLibraries')} ({systemInfo.backend_dependencies.length})</span>
                     <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                 </summary>
@@ -661,7 +661,7 @@ Generated: ${new Date().toISOString()}
 
             <!-- Frontend Libraries (foldable) -->
             <details class="mb-3 group">
-                <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-neutral transition-colors">
+                <summary class="flex items-center justify-between cursor-pointer select-none p-3 bg-lf-panel rounded-lg hover:bg-lf-panel-hover transition-colors">
                     <span class="text-sm font-medium text-lf-secondary">{$_('settings.frontendLibraries')} ({systemInfo.frontend_dependencies.length})</span>
                     <ChevronDown size={16} class="text-lf-muted transition-transform group-open:rotate-180" />
                 </summary>

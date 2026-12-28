@@ -3,10 +3,10 @@
  * CorrelationHeatmap.test.ts — the colours the correlation matrix hands ECharts and paints in its legend,
  * and the sector emoji of its badges, read off the real component.
  *
- * ## The subject: the designer's scale (round 3, §1.6)
+ * ## The subject: the designer's scale (round 3, §1.6; its middle a neutral since round 5)
  *
- * The coefficient is drawn from −1 to +1 on three values of the designer's own, a red, a grey-blue and the
- * cobalt of the ETF: `CORRELATION_SCALE` of the theme (`lib/theme/chartPalettes`), no longer the danger,
+ * The coefficient is drawn from −1 to +1 on three values of the designer's own, a red, a neutral grey
+ * and a cobalt: `CORRELATION_SCALE` of the theme (`lib/theme/chartPalettes`), no longer the danger,
  * panel and info roles of her round 2 (GR5.3). So a page whose roles are other colours leaves the scale
  * where it is. The same three stops paint the HTML legend under the cells, and follow the `dark` class of
  * `<html>`. A cell's number is written in pure black or pure white (`CORRELATION_CELL_TEXT`), whichever
