@@ -1251,8 +1251,10 @@ def services_owner_assignment(verbose: bool = False, test_names: list = None) ->
 def services_owner_link(verbose: bool = False, test_names: list = None) -> bool:
     """Test OD-C6: the owner's link in no log, sent again on request, and its state for the hosting panel."""
     print_section("Services: Instance Owner Link (OD-C6)")
-    print_info("Testing: services/accounts/instance_owner.py (resend_owner_link, owner_link_status, the two deliveries), token_service.mark_sent, email/delivery.py _redacted, the reprs of IssuedToken and EmailContent")
-    print_info("Tests: no token in any log line, sent_at only after the email went, the checks that leave the old link valid, the refusals that lose both links, what counts as pending, sent / unsent / expired / none")
+    print_info("Testing: services/accounts/instance_owner.py (resend_owner_link, owner_link_status, owner_email_confirmed, the two deliveries), token_service.mark_sent, email/delivery.py _redacted, the reprs of IssuedToken and EmailContent")
+    print_info(
+        "Tests: no token in any log line, sent_at only after the email went, the checks that leave the old link valid, the refusals that lose both links, what counts as pending, sent / unsent / expired / none; which opened link confirms the owner's address, what a hand-over deletes, nothing else that deletes a link"
+    )
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_owner_link.py", test_names)
     return run_command(cmd, "Instance owner link tests", verbose=verbose)
