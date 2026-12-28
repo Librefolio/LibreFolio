@@ -16,7 +16,7 @@ pipenv run ./dev.py mkdocs translate-validate --file CHANGELOG.md --hide-localiz
 pipenv run ./dev.py mkdocs check-links
 pipenv run ./dev.py mkdocs build                # mkdocs build --strict
 # «[CHECK] Checkout after the docs build» (warning only)
-pipenv run ./dev.py mkdocs gallery --workers 4
+pipenv run ./dev.py mkdocs gallery --workers 4 --no-demo
 # «[CHECK] Checkout after the gallery» (warning only)
 pipenv run ./dev.py front build                 # production rebuild, for the images
 pipenv run ./dev.py mkdocs build                # rebuild, with the screenshots
@@ -29,7 +29,7 @@ flowchart TD
     I2C --> I3["check-links"]
     I3 --> I4["mkdocs build"]
     I4 --> I4C{{"[CHECK] Checkout"}}
-    I4C --> I5["mkdocs gallery --workers 4"]
+    I4C --> I5["mkdocs gallery --workers 4 --no-demo"]
     I5 --> I5C{{"[CHECK] Checkout"}}
     I5C --> J["front build: production rebuild"]
     J --> K["mkdocs build: rebuild with the screenshots"]
@@ -54,7 +54,7 @@ there, and the gallery spends no time on it.
 ## 📸 The gallery
 
 The gallery always runs: there is no screenshot cache, and no input to skip or force the step. Every run regenerates
-the screenshots. The step's timeout is 120 minutes.
+the screenshots. The step's timeout is 180 minutes.
 
 `dev.py mkdocs gallery`:
 
@@ -74,6 +74,8 @@ the screenshots. The step's timeout is 120 minutes.
   delete the `.webp` files first. CI starts with none.
 - **Why PNG first.** The WebP weighs about a quarter of the PNG, but Playwright cannot write it, and `scripts/visual_review/`
   reads the PNGs.
+- **`--no-demo`** leaves out the public demo, which `mkdocs gallery` otherwise records first: it has
+  [jobs of its own](public-demo.md).
 - **`--workers 4`** matches the 4 vCPUs of the `ubuntu-latest` runners for public repositories. More workers
   oversubscribe them, and the CPU contention makes a different test time out on each run.
 
@@ -180,7 +182,7 @@ Six steps carry `continue-on-error: ${{ github.ref_name == 'dev' }}`. A seventh,
 | CHANGELOG translations ready for the release (preview), `dev` only | `mkdocs translate-validate --file CHANGELOG.md --hide-localized`, run as if the newest numbered chapter of `CHANGELOG.md` were tagged (`GITHUB_REF=refs/tags/v<version>`), to show on a nightly what would stop the release |
 | Validate cross-boundary links | `mkdocs check-links` |
 | Build MkDocs Documentation | `mkdocs build` |
-| Generate Screenshots with Playwright | `mkdocs gallery --workers 4` |
+| Generate Screenshots with Playwright | `mkdocs gallery --workers 4 --no-demo` |
 | Rebuild MkDocs Documentation (with the gallery screenshots) | `mkdocs build` |
 
 **On `dev`, the nightly continues past a failure.**
