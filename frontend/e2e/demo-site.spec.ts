@@ -8,7 +8,7 @@ import {ROLLING_RETURN} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
 import {convertAsset, type Walk} from './fixtures/demoPages';
-import {fillExample, PLAN_BROKER, PLAN_DRAFTS} from './fixtures/demoPlans';
+import {addHeldAssets, fillExample, openHeldAssets, openWeights, PLAN_BROKER, PLAN_DRAFTS, readySets, type PlanDraft} from './fixtures/demoPlans';
 
 /** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
 const DAYS_LATER = [0, 40, 200];
@@ -31,6 +31,9 @@ const PAGES: Array<[path: string, ready: string]> = [
 const NO_RATE = '[API] 404 POST /api/v1/fx/currencies/convert {}';
 /** An indicator tried in the chart settings: left out by choice, and the console says so at the level of the recorded instance. */
 const NO_PREVIEW = '[API] 404 POST /api/v1/signals/preview ';
+/** The weights of today of a set of assets that is not a ready one: left out by choice. A ready one is a hole, and the log says `unknown`. */
+const PLANNER_SOURCE = '/api/v1/portfolio/allocation-source';
+const NO_WEIGHTS = `[API] 404 POST ${PLANNER_SOURCE} `;
 
 interface LogLine {
     outcome: string;
@@ -65,7 +68,7 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
     });
     page.on('pageerror', (error) => wrong.push(`error: ${String(error).split('\n')[0]}`));
     page.on('console', (line) => {
-        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE && !line.text().startsWith(NO_PREVIEW)) wrong.push(`console: ${line.text().slice(0, 300)}`);
+        if (line.type() === 'error' && line.text().startsWith('[API]') && line.text() !== NO_RATE && ![NO_PREVIEW, NO_WEIGHTS].some((start) => line.text().startsWith(start))) wrong.push(`console: ${line.text().slice(0, 300)}`);
     });
     return wrong;
 }
@@ -287,24 +290,93 @@ const OTHER_TARGETS: Record<string, Record<string, string>> = {
     pac_allocator: {'Apple Inc.': '40', 'Amundi Core MSCI World UCITS ETF Acc': '35', 'Microsoft Corporation': '25'},
     portfolio_rebalancer: {'Amundi Core MSCI World UCITS ETF Acc': '50', 'Amundi MSCI Semiconductors UCITS ETF Acc': '30', 'Apple Inc.': '20'},
 };
+/** A Tool opened from its card, as a visitor does. */
+async function openTool(page: Page, wrong: string[], draft: PlanDraft) {
+    const walk = walkOn(page, wrong);
+    await walk.go('tools', '/tools', 'tools-catalog-cards');
+    const {assets, brokers} = await listed(page);
+    await page.getByTestId(`tool-card-${draft.tool}`).getByTestId('tool-open').click();
+    await expect(page.getByTestId('tool-host').getByTestId(draft.prefix)).toBeVisible();
+    walk.step = draft.tool;
+    await walk.settle();
+    return {walk, brokers, broker: brokers.find(({name}) => name === PLAN_BROKER)!.id, assets: new Map(assets.map(({id, display_name}) => [display_name, id]))};
+}
 for (const draft of PLAN_DRAFTS) {
     test(`${draft.tool} opens from its card, and another plan than the recorded one is filled and calculated as a visitor would`, async ({page}, info) => {
         test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
         test.setTimeout(180_000);
         const wrong = await visit(page, 40);
-        const walk = walkOn(page, wrong);
-        await walk.go('tools', '/tools', 'tools-catalog-cards');
-        const {assets, brokers} = await listed(page);
-        await page.getByTestId(`tool-card-${draft.tool}`).getByTestId('tool-open').click();
-        await expect(page.getByTestId('tool-host').getByTestId(draft.prefix)).toBeVisible();
-        walk.step = draft.tool;
+        const bar = page.getByTestId('demo-bar');
+        const {walk, broker, assets} = await openTool(page, wrong, draft);
+        await fillExample(walk, {...draft, targets: OTHER_TARGETS[draft.tool]}, {broker, assets}, async (weights) => {
+            await expect(weights.getByTestId(`${draft.prefix}-distribution-error`)).toBeVisible();
+            await expect(bar, 'the weights of these assets are left out, and the bar says so').toHaveAttribute('data-state', 'missing');
+            expect((await logOf(page)).filter(({url}) => url === PLANNER_SOURCE).at(-1)?.outcome).toBe('left_out');
+        });
+        await expect(bar, 'the plan is the recorded one, and that is the last word of the bar').toHaveAttribute('data-state', 'example');
+        expect([...new Set(wrong)]).toEqual([]);
+    });
+
+    test(`${draft.tool}: the weights of today of the assets offered ready ticked are there, in any of the brokers`, async ({page}, info) => {
+        test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+        test.setTimeout(180_000);
+        const {prefix} = draft;
+        const wrong = await visit(page, 40);
+        const bar = page.getByTestId('demo-bar');
+        const {walk, broker, brokers} = await openTool(page, wrong, draft);
+        const held = await openHeldAssets(walk, draft, broker);
+        const sets = await readySets(held, draft, {broker, brokers: brokers.map(({id}) => id)});
+        expect(sets.length, 'premise: all together, and one broker at least').toBeGreaterThan(1);
+        await addHeldAssets(walk, draft, held);
+
+        const weights = await openWeights(walk, draft);
         await walk.settle();
-        const broker = brokers.find(({name}) => name === PLAN_BROKER)!;
-        await fillExample(walk, {...draft, targets: OTHER_TARGETS[draft.tool]}, {broker: broker.id, assets: new Map(assets.map(({id, display_name}) => [display_name, id]))});
-        await expect(page.getByTestId('demo-bar'), 'the plan is the recorded one, and the bar says so').toHaveAttribute('data-state', 'example');
+        // The preview of this draft may have said already that its numbers are an example: of the weights there is nothing to say.
+        await expect(bar).toHaveAttribute('data-state', /^(normal|example)$/);
+        const other = brokers.find(({id}) => id !== broker)!.id;
+        await weights.locator(`[data-testid="${prefix}-distribution-scope-broker"][data-broker-id="${other}"]`).getByTestId(`${prefix}-distribution-scope-check`).click();
+        await walk.settle();
+        await expect(weights.getByTestId(`${prefix}-distribution-body`), 'without one of the brokers').toHaveAttribute('data-state', 'ready');
+        await expect(weights.getByTestId(`${prefix}-distribution-apply`)).toBeEnabled();
+        await expect(bar).toHaveAttribute('data-state', /^(normal|example)$/);
+
+        // Every set, in every group of brokers and currency: the ones a visitor reaches with the other choices of the two windows.
+        const holes = await page.evaluate(
+            async ({url, sets, brokers, currencies}) => {
+                const {__lfDemo, __LF_DEMO_MANIFEST__: manifest} = globalThis as unknown as DemoPage;
+                const lines: string[] = [];
+                for (const asset_ids of sets)
+                    for (let bits = 1; bits < 2 ** brokers.length; bits++)
+                        for (const target_currency of currencies) {
+                            const broker_ids = brokers.filter((_id, bit) => bits & (1 << bit));
+                            const before = __lfDemo.log.length;
+                            await fetch(url, {method: 'POST', body: JSON.stringify({as_of: manifest.recordedOn, target_currency, requested_sections: ['assets', 'current_distribution'], broker_ids, asset_ids, fx_pairs: []})});
+                            const {outcome} = __lfDemo.log[before];
+                            if (outcome !== 'recorded') lines.push(`${asset_ids} in ${broker_ids}, ${target_currency}: ${outcome}`);
+                        }
+                return lines;
+            },
+            {url: PLANNER_SOURCE, sets, brokers: brokers.map(({id}) => id), currencies: [...CURRENCIES]},
+        );
+        expect(holes).toEqual([]);
         expect([...new Set(wrong)]).toEqual([]);
     });
 }
+
+test('weights of today taken away from the recording are seen: the bar says it, and so does this visit', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    test.setTimeout(180_000);
+    const [draft] = PLAN_DRAFTS;
+    const wrong = await visit(page, 40);
+    await forget(page, PLANNER_SOURCE, '"current_distribution"', '"target_currency":"EUR"');
+    const {walk, broker} = await openTool(page, wrong, draft);
+    await addHeldAssets(walk, draft, await openHeldAssets(walk, draft, broker));
+    expect(wrong, 'premise: nothing else is missing').toEqual([]);
+    await openWeights(walk, draft, 'error');
+    await walk.settle();
+    await expect(page.getByTestId('demo-bar')).toHaveAttribute('data-state', 'missing');
+    expect(wrong.map((line) => line.slice(line.indexOf(': ') + 2))).toEqual(expect.arrayContaining([`not recorded: POST ${PLANNER_SOURCE}`, `the page shows ${draft.prefix}-distribution-error`]));
+});
 
 /** The closest answers given after line `from` of the log: the days the bar was told, or the kind of what else it was. */
 const closestSince = async (page: Page, from: number) => {
