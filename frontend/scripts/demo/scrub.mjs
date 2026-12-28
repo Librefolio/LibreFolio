@@ -29,5 +29,6 @@ export function scrub(path, value) {
     const answer = clean(value);
     if (path === UPLOADS && Array.isArray(answer?.items)) answer.items = answer.items.filter((/** @type {{url: string | null}} */ {url}) => url !== null);
     if (path === '/api/v1/auth/me' && answer?.user) Object.assign(answer.user, {username: 'Demo', email: 'demo@example.com', is_superuser: false});
+    if (path === '/api/v1/auth/users/me/deletion-preview' && answer) answer.username = 'Demo';
     return answer;
 }
