@@ -72,7 +72,9 @@ def _state(**failures: int) -> SchedulerState:
 
 
 def _restore(status: str, finished_at: datetime | None = ENDED) -> SimpleNamespace:
-    return SimpleNamespace(status=status, finished_at=finished_at, stage_id="stage-1")
+    state = SimpleNamespace(status=status, finished_at=finished_at, stage_id="stage-1")
+    state.latest = state  # none was undone over it
+    return state
 
 
 def _ids(notices: list[admin_notices.AdminNotice]) -> list[str]:

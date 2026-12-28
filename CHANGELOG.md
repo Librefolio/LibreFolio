@@ -109,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **For hosting panels and scripts**: the line of `backup pending --json` also says whether a safety backup is kept and when the newest one was made (`newest_safety_backup`), even when the state of the restore cannot be read, and that `--recover previous` moves no data (`previous_moves_data`).
 - **For hosting panels and scripts: why the owner has no account after a restore.** The line of `backup pending --json` and `GET /api/v1/panel/status` (in `restore`) give `owner_refusal`, one word such as `email_taken` or `no_account`, or `null`. Never a name or an address.
+- **Managed instances: `backup pending --recover new_owner` creates an account for the owner** when nobody in the restored data can be taken for them. It shows the username and the address, and asks before it writes; a script adds `--yes`. The owner receives a link by email to choose a password, and every other account stays as it is.
 
 ### 🔄 Changed
 
@@ -481,6 +482,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`./dev.py db` works on the database it names**: with `LIBREFOLIO_TEST_MODE` on, or with `.env` and the shell set differently, `db create-clean` could delete one database and create another again.
 - **`./dev.py db` commands and a starting server no longer change the same database together**: `db upgrade` waits for the server's migration to end; `db downgrade` and `db create-clean` refuse and change nothing.
 - **Managed instances: `user reassign-owner` also reopens an instance whose restore could not give the owner an account.** The page «The owner's account is not ready» stayed after it, because the restore still held the refusal: now a restart is enough.
+- **The owner's account after a restore: `backup pending --recover owner` takes the account that has the owner's address** when the one chosen at the restore is no longer there. Before, it tried the missing one again, for nothing. The line of `backup pending --json` says it with `owner_changed`.
+- **Managed instances: a second restore no longer reopens an instance that waits for its owner.** Confirmed over a restore whose owner has no account yet, then dropped or undone, it left the instance open, and nobody gave the owner an account. Now LibreFolio stays closed, and `backup pending` says again what the owner needs. Until the second restore ends, `user reassign-owner` is refused.
 
 ### ⚠️ Breaking changes
 

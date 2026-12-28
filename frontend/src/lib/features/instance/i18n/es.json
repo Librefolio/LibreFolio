@@ -84,7 +84,7 @@
       "support": "Contactar con soporte",
       "ownerTitle": "La cuenta del titular no está lista",
       "ownerMessage": "Los datos se restauraron, pero el titular aún no tiene su cuenta, así que LibreFolio no muestra ninguno hasta que tu administrador la configure.",
-      "ownerAdminHint": "Administrador: detén LibreFolio, ejecuta ./dev.py backup pending --recover owner para configurar de nuevo la cuenta del titular y vuelve a iniciar LibreFolio.",
+      "ownerAdminHint": "Administrador: detén LibreFolio, ejecuta ./dev.py backup pending para configurar de nuevo la cuenta del titular y vuelve a iniciar LibreFolio.",
       "supportMissing": "Para recuperar tus datos, contacta con quien te proporciona el servicio.",
       "docs": "Cómo recuperar"
     },

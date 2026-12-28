@@ -19,3 +19,4 @@ For a `managed` instance whose owner address was confirmed by mistake, or that w
     - an unknown username: `User '<username>' not found`;
     - another account that already has that address, or has it as its username: `Another account already has the address of LIBREFOLIO_ADMIN_EMAIL, or has it as its username: free it first with user set-email`. Free it with [`user set-email`](set_email.md#set-email) first.
     - the owner is being set at that moment, by a start or by another command (`restore_in_use`): run the command again.
+    - another restore, confirmed over the one that waits for its owner, has not ended (`restore_already_pending`; `restore_in_use` when a start died half way): do what the command says, then run it again.

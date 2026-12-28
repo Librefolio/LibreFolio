@@ -44,6 +44,10 @@ Raising the account's version ends every session issued before, everywhere at on
    too. ``reset_password`` retires it — revoked and consumed at the change's moment, without a consumer —; a real change
    of the address revokes it, not consumed. A change that keeps the address, or a refused one, leaves it as it was.
 
+8. An account is born at a version of its own: ``user_service.create_user`` gives it the time in milliseconds, on the
+   scale of a restore's value, or one more than the largest of the database when the clock is behind it. Every account of
+   the app is born there. It opens with its own sessions only, also where a copy of the database file was put back by hand.
+
 ``POST /auth/change-password``, which raises the version and re-issues the current device's cookie in the same response,
 is tested over HTTP in ``test_api/test_session_revocation_api.py``, with the reset links it and ``PUT /auth/profile``
 revoke (contract 7). Cookies without ``sv`` and version mismatches are tested here, in-process: the lane's server signs
@@ -85,15 +89,17 @@ after.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import base64
 import dataclasses
 import inspect
 import json
+import shutil
 import threading
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional, Union
 
@@ -1090,3 +1096,92 @@ async def test_a_refused_change_of_the_address_revokes_no_reset_link_and_writes_
     assert await _user_rows(engine) == users, "a refusal must write no user row"
     await _assert_no_link_moved(engine, links, before, f"a refused change of the address ({case})")
     print_success(f"{case}: refused, nothing written, every link as it was")
+
+
+# =============================================================================
+# 8. AN ACCOUNT IS BORN AT A VERSION OF ITS OWN
+# =============================================================================
+
+BORN_AT = datetime(2026, 11, 3, 8, 15, 30, 250_000, tzinfo=UTC)
+
+
+def _millis(moment: datetime) -> int:
+    return int(moment.timestamp() * 1000)
+
+
+async def _born(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, username: str, *, at: datetime) -> User:
+    """An account as every way in creates one, with the clock at ``at``; without a password, so no bcrypt. Committed."""
+    monkeypatch.setattr(user_service, "utcnow", lambda: at)
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        user, refusal = await user_service.create_user(session, username, f"{username}@example.test", None)
+    assert user is not None, f"setup: {username} was refused: {refusal}"
+    return user
+
+
+async def _assert_only_its_own_login_opens(engine: AsyncEngine, account: User, earlier: dict[str, str]) -> None:
+    """``account`` signs in with a session issued now, and with none of the ``earlier`` ones."""
+    login = await _current_user(engine, auth_service.create_jwt_token(account.id, 1, account.session_version))
+    assert _signed_in_as(login, account.id), f"its own login signs in: {_describe(login)}"
+    for name, token in earlier.items():
+        outcome = await _current_user(engine, token)
+        assert _refusal(outcome) == SESSION_EXPIRED, f"{name}: {_describe(outcome)}"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("others", "above"),
+    [
+        pytest.param([], 0, id="the-first-account"),
+        pytest.param([0, 4], 0, id="accounts-of-an-earlier-version"),
+        pytest.param([0, 5000], 5001, id="the-clock-behind-the-database"),
+    ],
+)
+async def test_an_account_is_born_at_the_time_in_milliseconds_or_above_every_other(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, others: list[int], above: int) -> None:
+    """Contract 8: ``max(now, largest + 1)``. ``others``: the versions there; over 1000, that much ahead of the clock."""
+    for index, version in enumerate(others):
+        await _add_user(engine, f"earlier{index}", version=version if version < 1000 else _millis(BORN_AT) + version)
+    before = await _versions(engine)
+
+    account = await _born(engine, monkeypatch, "newborn", at=BORN_AT)
+
+    assert account.session_version == _millis(BORN_AT) + above
+    assert await _versions(engine) == {**before, "newborn": account.session_version}, "stored, and nobody else moved"
+    print_success(f"born at now + {above}")
+
+
+@pytest.mark.asyncio
+async def test_an_account_created_after_the_file_was_put_back_opens_with_its_own_sessions_only(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Contract 8: a copy of the database file is put back in its place by hand, with accounts created before and after."""
+    database = Path(engine.url.database)
+    await _add_user(engine, "ada", version=2, admin=True)
+    shutil.copy2(database, tmp_path / "copy.db")
+    first = await _born(engine, monkeypatch, "first", at=BORN_AT)
+    earlier = {"its login": _cookie(first.id, first.session_version), "at version 0": _cookie(first.id, 0), "without sv": _legacy_cookie(first.id)}
+    await _end_sessions_of(engine, first.id)
+    earlier["its login after a new password"] = _cookie(first.id, (await _account(engine, "first")).session_version)
+    await engine.dispose()
+    shutil.copy2(tmp_path / "copy.db", database)
+    assert set(await _versions(engine)) == {"ada"}, "barrier: the copy is back"
+
+    second = await _born(engine, monkeypatch, "second", at=BORN_AT + timedelta(minutes=5))
+
+    assert second.id == first.id, "barrier"
+    await _assert_only_its_own_login_opens(engine, second, earlier)
+    print_success("only its own login")
+
+
+def test_every_account_is_born_in_create_user() -> None:
+    """Contract 8: no other place of the server or of the commands builds a ``User`` or inserts a row of ``users``."""
+    root = Path(__file__).resolve().parents[3]
+    born: list[tuple[str, str]] = []
+    for path in [*(root / "backend/app").rglob("*.py"), *(root / "scripts").rglob("*.py")]:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        inside = {id(node): function.name for function in ast.walk(tree) if isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef) for node in ast.walk(function)}
+        for node in ast.walk(tree):
+            called = getattr(node.func, "id", getattr(node.func, "attr", None)) if isinstance(node, ast.Call) else None
+            inserts = called in ("insert", "sqlite_insert") and any("User" in (getattr(argument, "id", None), getattr(argument, "attr", None)) for argument in node.args)
+            written = isinstance(node, ast.Constant) and isinstance(node.value, str) and "insert into users " in node.value.lower()
+            if called == "User" or inserts or written:
+                born.append((path.relative_to(root).as_posix(), inside.get(id(node), "module")))
+    assert born == [("backend/app/services/accounts/user_service.py", "create_user")], born
+    print_success("one place")

@@ -129,9 +129,9 @@ jobs:
 
       - name: Generate Screenshots with Playwright
         id: gallery
-        # 352 tests took ~130 min on the runner at 1.4 (12/12/2026: 328 done at 120 min, all green); the gallery
-        # grows with the guide, so keep about a third of margin.
-        timeout-minutes: 180
+        # The nightly of 26/12/2026 took 172.8 min (~130 at 1.4): the gallery grows with the guide, so keep about a third
+        # of margin. The other steps of the job took about 25 min together: both fit in the six hours of a job.
+        timeout-minutes: 270
         # ubuntu-latest (public repo) runners have 4 vCPU. --workers 8 was 2x
         # oversubscribed, causing heavy CPU contention across Chromium instances
         # + backend uvicorn workers + node build processes — this was the root
