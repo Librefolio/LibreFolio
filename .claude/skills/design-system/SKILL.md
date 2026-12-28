@@ -548,6 +548,10 @@ draw. Owner: DV.
   the deposits, the area of the contributed cash: GR-D27). Areas are judged as they show, at 27 % on the card. An income
   event has one entry, `INCOME_EVENT_COLORS`, in the Growth chart, in the lots and in the event tooltip's badge; an event
   that is no income is neutral. A lot's state wears its status role: open success, partial warning, closed «other».
+- **Who wrote a value, one look on every timeline of the profile (round 5, GR-8):** a source a circle in `--lf-series-nav`, a
+  hand a diamond in `--lf-info`, the value from before the profile a hollow, dashed neutral; never by colour alone. A band
+  is `versionTint` of that colour, with its words on the roles that read there (`PROFILE_TIMELINE_COLORS`: `sourceText`,
+  `handText`, `beforeText`). A figure in a band is whole or left out, only free text is shortened (GR-D45).
 - **Series, states and signs:** the named pairs of `chartTheme.ts`, read with `themed(pair, dark)`, on the nearest role
   since D-T28 (`seriesRoles.ts`, parity-gated against `tokens.css`; a string the same in both themes is a getter of the
   active theme); the PAC's ideal weight is the designer's own value. Computed scales are in
