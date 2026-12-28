@@ -218,7 +218,7 @@ describe('where a saved colour reaches a chart', () => {
     it('through renderLocalSignals, as the pages draw them', () => {
         html.classList.add('dark');
         const definitions = new Map<string, SignalDefinition>([['linear', {type: 'linear', displayName: 'Linear', icon: 'activity', category: 'benchmark', paramDescriptors: [], source: 'local'}]]);
-        const drawn = renderLocalSignals([local(P5[0])], definitions, base, 'absolute', {assetPoints: () => [], fxPairPoints: () => [], assetNames: () => null});
+        const drawn = renderLocalSignals([local(P5[0])], definitions, base, 'absolute', {fxPairData: () => null, comparisonTarget: () => null});
         expect(drawn.map((line) => line.color)).toEqual([P5[1]]);
     });
 

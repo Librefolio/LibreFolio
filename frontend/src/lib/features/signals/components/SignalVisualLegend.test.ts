@@ -24,8 +24,8 @@ const DEFINITION: SignalDefinition = {
     paramDescriptors: [],
     source: 'backend',
     visualComponents: [
-        {key: 'macd', kind: 'line', aggregationProfile: 'last_with_range', style: {colorRole: 'primary', lineWidthDelta: 0, opacity: 1, fillOpacity: 0.2}, fullyPartitioned: false},
-        {key: 'signal', kind: 'line', aggregationProfile: 'last_with_range', style: {colorRole: 'secondary', lineWidthDelta: 0, opacity: 1, fillOpacity: 0.2}, fullyPartitioned: false},
+        {key: 'macd', labelKey: 'signals.macd', kind: 'line', aggregationProfile: 'last_with_range', style: {colorRole: 'primary', lineWidthDelta: 0, opacity: 1, fillOpacity: 0.2}, fullyPartitioned: false},
+        {key: 'signal', labelKey: 'signals.signal', kind: 'line', aggregationProfile: 'last_with_range', style: {colorRole: 'secondary', lineWidthDelta: 0, opacity: 1, fillOpacity: 0.2}, fullyPartitioned: false},
     ],
 };
 
