@@ -153,7 +153,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
          * disc (`readableText`). The slice of what is still available is a track.
          */
         semiDonut: {label: primary, labelShadow: translucent(card, 0.8, 0.6), labelLine: input, avatarBorder: card, sliceGap: card, available: roles.color('--lf-surface-neutral')},
-        /** World maps: the borders between countries, the labels and their background. The land and the highlight: `GEO_MAP_COLORS`. */
+        /** World maps: the borders between countries, the labels and their background. The highlight: `GEO_MAP_COLORS`. */
         geoMap: {border: card, label: primary, labelBackground: translucent(card, 0.72, 0.55)},
         /**
          * The correlation heatmap and its tooltip. Its scale and the value in a cell are the designer's own
@@ -289,13 +289,8 @@ export const ALLOCATION_CHART_COLORS = {
     },
 };
 
-/** World maps: the portfolio's geography and the PAC planner's exposure maps. Their scale: `GEO_CHOROPLETH_SCALE`. */
+/** World maps: the portfolio's geography and the PAC planner's exposure maps. Their scale: `GEO_CHOROPLETH_SCALE`; the countries with no data: `noDataFill`. */
 export const GEO_MAP_COLORS = {
-    /**
-     * Countries with no data: the designer's neutral grey (round 3, §1.6), chosen with the scale, so not a role. Darker
-     * than the scale's first step on purpose, at ΔE00 4.9 (light) and 6.1 (dark).
-     */
-    land: {light: '#D5D9E0', dark: '#343B46'},
     /** A hovered or selected country. */
     highlight: rolePair('--lf-warning'),
 } as const;
