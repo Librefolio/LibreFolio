@@ -14,7 +14,7 @@ export interface BarMessage {
     values?: Record<string, string>;
 }
 
-/** The bold sentence and the one after it; `body` is null when there is no day to say. */
+/** The bold sentence and the one after it; `body` is null when there is nothing more to say. */
 export interface BarText {
     title: BarMessage;
     body: BarMessage | null;
@@ -32,6 +32,7 @@ const KINDS = {
     filter: {title: {key: 'demoBar.notice.filter.title'}, body: {key: 'demoBar.notice.filter.body'}},
     example: {title: {key: 'demoBar.notice.example.title'}, body: {key: 'demoBar.notice.example.body'}},
     download: {title: {key: 'demoBar.notice.download.title'}, body: {key: 'demoBar.notice.download.body'}},
+    missing: {title: {key: 'demoBar.notice.missing.title'}, body: null},
     signed_in: {title: {key: 'demoBar.notice.signedIn.title'}, body: {key: 'demoBar.notice.signedIn.body'}},
 } as const satisfies Record<Exclude<DemoNotice['kind'], 'period' | 'currency' | 'curve'>, BarText>;
 

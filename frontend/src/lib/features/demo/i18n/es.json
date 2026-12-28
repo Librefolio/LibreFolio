@@ -35,6 +35,9 @@
       "curve": {
         "title": "La curva de esta comparación no está en la demo.",
         "body": "Puedes usar: {indexes}."
+      },
+      "missing": {
+        "title": "Esta opción no está en la demo."
       }
     }
   }

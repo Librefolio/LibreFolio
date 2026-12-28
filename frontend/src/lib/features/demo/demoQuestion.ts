@@ -244,7 +244,7 @@ export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuesti
 }
 
 /** Which notice speaks for a family that has more than one. */
-const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, currency: 0, curve: 0, download: 0, signed_in: 0};
+const WEIGHT = {series: 1, period: 2, filter: 3, example: 4, currency: 0, curve: 0, missing: 0, download: 0, signed_in: 0};
 
 /**
  * The answer to a question, from the recorded ones: `read` gives the one with that name, undefined when nobody recorded

@@ -35,6 +35,9 @@
       "curve": {
         "title": "La courbe de cette comparaison n’est pas dans la démo.",
         "body": "Vous pouvez utiliser : {indexes}."
+      },
+      "missing": {
+        "title": "Ce choix n’est pas dans la démo."
       }
     }
   }
