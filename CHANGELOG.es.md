@@ -196,7 +196,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Exportación IA: las tablas de lotes muestran FIFO y LIFO en paralelo; la IA pregunta cuál usan tus normas fiscales.
 - AI Export: **Estrategias de protección** y **Régimen de mercado** dan dos veces el mal mes y la volatilidad de la cartera, sobre las posiciones actuales y sobre el historial de la cartera. Antes solo se medían las posiciones actuales. La IA decide según las posiciones actuales; tras una compra, una venta o un depósito importante, las dos cifras pueden ser muy distintas.
 - AI Export: **Reequilibrio de la cartera** y **Régimen de mercado** saben que la herramienta de reequilibrio también puede vender. La IA indica «Invertir y vender» solo si permites las ventas, y deja a la herramienta el número de participaciones y la estimación de los impuestos; los pasos que te da incluyen el paso Fiscalidad.
-- AI Export: para la exportación de una cartera o de un bróker, la aplicación calcula la cartera una sola vez, y ya no de dos a cuatro. La exportación está lista un poco antes, sobre todo **Estrategias de protección** y **Régimen de mercado**.
+- Exportación IA: una exportación está lista un poco antes, sobre todo **Estrategias de protección** y **Régimen de mercado**. Para una cartera o un bróker, la aplicación calcula la cartera una sola vez, y ya no de dos a cuatro.
 
 #### 🖥️ Interfaz y accesibilidad
 
