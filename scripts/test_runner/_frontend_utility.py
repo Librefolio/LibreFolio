@@ -1539,6 +1539,30 @@ def front_rebalancer_invest_only(verbose: bool = False, ui: bool = False, headed
     return _run_playwright("tools/rebalancer-invest-only.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_plans(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's plans on real data (S10-S13 and S16 of lot T1a, project 67) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Plans Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/portfolio-rebalancer.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_broker_operating_profile(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run «Save to broker profile» from the Rebalancer, read back through the API (S15 of lot T1a, project 67), on the desktop project."""
+    print_section("Frontend Broker Operating Profile Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/broker-operating-profile.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_rebalancer_limits_banner(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the portfolio Rebalancer's «No solution with these limits» banner end to end on real data (S8 of lot T1a, project 67) on the desktop project, the runner default."""
     print_section("Frontend Rebalancer Limits Banner Tests")
@@ -2392,6 +2416,24 @@ def populate_registry(registry: dict) -> None:
         desc="The portfolio Rebalancer, «Invest only», end to end on real data (S6 of lot T1a, project 67): a disposable account holds two priced positions and a fifth of its wealth in cash in its own broker, one position above the target typed; the Tools hub opens the Rebalancer (tool code read from the catalogue by its interface), «copy from LibreFolio» brings the broker's cash and the positions with their quantities and stored prices, the targets are typed and «Calculate plan» runs the real engine; the request carries the strategy invest_only, the positions with their quantities and no cost basis, the default fidelity «Balanced»; the answer buys only (no sell row, no position reduced, the overweight one still above its target), and the screen prints it — per row of the allocation before, target and after as weights and values and the signed gap, the key figures, per order the amount and the fee, no order beyond the answer's — on sign and digits at the currency's minor unit",
         prereq="Populated DB + test users (registration enabled)",
         tests="tools/rebalancer-invest-only.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-plans",
+        front_rebalancer_plans,
+        name="Rebalancer Plans Real-Data Tests",
+        desc="The portfolio Rebalancer, «Invest only», end to end on real data (S10-S13 and S16 of lot T1a, project 67), each test with its own account, Brokers and manual Assets copied from LibreFolio: cash with a target is an entry with a weight and a maximum, on the wire and on the result row; money on one Broker and a purchase allowed only on another give one transfer numbered before it; a dollar Asset bought with euros gives one numbered conversion at the rate typed in the draft; cash too small to pay an order and its fee gives «nothing to do» with no order or step; a custom fidelity sends its lambda, and a zero or empty field stops «Continue»",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/portfolio-rebalancer.spec.ts",
+    )
+    add_test(
+        cat,
+        "broker-operating-profile",
+        front_broker_operating_profile,
+        name="Broker Operating Profile From The Rebalancer Tests",
+        desc="«Save to broker profile» from the Rebalancer's Broker editor, read back through the Broker's API (S15 of lot T1a, project 67): on a Broker with rules in euros and dollars a new euro purchase fee is announced as updated, written, and the dollar rule stays as it was; on a Broker with no profile the euros are announced as created and written",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/broker-operating-profile.spec.ts",
     )
     add_test(
         cat,
