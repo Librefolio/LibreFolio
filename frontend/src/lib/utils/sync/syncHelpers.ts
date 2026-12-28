@@ -98,10 +98,8 @@ export interface SyncSection {
     /** Count label for summary footer (e.g. 'assets', 'pairs') */
     countLabel: string;
     /** The targets whose shown data already holds a stored row in the range (C-66): before the sync starts, the dialog
-     * warns that it replaces those rows with the data provider's values, manual edits included. */
+     * warns that where the sync brings data for the same date, the new one replaces the stored one. */
     existingIds?: string[];
-    /** Of the stored rows the sync replaces, how many were entered by hand (an asset section's count, from the server): the warning names them. */
-    manualCount?: number;
 }
 
 /** A point a page shows: its date, and whether it was filled backward from an earlier stored row. */

@@ -110,9 +110,7 @@
       "modalDescription": "Sincronizza i prezzi dai provider configurati per l'intervallo di date selezionato.",
       "assetsCount": "asset",
       "confirmTitle": "Sincronizzare {name}?",
-      "confirmMessage": "{stored, plural, one {# prezzo salvato} other {# prezzi salvati}} in questo intervallo {stored, plural, one {sarà sostituito} other {saranno sostituiti}} con i valori del provider.",
-      "confirmManual": "Di questi, {manual, plural, one {# è stato inserito a mano e sarà sostituito} other {# sono stati inseriti a mano e saranno sostituiti}} comunque.",
-      "overwriteManual": "{manual, plural, one {# è stato inserito a mano} other {# sono stati inseriti a mano}}.",
+      "confirmMessage": "In questo intervallo {stored, plural, one {c'è già # prezzo salvato} other {ci sono già # prezzi salvati}}. Dove arriva un prezzo per la stessa data, il nuovo sostituisce il precedente.",
       "failedReason": "Sincronizzazione non riuscita: {error}",
       "fxFailed": "Sincronizzazione FX non riuscita: {error}"
     },

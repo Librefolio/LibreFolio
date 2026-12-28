@@ -109,7 +109,7 @@ describe('sync of one asset', () => {
         api.count_stored_prices_api_v1_assets_prices_stored_count_post.mockResolvedValue({items: [{stored_count: 4, manual_count: 1}]});
         api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockResolvedValue({results: [{points_fetched: 2, errors: []}]});
         await actions.handleSyncAsset(row(1));
-        expect(actions.syncConfirm).toMatchObject({stored: 4, manual: 1});
+        expect(actions.syncConfirm, 'the count alone: the prices entered by hand are not told apart').toEqual({asset: expect.anything(), stored: 4});
         expect(api.sync_prices_bulk_api_v1_assets_prices_sync_post).not.toHaveBeenCalled();
 
         await actions.confirmSyncAsset();

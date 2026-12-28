@@ -78,10 +78,7 @@ export function fxSyncBusyReason(pairs: string[], translate: Parameters<typeof f
     return busy.length > 0 ? fxSyncBusyText(translate, new FxSyncBusyError(busy, null)) : null;
 }
 
-/** What an asset section warns about before Start: the ids that hold stored prices, and how many were entered by hand. */
-export function storedPriceWarning(counts: ReadonlyMap<number, StoredPriceCount>): {existingIds: string[]; manualCount: number} {
-    return {
-        existingIds: [...counts].filter(([, count]) => count.stored > 0).map(([id]) => String(id)),
-        manualCount: [...counts.values()].reduce((sum, count) => sum + count.manual, 0),
-    };
+/** What an asset section warns about before Start: the ids that hold stored prices. */
+export function storedPriceWarning(counts: ReadonlyMap<number, StoredPriceCount>): {existingIds: string[]} {
+    return {existingIds: [...counts].filter(([, count]) => count.stored > 0).map(([id]) => String(id))};
 }
