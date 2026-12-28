@@ -199,8 +199,8 @@ export interface CouponLaneTexts {
 
 /**
  * The profile's two lanes (PF-C4, «larga»): «Piano», the rate bands, the one holding «a» `on`; «Cedole», a tick per
- * payment day — paid `past`, expected `expected`, only the date `unknown`, «next» `big` — and the maturity `end`. A tick
- * can be chosen only when its day has a row (`rowIds`); the maturity never.
+ * payment day — paid `past`, expected `expected`, only the date `unknown` — and the maturity `end`, on the track of the
+ * bond's whole life (`held`). A tick can be chosen only when its day has a row (`rowIds`); the maturity never.
  */
 export function profileLanes(calendar: CouponCalendarData, allRows: readonly CouponRow[], rowIds: ReadonlySet<string>, view: CouponView, texts: CouponLaneTexts): TimelineLane[] {
     const bands = rateBands(calendar);
@@ -213,10 +213,10 @@ export function profileLanes(calendar: CouponCalendarData, allRows: readonly Cou
         id: rowIds.has(row.id) ? row.id : null,
         day: row.payDate,
         tone: row.state === 'paid' ? 'past' : row.state === 'expected' ? 'expected' : 'unknown',
-        big: row.isNext,
         tip: texts.rowTip(row),
     }));
     const redemption = calendar.occurrences.find((occurrence) => occurrence.kind === 'redemption');
     if (redemption) ticks.push({id: null, day: redemption.pay_date, tone: 'end', tip: texts.maturityTip(redemption.pay_date, one(redemption.amount_per_100))});
-    return [plan, {id: 'coupons', label: texts.couponsLabel, ticks}];
+    const life = couponAxis(calendar, view);
+    return [plan, {id: 'coupons', label: texts.couponsLabel, segments: [{from: life.start, to: life.end, kind: 'held'}], ticks}];
 }

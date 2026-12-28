@@ -11,9 +11,11 @@
      *   chosen), `oncursor(day)` for a single version. A click on a group of close versions narrows the zoom to it.
      * - **The window follows the choice.** A chosen tick outside the window moves it (`windowContaining`).
      * - **The state is published on the root**, because an E2E cannot click a canvas: `data-selected` (the chosen ids, joined
-     *   by a comma), `data-cursor` (the day), `data-zoom` (`first day/last day` of the window), and `data-chart-ready`.
+     *   by a comma), `data-cursor` (the day), `data-zoom` (`first day/last day` of the window), `data-capsules` (`wide` or
+     *   `narrow`, on lanes of coupons), and `data-chart-ready`.
      * - **The period of the page** (`period`, PF-D41): a band over its days and the vertical mark on its last day, which says
-     *   the word «today» when that day is today and the date when it is not (PF-D40).
+     *   the word «today» when that day is today and the date when it is not (PF-D40). `periodLabel` names it under the plot,
+     *   where it does not touch that mark.
      * - **No money, no translation of its own** besides the zoom buttons: the lanes carry text the caller has already written
      *   and formatted; a personal amount in it is masked by the caller (`src/lib/utils/privacy`).
      * - **Colours** are read again at every draw (`resolveTimelineColors`), and the chart draws again on a theme switch and on
@@ -30,8 +32,30 @@
     import type {ECharts} from './echarts';
     import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
     import {CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
-    import {buildTimelineLanesOption, resolveTimelineColors} from './timelineLanesOption';
-    import {dayMs, dayPixel, groupZoomRange, laneLayout, markGroupsOf, nextPick, openWindow, percentOf, windowContaining, windowDays, zoomedWindow, type TimelineLane, type TimelinePeriod, type ZoomWindow} from './timelineLanes';
+    import {textWidth} from './textWidth';
+    import {buildTimelineLanesOption, resolveTimelineColors, TODAY_PILL_PADDING, UNDER_PLOT_FONT} from './timelineLanesOption';
+    import {
+        CAPSULE_WIDTH,
+        capsuleSizes,
+        dayMs,
+        dayPixel,
+        drawsCapsules,
+        groupZoomRange,
+        laneLayout,
+        markerLabel,
+        markGroupsOf,
+        nextPick,
+        openWindow,
+        percentOf,
+        periodLabelLeft,
+        windowContaining,
+        windowDays,
+        zoomedWindow,
+        type LaneLayout,
+        type TimelineLane,
+        type TimelinePeriod,
+        type ZoomWindow,
+    } from './timelineLanes';
 
     interface Props {
         lanes: readonly TimelineLane[];
@@ -46,6 +70,8 @@
         period?: TimelinePeriod;
         /** `false`: no band over the period, only the mark on its last day (the classification card's axis is the period itself). */
         periodBand?: boolean;
+        /** The words written under the period's band, on lanes of coupons; left out where they would touch the mark. */
+        periodLabel?: string;
         /** The day chosen: a line crosses the lanes there. */
         cursor?: string;
         /** The ids of the ticks chosen. */
@@ -64,7 +90,7 @@
         testId?: string;
     }
 
-    let {lanes, start, end, today, todayLabel, period, periodBand = true, cursor, selected = [], open, onpick, oncursor, minSpanDays = 7, nameWidth, testId = 'timeline-lanes'}: Props = $props();
+    let {lanes, start, end, today, todayLabel, period, periodBand = true, periodLabel, cursor, selected = [], open, onpick, oncursor, minSpanDays = 7, nameWidth, testId = 'timeline-lanes'}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
     /** The width ECharts measured, in pixels: it decides the layout (a phone puts the names above the lanes). */
@@ -92,7 +118,12 @@
 
     const startMs = $derived(dayMs(start));
     const endMs = $derived(dayMs(end));
-    const layout = $derived(laneLayout(width, lanes.length, nameWidth));
+    const capsuled = $derived(drawsCapsules(lanes));
+    const layout = $derived(laneLayout(width, lanes.length, nameWidth, capsuled));
+    /** Where a day falls on a plot this wide, at the window of now. */
+    const pixelOn = (plotWidth: number) => dayPixel(startMs, endMs, win, plotWidth);
+    const plotWidthOf = (chartWidth: number, of: LaneLayout) => Math.max(chartWidth - of.gridLeft - of.gridRight, 1);
+    const capsuleLook = $derived(!capsuled ? undefined : capsuleSizes(lanes, pixelOn(plotWidthOf(width, layout))).every((size) => size.width >= CAPSULE_WIDTH) ? 'wide' : 'narrow');
 
     /** The window the axis opens on follows the axis and the days asked: a new axis is a new window. */
     $effect(() => {
@@ -126,7 +157,7 @@
 
     $effect(() => {
         // Everything the drawing depends on is read here, so each of them draws again.
-        void [lanes, start, end, today, todayLabel, period, periodBand, cursor, selected, win.start, win.end, host.dark, host.colorsRevision, layout, container];
+        void [lanes, start, end, today, todayLabel, period, periodBand, periodLabel, cursor, selected, win.start, win.end, host.dark, host.colorsRevision, layout, container];
         void uiLocale();
         void tick().then(render);
     });
@@ -148,9 +179,10 @@
 
     function draw(chart: ECharts, element: HTMLDivElement): void {
         const colors = resolveTimelineColors(host.dark, element);
-        const measured = laneLayout(chart.getWidth(), lanes.length, nameWidth);
-        const plotWidth = Math.max(chart.getWidth() - measured.gridLeft - measured.gridRight, 1);
-        const markGroups = markGroupsOf(lanes, dayPixel(startMs, endMs, win, plotWidth));
+        const measured = laneLayout(chart.getWidth(), lanes.length, nameWidth, capsuled);
+        const plotWidth = plotWidthOf(chart.getWidth(), measured);
+        const pxOf = pixelOn(plotWidth);
+        const todayWord = todayLabel ?? $t('chart.timeline.today');
 
         chart.setOption(
             buildTimelineLanesOption({
@@ -158,7 +190,7 @@
                 start,
                 end,
                 today,
-                todayWord: todayLabel ?? $t('chart.timeline.today'),
+                todayWord,
                 period,
                 periodBand,
                 cursor,
@@ -169,10 +201,26 @@
                 monthNames: monthNames(),
                 formatDay,
                 minSpanDays,
-                markGroups,
+                markGroups: markGroupsOf(lanes, pxOf),
+                capsules: capsuled ? capsuleSizes(lanes, pxOf) : undefined,
+                periodLabel: periodWords(pxOf, plotWidth, todayWord),
             }),
             CHART_SET_OPTION_OPTS,
         );
+    }
+
+    /** The words of the period and where they start; `null` when there are none, or no room for them. */
+    function periodWords(pxOf: (day: string) => number, plotWidth: number, todayWord: string): {text: string; left: number} | null {
+        if (!capsuled || !period || !periodBand || !periodLabel) return null;
+        const marker = markerLabel(period.to, today, todayWord, formatDay);
+        const left = periodLabelLeft({
+            from: pxOf(period.from),
+            to: pxOf(period.to),
+            plotWidth,
+            labelWidth: textWidth(periodLabel, UNDER_PLOT_FONT),
+            markerWidth: textWidth(marker, UNDER_PLOT_FONT) + 2 * TODAY_PILL_PADDING[1],
+        });
+        return left === null ? null : {text: periodLabel, left};
     }
 
     interface ClickParams {
@@ -212,7 +260,7 @@
     }
 </script>
 
-<div class="w-full" data-testid={testId} data-selected={selected.join(',')} data-cursor={cursor ?? ''} data-zoom={`${zoomDays[0]}/${zoomDays[1]}`}>
+<div class="w-full" data-testid={testId} data-selected={selected.join(',')} data-cursor={cursor ?? ''} data-zoom={`${zoomDays[0]}/${zoomDays[1]}`} data-capsules={capsuleLook}>
     <div class="mb-1 flex items-center justify-end gap-1">
         <Button label={$t('chart.timeline.zoomOut')} icon={ZoomOut} display="icon" size="xs" onclick={() => zoomBy(2)} data-testid="{testId}-zoom-out" />
         <Button label={$t('chart.timeline.zoomIn')} icon={ZoomIn} display="icon" size="xs" onclick={() => zoomBy(0.5)} data-testid="{testId}-zoom-in" />

@@ -196,11 +196,12 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
         },
         /**
          * The lane timeline (PF-T1): its axis and the names of its lanes, the line on the period's last day and the band of the
-         * period, the bands (a text band, a thin version span, the life of a bond, the stretch where it is yours) and the
-         * ticks (hollow, the maturity, paid, a day the bond was not yours, a coupon still to be fixed), the rings of its
-         * marks and the group that fuses several. The colours of who wrote a version and of a coupon:
-         * `PROFILE_TIMELINE_COLORS`, `COUPON_CALENDAR_COLORS`. Every mark stands at 3:1 on the card (PF-D42), «to review with
-         * the designer».
+         * period, the bands (a text band, a thin version span), the rings of its marks and the group that fuses several.
+         * For the coupons (GR-7c): the track (the stretch where the bond is yours) and its edge, the line of the bond's life
+         * outside it, the background of the period and its edge, the ring of a capsule and the sign on it, a coupon the issuer
+         * paid (a day the bond was not yours too), the maturity, the pill of «today». The colours of who wrote a version and
+         * of a coupon: `PROFILE_TIMELINE_COLORS`, `COUPON_CALENDAR_COLORS`. Every mark stands at 3:1 on the card (PF-D42) and
+         * a capsule on the track too, but the outer line (GR-D15: the capsules and the flag say the same thing).
          */
         timeline: {
             axisLine: subtle,
@@ -215,14 +216,16 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             textSegmentOn: roles.color('--lf-selected'),
             thinSegment: roles.color('--lf-surface-neutral'),
             segmentText: primary,
-            lifeLine: input,
-            heldSegment: input,
+            track: roles.color('--lf-track'),
+            trackLine: roles.color('--lf-track-line'),
+            trackOuter: roles.color('--lf-track-outer'),
+            period: roles.color('--lf-period'),
+            periodLine: roles.color('--lf-period-line'),
             tickRing: card,
-            hollowTick: card,
+            capsuleSign: roles.color('--lf-on-status'),
             endTick: primary,
             pastTick: muted,
-            preTick: input,
-            unknownTick: secondary,
+            todayPillText: card,
             markRing: card,
             markSelectedRing: primary,
             groupFill: roles.color('--lf-surface-panel'),

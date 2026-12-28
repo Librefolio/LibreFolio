@@ -6,11 +6,14 @@
  * click on a tick means, what the vertical mark on «to» says when «to» is not today (PF-D40, PF-D41), how a lane is laid
  * out on a phone, and what the axis calls a day.
  *
+ * Of a chart with coupons (GR-7c): when it draws capsules at all, how wide each lane's are and how far their click reaches
+ * (`capsuleSizes`), the taller lanes they need, and whether the period's words have room beside the pill of its last day.
+ *
  * Days are `YYYY-MM-DD` strings and are read as UTC midnights, so a test never depends on the machine's time zone.
  */
 import {describe, expect, it} from 'vitest';
 
-import {axisLabelText, DAY_MS, dayMs, dayPixel, groupMarks, groupZoomRange, laneLayout, markerLabel, msDay, nextPick, openWindow, windowContaining, windowDays, zoomedWindow} from './timelineLanes';
+import {axisLabelText, capsuleSizes, DAY_MS, dayMs, dayPixel, drawsCapsules, groupMarks, groupZoomRange, laneLayout, markerLabel, msDay, nextPick, openWindow, periodLabelLeft, windowContaining, windowDays, zoomedWindow, type TickTone, type TimelineLane} from './timelineLanes';
 
 const D = (day: string) => dayMs(day);
 /** One pixel per day: a group is two marks fewer than `gap` days apart. */
@@ -203,6 +206,169 @@ describe('laneLayout — a lane on a phone (test 6)', () => {
 
     it('grows with the lanes', () => {
         expect(laneLayout(1000, 3).height).toBeGreaterThan(laneLayout(1000, 2).height);
+    });
+});
+
+describe('laneLayout with capsules', () => {
+    it('makes a lane 44 px high, 56 on a phone where its name is above, and leaves room for the words under the plot', () => {
+        expect(laneLayout(900, 2, undefined, true)).toMatchObject({laneHeight: 44, laneOffset: 0, gridBottom: 24, gridTop: 24, height: 24 + 2 * 44 + 24});
+        expect(laneLayout(375, 2, undefined, true)).toMatchObject({laneHeight: 56, laneOffset: 10, gridBottom: 24, gridTop: 24, height: 24 + 2 * 56 + 24});
+    });
+
+    it('changes nothing across: the name’s column and the width of the plot', () => {
+        for (const width of [375, 900]) {
+            const {gridLeft, gridRight, nameAbove} = laneLayout(width, 2, 140);
+            expect(laneLayout(width, 2, 140, true)).toMatchObject({gridLeft, gridRight, nameAbove});
+        }
+    });
+});
+
+/** A lane of ticks at these pixels: day N of the axis stands at pixel N times the scale of {@link at}. */
+type Placed = number | [number, TickTone];
+const pixelDay = (pixel: number) => msDay(D('2020-01-01') + pixel * DAY_MS);
+const at = (scale: number) => (day: string) => ((D(day) - D('2020-01-01')) / DAY_MS) * scale;
+function lane(...placed: Placed[]): TimelineLane {
+    return {
+        id: 'lane',
+        label: 'lane',
+        ticks: placed.map((entry) => {
+            const [pixel, tone] = typeof entry === 'number' ? [entry, 'collected' as const] : entry;
+            return {id: tone === 'pre' || tone === 'end' ? null : String(pixel), day: pixelDay(pixel), tone};
+        }),
+    };
+}
+/** The sizes of one lane whose coupons are `distance` px apart. */
+const apart = (distance: number) => capsuleSizes([lane(0, 10, 20)], at(distance / 10))[0];
+
+describe('drawsCapsules — which charts have them', () => {
+    const only = (extra: Partial<TimelineLane>): TimelineLane[] => [
+        {id: 'plain', label: 'plain', segments: [{from: '2026-01-01', to: '2026-02-01', kind: 'text'}]},
+        {id: 'x', label: 'x', ...extra},
+    ];
+
+    it('a chart where one lane has a tick, a stretch that is yours or a life', () => {
+        expect(drawsCapsules(only({ticks: [{id: null, day: '2026-01-01', tone: 'end'}]}))).toBe(true);
+        expect(drawsCapsules(only({segments: [{from: '2026-01-01', to: '2026-02-01', kind: 'held'}]}))).toBe(true);
+        expect(drawsCapsules(only({segments: [{from: '2026-01-01', to: '2026-02-01', kind: 'life'}]}))).toBe(true);
+    });
+
+    it('not the classification card nor the history of a datum: bands, thin spans and marks', () => {
+        expect(drawsCapsules(only({segments: [{from: '2026-01-01', to: '2026-02-01', kind: 'thin'}], marks: [{day: '2026-01-01', who: 'hand'}]}))).toBe(false);
+        expect(drawsCapsules(only({segments: [], ticks: [], marks: []}))).toBe(false);
+        expect(drawsCapsules([])).toBe(false);
+    });
+});
+
+describe('capsuleSizes — wide with its sign, or narrow', () => {
+    it('is 20 px wide while the closest two are 22 px apart, narrow under it', () => {
+        expect(apart(22).width).toBe(20);
+        expect(apart(40).width).toBe(20);
+        expect(apart(21.9).width).toBe(6);
+    });
+
+    it('thins down with the distance, from 6 px to 2', () => {
+        expect(apart(12).width).toBe(6);
+        expect(apart(5).width).toBeCloseTo(3, 6);
+        expect(apart(3).width).toBe(2);
+        expect(apart(1).width).toBe(2);
+    });
+
+    it('leaves 2 px between two capsules from 4 px of distance up', () => {
+        for (let distance = 4; distance <= 60; distance += 0.5) expect(distance - apart(distance).width, `${distance} px apart`).toBeGreaterThanOrEqual(2 - 1e-9);
+    });
+
+    it('looks at the closest two, whatever the order of the ticks', () => {
+        const [ordered] = capsuleSizes([lane(0, 100, 112, 300)], at(1));
+        expect(ordered).toEqual({width: 6, reach: 12});
+        expect(capsuleSizes([lane(300, 0, 112, 100)], at(1))).toEqual([ordered]);
+    });
+
+    it('is wide for a coupon alone, and for a lane that has none', () => {
+        expect(capsuleSizes([lane(50)], at(1))).toEqual([{width: 20, reach: 24}]);
+        expect(capsuleSizes([lane([50, 'end'])], at(1))).toEqual([{width: 20, reach: 24}]);
+        expect(capsuleSizes([{id: 'plan', label: 'plan'}], at(1))).toHaveLength(1);
+    });
+
+    it('does not count the days the bond was not yours, nor the maturity: they are no capsule', () => {
+        expect(capsuleSizes([lane(0, [10, 'pre'], 40)], at(1))[0].width).toBe(20);
+        expect(capsuleSizes([lane(0, 40, [45, 'end'])], at(1))[0].width).toBe(20);
+    });
+
+    it('counts every capsule, whatever its tone', () => {
+        const tones: TickTone[] = ['collected', 'expected', 'unknown', 'notRecorded', 'past'];
+        for (const tone of tones) expect(capsuleSizes([lane(0, [12, tone])], at(1))[0].width, tone).toBe(6);
+    });
+
+    it('decides for the whole chart: one crowded lane makes every lane narrow', () => {
+        const lanes = [lane(0, 40), lane(0, 12), lane(5)];
+        expect(capsuleSizes(lanes, at(1)).map(({width}) => width)).toEqual([6, 6, 6]);
+        expect(capsuleSizes(lanes, at(1), 'chart')).toEqual(capsuleSizes(lanes, at(1)));
+    });
+
+    it('or lane by lane, when asked', () => {
+        expect(capsuleSizes([lane(0, 40), lane(0, 12), lane(5)], at(1), 'lane').map(({width}) => width)).toEqual([20, 6, 20]);
+    });
+});
+
+describe('capsuleSizes — how far the click reaches', () => {
+    it('is 24 px, never more than the distance to the neighbour, never less than the capsule', () => {
+        expect(apart(40).reach).toBe(24);
+        expect(apart(23).reach).toBeCloseTo(23, 6);
+        expect(apart(12).reach).toBeCloseTo(12, 6);
+        expect(apart(1)).toEqual({width: 2, reach: 2});
+    });
+
+    it('is its own lane’s, also when the width is the chart’s', () => {
+        expect(capsuleSizes([lane(0, 40), lane(0, 12)], at(1)).map(({reach}) => reach)).toEqual([24, 12]);
+    });
+
+    it('stops at a day the bond was not yours, which has its own tooltip; the maturity does not count', () => {
+        expect(capsuleSizes([lane(0, [23, 'pre'], 60)], at(1))).toEqual([{width: 20, reach: 23}]);
+        expect(capsuleSizes([lane(0, [10, 'pre'], 60)], at(1)), 'not under its own width').toEqual([{width: 20, reach: 20}]);
+        expect(capsuleSizes([lane(0, 60, [65, 'end'])], at(1))).toEqual([{width: 20, reach: 24}]);
+    });
+
+    it('a monthly bond on a phone, three years on screen: no capsule on another, no click on another’s', () => {
+        const days = Array.from({length: 37}, (_, month) => msDay(Date.UTC(2026, month, 28)));
+        const layout = laneLayout(375, 1, undefined, true);
+        const pixel = dayPixel(D(days[0]), D(days[36]), {start: 0, end: 100}, 375 - layout.gridLeft - layout.gridRight);
+        const [{width, reach}] = capsuleSizes([{id: 'monthly', label: 'monthly', ticks: days.map((day) => ({id: day, day, tone: 'collected' as const}))}], pixel);
+        expect(width, 'precondition: they are narrow').toBeLessThan(20);
+        for (let month = 1; month < days.length; month += 1) {
+            const distance = pixel(days[month]) - pixel(days[month - 1]);
+            expect(distance - width, days[month]).toBeGreaterThanOrEqual(2 - 1e-9);
+            expect(reach, days[month]).toBeLessThanOrEqual(distance + 1e-9);
+        }
+    });
+});
+
+describe('periodLabelLeft — the period’s words under the plot, beside the pill of its last day', () => {
+    // The plot is 500 px, the words 80, the pill 40: it stands on `to`, 20 px on each side
+    const left = (from: number, to: number, labelWidth = 80) => periodLabelLeft({from, to, plotWidth: 500, labelWidth, markerWidth: 40});
+
+    it('starts 2 px inside the period', () => {
+        expect(left(100, 300)).toBe(102);
+    });
+
+    it('is not written when less than 6 px are left before the pill', () => {
+        expect(left(100, 208), 'the words end at 182, the pill starts at 188').toBe(102);
+        expect(left(100, 207)).toBeNull();
+        expect(left(100, 130)).toBeNull();
+    });
+
+    it('starts at the edge of the plot when the period begins before it', () => {
+        expect(left(-900, 300)).toBe(2);
+        expect(left(-900, 100)).toBeNull();
+    });
+
+    it('is not written for a period out of sight, on either side', () => {
+        expect(left(-900, -100)).toBeNull();
+        expect(left(600, 900)).toBeNull();
+    });
+
+    it('has the whole of what is seen when the pill is out of the plot', () => {
+        expect(left(400, 900)).toBe(402);
+        expect(left(400, 900, 120), 'longer than the 100 px seen').toBeNull();
     });
 });
 
