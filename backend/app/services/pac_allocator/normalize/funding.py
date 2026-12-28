@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.app.schemas.pac_allocator.request import RebalancerPlannerRequest
 from backend.app.services.pac_allocator.issues import field_path, section_path
 from backend.app.services.pac_allocator.models import ExactMoney
 from backend.app.services.pac_allocator.normalize.base import _NormalizerBase
@@ -55,8 +56,11 @@ class _FundingRules(_NormalizerBase):
     def validate_selected_funding(self) -> None:
         funding_values = [self.ratio(item.selected.amount, field_path("cash", "cash", item.cash_id, "selected")) for item in self.request.existing_cash]
         funding_values.extend(self.ratio(item.amount.amount, field_path("contributions", "contribution", item.contribution_id, "amount")) for item in self.request.contributions)
-        # A plan that only buys needs money to invest; «Invest and sell» can fund itself by selling.
-        if not funding_values and self.request.policy != "invest_and_sell":
+        # A plan that only buys needs money to invest; «Invest and sell» can fund itself by selling. The Rebalancer's
+        # preview counts with none (PN-SENZA-CASSA): it opens on «Invest only», and the strategy is chosen after the
+        # targets it previews. A step does not stop on a choice made later; the plan still asks for the money.
+        previews_holdings = isinstance(self.request, RebalancerPlannerRequest) and self.request.operation == "preview"
+        if not funding_values and self.request.policy != "invest_and_sell" and not previews_holdings:
             self.issue("allocation.no_selected_funding", section_path("funding"))
 
     def validate_funding_routes(self, cash_by_id: dict[str, object], contribution_by_id: dict[str, object]) -> None:  # noqa: C901 — flat per-route field checks plus one source lookup per source kind

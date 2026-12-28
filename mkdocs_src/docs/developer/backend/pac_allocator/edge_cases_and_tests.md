@@ -8,6 +8,7 @@
 | FX pair missing between two currencies the scenario needs | `allocation.fx_rate_missing` → `needs_input` |
 | Triangle that would create money | `allocation.fx_rate_inconsistent` → `invalid` |
 | Targets not summing to one, or missing | `allocation.target_total_not_one`, `target_weight_missing`; the preview still counts on neutral weights |
+| No selected cash and no contribution, under «Invest only» | `allocation.no_selected_funding` → `needs_input`; the Rebalancer's preview counts anyway, limits included |
 | A cash weight in the PAC beside selected cash that no road takes to a purchase, with at least one Asset that has a weight | `pac_allocator.cash_weight_trapped` → `invalid`: that cash would fill the cell over its share and the plan would buy less to make up. With weights on cash alone the plan runs: it buys nothing, and the table shows the gap of a cell it cannot empty |
 | A cash weight in the PAC that no selected money can reach, conversions included | `pac_allocator.cash_weight_unreachable` → `invalid`: the plan would buy more to make up |
 | A weight on [all the cash](pipeline.md#all-the-cash), when every place money can be in has a weight of its own | `pac_allocator.cash_weight_unreachable` on `other_cash` → `invalid`, in both Tools (`limits.other_cash_is_unreachable`). A contribution can always stay where it is, so with one the plan runs |
