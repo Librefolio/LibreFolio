@@ -125,29 +125,31 @@ export function signedValueColor(v: number, dark: boolean, neutral: string, curr
     return Math.abs(v) < 0.5 / 10 ** cldrCurrencyDigits(currency) ? neutral : v > 0 ? themed(CHART_GAIN_LOSS.portfolio.gain, dark) : themed(CHART_GAIN_LOSS.portfolio.loss, dark);
 }
 
+/**
+ * An amount of the chart's currency: `EUR 1,234.56`, and with `signed` `EUR +5.00` or
+ * `EUR -12.00`, the one form of every signed tooltip row (D23b).
+ *
+ * The sign comes from the same `toLocaleString` call as the digits, in the interface locale
+ * (`uiLocale()`, D23): `-` in the four UI languages and their regions. `signed`
+ * adds `+` to a gain and no sign to an amount that rounds to zero. As in
+ * `formatCurrencyAmountPlain`, only the digits are masked; the currency and the sign stay
+ * readable (D8).
+ */
+export function formatGrowthAmount(v: number | null | undefined, currency: string, signed = false): string {
+    if (v == null) return '—';
+    // `-0 === 0`, so a negative zero becomes +0: `signDisplay: 'auto'` would print it `-0.00`.
+    const digits = cldrCurrencyDigits(currency);
+    const formatted = (v === 0 ? 0 : v).toLocaleString(uiLocale(), {minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: signed ? 'exceptZero' : 'auto'});
+    return `${currency} ${maskFormattedNumber(formatted)}`;
+}
+
 /** The tooltip of the hovered point: its bucket's header, then the rows of the view on screen. */
 export function buildGrowthTooltip(params: any, view: GrowthTooltipView): string {
     const {viewMode, pnlSubmode, eurLabels, pnlLabels, isDark, t} = view;
     const activeChartData = view.entry;
     const {bg: tooltipBg, border: tooltipBorder, textColor, mutedColor} = view.theme;
 
-    /**
-     * Format a number as currency: `EUR 1,234.56`, and with `signed` `EUR +5.00` or
-     * `EUR -12.00`, the one form of every signed tooltip row (D23b).
-     *
-     * The sign comes from the same `toLocaleString` call as the digits, in the interface locale
-     * (`uiLocale()`, D23): `-` in the four UI languages and their regions. `signed`
-     * adds `+` to a gain and no sign to an amount that rounds to zero. As in
-     * `formatCurrencyAmountPlain`, only the digits are masked; the currency and the sign stay
-     * readable (D8).
-     */
-    const fmtCurrency = (v: number | null | undefined, signed = false) => {
-        if (v == null) return '—';
-        // `-0 === 0`, so a negative zero becomes +0: `signDisplay: 'auto'` would print it `-0.00`.
-        const digits = cldrCurrencyDigits(view.baseCurrency);
-        const formatted = (v === 0 ? 0 : v).toLocaleString(uiLocale(), {minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: signed ? 'exceptZero' : 'auto'});
-        return `${view.baseCurrency} ${maskFormattedNumber(formatted)}`;
-    };
+    const fmtCurrency = (v: number | null | undefined, signed = false) => formatGrowthAmount(v, view.baseCurrency, signed);
 
     const items = Array.isArray(params) ? params : [params];
     // The steps themselves: the step holding the pointed day, written under the day itself.
