@@ -537,6 +537,7 @@ def front_portfolio_risk_levels_unit(verbose: bool = False, ui: bool = False, he
             "src/lib/features/risk/levels/partialNotice.test.ts",
             "src/lib/features/risk/levels/shareFormat.test.ts",
             "src/lib/features/risk/levels/benchmarkBars.test.ts",
+            "src/lib/features/risk/levels/riskLevelNav.test.ts",
             "src/lib/features/risk/levels/benchmarkBarsRequests.svelte.test.ts",
             "src/lib/features/risk/riskReturnLevel.test.ts",
             "src/lib/features/risk/levels/l3Trajectory.test.ts",

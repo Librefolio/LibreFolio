@@ -52,14 +52,13 @@
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {formatPercent} from '$lib/utils/core/formatPercent';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
     import RiskBarsBeside from './RiskBarsBeside.svelte';
     import {formatRatio} from './riskAnalysisHelpers';
     import {assetNameColumn, figureCell} from './assetSetTable';
     import {formatPoints, formatShare} from './levels/shareFormat';
-    import {headerWidth, measureHeaderTitle, outsideParts, pointIdOf, referenceRowsFirst, riskReturnNotes, rowIdForPoint, rowIdOf, type RiskReturnCapabilities, type RiskReturnOutside, type RiskReturnRow} from './riskReturnLevel';
+    import {headerWidth, measureHeaderTitle, outsideParts, pointIdOf, referenceRowsFirst, returnText, riskReturnNotes, rowIdForPoint, rowIdOf, volatilityText, type RiskReturnCapabilities, type RiskReturnOutside, type RiskReturnRow} from './riskReturnLevel';
     import {headerFontsSettled} from './headerFonts.svelte';
     import {withRateKey} from './riskFreeRate';
     import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
@@ -129,15 +128,6 @@
     let lineAnchor = $derived(capitalMarketLineAnchor(points));
     let notes = $derived(riskReturnNotes({lineAnchor, capabilities, outside}));
     let outsideShown = $derived(outsideParts(outside));
-
-    function percent(value: number): string {
-        return formatPercent(value, {scale: 100, signed: false, digits: 1});
-    }
-
-    /** A return that may be a loss, so it carries its own sign. */
-    function signedPercent(value: number): string {
-        return `${value < 0 ? '\u2212' : '+'}${formatPercent(Math.abs(value), {scale: 100, signed: false, digits: 1})}`;
-    }
 
     const VALUE_CLASS = 'tabular-nums text-lf-secondary';
 
@@ -307,14 +297,14 @@
                   ),
               ]
             : []),
-        valueColumn('volatility', (row) => row.volatility, percent),
-        valueColumn('expectedReturn', (row) => row.expectedReturn, signedPercent),
+        valueColumn('volatility', (row) => row.volatility, volatilityText),
+        valueColumn('expectedReturn', (row) => row.expectedReturn, returnText),
         ...(capabilities.ratios ? [valueColumn('sortino', (row) => row.sortino, formatRatio), valueColumn('sharpe', (row) => row.sharpe, formatRatio)] : []),
         // Beta and correlation need a benchmark, so their columns exist only where one applies.
         ...(capabilities.benchmark ? [valueColumn('beta', (row) => row.beta, formatRatio), valueColumn('correlation', (row) => row.correlation, formatRatio)] : []),
         // CF-6b: each row against that benchmark — the difference over the period in points, the tracking error and the
         // information ratio, both annualized. The lab's only (`relative`): a portfolio's holdings carry no such figures.
-        ...(capabilities.benchmark && capabilities.relative ? [valueColumn('activeReturn', (row) => row.activeReturn, formatPoints), valueColumn('trackingError', (row) => row.trackingError, percent), valueColumn('informationRatio', (row) => row.informationRatio, formatRatio)] : []),
+        ...(capabilities.benchmark && capabilities.relative ? [valueColumn('activeReturn', (row) => row.activeReturn, formatPoints), valueColumn('trackingError', (row) => row.trackingError, volatilityText), valueColumn('informationRatio', (row) => row.informationRatio, formatRatio)] : []),
     ]);
 
     let selectedRowId = $state<string | null>(null);

@@ -757,6 +757,38 @@
           "omegaWithRate": "Contando desde la tasa libre de riesgo ({rate} al año): por cada 1 perdido por debajo, {omega} ganados por encima.",
           "bothWithRate": "Contando desde la tasa libre de riesgo ({rate} al año): por cada 1 perdido por debajo, {omega} ganados por encima; la mayor subida duró {days}."
         }
+      },
+      "nav": {
+        "label": "Las preguntas de la pestaña",
+        "short": {
+          "l1": "Pérdidas",
+          "move": "Movimientos",
+          "l2": "Diversificación",
+          "l3": "Rentabilidad",
+          "l4": "Escenarios"
+        },
+        "position": "{current} de {total}",
+        "previous": "Pregunta anterior",
+        "next": "Pregunta siguiente",
+        "choose": "Elegir la pregunta",
+        "figure": {
+          "l4": "repetición, choque, simulación"
+        },
+        "warning": "Esta pregunta tiene un aviso",
+        "error": "Esta pregunta tiene un error",
+        "badge": {
+          "worst": "caída",
+          "day": "mal día",
+          "month": "30 días malos",
+          "rally": "subida",
+          "bestDay": "mejor día",
+          "omega": "ganancias/pérdidas",
+          "bets": "apuestas",
+          "betsOf": "{value} de {positions}",
+          "uncovered": "no medido",
+          "return": "rentabilidad",
+          "volatility": "volatilidad"
+        }
       }
     },
     "eligibility": {

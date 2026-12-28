@@ -757,6 +757,38 @@
           "omegaWithRate": "En comptant à partir du taux sans risque ({rate} par an) : pour 1 perdu en dessous, {omega} gagnés au-dessus.",
           "bothWithRate": "En comptant à partir du taux sans risque ({rate} par an) : pour 1 perdu en dessous, {omega} gagnés au-dessus ; la plus forte hausse a duré {days}."
         }
+      },
+      "nav": {
+        "label": "Les questions de l'onglet",
+        "short": {
+          "l1": "Pertes",
+          "move": "Mouvements",
+          "l2": "Diversification",
+          "l3": "Rendement",
+          "l4": "Scénarios"
+        },
+        "position": "{current} sur {total}",
+        "previous": "Question précédente",
+        "next": "Question suivante",
+        "choose": "Choisir la question",
+        "figure": {
+          "l4": "rejeu, choc, simulation"
+        },
+        "warning": "Cette question a un avis",
+        "error": "Cette question a une erreur",
+        "badge": {
+          "worst": "chute",
+          "day": "mauvaise journée",
+          "month": "30 mauvais jours",
+          "rally": "hausse",
+          "bestDay": "meilleur jour",
+          "omega": "gains/pertes",
+          "bets": "paris",
+          "betsOf": "{value} sur {positions}",
+          "uncovered": "non mesuré",
+          "return": "rendement",
+          "volatility": "volatilité"
+        }
       }
     },
     "eligibility": {
