@@ -19,7 +19,7 @@ function rolesOf(html: string): Set<string> {
 const PALETTE = /\bdark:|-(?:violet|purple|emerald|green|red|rose|amber|sky|blue|gray|slate)-\d/;
 
 const cells = createLotCells({
-    label: (_key, fallback) => fallback,
+    label: (_key: string, fallback: string) => fallback,
     translate: () => (key: string) => key,
     currency: () => 'EUR',
     quoteBaseQuantity: () => 1,
