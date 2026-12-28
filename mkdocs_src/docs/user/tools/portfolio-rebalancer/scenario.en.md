@@ -44,6 +44,9 @@ the **Currency conversion**, and **Save to the broker**. See
 [Brokers](../pac-allocator/scenario.md#brokers) in the PAC allocator for the formulas of the
 increment and of the fee.
 
+There is also the **Sale fee**, which can be the same as the purchase fee and
+counts only with **Invest and sell**.
+
 There is no **Usable cash** setting here, because every cash can reach every
 Broker. Two more kinds of card can appear below the Brokers of the plan:
 
@@ -52,11 +55,14 @@ Broker. Two more kinds of card can appear below the Brokers of the plan:
   the Brokers where it buys. You edit it in the **Cash** step.
 - **positions only**: a Broker where you hold some of the positions of the
   scenario but that is not among the Brokers of the plan. Its positions count
-  in the portfolio, but the plan buys nothing there and does not use its cash.
+  in the portfolio, but the plan neither buys nor sells there, and does not use
+  its cash.
   **Add to the plan** reads that Broker from LibreFolio and adds it like any
   copied Broker, so the plan can trade there too.
 
 ## 💼 Assets and positions {: #assets-and-positions }
+
+<!-- [Screenshot Placeholder: tools/rebalancer-step-assets — an Asset with its Positions table: quantity, average cost, value, unrealized gain] -->
 
 You add Assets as in the PAC: search the Assets registered in LibreFolio, add
 **Your Assets**, or add a **Manual Asset**. Prices (**Auto** or **Manual**) and
@@ -82,6 +88,8 @@ Under each Asset, a **Positions** table lists them:
 - **Average cost**: what each unit cost you on average, in the valuation currency,
   named in the column's title. «Auto» is LibreFolio's figure; type your own and it
   becomes «Manual». A cost kept in another currency leaves the field empty.
+  With **Invest and sell**, the tax on a sale is estimated from it (see
+  [Taxes on sales](tax.md)).
 - **Value**: quantity × price, in the currency of the price.
 - **Unrealized gain**: what selling today would gain, before fees and taxes: value
   less average cost, in the valuation currency. When it cannot be computed, point
