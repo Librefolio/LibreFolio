@@ -32,12 +32,12 @@
  *
  * The chart categories (contracts C1–C4 with DV) are edited by key: every chart asks `categoryColor(kind, key, dark)` when
  * it draws, the Lab's engine answers for what changed, and the charts that read categories or roles rebuild their option
- * on `lf:chart-colors-change` (C4) — which the engine also fires for an L1 edit of a role. The asset types and the cash
- * have no literal line any more: their colour is a role (`--lf-cat-<key>`, DV-11), so the «Categories» tab opens their
+ * on `lf:chart-colors-change` (C4) — which the engine also fires for an L1 edit of a role. The asset types, the cash and
+ * «Unknown» have no literal line: their colour is a role (`--lf-cat-<key>`, DV-11), so the «Categories» tab opens their
  * editor on that role and an edit is an L1 change of one variable, which `categoryColor` reads from the page; the sectors
- * stay literal lines of lib/theme/chartCategories.ts. The allocation pie of the dashboard is read through the same hook
- * as the growth chart, its values never written down: the «Categories» tab lists them. The signal itself is counted in the app tab: one each for an L1 edit, a literal inside a role's
- * definition, and a reset.
+ * and the countries are literal lines of lib/theme/chartCategories.ts. The allocation pie of the dashboard is read
+ * through the same hook as the growth chart, its values never written down: the «Categories» tab lists them. The signal
+ * itself is counted in the app tab: one each for an L1 edit, a literal inside a role's definition, and a reset.
  */
 import {expect, test, type Page} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
@@ -162,9 +162,9 @@ interface TypeToEdit {
 }
 
 /**
- * The role each row of the «Categories» tab opens the editor on (its `data-role`): the asset types and the cash are
- * colour roles (`--lf-cat-<key>`, DV-11), the sectors have none and are left out. Read with the tab open and its search
- * cleared, as `categoryValues` leaves it.
+ * The role each row of the «Categories» tab opens the editor on (its `data-role`): the asset types, the cash and
+ * «Unknown» are colour roles (`--lf-cat-<key>`, DV-11), the sectors and the countries have none and are left out. Read
+ * with the tab open and its search cleared, as `categoryValues` leaves it.
  */
 async function categoryRoles(lab: Page): Promise<Map<string, string>> {
     const prefix = 'lab-item-category-';
