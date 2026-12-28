@@ -255,6 +255,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - L'immagine Docker completa è più leggera di circa 60 MB: gli screenshot della guida sono compressi di più, e a occhio sono uguali.
 - La guida online è molto più leggera: pubblica gli screenshot solo in WebP. Chi usa ancora un'immagine light 1.2.1 o precedente non vede più gli screenshot nella guida finché non aggiorna.
 - I diagrammi della guida e i suoi riquadri di nota, consiglio, esempio, attenzione e pericolo seguono i colori dell'app in entrambi i temi, e i suoi grafici si leggono anche in quello scuro.
+- Il controllo dell'immagine nella guida (**Verificare l'immagine che scaricate**) ora chiede il repository, il workflow di rilascio e la versione: una nightly non passa più per una release. Se lo esegue un tuo script, aggiornane il comando.
 
 #### 🛠️ Server, API e riga di comando
 

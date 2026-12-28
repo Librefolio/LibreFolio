@@ -255,6 +255,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La imagen Docker completa pesa unos 60 MB menos: las capturas de la guía se comprimen más y a simple vista se ven igual.
 - La guía en línea pesa mucho menos: publica sus capturas solo en WebP. Con una imagen ligera 1.2.1 o anterior, la guía no muestra capturas hasta que actualices.
 - Los diagramas de la guía y sus recuadros de nota, consejo, ejemplo, advertencia y peligro siguen los colores de la app en los dos temas, y sus gráficos se leen bien en el oscuro.
+- La comprobación de la imagen en la guía (**Verificar la imagen que descargas**) pide ahora el repositorio, el workflow de publicación y la versión: una nightly ya no pasa por una versión publicada. Si la ejecuta un script tuyo, actualiza su comando.
 
 #### 🛠️ Servidor, API y línea de comandos
 
