@@ -58,10 +58,11 @@ The 🕘 clock opens the **History of** window for one item. You find it on a ke
 sector distribution, the geographic distribution and the description; a click on a detail row with a value opens it
 too.
 
-- At the top, a line with one band per value, from the day it is true to the next one. The page's period is shaded.
-  Click a value to find its row in the table, or a row to find its value on the line.
-- For a **number** (a percentage, an amount, a duration…), a chart from the item's first day: a dot marks each new
-  value, coloured by who gave it — a source, or a value written by hand.
+- At the top, a line shows each value from the day it is true to the next, in the colour of who wrote it; countries,
+  sectors and coupon schedules get a rail with a mark per version. The page's period is shaded. Click a value to find its
+  row in the table, or a row to find its value.
+- For a **number** (a percentage, an amount, a duration…), a chart from the item's first day: a mark starts each new
+  value: a circle for a source, a diamond for one written by hand, a hollow diamond for one from before the profile.
 - For the **countries** and the **sectors**, a chart of one change, the newest at first; click another row of the table to
   see that one. **Bars** shows only the entries whose weight moved, the largest move first: the weight before in grey,
   the weight after in the entry's colour, and the difference in percentage points. Ten at first, then **Show N more**.
@@ -70,14 +71,14 @@ too.
   A share with a single country or sector has no chart.
 - Below, the same table as **Latest changes**, with every change of this one item, the same **Forget**, and
   [**Correct**](#data-history) on each row.
-- A text has the table only.
+- A text has no chart.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="The history of the annual cost: a stepped chart with a dot for each new value, the one written by hand in its own colour, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history" alt="The history of the annual cost: a line with a band per value in the colour of who wrote it, a stepped chart with a circle for each value from a source and a diamond for the one written by hand, their legend, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="The history of the countries: the bars of the newest change, each country's weight before in grey and after in its colour, with the difference in points, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="The history of the countries: the line of its versions with their legend, the bars of the newest change, each country's weight before in grey and after in its colour, with the difference in points, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 ### ✏️ Correct a row
