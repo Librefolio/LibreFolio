@@ -7,7 +7,8 @@ Tools for reviewing LibreFolio's look with a designer and for checking that a re
 - **pixel-diff** two snapshots, ranking the changes that are likely real first;
 - build an offline **designer package** (one double click, no install);
 - start a **live test server** for the designer;
-- count every colour expression of the frontend (**colour inventory**).
+- count every colour expression of the frontend (**colour inventory**);
+- build the designer's **workbench**: sheets that judge a colour where it is used, with the values the app has today.
 
 First used for the colour review of v1.2 (October 2026). All outputs are large and go **outside the
 repository**, to `--work-dir`, else `$LF_VISUAL_REVIEW_DIR`, else `LibreFolio_subRepo/LibreFolio_visual_review` next to the
@@ -21,6 +22,8 @@ else `~/LibreFolio_visual_review`.
 | `live_price_check.py` | Checks, in the lane's backend log, that no live-price request reached the backend while a snapshot was captured (exit 1: capture again) |
 | `build_designer_package.py` | Offline package for the designer: `APRI_QUI.html`, `desktop.html`, `mobile.html`, `note_designer.txt`, images, zip |
 | `build_designer_round.py` | The package of a later round: today, before and after, the colours left by reason, the open questions, the role palette; every page in HTML and Markdown |
+| `build_workbench.py` | The designer's workbench: a folder that opens offline, with the matrix of the distances and what a question sheet needs («3c» below) |
+| `workbench/` | What that folder is made of: `build.mjs` (reads the colours from the frontend), `engine.js` (mixes, contrast, ΔE00, answers), `workbench.css`, `distance-matrix.html`, `names.it.json` (the Italian names) |
 | `build_review_notes.py` | The team's Markdown working notes: navigation per shot, role vocabulary, decisions |
 | `designer_live.sh` | Test server with the gallery's data on its own lane (default port 6160), reachable from the local network |
 | `color_inventory.py` | Quantitative colour inventory of `frontend/src` (Markdown summary and CSVs) |
@@ -160,6 +163,82 @@ pipenv run python -m scripts.visual_review.build_designer_round $W/snapshots/can
 - **The «before» is called v1.2**, and the pages say that the two captures are of different days: true for the round
   of 16/10. For another «before» or a pair of the same day (round 3, 18/10), the text of the generated pages had to be
   corrected after the build. An option for it is planned (G-27).
+
+### 3c. The designer's workbench: colours judged where they are used
+```bash
+pipenv run python -m scripts.visual_review.build_workbench giro6-2027-01-10                             # the colours of today
+pipenv run python -m scripts.visual_review.build_workbench giro6-2027-01-10 --proposals proposte.json   # and values to judge
+```
+The folder is `$W/workbench/<name>/`. A double click on `distance-matrix.html` opens it, with no server and no network.
+
+- **No colour is copied by hand.** In round 5 the palette of the sheets was, and six sectors took the wrong name. The
+  builder reads `tokens.css`, the tables of `frontend/src/lib/theme/`, and the contexts of
+  `frontend/src/__tests__/colourContexts.ts`: the same list, limits and accepted pairs as the colour test.
+- **Build again after a colour changes.** The same name refreshes the five generated files and leaves the sheets written
+  beside them as they are.
+- **A new context** goes in `colourContexts.ts`, with its Italian title and names in `workbench/names.it.json`. The build
+  stops on a name that is missing, and says which.
+- **Proposals** are values to judge beside the ones in use: a JSON list, kept outside the repository. The matrix shows
+  each one in place of today's, with the table of what changes and a button that copies it.
+  ```json
+  [{"title": "Un oro più caldo", "colours": {"cat-crypto": {"light": "#7a5a00"}, "Energy": {"dark": "#ffd34d"}}}]
+  ```
+  A colour is named by its key, which the matrix shows over a name. One theme is enough. A colour drawn from another one
+  does not follow it: a proposal for `cat-stock` leaves `broker line 1` as it is, unless it names that one too.
+- **Check:** `src/lib/theme/reviewWorkbench.test.ts` builds a folder, compares it with its sources and opens the page.
+
+**A question sheet** is an HTML page written in the built folder, never in the repository. These lines give it everything:
+```html
+<!doctype html>
+<html lang="it" class="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>Domanda 1</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="workbench.css" />
+  </head>
+  <body data-view="both">
+    <main class="container" id="options"></main>
+    <script src="colours.js"></script>
+    <script src="engine.js"></script>
+    <script>
+      const {colour, contrastRatio, shownContrast, contrastBadge} = window.LF;
+      document.getElementById('options').innerHTML = ['light', 'dark']
+          .map((theme) => {
+              const ratio = contrastRatio(colour('cat-stock', theme), colour('surface-card', theme));
+              return `<div class="surface-frame ${theme}"><div class="frame-card" style="color: var(--lf-cat-stock)">Azione ${shownContrast(ratio)}:1 ${contrastBadge(ratio)}</div></div>`;
+          })
+          .join('');
+    </script>
+  </body>
+</html>
+```
+- **Colours:** in CSS `var(--lf-…)`, in a script `colour('cat-stock', theme)`; a colour of the chart tables is in
+  `LF.COLOURS.tables`, by its name in the code. A frame shows a theme with the class `light` or `dark`.
+- **Figures:** computed from what is drawn, never typed: `contrastRatio`, `deltaE00`, `shownContrast`, `shownDistance`,
+  `contrastBadge`, `distanceBadge`. Rounding never helps a value pass.
+- **Answers:** `setAnswer(question, text)` shows the answer in `#decision-text` and keeps it in the browser;
+  `getAnswers()` gives them all to the closing sheet; `initPage()` wires `#copy-btn` and the filter of the themes.
+- **The rules of a sheet** are the skill `design-system`, «Mockups» and «Judging a colour value».
+
+**Which page for which question** (the designer's models of round 5):
+
+| Question | Page |
+|---|---|
+| One value among a few | A card per option, each on the real piece of the screen, and the whole screen with the chosen one |
+| A family of colours decided together | One panel that sets them all, with the screens they appear in below it |
+| A meaning for each of many places | One choice for all, an exception for each place, the critical places first |
+| A contrast that fails its minimum | A slider on the value, the contrast beside it, and the remedies that change no colour |
+| Two colours that come near | The wheel and the matrix of their context: `distance-matrix.html` |
+| A list used in order | The same page, on the neighbours only (±3) |
+| One option with many details | A sheet of its own, linked from the card of the option |
+| The end of a round | A list of every answer, with the alternatives and a line for a comment |
+
+**Before sending a folder:**
+1. Every sheet opens with no error in the console, and every image and link leads somewhere.
+2. No sheet shows «undefined» or «NaN», and every answer can be copied.
+3. A value that misses a minimum says so on the sheet: 4.5:1 for a text, 3:1 for a sign, ΔE00 10 between two colours.
+4. The sheets, the notes and the values file name the same colours with the same values.
 
 ### 4. Live server for the designer
 ```bash

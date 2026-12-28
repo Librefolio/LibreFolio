@@ -1,0 +1,891 @@
+<!doctype html>
+<!--
+  The matrix of the distances: every context where colours meet, its colour wheel, the pairs that come near, the ΔE00 of
+  each pair in both themes. From the page the designer wrote for round 5 (26/12/2026).
+
+  It holds no colour, no context and no proposal: `colours.js` brings them, written by `build.mjs` from the app's files.
+  Open the copy of a built folder, never this one: the files it loads are only there.
+-->
+<html lang="it" class="light">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>LibreFolio · Distanze fra i colori</title>
+        <link rel="stylesheet" href="tokens.css" />
+        <link rel="stylesheet" href="workbench.css" />
+        <style>
+            .tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+                padding-top: 6px;
+                border-top: 1px solid var(--lf-border-subtle);
+            }
+            .tab,
+            .proposal {
+                appearance: none;
+                border: 1px solid var(--lf-border-input);
+                background: var(--lf-surface-card);
+                color: var(--lf-text-secondary);
+                padding: 4px 9px;
+                border-radius: 8px;
+                font: inherit;
+                font-size: 11.5px;
+                font-weight: 700;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .tab:hover,
+            .proposal:hover {
+                border-color: var(--lf-focus);
+                color: var(--lf-text-primary);
+                background: var(--lf-surface-panel);
+            }
+            .tab[aria-pressed='true'],
+            .proposal[aria-pressed='true'] {
+                background: var(--lf-checked);
+                border-color: var(--lf-checked);
+                color: var(--lf-on-checked);
+            }
+            .tab .status-pill {
+                padding: 0 6px;
+                font-size: 10px;
+            }
+            :is(button, .pair-chip):focus-visible {
+                outline: 2px solid var(--lf-focus);
+                outline-offset: 2px;
+            }
+
+            .control-card {
+                background: var(--lf-surface-card);
+                border: 1px solid var(--lf-border-subtle);
+                border-radius: var(--radius);
+                padding: 12px 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .control-row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px 12px;
+                font-size: 12px;
+                color: var(--lf-text-secondary);
+            }
+            .control-label {
+                font-weight: 700;
+                color: var(--lf-text-primary);
+                min-width: 130px;
+            }
+
+            .two-themes {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+            body[data-view='light'] .two-themes,
+            body[data-view='dark'] .two-themes {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .stat-card {
+                border-radius: var(--radius);
+                border: 1px solid var(--lf-border-subtle);
+                background: var(--lf-surface-card);
+                padding: 12px 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px 8px;
+                align-items: center;
+                font-size: 12px;
+                color: var(--lf-text-secondary);
+            }
+            .pair-chip {
+                appearance: none;
+                font: inherit;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+                padding: 3px 8px;
+                border-radius: 999px;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                border: 1px solid var(--lf-border-input);
+                background: var(--lf-surface-panel);
+                color: var(--lf-text-primary);
+            }
+            .pair-chip:hover {
+                border-color: var(--lf-focus);
+            }
+            .pair-chip[data-state='bad'] {
+                background: var(--lf-danger-soft);
+                border-color: var(--lf-danger);
+                color: var(--lf-danger-on-soft);
+            }
+            .pair-chip[data-state='warn'] {
+                background: var(--lf-warning-soft);
+                border-color: var(--lf-warning);
+                color: var(--lf-warning-on-soft);
+            }
+            .pair-chip[data-state='accepted'] {
+                border-style: dashed;
+            }
+            .dot {
+                width: 11px;
+                height: 11px;
+                border-radius: 3px;
+                border: 1px solid var(--hairline);
+                flex: 0 0 auto;
+                display: inline-block;
+                vertical-align: middle;
+            }
+            .figure {
+                font-family: var(--mono);
+                font-weight: 700;
+            }
+
+            .wheel {
+                width: 100%;
+                max-width: 440px;
+                height: auto;
+                display: block;
+                margin: 0 auto;
+            }
+            .wheel-guide {
+                fill: none;
+                stroke: var(--lf-border-subtle);
+                stroke-dasharray: 3 3;
+            }
+            .wheel-order {
+                fill: none;
+                stroke: var(--lf-text-muted);
+                stroke-width: 1.15;
+                stroke-dasharray: 3 3;
+                opacity: 0.55;
+            }
+            .wheel-degree {
+                fill: var(--lf-text-muted);
+                font: 9px var(--mono);
+            }
+            .wheel-chord {
+                cursor: pointer;
+                stroke: var(--lf-warning);
+                stroke-width: 1.4;
+                stroke-dasharray: 2 3;
+            }
+            .wheel-chord[data-state='bad'] {
+                stroke: var(--lf-danger);
+                stroke-width: 2.2;
+                stroke-dasharray: 4 3;
+            }
+            .wheel-chord[data-state='accepted'] {
+                stroke: var(--lf-text-muted);
+            }
+            .wheel-chord:hover {
+                stroke-width: 3.5;
+            }
+            .wheel-node {
+                cursor: pointer;
+            }
+            .wheel-node line {
+                stroke: var(--lf-border-input);
+                stroke-width: 0.8;
+            }
+            .wheel-node circle {
+                stroke: var(--lf-surface-card);
+                stroke-width: 2;
+            }
+            .wheel-node[data-selected='true'] circle {
+                stroke: var(--lf-text-primary);
+                stroke-width: 2.5;
+            }
+            .wheel-node text {
+                fill: var(--lf-text-primary);
+                font-size: 9px;
+                font-weight: 700;
+            }
+
+            #changes {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .scroll {
+                overflow-x: auto;
+                max-width: 100%;
+            }
+            .change-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12px;
+                background: var(--lf-surface-card);
+            }
+            .change-table :is(th, td) {
+                text-align: left;
+                padding: 6px 8px;
+                border-bottom: 1px solid var(--lf-border-subtle);
+                white-space: nowrap;
+            }
+            .change-table th {
+                font-size: 10.5px;
+                text-transform: uppercase;
+                color: var(--lf-text-muted);
+                background: var(--lf-surface-panel);
+            }
+
+            .matrices {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+            .mat-table {
+                border-collapse: collapse;
+                font-size: 10.5px;
+                table-layout: fixed;
+            }
+            .mat-table :is(th, td) {
+                border: 1px solid var(--lf-border-subtle);
+                text-align: center;
+            }
+            .mat-table td.mat-none {
+                border-color: transparent;
+            }
+            .mat-row {
+                text-align: left !important;
+                position: sticky;
+                left: 0;
+                z-index: 2;
+                background: var(--lf-surface-card);
+                color: var(--lf-text-primary);
+                padding: 0 8px 0 6px;
+                white-space: nowrap;
+                width: 176px;
+                min-width: 176px;
+                height: 34px;
+            }
+            .mat-column {
+                vertical-align: bottom;
+                background: var(--lf-surface-panel);
+                color: var(--lf-text-secondary);
+                padding: 5px 0 4px;
+                font-size: 9.5px;
+            }
+            .mat-column span:first-child {
+                writing-mode: vertical-rl;
+                transform: rotate(180deg);
+                white-space: nowrap;
+                line-height: 1.1;
+                margin-bottom: 4px;
+                display: inline-block;
+            }
+            .mat-table :is(.mat-column, .mat-cell, .mat-self, .mat-none) {
+                width: 34px;
+                min-width: 34px;
+                max-width: 34px;
+            }
+            .mat-cell {
+                height: 34px;
+                padding: 0;
+                font-family: var(--mono);
+                font-weight: 700;
+                font-size: 9.5px;
+                cursor: pointer;
+                background: var(--lf-surface-card);
+                color: var(--lf-success-on-soft);
+            }
+            .mat-cell[data-state='ok'] {
+                background: var(--lf-success-soft);
+            }
+            .mat-cell[data-state='warn'] {
+                background: var(--lf-warning-soft);
+                color: var(--lf-warning-on-soft);
+                box-shadow: inset 0 0 0 1.5px var(--lf-warning);
+            }
+            .mat-cell[data-state='bad'] {
+                background: var(--lf-danger-solid);
+                color: var(--lf-on-danger-solid);
+            }
+            .mat-cell[data-state='accepted'] {
+                background: var(--lf-surface-panel);
+                color: var(--lf-text-primary);
+                outline: 1.5px dashed var(--lf-text-muted);
+                outline-offset: -3px;
+            }
+            .mat-cell[data-reach='out'],
+            .mat-cell[data-quiet='true'] {
+                opacity: 0.3;
+            }
+            .mat-cell:hover {
+                opacity: 1;
+                outline: 2px solid var(--lf-focus);
+                outline-offset: -2px;
+            }
+            .mat-cell[data-selected='true'] {
+                opacity: 1;
+                outline: 2.5px solid var(--lf-text-primary);
+                outline-offset: -2px;
+            }
+            .mat-self {
+                background: var(--lf-surface-panel);
+                color: var(--lf-text-muted);
+            }
+
+            #pair-popover {
+                position: fixed;
+                z-index: 200;
+                width: 396px;
+                max-width: calc(100vw - 24px);
+                max-height: calc(100vh - 24px);
+                overflow-y: auto;
+                border-radius: 14px;
+                border: 1px solid var(--lf-border-raised);
+                background: var(--lf-surface-card);
+                box-shadow: 0 20px 52px var(--lf-shadow-raised);
+                padding: 12px 14px;
+                flex-direction: column;
+                gap: 10px;
+                font-size: 11px;
+            }
+            #pair-popover[data-state='open'] {
+                display: flex;
+            }
+            #pair-popover[data-state='closed'] {
+                display: none;
+            }
+            .pop-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                font-size: 12px;
+                font-weight: 800;
+            }
+            .pop-squares {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                border-radius: 10px;
+                overflow: hidden;
+                border: 1px solid var(--hairline);
+            }
+            .pop-square {
+                min-height: 126px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 4px;
+                font-weight: 800;
+                font-size: 13px;
+                text-align: center;
+                padding: 8px;
+            }
+            .pop-columns {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .pop-box {
+                background: var(--lf-surface-panel);
+                border: 1px solid var(--lf-border-subtle);
+                border-radius: 9px;
+                padding: 8px 9px;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+            .pop-line {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                gap: 2px 6px;
+                color: var(--lf-text-secondary);
+            }
+            .pop-line .figure {
+                color: var(--lf-text-primary);
+            }
+
+            @media (max-width: 820px) {
+                /* The controls stay in sight while the page scrolls: on a phone each row is one line, and scrolls by itself. */
+                .tabs,
+                .toolbar-bottom {
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                }
+                :is(.tabs, .toolbar-bottom) button {
+                    flex: none;
+                    white-space: nowrap;
+                }
+                .toolbar-bottom > * {
+                    flex: none;
+                    flex-wrap: nowrap;
+                }
+                .two-themes {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body data-view="both">
+        <header class="toolbar">
+            <div class="toolbar-inner">
+                <div class="toolbar-top">
+                    <div class="title-block">
+                        <span class="brand-dot" aria-hidden="true"></span>
+                        <h1>Distanze fra i colori, contesto per contesto</h1>
+                        <span class="nav-badge" id="build-name"></span>
+                    </div>
+                    <div class="toolbar-controls">
+                        <div class="seg-group">
+                            <button type="button" class="seg-btn active" data-view-btn="both">Chiaro + scuro</button>
+                            <button type="button" class="seg-btn" data-view-btn="light">Solo chiaro</button>
+                            <button type="button" class="seg-btn" data-view-btn="dark">Solo scuro</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="toolbar-bottom">
+                    <div class="seg-group">
+                        <button type="button" class="seg-btn" data-scale="usual">Soglia della regola (distinto da 10)</button>
+                        <button type="button" class="seg-btn" data-scale="strict">Soglia severa (distinto da 14)</button>
+                    </div>
+                    <div class="pill-group">
+                        <button type="button" class="opt-pill" data-highlight="0">Tutte le coppie</button>
+                        <button type="button" class="opt-pill" data-highlight="12">Evidenzia sotto 12</button>
+                        <button type="button" class="opt-pill" data-highlight="10">Evidenzia sotto 10</button>
+                    </div>
+                </div>
+                <nav class="tabs" id="tabs" aria-label="Contesti"></nav>
+            </div>
+        </header>
+
+        <main class="container">
+            <p class="callout" id="not-built">Questa pagina non ha trovato i suoi colori. Aprila dalla cartella generata, insieme agli altri file: da sola non funziona.</p>
+            <div class="callout">
+                <p>
+                    <strong>Due colori si confrontano solo dove si incontrano.</strong> Ogni scheda in alto è un posto dell'app: una torta, una tabella, un grafico. Colori uguali in schede diverse non sono un problema, perché nessuno li vede insieme. I valori sono quelli che l'app usa oggi, letti
+                    dai suoi file; nelle schede il numero accanto al nome dice quante coppie sono sotto la soglia, nei due temi.
+                </p>
+            </div>
+
+            <section class="control-card">
+                <div class="control-row"><span class="control-label">Dove si incontrano</span><span id="where"></span></div>
+                <div class="control-row" id="proposals"></div>
+                <div class="control-row" id="windows">
+                    <span class="control-label">Lista in ordine</span>
+                    <span class="pill-group" id="window-buttons"></span>
+                    <span>I colori si assegnano in fila: contano le posizioni vicine, nella fascia lungo la diagonale.</span>
+                </div>
+            </section>
+
+            <section id="changes" hidden>
+                <div class="section-head">
+                    <h2 id="changes-title"></h2>
+                    <span class="hint" id="changes-hint"></span>
+                    <button type="button" class="copy-btn" id="copy-proposal">Copia la proposta</button>
+                </div>
+                <div class="scroll">
+                    <table class="change-table">
+                        <thead>
+                            <tr>
+                                <th>Colore</th>
+                                <th>Tema</th>
+                                <th>In uso</th>
+                                <th>Proposto</th>
+                                <th>Contrasto sulla card</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section>
+                <div class="section-head">
+                    <h2 id="wheel-title"></h2>
+                    <span class="hint">Angolo = tinta · distanza dal centro = saturazione · una linea unisce due colori sotto la soglia: cliccala</span>
+                </div>
+                <div class="two-themes" id="wheels"></div>
+            </section>
+
+            <section>
+                <div class="section-head">
+                    <h2>Coppie sotto la soglia</h2>
+                    <span class="hint">Clicca una coppia per vederla da vicino</span>
+                </div>
+                <div class="two-themes" id="stats"></div>
+            </section>
+
+            <section>
+                <div class="section-head">
+                    <h2 id="matrix-title"></h2>
+                    <span class="hint">Clicca una casella per vedere la coppia da vicino</span>
+                </div>
+                <div class="matrices" id="matrices"></div>
+            </section>
+        </main>
+
+        <div id="pair-popover" role="dialog" aria-label="La coppia da vicino" data-state="closed"></div>
+
+        <script src="colours.js"></script>
+        <script src="engine.js"></script>
+        <script>
+            (() => {
+                const {COLOURS, DISTANCE, colour, hexToRgb, hslOf, labOf, mixSrgb, contrastRatio, deltaE00, distanceLevel, readableTextOn, shownDistance, shownContrast, inItalian, distanceBadge, contrastBadge, escapeHtml, copyText, initPage} = window.LF;
+
+                const THEMES = ['light', 'dark'];
+                const THEME_NAME = {light: 'Tema chiaro', dark: 'Tema scuro'};
+                /** An accepted pair stays accepted while it does not come nearer than it was, as in the colour test. */
+                const TOLERANCE = 0.05;
+                const byId = (id) => document.getElementById(id);
+                const popover = byId('pair-popover');
+
+                const state = {
+                    context: COLOURS.contexts[0].id,
+                    proposal: 'in-use',
+                    /** How many places apart two colours still meet; 0 for all, `null` for the context's own rule. */
+                    reach: null,
+                    scale: 'usual',
+                    highlight: 0,
+                    pair: [],
+                    popover: {open: false, theme: 'light', anchor: null},
+                };
+
+                // --- What is judged ---------------------------------------------------------------------------------------
+
+                const contextOf = (id) => COLOURS.contexts.find((context) => context.id === id);
+                const proposal = () => COLOURS.proposals[state.proposal] ?? null;
+
+                /** The colours of a context, with the values of the chosen proposal where it has one. */
+                const membersOf = (context) => context.members.map((member) => ({...member, ...proposal()?.colours[member.key]}));
+
+                const reachOf = (context) => (context.id === state.context && state.reach !== null ? state.reach : (context.reach ?? 0));
+
+                /** Every pair of a context in a theme, the nearest first. */
+                function pairsOf(context, theme) {
+                    const members = membersOf(context);
+                    const reach = reachOf(context);
+                    const pairs = [];
+                    members.forEach((second, row) => {
+                        members.slice(0, row).forEach((first, column) => {
+                            const distance = deltaE00(first[theme], second[theme]);
+                            const level = distanceLevel(distance, state.scale);
+                            const accepted = level !== 'ok' && context.accepted.some((entry) => entry.theme === theme && entry.pair.includes(first.key) && entry.pair.includes(second.key) && distance >= entry.measured - TOLERANCE);
+                            pairs.push({first, second, row, column, distance, state: accepted ? 'accepted' : level, meets: reach === 0 || row - column <= reach});
+                        });
+                    });
+                    return pairs.sort((a, b) => a.distance - b.distance);
+                }
+
+                const count = (pairs, wanted) => pairs.filter((pair) => pair.meets && pair.state === wanted).length;
+                const isChosen = (first, second) => state.pair.includes(first.key) && state.pair.includes(second.key);
+                const pairData = (theme, {first, second, state: judged}) => `data-theme="${theme}" data-first="${escapeHtml(first.key)}" data-second="${escapeHtml(second.key)}" data-state="${judged}"`;
+                const pairTitle = (theme, {first, second, distance}) => escapeHtml(`${first.name} (${first[theme]}) ↔ ${second.name} (${second[theme]}): ΔE00 ${shownDistance(distance)}`);
+                const dot = (hex) => `<span class="dot" style="background: ${hex}"></span>`;
+
+                // --- The header -------------------------------------------------------------------------------------------
+
+                function drawHeader(context) {
+                    byId('tabs').innerHTML = COLOURS.contexts
+                        .map((entry) => {
+                            const pairs = THEMES.flatMap((theme) => pairsOf(entry, theme));
+                            const [bad, warn] = [count(pairs, 'bad'), count(pairs, 'warn')];
+                            const level = bad ? 'bad' : warn ? 'warn' : 'ok';
+                            return `<button type="button" class="tab" data-context="${entry.id}" aria-pressed="${entry.id === state.context}">${escapeHtml(entry.title)}<span class="status-pill status-${level}">${bad + warn || '✓'}</span></button>`;
+                        })
+                        .join('');
+
+                    const choices = [['in-use', 'In uso'], ...COLOURS.proposals.map(({title}, index) => [index, title])];
+                    byId('proposals').innerHTML =
+                        '<span class="control-label">Valori</span>' +
+                        choices.map(([id, title]) => `<button type="button" class="proposal" data-proposal="${id}" aria-pressed="${String(id) === state.proposal}">${escapeHtml(title)}</button>`).join('') +
+                        (COLOURS.proposals.length ? '' : '<span>Nessuna proposta in questa cartella: si vedono i colori di oggi.</span>');
+
+                    byId('windows').hidden = !context.reach;
+                    if (context.reach) {
+                        const windows = [
+                            [context.reach, `±${context.reach} posizioni (la regola)`],
+                            [context.reach - 1, `±${context.reach - 1} posizioni`],
+                            [0, 'Tutte le coppie'],
+                        ];
+                        byId('window-buttons').innerHTML = windows.map(([reach, text]) => `<button type="button" class="opt-pill ${reach === reachOf(context) ? 'active' : ''}" data-window="${reach}">${text}</button>`).join('');
+                    }
+                    for (const button of document.querySelectorAll('[data-scale]')) button.classList.toggle('active', button.dataset.scale === state.scale);
+                    for (const button of document.querySelectorAll('[data-highlight]')) button.classList.toggle('active', Number(button.dataset.highlight) === state.highlight);
+                }
+
+                // --- The proposal, from what to what ----------------------------------------------------------------------
+
+                /** What a proposal changes among some colours, one line for each theme. */
+                function changesOf(members) {
+                    return members.flatMap((member) => THEMES.filter((theme) => proposal()?.colours[member.key]?.[theme] !== undefined).map((theme) => ({member, theme, before: member[theme], after: proposal().colours[member.key][theme]}))).filter(({before, after}) => before !== after);
+                }
+
+                function drawChanges(context) {
+                    const changes = changesOf(context.members);
+                    byId('changes').hidden = proposal() === null;
+                    if (proposal() === null) return;
+                    byId('changes-title').textContent = proposal().title;
+                    byId('changes-hint').textContent = changes.length ? 'I colori di questa scheda che cambiano' : 'In questa scheda non cambia nessun colore';
+                    const ratio = (hex, theme) => contrastRatio(hex, colour('surface-card', theme));
+                    byId('changes').querySelector('tbody').innerHTML = changes
+                        .map(
+                            ({member, theme, before, after}) => `<tr>
+                      <td><strong>${escapeHtml(member.name)}</strong> <span class="code-tag">${escapeHtml(member.key)}</span></td>
+                      <td>${THEME_NAME[theme]}</td>
+                      <td>${dot(before)} <span class="figure">${before}</span></td>
+                      <td>${dot(after)} <span class="figure">${after}</span></td>
+                      <td><span class="figure">${shownContrast(ratio(before, theme))} → ${shownContrast(ratio(after, theme))}</span> ${contrastBadge(ratio(after, theme))}</td>
+                    </tr>`,
+                        )
+                        .join('');
+                }
+
+                /** The whole proposal in words, every context's colours once. */
+                function proposalText() {
+                    const members = new Map(COLOURS.contexts.flatMap((context) => context.members.map((member) => [member.key, member])));
+                    return [proposal().title, ...changesOf([...members.values()]).map(({member, theme, before, after}) => `${member.name} (${member.key}), ${THEME_NAME[theme].toLowerCase()}: ${before} → ${after}`)].join('\n');
+                }
+
+                // --- The wheel --------------------------------------------------------------------------------------------
+
+                const CENTRE = 210;
+                const at = (degrees, radius) => {
+                    const angle = ((degrees - 90) * Math.PI) / 180;
+                    return [CENTRE + radius * Math.cos(angle), CENTRE + radius * Math.sin(angle)].map((value) => value.toFixed(1));
+                };
+
+                function wheel(context, theme) {
+                    const members = membersOf(context);
+                    const nodes = members.map((member) => {
+                        const hsl = hslOf(member[theme]);
+                        const radius = 14 + (hsl.s / 100) * 122;
+                        return {member, hsl, radius, point: at(hsl.h, radius)};
+                    });
+                    // Neighbours by hue write their names at two distances, so fewer of them overlap.
+                    const byHue = [...nodes].sort((a, b) => a.hsl.h - b.hsl.h);
+                    byHue.forEach((node, index) => (node.label = at(node.hsl.h, Math.min(188, node.radius + (index % 2 === 0 ? 17 : 25)))));
+                    const pointOf = new Map(nodes.map(({member, point}) => [member.key, point]));
+
+                    // The ring is a reference of the hues, not a colour of the app: the browser computes it from the angle.
+                    const lightness = theme === 'light' ? 45 : 68;
+                    const ring = Array.from({length: 24}, (_, index) => {
+                        const angle = index * 15;
+                        const [a, b, c, d] = [at(angle, 148), at(angle, 156), at(angle + 15, 156), at(angle + 15, 148)];
+                        return `<path d="M ${a} L ${b} A 156 156 0 0 1 ${c} L ${d} A 148 148 0 0 0 ${a} Z" fill="hsl(${angle} 65% ${lightness}%)" opacity="0.45" />`;
+                    }).join('');
+                    const guides = [46, 91, 136].map((radius) => `<circle class="wheel-guide" cx="${CENTRE}" cy="${CENTRE}" r="${radius}" />`).join('');
+                    const degrees = [0, 60, 120, 180, 240, 300]
+                        .map((angle) => {
+                            const [x, y] = at(angle, 167);
+                            return `<text class="wheel-degree" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${angle}°</text>`;
+                        })
+                        .join('');
+                    const order = context.reach ? `<polyline class="wheel-order" points="${nodes.map(({point}) => point.join(',')).join(' ')}" />` : '';
+                    const near = pairsOf(context, theme).filter((pair) => pair.meets && pair.state !== 'ok');
+                    const chords = near
+                        .map((pair) => {
+                            const [[x1, y1], [x2, y2]] = [pointOf.get(pair.first.key), pointOf.get(pair.second.key)];
+                            return `<line class="wheel-chord" ${pairData(theme, pair)} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><title>${pairTitle(theme, pair)}</title></line>`;
+                        })
+                        .join('');
+                    const drawn = nodes
+                        .map(({member, hsl, point: [x, y], label: [labelX, labelY]}) => {
+                            const chosen = state.pair.includes(member.key);
+                            return `<g class="wheel-node" data-theme="${theme}" data-member="${escapeHtml(member.key)}" data-selected="${chosen}">
+                      <line x1="${x}" y1="${y}" x2="${labelX}" y2="${labelY}" />
+                      <circle cx="${x}" cy="${y}" r="${chosen ? 10 : 8}" fill="${member[theme]}"><title>${escapeHtml(member.name)} (${member[theme]}) · tinta ${hsl.h}°, saturazione ${hsl.s}%, luminosità ${hsl.l}%</title></circle>
+                      <text x="${labelX}" y="${labelY}" text-anchor="middle" dominant-baseline="middle">${escapeHtml(member.short)}</text>
+                    </g>`;
+                        })
+                        .join('');
+                    return `<div class="surface-frame ${theme} only-${theme}">
+              <div class="frame-label"><span>${THEME_NAME[theme]}</span><span>${members.length} colori · ${near.length} linee</span></div>
+              <div class="frame-card"><svg class="wheel" viewBox="0 0 420 420" role="img" aria-label="Ruota dei colori, ${THEME_NAME[theme].toLowerCase()}">${ring}${guides}${degrees}${order}${chords}${drawn}</svg></div>
+            </div>`;
+                }
+
+                // --- The pairs under the limit ----------------------------------------------------------------------------
+
+                function stats(context, theme) {
+                    const pairs = pairsOf(context, theme).filter((pair) => pair.meets);
+                    const near = pairs.filter((pair) => pair.state !== 'ok');
+                    const words = DISTANCE[state.scale];
+                    const accepted = count(pairs, 'accepted');
+                    const pill = (level, text) => `<span class="status-pill status-${level}">${text}</span>`;
+                    const chips = near
+                        .map(
+                            (pair) => `<button type="button" class="pair-chip" ${pairData(theme, pair)} title="${pairTitle(theme, pair)}">
+                      ${dot(pair.first[theme])}${dot(pair.second[theme])}
+                      <span>${escapeHtml(pair.first.name)} ↔ ${escapeHtml(pair.second.name)}${pair.state === 'accepted' ? ' · accettata' : ''}</span>
+                      <span class="figure">${shownDistance(pair.distance)}</span>
+                    </button>`,
+                        )
+                        .join('');
+                    return `<div class="stat-card ${theme} only-${theme}" data-theme="${theme}">
+              <div class="frame-label"><span>${THEME_NAME[theme]}</span><span>${pairs.length} coppie che si incontrano</span></div>
+              <div class="row">
+                ${pill(count(pairs, 'bad') ? 'bad' : 'ok', `${count(pairs, 'bad')} · ${escapeHtml(words.bad)}`)}
+                ${pill(count(pairs, 'warn') ? 'warn' : 'ok', `${count(pairs, 'warn')} · ${words.warn}`)}
+                ${pill('ok', `${count(pairs, 'ok')} · ${words.ok}`)}
+                ${accepted ? `<span>già accettate: ${accepted}</span>` : ''}
+              </div>
+              <div class="row">${chips || `✓ Tutte le coppie arrivano almeno a ${words.distinct}; la più vicina è a ${shownDistance(pairs[0].distance)}`}</div>
+            </div>`;
+                }
+
+                // --- The matrix -------------------------------------------------------------------------------------------
+
+                function matrix(context, theme) {
+                    const members = membersOf(context);
+                    const pairs = new Map(pairsOf(context, theme).map((pair) => [`${pair.row}:${pair.column}`, pair]));
+                    const cell = (row, column) => {
+                        if (column > row) return '<td class="mat-none"></td>';
+                        if (column === row) return '<td class="mat-self">—</td>';
+                        const pair = pairs.get(`${row}:${column}`);
+                        const quiet = state.highlight > 0 && pair.distance >= state.highlight;
+                        return `<td class="mat-cell" ${pairData(theme, pair)} data-reach="${pair.meets ? 'in' : 'out'}" data-quiet="${quiet}" data-selected="${isChosen(pair.first, pair.second)}" title="${pairTitle(theme, pair)}">${shownDistance(pair.distance)}</td>`;
+                    };
+                    const head = members.map((member) => `<th class="mat-column" title="${escapeHtml(member.name)} (${member[theme]})"><span>${escapeHtml(member.short)}</span><br />${dot(member[theme])}</th>`).join('');
+                    const rows = members.map((member, row) => `<tr><th class="mat-row" title="${escapeHtml(member.key)}">${dot(member[theme])} ${escapeHtml(member.name)}</th>${members.map((_, column) => cell(row, column)).join('')}</tr>`).join('');
+                    return `<div class="surface-frame ${theme} only-${theme}">
+              <div class="frame-label"><span>${THEME_NAME[theme]}</span><span>${members.length} colori</span></div>
+              <div class="frame-card scroll"><table class="mat-table"><thead><tr><th class="mat-row">ΔE00</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+            </div>`;
+                }
+
+                // --- One pair, near ---------------------------------------------------------------------------------------
+
+                function closePopover() {
+                    state.popover.open = false;
+                    popover.dataset.state = 'closed';
+                }
+
+                function metrics(member, theme) {
+                    const hex = member[theme];
+                    const hsl = hslOf(hex);
+                    const card = colour('surface-card', theme);
+                    const [onCard, onBadge] = [contrastRatio(hex, card), contrastRatio(hex, mixSrgb(hex, card, 0.14))];
+                    const line = (name, value) => `<div class="pop-line"><span>${name}</span><span class="figure">${value}</span></div>`;
+                    return `<div class="pop-box">
+              <strong>${escapeHtml(member.name)}</strong>
+              ${line('Chiave', escapeHtml(member.key))}
+              ${line('RGB', hexToRgb(hex).join(', '))}
+              ${line('HSL', `${hsl.h}° · ${hsl.s}% · ${hsl.l}%`)}
+              ${line(
+                  'Lab',
+                  labOf(hex)
+                      .map((value) => inItalian(value, 1))
+                      .join(' · '),
+              )}
+              ${line('Sulla card', `${shownContrast(onCard)}:1 ${contrastBadge(onCard)}`)}
+              ${line('Sulla sua etichetta', `${shownContrast(onBadge)}:1 ${contrastBadge(onBadge)}`)}
+            </div>`;
+                }
+
+                function drawPopover(context) {
+                    if (!state.popover.open) return closePopover();
+                    const {theme, anchor} = state.popover;
+                    const pair = pairsOf(context, theme).find(({first, second}) => isChosen(first, second));
+                    if (!pair) return closePopover();
+                    const other = theme === 'light' ? 'dark' : 'light';
+                    const {first, second, distance} = pair;
+                    const hues = Math.abs(hslOf(first[theme]).h - hslOf(second[theme]).h);
+                    const square = (member) => `<div class="pop-square" style="background: ${member[theme]}; color: ${readableTextOn(member[theme])}">${escapeHtml(member.name)}<span class="figure">${member[theme]}</span></div>`;
+                    popover.className = theme;
+                    popover.dataset.state = 'open';
+                    popover.innerHTML = `
+              <div class="pop-head">
+                <span>${THEME_NAME[theme]}</span>
+                <span class="row">
+                  <button type="button" class="ghost-btn" id="popover-theme">Vedi nel ${THEME_NAME[other].toLowerCase()}</button>
+                  <button type="button" class="ghost-btn" id="popover-close" aria-label="Chiudi">×</button>
+                </span>
+              </div>
+              <div class="pop-squares">${square(first)}${square(second)}</div>
+              <div class="pop-columns">${metrics(first, theme)}${metrics(second, theme)}</div>
+              <div class="pop-box">
+                <div class="pop-line"><strong>Distanza ΔE00 <span class="figure">${shownDistance(distance)}</span></strong>${pair.state === 'accepted' ? '<span class="status-pill status-ok">Coppia accettata</span>' : distanceBadge(distance, state.scale)}</div>
+                <div class="pop-line"><span>Nel ${THEME_NAME[other].toLowerCase()}</span><span class="figure">${shownDistance(deltaE00(first[other], second[other]))}</span></div>
+                <div class="pop-line"><span>Contrasto fra i due</span><span class="figure">${shownContrast(contrastRatio(first[theme], second[theme]))}:1</span></div>
+                <div class="pop-line"><span>Differenza di luminosità (L*)</span><span class="figure">${inItalian(Math.abs(labOf(first[theme])[0] - labOf(second[theme])[0]), 1)}</span></div>
+                <div class="pop-line"><span>Differenza di tinta</span><span class="figure">${Math.min(hues, 360 - hues)}°</span></div>
+                ${pair.meets ? '' : '<div class="pop-line"><span>Nella lista sono lontani: di solito non si vedono insieme.</span></div>'}
+              </div>`;
+
+                    // Beside what was clicked, inside the window.
+                    const margin = 12;
+                    const right = anchor.right + 10;
+                    const left = right + popover.offsetWidth > window.innerWidth - margin ? anchor.left - popover.offsetWidth - 10 : right;
+                    popover.style.left = `${Math.max(margin, left)}px`;
+                    popover.style.top = `${Math.max(margin, Math.min(anchor.top - 24, window.innerHeight - popover.offsetHeight - margin))}px`;
+                }
+
+                // --- The page ---------------------------------------------------------------------------------------------
+
+                function draw() {
+                    const context = contextOf(state.context);
+                    drawHeader(context);
+                    drawChanges(context);
+                    byId('wheel-title').textContent = `${context.title} · la ruota`;
+                    byId('matrix-title').textContent = `${context.title} · la matrice`;
+                    for (const [id, part] of [
+                        ['wheels', wheel],
+                        ['stats', stats],
+                        ['matrices', matrix],
+                    ])
+                        byId(id).innerHTML = THEMES.map((theme) => part(context, theme)).join('');
+                    byId('where').textContent = context.where;
+                    drawPopover(context);
+                }
+
+                function openPair(element, first, second) {
+                    state.pair = [first, second];
+                    state.popover = {open: true, theme: element.dataset.theme, anchor: element.getBoundingClientRect()};
+                }
+
+                /** The colour nearest to one, in a theme: what its node on the wheel is compared with. */
+                function nearestTo(key, theme) {
+                    const pair = pairsOf(contextOf(state.context), theme).find(({first, second}) => first.key === key || second.key === key);
+                    return pair.first.key === key ? pair.second.key : pair.first.key;
+                }
+
+                /** One listener for the whole page: what is drawn again needs no listener of its own. */
+                const ACTIONS = {
+                    '[data-context]': ({dataset}) => Object.assign(state, {context: dataset.context, reach: null, pair: []}),
+                    '[data-proposal]': ({dataset}) => (state.proposal = dataset.proposal),
+                    '[data-window]': ({dataset}) => (state.reach = Number(dataset.window)),
+                    '[data-scale]': ({dataset}) => (state.scale = dataset.scale),
+                    '[data-highlight]': ({dataset}) => (state.highlight = Number(dataset.highlight)),
+                    '.mat-cell, .pair-chip, .wheel-chord': (element) => openPair(element, element.dataset.first, element.dataset.second),
+                    '.wheel-node': (element) => openPair(element, element.dataset.member, nearestTo(element.dataset.member, element.dataset.theme)),
+                    '#popover-theme': () => (state.popover.theme = state.popover.theme === 'light' ? 'dark' : 'light'),
+                    '#popover-close': closePopover,
+                };
+                document.addEventListener('click', ({target}) => {
+                    const copy = target.closest('#copy-proposal');
+                    if (copy) return copyText(proposalText(), copy);
+                    if (!popover.contains(target)) closePopover();
+                    for (const [selector, act] of Object.entries(ACTIONS)) {
+                        const element = target.closest(selector);
+                        if (!element) continue;
+                        act(element);
+                        return draw();
+                    }
+                });
+                document.addEventListener('keydown', ({key}) => key === 'Escape' && closePopover());
+
+                byId('build-name').textContent = COLOURS.name;
+                initPage();
+                draw();
+                byId('not-built').hidden = true;
+            })();
+        </script>
+    </body>
+</html>

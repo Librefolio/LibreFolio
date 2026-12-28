@@ -643,6 +643,10 @@ describe('one series, one role — the same in the card, the chart and the toolt
     it('the measure is the violet of the stocks, away from the price line it is drawn on', () => {
         expect(SIGNAL_COLORS.measure).toBe(inBoth('--lf-cat-stock').light);
     });
+
+    it('the preview of the changes not saved yet is the violet of the stocks too: a solid line, where a measure is dotted', () => {
+        expect(SIGNAL_COLORS.preview).toBe(inBoth('--lf-cat-stock').light);
+    });
 });
 
 describe('one colour per event — the Growth chart and the lots read one entry (round 5, D17)', () => {

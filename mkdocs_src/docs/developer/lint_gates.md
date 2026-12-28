@@ -173,7 +173,7 @@ npm run test:unit -- gate.test   # every *.gate.test.ts (Vitest filters by file 
 | `routes/rootLayoutAwaitingRestore.gate.test.ts` | The root layout wraps every page in `AwaitingRestoreGate` |
 | `signalRendering.gate.test.ts` | A chart's saved signals are drawn through one renderer |
 | `themeColorMeta.gate.test.ts` | One light/dark colour pair for the PWA title bar, and static copies of the roles agree with `tokens.css` |
-| `themeComponentTokens.gate.test.ts` | Each component colour token is defined once and loaded where it is read |
+| `themeComponentTokens.gate.test.ts` | No component has colour tokens of its own: a `<style>` reads the colour roles |
 | `themeModeReads.gate.test.ts` | The page theme is read and watched in one place, `$lib/theme/themeMode` |
 | `themeRoles.gate.test.ts` | The colour ratchet and the grammar of the colour roles |
 | `themeTokens.gate.test.ts` | The contract of the colour roles in `tokens.css`, in both themes |
