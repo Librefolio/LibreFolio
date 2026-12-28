@@ -2,19 +2,26 @@
 /**
  * The chart card of the asset detail page: the attributes its E2E read, what it offers when there is nothing to draw, and
  * the rolling return's problem under the chart. The page's own handlers are not under test; the chart and the aesthetics
- * panel are stand-ins (no canvas). Invented data.
+ * panel are stand-ins (no canvas); the chart's stand-in writes the two currency flags it receives. Invented data.
  */
 import {beforeAll, describe, expect, it, vi} from 'vitest';
 import type {ComponentProps} from 'svelte';
-import {fireEvent, render, screen, setupI18n} from '$test/component';
+import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {DEFAULT_CALENDAR_RETURN_WINDOW} from '$lib/components/charts/calendarReturnWindow';
 import {getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
+import {currencyStoreVersion} from '$lib/stores/reference/currencyStore';
 import AssetDetailChartSection from './AssetDetailChartSection.svelte';
 
 const stub = vi.hoisted(() => () => ({default: () => {}}));
+/** The flags the currency list holds: empty until a case says the list has arrived. */
+const flags = vi.hoisted(() => new Map<string, string>());
 
-vi.mock('$lib/components/charts/PriceChartFull.svelte', stub);
+vi.mock('$lib/components/charts/PriceChartFull.svelte', async () => ({default: (await import('$test/harness/CurrencyFlagsProbe.svelte')).default}));
 vi.mock('$lib/components/charts/ChartAestheticsSection.svelte', stub);
+vi.mock('$lib/stores/reference/currencyStore', async (importOriginal) => {
+    const original = await importOriginal<typeof import('$lib/stores/reference/currencyStore')>();
+    return {...original, getCurrencyInfo: (code: string) => ({...original.getCurrencyInfo(code), flag_emoji: flags.get(code) ?? '🏳️'})};
+});
 
 type Props = ComponentProps<typeof AssetDetailChartSection>;
 type RollingReturn = Props['rollingReturn'];
@@ -151,5 +158,18 @@ describe('under the rolling return', () => {
         mount({rollingReturn: rollingReturn({primaryMode: 'calendar-return', chartState: 'partial', returnView: {state: 'partial', points: [{date: '2030-01-02', value: 1}]}})});
 
         expect(screen.getByTestId('asset-calendar-return-partial')).toBeInTheDocument();
+    });
+});
+
+describe('the currency flags', () => {
+    it('follow the currency list when it arrives after the card is on screen (a page opened directly)', async () => {
+        mount({displayCurrency: 'EUR'});
+        const probe = () => screen.getByTestId('currency-flags-probe');
+        expect(probe(), 'precondition: the list is not there yet').toHaveAttribute('data-main', '🏳️');
+
+        flags.set('CHF', '🇨🇭').set('EUR', '🇪🇺');
+        currencyStoreVersion.update((version) => version + 1);
+
+        await waitFor(() => expect(probe()).toHaveAttribute('data-main', '🇨🇭'));
     });
 });
