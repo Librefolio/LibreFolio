@@ -762,3 +762,24 @@ async def test_an_asset_sold_before_the_period_can_only_add_days_in_cash(tmp_pat
     assert far_days - near_days == in_cash and near_days <= far_days
     baseline, dates, returns, *_rest = portfolio_twrr_returns(near.series, observation_dates=far_days)
     assert {day: value for day, value in zip(dates, returns, strict=True) if day in in_cash} == dict.fromkeys(in_cash - {baseline}, 0)
+
+
+@pytest.mark.asyncio
+async def test_a_risk_request_does_not_compute_the_return_line(tmp_path, monkeypatch):
+    """The risk reads the portfolio's returns from its own series, so its report is asked for no history: neither the
+    history's steps nor their MWRR line, a solve at every point, are computed."""
+    month = _Book([_deposit(0, "5000"), _buy(0, "A", "50", "5000")], {"A": _climbing(0, 30)})
+    async with _stored(tmp_path, month) as stored:
+        computed: list[str] = []
+        for name in ("get_report", "get_history_steps", "_mwrr_line"):
+            original = getattr(PortfolioService, name)
+
+            async def spy(*args, _name=name, _original=original, **kwargs):
+                computed.append(_name)
+                return await _original(*args, **kwargs)
+
+            # _mwrr_line is static: the class attribute must stay one, or the service's own call would pass itself in
+            monkeypatch.setattr(PortfolioService, name, staticmethod(spy) if name == "_mwrr_line" else spy)
+        results = await _risk(stored, 0, 30, "historical_kpi")
+    assert results["historical_kpi"].output is not None, ("precondition: the risk answered", results["historical_kpi"])
+    assert computed == ["get_report"]
