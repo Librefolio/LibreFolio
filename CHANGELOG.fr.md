@@ -249,6 +249,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'image Docker complète est plus légère d'environ 60 Mo : les captures d'écran du guide sont davantage compressées et, à l'œil, identiques.
 - Le guide en ligne est beaucoup plus léger : il ne publie ses captures d'écran qu'en WebP. Avec une image allégée 1.2.1 ou antérieure, le guide n'affiche plus de captures tant que vous ne mettez pas à jour.
 - Les diagrammes du guide et ses encadrés de note, d'astuce, d'exemple, d'avertissement et de danger suivent les couleurs de l'application dans les deux thèmes, et ses graphiques restent lisibles dans le thème sombre.
+- Le contrôle de l'image dans le guide (**Vérifier l'image que vous téléchargez**) demande désormais le dépôt, le workflow de publication et la version : une nightly ne passe plus pour une version publiée. Si un de vos scripts le lance, mettez à jour sa commande.
 
 #### 🛠️ Serveur, API et ligne de commande
 
