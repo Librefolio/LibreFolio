@@ -1,5 +1,5 @@
 // LibreFolio Service Worker — offline fallback only (no app caching)
-// build: 222b7e7d
+// build: e1ef5f0b
 const CACHE_NAME = 'offline-fallback';
 const OFFLINE_URL = '/offline.html';
 

@@ -44,6 +44,9 @@ import {currentLanguage} from '$lib/stores/app/language';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {_} from '$lib/i18n';
+import {GROWTH_SERIES} from '$lib/theme/chartTheme';
+import {rolePair, type SeriesRole} from '$lib/theme/seriesRoles';
+import {SIGN_BAR, SIGN_TEXT} from '$lib/theme/toneClasses';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import KpiSection from './KpiSection.svelte';
 
@@ -1163,5 +1166,48 @@ describe('KpiSection — after a refresh every figure moves, none jumps (ANIM)',
 
         expect(read(), 'a figure jumped to its new value: no animation').toEqual(before);
         await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
+    });
+});
+
+/**
+ * The designer's round 5 (lot GR-4): the Net Worth card draws a series in the colour the Growth chart gives it. The book value
+ * reads one role in both, and so does the money paid in (GR-D27); the cash, which holds paid-in money and returns together, keeps
+ * the colour of the cash. The money in and out has its own two, since a withdrawal is no loss and a deposit no
+ * gain; at zero the figure is neutral. A bar wears a utility and the chart a role: `bg-lf-<name>` is `--lf-<name>`.
+ */
+describe('KpiSection — the Net Worth card wears the colours of the Growth chart (round 5)', () => {
+    const NO_SIGN: string[] = [...Object.values(SIGN_TEXT.kpi).filter((tone) => tone !== SIGN_TEXT.kpi.zero), ...Object.values(SIGN_BAR.kpi)];
+    const mount = (over: Record<string, unknown> = {}) => render(KpiSection, {props: {summary: {...summary(), ...over}, history: [], loading: false, displayCurrency: 'EUR'}, context: hydrated()});
+    /** The roles of the coloured fills of a bar, in document order. */
+    function fillRoles(testid: string): string[] {
+        const fills = Array.from(screen.getByTestId(testid).querySelectorAll<HTMLElement>('[style*="width"]'));
+        return fills.map((fill) => Array.from(fill.classList).find((name) => name.startsWith('bg-lf-')) ?? '').map((name) => name.replace(/^bg-/, '--'));
+    }
+
+    it('the book value wears the chart’s role, the cash that of the cash', () => {
+        mount();
+        const [bookValue, ...others] = fillRoles('kpi-book-value');
+        expect(others, 'one fill').toEqual([]);
+        expect(rolePair(bookValue as SeriesRole)).toEqual(GROWTH_SERIES.bookAssetLike);
+        expect(fillRoles('kpi-cash')).toEqual(['--lf-cat-liquidity']);
+    });
+
+    it('the money in and out: the out side the secondary text, the in side the role the chart gives a deposit and the cash paid in', () => {
+        mount({total_withdrawn: EUR('2000')});
+        const [out, into] = fillRoles('kpi-net-deposited');
+        expect(out).toBe('--lf-secondary');
+        expect(rolePair(into as SeriesRole)).toEqual(GROWTH_SERIES.deposit);
+        expect(rolePair(into as SeriesRole)).toEqual(GROWTH_SERIES.cashContributed);
+    });
+
+    it.each([
+        ['more in than out', '1500', 'text-lf-series-cash-in'],
+        ['more out than in', '-1500', 'text-lf-secondary'],
+        ['neither', '0', SIGN_TEXT.kpi.zero],
+    ])('the figure, %s: never the gain or loss of a result', (_case, amount, tone) => {
+        mount({net_deposited_capital: EUR(amount)});
+        const classes = Array.from(screen.getByTestId('kpi-net-deposited-value').classList);
+        expect(classes).toContain(tone);
+        expect(classes.filter((name) => NO_SIGN.includes(name))).toEqual([]);
     });
 });

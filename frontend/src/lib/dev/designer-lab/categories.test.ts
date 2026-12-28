@@ -58,6 +58,7 @@ describe('categoryKey and categoryTargetKey', () => {
         expect(categoryTargetKey('sector:Health Care')).toBe('sector:HEALTHCARE');
         expect(categoryTargetKey('type:real_estate')).toBe('type:REALESTATE');
         expect(categoryTargetKey('bucket:Liquidity')).toBe('bucket:LIQUIDITY');
+        expect(categoryTargetKey('country:3')).toBe('country:3');
         for (const target of ['--lf-surface-card', '#1b2ca1', 'region:Europe', 'type:', 'sector', 'TYPE:ETF', ' type:ETF']) expect(categoryTargetKey(target), target).toBeNull();
     });
 });
@@ -73,6 +74,10 @@ describe('setCategoryChanges and categoryColor — what the engine answers', () 
         expect(categoryColor('sector', 'Zed', true)).toBe(RED);
         expect(categoryColor('sector', 'Zed', false)).toBeUndefined();
         expect(categoryColor('type', 'Zed', true), 'the same key of the other kind is another category').toBeUndefined();
+
+        setCategoryChanges([category('country:3', 'light', RED)]);
+        expect(categoryColor('country', '3', false), 'a country, by its place in the order').toBe(RED);
+        expect(categoryColor('country', '4', false), 'another place').toBeUndefined();
     });
 
     it('answers a change for both themes in both', () => {
@@ -96,9 +101,9 @@ describe('setCategoryChanges and categoryColor — what the engine answers', () 
         expect(categoryColor('sector', 'Zed', true)).toBe(RED);
     });
 
-    it('answers the two buckets for both kinds', () => {
+    it('answers the two buckets for every kind', () => {
         setCategoryChanges([category('bucket:Liquidity', 'both', RED), category('bucket:Unknown', 'dark', BLUE)]);
-        for (const kind of ['type', 'sector'] as const) {
+        for (const kind of ['type', 'sector', 'country'] as const) {
             expect(categoryColor(kind, 'Liquidity', false), kind).toBe(RED);
             expect(categoryColor(kind, 'LIQUIDITY', true), kind).toBe(RED);
             expect(categoryColor(kind, 'unknown', true), kind).toBe(BLUE);

@@ -28,7 +28,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 #### 📊 Tableau de bord et Allocation
 
-- **Calendrier des coupons** dans l'onglet « Vue d'ensemble » du Tableau de bord et de la page d'un courtier : les coupons de vos obligations « Par mois » (encaissés et attendus) ou « Par obligation », avec « Encaissé sur la période », « Attendus dans les 12 prochains mois, brut », le prochain coupon et un tableau des jours de paiement avec votre nominal, l'attendu brut et l'encaissé. Les obligations sans calendrier sont listées avec un lien vers leur profil. Un clic sur une ligne ouvre le profil de l'obligation. Sur téléphone, le tableau garde ses colonnes et défile sur le côté, et le graphique par mois s'ouvre sur les mois qui restent lisibles, à partir du mois dernier. La prime de fidélité ne compte que le nominal que vous détenez sans interruption depuis l'émission, et la ligne dit de quel nominal il s'agit quand ce n'est pas tout le vôtre ; sans la date de jouissance, les coupons restent comptés, et la carte dit que la prime ne l'est pas et que la date manque.
+- **Calendrier des coupons** dans l'onglet « Vue d'ensemble » du Tableau de bord et de la page d'un courtier : les coupons de vos obligations « Par mois » (encaissés, non enregistrés, attendus et encore à fixer, chacun un morceau à part, avec le total du mois au-dessus quand il y a la place) ou « Par obligation », avec « Encaissé sur la période », « Attendus dans les 12 prochains mois, brut » et une barre des deux, le prochain coupon avec son montant brut et un tableau des jours de paiement avec votre nominal, l'attendu brut et l'encaissé. Les obligations sans calendrier sont listées avec un lien vers leur profil. Un clic sur une ligne ouvre le profil de l'obligation. Sur téléphone, le tableau garde ses colonnes et défile sur le côté, et le graphique par mois s'ouvre sur les mois qui restent lisibles, à partir du mois dernier. La prime de fidélité ne compte que le nominal que vous détenez sans interruption depuis l'émission, et la ligne dit de quel nominal il s'agit quand ce n'est pas tout le vôtre ; sans la date de jouissance, les coupons restent comptés, et la carte dit que la prime ne l'est pas et que la date manque.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -145,6 +145,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Dans la répartition par type, la part d'une famille porte sur le total de la famille et peut donc différer de 0,01 de la somme de ses éléments (66,67 % au lieu de 66,66 %).
 - La carte du monde de la répartition géographique passe désormais en douceur à ses nouvelles couleurs quand les valeurs changent, au lieu de sauter.
+- Dans le tableau « Autres effets de la période », le badge d'un revenu ou d'un coût est désormais un contour de la couleur du gain ou de la perte : un badge plein est réservé à un état.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -163,6 +164,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Analyse des lots : les marqueurs de revenus se lisent de la même façon dans le graphique des prix et dans celui de comparaison : une couleur par type (dividende, intérêt, récompense), la date avec son année et le montant avec son signe. Le graphique de conservation nomme un lot avec son année et appelle « Short » un lot à découvert, comme les autres graphiques.
 - La fenêtre de l'historique d'un lot écrit ses dates comme le reste de l'application, avec le nom court du mois.
+- **Nouvelles couleurs pour les lots.** LONG et SHORT ont chacun leur propre couleur, qui ne sert à rien d'autre, au lieu du vert d'une réussite et du rouge d'une erreur. Un lot fermé est désormais d'un gris chaud, et dans l'historique du lot un split a la couleur d'un lot distribué.
 
 #### 📉 Analyse des risques
 
@@ -196,6 +198,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Là où une flèche indique si une valeur a monté ou baissé, le chiffre ne le répète plus avec + ou − ; les lecteurs d'écran disent « en hausse » ou « en baisse ».
 - Une variation trop faible pour s'afficher, comme `0,00 %`, n'a plus de flèche ni de couleur de gain ou de perte.
 - Les icônes hébergées sur d'autres sites (courtiers, actifs, sources de données, avatars) viennent désormais de votre instance ; quand l'une est introuvable, une icône générique la remplace.
+- Les lignes et les options sélectionnées ont un fond plus léger. Une opération réussie a désormais un vert à elle, proche du bleu-vert, différent du vert d'un gain. Dans le thème sombre, les gains ont un vert plus doux, et le rouge des boutons qui confirment une suppression est désormais le même dans les deux thèmes.
 
 #### 📈 Graphiques
 
@@ -203,6 +206,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les filtres par plage écrivent les valeurs sous le curseur dans la forme courte de votre langue à partir de mille (12,345 k), avec tous les chiffres ; l'axe en pourcentage de la comparaison des lots écrit le signe de pourcentage comme votre langue (12,5 % en français).
 - Bibliothèque des graphiques mise à jour (ECharts 6.1) : l'axe des dates de certains graphiques, dont ceux des lots, affiche désormais des jours un peu différents.
 - Les textes qu'un graphique écrit de lui-même — les noms des mois sur les axes des dates, la barre de zoom — suivent la langue de l'application au lieu de celle du navigateur.
+- **De nouvelles couleurs pour les types d'actifs, les secteurs et les pays**, dans les graphiques et les badges : plus soutenues, et plus faciles à distinguer dans les deux thèmes. Les liquidités sont désormais bleu-vert ; les obligations et le secteur «Services publics» sont vert olive. Dans le thème clair, les types d'ETF sont tous des nuances plus claires du bleu des ETF. La part sans données est un gris discret, tout comme une corrélation proche de zéro.
+- **De nouvelles couleurs pour les signaux des graphiques** : vingt, avec une série pour le thème clair et une pour le thème sombre, utilisées dans l'ordre : un nouveau signal prend la première libre. Les signaux déjà enregistrés passent eux aussi aux nouvelles couleurs et suivent le thème ; aucune des vingt n'est verte, l'ancien vert citron devient donc ocre. Une couleur que vous avez choisie reste telle quelle.
+- **Une couleur pour chaque chose, dans les cartes et dans les graphiques :** la valeur du patrimoine et la ligne d'un cours sont bleu ardoise, et non plus du vert d'un gain ; le coût d'achat est bronze dans la carte **Valeur Nette** et dans le graphique de croissance ; l'argent versé est bleu et l'argent retiré gris, ni gain ni perte. Un dividende, un intérêt et une récompense gardent leur couleur dans le graphique de croissance, dans les lots et dans l'infobulle du graphique des cours. Un lot ouvert est vert, un lot en transit bleu. Les lignes des courtiers n'utilisent plus l'ardoise des biens « détenus », trop proche du total. Les axes et les grilles des graphiques se voient un peu mieux.
 
 #### 🗂️ Fichiers et stockage
 
@@ -210,6 +216,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La table des prix perd sa colonne de clôture ajustée : aucune source ne la remplissait et rien ne la lisait. La base de données se met à jour d'elle-même au premier démarrage.
 - **Les fichiers envoyés vont sur le disque morceau par morceau.** Un gros fichier de la page Fichiers n'occupe plus toute sa taille dans la mémoire du serveur, et l'envoi d'un fichier ou d'un rapport de courtier qui échoue à mi-chemin ne laisse rien derrière lui.
 - **Les aperçus s'ouvrent plus vite dans la grille de la page Fichiers** : le fichier que vous ouvrez n'attend plus les miniatures de tout le dossier.
+- L'aperçu d'un tableau (CSV, Excel) a désormais les couleurs de l'application dans le thème clair aussi.
 
 #### ⚙️ Paramètres, plugins et comptes
 
@@ -306,6 +313,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Les ventes à découvert comptent dans la valeur du portefeuille** : avec les ventes à découvert autorisées, l'argent encaissé était compté mais pas les parts qu'il vous reste à racheter ; la valeur nette, le gain et les rendements étaient donc trop élevés. Une position à découvert compte désormais comme une dette au prix du jour : elle gagne quand le prix baisse et perd quand il monte. C'est une ligne marquée « SHORT », sous les camemberts la ligne « Positions à découvert » dit ce qui est dû, l'historique de l'allocation la dessine sous zéro et les analyses sur les poids d'aujourd'hui indiquent qu'elles ne savent pas la compter.
 - **Courtiers** : tant que les chiffres d'un courtier ne sont pas arrivés, ou s'ils ne peuvent pas être lus, sa carte affiche « — » au lieu de « Aucune position de trésorerie » et de zéro actif.
 - **Tableau de bord et page du courtier** : quand les données ne pouvaient pas être chargées, ils affichaient des chiffres à zéro et « Aucune donnée disponible », comme un compte vide, sans rien dire du problème. Ils affichent maintenant « Les données n'ont pas pu être chargées. », avec **Réessayer**.
+- **Tableau de bord et page du courtier, onglet Transactions** : quand la liste ne pouvait pas être lue, rien ne le disait, et après un changement de période ou de courtiers les lignes précédentes restaient affichées. L'onglet affiche maintenant « Les données n'ont pas pu être chargées. », avec **Réessayer**.
+- **Tableau de bord et page du courtier, « Actualiser »** : en cas d'échec, le message affichait les termes techniques de la requête (comme « Request failed with status code 500 »). Il affiche maintenant la raison donnée par le serveur, quand il y en a une.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -396,6 +405,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sur téléphone, le profil d'un actif se lit désormais en entier : les noms des données passent à la ligne dans leur carte, les noms sous « Enrichisseurs de l'actif » ne sont plus tronqués et « Dernières modifications » n'affiche son sélecteur de page que s'il y a plusieurs pages : il ne couvre donc plus les lignes.
 - **Si la liste des courtiers ne se charge pas, l'écran le dit désormais**, avec **Réessayer**. Le Tableau de bord et la page des courtiers ne ressemblent plus à un compte vide, et les pages qui affichent encore des données préviennent qu'elles peuvent être incomplètes.
 - **Page du courtier, onglet « Infos »** : l'état du compte (« Actif » ou « Clôturé ») s'affiche dans votre langue.
+- Le texte plus clair se lit désormais bien aussi sur une ligne sélectionnée, sur un badge gris et sur un panneau sous le pointeur, où il était trop pâle.
 
 #### 📈 Graphiques
 
@@ -412,7 +422,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Zones de téléversement** (page Fichiers et fenêtre « Fichiers d'Importation ») : après avoir renommé ou recadré un fichier, en retirer un autre de la liste pouvait placer « Restaurer l'original » sur la mauvaise ligne, et l'actionner remplaçait ce fichier par un autre. Chaque fichier garde désormais son propre « Restaurer l'original », et il n'en reste aucun une fois la liste effacée ou envoyée.
 - **Page Fichiers, téléversement de fichiers** : quand un téléversement échouait en cours de route, les fichiers non envoyés disparaissaient de la zone de téléversement et ceux déjà reçus ne s'affichaient pas dans la liste. Les fichiers non envoyés restent désormais, et « Téléverser » n'envoie qu'eux ; ceux reçus quittent la zone et apparaissent dans la liste. Après un changement d'onglet, « Fermer » ne demande plus confirmation pour des fichiers qui ne sont pas affichés.
 - **Page Fichiers, téléversement de rapports de courtier** : après un téléversement interrompu, appuyer de nouveau sur « Téléverser » renvoyait les rapports déjà reçus. Un rapport reçu quitte désormais la fenêtre, les autres gardent leur courtier, et leur nouvel envoi reste dans le même lot de rapports. Pendant l'envoi, la fenêtre l'indique et ne peut être ni modifiée ni fermée.
-- **Page Fichiers, erreurs de téléversement de rapports** : une erreur autre que la limite d'espace s'écrivait sur la page, cachée derrière la fenêtre. Elle s'affiche désormais dans la fenêtre.
+- **Page Fichiers, erreurs de téléversement de rapports** : une erreur autre que la limite d'espace s'écrivait sur la page, cachée derrière la fenêtre. Elle s'affiche désormais dans la fenêtre, avec la raison donnée par le serveur quand il y en a une, au lieu des termes techniques de la requête. La liste qui ne se charge pas, le téléversement d'un fichier et la suppression qui échouent affichent désormais eux aussi la raison donnée par le serveur, quand il y en a une.
 
 #### ⚙️ Paramètres, plugins et comptes
 

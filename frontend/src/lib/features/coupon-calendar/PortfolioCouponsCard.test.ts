@@ -11,7 +11,8 @@
  * - the table opens on the page of «next», and what a row says (days, state, parts, net) comes from the route;
  * - the state is a table badge (its variant per state), the bond is its icon and name (the icon from the asset catalogue);
  * - every column declares the width it keeps on a phone (real widths: the e2e spec);
- * - the notices under the table, the reference note, the summary;
+ * - the notices under the table, the reference note, the summary (its bar and its next coupon: `CouponHeader.test.ts`), the
+ *   legend of the form shown;
  * - the loyalty bonus says the nominal it is counted on when it is not the day's, zero included, and a bond whose interest
  *   start is missing for it says so in the page's own words (plan PF-C8): alone, that its coupons are counted and the bonus
  *   is not; with other reasons, that its amounts can't be counted, and every reason;
@@ -227,6 +228,27 @@ describe('PortfolioCouponsCard — the two forms', () => {
         await fireEvent.click(screen.getByTestId('portfolio-coupons-form-months'));
         await waitFor(() => expect(root()).toHaveAttribute('data-form', 'months'), WAIT);
         expect(screen.queryByTestId('portfolio-coupons-lanes')).toBeNull();
+    });
+});
+
+describe('PortfolioCouponsCard — the legend', () => {
+    const ENTRY = 'portfolio-coupons-legend-';
+    const entries = () => Array.from(screen.getByTestId('portfolio-coupons-legend').querySelectorAll(`[data-testid^="${ENTRY}"]`)).map((entry) => entry.getAttribute('data-testid')!.slice(ENTRY.length));
+
+    it('names every piece of the bars, in their order', async () => {
+        mount();
+        await barsDrawn();
+        expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'months');
+        expect(entries()).toEqual(['collected', 'notRecorded', 'expected', 'unknown']);
+        for (const name of entries()) expect(screen.getByTestId(`${ENTRY}${name}`), name).toHaveTextContent(words(`couponCalendar.mine.legend.${name}`));
+    });
+
+    it('follows the form shown', async () => {
+        mount();
+        await lanesDrawn();
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'bonds'), WAIT);
+        await fireEvent.click(screen.getByTestId('portfolio-coupons-form-months'));
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'months'), WAIT);
     });
 });
 
@@ -556,6 +578,15 @@ describe('PortfolioCouponsCard — the summary', () => {
         mount();
         await waitFor(() => expect(screen.getByTestId('portfolio-coupons-next12')).toHaveAttribute('data-unknown', '1'), WAIT);
         expect(screen.getByTestId('portfolio-coupons-collected')).toBeInTheDocument();
+    });
+
+    it('draws the header’s bar and the next coupon’s amount from the section it is given', async () => {
+        const calendar = long();
+        mount({...calendar, next_12_months: {expected: '120.00', collected: '60.00', unknown: 0}});
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-bar-already')).toHaveAttribute('data-share', '0.500'), WAIT);
+        expect(root()).toContainElement(screen.getByTestId('portfolio-coupons-bar'));
+        expect(screen.getByTestId('portfolio-coupons-next-amount')).toHaveAttribute('data-amount', 'known');
+        expect(screen.getByTestId('portfolio-coupons-not-recorded')).toHaveAttribute('data-count', '1');
     });
 
     it('has no reference note when «a» is today', async () => {

@@ -29,7 +29,7 @@
     import type {DraftAsset, DraftMode, DraftRoute, PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep} from '../format';
     import {modeFeeText, modeIncrementText, modeKindText, modeUnitText} from '../modeText';
-    import {CARD, HINT, HOLD, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
+    import {CARD, HINT, HINT_ON_TINT, HOLD, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
@@ -190,7 +190,7 @@
                                     <span class="block min-w-0 font-medium text-lf-primary" data-testid={testId('route-title', profile)}>
                                         <span use:scrollOnOverflow class={overflowScrollTextClass} title={title(asset)}>{title(asset) || '—'}</span>
                                     </span>
-                                    {#if typeText(asset) !== ''}<span class="block {HINT}">{typeText(asset)}</span>{/if}
+                                    {#if typeText(asset) !== ''}<span class="block {route.enabled || selling ? HINT_ON_TINT : HINT}">{typeText(asset)}</span>{/if}
                                 </span>
                                 {#if mode}<span class="shrink-0 text-xs text-lf-secondary" data-testid={testId('route-currency', profile)}><CurrencyCode code={mode.currency} /></span>{/if}
                             {/snippet}

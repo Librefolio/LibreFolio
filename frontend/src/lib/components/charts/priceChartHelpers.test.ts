@@ -30,6 +30,7 @@ import fr from '$lib/i18n/fr.json';
 import es from '$lib/i18n/es.json';
 import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {rolePair} from '$lib/theme/seriesRoles';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import type {LineDataPoint} from './LineChart.svelte';
@@ -1446,7 +1447,7 @@ describe('buildEventScatterGroups', () => {
     it('falls back to a neutral colour for a comparison marker with no signal colour', () => {
         const ctx = scatterCtx(['2024-01-01'], [10]);
         const groups = buildEventScatterGroups([evm('2024-01-01', 'SIG', {assetLabel: 'Beta'})], 'daily', ctx);
-        expect(groups[0].color).toBe('#727b87');
+        expect(groups[0].color).toBe(rolePair('--lf-cat-other').light);
     });
 
     it('places a comparison marker on its overlay line, not the main price', () => {

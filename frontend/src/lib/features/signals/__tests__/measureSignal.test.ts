@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {describe, expect, it} from 'vitest';
 
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
+import {rolePair} from '$lib/theme/seriesRoles';
 import {MeasureSignal, MIN_ANNUALIZATION_DAYS} from '../MeasureSignal';
 
 /**
@@ -63,9 +64,9 @@ function markMissing(data: LineDataPoint[], date: string): LineDataPoint[] {
 }
 
 describe('MeasureSignal — default style', () => {
-    it('ships a dotted orange line pinned at the start and arrowed at the end', () => {
+    it('ships a dotted violet line pinned at the start and arrowed at the end', () => {
         expect(MeasureSignal.getDefaultStyle()).toEqual({
-            color: '#b85e45',
+            color: rolePair('--lf-cat-stock').light,
             lineWidth: 1,
             lineType: 'dotted',
             markerStart: 'pin',
@@ -77,7 +78,7 @@ describe('MeasureSignal — default style', () => {
         const first = MeasureSignal.getDefaultStyle();
         first.color = '#000000';
 
-        expect(MeasureSignal.getDefaultStyle().color).toBe('#b85e45');
+        expect(MeasureSignal.getDefaultStyle().color).toBe(rolePair('--lf-cat-stock').light);
     });
 });
 

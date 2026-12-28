@@ -438,7 +438,8 @@ class NextTwelveMonths:
 class MonthTotal:
     """One month of the calendar's bars: the collected sum, and the days not collected in two halves (PF-D64). To come
     (today or later): their expected sum, and how many have no known amount (to be fixed). Past with no income found:
-    ``not_recorded``, their expected sum, and ``not_recorded_unknown``, how many have no known amount."""
+    ``not_recorded``, their expected sum, and ``not_recorded_unknown``, how many have no known amount. ``total`` is the
+    three sums together, a part of the whole when an amount is unknown."""
 
     year: int
     month: int
@@ -447,6 +448,7 @@ class MonthTotal:
     unknown: int
     not_recorded: Decimal
     not_recorded_unknown: int
+    total: Decimal
 
 
 def monthly_totals(lines: Iterable[PaymentLine]) -> list[MonthTotal]:
@@ -464,7 +466,7 @@ def monthly_totals(lines: Iterable[PaymentLine]) -> list[MonthTotal]:
             bucket[half] += line.expected
         else:
             bucket[half + 1] += 1
-    return [MonthTotal(year=year, month=month, collected=c, expected=e, unknown=u, not_recorded=n, not_recorded_unknown=nu) for (year, month), (c, e, u, n, nu) in sorted(months.items())]
+    return [MonthTotal(year=year, month=month, collected=c, expected=e, unknown=u, not_recorded=n, not_recorded_unknown=nu, total=c + e + n) for (year, month), (c, e, u, n, nu) in sorted(months.items())]
 
 
 def collected_between(lines: Iterable[PaymentLine], start: date, end: date) -> CollectedTotal:

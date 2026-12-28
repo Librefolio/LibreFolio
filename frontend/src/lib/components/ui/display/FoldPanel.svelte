@@ -95,7 +95,7 @@
     <details class="border border-lf-subtle rounded-lg" data-testid={testId} data-open={open ? 'true' : 'false'} data-expanded={open} bind:open>
         <!-- svelte-ignore a11y_no_redundant_roles (these title lines have always published role=button, and browsers do not announce a <summary>'s own role alike) -->
         <summary
-            class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-lf-secondary bg-lf-panel transition-colors select-none list-none [&::-webkit-details-marker]:hidden {locked ? '' : 'hover:bg-lf-neutral cursor-pointer'}"
+            class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-lf-secondary bg-lf-panel transition-colors select-none list-none [&::-webkit-details-marker]:hidden {locked ? '' : 'group/fold hover:bg-lf-panel-hover cursor-pointer'}"
             role="button"
             tabindex="0"
             aria-expanded={open && !locked}

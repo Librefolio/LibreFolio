@@ -27,6 +27,6 @@ a neutral disc, and no colour of its own per user (the colour programme's condit
     {#if source}
         <LazyImage src={source} alt={username} circle placeholder="avatar" />
     {:else}
-        <span class="flex h-full w-full items-center justify-center rounded-full bg-lf-neutral text-[10px] font-semibold text-lf-muted" aria-hidden="true">{initial}</span>
+        <span class="flex h-full w-full items-center justify-center rounded-full bg-lf-neutral text-[10px] font-semibold text-lf-secondary" aria-hidden="true">{initial}</span>
     {/if}
 </span>

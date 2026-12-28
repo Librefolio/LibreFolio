@@ -464,6 +464,11 @@
         color: var(--lf-text-muted);
     }
 
+    /* On the selection tint the muted text falls under 4.5:1 (design system, rule 5): there it fades to the secondary. */
+    :global(div.risk-return-table table tbody tr.risk-return-row-absent.selected td span) {
+        color: var(--lf-text-secondary);
+    }
+
     :global(div.risk-return-table table tbody tr.risk-return-row-unheld [data-asset-id]) {
         font-style: italic;
     }
