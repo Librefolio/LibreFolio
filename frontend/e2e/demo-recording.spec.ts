@@ -12,13 +12,12 @@
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
 import {computeStartDate} from '$lib/components/ui/date/datePresets';
 import type {DemoFrame, DemoRequest, Json} from '$lib/features/demo/demoKey';
 import {api as client} from '$lib/api/generated';
 import {PRICES, RATES} from '$lib/features/demo/demoBatch';
 import {isComparisonCut, isYearlyCut, LOTS, PLANNER_SOURCE, yearlyAlone} from '$lib/features/demo/demoParts';
-import {RISK, ROLLING_RETURN} from '$lib/features/demo/demoNearest';
+import {ELIGIBILITY, RISK, ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
 import {POSITIONS, REPORT, wholeReportBody} from '$lib/features/demo/demoQuestion';
 import {todayIso} from '$lib/utils/dateOnly';
 import {hiddenAssets} from '../scripts/demo/assets.mjs';
@@ -32,7 +31,7 @@ import {asksWeights, weightQuestions} from '../scripts/demo/weights.mjs';
 import {convertAsset, isConverted, visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
 import {calculateExample, COMPUTE, openHeldAssets, PLAN_BROKER, PLAN_DRAFTS, readySets} from './fixtures/demoPlans';
 import {plannerToolCode} from './fixtures/plannerSeed';
-import {DemoRecorder, DemoVisit, ELIGIBILITY, openAs, type Seen} from './fixtures/demoRecorder';
+import {DemoRecorder, DemoVisit, openAs, type Seen} from './fixtures/demoRecorder';
 import {expect, test, type Browser} from './fixtures/playwright';
 import {SUPPORTED_LANGUAGES, TEST_DEMO} from './fixtures/test-users';
 
@@ -40,8 +39,8 @@ const MODE = process.env.LF_DEMO_RECORDING;
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(FRONTEND, 'demo-recording');
 const PERIODS: Array<Parameters<typeof computeStartDate>[0]> = [...READY];
-/** The rolling return over each window its buttons have: another one is never given in its place. */
-const ROLLING_RETURNS: Json[] = CALENDAR_RETURN_PRESETS.map(({windowDays}) => ({instance_id: 'x', signal_code: ROLLING_RETURN, params: {window_days: windowDays}}));
+/** The rolling return over each window one press shows: another one is never given in its place. */
+const ROLLING_RETURNS: Json[] = ROLLING_WINDOWS.map((window_days) => ({instance_id: 'x', signal_code: ROLLING_RETURN, params: {window_days}}));
 
 interface Asset {
     id: number;

@@ -10,7 +10,7 @@ import type {APIRequestContext, BrowserContext, Page, Request} from '@playwright
 import type {DemoFrame, DemoRequest, Json} from '$lib/features/demo/demoKey';
 import {READS_BY_POST} from '$lib/features/demo/demoBackend';
 import {PRICES, RATES} from '$lib/features/demo/demoBatch';
-import {COMPUTE, RISK} from '$lib/features/demo/demoNearest';
+import {COMPUTE, ELIGIBILITY, RISK} from '$lib/features/demo/demoNearest';
 import {quietAnswer} from '$lib/features/demo/demoQuiet';
 import {answerQuestion, POSITIONS, readQuestion, wholeBody, type DemoEverything, type DemoPiece} from '$lib/features/demo/demoQuestion';
 import {joinComparisons, splitComparisons} from '$lib/features/demo/demoParts';
@@ -27,7 +27,6 @@ const POSITIONS_AT_ONCE = 50;
 /** So many failures are one: the backend is gone. */
 const MOST_FAILURES = 200;
 const FX_PROVIDERS = '/api/v1/fx/providers';
-export const ELIGIBILITY = '/api/v1/risk/eligibility';
 /**
  * Calls that would reach a supplier, or that a visitor cannot make: the page hears nothing. Which supplier an asset has
  * (`provider/assignments`) is read from the database: its page asks it.
