@@ -26,7 +26,7 @@
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, GEO_MAP_COLORS} from '$lib/theme/chartTheme';
     import {GEO_CHOROPLETH_SCALE} from '$lib/theme/chartPalettes';
-    import {noDataFill} from '$lib/theme/missingHatch';
+    import {emptyLandFill} from '$lib/theme/missingHatch';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -153,7 +153,7 @@
                     tooltip: {show: false},
                     emphasis: {label: {show: false}, itemStyle: {areaColor: themed(GEO_MAP_COLORS.highlight, dark)}},
                     // What has no weight of its own keeps this fill, as on the portfolio map.
-                    itemStyle: {areaColor: noDataFill(dark, frame), borderColor: neutrals.geoMap.border, borderWidth: 0.5},
+                    itemStyle: {areaColor: emptyLandFill(dark, frame), borderColor: neutrals.geoMap.border, borderWidth: 0.5},
                     label: {show: false},
                     data: placed.map((row) => ({name: geoName(row) as string, value: chartPercent(side === 'target' ? row.target : row.final) ?? '-', tooltip: {show: true}})),
                 },
