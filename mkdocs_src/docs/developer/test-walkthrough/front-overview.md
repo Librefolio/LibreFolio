@@ -90,7 +90,7 @@ record exists.
 
 **When the check runs.** The runner checks before the specs, and for the shared test backend before starting it:
 `dev.py server --test --build-only` runs in the foreground (the frontend build, and the documentation site when it is
-missing or stale), outside the backend's startup timeout. With `--no-shared-server`, the server that Playwright's
+missing, unfinished or stale), outside the backend's startup timeout. With `--no-shared-server`, the server that Playwright's
 `webServer` starts makes that check itself, inside the webServer's startup wait.
 
 ### 🖥️ The test backend {: #test-backend }

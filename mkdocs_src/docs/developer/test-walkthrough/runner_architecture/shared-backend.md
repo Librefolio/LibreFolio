@@ -44,7 +44,8 @@ date, and so does every category after it. A build that fails ends the run with 
    belong to another lane.
 2. **The builds.** `build_server_prerequisites()` runs `dev.py server --test --build-only` in the foreground, its
    output on the terminal. That rebuilds the debug frontend and the MkDocs site when they are missing or stale and
-   refreshes the JS cache. A failed build starts no server.
+   refreshes the JS cache. A failed build starts no server, the documentation's too: half a site is never served to
+   the tests, and the next run builds it again.
 3. **The server.** `dev.py server --test --no-reload --no-scheduler --workers N`, plus `--coverage` under Python
    coverage, in its own process group. N comes from `--workers`
    ([`--workers` on a frontend category](scheduler-executor.md#-workers-reaches-playwright-too)).
