@@ -138,6 +138,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Revolut : les cryptomonnaies affichent désormais leur nom à l'étape **Résoudre les actifs** (« BTC (Crypto) »), comme dans Bitvavo et Crypto.com ; un nouvel actif créé depuis l'import reprend ce nom.
 - **L'envoi d'un gros rapport est plus rapide et plus léger.** Pour savoir de quel courtier vient un rapport, l'application n'en lit que le début : un long fichier Excel n'occupe plus plusieurs fois sa taille dans la mémoire du serveur.
 - L'importation CSV générique enlève l'apostrophe écrite devant un texte qui commence par `=`, `+`, `-` ou `@`.
+- **La recherche de doublons dans un long rapport est bien plus rapide.** L'application lit ensemble les transactions enregistrées de tous ses jours, au lieu de les demander ligne par ligne : avec des milliers de lignes, vous n'attendez plus de longues secondes.
 
 #### 🧾 Transactions et frais liés
 

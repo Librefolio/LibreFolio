@@ -138,6 +138,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Revolut: crypto coins now show their name in the **Resolve Assets** step («BTC (Crypto)»), as in Bitvavo and Crypto.com; a new asset created from the import starts with that name.
 - **Uploading a large report is faster and lighter.** To tell which broker a report comes from, the app reads only its beginning: a long Excel file no longer takes many times its size in the server's memory.
 - The Generic CSV import takes away the apostrophe written before a text that starts with `=`, `+`, `-` or `@`.
+- **Checking a long report for duplicates is much faster.** The app reads the saved transactions of all its days together, instead of asking for them row by row: with thousands of rows you no longer wait many seconds.
 
 #### 🧾 Transactions and linked charges
 
