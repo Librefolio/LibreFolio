@@ -23,6 +23,7 @@ process, and why:
 - **Over the memory ceiling it hands out nothing more:** each helper ends the task it holds, and the chief does the rest
   alone. The same when somebody else takes the memory, and less than half of the reserve is left free.
 - **When its time is up** it hands out nothing more either: each helper ends the task it holds, and the rest has no answer.
+  A helper that does not end it soon is ended, so that the answers of the others go back.
 - **If the memory ends all the same**, the system ends a helper first, then the chief, and the server last.
 - **No helper outlives the server.** While the server lives, it ends them with the chief, as one process group; when it is
   gone, the chief does. A helper whose chief was killed cannot deliver its next answer, so it leaves.
@@ -80,6 +81,8 @@ class CalculationJob:
     ceiling_bytes: int
     #: On ``time.monotonic()``, one clock for every process of the machine: from this moment no task is begun.
     hand_back_at: float
+    #: And from this one no helper is waited for.
+    let_go_at: float
     #: The server's: the lines under it are not kept.
     log_level: int
 
@@ -285,6 +288,9 @@ class _Round:
             if in_time and self._job.time_is_up():
                 in_time = False
                 self._take_back(turns)
+            if time.monotonic() >= self._job.let_go_at:
+                for pid in self._crew.values():
+                    os.kill(pid, signal.SIGKILL)
             if in_time and not (self.over_ceiling or self.memory_short) and time.monotonic() >= self._look_at:
                 self._look_at = time.monotonic() + _MEMORY_LOOK_SECONDS
                 self._look_at_the_memory(turns)
