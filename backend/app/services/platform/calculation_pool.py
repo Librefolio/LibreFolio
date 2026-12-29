@@ -24,6 +24,7 @@ moment, and one helper per CPU, since the server mostly waits. With one CPU the 
 - **A call's time starts when it is made**, not when its turn comes: a chief that is stuck costs a call ``JOB_SECONDS`` at
   most, even one that waited for another stuck chief before.
 - **A cancelled call returns at once**, and its processes are ended before the next call gets the chief.
+- **The chief may start before the tasks are known**, while the caller still reads them: ``get_ready``.
 - **It gives way.** The chief and its helpers have a lower CPU priority than the server: pages and imports go first.
 - **Only on Linux.** Elsewhere, and where the machine does not say how much memory is free, the server does everything.
 
@@ -164,6 +165,9 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         return [None] * len(tasks)  # after a MemoryError too: the answers came all together, the server's own may still fit
     if result.lines:
         await asyncio.to_thread(_write_lines, result.lines)
+    if not tasks:
+        logger.info("Shared calculation ready to start", seconds=round(time.monotonic() - started, 2))
+        return []
     logger.log(
         logging.WARNING if result.errors else logging.INFO,
         "Shared calculation done",
@@ -222,6 +226,14 @@ async def run_tasks(function_path: str, tasks: Sequence[bytes], *, max_processes
     return answers
 
 
+async def get_ready(function_path: str, *, max_processes: int) -> None:
+    """Start the chief now, with the libraries of ``function_path``, for a ``run_tasks`` whose tasks are still being read:
+    that call finds it ready, or waits for the rest of its start. Nothing when a chief runs already, or when the call would
+    stay in the server. Cancelling it ends the chief."""
+    if not _chief_runs() and await asyncio.to_thread(_processes_now, max_processes, max_processes) > 1:
+        await _ask_the_chief(function_path, [], 1)
+
+
 def close_when_idle(seconds: float) -> None:
     """How long the chief stays ready after a job, from the end of the next one."""
     global _idle_seconds
@@ -242,4 +254,4 @@ async def shutdown_calculation_pool() -> None:
         await pool.shutdown()
 
 
-__all__ = ["can_share_out", "close_when_idle", "run_tasks", "shutdown_calculation_pool"]
+__all__ = ["can_share_out", "close_when_idle", "get_ready", "run_tasks", "shutdown_calculation_pool"]
