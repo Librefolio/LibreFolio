@@ -52,6 +52,8 @@ import pytest
 import yaml
 from mkdocs.config.defaults import MkDocsConfig
 
+from scripts.cli_base import docs_site_is_whole
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MKDOCS_SRC = PROJECT_ROOT / "mkdocs_src"
 MKDOCS_YML = MKDOCS_SRC / "mkdocs.yml"
@@ -64,8 +66,8 @@ FULL_INDEX = SITE / "search" / "search_index.json"
 LANGUAGES = ["en", "it", "fr", "es"]  # the i18n plugin's languages in mkdocs.yml, en the default
 PREFIXED = ["it", "fr", "es"]  # the languages whose pages live under a folder of their own name
 
-NO_BUILD = "the docs are not built here (no mkdocs_src/site/search/search_index.json): run ./dev.py mkdocs build"
-needs_built_index = pytest.mark.skipif(not FULL_INDEX.exists(), reason=NO_BUILD)
+NO_BUILD = "the docs are not built here, or their last build did not finish: run ./dev.py mkdocs build"
+needs_built_index = pytest.mark.skipif(not docs_site_is_whole(PROJECT_ROOT), reason=NO_BUILD)
 
 
 # ---------------------------------------------------------------------------

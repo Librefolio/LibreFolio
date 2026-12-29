@@ -68,6 +68,8 @@ from scripts.cli_base import (
     check_server_running,
     configure_server_runtime,
     configure_test_runtime,
+    docs_build_reason,
+    forget_docs_site,
     get_data_dir,
     get_database_path,
     get_server_host,
@@ -81,6 +83,7 @@ from scripts.cli_base import (
     print_progress,
     print_success,
     print_warning,
+    record_docs_site,
     record_tool_contract_inputs,
     run_command,
     run_command_live,
@@ -269,7 +272,11 @@ def cmd_server(args):
             print_error("Frontend build failed. Server not started.")
             return result
 
-    auto_build_mkdocs()
+    docs_result = auto_build_mkdocs()
+    if docs_result and build_only:
+        print_error(f"Server not ready: the documentation build failed (exit {docs_result})")
+        _print_docs_retry()
+        return docs_result
     update_js_cache()
 
     # The test runner and the gallery run this first, in the foreground, so that these builds
@@ -342,6 +349,10 @@ def cmd_server(args):
         print_success("Frontend build found - UI available at /")
     else:
         print_warning("No frontend build - run './dev.py front build' to enable UI")
+    if docs_result:
+        print_warning(f"The documentation is not whole: its build failed (exit {docs_result})")
+        print("   The server starts without it: pages under /mkdocs/ may be missing or unfinished.")
+        _print_docs_retry()
     if workers > 1:
         print(f"{Colors.BLUE}Workers: {workers}{Colors.NC}")
     print()
@@ -1111,7 +1122,7 @@ def cmd_mkdocs_build(args):
     # --strict turns a nav entry pointing at a missing file from a silent warning
     # into a failure. Measured before enabling: the tree builds strict-clean with
     # zero warnings, so this adds a gate without importing pre-existing debt.
-    result = run_pipenv(["mkdocs", "build", "--strict", "-f", "mkdocs_src/mkdocs.yml"])
+    result = _mkdocs_to_site("build", "--strict")
     if result == 0 and _check_asset_paths_in_built_site():
         return 1
     return result
@@ -1133,6 +1144,7 @@ def cmd_mkdocs_clean(args):
     """Remove built site directory."""
     print(Colors.warning("Removing site directory..."))
     site_dir = PROJECT_ROOT / "mkdocs_src" / "site"
+    forget_docs_site(PROJECT_ROOT)
     if site_dir.exists():
         shutil.rmtree(site_dir)
     print_success("Site directory removed")
@@ -1145,7 +1157,7 @@ def cmd_mkdocs_deploy(args):
     copy_docs_assets()
     # --no-history: gh-pages is one commit, the site of this run. The screenshots make each deploy heavy, and the
     # branch's past would weigh on every clone. A release's site is rebuilt from its tag, or read from its full image.
-    return run_pipenv(["mkdocs", "gh-deploy", "--force", "--no-history", "-f", "mkdocs_src/mkdocs.yml"])
+    return _mkdocs_to_site("gh-deploy", "--force", "--no-history")
 
 
 def cmd_mkdocs_normalize_dashboard_fixture(args):
@@ -2033,28 +2045,14 @@ def _docker_ensure_assets_built():
         return result
 
     # --- 3. MkDocs ------------------------------------------------------------
-    docs_index = PROJECT_ROOT / "mkdocs_src" / "site" / "index.html"
-    docs_dir = PROJECT_ROOT / "mkdocs_src" / "docs"
-    needs_mkdocs = False
-
-    if not docs_index.exists():
-        needs_mkdocs = True
-    else:
-        try:
-            build_time = docs_index.stat().st_mtime
-            for doc_file in docs_dir.rglob("*.md"):
-                if doc_file.stat().st_mtime > build_time:
-                    needs_mkdocs = True
-                    break
-        except Exception:
-            needs_mkdocs = True
-
-    if needs_mkdocs:
-        print_warning("MkDocs build missing or outdated — building now...")
+    docs_reason = docs_build_reason(PROJECT_ROOT)
+    if docs_reason is not None:
+        print_warning(f"{docs_reason} — building now...")
         copy_docs_assets()
-        result = run_pipenv(["mkdocs", "build", "-f", "mkdocs_src/mkdocs.yml"])
+        result = _mkdocs_to_site("build")
         if result != 0:
             print_error("MkDocs build failed. Cannot build Docker image.")
+            _print_docs_retry()
             return result
         print_success("MkDocs build ready")
     else:
@@ -2648,27 +2646,27 @@ def auto_build_frontend(debug=False):
     return cmd_fe_build(args)
 
 
-def auto_build_mkdocs():
-    """Auto-build mkdocs if needed."""
-    site_dir = PROJECT_ROOT / "mkdocs_src" / "site"
-    docs_dir = PROJECT_ROOT / "mkdocs_src" / "docs"
+def _mkdocs_to_site(*command: str) -> int:
+    """An ``mkdocs`` command that writes ``mkdocs_src/site/``: the site counts as built only when this ends with 0."""
+    forget_docs_site(PROJECT_ROOT)
+    result = run_pipenv(["mkdocs", *command, "-f", "mkdocs_src/mkdocs.yml"])
+    if result == 0:
+        record_docs_site(PROJECT_ROOT)
+    return result
 
-    if not site_dir.exists() or not (site_dir / "index.html").exists():
-        print(Colors.info("📚 Documentation build missing, building..."))
-        copy_docs_assets()
-        run_pipenv(["mkdocs", "build", "-f", "mkdocs_src/mkdocs.yml"])
-        return
 
-    try:
-        build_time = (site_dir / "index.html").stat().st_mtime
-        for doc_file in docs_dir.rglob("*.md"):
-            if doc_file.stat().st_mtime > build_time:
-                print(Colors.info("📚 Documentation changed, rebuilding..."))
-                copy_docs_assets()
-                run_pipenv(["mkdocs", "build", "-f", "mkdocs_src/mkdocs.yml"])
-                return
-    except Exception:
-        pass
+def auto_build_mkdocs() -> int:
+    """Build the guide when its last build did not finish or a page changed since. The exit code: 0 with a whole guide."""
+    reason = docs_build_reason(PROJECT_ROOT)
+    if reason is None:
+        return 0
+    print(Colors.info(f"📚 {reason}, building..."), flush=True)
+    copy_docs_assets()
+    return _mkdocs_to_site("build")
+
+
+def _print_docs_retry() -> None:
+    print("\n👉 To see why it failed, and try again:\n      ./dev.py mkdocs build\n")
 
 
 #: Where dev.py records the source of each generated icon set and the recipe that drew it. The icons are

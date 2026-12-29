@@ -48,6 +48,8 @@ import pytest
 from lxml import html as lxml_html
 from material.extensions.emoji import to_svg, twemoji
 
+from scripts.cli_base import docs_site_is_whole
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MKDOCS_SRC = PROJECT_ROOT / "mkdocs_src"
 DOCS = MKDOCS_SRC / "docs"
@@ -60,7 +62,7 @@ PUBLIC = "https://librefolio.github.io/LibreFolio/"
 SITE = MKDOCS_SRC / "site"
 EMOJI_HOST = "cdn.jsdelivr.net"
 
-needs_built_site = pytest.mark.skipif(not (SITE / "index.html").exists(), reason="the docs are not built here (no mkdocs_src/site/index.html): run ./dev.py mkdocs build")
+needs_built_site = pytest.mark.skipif(not docs_site_is_whole(PROJECT_ROOT), reason="the docs are not built here, or their last build did not finish: run ./dev.py mkdocs build")
 
 
 def load(path: Path, name: str) -> ModuleType:
