@@ -30,6 +30,7 @@ from types import SimpleNamespace
 import psutil
 import pytest
 import pytest_asyncio
+from pydantic import BaseModel
 from sqlalchemy import insert, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -42,11 +43,15 @@ from backend.app.db.models import Asset, AssetType, PriceHistory
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.prices import FAPriceQueryItem
 from backend.app.services.ai_export import turns
+from backend.app.services.ai_export.build_ahead import sections_built_ahead
+from backend.app.services.ai_export.components.envelope import SectionEnvelope
 from backend.app.services.ai_export.components.registry import ComponentRegistry
+from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.technical_shared import asset_universe, series_processes
 from backend.app.services.ai_export.components.technical_shared.asset_universe import PORTFOLIO_TECHNICAL_UNIVERSE_KWARGS, TechnicalUniverseBundle, load_asset_price_results, load_technical_universe_bundle
 from backend.app.services.ai_export.components.technical_shared.bundles import build_asset_annotation_requests, build_asset_signal_requests
-from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, ResourceKey
+from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, PeriodBehavior, ResourceKey
+from backend.app.services.ai_export.composer import Composer
 from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError, build_bucket_plan_for_scope
 from backend.app.services.assets import price_query
 from backend.app.services.assets.manager import AssetSourceManager
@@ -58,6 +63,7 @@ from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.utils.date_range_limits import BulkTooManyDaysError
 from backend.app.utils.datetime_utils import utcnow
 from backend.test_scripts.test_services import _series_jobs
+from backend.test_scripts.test_services.test_ai_export_runtime_service import _dataset
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the calculation is shared out on Linux only")
 
@@ -146,7 +152,7 @@ def _report(asset_ids: tuple[int, ...]) -> SimpleNamespace:
     return SimpleNamespace(summary=None, positions_contribution=SimpleNamespace(positions=positions))
 
 
-def _context(session: AsyncSession, *, asset_id: int | None = None) -> BuildContext:
+def _context(session: AsyncSession, *, asset_id: int | None = None, registry: ComponentRegistry | None = None) -> BuildContext:
     scope = BuildScope(
         request_id="processes",
         user_id=1,
@@ -158,7 +164,7 @@ def _context(session: AsyncSession, *, asset_id: int | None = None) -> BuildCont
         broker_scope=(1,),
         asset_id=asset_id,
     )
-    return BuildContext(ComponentRegistry(()), request_id=scope.request_id, scope=scope, bucket_plan=build_bucket_plan_for_scope(scope), session=session)
+    return BuildContext(registry or ComponentRegistry(()), request_id=scope.request_id, scope=scope, bucket_plan=build_bucket_plan_for_scope(scope), session=session)
 
 
 @pytest.fixture
@@ -392,6 +398,57 @@ async def test_the_database_is_free_while_the_assets_are_computed(pool, universe
         (held / "go").touch()
 
     assert len((await universe(beside=_something_else)).price_results.results) == len(IDS)
+
+
+class _Section(BaseModel):
+    says: list[str]
+
+
+def _section(name: str, builder: Callable, *, reads_held_series: bool = False) -> ComponentSpec:
+    return ComponentSpec(f"portfolio.{name}", 1, frozenset({Domain.PORTFOLIO}), _Section, builder, period_behavior=PeriodBehavior.WINDOWED, reads_held_series=reads_held_series)
+
+
+@pytest.mark.asyncio
+async def test_the_sections_that_read_the_database_are_built_while_the_assets_are_computed(pool, engine, allow, held, monkeypatch):
+    """The same text, in the same order, as an export that builds one section after the other."""
+    built: list[str] = []
+
+    async def _the_report(_context: BuildContext, **_: object) -> SimpleNamespace:
+        return _report(IDS)
+
+    async def _prices(context: BuildContext, _dependencies) -> _Section:
+        built.append("prices")
+        return _Section(says=[result.model_dump_json() for result in (await load_technical_universe_bundle(context, **PORTFOLIO_TECHNICAL_UNIVERSE_KWARGS)).price_results.results])
+
+    async def _rows(context: BuildContext, _dependencies) -> _Section:
+        async def _read(session: AsyncSession) -> list[str]:
+            return [str(row) for row in await session.execute(text("SELECT asset_id, date, close FROM price_history WHERE close > 110 ORDER BY id LIMIT 50"))]
+
+        said = await context.db_resource(ResourceKey("rows", list), _read)
+        built.append("rows")
+        return _Section(says=said)
+
+    monkeypatch.setattr(asset_universe, "load_portfolio_or_broker_report", _the_report)
+    registry = ComponentRegistry((_section("prices", _prices, reads_held_series=True), _section("rows", _rows)))
+    dataset = _dataset("portfolio.overview_and_history", Domain.PORTFOLIO, ("portfolio.prices", "portfolio.rows"))
+
+    async def _export() -> list[SectionEnvelope]:
+        built.clear()
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            context = _context(session, registry=registry)
+            async with sections_built_ahead(context, [dataset], detail_level=DetailLevel.STANDARD):
+                return list((await Composer().compose_dataset(dataset, context, detail_level=DetailLevel.STANDARD)).sections)
+
+    allow(1)
+    expected = await _export()
+    assert built == ["prices", "rows"] and calculation_pool._pool is None, "barrier: one after the other, in the server"
+
+    allow(None)
+    export = asyncio.create_task(_export())
+    await _until(lambda: list(held.glob("*.at-work")) and "rows" in built, "the rows, while the assets are computed")
+    assert not export.done()
+    (held / "go").touch()
+    assert await export == expected
 
 
 @pytest.mark.asyncio

@@ -49,6 +49,23 @@ class _Read:
     results: list[FAPriceQueryResult] | None = None
 
 
+async def _read_once(context: BuildContext, key: ResourceKey[PriceResultsResource], items: list[FAPriceQueryItem]) -> _Read:
+    async def _read(session: AsyncSession) -> _Read:
+        tasks = await AssetSourceManager.read_series_tasks(items, session)
+        return _Read(tasks) if tasks is not None else _Read([], await AssetSourceManager.get_prices_bulk(items, session))
+
+    return await context.db_resource(ResourceKey(f"{key.name}.read", _Read), _read)
+
+
+async def read_what_is_shared_out(context: BuildContext, key: ResourceKey[PriceResultsResource], items: list[FAPriceQueryItem]) -> bool:
+    """Read now what ``load_price_results`` gives to other processes, and say whether it will: when it does, it does not
+    need the database any more."""
+    if processes_for(len(items)) == 1:
+        return False
+    await _read_once(context, key, items)
+    return True
+
+
 async def load_price_results(context: BuildContext, key: ResourceKey[PriceResultsResource], items: list[FAPriceQueryItem]) -> PriceResultsResource:
     """The results of ``items``, once for this request, under ``key``."""
     processes = processes_for(len(items))
@@ -56,13 +73,9 @@ async def load_price_results(context: BuildContext, key: ResourceKey[PriceResult
     async def _in_the_server(session: AsyncSession) -> PriceResultsResource:
         return PriceResultsResource.from_results(await AssetSourceManager.get_prices_bulk(items, session) if items else [])
 
-    async def _read(session: AsyncSession) -> _Read:
-        tasks = await AssetSourceManager.read_series_tasks(items, session)
-        return _Read(tasks) if tasks is not None else _Read([], await AssetSourceManager.get_prices_bulk(items, session))
-
     async def _shared_out() -> PriceResultsResource:
         try:
-            read = await context.db_resource(ResourceKey(f"{key.name}.read", _Read), _read)
+            read = await _read_once(context, key, items)
         except ResourceLoadError as error:
             raise error.cause from error  # said once, with the name of ``key``
         if read.results is not None:

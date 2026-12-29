@@ -23,8 +23,8 @@ from backend.app.services.ai_export.components.resources import (
     PriceResultsResource,
 )
 from backend.app.services.ai_export.components.technical_shared.bundles import build_asset_annotation_requests, build_asset_signal_requests
-from backend.app.services.ai_export.components.technical_shared.series_processes import load_price_results
-from backend.app.services.ai_export.components.types import ResourceKey
+from backend.app.services.ai_export.components.technical_shared.series_processes import load_price_results, read_what_is_shared_out
+from backend.app.services.ai_export.components.types import Domain, ResourceKey
 from backend.app.services.ai_export.dependencies import (
     BuildContext,
 )
@@ -101,6 +101,10 @@ def eligible_positions(report: PortfolioReportResponse) -> tuple[AssetPeriodCont
     return tuple(position for position in contribution.positions if not position.is_fully_sold and position.end_value is not None and position.end_value != 0)
 
 
+def eligible_asset_ids(positions: Sequence[AssetPeriodContribution]) -> tuple[int, ...]:
+    return tuple(sorted({position.asset_id for position in positions}))
+
+
 def period_position_leg_count(report: PortfolioReportResponse) -> int:
     """Count of period ``(broker_id, asset_id)`` position-contribution legs before eligibility.
 
@@ -147,6 +151,26 @@ def compute_nav_weights(positions: Sequence[AssetPeriodContribution]) -> Mapping
     return MappingProxyType(gross_weights(dict(sorted(gross_by_asset.items()))))
 
 
+def _series_items(context: BuildContext, asset_ids: Sequence[int]) -> list[FAPriceQueryItem]:
+    """What an export asks about each held asset: its prices and the curated signals over the period."""
+    scope = context.scope
+    assert scope is not None
+    signals = list(build_asset_signal_requests())
+    annotations = list(build_asset_annotation_requests())
+    return [
+        FAPriceQueryItem(
+            asset_id=asset_id,
+            date_range=DateRangeModel(start=scope.period_start, end=scope.period_end),
+            include_price=True,
+            include_events=False,
+            target_currency=None,
+            signals=signals,
+            annotation_requests=annotations,
+        )
+        for asset_id in asset_ids
+    ]
+
+
 @dataclass(frozen=True, slots=True)
 class TechnicalUniverseBundle:
     """Held-asset universe + bulk price/signal results for one Portfolio/Broker technical request."""
@@ -179,13 +203,11 @@ async def load_technical_universe_bundle(  # noqa: C901 — thin wrapper; comple
     `broker.technical_{prices,indicators,breadth,events}` shares one identical
     universe/price/signal computation per request (requirement 5).
     """
-    scope = context.scope
-    assert scope is not None
 
     async def _build() -> TechnicalUniverseBundle:  # noqa: C901 — flat bundle assembly with reason-mapping chain
         report = await load_portfolio_or_broker_report(context, report_key=report_key)
         positions = eligible_positions(report)
-        asset_ids = tuple(sorted({position.asset_id for position in positions}))
+        asset_ids = eligible_asset_ids(positions)
         current_position_asset_ids = tuple(sorted({holding.asset_id for holding in report.summary.holdings})) if report.summary is not None else ()
         current_values_by_asset: dict[int, Decimal] = {}
         valued_asset_ids: set[int] = set()
@@ -218,22 +240,7 @@ async def load_technical_universe_bundle(  # noqa: C901 — thin wrapper; comple
         leg_count = period_position_leg_count(report)
         contributor_asset_count = period_contributor_asset_count(report)
         weights = compute_nav_weights(positions)
-
-        signals = list(build_asset_signal_requests())
-        annotations = list(build_asset_annotation_requests())
-        items = [
-            FAPriceQueryItem(
-                asset_id=asset_id,
-                date_range=DateRangeModel(start=scope.period_start, end=scope.period_end),
-                include_price=True,
-                include_events=False,
-                target_currency=None,
-                signals=signals,
-                annotation_requests=annotations,
-            )
-            for asset_id in asset_ids
-        ]
-        price_results = await load_price_results(context, price_key, items)
+        price_results = await load_price_results(context, price_key, _series_items(context, asset_ids))
         return TechnicalUniverseBundle(
             positions=positions,
             asset_ids=asset_ids,
@@ -267,3 +274,20 @@ BROKER_TECHNICAL_UNIVERSE_KWARGS: Mapping[str, ResourceKey] = MappingProxyType(
         "bundle_key": BROKER_TECHNICAL_BUNDLE_RESOURCE,
     }
 )
+HELD_UNIVERSE_KWARGS: Mapping[Domain, Mapping[str, ResourceKey]] = MappingProxyType({Domain.PORTFOLIO: PORTFOLIO_TECHNICAL_UNIVERSE_KWARGS, Domain.BROKER: BROKER_TECHNICAL_UNIVERSE_KWARGS})
+
+
+async def read_held_series(context: BuildContext) -> bool:
+    """Read the rows of the held assets now, when other processes are going to compute them: see ``build_ahead.py``."""
+    scope = context.scope
+    assert scope is not None
+    keys = HELD_UNIVERSE_KWARGS[scope.domain]
+    report = await load_portfolio_or_broker_report(context, report_key=keys["report_key"])
+    return await read_what_is_shared_out(context, keys["price_key"], _series_items(context, eligible_asset_ids(eligible_positions(report))))
+
+
+async def load_held_series(context: BuildContext) -> None:
+    """What every section with ``reads_held_series`` waits for."""
+    scope = context.scope
+    assert scope is not None
+    await load_technical_universe_bundle(context, **HELD_UNIVERSE_KWARGS[scope.domain])
