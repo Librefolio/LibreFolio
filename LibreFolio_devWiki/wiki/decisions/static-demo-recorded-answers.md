@@ -19,8 +19,9 @@ related:
 Whoever finds the project wants to try it before installing it. A shared demo server would have to be kept, reset and
 protected. The demo is therefore a static site: the real app, on invented data, with nobody answering behind it.
 
-**State:** the build and the stand-in backend are in the code. The recording of all the pages and the publication are
-decided, not built yet.
+**State:** in `release.yml` the demo has jobs of its own: `public-demo` records it beside the release pipeline, and
+`publish-demo` publishes it on a stable release only. A broken demo does not stop the release: the images and the guide
+go out, and the demo online stays.
 
 ## Options
 
@@ -61,6 +62,7 @@ the guide.
 
 | Role | Path |
 |------|------|
+| Jobs that record and publish it | `.github/workflows/release.yml`, `frontend/scripts/demo/publish.mjs` |
 | Build switch | `dev.py`, `frontend/scripts/demo/build.mjs`, `frontend/scripts/demo/vite-plugin.mjs` |
 | Stand-in backend, nearest answer, kept choices, clock | `frontend/src/lib/features/demo/demoBackend.ts`, `frontend/src/lib/features/demo/demoNearest.ts`, `frontend/src/lib/features/demo/demoChoices.ts`, `frontend/src/lib/features/demo/demoClock.ts` |
 | The bar and its notices | `frontend/src/lib/features/demo/DemoBar.svelte`, `frontend/src/lib/features/demo/demoNotice.ts` |

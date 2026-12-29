@@ -4414,3 +4414,12 @@ Graph: update queued, not run.
 ## [2026-12-28] update | A diagram of the guide writes no colour
 Updated: [[decisions/mermaid-elk-layout-and-node-text-colour]] (resolved: ELK is served; the text-colour rule is
 superseded by the four names and the app's roles; the «;» gotcha of sequence diagrams). Graph: update queued, not run.
+
+## [2026-12-29] file | Sign-in through an OIDC provider
+The decisions of the sign-in through a provider and their reasons, read on the code and the guide's SSO pages.
+Created: [[decisions/sign-in-through-an-oidc-provider]]. Graph: update queued, not run.
+
+## [2026-12-29] update | Stored rate band, pause reasons, demo publication
+Updated: [[decisions/pac-rounding-against-the-plan]] (the band uses a whole unit of the tenth decimal),
+[[decisions/planner-pause-between-search-rounds]] (seven closed reasons, `server_stopping`),
+[[decisions/static-demo-recorded-answers]] (published by its own jobs in `release.yml`). Graph: update queued, not run.
