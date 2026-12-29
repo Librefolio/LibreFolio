@@ -13,6 +13,8 @@ process, and why:
 - **It never opens a thread.** A fork copies one thread only: a lock another one held would stay closed for ever. So one
   loop waits for the helpers' answers, the server's end and the next look at the memory; and with a second thread of the
   operating system, whoever opened it, the chief works alone.
+- **It never waits for one helper.** An answer is read a part at a time: a helper that stops half way through its own holds
+  nobody.
 - **A task that fails, or whose helper dies, has no answer here** (None). The server computes it again itself, and there
   the error keeps its class.
 - **Over the memory ceiling it hands out nothing more:** each helper ends the task it holds, and the chief does the rest
@@ -40,7 +42,7 @@ from typing import NoReturn
 
 from backend.app.logging_config import configure_logging, get_logger
 from backend.app.services.platform.memory_limits import memory_free_bytes, memory_held_bytes
-from backend.app.services.platform.worker_process import end_before_the_others, resolve_handler, server_gone_signal
+from backend.app.services.platform.worker_process import MessageReader, end_before_the_others, resolve_handler, server_gone_signal, write_message
 
 logger = get_logger(__name__)
 
@@ -163,6 +165,7 @@ class _Round:
         self._places = places
         self._answers = answers
         self._crew: dict[Connection, int] = {}
+        self._readers: dict[Connection, MessageReader] = {}
         self._look_at = 0.0
         self.helpers = 0
         self.held_bytes: int | None = None
@@ -200,6 +203,7 @@ class _Round:
             self._help(turns, sender)
         sender.close()
         self._crew[receiver] = pid
+        self._readers[receiver] = MessageReader(receiver)
         return True
 
     def _help(self, turns: int, sender: Connection) -> NoReturn:
@@ -209,10 +213,10 @@ class _Round:
             _let_go_of_the_pipes(keep={turns, sender.fileno()})
             while turn := os.read(turns, 1):
                 try:
-                    answer = _DONE + compute(self._function, self._job.tasks[self._places[turn[0]]])
+                    answer = turn, _DONE, compute(self._function, self._job.tasks[self._places[turn[0]]])
                 except Exception:
-                    answer = _FAILED
-                sender.send_bytes(turn + answer)
+                    answer = turn, _FAILED
+                write_message(sender, *answer)
         finally:
             os._exit(0)
 
@@ -232,14 +236,15 @@ class _Round:
 
     def _receive(self, receiver: Connection) -> None:
         try:
-            message = receiver.recv_bytes()
+            message = self._readers[receiver].read_part()
         except (EOFError, OSError):  # it has finished, or it died: the task it held stays without an answer
             pid = self._crew.pop(receiver)
+            del self._readers[receiver]
             receiver.close()
             os.waitpid(pid, 0)
             return
-        if message[1:2] == _DONE:
-            self._answers[self._places[message[0]]] = message[2:]
+        if message is not None and message[1:2] == _DONE:
+            self._answers[self._places[message[0]]] = bytes(memoryview(message)[2:])
 
     def _look_at_the_memory(self, turns: int) -> None:
         held = memory_held_bytes((os.getpid(), *self._crew.values()))

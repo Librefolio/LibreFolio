@@ -19,7 +19,8 @@ import sys
 import textwrap
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from multiprocessing.connection import Connection
 from pathlib import Path
 
 import psutil
@@ -46,6 +47,8 @@ LONG_JOB_SECONDS = 60
 CANCEL_SECONDS = 1.0
 #: Far more than a pipe holds (64 KB): the worker has to read while the server writes.
 LONG_REQUEST = "x" * 8_000_000
+
+KINDS = pytest.mark.parametrize("owns_workers", [pytest.param(False, id="plain"), pytest.param(True, id="owned")])
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the processes are read in /proc")
 
@@ -254,7 +257,79 @@ async def test_a_worker_leaves_when_its_server_is_killed(tmp_path: Path, at_work
         _end(server, worker)
 
 
-KINDS = pytest.mark.parametrize("owns_workers", [pytest.param(False, id="plain"), pytest.param(True, id="owned")])
+# =============================================================================
+# THE WORKER THAT STOPS HALF WAY THROUGH ITS ANSWER
+# =============================================================================
+
+
+@pytest.fixture
+def stops_half_way(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[psutil.Process]]:
+    """The first worker with a long answer is stopped, not ended (SIGSTOP), as soon as the server sees it arrive: a pipe holds
+    64 KB of it. Whoever it is, it is let go at the end, or a thread that reads would never leave the test."""
+    stopped: list[psutil.Process] = []
+    looks = Connection.poll
+
+    def poll(connection: Connection, timeout: float | None = 0.0) -> bool:
+        ready = looks(connection, timeout)
+        if ready and not stopped:
+            (worker,) = [child for child in psutil.Process().children() if "spawn_main" in " ".join(child.cmdline())]
+            stopped.append(worker)
+            worker.suspend()
+        return ready
+
+    monkeypatch.setattr(Connection, "poll", poll)
+    yield stopped
+    for worker in stopped:
+        if not _gone(worker):
+            worker.kill()
+
+
+async def _ended_within(job: asyncio.Task, seconds: float) -> bool:
+    return bool((await asyncio.wait({job}, timeout=seconds))[0])
+
+
+@pytest.mark.asyncio
+@KINDS
+async def test_a_worker_stopped_half_way_through_its_answer_is_ended_when_the_time_is_up(stops_half_way: list[psutil.Process], owns_workers: bool) -> None:
+    pool = _pool(owns_workers=owns_workers, timeout_seconds=3.0)
+    job = asyncio.create_task(pool.submit({"action": "echo", "value": LONG_REQUEST}))
+    try:
+        # Its time, then the end of a worker that does not listen: 4 s at most
+        assert await _ended_within(job, 3.0 + 6.0), "the server waits for the rest of the answer"
+        with pytest.raises(SpawnWorkerTimeoutError):
+            await job
+        assert stops_half_way and _gone(stops_half_way[0]) and pool.process_ids == ()
+        assert (await pool.submit({"action": "echo", "value": 1})).payload["value"] == 1
+    finally:
+        for worker in stops_half_way:
+            if not _gone(worker):
+                worker.kill()
+        await asyncio.wait({job})
+        await pool.shutdown()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("who", ["caller", "shutdown"])
+async def test_whoever_leaves_does_not_wait_for_a_worker_stopped_half_way_through_its_answer(stops_half_way: list[psutil.Process], who: str) -> None:
+    pool = _pool()
+    job = asyncio.create_task(pool.submit({"action": "echo", "value": LONG_REQUEST}))
+    leaving = None
+    try:
+        await _until(lambda: bool(stops_half_way), "the worker stopped")
+        if who == "caller":
+            job.cancel()
+        else:
+            leaving = asyncio.create_task(pool.shutdown())
+        assert await _ended_within(job, 3.0), "the server waits for the rest of the answer"
+        with pytest.raises(asyncio.CancelledError if who == "caller" else SpawnWorkerCancelledError):
+            await job
+        assert _gone(stops_half_way[0])
+    finally:
+        for worker in stops_half_way:
+            if not _gone(worker):
+                worker.kill()
+        await asyncio.wait({job, *([leaving] if leaving else [])})
+        await pool.shutdown()
 
 
 @pytest.mark.asyncio
