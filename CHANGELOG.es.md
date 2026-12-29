@@ -412,6 +412,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Con dinero o activos en otra divisa, el paso Objetivos decía que faltaba un tipo de cambio ya guardado: ahora lo lee de inmediato.
 - Asignador PAC y Reequilibrador de cartera: una lista de tus brókeres que no se carga ya no se lee como «no eres propietario de ningún bróker». Las ventanas de copia, los pasos Activos y Cambio y «Calcular plan» ahora dicen que no se ha podido cargar.
 - **Distribución copiada, «Usar como objetivo»:** el plan ahora pide confirmación también antes de reemplazar un objetivo que has escrito y que no es un número legible. Antes lo reemplazaba sin avisar.
+- **Asignador PAC y Reequilibrador de cartera: podían dejar de responder.** En Docker, detener un cálculo o cerrar su página mientras buscaba el mejor plan podía dejar ocupado para siempre su lugar en el servidor. Tras dos veces, las dos herramientas decían a todos los usuarios que el servicio no estaba disponible, hasta reiniciar LibreFolio. Ahora el lugar queda libre enseguida.
 
 #### 🤖 Exportación IA
 
