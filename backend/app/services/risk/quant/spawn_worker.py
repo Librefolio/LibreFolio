@@ -230,6 +230,8 @@ class _WorkerLane:
                 timeout_seconds=timeout_seconds,
             )
         except Exception as exc:
+            if isinstance(exc, MemoryError):
+                exc.__traceback__ = None  # its frames hold the part of the answer that had arrived
             ended_by_another = self._process is not process
             self.stop()
             if ended_by_another and not isinstance(exc, SpawnWorkerError):  # the job was looking at a worker just closed

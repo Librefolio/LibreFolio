@@ -295,8 +295,8 @@ async def test_an_error_of_the_calculation_keeps_its_class(pool: None) -> None:
 
 @pytest.mark.asyncio
 async def test_an_answer_too_big_for_the_server_s_memory_is_let_go_before_the_server_computes_it(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The answers of a whole job arrive together, the server's own one at a time: it may have room for these alone. What it
-    held of the first ones must be gone by then, and Python alone would keep it (the error and its caller hold each other)."""
+    """The answers of a whole job arrive together, the server's own one at a time: it may have room for these alone. What
+    had arrived of the first ones must be gone by then."""
 
     class Half(bytearray):
         """A bytearray that can be watched."""

@@ -20,6 +20,7 @@ import sys
 import textwrap
 import threading
 import time
+import weakref
 from collections.abc import Callable, Iterator
 from multiprocessing.connection import Connection
 from pathlib import Path
@@ -523,6 +524,31 @@ async def test_the_wait_in_line_counts_only_for_a_job_that_says_so(monkeypatch: 
 
 
 @pytest.mark.asyncio
+@KINDS
+async def test_what_had_arrived_of_an_answer_too_big_is_gone_while_its_error_is_still_held(monkeypatch: pytest.MonkeyPatch, owns_workers: bool) -> None:
+    """Whoever gets the error may need that room at once, and cannot tell when the thread that met it lets go."""
+
+    class Part(bytearray):
+        """A bytearray that can be watched."""
+
+    arrived: list[weakref.ref[Part]] = []
+
+    def no_room(_: spawn_worker.MessageReader) -> None:
+        part = Part(1024)
+        arrived.append(weakref.ref(part))
+        raise MemoryError
+
+    monkeypatch.setattr(spawn_worker.MessageReader, "read_part", no_room)
+    pool = _pool(owns_workers=owns_workers)
+    try:
+        with pytest.raises(MemoryError) as held:
+            await pool.submit({"action": "echo", "value": 1})
+        assert [part() for part in arrived] == [None] and held.value.__traceback__ is not None
+    finally:
+        await pool.shutdown()
+
+
+@pytest.mark.asyncio
 async def test_an_error_nobody_s_stop_caused_keeps_its_class(monkeypatch: pytest.MonkeyPatch) -> None:
     pool = _pool(owns_workers=False)
 
@@ -531,7 +557,8 @@ async def test_an_error_nobody_s_stop_caused_keeps_its_class(monkeypatch: pytest
 
     monkeypatch.setattr(pool._lanes[0], "_send_request", refuse)
     try:
-        with pytest.raises(LookupError):
+        with pytest.raises(LookupError) as met:
             await pool.submit({"action": "echo", "value": 1})
+        assert met.traceback[-1].name == "refuse", "it still says where it was born"
     finally:
         await pool.shutdown()
