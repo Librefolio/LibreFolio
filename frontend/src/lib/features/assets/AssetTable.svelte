@@ -287,7 +287,7 @@
                 id: 'currency',
                 header: () => $t('common.currency'),
                 cell: (row) => {
-                    return {type: 'html', html: `<span class="emoji-flag">${currencyFlag(row.currency)}</span> ${escapeHtml(row.currency)}`};
+                    return {type: 'html', html: `<span class="emoji-flag">${escapeHtml(currencyFlag(row.currency))}</span> ${escapeHtml(row.currency)}`};
                 },
                 type: 'text',
                 getValue: (row) => row.currency,
