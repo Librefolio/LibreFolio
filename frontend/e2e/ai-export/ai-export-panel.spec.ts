@@ -187,11 +187,12 @@ test.describe('AI Export panel', () => {
             await expect(panel.trigger).toBeEnabled({timeout: 2_000});
             expect((await cancelled).failure()?.errorText).toMatch(/abort|cancel/i);
         } finally {
-            // Playwright ignores the release of a request that is already over
             releaseRequest();
         }
 
-        await page.unroute('**/api/v1/ai-export/snapshot');
+        // The held request is over, and Playwright settles it by itself as its route goes away: the handler, released just
+        // now, may come second and find it settled. That is no error here.
+        await page.unrouteAll({behavior: 'ignoreErrors'});
         // The next opening is ready to export; by then whatever the closed one had left to do is done
         await openAiExportPanel(page);
         await expect(page.getByTestId('ai-export-copy-button')).toBeEnabled({timeout: 2_000});
