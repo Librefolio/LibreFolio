@@ -22,7 +22,7 @@
  */
 
 import {parseRgb, type Rgb} from './colorAlpha';
-import {srgbToLinear} from './contrast';
+import {contrastRatio, srgbToLinear} from './contrast';
 
 /** Where the shades of a family go, and by how much: the near pole for the first steps, the far one after them. */
 export interface ShadePoles {
@@ -94,6 +94,22 @@ export function familyShade(base: string, rank: number, poles: ShadePoles): stri
     const count = poles.steps.length;
     const cycle = (rank - 1) % (2 * count);
     return cycle < count ? mixOklab(base, poles.near, poles.steps[cycle]) : mixOklab(base, poles.far, (poles.farSteps ?? poles.steps)[cycle - count]);
+}
+
+/** The steps `standingOut` takes, and the contrast a line or a mark needs on what it lies on (WCAG 1.4.11). */
+const STAND_OUT_STEP = 0.05;
+const MARK_CONTRAST = 3;
+
+/**
+ * `color` moved toward `ink`, by as few steps as it takes to be seen as a line or a mark on `ground`: the hue stays the
+ * one the reader knows, and a colour already strong enough comes back unchanged.
+ */
+export function standingOut(color: string, ink: string, ground: string): string {
+    for (let step = 0; step * STAND_OUT_STEP < 1; step++) {
+        const moved = step === 0 ? color : mixOklab(color, ink, step * STAND_OUT_STEP);
+        if (contrastRatio(moved, ground, ground) >= MARK_CONTRAST) return moved;
+    }
+    return ink;
 }
 
 /**
