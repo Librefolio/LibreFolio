@@ -26,9 +26,10 @@ def _meminfo(available_mb: int | None) -> str:
     return "\n".join([*lines, "Buffers:            2000 kB", ""])
 
 
-def _v2(directory: str, *, limit: int | str, used: int, inactive: int = 0) -> dict[str, str]:
+def _v2(directory: str, *, limit: int | str, used: int, inactive: int = 0, high: int | str | None = None) -> dict[str, str]:
     prefix = f"{directory}/" if directory else ""
-    return {f"{prefix}memory.max": f"{limit}\n", f"{prefix}memory.current": f"{used}\n", f"{prefix}memory.stat": f"anon 5\nfile 9\ninactive_file {inactive}\nactive_file 3\n"}
+    soft = {} if high is None else {f"{prefix}memory.high": f"{high}\n"}
+    return {**soft, f"{prefix}memory.max": f"{limit}\n", f"{prefix}memory.current": f"{used}\n", f"{prefix}memory.stat": f"anon 5\nfile 9\ninactive_file {inactive}\nactive_file 3\n"}
 
 
 def _v1(directory: str, *, limit: int, used: int, inactive: int = 0) -> dict[str, str]:
@@ -70,6 +71,11 @@ def _free(tmp_path: Path, *, meminfo: str | None, cgroup: str | None, files: dic
         pytest.param(6000, "0::/a/b\n", {**_v2("a/b", limit=900 * MB, used=100 * MB), **_v2("a", limit=1000 * MB, used=950 * MB)}, 50, id="v2-the-tightest-level-counts"),
         pytest.param(6000, "0::/\n", _v2("", limit=512 * MB, used=600 * MB), 0, id="v2-over-its-limit-is-zero"),
         pytest.param(6000, "0::/\n", _v2("", limit=512 * MB, used=100 * MB, inactive=300 * MB), 512, id="v2-more-files-than-used-is-the-whole-limit"),
+        pytest.param(6000, "0::/\n", _v2("", limit="max", high=1000 * MB, used=300 * MB, inactive=100 * MB), 800, id="v2-slowed-down-over-high-with-no-limit"),
+        pytest.param(6000, "0::/\n", _v2("", limit=2000 * MB, high=1000 * MB, used=300 * MB), 700, id="v2-high-comes-before-the-limit"),
+        pytest.param(6000, "0::/\n", _v2("", limit=1000 * MB, high=2000 * MB, used=300 * MB), 700, id="v2-the-limit-comes-before-high"),
+        pytest.param(6000, "0::/\n", _v2("", limit=1000 * MB, high="max", used=300 * MB), 700, id="v2-no-high"),
+        pytest.param(6000, "0::/a/b\n", {**_v2("a/b", limit="max", high="max", used=100 * MB), **_v2("a", limit="max", high=500 * MB, used=300 * MB)}, 200, id="v2-high-on-an-ancestor"),
         pytest.param(6000, "9:memory:/docker/x\n0::/\n", _v1("docker/x", limit=2048 * MB, used=900 * MB, inactive=400 * MB), 1548, id="v1-limit"),
         pytest.param(6000, "9:memory:/docker/x\n", _v1("", limit=1024 * MB, used=24 * MB), 1000, id="v1-container-sees-itself-as-the-root"),
         pytest.param(6000, "9:memory:/docker/x\n", _v1("docker/x", limit=V1_NO_LIMIT, used=900 * MB), 6000, id="v1-no-limit-is-a-huge-number"),

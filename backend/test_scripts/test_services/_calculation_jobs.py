@@ -6,15 +6,20 @@ library opens one thread per CPU unless the process limited it first, and a chie
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import signal
+import stat
 import threading
 import time
+from fcntl import F_GETFL, fcntl
 from pathlib import Path
 
 import numpy
 import psutil
+
+from backend.app.services.platform import calculation_chief
 
 WORK = f"{__name__}:work"
 #: No task waits longer, whatever became of its test.
@@ -46,6 +51,34 @@ def _sign(folder: Path) -> None:
     draft.replace(folder / f"{os.getpid()}.json")
 
 
+def _begin_an_answer() -> None:
+    """Send the first byte of an answer, and no more: this helper's own pipe is the only one it can write on."""
+    for number in map(int, os.listdir("/proc/self/fd")):
+        with contextlib.suppress(OSError):
+            if number > 2 and stat.S_ISFIFO(os.fstat(number).st_mode) and fcntl(number, F_GETFL) & os.O_ACCMODE == os.O_WRONLY:
+                os.write(number, b"\x00")
+
+
+def _read_from(folder: Path, reading: str) -> None:
+    """From now on this process finds one of its memory readings in the test's folder: a number, or nothing for «unknown».
+    What it read is written beside, once for each time it looked; ``taken-back`` says that no more tasks are handed out."""
+
+    def read(*_: object) -> int | None:
+        found = (folder / reading).read_text(encoding="utf-8")
+        with (folder / f"{reading}-read").open("a", encoding="utf-8") as told:
+            told.write(f"{found or 'unknown'}\n")
+        return int(found) if found else None
+
+    takes_back = calculation_chief._Round._take_back
+
+    def take_back(*crew_and_turns: object) -> None:
+        takes_back(*crew_and_turns)
+        (folder / "taken-back").touch()
+
+    setattr(calculation_chief, reading, read)
+    calculation_chief._Round._take_back = take_back
+
+
 def work(raw: bytes) -> bytes:
     order = json.loads(raw)
     action, away = order["action"], os.getpid() != order["server"]
@@ -57,10 +90,14 @@ def work(raw: bytes) -> bytes:
         time.sleep(order["seconds"])
     if action == "die" and away:
         os.kill(os.getpid(), signal.SIGKILL)
+    if action == "read-from" and away:
+        _read_from(Path(order["folder"]), order["reading"])
     if action == "thread":
         threading.Thread(target=_parked.wait, daemon=True).start()
-    if action in ("meet", "hold") and away:
+    if action in ("meet", "hold", "half") and away:
         folder = Path(order["folder"])
+        if action == "half":
+            _begin_an_answer()
         _sign(folder)
         if action == "meet":
             _until(lambda: len(list(folder.glob("*.json"))) >= order["count"])
