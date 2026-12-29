@@ -234,10 +234,11 @@
                     fontWeight: 'bold',
                     color: neutrals.semiDonut.label,
                     lineHeight: 18,
-                    padding: [2, 0, 0, 0],
+                    // On the card's colour: beside a thin slice it falls on the arc of the next one.
+                    backgroundColor: neutrals.semiDonut.labelBackground,
+                    borderRadius: 4,
+                    padding: [2, 4],
                     align: 'center',
-                    textShadowColor: neutrals.semiDonut.labelShadow,
-                    textShadowBlur: 3,
                 },
             };
 
