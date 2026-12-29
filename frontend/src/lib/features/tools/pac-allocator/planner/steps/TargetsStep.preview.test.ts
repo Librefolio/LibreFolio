@@ -11,6 +11,7 @@
  */
 import {flushSync, tick} from 'svelte';
 import {get} from 'svelte/store';
+import {waitLocale} from 'svelte-i18n';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 vi.mock('$lib/api', () => ({
@@ -20,7 +21,7 @@ vi.mock('$lib/api', () => ({
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
-import {t} from '$lib/i18n';
+import {locale, t} from '$lib/i18n';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft, type DraftAsset} from '../draft.svelte';
@@ -305,6 +306,35 @@ describe('the Targets step and the preview', () => {
         vi.restoreAllMocks();
         mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
         expect(screen.queryAllByTestId('rebalancer-planner-target-now-line')).toHaveLength(0);
+    });
+
+    // jsdom lays nothing out: these read the two facts the layout rests on. The table's cells never wrap, so the line must
+    // say it wraps; and its text has one ordinary space, between the word and the figure. Where a browser breaks it at a
+    // given width is not proven here.
+    describe('the weight today under a name keeps its unit on a narrow phone', () => {
+        afterEach(async () => {
+            locale.set('en');
+            await waitLocale('en');
+        });
+
+        it.each(['en', 'it', 'fr', 'es'])('%s: the line may wrap, and its one ordinary space is before the figure', async (language) => {
+            locale.set(language);
+            await waitLocale(language);
+            asPhone();
+            const {draft, brokerKey} = scenario(REBALANCER_PLANNER_PROFILE);
+            draft.addCashEntry(brokerKey, 'EUR');
+            mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
+
+            const lines = screen.getAllByTestId('rebalancer-planner-target-now-line');
+            const figures = ['0.42', '0.06'].map((value) => formatExactPercent({kind: 'finite_decimal', value}, 1));
+            expect(lines).toHaveLength(figures.length);
+            lines.forEach((line, index) => {
+                expect(line).toHaveClass('whitespace-normal');
+                expect(line).not.toHaveClass('whitespace-nowrap');
+                // Split at U+0020 alone: a no-break space, as the locale writes before «%», stays inside the figure.
+                expect((line.textContent ?? '').split(' ')).toEqual([expect.any(String), figures[index]]);
+            });
+        });
     });
 
     describe('the limits the backend checks are said in this step, from the preview (R1-E of project 67)', () => {
