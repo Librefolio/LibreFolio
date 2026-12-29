@@ -1113,6 +1113,20 @@ describe('B-30 — a check that cannot start on a full disk, or with its folders
     });
 });
 
+describe('the public demo — an upload it refuses', () => {
+    it('failed (upload) with the code demo_read_only, worded with the demo’s sentence, never the server’s error', async () => {
+        const {controller, api} = await idle();
+        api.upload.mockRejectedValueOnce(refusal(400, 'demo_read_only'));
+
+        await controller.upload(archive());
+        await flush();
+
+        expect(controller.state).toBe('failed');
+        expect(controller.errorCode).toBe('demo_read_only');
+        expect(restoreErrorKey(controller.errorCode), 'the sentence the card shows').toBe('demoBar.notice.readOnly.title');
+    });
+});
+
 // =====================================================================================================================
 // B-35 — an archive too large once unpacked; a restore limit the server cannot read (written red first)
 // =====================================================================================================================

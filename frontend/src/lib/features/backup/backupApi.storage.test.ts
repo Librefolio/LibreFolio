@@ -172,6 +172,7 @@ describe('storageLimitSaveCode', () => {
         ['a 409 with no detail', 'unexpected', answered(409, {})],
         ['a 500', 'unexpected', answered(500, {detail: 'Internal Server Error'})],
         ['a 404', 'unexpected', answered(404, {detail: 'Not Found'})],
+        ['the public demo refusing the write (400, code demo_read_only)', 'demo_read_only', answered(400, {detail: {code: 'demo_read_only', message: 'Nothing can be saved in the demo'}})],
         ['a proxy page', 'unexpected', answered(502, '<html><body>Bad Gateway</body></html>')],
         ['a plain Error', 'unexpected', new Error('boom')],
         ['an object shaped like an answer that axios did not raise', 'unexpected', {response: {status: 409, data: {detail: {error_code: 'SETTING_LOCKED_BY_ENV'}}}}],

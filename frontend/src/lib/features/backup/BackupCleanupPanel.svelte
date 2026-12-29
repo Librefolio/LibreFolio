@@ -16,7 +16,7 @@
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {cleanupSaveCode, getCleanupSettings, saveCleanupSettings} from './backupApi';
+    import {cleanupSaveCode, DEMO_READ_ONLY, DEMO_READ_ONLY_KEY, getCleanupSettings, saveCleanupSettings} from './backupApi';
 
     type PanelState = 'loading' | 'idle' | 'saving' | 'saved' | 'error';
 
@@ -107,7 +107,7 @@
         {#if panelState === 'error'}
             <div class="flex items-start gap-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="backup-cleanup-error" data-error-code={errorCode}>
                 <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-                <span>{$_(`backup.cleanup.errors.${errorCode}`)}</span>
+                <span>{$_(errorCode === DEMO_READ_ONLY ? DEMO_READ_ONLY_KEY : `backup.cleanup.errors.${errorCode}`)}</span>
             </div>
         {/if}
 
