@@ -70,6 +70,28 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
             return route.abort();
         },
     );
+    // A question is not a file: between the two, and between one file and the next, a slow computer has nothing open.
+    await page.addInitScript(() => {
+        const asking = {now: [] as string[], begun: 0};
+        let ask = globalThis.fetch;
+        Object.defineProperty(globalThis, '__asking', {value: asking});
+        Object.defineProperty(globalThis, 'fetch', {
+            configurable: true,
+            get: () => ask,
+            set: (next: typeof fetch) => {
+                ask = async (...question) => {
+                    const what = question[0] instanceof Request ? question[0].url : String(question[0]);
+                    asking.now.push(what);
+                    asking.begun += 1;
+                    try {
+                        return await next(...question);
+                    } finally {
+                        asking.now.splice(asking.now.indexOf(what), 1);
+                    }
+                };
+            },
+        });
+    });
     const reads = {open: new Set<Request>(), begun: 0};
     READS.set(page, reads);
     page.on('request', (request) => {
@@ -102,16 +124,19 @@ const logOf = (page: Page) => page.evaluate(() => (globalThis as unknown as Demo
 const still = async (page: Page) => {
     // What a page left behind was still reading is cut off, and the app calls it a network error: a visitor's click does the same.
     await page.waitForLoadState('networkidle');
-    // That holds once for each page opened. After a press the rest is seen here: nothing busy, nothing being read, and nothing asked since the look before.
+    // That holds once for each page opened. After a press the rest is seen here: nothing busy, no question open, nothing being read, and nothing asked since the look before.
     const reads = READS.get(page);
     let before = -1;
-    const isAtRest = async () => {
-        const busy = await page.evaluate(() => document.querySelectorAll('#app-splash, [data-busy="true"]').length);
+    const whatGoesOn = async () => {
+        const {busy, asking} = await page.evaluate(() => ({
+            busy: [...document.querySelectorAll<HTMLElement>('#app-splash, [data-busy="true"]')].map((one) => `busy: ${one.dataset.testid ?? one.id}`),
+            asking: (globalThis as unknown as {__asking?: {now: string[]; begun: number}}).__asking ?? {now: [], begun: 0},
+        }));
         const last = before;
-        before = reads?.begun ?? 0;
-        return busy === 0 && (reads?.open.size ?? 0) === 0 && before === last;
+        before = (reads?.begun ?? 0) + asking.begun;
+        return [...busy, ...asking.now.map((url) => `asked: ${url}`), ...[...(reads?.open ?? [])].map((file) => `being read: ${file.url()}`), ...(before === last ? [] : ['something new was asked'])];
     };
-    await expect.poll(isAtRest, {message: 'the page comes to rest', timeout: 60_000, intervals: [50]}).toBe(true);
+    await expect.poll(whatGoesOn, {message: 'the page comes to rest', timeout: 60_000, intervals: [50]}).toEqual([]);
 };
 /** At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops. */
 const askedAtRest = async (page: Page) => {
