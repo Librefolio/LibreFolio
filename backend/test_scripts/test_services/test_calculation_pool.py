@@ -15,6 +15,7 @@ import os
 import signal
 import sys
 import time
+import weakref
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
@@ -24,6 +25,8 @@ import pytest_asyncio
 
 from backend.app.services.platform import calculation_chief, calculation_pool
 from backend.app.services.platform.calculation_pool import close_when_idle, run_tasks, shutdown_calculation_pool
+from backend.app.services.platform.worker_process import MessageReader
+from backend.app.services.risk.quant import spawn_worker
 from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError
 from backend.test_scripts.test_services._calculation_jobs import WORK, TooMuch, task
 
@@ -214,6 +217,38 @@ async def test_an_error_of_the_calculation_keeps_its_class(pool: None) -> None:
         await run_tasks(f"{WORK}-missing", [task("a")], max_processes=2)
 
 
+@pytest.mark.asyncio
+async def test_an_answer_too_big_for_the_server_s_memory_is_let_go_before_the_server_computes_it(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The answers of a whole job arrive together, the server's own one at a time: it may have room for these alone. What it
+    held of the first ones must be gone by then, and Python alone would keep it (the error and its caller hold each other)."""
+
+    class Half(bytearray):
+        """A bytearray that can be watched."""
+
+    held: list[weakref.ref[Half]] = []
+
+    def no_room(_: MessageReader) -> None:
+        part = Half(1024)
+        held.append(weakref.ref(part))
+        raise MemoryError
+
+    left: list[bool] = []
+    computes = calculation_pool._compute_here
+
+    def compute_here(function_path: str, one: bytes) -> bytes:
+        left.append(held[0]() is not None)
+        return computes(function_path, one)
+
+    monkeypatch.setattr(calculation_pool, "_compute_here", compute_here)
+    with monkeypatch.context() as short:
+        short.setattr(spawn_worker.MessageReader, "read_part", no_room)
+        answers = await run_tasks(WORK, [task(name) for name in "abc"], max_processes=3)
+
+    assert _names(answers) == ["a", "b", "c"] and _pids(answers) == {os.getpid()}
+    assert len(held) == 1 and left == [False] * 3
+    assert _pids(await run_tasks(WORK, [task("next")], max_processes=2)) == {_chief_pid()}, "the next call has a new chief"
+
+
 # =============================================================================
 # WHO LEAVES
 # =============================================================================
@@ -393,6 +428,65 @@ async def test_over_the_ceiling_half_way_the_chief_does_the_rest_alone(pool: Non
     assert _names(answers) == names and os.getpid() not in _pids(answers)
     assert len(_pids(answers)) == 3, "barrier: two helpers had begun"
     assert len(by_chief) >= 6, "the helpers went on taking tasks over the ceiling"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("left_mb", "by_chief"), [pytest.param(49, 10, id="under-half-of-the-reserve"), pytest.param(50, 0, id="half-is-still-enough")])
+async def test_with_the_memory_running_out_half_way_the_chief_does_the_rest_alone(pool: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, left_mb: int, by_chief: int) -> None:
+    """Somebody else takes the memory while the helpers work: each ends the task it holds, and no other is handed out."""
+    monkeypatch.setattr(calculation_pool, "RESERVE_BYTES", 100 * MB)
+    signed = tmp_path / "signed"
+    signed.mkdir()
+    free = tmp_path / "memory_free_bytes"
+    free.write_text(str(1000 * MB))
+    await run_tasks(WORK, [task("chief", "read-from", folder=str(tmp_path), reading=free.name)], max_processes=2)
+
+    names = [f"task-{place}" for place in range(12)]
+    job = asyncio.create_task(run_tasks(WORK, [task(name, "hold", folder=str(signed)) if place < 2 else task(name) for place, name in enumerate(names)], max_processes=3))
+    await _working(signed, 2)
+    free.write_text(str(left_mb * MB))
+    looks = tmp_path / f"{free.name}-read"
+    if by_chief:
+        await _until((tmp_path / "taken-back").exists, "the chief took the other tasks back")
+    else:  # by the second look, it has done what it does after the first
+        await _until(lambda: looks.read_text().split().count(str(left_mb * MB)) > 1, "the chief looked twice")
+        assert not (tmp_path / "taken-back").exists()
+    (signed / "go").touch()
+    answers = _read(await job)
+
+    assert [answer["name"] for answer in answers] == names
+    assert sum(answer["pid"] == _chief_pid() for answer in answers) == by_chief
+    assert os.getpid() not in {answer["pid"] for answer in answers}, "every task was done, the ones in hand too"
+
+
+@pytest.mark.asyncio
+async def test_without_a_measure_of_what_they_hold_no_helper_starts_and_the_log_says_so(pool: None, tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """An old system does not give the figure the ceiling is checked with: helpers would have no ceiling at all."""
+    (tmp_path / "memory_held_bytes").write_text("")
+    await run_tasks(WORK, [task("chief", "read-from", folder=str(tmp_path), reading="memory_held_bytes")], max_processes=2)
+
+    answers = await run_tasks(WORK, [task(name) for name in "abcd"], max_processes=4)
+
+    assert _names(answers) == ["a", "b", "c", "d"] and _pids(answers) == {_chief_pid()}
+    assert capfd.readouterr().out.count("Calculation not shared out: the memory it holds cannot be measured") == 1
+
+
+@pytest.mark.asyncio
+async def test_the_system_ends_the_helpers_first_then_the_chief_and_the_server_last(pool: None, tmp_path: Path) -> None:
+    """``oom_score_adj``: what Linux adds to a process's size when it must end one for lack of memory; 1000 comes first."""
+
+    def score(pid: int) -> int:
+        return int(Path(f"/proc/{pid}/oom_score_adj").read_text())
+
+    before = score(os.getpid())
+    job = asyncio.create_task(run_tasks(WORK, [task(name, "hold", folder=str(tmp_path)) for name in "ab"], max_processes=3))
+    *helpers, chief = await _working(tmp_path, 2)
+    scores = [score(helper["pid"]) for helper in helpers], score(chief["pid"]), score(os.getpid())
+    (tmp_path / "go").touch()
+    await job
+
+    # A server that starts above 900 keeps its chief there: nobody may lower its own
+    assert scores == ([1000, 1000], max(900, before), before)
 
 
 @pytest.mark.asyncio

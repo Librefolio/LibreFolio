@@ -21,7 +21,7 @@ import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from backend.app.services.platform.worker_process import REQUEST_HEADER_BYTES, owned_worker_main, serve
+from backend.app.services.platform.worker_process import MESSAGE_HEADER_BYTES, MessageReader, owned_worker_main, serve
 
 if TYPE_CHECKING:
     from backend.app.services.tools.process_tree import OwnedProcessTree
@@ -157,6 +157,7 @@ class _WorkerLane:
         timeout_seconds: float,
     ) -> dict[str, Any]:
         deadline = time.monotonic() + timeout_seconds
+        reader = MessageReader(self._response_connection)
         while True:
             process = self._process
             if process is None:
@@ -177,7 +178,7 @@ class _WorkerLane:
                             f"{self._pool_name} worker exited " f"with code {process.exitcode}",
                         )
                     continue
-                response = self._response_connection.recv()
+                answer = reader.read_part()
             except SpawnWorkerCrashedError:
                 raise
             except (EOFError, OSError) as exc:
@@ -188,11 +189,16 @@ class _WorkerLane:
                 raise SpawnWorkerCrashedError(
                     f"{self._pool_name} response channel failed",
                 ) from exc
-            if response.get("job_id") != job_id:
-                raise SpawnWorkerCrashedError(
-                    f"{self._pool_name} returned a mismatched job",
-                )
-            return response
+            if answer is not None:  # or the rest of it has the same time to arrive
+                return self._response(answer, job_id)
+
+    def _response(self, answer: bytearray, job_id: str) -> dict[str, Any]:
+        response = pickle.loads(answer)
+        if response.get("job_id") != job_id:
+            raise SpawnWorkerCrashedError(
+                f"{self._pool_name} returned a mismatched job",
+            )
+        return response
 
     def run(
         self,
@@ -377,7 +383,7 @@ class _OwnedLane(_WorkerLane):
         channel = self._request_queue.fileno()
         room = select.poll()
         room.register(channel, select.POLLOUT)
-        for part in (len(request).to_bytes(REQUEST_HEADER_BYTES, "big"), request):
+        for part in (len(request).to_bytes(MESSAGE_HEADER_BYTES, "big"), request):
             left = memoryview(part)
             while left:
                 self._look()
@@ -390,21 +396,22 @@ class _OwnedLane(_WorkerLane):
                         raise SpawnWorkerCrashedError(f"{self._pool_name} worker exited before its request") from exc
 
     def _wait_response(self, *, job_id: str, timeout_seconds: float) -> dict[str, Any]:
+        reader = MessageReader(self._response_connection)
         while True:
             self._look()
             self._adopt_group()
             try:
                 if not self._response_connection.poll(_LOOK_SECONDS):
                     continue
-                response = self._response_connection.recv()
+                answer = reader.read_part()
             except (EOFError, OSError) as exc:
                 # Read from the pipe, never from ``is_alive()``: asking collects the process, and with it the proof that
                 # the group is ours
                 raise SpawnWorkerCrashedError(f"{self._pool_name} worker exited before its answer") from exc
-            if response.get("job_id") != job_id:
-                raise SpawnWorkerCrashedError(f"{self._pool_name} returned a mismatched job")
-            self._working = False
-            return response
+            if answer is not None:
+                response = self._response(answer, job_id)
+                self._working = False
+                return response
 
     def _adopt_group(self) -> None:
         """The worker leads its group as soon as it runs; the tree then ends the group, not only the processes it saw."""

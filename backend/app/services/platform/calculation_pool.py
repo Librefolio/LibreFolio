@@ -10,8 +10,8 @@ server can use, a fixed limit, and the memory free at that moment.
 | 2 | one more process, the chief (``calculation_chief.py``) |
 | 3 and more | the chief forks: one helper fewer than the processes |
 
-- **It never fails because of a process.** What a helper or the chief does not deliver, the server computes. So an error
-  of the calculation itself is always raised by the server, with its own class.
+- **It never fails because of a process.** What a helper or the chief does not deliver, or the server has no memory to
+  receive, the server computes. So an error of the calculation itself is always raised by the server, with its own class.
 - **One calculation at a time.** A second call waits for the chief, in line: never a second chief, never twice the memory.
   With the line full, it is computed in the server.
 - **A cancelled call returns at once**, and its processes are ended before the next call gets the chief.
@@ -23,6 +23,7 @@ The chief stays ready after a job, for ``close_when_idle``. Tasks and answers tr
 from __future__ import annotations
 
 import asyncio
+import gc
 import sys
 import threading
 import time
@@ -41,7 +42,7 @@ logger = get_logger(__name__)
 _MB = 1024 * 1024
 
 # Provisional, and prudent: the measures of the export (EX-P7) decide them.
-#: The memory left to the rest of the server: never counted as free.
+#: The memory left to the rest of the server: never counted as free. Under half of it, a job at work hands out no more.
 RESERVE_BYTES = 512 * _MB
 #: The chief with its libraries, until it runs: then it is already part of the memory in use.
 CHIEF_BYTES = 250 * _MB
@@ -112,12 +113,21 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         log_level=get_settings().LOG_LEVEL,
     )
     started = time.monotonic()
+    result: CalculationResult | None = None
+    no_room = False
     try:
-        result: CalculationResult = (await _chief().submit(job)).payload
+        result = (await _chief().submit(job)).payload
     except SpawnWorkerCancelledError:  # the server is stopping: nothing is computed any more
         raise
-    except (SpawnWorkerError, OSError) as exc:
+    except (SpawnWorkerError, OSError, MemoryError) as exc:
+        no_room = isinstance(exc, MemoryError)
         logger.warning("Shared calculation fell back to the server", error_type=type(exc).__name__, tasks=len(tasks), seconds=round(time.monotonic() - started, 2))
+    if result is None:
+        if no_room:  # the answers came all together; the server's own come one at a time, and may still fit
+            # The error and its frames hold each other, and with them the part that had arrived; and the step of the event
+            # loop that brought it here holds the error until the next one
+            await asyncio.sleep(0)
+            gc.collect()
         return [None] * len(tasks)
     logger.info(
         "Shared calculation done",
@@ -127,13 +137,22 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         seconds=round(time.monotonic() - started, 2),
         held_mb=None if result.held_bytes is None else result.held_bytes // _MB,
         over_ceiling=result.over_ceiling,
+        memory_short=result.memory_short,
     )
     return result.answers
 
 
 async def run_tasks(function_path: str, tasks: Sequence[bytes], *, max_processes: int) -> list[bytes]:
-    """The answers of ``function_path`` («module:function») to each task, in order. The function must depend on its task
-    alone: it runs in any process, after any other task.
+    """The answers of ``function_path`` («module:function») to each task, in order.
+
+    The function must depend on its task alone: it runs in any process, after any other task. Two things differ from one
+    process to another, and may not reach its answer:
+
+    - the order of a set of texts, which each interpreter draws at its start: sort it first;
+    - the last digits of a numpy product of long vectors or large matrices (seen at 200,000 elements, not at 9,000), which
+      depend on how many threads share it: the server has several, the chief and its helpers one.
+
+    A caller's tests compute its real task in interpreters with another order, as ``test_price_asset_series.py`` does.
 
     ``max_processes`` counts the server too: 1 keeps everything here. An error of the function is raised as it is; the
     tasks after it are not computed here.

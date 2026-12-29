@@ -146,6 +146,12 @@ def test_a_server_killed_while_helpers_work_leaves_no_process(server: Server) ->
     _until(lambda: not any(_alive(process) for process in server.family), "the chief and its helpers gone", GONE_SECONDS)
 
 
+def test_a_server_killed_while_a_helper_is_half_way_through_its_answer_leaves_no_process(server: Server) -> None:
+    server.begin([["a", "half", {"folder": str(server.folder)}], ["b", "hold", {"folder": str(server.folder)}]], processes=3, signed=2)
+    server.process.kill()
+    _until(lambda: not any(_alive(process) for process in server.family), "the chief and its helpers gone", GONE_SECONDS)
+
+
 def test_a_server_killed_while_the_chief_works_alone_leaves_no_process(server: Server) -> None:
     tasks = [["first", "meet", {"folder": str(server.folder), "count": 1}], *([f"task-{place}", "sleep", {"seconds": 0.2}] for place in range(100))]
     server.begin(tasks, processes=2, signed=1)
