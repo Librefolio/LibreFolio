@@ -28,7 +28,6 @@ if TYPE_CHECKING:
 
 #: How long an owned worker's process group may take to end, once told; and how often a wait looks at the caller.
 _GROUP_END_SECONDS = 3.0
-_GROUP_LOOK_SECONDS = 0.3
 _LOOK_SECONDS = 0.1
 _WRITE_BYTES = 64 * 1024
 
@@ -418,32 +417,12 @@ class _OwnedLane(_WorkerLane):
             return
         if not self._working and not tree.closed:
             self._process.join(timeout=1.0)
-        deadline = time.monotonic() + _GROUP_END_SECONDS
-        while not tree.cleanup(min(deadline, time.monotonic() + _GROUP_LOOK_SECONDS)):
-            if self._collect_orphans(tree):
-                continue
-            if tree.process.exitcode is not None and not tree.running_members():
-                # Told to end, and ended: what is left is process 1's to collect. It holds no memory, and not this place
-                logger.warning("%s worker left ended processes that nobody collects", self._pool_name)
-                tree.process.close()
-                break
-            if time.monotonic() >= deadline:
-                logger.warning("%s worker group is still running", self._pool_name)
-                return
+        if not tree.cleanup(time.monotonic() + _GROUP_END_SECONDS):
+            logger.warning("%s worker group is still running", self._pool_name)
+            return
         self._tree = self._process = self._process_id = None
         self._jobs_completed = 0
         self._working = False
-
-    @staticmethod
-    def _collect_orphans(tree: OwnedProcessTree) -> bool:
-        """Helpers that end after their worker belong to process 1. In the container that is the server itself: until it
-        collects them, they stay as ended processes and their group never looks empty. True if there were any."""
-        collected = False
-        if tree.group_id is not None and tree.process.exitcode is not None:  # the worker is the process object's to collect
-            with contextlib.suppress(ChildProcessError):  # not process 1, or no more of them
-                while os.waitpid(-tree.group_id, os.WNOHANG)[0]:
-                    collected = True
-        return collected
 
     def _close_channels(self) -> None:
         for connection in (self._request_queue, self._response_connection):

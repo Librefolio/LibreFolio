@@ -3627,6 +3627,15 @@ def services_tools_lifecycle(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Tool lifecycle tests", verbose=verbose)
 
 
+def services_tools_process_one(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a Tool worker ended with its helpers gives its place back on a server that runs in a container."""
+    print_section("Services: Tool Clean-up in a Container")
+    print_info("Testing: the clean-up of backend/app/services/tools/process_tree.py when the server is process 1, or another process is")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_tools_process_one.py", test_names)
+    return run_command(cmd, "Tool clean-up in a container tests", verbose=verbose)
+
+
 def services_tools_worker_startup(verbose: bool = False, test_names: list = None) -> bool:
     """Test what a Tool worker loads and builds before it answers: no database module, its own Tool only, no snapshot."""
     print_section("Services: Tool Worker Start-up")
@@ -6693,6 +6702,15 @@ Note: No backend server required.
         name="Tool Lifecycle",
         desc="Owned spawn workers, quotas, ready/ACK, cancellation, the signal of a server that stops (every open item answers), PID identity and full-tree cleanup",
         exclusive_because=("owns native POSIX process groups and exercises forceful teardown and executor quarantine; requires an explicitly leased lifecycle run rather than concurrent shared-backend manual review"),
+    )
+    add_test(
+        cat,
+        "tools-process-one",
+        services_tools_process_one,
+        name="Tool Clean-up in a Container",
+        desc="A worker ended before its helpers, on a server that is process 1 or runs under one that collects nobody: the clean-up ends at once and the place comes back; two Rebalancer plans interrupted, by the user and by a crash, lose no place and a third is answered; a process still running in the group is never taken for an ended one",
+        # PURE: every process is started by the test; an interpreter of its own takes the duties of process 1; no lane port, no DB.
+        isolation="pure",
     )
     add_test(
         cat,
