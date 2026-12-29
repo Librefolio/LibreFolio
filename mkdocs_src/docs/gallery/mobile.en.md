@@ -128,7 +128,7 @@ Period P&L, returns, and net worth — the first thing you see when you land on 
 
 ### 📈 Portfolio Growth
 
-Track your portfolio's growth over time, in absolute or percentage terms, or as P&L: the Total P&L line, synthetic candles, and monthly income bars.
+Track your portfolio's growth over time, in absolute or percentage terms, or as P&L: the Total P&L line, synthetic candles, and monthly income bars. Marks on the chart show purchases, sales, dividends, interest, rewards, deposits and withdrawals; **Transactions on the chart** hides or shows them.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-mobile-9" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absolute" alt="Growth Chart — Absolute">
@@ -136,6 +136,7 @@ Track your portfolio's growth over time, in absolute or percentage terms, or as 
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 P&L Line" alt="Growth Chart — P&L Line">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ P&L Candles" alt="Growth Chart — P&L Candles">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Income" alt="Growth Chart — Income">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transactions on the Chart" alt="Growth Chart — Transactions on the Chart">
 </div>
 
 ### 📊 Asset Allocation
@@ -1592,7 +1593,7 @@ The proof behind the outcome: its badges and the first exact objective values.
 
 Each asset with what you hold: quantity, average price paid, value and unrealised gain.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Rebalancer — Your positions">
 </div>
 
@@ -1600,7 +1601,7 @@ Each asset with what you hold: quantity, average price paid, value and unrealise
 
 Today's split beside the targets, with a limit on one asset.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Rebalancer — Targets">
 </div>
 
@@ -1608,7 +1609,7 @@ Today's split beside the targets, with a limit on one asset.
 
 Invest only or invest and sell, and the most you accept to pay for it.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Rebalancer — Strategy">
 </div>
 
@@ -1616,7 +1617,7 @@ Invest only or invest and sell, and the most you accept to pay for it.
 
 The tax rules of the calculation: a preset and the basket of each asset.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Rebalancer — Taxes">
 </div>
 
@@ -1624,7 +1625,7 @@ The tax rules of the calculation: a preset and the basket of each asset.
 
 The outcome, the main figures and the allocation after the plan.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Rebalancer — Result">
 </div>
 
@@ -1632,7 +1633,7 @@ The outcome, the main figures and the allocation after the plan.
 
 The numbered steps: sales first, then purchases.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Rebalancer — Operational plan">
 </div>
 
@@ -1640,6 +1641,6 @@ The numbered steps: sales first, then purchases.
 
 What the sales cost in tax and what to set aside.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Rebalancer — Taxes of the plan">
 </div>

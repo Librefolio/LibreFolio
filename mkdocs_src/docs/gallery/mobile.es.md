@@ -127,7 +127,7 @@ P&L período, rendimientos y patrimonio neto: lo primero que ves al entrar en el
 
 ### 📈 Crecimiento de la cartera
 
-Sigue el crecimiento de tu cartera a lo largo del tiempo, en términos absolutos o porcentuales, o como P&L: la línea de P&L total, velas sintéticas y barras de ingresos mensuales.
+Sigue el crecimiento de tu cartera a lo largo del tiempo, en términos absolutos o porcentuales, o como P&L: la línea de P&L total, velas sintéticas y barras de ingresos mensuales. Las marcas del gráfico indican compras, ventas, dividendos, intereses, recompensas, depósitos y retiros; **Transacciones en el gráfico** las oculta o las muestra.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-mobile-9" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absoluto" alt="Gráfico de crecimiento — Absoluto">
@@ -135,6 +135,7 @@ Sigue el crecimiento de tu cartera a lo largo del tiempo, en términos absolutos
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 Línea P&L" alt="Gráfico de crecimiento — Línea P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ Velas P&L" alt="Gráfico de crecimiento — Velas P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Ingresos" alt="Gráfico de crecimiento — Ingresos">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transacciones en el gráfico" alt="Gráfico de crecimiento — Transacciones en el gráfico">
 </div>
 
 ### 📊 Asignación de activos
@@ -1580,4 +1581,60 @@ La prueba detrás del resultado: sus insignias y los primeros valores objetivo e
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prueba y solucionador">
+</div>
+
+### ⚖️ Reequilibrador — Tus posiciones
+
+Cada activo con lo que tienes: cantidad, precio medio pagado, valor y plusvalía latente.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Reequilibrador — Tus posiciones">
+</div>
+
+### ⚖️ Reequilibrador — Objetivos
+
+El reparto de hoy junto a los objetivos, con un límite en un activo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Reequilibrador — Objetivos">
+</div>
+
+### ⚖️ Reequilibrador — Estrategia
+
+«Solo invertir» o «Invertir y vender», y el coste máximo que aceptas.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Reequilibrador — Estrategia">
+</div>
+
+### ⚖️ Reequilibrador — Fiscalidad
+
+Las reglas fiscales del cálculo: un preajuste y la cesta de cada activo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Reequilibrador — Fiscalidad">
+</div>
+
+### ⚖️ Reequilibrador — Resultado
+
+El resultado, las cifras principales y la asignación después del plan.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Reequilibrador — Resultado">
+</div>
+
+### ⚖️ Reequilibrador — Plan operativo
+
+Los pasos numerados: primero las ventas, luego las compras.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Reequilibrador — Plan operativo">
+</div>
+
+### ⚖️ Reequilibrador — Impuestos del plan
+
+Lo que las ventas cuestan en impuestos y lo que hay que apartar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Reequilibrador — Impuestos del plan">
 </div>
