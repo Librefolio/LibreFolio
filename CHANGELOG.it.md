@@ -138,6 +138,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Revolut: le criptovalute mostrano ora il loro nome nel passo **Risolvi Asset** («BTC (Crypto)»), come in Bitvavo e Crypto.com; un asset nuovo creato dall'importazione parte da quel nome.
 - **Caricare un report grande è più veloce e leggero.** Per capire da quale broker arriva un report, l'app ne legge solo l'inizio: un Excel lungo non occupa più molte volte la sua dimensione nella memoria del server.
 - L'importazione CSV generico toglie l'apostrofo scritto davanti a un testo che comincia con `=`, `+`, `-` o `@`.
+- **Il controllo dei duplicati di un report lungo è molto più veloce.** L'app legge insieme le transazioni salvate di tutti i suoi giorni, invece di chiederle riga per riga: con migliaia di righe non aspetti più molti secondi.
 
 #### 🧾 Transazioni e spese collegate
 

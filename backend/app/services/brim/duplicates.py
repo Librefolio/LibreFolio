@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
+from collections import defaultdict
+from collections.abc import Iterable, Sequence
+from datetime import date as date_type
 from decimal import ROUND_HALF_UP, Decimal
+from itertools import batched
 from typing import Dict, List, Optional
 
 import structlog
-from sqlalchemy import and_, or_, select
+from sqlalchemy import Row, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import Transaction, TransactionType
 from backend.app.schemas.brim import (
@@ -88,7 +94,31 @@ def _same_quantity(stored: Optional[Decimal], incoming: Decimal) -> bool:
     return stored.quantize(unit, rounding=ROUND_HALF_UP) == incoming.quantize(unit, rounding=ROUND_HALF_UP)
 
 
-async def detect_tx_duplicates(  # noqa: C901 — TODO(P2-refactor): extract per-tx match evaluation from loop
+#: How many days one query asks for: a file of ten years takes eight queries, not one per row.
+_DAYS_PER_QUERY = 500
+
+
+def _types_compared(tx_type: TransactionType) -> tuple[TransactionType, ...]:
+    """The types under which a transaction of ``tx_type`` may already be stored."""
+    merged_leg_types = _MERGED_LEG_TYPES if tx_type in (TransactionType.DEPOSIT, TransactionType.WITHDRAWAL) else ()
+    return (tx_type, *merged_leg_types, *_EQUIVALENT_TYPES.get(tx_type, ()))
+
+
+async def _stored_by_day(session: AsyncSession, broker_id: int, transactions: Iterable[TXCreateItem]) -> dict[date_type, list[Row]]:
+    """The broker's rows on the days of ``transactions``, those of one day in the order they were saved. Values, not
+    objects of the session: a thread may read them. Only the types that count: a type unknown to the app cannot be read."""
+    days = sorted({tx.date for tx in transactions})
+    types = sorted({stored for tx in transactions for stored in _types_compared(tx.type)})
+    columns = (Transaction.id, Transaction.type, Transaction.date, Transaction.asset_id, Transaction.quantity, Transaction.amount, Transaction.currency, Transaction.description)
+    by_day: dict[date_type, list[Row]] = defaultdict(list)
+    for some_days in batched(days, _DAYS_PER_QUERY, strict=False):
+        stmt = select(*columns).where(Transaction.broker_id == broker_id, Transaction.date.in_(some_days), Transaction.type.in_(types)).order_by(Transaction.date, Transaction.id)
+        for row in await session.execute(stmt):
+            by_day[row.date].append(row)
+    return by_day
+
+
+async def detect_tx_duplicates(
     transactions: List[TXCreateItem],
     broker_id: int,
     session,
@@ -97,7 +127,7 @@ async def detect_tx_duplicates(  # noqa: C901 — TODO(P2-refactor): extract per
     """
     Detect potential duplicate transactions in the database.
 
-    For each parsed transaction, queries the DB for existing transactions with:
+    Each parsed transaction is compared with the existing transactions with:
     - Same broker_id (scoped to broker)
     - Same type; a DEPOSIT or WITHDRAWAL also looks at the legs of CASH_TRANSFER and
       FX_CONVERSION pairs, where a promote stored the same movement; a REWARD also looks at
@@ -126,6 +156,16 @@ async def detect_tx_duplicates(  # noqa: C901 — TODO(P2-refactor): extract per
     Returns:
         BRIMDuplicateReport with categorized transactions
     """
+    stored = await _stored_by_day(session, broker_id, transactions)
+    return await asyncio.to_thread(_compare, transactions, stored, asset_mappings)
+
+
+def _compare(  # noqa: C901 — TODO(P2-refactor): extract per-tx match evaluation from loop
+    transactions: Sequence[TXCreateItem],
+    stored: dict[date_type, list[Row]],
+    asset_mappings: Optional[List[BRIMAssetMapping]],
+) -> BRIMDuplicateReport:
+    """The verdict on each transaction, by the rules of ``detect_tx_duplicates``. In a thread: a long file takes a second."""
     tx_unique_indices = []
     tx_possible_duplicates = []
     tx_likely_duplicates = []
@@ -157,28 +197,19 @@ async def detect_tx_duplicates(  # noqa: C901 — TODO(P2-refactor): extract per
                 real_asset_id = tx.asset_id
                 asset_is_resolved = True
 
-        # Build query conditions
-        merged_leg_types = _MERGED_LEG_TYPES if tx.type in (TransactionType.DEPOSIT, TransactionType.WITHDRAWAL) else ()
+        types = _types_compared(tx.type)
         equivalent_types = _EQUIVALENT_TYPES.get(tx.type, ())
-        conditions = [
-            Transaction.broker_id == broker_id,
-            Transaction.type.in_([tx.type, *merged_leg_types, *equivalent_types]),
-            Transaction.date == tx.date,
-        ]
-
-        # If asset is resolved, filter by asset_id for more precise matching. Rows with no
-        # asset at all stay in scope: the same movement imported before a plugin learned to
-        # attach its instrument sits in the DB unallocated, and excluding it would hand the
-        # user that very row back as "new" on every single re-import.
-        if asset_is_resolved and real_asset_id is not None:
-            conditions.append(or_(Transaction.asset_id == real_asset_id, Transaction.asset_id.is_(None)))
-
-        stmt = select(Transaction).where(and_(*conditions))
-        result = await session.execute(stmt)
-        existing_txs = result.scalars().all()
 
         matches = []
-        for existing in existing_txs:
+        for existing in stored.get(tx.date, ()):
+            if existing.type not in types:
+                continue
+            # If asset is resolved, filter by asset_id for more precise matching. Rows with no
+            # asset at all stay in scope: the same movement imported before a plugin learned to
+            # attach its instrument sits in the DB unallocated, and excluding it would hand the
+            # user that very row back as "new" on every single re-import.
+            if asset_is_resolved and real_asset_id is not None and existing.asset_id not in (real_asset_id, None):
+                continue
             if not _same_quantity(existing.quantity, tx.quantity):
                 continue
 
