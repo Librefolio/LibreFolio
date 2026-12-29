@@ -127,7 +127,7 @@ P&L période, rendements et valeur nette — la première chose que vous voyez e
 
 ### 📈 Croissance du portefeuille
 
-Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou en pourcentage, ou en P&L : la ligne Total P&L, les chandeliers synthétiques et les barres de revenus mensuels.
+Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou en pourcentage, ou en P&L : la ligne Total P&L, les chandeliers synthétiques et les barres de revenus mensuels. Des repères sur le graphique indiquent les achats, les ventes, les dividendes, les intérêts, les récompenses, les dépôts et les retraits ; **Transactions sur le graphique** les masque ou les affiche.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-mobile-9" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absolu" alt="Graphique de croissance — Absolu">
@@ -135,6 +135,7 @@ Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou e
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 Ligne P&L" alt="Graphique de croissance — Ligne P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ Chandeliers P&L" alt="Graphique de croissance — Chandeliers P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Revenus" alt="Graphique de croissance — Revenus">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transactions sur le graphique" alt="Graphique de croissance — Transactions sur le graphique">
 </div>
 
 ### 📊 Allocation des actifs
@@ -1580,4 +1581,60 @@ La preuve derrière le résultat : ses badges et les premières valeurs objectiv
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Preuve et solveur">
+</div>
+
+### ⚖️ Rééquilibreur — Vos positions
+
+Chaque actif avec ce que vous détenez : quantité, prix moyen payé, valeur et plus-value latente.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Rééquilibreur — Vos positions">
+</div>
+
+### ⚖️ Rééquilibreur — Cibles
+
+La répartition d'aujourd'hui à côté des cibles, avec une limite sur un actif.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Rééquilibreur — Cibles">
+</div>
+
+### ⚖️ Rééquilibreur — Stratégie
+
+« Investir seulement » ou « Investir et vendre », et le coût maximal que vous acceptez.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Rééquilibreur — Stratégie">
+</div>
+
+### ⚖️ Rééquilibreur — Fiscalité
+
+Les règles fiscales du calcul : un préréglage et le panier de chaque actif.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Rééquilibreur — Fiscalité">
+</div>
+
+### ⚖️ Rééquilibreur — Résultat
+
+Le résultat, les chiffres principaux et l'allocation après le plan.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Rééquilibreur — Résultat">
+</div>
+
+### ⚖️ Rééquilibreur — Plan opérationnel
+
+Les étapes numérotées : d'abord les ventes, puis les achats.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Rééquilibreur — Plan opérationnel">
+</div>
+
+### ⚖️ Rééquilibreur — Impôts du plan
+
+Ce que les ventes coûtent en impôts et ce qu'il faut mettre de côté.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Rééquilibreur — Impôts du plan">
 </div>
