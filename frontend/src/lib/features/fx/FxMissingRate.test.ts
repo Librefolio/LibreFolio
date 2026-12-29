@@ -7,6 +7,7 @@ vi.mock('$app/navigation', () => ({goto: vi.fn()}));
 vi.mock('$lib/stores/reference/currencyStore', () => ({
     ensureCurrenciesLoaded: vi.fn(),
     getCurrencyInfo: (code: string) => ({code, flag_emoji: '🏳️'}),
+    currencyStoreVersion: writable(0),
 }));
 vi.mock('$lib/features/fx/fxCardInversionStore', () => ({
     isCardInverted: vi.fn(() => false),

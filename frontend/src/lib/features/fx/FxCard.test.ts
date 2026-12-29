@@ -41,9 +41,10 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest
  */
 vi.mock('$lib/components/charts/PriceChartCompact.svelte', () => ({default: function PriceChartCompactStandIn(): void {}}));
 vi.mock('$app/navigation', () => ({goto: vi.fn()}));
-vi.mock('$lib/stores/reference/currencyStore', () => ({
+vi.mock('$lib/stores/reference/currencyStore', async () => ({
     ensureCurrenciesLoaded: vi.fn(),
     getCurrencyInfo: (code: string) => ({code, flag_emoji: '🏳️'}),
+    currencyStoreVersion: (await import('svelte/store')).writable(0),
 }));
 
 import {get} from 'svelte/store';

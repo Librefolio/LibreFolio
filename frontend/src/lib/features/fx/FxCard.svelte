@@ -17,7 +17,7 @@
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-    import {currencyFlag} from '$lib/utils/currency/currencyFlag';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {isCardInverted, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
     import {isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
