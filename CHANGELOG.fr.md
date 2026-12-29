@@ -453,6 +453,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📈 Graphiques
 
 - Vue en pourcentage : un graphique dont la première valeur est 0 n'affiche plus de valeurs brutes sur l'axe % ; bougies et signaux laissent un trou, comme le faisait déjà la ligne des prix.
+- **Légendes** : les noms actifs sont désormais plus marqués dans tous les graphiques, et un nom que vous avez désactivé est toujours plus pâle. Dans le thème sombre, il était plus lumineux dans certains graphiques.
 - Page de l'actif : quand les prix d'une autre période ou d'une autre devise ne peuvent pas être chargés, le graphique précédent ne reste plus à l'écran comme s'il était le nouveau. La page indique que les prix n'ont pas pu être chargés et n'affiche que ce qu'elle a déjà de la période choisie.
 - Page de l'actif : la devise à côté du prix est désormais toujours celle du prix, même pendant le chargement d'une autre devise ou quand le taux de change manque.
 - **Thème sombre** : dans une longue légende de graphique, la flèche que vous pouvez utiliser ressort désormais par rapport à celle qui ne mène nulle part (c'était l'inverse), et le numéro de page se lit. Sur les bougies, la date et le prix aux extrémités de la croix prennent les couleurs du thème.
