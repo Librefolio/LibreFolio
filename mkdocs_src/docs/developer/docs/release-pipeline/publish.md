@@ -24,16 +24,23 @@ Thick boxes run under `!cancelled()`, so after a failed step too.
 
 ---
 
-## 📤 Documentation deployment
+## 📤 Documentation deployment {: #documentation-deployment }
 
 ```yaml
 if: github.ref_name == 'main' || (github.event_name == 'release' && !github.event.release.prerelease)
 run: pipenv run ./dev.py mkdocs deploy
 ```
 
-`dev.py mkdocs deploy` copies the documentation assets and runs
-`mkdocs gh-deploy --force --no-history -f mkdocs_src/mkdocs.yml`. That builds the site again and force-pushes it to the
-`gh-pages` branch as `github-actions[bot]` (configured by the «Setup Git User» step), as a single commit with no parent.
+`dev.py mkdocs deploy` builds the site again, then `scripts/pages_site.py` publishes it at the root of the `gh-pages`
+branch, as `github-actions[bot]` (configured by the «Setup Git User» step). The [public demo](public-demo.md#one-branch)
+online, in `demo/`, stays.
+
+The program **refuses to publish**, and nothing online changes, when:
+
+- a picture that a page of the guide or `README.md` shows is missing: every screenshot counts in each language and
+  theme, so make the gallery first;
+- a page of the guide is named `demo`;
+- guide and demo together would weigh more than 1,000 MB.
 
 **The branch holds only the latest site.** The screenshots make each deploy heavy, and the past versions would weigh on
 every clone of the repository. [A release's site](#a-releases-site) is still within reach.
@@ -66,7 +73,9 @@ cd ../site-1.2.0
 ./dev.py mkdocs build     # the site, in mkdocs_src/site/
 ```
 
-Do not run `dev.py mkdocs deploy` from an old tag: it replaces the public site with that release's.
+!!! warning "`mkdocs deploy` from a tag before 1.5 also erases the public demo"
+
+    From an old tag, it puts that release's guide online. From a tag before 1.5, it replaces the whole branch, demo included.
 
 ---
 
