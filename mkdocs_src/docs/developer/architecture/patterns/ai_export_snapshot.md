@@ -79,10 +79,10 @@ An export takes about 14 s of CPU on a small server, and several at once share t
 1. The request is checked first (brokers, versions, applicability): a refusal never waits.
 2. If another export runs, the request gives its database connection back and waits **inside the request**, up to
    90 s. After the wait its brokers are read again.
-3. A page that closes while its request waits leaves the queue at once, and nothing is built for it. An export
-   already running is not stopped: it ends, and its result serves the next one from the caches.
-4. An export has 90 s to end. Past that it is cancelled and the next one starts. A calculation already in a worker
-   thread cannot be stopped, so for a while two may overlap.
+3. A page that closes gives its place back at once: a request that waits is never built, an export that runs stops.
+4. An export has 90 s to end. Past that it stops the same way.
+5. An export that stops is cancelled and the next one starts. Its processes are ended at once. A calculation already
+   in a worker thread cannot be stopped, so for a while two may overlap.
 
 The page waits `AI_EXPORT_TIMEOUT_MS` (90 s, `aiExportClient.ts`) for this call only. It cannot tell a wait from a
 slow calculation, so after 15 s it shows one generic line.

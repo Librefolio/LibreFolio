@@ -795,7 +795,7 @@ class AiExportSnapshotService:
         """Build the snapshot when no other export runs in this process (EX-P5, ``turns.py``).
 
         A request that cannot be served is refused before any wait. ``client_left`` ends when the page that asked is
-        gone: a request still waiting then raises ``ExportClientLeftError`` and is never built.
+        gone: the request then raises ``ExportClientLeftError``, never built if it still waited, stopped if not.
         """
         prepared = await self.prepare_request(user_id, request)
         waited = False
