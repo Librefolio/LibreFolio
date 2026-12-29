@@ -97,6 +97,7 @@ from backend.app.services.ai_export.components.resources import (
     PORTFOLIO_PRICE_RESULTS_RESOURCE,
     PORTFOLIO_REPORT_RESOURCE,
 )
+from backend.app.services.ai_export.components.technical_shared import asset_universe
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain, PeriodBehavior, ResourceKey, TemporalAggregatorSpec
 from backend.app.services.ai_export.composer import Composer
 from backend.app.services.ai_export.datasets.catalog import EXPECTED_DATASET_COUNT
@@ -978,6 +979,30 @@ class TestResourceSharingAcrossFinancialAndTechnical:
             await context.resolve(component_id, required=True)
 
         assert len(price_calls) == 1
+
+    @pytest.mark.asyncio
+    async def test_the_components_that_wait_for_the_held_series_are_the_ones_that_say_so(self, monkeypatch):
+        """While other processes compute the held assets' series the export builds the components that do not wait for
+        them (`build_ahead.py`), by what each one declares: every component is built here alone, and what it asks is seen."""
+        asked: list[str] = []
+
+        async def _asked(_context, key, _items):
+            asked.append(key.name)
+            raise RuntimeError("the test stops here")
+
+        monkeypatch.setattr(asset_universe, "load_price_results", _asked)
+        registry = _full_registry()
+        waiting: set[str] = set()
+        for component_ids, scope, setup in ((PORTFOLIO_REAL_COMPONENT_IDS, _portfolio_scope(), _setup_portfolio_scenario), (BROKER_REAL_COMPONENT_IDS, _broker_scope(), _setup_broker_scenario)):
+            setup(monkeypatch, scope)
+            for component_id in component_ids:
+                asked.clear()
+                built = await _make_context(scope, registry, _make_async_session()).built(component_id)
+                assert built != bool(asked), f"{component_id}: built without the series, or stopped by them"
+                waiting.update([component_id] if asked else [])
+
+        assert len(waiting) > 10, "barrier: the scenario reaches the series"
+        assert {component_id for component_id in registry.canonical_order if registry.waits_for_held_series(component_id)} == waiting
 
     @pytest.mark.asyncio
     async def test_fifo_lots_resource_loads_once_across_summary_and_lots(self, monkeypatch):

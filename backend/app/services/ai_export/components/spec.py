@@ -66,6 +66,9 @@ class ComponentSpec:
     - `dependencies` lists other component IDs that must be built first; the
       `BuildContext` resolves and memoizes them before invoking `builder`.
     - `period_behavior`/`aggregator` are metadata only (see `PeriodBehavior`).
+    - `reads_held_series`: the builder waits for the prices and indicators of every held
+      asset (`load_technical_universe_bundle`). While other processes compute them, the
+      server builds the components that do not (`build_ahead.py`).
     """
 
     component_id: str
@@ -78,6 +81,7 @@ class ComponentSpec:
     aggregator: TemporalAggregatorSpec | None = None
     schema_id: str | None = None
     schema_version: int = 1
+    reads_held_series: bool = False
 
     def __post_init__(self) -> None:  # noqa: C901 — flat field-validation chain
         if not _COMPONENT_ID_PATTERN.fullmatch(self.component_id):

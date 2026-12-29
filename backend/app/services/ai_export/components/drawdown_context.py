@@ -586,6 +586,7 @@ PORTFOLIO_ASSET_DRAWDOWN_SNAPSHOT_COMPONENT = ComponentSpec(
     builder=_build_portfolio_asset_drawdown_snapshot,
     dependencies=("portfolio.asset_market_context",),
     period_behavior=PeriodBehavior.WINDOWED,
+    reads_held_series=True,
 )
 
 BROKER_DRAWDOWN_SUMMARY_COMPONENT = ComponentSpec(

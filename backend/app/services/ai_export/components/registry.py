@@ -88,6 +88,11 @@ class ComponentRegistry:
         except KeyError:
             raise UnknownComponentError(f"unknown component_id: {component_id!r}") from None
 
+    def waits_for_held_series(self, component_id: str) -> bool:
+        """Whether building this component, or one it depends on, reads the held assets' series."""
+        spec = self.get(component_id)
+        return spec.reads_held_series or any(self.waits_for_held_series(dependency) for dependency in spec.dependencies)
+
     @property
     def canonical_order(self) -> tuple[str, ...]:
         """Component IDs in deterministic registration order."""
