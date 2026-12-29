@@ -491,7 +491,7 @@ def services_price_query_sampling(verbose: bool = False, test_names: list = None
 def services_price_query_observations(verbose: bool = False, test_names: list = None) -> bool:
     """X-Q1/Q2/S1 («formule veloci»): the price query reads a series by observation and converts once for each stretch of unchanged price row and rate row."""
     print_section("Services: Price Query Observations (X-Q1, X-Q2)")
-    print_info("Testing: observed_prices (observe, series_points, ObservedPrices), PriceQueryOperations.observed_prices, get_prices_bulk")
+    print_info("Testing: observed_prices (observe, observe_together, series_points, ObservedPrices), get_prices_bulk")
     print_info("Parity: the public points and conversion errors equal the 14bb7d59e pipeline's (a copy in the test), on 18 asset/target/window cases and 7 signal cases (EMA, calendar rolling return, drawdown)")
     print_info("Count: convert_bulk is handed one conversion for each stretch of unchanged price row and rate row, not one for each day")
     print_info("Object: first_point_date, observation_dates and point_on(day), the point the public series has on that day (J's R1)")

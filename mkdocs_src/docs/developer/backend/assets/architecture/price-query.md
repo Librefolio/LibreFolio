@@ -180,8 +180,9 @@ flowchart LR
 
 - **The conversion.** A stretch is its stored row's prices times the day's unit rate, read from
   `fx.conversion.unit_rate_steps()`: the portfolio engine's formula. `convert_bulk()` is not called for prices.
-- **Entry points.** `observe()` returns an `ObservedPrices`; `series_points()` returns the points and conversion errors
-  for a list of dates (how a [sampled series](sampling.md) converts its few dates). Both go through `resolve_days()` and
+- **Entry points.** `observe()` returns an `ObservedPrices`; `observe_together()` returns those of many assets over one
+  range, reading each currency's rates once and building the days off the event loop; `series_points()` returns the points and conversion errors
+  for a list of dates (how a [sampled series](sampling.md) converts its few dates). All go through `resolve_picked()` and
   `point_of()`. `fill_point()`, also reached by `PriceQueryOperations._fill_point()`, is the one rule for a day's point.
 - **What stays per day.** Each day keeps its own date, `days_back`, `fx_rate_date` / `fx_days_back` and
   `backward_fill_info`. A failed conversion keeps the native price with the price staleness and no FX data; a close of 0
@@ -189,8 +190,9 @@ flowchart LR
 - **The reference builder.** `_build_backward_filled_series()` builds no answer: it stays the native reference the
   parity tests compare against, and `_fill_span()` mirrors it.
 
-**`ObservedPrices`** is the object the risk engine reads. `PriceQueryOperations.observed_prices(request, session)` reads
-the rows and the seed of one `FAPriceQueryItem` and returns it.
+**`ObservedPrices`** is the object the risk engine reads. `read_observed_prices()` (`risk/scope.py`) takes the rows and the
+seeds of all its assets from `read_price_rows()` (`assets/price_rows.py`, two statements), checks the day budget in the
+order asked, before any day is built, and hands them to `observe_together()`.
 
 - `first_point_date`: the range start when a row precedes it, else the first row inside, `None` for no point.
 - `observation_dates`: the days a row is stored on inside the range.
