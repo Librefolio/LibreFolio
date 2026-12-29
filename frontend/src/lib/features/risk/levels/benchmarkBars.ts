@@ -5,9 +5,11 @@
  * Every number is the engine's (`yearly_returns`): each series is measured on its own days, the portfolio on what was
  * really held, a benchmark on its own prices inside the portfolio's life. This module only arranges them for the chart:
  * one axis from the portfolio's first year to its last, a year a series has no answer for left without a bar (never a
- * zero), a star on the axis where the portfolio's year is not whole (B34), and the window of years the chart opens on.
+ * zero), a star on the axis where the portfolio's year is not whole (B34), the window of years the chart opens on, and
+ * which benchmarks a sync may give the bars they lack there (TJ-F10).
  */
 import {itemsThatFit} from '$lib/components/charts/itemsThatFit';
+import {addDays} from '$lib/utils/dateOnly';
 import {finite, isoDay, record} from './levelHelpers';
 
 export const PORTFOLIO_BARS_ID = 'portfolio';
@@ -19,6 +21,16 @@ export const INITIAL_LIT = 3;
 const BAR_WIDTH = 12;
 const GROUP_GAP = 16;
 const MIN_YEARS = 3;
+
+/**
+ * How many days before the first year a sync asks: that year's return runs from the last close before it. The engine
+ * calls a year whole when that close is at most a week old (`YEAR_EDGE_DAYS`, `risk/metrics.py`); three more days for
+ * the holidays around the new year.
+ */
+const SYNC_LEAD_DAYS = 10;
+
+/** Why a benchmark has no bars at all, when prices or rates still to download may be the cure; not a wrong figure. */
+const SYNC_MAY_HELP: ReadonlySet<string> = new Set(['missing_price', 'no_price_source', 'insufficient_history', 'missing_fx']);
 
 export interface YearReturn {
     year: number;
@@ -129,4 +141,50 @@ export function yearWindow(years: readonly number[], chosen: YearSpan | null, co
     }
     const last = years.length - 1;
     return {first: Math.max(0, last - count + 1), last};
+}
+
+/** The benchmarks with a bar missing in the years on screen, and the days whose prices would draw it. */
+export interface BarsSyncGap {
+    assetIds: number[];
+    start: string;
+    end: string;
+}
+
+interface BarsSyncQuestion {
+    portfolio: readonly YearReturn[];
+    /** The benchmarks answered: their years, or why there are none. */
+    benchmarks: ReadonlyMap<number, {years: readonly YearReturn[]; reason: string | null}>;
+    lit: readonly number[];
+    /** Whether an asset has a source its prices can be downloaded from. */
+    syncable: (assetId: number) => boolean;
+    /** The years on screen. */
+    span: YearSpan;
+    today: string;
+}
+
+/**
+ * What a sync may add to the years on screen, or null. A lit benchmark with a price source counts when it lacks the bar
+ * of a year the portfolio has one for, when its bar is not whole and the portfolio's is, or when it could not be measured
+ * for a reason prices or rates may cure. Whether the asset existed in those years is not known here: the note says it.
+ */
+export function barsSyncGap({portfolio, benchmarks, lit, syncable, span, today}: BarsSyncQuestion): BarsSyncGap | null {
+    const onScreen = portfolio.filter((item) => item.year >= span.from && item.year <= span.to);
+    const lacks = (assetId: number): boolean => {
+        const answer = benchmarks.get(assetId);
+        if (!answer) return false;
+        if (answer.years.length === 0) return SYNC_MAY_HELP.has(answer.reason ?? '');
+        const byYear = new Map(answer.years.map((item) => [item.year, item]));
+        return onScreen.some((own) => {
+            const bar = byYear.get(own.year);
+            return bar === undefined || (own.complete && !bar.complete);
+        });
+    };
+    const assetIds = lit.filter((assetId) => syncable(assetId) && lacks(assetId));
+    if (assetIds.length === 0) return null;
+
+    // Nothing to download before the portfolio: its life is where the benchmarks are measured.
+    const newYear = `${span.from}-01-01`;
+    const born = portfolio.find((item) => item.year === span.from && portfolio.every((other) => other.year >= item.year))?.startDate;
+    const lastDay = `${span.to}-12-31`;
+    return {assetIds, start: addDays(born ?? newYear, -SYNC_LEAD_DAYS), end: lastDay < today ? lastDay : today};
 }

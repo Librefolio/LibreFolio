@@ -57,7 +57,8 @@
  *     status again without failing; another refusal → `pending` with the error (`failure` `cancel`), as B-32 decided;
  *   - the probe: `probeServer()` every `pollMs` once the restart is accepted; seen `down` then `up` → `restoreOutcome()`
  *     once, with the restart's ticket (below): `signed_out`, or a `committed` status → `restored`, `restored {}`,
- *     `restoreNavigation.toSignIn()` once (no message, §0.2); a `rolled_back` status → `rolled_back`, `outcomeStatus`,
+ *     `restoreNavigation.toSignIn()` once (no message, §0.2); a `committed` status of another restore (`stage_id`) → this
+ *     one was cancelled meanwhile: `still_pending` with a `none` status, as when no restore is left; a `rolled_back` status → `rolled_back`, `outcomeStatus`,
  *     `rolled_back {reason}`; a `pending` status → `still_pending`, `outcomeStatus` with its `waiting`, nothing
  *     announced (§0.3); `blocked` — the hosting provider blocked the instance, and the status route answers 423 with
  *     every restore route — → `still_pending` as well (P8: the failure on the same screen, with the reason),
@@ -2037,6 +2038,21 @@ describe('the restart: the server probed until the outcome is known (§0.2, §0.
         expect(controller.outcome).toBe('restored');
         expect(toSignIn).toHaveBeenCalledTimes(1);
         expect(events()).toEqual([['backup.restore.restored', {}]]);
+    });
+
+    it.each<['up' | 'down']>([['down'], ['up']])('%s, then the status committed of another restore: this one was cancelled meanwhile, never «restored»', async (initial) => {
+        const {controller, api, server, events, toSignIn} = await restartAccepted(initial);
+        api.restoreOutcome.mockResolvedValueOnce({kind: 'status', status: {...committed(), stage_id: OTHER_STAGE_ID}});
+
+        if (initial === 'down') await serverRestarts(server);
+        else await vi.advanceTimersByTimeAsync(FAST_MS + 2 * POLL_MS);
+
+        expect(api.restoreOutcome).toHaveBeenCalledTimes(1);
+        expect(controller.outcome).toBe('still_pending');
+        expect(controller.outcomeStatus?.state, 'no restore waits any more').toBe('none');
+        expect(toSignIn, 'nobody is sent to the sign-in page').not.toHaveBeenCalled();
+        expect(events()).toEqual([]);
+        expect(vi.getTimerCount()).toBe(0);
     });
 
     it.each(REASONS)('seen down, then up, the restore rolled back (%s): rolled_back, its status kept, announced with the reason, no sign-in', async (reason) => {

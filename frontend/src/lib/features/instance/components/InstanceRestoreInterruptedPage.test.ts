@@ -689,6 +689,12 @@ describe('InstanceRestoreInterruptedPage — H5-3, the reason', () => {
         ).toEqual([]);
     });
 
+    it.each(SOURCE_LANGUAGES)('names the command without a choice in %s: `backup pending` says which one is valid', (lang) => {
+        const hint = String(leafOf(JSON.parse(readFileSync(join(INSTANCE_SOURCE_DIR, `${lang}.json`), 'utf8')), OWNER_KEYS.adminHint));
+        expect(hint).toContain('./dev.py backup pending ');
+        expect(hint).not.toContain('--');
+    });
+
     it('has a string for each of the three owner keys in all four generated catalogues', () => {
         expect(catalogueGaps(Object.values(OWNER_KEYS))).toEqual({});
     });

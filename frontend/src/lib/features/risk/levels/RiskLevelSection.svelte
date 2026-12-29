@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type {Snippet} from 'svelte';
+    import {untrack, type Snippet} from 'svelte';
     import {AlertTriangle, ChevronDown} from 'lucide-svelte';
 
     import {_ as t} from '$lib/i18n';
@@ -36,6 +36,10 @@
         level: 1 | 2 | 3 | 4 | 'move';
         /** Collapsible levels start closed; the rest are always open. */
         collapsible?: boolean;
+        /** Kept mounted and out of view: another question of the tab is the one on screen (TJ-F8). */
+        away?: boolean;
+        /** The one question on screen: a collapsible level is then open, without its toggle (a closed box alone would be an empty page). */
+        alone?: boolean;
         testId: string;
         /**
          * Measurements behind this level that did not come back whole.
@@ -117,7 +121,7 @@
         actions?: Snippet;
     }
 
-    let {title, lead = '', level, collapsible = false, testId, health = [], reasons = [], errorCodes = [], errorValues = {}, metadata = [], children, onfirstopen, docsPath, docsLabel, actions}: Props = $props();
+    let {title, lead = '', level, collapsible = false, away = false, alone = false, testId, health = [], reasons = [], errorCodes = [], errorValues = {}, metadata = [], children, onfirstopen, docsPath, docsLabel, actions}: Props = $props();
 
     /**
      * The failure sentences, recomputed on every locale change.
@@ -141,23 +145,49 @@
     // collapsible would stay stuck in whatever state it was born in.
     let open = $derived(!collapsible || manuallyOpen);
 
+    /** Whether the reader may fold the level now. */
+    let folds = $derived(collapsible && !alone);
+
+    /** Open a collapsible level, whoever asks: the toggle, the bar of names, being the one question on screen. */
+    export function reveal(): void {
+        if (!collapsible) return;
+        manuallyOpen = true;
+        if (hasOpened) return;
+        hasOpened = true;
+        onfirstopen?.();
+    }
+
     function toggle(): void {
-        manuallyOpen = !manuallyOpen;
-        if (manuallyOpen && !hasOpened) {
-            hasOpened = true;
-            onfirstopen?.();
-        }
+        if (manuallyOpen) manuallyOpen = false;
+        else reveal();
+    }
+
+    $effect(() => {
+        if (alone) untrack(reveal);
+    });
+
+    let titleRef = $state<HTMLElement | null>(null);
+    let toggleRef = $state<HTMLElement>();
+
+    /** Where the level starts for a reader who comes from the bar of names. */
+    export function start(): HTMLElement | null {
+        return titleRef;
+    }
+
+    /** Move the keyboard here, without a scroll: on the toggle that holds the title, or on the title. */
+    export function focusStart(): void {
+        (folds ? toggleRef : titleRef)?.focus({preventScroll: true});
     }
 </script>
 
-<section class="bg-lf-card rounded-xl border border-lf-subtle shadow-sm" data-testid={testId} data-level={level} data-open={open}>
-    {#if collapsible}
+<section class="bg-lf-card rounded-xl border border-lf-subtle shadow-sm" data-testid={testId} data-level={level} data-open={open} data-away={away} hidden={away}>
+    {#if folds}
         <!-- The toggle and the manual's icon side by side, never nested: a link inside a
              `<button>` is invalid HTML, and a click on the icon must open the manual, not fold
              the level. Tab order follows the reading order: the toggle first, then the icon. -->
         <div class="flex items-start gap-2 p-4">
             <!-- A standard disclosure (85 BTN): the head is its rich word, the ▾ at the right edge. -->
-            <Button label={title} variant="ghost" spread wrap class="min-w-0 flex-1" expanded={open} onclick={toggle} data-testid="{testId}-toggle">
+            <Button bind:element={toggleRef} label={title} variant="ghost" spread wrap class="min-w-0 flex-1" expanded={open} onclick={toggle} data-testid="{testId}-toggle">
                 {@render header()}
             </Button>
             {#if actions}
@@ -174,7 +204,7 @@
     {/if}
 
     {#if open}
-        <div class="p-4 {collapsible ? 'pt-0' : ''}" data-testid="{testId}-body">
+        <div class="p-4 {folds ? 'pt-0' : ''}" data-testid="{testId}-body">
             {#if health.length > 0 || errorSentences.length > 0 || reasons.length > 0}
                 <!-- One banner around what the level could not give, on every page that draws a
                      level (developer's review of D378, 06/10/2026: «migliorerei con un banner il
@@ -284,8 +314,9 @@
     <div class="min-w-0">
         <!-- The title on the left, the manual's icon alone on the right edge of the card (the developer). -->
         <div class="flex items-start justify-between gap-2">
-            <h3 class="text-base font-semibold text-lf-primary" data-testid="{testId}-title">{title}</h3>
-            {#if actions && !collapsible}
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex (-1 or none: `focusStart` moves the focus here, Tab never does) -->
+            <h3 bind:this={titleRef} tabindex={folds ? undefined : -1} class="rounded text-base font-semibold text-lf-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus" data-testid="{testId}-title">{title}</h3>
+            {#if actions && !folds}
                 <!-- The actions and the manual's icon share the right edge; the wrapper exists
                      only when there are actions, so a level without them is unchanged. -->
                 <div class="flex shrink-0 items-start gap-2">
@@ -294,7 +325,7 @@
                         <DocsLink path={docsPath} label={docsLabel ?? title} icon="book" size={16} testId="{testId}-docs" />
                     {/if}
                 </div>
-            {:else if docsPath && !collapsible}
+            {:else if docsPath && !folds}
                 <!-- A collapsible level shows the icon beside its toggle instead (see the
                      section's head): inside the toggle it would be a link inside a `<button>`. -->
                 <DocsLink path={docsPath} label={docsLabel ?? title} icon="book" size={16} testId="{testId}-docs" />

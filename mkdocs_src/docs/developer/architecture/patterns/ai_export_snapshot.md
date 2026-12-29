@@ -71,6 +71,24 @@ The backend builds one request-scoped `BuildContext`. Shared DB reports, prices,
 rates, FIFO results, signal results, and component envelopes are memoized so
 overlapping datasets do not repeat work.
 
+### 🚦 One Export at a Time
+
+An export takes about 14 s of CPU on a small server, and several at once share that CPU and all end late. So
+`build_snapshot()` builds in turn (`services/ai_export/turns.py`): one per process, first come first served.
+
+1. The request is checked first (brokers, versions, applicability): a refusal never waits.
+2. If another export runs, the request gives its database connection back and waits **inside the request**, up to
+   90 s. After the wait its brokers are read again.
+3. A page that closes while its request waits leaves the queue at once, and nothing is built for it. An export
+   already running is not stopped: it ends, and its result serves the next one from the caches.
+4. An export has 90 s to end. Past that it is cancelled and the next one starts. A calculation already in a worker
+   thread cannot be stopped, so for a while two may overlap.
+
+The page waits `AI_EXPORT_TIMEOUT_MS` (90 s, `aiExportClient.ts`) for this call only. It cannot tell a wait from a
+slow calculation, so after 15 s it shows one generic line.
+
+### 📅 The Period
+
 Before anything is built, `prepare_request()` bounds the requested period: it ends
 no later than `latest_range_end()` (tomorrow, `utils/datetime_utils.py`) and starts
 at most 100 calendar years before that end, never after it. Components walk the
@@ -179,6 +197,7 @@ fact the prompt is unchanged.
 | `422` | `selection_not_applicable` | `reason_code` `too_many_price_days`: the prices a required component reads exceed one request's budget. |
 | `422` | `selection_not_applicable` | `reason_code` `no_owned_brokers`: the selection reads brokers, the request names none and the user owns none. |
 | `503` | `snapshot_source_failure`  | A required component raised while building.                             |
+| `504` | none | The export did not get its turn, or did not end, within its 90 s. A proxy that gives up answers the same status, and the page words both alike. |
 
 Required failures fail closed. Optional failures may be omitted and remain
 internally diagnosed. A successfully built empty payload is valid data, not a
@@ -248,6 +267,7 @@ backend/app/
     ├── dependencies.py
     ├── composer.py
     ├── runtime_service.py
+    ├── turns.py
     └── temporal/
 
 frontend/src/lib/features/ai-export/

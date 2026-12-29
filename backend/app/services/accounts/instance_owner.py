@@ -38,18 +38,20 @@ owner's account over (CLD-6). A link reaches the owner by email only, and ``acco
 """
 
 import asyncio
+import secrets
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Literal, Optional
+from typing import Literal, NamedTuple, Optional
 
 import structlog
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from backend.app.config import get_settings
-from backend.app.config.accounts import owner_admin_email
+from backend.app.config import SecretFileError, get_settings
+from backend.app.config.accounts import AdminBootstrapConfig, AdminBootstrapConfigError, admin_bootstrap_config, owner_admin_email
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserIdentity
 from backend.app.db.session import begin_writes, get_async_engine
 from backend.app.services.accounts import auth_service, token_service, user_service
@@ -524,6 +526,64 @@ class OwnerAssignmentError(Exception):
         self.code = code
 
 
+class AccountNames(NamedTuple):
+    """What the choice of the owner's account reads of an account: an ORM row and a plain SQLite one give the same."""
+
+    id: int
+    username: str
+    email: str
+
+
+@dataclass(frozen=True)
+class OwnerSeat:
+    """Who can take the owner's place now. ``account``: the one to give it to, ``None`` when there is nobody;
+    ``address_is_a_username``: the owner's address is the username of another account (A-21a), which has to free it."""
+
+    account: Optional[AccountNames]
+    address_is_a_username: bool
+
+
+def owner_seat(accounts: Iterable[AccountNames], chosen_id: Optional[int], owner_email: str) -> OwnerSeat:
+    """The one rule of who becomes the owner after a restore whose assignment was refused: the account the restore chose,
+    while it exists; once it is gone, the account that holds the owner's address; else nobody. The account a backup marks as
+    its owner is not one: no rule takes a colleague's address and password away."""
+    rows = list(accounts)
+    account = next((row for row in rows if row.id == chosen_id), None) or next((row for row in rows if user_service.same_email(row.email, owner_email)), None)
+    named = any(user_service.same_email(row.username, owner_email) for row in rows if account is None or row.id != account.id)
+    return OwnerSeat(account, named)
+
+
+@dataclass(frozen=True)
+class NewOwner:
+    """The account to create for the owner; its ``repr`` shows neither name nor address."""
+
+    username: str = field(repr=False)
+    email: str = field(repr=False)
+
+
+def wanted_owner() -> Optional[AdminBootstrapConfig]:
+    """The owner a managed instance is configured for, address and username; ``None`` elsewhere, and while the variables do
+    not name one. Never raises: a value that cannot be used stops the server at its start already (F02)."""
+    if get_settings().LIBREFOLIO_PROFILE != "managed":
+        return None
+    try:
+        return admin_bootstrap_config()
+    except (AdminBootstrapConfigError, SecretFileError):
+        return None
+
+
+def new_owner(accounts: Iterable[AccountNames], chosen_id: Optional[int], owner_email: str, wanted_username: str) -> Optional[NewOwner]:
+    """The one rule of when an account is created for the owner, and which: only when ``owner_seat`` finds nobody and the
+    address is free, as a username too. The offer (``backup pending``) and the transaction both ask it."""
+    rows = list(accounts)
+    seat = owner_seat(rows, chosen_id, owner_email)
+    if seat.account is not None or seat.address_is_a_username:
+        return None
+    taken = {user_service.email_fold(row.username) for row in rows}
+    username = next(name for name in user_service.username_candidates(wanted_username) if user_service.email_fold(name) not in taken)
+    return NewOwner(username, owner_email)
+
+
 async def _assign_account(session: AsyncSession, user: User, owner_email: str, moment: datetime) -> None:
     """Make ``user`` the owner: every other account loses the mark first (the unique index allows one), then ``user`` gets the
     owner's address, administrator and active, the mark, and a verified address."""
@@ -540,12 +600,12 @@ async def _assign_account(session: AsyncSession, user: User, owner_email: str, m
 
 
 async def _neutralise_tokens(session: AsyncSession, user_id: int, moment: datetime) -> None:
-    """Whoever prepared a backup also wrote its tokens: the account's ``password_reset`` rows are DELETED (their history is
-    unreliable, and a row dated in the future would hold «forgot password» back for ever), its live tokens of every other
-    purpose are revoked."""
-    await session.execute(delete(AccountToken).where(AccountToken.user_id == user_id, AccountToken.purpose == AccountTokenPurpose.PASSWORD_RESET).execution_options(synchronize_session=False))
+    """Whoever prepared a backup also wrote its tokens: the account's ``password_reset`` and ``email_change`` rows are DELETED
+    (their history is unreliable: a row dated in the future would hold «forgot password» back for ever, an opened one would
+    vouch for the owner's address in ``owner_email_confirmed``), its live tokens of every other purpose are revoked."""
+    await session.execute(delete(AccountToken).where(AccountToken.user_id == user_id, AccountToken.purpose.in_((RESET, CHANGE))).execution_options(synchronize_session=False))  # type: ignore[attr-defined]
     for purpose in AccountTokenPurpose:
-        if purpose != AccountTokenPurpose.PASSWORD_RESET:
+        if purpose not in (RESET, CHANGE):
             await token_service.revoke_tokens(session, user_id=user_id, purpose=purpose, now=moment)
 
 
@@ -564,6 +624,26 @@ async def _deliver_reset_link(session: AsyncSession, user_id: int, owner_email: 
     return True
 
 
+async def _hand_over(session: AsyncSession, user: User, owner_email: str, moment: datetime, event: str) -> OwnerResetResult:
+    """The whole treatment of the account that becomes the owner's, in the caller's transaction under SQLite's write lock;
+    then the commit, the log line ``event``, and the email."""
+    user_id, username = user.id, user.username
+    await _assign_account(session, user, owner_email, moment)
+    # The preparer of the backup knows the password it carries: unusable until the owner chooses its own with the link
+    user.hashed_password = await asyncio.to_thread(auth_service.unusable_password_hash)
+    # A link to a provider opens the account as a password does, and the preparer may have linked it to themselves
+    await session.execute(delete(UserIdentity).where(UserIdentity.user_id == user_id).execution_options(synchronize_session=False))  # type: ignore[arg-type]
+    await user_service.end_sessions(session, user)
+    await _neutralise_tokens(session, user_id, moment)
+    issued = await user_service.create_password_reset(session, user, now=moment, email=owner_email)
+    token, token_id, expires_at = issued.token, issued.record.id, issued.record.expires_at
+    await session.commit()
+    user_service.note_recorded_owner(user_id)
+    logger.info(event, user_id=user_id, token_id=token_id)
+    outcome = OwnerResetOutcome.SENT if await _deliver_reset_link(session, user_id, owner_email, token, token_id, expires_at, moment) else OwnerResetOutcome.LINK_ONLY
+    return OwnerResetResult(outcome, user_id, username, owner_email, expires_at=expires_at)
+
+
 async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, now: Optional[datetime] = None) -> OwnerResetResult:
     """Give a managed instance restored from a backup to the account the owner chose (A5-2); commits once, then sends.
 
@@ -572,7 +652,7 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     its tokens too — so every call gives the full treatment, in one transaction under SQLite's write lock: the preconditions;
     the owner mark of every other account cleared, then the chosen account gets the owner's address, administrator, active,
     the mark; its password made unusable, its links to a sign-in provider deleted and its sessions ended; its
-    ``password_reset`` rows deleted and its live tokens of every other purpose revoked (``_neutralise_tokens``); one new
+    ``password_reset`` and ``email_change`` rows deleted and its live tokens of every other purpose revoked (``_neutralise_tokens``); one new
     reset link, marked with the owner's address. Then the link is emailed to that address; if the email cannot go the outcome is ``link_only``: the log says why, and
     ``resend_owner_link`` sends a new link once the email works. The link is never in the log nor in the result. The protection follows (``note_recorded_owner``).
 
@@ -587,7 +667,8 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     restored accounts. (3) The password hash is never read.
 
     Raises ``OwnerAssignmentError`` before writing anything: ``NOT_MANAGED``, ``OWNER_EMAIL_NOT_SET``, ``USER_NOT_FOUND``,
-    ``EMAIL_TAKEN`` (another account has the address, or has it as its username).
+    ``EMAIL_TAKEN`` (another account has the address, or has it as its username; the username also when ``user_id`` is gone:
+    whoever then takes its place needs it free).
     """
     moment = now or utcnow()
     if get_settings().LIBREFOLIO_PROFILE != "managed":
@@ -600,27 +681,49 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     users = User.__table__  # type: ignore[attr-defined]
     locked = await session.execute(users.update().where(users.c.id == user_id).values(updated_at=users.c.updated_at))
     if locked.rowcount == 0:
+        named = await user_service.address_is_a_username(session, owner_email)
         await session.rollback()
-        raise OwnerAssignmentError("USER_NOT_FOUND")
+        raise OwnerAssignmentError("EMAIL_TAKEN" if named else "USER_NOT_FOUND")
     user = (await session.execute(select(User).where(User.id == user_id).execution_options(populate_existing=True))).scalar_one()
     if await _address_taken(session, owner_email, user_id):
         await session.rollback()
         raise OwnerAssignmentError("EMAIL_TAKEN")
-    username = user.username
-    await _assign_account(session, user, owner_email, moment)
-    # The preparer of the backup knows the password it carries: unusable until the owner chooses its own with the link
-    user.hashed_password = await asyncio.to_thread(auth_service.unusable_password_hash)
-    # A link to a provider opens the account as a password does, and the preparer may have linked it to themselves
-    await session.execute(delete(UserIdentity).where(UserIdentity.user_id == user_id).execution_options(synchronize_session=False))  # type: ignore[arg-type]
-    await user_service.end_sessions(session, user)
-    await _neutralise_tokens(session, user_id, moment)
-    issued = await user_service.create_password_reset(session, user, now=moment, email=owner_email)
-    token, token_id, expires_at = issued.token, issued.record.id, issued.record.expires_at
-    await session.commit()
-    user_service.note_recorded_owner(user_id)
-    logger.info("Instance owner assigned after a restore, reset link issued", user_id=user_id, token_id=token_id)
-    outcome = OwnerResetOutcome.SENT if await _deliver_reset_link(session, user_id, owner_email, token, token_id, expires_at, moment) else OwnerResetOutcome.LINK_ONLY
-    return OwnerResetResult(outcome, user_id, username, owner_email, expires_at=expires_at)
+    return await _hand_over(session, user, owner_email, moment, "Instance owner assigned after a restore, reset link issued")
+
+
+async def create_owner_and_send_reset(session: AsyncSession, chosen_id: Optional[int], *, now: Optional[datetime] = None) -> OwnerResetResult:
+    """Create the owner's account on a restored managed instance where nobody can be taken for it: an administrator with the
+    address of ``LIBREFOLIO_ADMIN_EMAIL``, the only owner, and the link that sets its password. Commits once, then sends.
+
+    Only a person's command calls it (``backup pending --recover new_owner``), never a start or a route: whoever reads that
+    mailbox becomes administrator. ``chosen_id`` is the account the restore chose. ``session`` must be fresh: the
+    transaction starts here with a write, so what it reads is what another call committed, and two at once give one account.
+    The other accounts are not touched, but for the owner's mark a backup may have put on one. ``LIBREFOLIO_MAX_USERS`` does
+    not stop it: without an owner nobody could make room.
+
+    The account is born with a password nobody knows, never without one (``NO_PASSWORD``): «Forgot password?» then sends it
+    a link, instead of the advice to ask an administrator. It gets the whole treatment (``_hand_over``).
+
+    Raises ``OwnerAssignmentError`` with nothing written: ``NOT_MANAGED``, ``OWNER_EMAIL_NOT_SET``, or ``EMAIL_TAKEN`` when
+    an account can be taken after all, or the address is somebody's (``new_owner``).
+    """
+    moment = now or utcnow()
+    if get_settings().LIBREFOLIO_PROFILE != "managed":
+        raise OwnerAssignmentError("NOT_MANAGED")
+    wanted = wanted_owner()
+    if wanted is None:
+        raise OwnerAssignmentError("OWNER_EMAIL_NOT_SET")
+    await begin_writes(session, User)
+    rows = (await session.execute(select(User.id, User.username, User.email))).all()  # type: ignore[call-overload]
+    place = new_owner([AccountNames(row.id, row.username, row.email) for row in rows], chosen_id, wanted.email, wanted.username)
+    if place is None:
+        await session.rollback()
+        raise OwnerAssignmentError("EMAIL_TAKEN")
+    user, refusal = await user_service.create_user(session, place.username, place.email, secrets.token_urlsafe(32), is_superuser=True, commit=False)
+    if user is None:
+        await session.rollback()
+        raise RuntimeError(f"The rule and the creation of the account disagree: {getattr(refusal, 'code', None)}")
+    return await _hand_over(session, user, wanted.email, moment, "Account created for the instance owner after a restore, reset link issued")
 
 
 # =============================================================================
@@ -651,16 +754,17 @@ class OwnerLinkResend:
     revoked: bool = False
 
 
-async def _last_link(session: AsyncSession, owner_id: int, purpose: AccountTokenPurpose, address: str) -> Optional[AccountToken]:
-    """The last link of ``purpose`` the host's flows issued to the owner for ``address``, whatever became of it. A change the
-    account asked for from its profile has a creator, an ordinary «forgot password» has no address: neither is one."""
+async def _host_links(session: AsyncSession, owner_id: int, address: str, *purposes: AccountTokenPurpose) -> list[AccountToken]:
+    """The links of ``purposes`` the host's flows issued to the owner for ``address``, the last first, whatever became of
+    them. A change the account asked for from its profile has a creator, an ordinary «forgot password» has no address:
+    neither is one."""
     statement = (
         select(AccountToken)
-        .where(AccountToken.user_id == owner_id, AccountToken.purpose == purpose, AccountToken.created_by_user_id.is_(None))  # type: ignore[union-attr]
+        .where(AccountToken.user_id == owner_id, AccountToken.purpose.in_(purposes), AccountToken.created_by_user_id.is_(None))  # type: ignore[attr-defined, union-attr]
         .order_by(AccountToken.id.desc())  # type: ignore[union-attr]
         .execution_options(populate_existing=True)
     )
-    return _carrying(list((await session.execute(statement)).scalars().all()), address)
+    return [link for link in (await session.execute(statement)).scalars() if link.email is not None and user_service.same_email(link.email, address)]
 
 
 async def _pending_link(session: AsyncSession, owner: User) -> Optional[AccountToken]:
@@ -671,11 +775,11 @@ async def _pending_link(session: AsyncSession, owner: User) -> Optional[AccountT
     """
     variable = _variable()
     if variable is not None and await owner_change_status(session) == "pending":
-        change = await _last_link(session, owner.id, CHANGE, variable)
-        if change is not None:
-            return change
-    reset = await _last_link(session, owner.id, RESET, owner.email)
-    return reset if reset is not None and reset.consumed_at is None and reset.revoked_at is None else None
+        changes = await _host_links(session, owner.id, variable, CHANGE)
+        if changes:
+            return changes[0]
+    resets = await _host_links(session, owner.id, owner.email, RESET)
+    return resets[0] if resets and resets[0].consumed_at is None and resets[0].revoked_at is None else None
 
 
 async def owner_link_status(session: AsyncSession, *, now: Optional[datetime] = None) -> Optional[OwnerLinkStatus]:
@@ -693,6 +797,39 @@ async def owner_link_status(session: AsyncSession, *, now: Optional[datetime] = 
         expires_at=link.expires_at,
         expired=link.revoked_at is not None or link.consumed_at is not None or link.expires_at <= ensure_utc(now or utcnow()),
     )
+
+
+async def owner_email_confirmed(session: AsyncSession) -> Optional[bool]:
+    """Whether the owner proved that they read the mailbox of ``LIBREFOLIO_ADMIN_EMAIL``, for the hosting panel.
+
+    ``True``: a link this instance emailed to the owner for that address was opened (the confirmation of a change, or the
+    password link of a restore), and nobody wrote the account's address after. ``False``: the address is asked for, or is
+    the owner's already, and no such link was opened. ``None``: nothing can be said — not managed, no usable variable, the
+    initial administrator still waiting, no owner recorded, no such link ever issued, or one opened without the mark of
+    its email (``sent_at``), which the host may have handed over itself. In doubt ``None``, never ``True``.
+
+    ``email_verified_at`` is the clock of the last writing: the click writes it with the same instant as the link's
+    ``consumed_at``, so «not before» is the test, and an address the operator writes has none. A link of «forgot password»
+    never counts: its row is the same as that of a link printed on the command line. Reads only; never an address.
+
+    The rows of a database just restored prove nothing until the restore ends: the caller asks for it only then.
+    """
+    variable = _variable()
+    if variable is None or await pending_admin(session) is not None:
+        return None
+    owner = await recorded_owner(session)
+    if owner is None:
+        return None
+    if not user_service.same_email(owner.email, variable):
+        return False
+    links = await _host_links(session, owner.id, variable, CHANGE, RESET)
+    opened = [link for link in links if link.consumed_at is not None and link.revoked_at is None]
+    written_at = owner.email_verified_at
+    if written_at is not None and any(link.sent_at is not None and link.consumed_at >= written_at for link in opened):
+        return True
+    if any(link.sent_at is None for link in opened):
+        return None
+    return False if links else None
 
 
 async def _cannot_send() -> Optional[OwnerLinkReason]:

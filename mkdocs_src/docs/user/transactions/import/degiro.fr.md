@@ -50,6 +50,7 @@ Chaque type ci-dessous est listé dans un avertissement ambre lors de l'import, 
 - **Opérations sur titres** (changements de produit ou d'ISIN, divisions, fusions, dividendes en actions et leurs règlements en espèces), lignes de **fonds monétaires** et **remboursements de capital** : LibreFolio ne les importe pas automatiquement — vérifiez les positions concernées.
 - **Lignes de retrait flatex** (`flatex Withdrawal`) : LibreFolio ne peut pas déterminer si l'argent a réellement quitté votre compte. Si c'est le cas, ajoutez le retrait manuellement.
 - **Lignes de conversion de devise sans contrepartie** : l'autre jambe est absente du fichier ou ne peut pas être identifiée.
+- **Les deux lignes d'une conversion de devise** quand l'une d'elles n'a pas de devise, ou en a une qui n'existe pas.
 - **Lignes avec un signe inattendu** pour leur type, comme un dividende négatif.
 - **Transactions dont la quantité ne peut pas être lue** à partir de la description.
 - **Lignes non reconnues** : tout autre élément que LibreFolio n'a pas pu classer.

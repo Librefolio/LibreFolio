@@ -50,6 +50,7 @@ Each kind below is listed in an amber warning during the import, with its origin
 - **Corporate actions** (product or ISIN changes, splits, mergers, stock dividends and their cash settlements), **money market fund** rows and **capital returns**: LibreFolio does not import them automatically — check the positions they affect.
 - **flatex withdrawal rows** (`flatex Withdrawal`): LibreFolio cannot tell whether money really left your account. If it did, add the withdrawal by hand.
 - **Currency conversion rows without a partner**: the other leg is missing from the file or cannot be identified.
+- **Both rows of a currency conversion** when one of them has no currency, or one that does not exist.
 - **Rows with an unexpected sign** for their type, such as a negative dividend.
 - **Trades whose quantity cannot be read** from the description.
 - **Unrecognised rows**: anything else LibreFolio could not classify.

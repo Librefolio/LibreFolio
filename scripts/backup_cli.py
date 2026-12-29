@@ -1098,9 +1098,14 @@ _WAITING_LINES = {
 }
 
 
+#: The instance is closed for the owner of a restore that another one, on top of it, was confirmed over.
+_CLOSED_MEANWHILE_LINE = "⚠️  LibreFolio serves no data meanwhile: the owner has no account in the data of now"
+
+
 def _print_pending(data_dir: Path, state, backup: str) -> None:
     """A restore that waits, and why the last start left it waiting. ``backup``: the backup it restores, in words."""
-    from scripts import backup_room  # noqa: PLC0415 — keep dev.py's start light
+    from backend.app.services.platform.instance_backup.apply import owner_assignment_problem  # noqa: PLC0415 — keep dev.py's start light
+    from scripts import backup_room  # noqa: PLC0415
 
     print("⏳ A restore waits for the next start of the server")
     print(f"   {backup}; confirmed by {_safe(state.confirmed_by)} on {_when(state.confirmed_at)}")
@@ -1114,20 +1119,27 @@ def _print_pending(data_dir: Path, state, backup: str) -> None:
     # A copy of another data directory never applies it, unblocked or not: there the block says nothing.
     if state.waiting == "instance_blocked" or (state.waiting != "other_data_directory" and _instance_blocked()):
         print(INSTANCE_BLOCKED_LINE)
+    if owner_assignment_problem(data_dir) is not None:
+        print(_CLOSED_MEANWHILE_LINE)
+        print("\n👉 To give the owner an account first, drop this restore:\n      ./dev.py backup pending --cancel")
 
 
 def _print_restore_state(data_dir: Path, state) -> None:
     if state is None:
         print("ℹ️  No restore waits for the next start")
         return
-    from scripts import backup_room  # noqa: PLC0415 — keep dev.py's start light
+    from backend.app.services.platform.instance_backup.apply import owner_assignment_problem  # noqa: PLC0415 — keep dev.py's start light
+    from scripts import backup_room  # noqa: PLC0415
 
     backup = f"backup made by LibreFolio {_safe(state.backup_app_version)} on {_when(state.backup_created_at)}"
     if state.status == "pending":
         _print_pending(data_dir, state, backup)
     elif state.status == "committed":
-        print(f"✅ The last restore was applied on {_when(state.finished_at)}: {backup}")
-        _print_owner_outcome(state)
+        if state.undone is not None:
+            _print_restore_state(data_dir, state.undone)
+            print()
+        print(f"✅ {'The last restore' if state.undone is None else 'The restore before it'} was applied on {_when(state.finished_at)}: {backup}")
+        _print_owner_outcome(state, data_dir)
     elif state.status == "rolled_back" and state.reason == "allowed_backups_not_enough":
         backup_room.print_cancelled_itself(data_dir, state, last=True)
     elif state.status == "rolled_back":
@@ -1139,6 +1151,11 @@ def _print_restore_state(data_dir: Path, state) -> None:
         print("👉 Start once the version you used before: it puts the data in order. Then update again.")
     else:
         print("⏳ A restore is being applied by the server")
+    # Undone, but the restore before it could not be written back (a full disk): the next start does it.
+    if state.status == "rolled_back" and state.owner_owed is not None and owner_assignment_problem(data_dir) is not None:
+        print(f"\n{_CLOSED_MEANWHILE_LINE}")
+        print("\n👉 If the data disk is full, free some space. Then restart the server, which tries again")
+        print("👉 After that, this command says what to do for the owner:\n      ./dev.py backup pending")
 
 
 #: What the first start did with the account the owner chose (B5-1), as ``dev.py backup pending`` says it.
@@ -1148,9 +1165,12 @@ _OWNER_OUTCOMES = {
 }
 
 
-def _print_owner_outcome(state) -> None:
+def _print_owner_outcome(state, data_dir: Path | None = None) -> None:
     """The owner's account of a restore on a managed instance (B5-1, B5-1j); and, where nobody could be picked, the way to
-    name one. Nothing for any other."""
+    name one. Nothing for any other. With ``data_dir``, an owner for whom no account can be taken now gets the command that
+    creates one."""
+    if data_dir is not None and _print_nobody_to_take(data_dir, state):
+        return
     if getattr(state, "owner_user_id", None) is None:
         if getattr(state, "owner_outcome", None) == "none":
             print(_NO_OWNER_PENDING_LINE)
@@ -1164,6 +1184,25 @@ def _print_owner_outcome(state) -> None:
         print("⚠️  The owner's account is set, but no email could be sent: repair the email, then ./dev.py user owner-link sends the link to choose its password")
     else:
         print(f"❌ The owner's account could not be set ({_safe(outcome.removeprefix('error:'))}): the server log has the cause; ./dev.py backup pending --recover owner tries again")
+
+
+def _print_nobody_to_take(data_dir: Path, state) -> bool:
+    """Say that no account can be taken for the owner, and which commands give them one; ``False``, with nothing said, where
+    ``--recover new_owner`` is not offered."""
+    from backend.app.services.platform.instance_backup.apply import owner_assignment_problem  # noqa: PLC0415 — keep dev.py's start light
+    from backend.app.services.platform.instance_backup.owner import owner_to_create  # noqa: PLC0415
+
+    if owner_to_create(data_dir, state) is None:
+        return False
+    refused = owner_assignment_problem(data_dir)
+    print(f"❌ The owner's account could not be set ({_safe(refused)})" if refused is not None else "⚠️  This instance has no owner")
+    print("   No account of the restored data can be taken for the owner.")
+    print()
+    print("👉 If one of the accounts is the owner's, give it the instance:")
+    print("      ./dev.py user reassign-owner <username>")
+    print("👉 Otherwise create one for the owner:")
+    print("      ./dev.py backup pending --recover new_owner")
+    return True
 
 
 def cmd_decrypt(args) -> int:
@@ -1443,9 +1482,9 @@ class _StoreTrueNotWith(argparse.Action):
 #: ``cli_tools``. 2 is also argparse's own usage error.
 EXIT_DONE, EXIT_USAGE, EXIT_NOTHING_TO_RECOVER, EXIT_CHOICE_NOT_VALID, EXIT_FAILED = 0, 2, 3, 4, 5
 #: The choices ``--recover`` knows, and the ones each state offers (``_pending_snapshot``).
-RECOVER_CHOICES = ("previous", "cancel", "owner")
-#: ``owner_link`` in the line of a ``--recover owner`` that set the account (CL-12): whether the link to choose its
-#: password was emailed, by the outcome the restore state records.
+RECOVER_CHOICES = ("previous", "cancel", "owner", "new_owner")
+#: ``owner_link`` in the line of a ``--recover owner`` or ``new_owner`` that gave the account (CL-12): whether the link to
+#: choose its password was emailed, by the outcome the restore state records.
 _OWNER_LINKS = {"sent": "sent", "link_only": "not_sent"}
 
 
@@ -1457,6 +1496,7 @@ def cmd_pending(args) -> int:
 
     as_json = getattr(args, "json", False)
     choice = getattr(args, "recover", None)
+    _check_yes(args, choice, as_json)
     if as_json or choice is not None:
         return _pending_for_machines(args, choice, as_json)
     data_dir = _data_dir_for(args, need_database=False)
@@ -1480,6 +1520,16 @@ def cmd_pending(args) -> int:
 # =============================================================================
 # For machines: ``backup pending --json`` and ``--recover CHOICE`` (B5-2)
 # =============================================================================
+
+
+def _check_yes(args, choice: str | None, as_json: bool) -> None:
+    """Refuse a wrong ``--yes`` as argparse refuses its own errors (exit 2, on standard error), before anything is read: it
+    goes with ``--recover new_owner`` only, which cannot do without where nobody reads the question and types the answer."""
+    if getattr(args, "yes", False):
+        if choice != "new_owner":
+            args.usage_error("argument --yes: allowed only with argument --recover new_owner")
+    elif choice == "new_owner" and (as_json or not (sys.stdin.isatty() and sys.stdout.isatty())):
+        args.usage_error("argument --recover new_owner: add --yes, there is nobody to ask here")
 
 
 def _iso_z(moment) -> str | None:
@@ -1515,10 +1565,10 @@ def _newest_safety_backup(data_dir: Path) -> dict:
 def _pending_snapshot(data_dir: Path) -> dict:
     """What a machine may know of the restore: its state, why, when its backup was made, its safety backup, and the
     choices ``--recover`` accepts now; while it waits for room, what would make it; the newest safety backup of any
-    restore, whether ``--recover previous`` moves data, and why the owner has no account. Never a name, an email, a path
-    or an id."""
-    from backend.app.services.platform.instance_backup.apply import RECOVERY_MOVES_DATA, RestoreStateUnreadableError, owner_refusal, read_restore  # noqa: PLC0415
-    from backend.app.services.platform.instance_backup.owner import no_owner_recorded  # noqa: PLC0415
+    restore, whether ``--recover previous`` moves data, why the owner has no account, and whether a command gave the owner
+    another account than the restore's choice (``None``: not known). Never a name, an email, a path or an id."""
+    from backend.app.services.platform.instance_backup.apply import RECOVERY_MOVES_DATA, RestoreStateUnreadableError, read_restore  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.owner import owner_to_create, refusal_now  # noqa: PLC0415
     from scripts import backup_room  # noqa: PLC0415
 
     state = problem = None
@@ -1537,6 +1587,9 @@ def _pending_snapshot(data_dir: Path) -> dict:
         # B5-1b: the owner's assignment failed for good (a recorded error): the way out is --recover owner.
         if state.owner_user_id is not None and (state.owner_outcome or "").startswith("error:"):
             reason, choices = "owner_assignment", ["owner"]
+        # Closed or open, nobody can be taken for the owner: an account of their own, and nothing else would help.
+        if owner_to_create(data_dir, state) is not None:
+            choices = ["new_owner"]
     elif state.status == "rolled_back":
         name, reason, choices = "rolled_back", state.reason, []
     else:
@@ -1551,20 +1604,25 @@ def _pending_snapshot(data_dir: Path) -> dict:
         "space": backup_room.for_machines(data_dir, state),
         "newest_safety_backup": _newest_safety_backup(data_dir),
         "previous_moves_data": RECOVERY_MOVES_DATA,
-        "owner_refusal": owner_refusal(state, without_owner=state is not None and state.status == "committed" and no_owner_recorded(data_dir)),
+        "owner_refusal": refusal_now(data_dir, state),
+        "owner_changed": None if problem is not None else state.owner_changed if state is not None else False,
     }
 
 
 def _pending_for_machines(args, choice: str | None, as_json: bool) -> int:
-    """``backup pending --json`` and/or ``--recover CHOICE``: fixed exit codes, one JSON line with ``--json``."""
-    with text_to_stderr(as_json) as real_stdout:
+    """``backup pending --json`` and/or ``--recover CHOICE``: fixed exit codes, one JSON line with ``--json``. Its log names
+    no account: whoever runs it for the owner may collect it."""
+    from backend.app.logging_config import log_names_no_account  # noqa: PLC0415 — keep dev.py's start light
+
+    with log_names_no_account(), text_to_stderr(as_json) as real_stdout:
         data_dir = _data_dir_for(args, need_database=False)
         if data_dir is None:
             return EXIT_FAILED
         code, error = EXIT_DONE, None
         said: dict[str, str] = {}  # what the choice adds to the line
         if choice is not None:
-            code, error = _recover_choice(data_dir, choice, said)
+            # A person at a terminal reads who becomes the owner; a program, a file or a pipe never does.
+            code, error = _recover_choice(data_dir, choice, said, names=not as_json and sys.stdout.isatty(), ask=not getattr(args, "yes", False))
         snapshot = _pending_snapshot(data_dir)
     if as_json:
         line = dict(snapshot)
@@ -1577,10 +1635,11 @@ def _pending_for_machines(args, choice: str | None, as_json: bool) -> int:
     return code
 
 
-def _recover_choice(data_dir: Path, choice: str, said: dict[str, str]) -> tuple[int, str | None]:
+def _recover_choice(data_dir: Path, choice: str, said: dict[str, str], *, names: bool, ask: bool) -> tuple[int, str | None]:
     """Do what ``--recover CHOICE`` asks, if the state allows it: the exit code and the word that says why not. Nothing
     changes for a word this command does not know or one the state does not offer. What else the line says of the choice
-    is added to ``said``."""
+    is added to ``said``. ``names``: whether the text may say a username. ``ask``: whether ``new_owner`` asks first."""
+    was = _restore_if_readable(data_dir)
     snapshot = _pending_snapshot(data_dir)
     if choice not in RECOVER_CHOICES:
         print(f"❌ {choice!r} is not a choice: use {' or '.join(RECOVER_CHOICES)} (choice_not_valid)")
@@ -1595,26 +1654,51 @@ def _recover_choice(data_dir: Path, choice: str, said: dict[str, str]) -> tuple[
     if choice == "previous":
         return _recover_previous(data_dir)
     if choice == "owner":
-        return _recover_owner(data_dir, said)
+        return _recover_owner(data_dir, said, names=names)
+    if choice == "new_owner":
+        return _recover_new_owner(data_dir, said, ask=ask)
+    return _recover_cancel(data_dir, was)
+
+
+def _restore_if_readable(data_dir: Path):
+    """The state of the restore; ``None`` when there is none, or when it cannot be read."""
+    from backend.app.services.platform.instance_backup.apply import RestoreStateUnreadableError, read_restore  # noqa: PLC0415
+
+    try:
+        return read_restore(data_dir)
+    except RestoreStateUnreadableError:
+        return None
+
+
+def _recover_cancel(data_dir: Path, was) -> tuple[int, str | None]:
+    """``backup pending --recover cancel``. ``was``: the restore as it waited."""
     if _cancel_pending(data_dir) == 0:
         return EXIT_DONE, None
-    # Dropped by someone meanwhile: nothing left to do; anything else failed.
-    return (EXIT_NOTHING_TO_RECOVER, "nothing_to_recover") if _pending_snapshot(data_dir)["state"] == "none" else (EXIT_FAILED, "failed")
+    # Dropped by someone meanwhile: nothing left to do; anything else failed. Dropped, it left no state, or gave back the
+    # one it was confirmed over, with nothing undone in it.
+    if _pending_snapshot(data_dir)["state"] == "none":
+        return EXIT_NOTHING_TO_RECOVER, "nothing_to_recover"
+    now, owed = _restore_if_readable(data_dir), was.owner_owed if was is not None else None
+    if now is not None and owed is not None and (now.stage_id, now.undone) == (owed.stage_id, None):
+        return EXIT_NOTHING_TO_RECOVER, "nothing_to_recover"
+    return EXIT_FAILED, "failed"
 
 
-def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | None]:
+def _recover_owner(data_dir: Path, said: dict[str, str], *, names: bool) -> tuple[int, str | None]:
     """``backup pending --recover owner`` (B5-1b): clear the error recorded for the owner's account, and, when no server
     serves the data directory, try again at once; a running server tries at its next start. The exit code and, when it
     is not ``EXIT_DONE``, the stable word that says why. Idempotent: a second run finds nothing to clear. An account set
-    by this very run puts ``owner_link`` in ``said``; the exit code is 0 whether the email left or not."""
+    by this very run puts ``owner_link`` in ``said``; the exit code is 0 whether the email left or not. When the restore's
+    account is gone and another takes its place, a line says so, with its username where ``names`` allows it."""
     import asyncio  # noqa: PLC0415
 
     from backend.app.services.platform.instance_backup.apply import RestoreInUseError, RestoreOwnerNotFailedError, RestoreStateUnreadableError, read_restore, reset_owner_assignment  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.owner import assign_restored_owner  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.paths import BackupPathError  # noqa: PLC0415
 
+    taken: dict[str, str] = {}
     try:
-        served = reset_owner_assignment(data_dir)
+        served = reset_owner_assignment(data_dir, said=taken)
     except RestoreOwnerNotFailedError:
         print("❌ Nothing to try again: the owner's account has no failed assignment (restore_nothing_to_recover)")
         return EXIT_NOTHING_TO_RECOVER, "nothing_to_recover"
@@ -1624,6 +1708,9 @@ def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | Non
     except (RestoreStateUnreadableError, OSError, BackupPathError) as exc:
         print(f"❌ The owner's account could not be tried again: {getattr(exc, 'strerror', None) or type(exc).__name__}")
         return EXIT_FAILED, "failed"
+    if taken:
+        who = f"'{_safe(taken['username'])}'" if names else "another account"
+        print(f"ℹ️  The account chosen at the restore is gone: {who}, which has the owner's address, takes its place")
     if served:
         print("✅ The failed assignment was cleared: the owner's account is set when LibreFolio starts again")
         return EXIT_DONE, None
@@ -1639,10 +1726,85 @@ def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | Non
     if state is None:
         print("⏳ The owner's account is set at the next start of the server")
         return EXIT_DONE, None
-    _print_owner_outcome(state)
+    _print_owner_outcome(state, data_dir)
     if outcome is not None and outcome.startswith("error:"):
         return EXIT_FAILED, "owner_assignment_failed"
     return EXIT_DONE, None
+
+
+def _recover_new_owner(data_dir: Path, said: dict[str, str], *, ask: bool) -> tuple[int, str | None]:
+    """``backup pending --recover new_owner``: create the owner's account, at once whether a server runs or not. The exit
+    code and, when it is not ``EXIT_DONE``, the stable word that says why. ``ask``: show whom it creates and wait for the
+    word ``create``. Only the question says a username or an address: the rest may be collected by a program."""
+    import asyncio  # noqa: PLC0415
+
+    from backend.app.services.accounts.instance_owner import OwnerAssignmentError  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.apply import RestoreInUseError, read_restore  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.owner import NewOwnerNotOfferedError, create_owner_by_command, owner_to_create  # noqa: PLC0415
+
+    if ask and not _create_confirmed(owner_to_create(data_dir, read_restore(data_dir))):
+        print("\nℹ️  Nothing changed: no account was created")
+        return EXIT_FAILED, "failed"
+    try:
+        done = asyncio.run(create_owner_by_command(data_dir))
+    except NewOwnerNotOfferedError:
+        print("❌ No account was created: none is needed any more, or the restore changed meanwhile (choice_not_valid)")
+        print("\n👉 See where the restore stands:\n      ./dev.py backup pending")
+        return EXIT_CHOICE_NOT_VALID, "choice_not_valid"
+    except RestoreInUseError:
+        print("❌ No account was created: another process is setting the owner's account right now (restore_in_use)")
+        print("\n👉 Run the command again in a moment")
+        return EXIT_FAILED, "restore_in_use"
+    except OwnerAssignmentError:
+        print("❌ No account was created: the owner's address was taken meanwhile (owner_assignment_failed)")
+        print("\n👉 See what can be done now:\n      ./dev.py backup pending")
+        return EXIT_FAILED, "owner_assignment_failed"
+    except Exception as exc:  # noqa: BLE001 — said by its type alone: a database error's text holds the values of the row
+        print(f"❌ No account was created: {type(exc).__name__}")
+        return EXIT_FAILED, "failed"
+    if done.not_recorded:
+        print(f"⚠️  The owner has a new account, but the restore could not be told ({done.not_recorded})")
+        print("   LibreFolio stays closed until it is.")
+        print("\n👉 Remove the cause, then finish on the same account:\n      ./dev.py backup pending --recover owner")
+        return EXIT_FAILED, "failed"
+    said["owner_link"] = _OWNER_LINKS[done.result.outcome.value]
+    _print_new_owner(sent=said["owner_link"] == "sent", reopens=done.reopens)
+    return EXIT_DONE, None
+
+
+def _print_new_owner(*, sent: bool, reopens: bool) -> None:
+    """The owner's account was created: where its link went, and what is left to do."""
+    if sent:
+        print("✅ The owner has a new account")
+        print("   The link to choose its password went to the address in LIBREFOLIO_ADMIN_EMAIL. It works for 30 minutes.")
+    else:
+        print("⚠️  The owner has a new account, but the email with the link could not go")
+        print("   The account has the address in LIBREFOLIO_ADMIN_EMAIL. The warning above says why the email failed.")
+    if reopens or not sent:
+        print()
+    if reopens:
+        print("👉 Restart LibreFolio: it serves again")
+    if not sent:
+        print("👉 Repair the email, then send the owner a new link:\n      ./dev.py user owner-link")
+
+
+def _create_confirmed(place) -> bool:
+    """Show the account about to be created for the owner and ask for the word ``create``; anything else is a no."""
+    if place is None:
+        return True  # not there any more: the command finds it out, and says it
+    print("⚠️  A new administrator will be created for the owner")
+    print("   No account of the restored data can be taken for the owner.")
+    print()
+    print(f"   Username   {_safe(place.username)}")
+    print(f"   Address    {_safe(place.email)}   (LIBREFOLIO_ADMIN_EMAIL)")
+    print()
+    print("   Whoever reads that mailbox becomes administrator and can reach every portfolio here.")
+    print()
+    print("👉 Is the address right?")
+    try:
+        return input('   Type "create" to go on, or press Enter to stop here: ').strip() == "create"
+    except EOFError:
+        return False
 
 
 def _print_unreadable_state(data_dir: Path, exc) -> None:
@@ -1768,8 +1930,11 @@ def _cancel_pending(data_dir: Path) -> int:
         # Its removal failed after the drop: a warning above when it raised (B-31).
         print("✅ The restore waiting for the next start was dropped: the data stays as it is")
         print("⚠️  Its checked copy could not be removed: it goes when its check expires")
-        return 0
-    print("✅ The restore waiting for the next start was dropped, with its copy: the data stays as it is")
+    else:
+        print("✅ The restore waiting for the next start was dropped, with its copy: the data stays as it is")
+    if state.owner_owed is not None:  # the restore of before is there again, and its owner still has no account
+        print()
+        _print_owner_outcome(state.owner_owed, data_dir)
     return 0
 
 
@@ -1887,10 +2052,11 @@ A relative path starts from the project root, like every path given to dev.py. A
     pending_actions.add_argument(
         "--recover",
         metavar="CHOICE",
-        help="Act on the restore without asking. previous: when its state cannot be read, set the state aside, moving no data (stop LibreFolio first); cancel: drop the restore waiting; owner: when the owner's account could not be set, clear the error and try again. Exit 0 done, 3 nothing to recover, 4 not valid in this state, 5 failed",
+        help="Act on the restore without asking. previous: when its state cannot be read, set the state aside, moving no data (stop LibreFolio first); cancel: drop the restore waiting; owner: when the owner's account could not be set, clear the error and try again; new_owner: when no account can be taken for the owner, create one with the address in LIBREFOLIO_ADMIN_EMAIL. Exit 0 done, 3 nothing to recover, 4 not valid in this state, 5 failed",
     )
+    pending.add_argument("--yes", action="store_true", help="Only for the choice new_owner: create the account without asking. Needed with --json, and where there is no terminal")
     pending.add_argument("--json", action=_StoreTrueNotWith, not_with=("cancel", "allow_removing_backups"), help="Say the state as one JSON line on stdout (nothing else there; the text goes to stderr), for a machine")
-    pending.set_defaults(backup_func=cmd_pending)
+    pending.set_defaults(backup_func=cmd_pending, usage_error=pending.error)
 
     parser.set_defaults(func=_dispatch)
     return parser

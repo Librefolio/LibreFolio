@@ -18,8 +18,8 @@ from backend.app.schemas.risk.series import PreparedAssetSeriesSet, RiskFreeRefe
 from backend.app.schemas.risk.vocabulary import RiskReturnBasis
 from backend.app.schemas.signals.inputs import SignalEventPoint, SignalExecutionContext, SignalInputData, SignalPricePoint, SignalSourceCapability, SignalWarmupMetadata
 from backend.app.schemas.signals.outputs import SignalSeries
-from backend.app.schemas.signals.result import SignalAvailability, SignalError, SignalResult, SignalWarning
-from backend.app.schemas.signals.vocabulary import SignalAvailabilityReason, SignalCadence, SignalErrorCode, SignalStatus, SignalWarningCode
+from backend.app.schemas.signals.result import SignalAvailability, SignalError, SignalInputCoverage, SignalResult, SignalWarning
+from backend.app.schemas.signals.vocabulary import SignalAvailabilityReason, SignalCadence, SignalDataPolicy, SignalErrorCode, SignalPriceField, SignalStatus, SignalWarningCode
 from backend.app.services.market_series import date_is_within_range
 from backend.app.services.signals.annotations import SignalAnnotationService, attach_annotations
 from backend.app.services.signals.base import SignalUnavailableError
@@ -57,6 +57,38 @@ class SignalPreparedSeriesBundle:
     series_sets: Mapping[Optional[int], PreparedAssetSeriesSet]
 
 
+class DayChecks:
+    """What the days of one price list say, each question answered once however many signals ask it.
+
+    One object serves one price list, one event list and one context. The signals computed on the plan's own prices share
+    all three, so the coverage is worked out once for each set of price fields, and the choice of days once for each set of
+    fields, data policy and minimum points. Every answer is handed out as a copy: what a signal does with its own stays its
+    own.
+    """
+
+    def __init__(self, price_points: list[SignalPricePoint], event_points: list[SignalEventPoint], context: SignalExecutionContext) -> None:
+        self.price_points, self.event_points, self.context = price_points, event_points, context
+        self._coverage: dict[tuple[SignalPriceField, ...], tuple[SignalInputCoverage, tuple[bool, ...], int]] = {}
+        self._chosen: dict[tuple[tuple[SignalPriceField, ...], SignalDataPolicy, int], tuple[SignalPricePoint, ...]] = {}
+
+    def coverage(self, required_fields: list[SignalPriceField]) -> tuple[SignalInputCoverage, list[bool], int]:
+        """``build_signal_coverage`` of these days for these fields; their order is the one the coverage lists them in."""
+        key = tuple(required_fields)
+        if key not in self._coverage:
+            coverage, valid_flags, calendar_gap_slots = build_signal_coverage(self.price_points, self.event_points, required_fields, self.context)
+            self._coverage[key] = (coverage, tuple(valid_flags), calendar_gap_slots)
+        coverage, flags, calendar_gap_slots = self._coverage[key]
+        return coverage.model_copy(deep=True), list(flags), calendar_gap_slots
+
+    def computation_points(self, required_fields: list[SignalPriceField], data_policy: SignalDataPolicy, minimum_points: int) -> list[SignalPricePoint]:
+        """``select_signal_computation_points`` of these days, for a plugin that reads these fields by this policy."""
+        key = (tuple(required_fields), data_policy, minimum_points)
+        if key not in self._chosen:
+            _, valid_flags, _ = self.coverage(required_fields)
+            self._chosen[key] = tuple(select_signal_computation_points(self.price_points, valid_flags, self.context.cadence, data_policy, minimum_points))
+        return list(self._chosen[key])
+
+
 def execute_signal_plan(
     annotation_service: SignalAnnotationService,
     plan: SignalExecutionPlan,
@@ -81,6 +113,8 @@ def execute_signal_plan(
         str,
         tuple[SignalSeries, ...],
     ] = {}
+    # A signal on a prepared series has its own prices and checks its own days.
+    day_checks = DayChecks(input_data.price_points, input_data.event_points, base_context)
 
     for computation in plan.computations:
         risk_metadata: Optional[RiskResultMetadata] = None
@@ -107,6 +141,7 @@ def execute_signal_plan(
                 risk_metadata,
                 data_quality,
                 forced_unavailable_reason,
+                day_checks if computation_price_points is input_data.price_points else None,
             )
         except Exception as exc:
             logger.exception(
@@ -310,6 +345,7 @@ def execute_planned_signal(  # noqa: C901 — sequential availability pipeline; 
     risk_metadata: Optional[RiskResultMetadata] = None,
     data_quality: Optional[DataQualityReport] = None,
     forced_unavailable_reason: Optional[SignalAvailabilityReason] = None,
+    day_checks: Optional[DayChecks] = None,
 ) -> tuple[
     SignalResult,
     Optional[tuple[SignalSeries, ...]],
@@ -317,12 +353,9 @@ def execute_planned_signal(  # noqa: C901 — sequential availability pipeline; 
     plugin_class = planned.plugin_class
     requirements = plugin_class.input_requirements
     coverage_context = context.model_copy(update={"cadence": SignalCadence.IRREGULAR}) if requirements.uses_prepared_asset_series else context
-    coverage, valid_flags, calendar_gap_slots = build_signal_coverage(
-        price_points,
-        event_points,
-        requirements.price_fields,
-        coverage_context,
-    )
+    if day_checks is None:
+        day_checks = DayChecks(price_points, event_points, coverage_context)
+    coverage, valid_flags, calendar_gap_slots = day_checks.coverage(requirements.price_fields)
     selected_points = (
         [
             point
@@ -334,10 +367,8 @@ def execute_planned_signal(  # noqa: C901 — sequential availability pipeline; 
             if valid
         ]
         if plugin_class.allows_sparse_input_dates
-        else select_signal_computation_points(
-            price_points,
-            valid_flags,
-            coverage_context.cadence,
+        else day_checks.computation_points(
+            requirements.price_fields,
             requirements.data_policy,
             planned.requirement.minimum_points,
         )

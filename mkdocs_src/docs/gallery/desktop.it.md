@@ -1196,6 +1196,20 @@ Gli eventi societari appaiono come marcatori colorati sul grafico; passandoci so
 
 ## 📉 Analisi del rischio
 
+### 🧭 Una domanda alla volta
+
+Come ci si muove fra le domande della scheda Rischio: un menu con le cifre principali di ognuna sul telefono, una barra con i loro nomi su uno schermo largo.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Una domanda alla volta">
+</div>
+
+Lo stesso sulla pagina di un asset, con le sue tre domande.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="risk-questions" alt="🧭 Una domanda alla volta">
+</div>
+
 ### 📉 Quanto può fare male?
 
 La scheda Rischio della Dashboard — cosa ha realmente attraversato il tuo portafoglio: le schede Una brutta giornata, Un brutto mese e La caduta peggiore, il tempo trascorso sotto il picco e la distribuzione dei rendimenti giornalieri.

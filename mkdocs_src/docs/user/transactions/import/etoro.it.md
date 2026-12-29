@@ -62,7 +62,8 @@ sono nella stessa valuta. Altrimenti la commissione resta da sola. Gli importi n
 !!! warning "Controlla la valuta degli strumenti non quotati in USD"
 
     LibreFolio registra ogni riga nella valuta che segue la barra in **Details** (`KER/EUR` in euro),
-    e ogni altra riga in dollari statunitensi. eToro indica i suoi importi nella valuta del tuo conto
+    e ogni altra riga in dollari statunitensi. Una riga con una valuta che non esiste (`SYN/EURO`)
+    resta fuori ed è elencata in un avviso. eToro indica i suoi importi nella valuta del tuo conto
     (di solito USD): controlla le righe degli strumenti quotati in un'altra valuta prima di salvarle.
 
 - **Mantieni le date di eToro**: giorno/mese/anno, con o senza l'ora. Una riga la cui data non è

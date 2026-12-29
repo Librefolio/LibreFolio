@@ -13,6 +13,7 @@ An account born from an external sign-in provider has no password. Its ``users.h
 3. **The API.** A password that is closed for its account is, at the sign-in, a wrong password: same answer, same bcrypt
    check, a failure for the limit. Password change, reset link and registration answer ``PASSWORD_LOGIN_CLOSED``; a
    refused link or invitation is not spent; the password still confirms who changes the email.
+   The link of an owner a command created (``backup pending --recover new_owner``) opens a managed instance even there.
 4. **The setting.** Hidden without a provider; three choices are refused with a code; an administrator reads what counts
    and who each choice would leave without a way in.
 
@@ -40,8 +41,9 @@ from backend.app.api.v1.auth import SESSION_COOKIE_NAME
 from backend.app.config import API_V1_PREFIX
 from backend.app.db.models import GlobalSetting, User, UserIdentity
 from backend.app.db.session import get_session_generator
-from backend.app.services.accounts import auth_service, login_throttle, password_login, registration_service, settings_service, user_service
+from backend.app.services.accounts import auth_service, instance_owner, login_throttle, password_login, registration_service, settings_service, user_service
 from backend.app.services.email import verification
+from backend.app.services.email.messages import EmailContent
 from backend.app.utils.datetime_utils import utcnow
 
 PASSWORD = "Correct-Horse-9!"
@@ -362,6 +364,35 @@ async def test_a_reset_link_is_refused_and_kept_while_the_password_is_closed(app
     monkeypatch.setenv("LIBREFOLIO_PASSWORD_LOGIN", "on")
     assert (await _request(app, "POST", "/auth/password-reset", json=body)).status_code == 200, "the refused link was not spent"
     assert (await _login(app, "bruno", NEW_PASSWORD)).status_code == 200, "a password overwrites the marker"
+
+
+@pytest.mark.asyncio
+async def test_the_link_of_a_new_owner_signs_in_with_the_password_door_closed(app: FastAPI, engine: AsyncEngine, provider: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A backup brings ``password_login`` saved ``off`` to a managed instance, and ``backup pending --recover new_owner``
+    creates the owner: a managed instance reads that ``off`` as administrators only, so its link sets a password, which opens."""
+    address = "owner@zq-policy.example.com"
+    for name, value in {"LIBREFOLIO_PROFILE": "managed", "LIBREFOLIO_ADMIN_EMAIL": address}.items():
+        monkeypatch.setenv(name, value)
+    await _store(engine, "off")
+    await _add(engine, "bruno")
+    state = await _state(engine)
+    assert (state.mode, state.reason) == ("admins", "managed"), "barrier: the saved off is read as administrators only"
+    assert (await _login(app, "bruno")).status_code == 401, "barrier: the door is closed to the others"
+    monkeypatch.setattr(user_service, "_recorded_owner", user_service._recorded_owner)  # put back after the test
+    sent: list[str] = []
+
+    async def deliver(content: EmailContent, *, to: str, user_id: int | None = None) -> None:
+        sent.append(content.text)
+
+    monkeypatch.setattr(instance_owner, "send_email", deliver)
+    for name, value in {"LIBREFOLIO_SMTP_HOST": "smtp.zq-policy.example.com", "LIBREFOLIO_SMTP_FROM": "LibreFolio <noreply@example.com>"}.items():
+        monkeypatch.setenv(name, value)
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        await instance_owner.create_owner_and_send_reset(session, None)
+    token = next(line for line in sent[0].splitlines() if line.startswith("http")).split("token=", 1)[1]
+
+    assert (await _request(app, "POST", "/auth/password-reset", json={"token": token, "new_password": NEW_PASSWORD})).status_code == 200
+    assert (await _login(app, address, NEW_PASSWORD)).status_code == 200
 
 
 def _registration(username: str, invite: str | None = None) -> dict[str, object]:

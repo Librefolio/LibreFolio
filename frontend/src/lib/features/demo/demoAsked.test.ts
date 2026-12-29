@@ -6,10 +6,11 @@ import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 import {computeStartDate} from '$lib/components/ui/date/datePresets';
 import {buildRiskAnalyticRequest, buildRiskQueryRequest} from '$lib/features/risk/riskRequest';
-import {DemoRecorder} from '../../../../e2e/fixtures/demoRecorder';
+import {DemoRecorder, DemoVisit} from '../../../../e2e/fixtures/demoRecorder';
 import {requestProblem} from '../../../../scripts/demo/checks.mjs';
 import {PERIODS} from '../../../../scripts/demo/parts.mjs';
 import {PENDING_START, periodQuestions} from '../../../../scripts/demo/vary.mjs';
+import {weightQuestions} from '../../../../scripts/demo/weights.mjs';
 import {READS_BY_POST} from './demoBackend';
 import type {DemoRequest} from './demoKey';
 
@@ -47,7 +48,7 @@ const ASKED: DemoRequest[] = [
     post('fx/currencies/period-changes', [{base: 'EUR', quote: 'USD', as_of: TODAY, range_start: start}]),
 ];
 /** Asked as the page wrote them: nothing in them follows the period. */
-const NEVER_VARIED = ['/api/v1/portfolio/allocation-source', '/api/v1/signals/preview', '/api/v1/tools/compute'];
+const NEVER_VARIED = ['/api/v1/portfolio/allocation-source', '/api/v1/tools/compute'];
 
 describe('the questions of the recording', () => {
     it('are tried here, every kind the demo answers but the ones no choice changes', () => {
@@ -84,11 +85,117 @@ describe('the questions of the recording', () => {
         expect(new Set(sent.map(problem))).toEqual(new Set([null]));
     });
 
+    it('of the weights of today are ones the API reads too, for every set, group of brokers and currency', () => {
+        const page = post('portfolio/allocation-source', {as_of: TODAY, target_currency: 'EUR', requested_sections: ['assets', 'current_distribution'], broker_ids: BROKERS, asset_ids: [4], fx_pairs: []});
+        expect(new Set(weightQuestions(page, {sets: [[4], [4, INDEX]], groups: [BROKERS, [2]], currencies: ['EUR', 'USD']}).map(problem))).toEqual(new Set([null]));
+    });
+
     it('that cannot start at `min` are not asked so: a day follows', () => {
         const at = (from: string) => periodQuestions([{requests: ASKED, from: BROKERS, groups: [BROKERS], indexes: [INDEX]}], {starts: [from], from: {currency: 'EUR', start, benchmark: INDEX}, currency: 'EUR', problem}).map(({url}) => url);
         const left = new Set(ASKED.map(({url}) => url).filter((url) => !at('min').includes(url)));
         expect([...left].sort()).toEqual(['/api/v1/assets/events/query', '/api/v1/assets/prices/period-changes', '/api/v1/fx/currencies/period-changes', '/api/v1/risk/eligibility', '/api/v1/risk/query']);
         expect(at(FIRST_DAY)).toHaveLength(ASKED.length);
+    });
+});
+
+describe('an asset the demo does not show', () => {
+    const URL_OF = '/api/v1/assets/query';
+    const all = [{id: 1}, {id: 2}];
+
+    it('is not in the recorded list', async () => {
+        const kept: unknown[] = [];
+        const backend = {fetch: async () => ({status: () => 200, text: async () => JSON.stringify(all)})};
+        const recorder = new DemoRecorder(backend as never, {recordedOn: TODAY, periods: []}, {brokers: BROKERS, pairs: [], benchmarks: [], positions: []}, () => null, new Set([2]));
+        recorder.section = {has: () => false, keep: (_piece, answer) => void kept.push(answer), refuse: () => {}, recorded: () => ({answers: {}}), close: () => ({answers: 0, refusals: 0})};
+        recorder.add({method: 'GET', url: URL_OF, body: null});
+        await recorder.flush();
+        expect(kept).toEqual([[{id: 1}]]);
+    });
+
+    it('is not in the list the visited page receives, so nothing is asked about it', async () => {
+        let answered: ((route: unknown) => Promise<void>) | undefined;
+        const page = {on: () => {}, setDefaultTimeout: () => {}, setDefaultNavigationTimeout: () => {}, route: async (_path: string, handler: typeof answered) => void (answered = handler)};
+        const visit = new DemoVisit(page as never, new Set([2]));
+        await visit.start();
+        const given: Array<{json?: unknown}> = [];
+        const request = {method: () => 'GET', url: () => `http://demo.invalid${URL_OF}`, postData: () => null};
+        const answer = {status: () => 200, ok: () => true, headers: () => ({'content-type': 'application/json'}), text: async () => JSON.stringify(all)};
+        await answered!({request: () => request, fetch: async () => answer, abort: async () => {}, fulfill: async (what: {json?: unknown}) => void given.push(what)});
+        expect(given).toEqual([{response: answer, json: [{id: 1}]}]);
+        expect(visit.seen.map((one) => one.answer)).toEqual([[{id: 1}]]);
+    });
+});
+
+describe('the administration', () => {
+    const url = (path: string) => `/api/v1/${path}`;
+    const written = {
+        [url('users')]: {items: ['five people']},
+        [url('users/search')]: {
+            items: [
+                {id: 1, username: 'Demo', avatar_url: null, is_admin: true, email: 'demo@example.com'},
+                {id: 2, username: 'Alice', avatar_url: null, is_admin: false, email: 'alice@example.com'},
+            ],
+        },
+    };
+    const ME = {user: {id: 1, username: 'demo_user', is_superuser: false}};
+    const answers = (who: string, asked: string[]) => async (address: string) => {
+        const path = new URL(address, 'http://demo.invalid').pathname;
+        asked.push(`${who} ${path}`);
+        const body = path === url('auth/me') ? ME : {by: who};
+        return {status: () => 200, ok: () => true, headers: () => ({'content-type': 'application/json'}), text: async () => JSON.stringify(body)};
+    };
+
+    it('is asked to nobody, to the administrator or to «Demo», each as its list says', async () => {
+        const asked: string[] = [];
+        const kept: Array<[string, unknown, string]> = [];
+        const recorder = new DemoRecorder({fetch: answers('demo', asked)} as never, {recordedOn: TODAY, periods: []}, {brokers: BROKERS, pairs: [], benchmarks: [], positions: []}, () => null, new Set(), {api: {fetch: answers('admin', asked)} as never, written});
+        recorder.section = {has: () => false, keep: (piece, answer, from) => void kept.push([piece.ask.url, answer, from]), refuse: () => {}, recorded: () => ({answers: {}}), close: () => ({answers: 0, refusals: 0})};
+        for (const path of ['users', 'users/search?q=al', 'settings/cache/status', 'brokers', 'uploads', 'auth/me']) recorder.add({method: 'GET', url: url(path), body: null});
+        await recorder.flush();
+        expect(asked.sort()).toEqual([`admin ${url('settings/cache/status')}`, `demo ${url('auth/me')}`, `demo ${url('brokers')}`, `demo ${url('uploads')}`]);
+        expect(kept).toEqual([
+            [url('users'), written[url('users')], 'written'],
+            // Whole: the demo cuts it.
+            [url('users/search'), written[url('users/search')], 'written'],
+            [url('settings/cache/status'), {by: 'admin'}, 'admin'],
+            [url('brokers'), {by: 'demo'}, 'backend'],
+            [url('uploads'), {by: 'demo'}, 'backend'],
+            [url('auth/me'), {user: {...ME.user, is_superuser: true}}, 'backend'],
+        ]);
+        expect(recorder.failures.size).toBe(0);
+    });
+
+    it('is named when nobody has an answer for it', async () => {
+        const asked: string[] = [];
+        const recorder = new DemoRecorder({fetch: answers('demo', asked)} as never, {recordedOn: TODAY, periods: []}, {brokers: BROKERS, pairs: [], benchmarks: [], positions: []}, () => null);
+        recorder.section = {has: () => false, keep: () => {}, refuse: () => {}, recorded: () => ({answers: {}}), close: () => ({answers: 0, refusals: 0})};
+        for (const path of ['users/9/deletion-preview', 'backup/instance/jobs/1', 'settings/cache/status']) recorder.add({method: 'GET', url: url(path), body: null});
+        await recorder.flush();
+        expect(asked).toEqual([]);
+        expect([...recorder.failures.values()].map(({first}) => first.url)).toEqual(['users/9/deletion-preview', 'backup/instance/jobs/1', 'settings/cache/status'].map(url));
+    });
+
+    it('the page being recorded sees what the demo will show', async () => {
+        const asked: string[] = [];
+        let answered: ((route: unknown) => Promise<void>) | undefined;
+        const page = {on: () => {}, setDefaultTimeout: () => {}, setDefaultNavigationTimeout: () => {}, route: async (_path: string, handler: typeof answered) => void (answered = handler)};
+        const visit = new DemoVisit(page as never, new Set(), {api: {fetch: answers('admin', asked)} as never, written});
+        await visit.start();
+        const given: unknown[] = [];
+        const aborted: string[] = [];
+        for (const path of ['users', 'users/search?q=&exclude_broker_id=7', 'settings/cache/status', 'auth/me', 'backup/restore/status', 'users/9/deletion-preview']) {
+            const address = `http://demo.invalid${url(path)}`;
+            await answered!({
+                request: () => ({method: () => 'GET', url: () => address, postData: () => null}),
+                fetch: ({url: asUrl}: {url: string}) => answers('demo', asked)(asUrl),
+                abort: async () => void aborted.push(path),
+                fulfill: async ({json, response}: {json?: unknown; response?: {text(): Promise<string>}}) => void given.push(json ?? JSON.parse(await response!.text())),
+            });
+        }
+        expect(given).toEqual([written[url('users')], {items: [{id: 2, username: 'Alice', avatar_url: null}]}, {by: 'admin'}, {user: {...ME.user, is_superuser: true}}, {state: 'none'}]);
+        expect(asked).toEqual([`admin ${url('settings/cache/status')}`, `demo ${url('auth/me')}`]);
+        expect(aborted).toEqual(['users/9/deletion-preview']);
+        expect(visit.problems).toEqual([expect.stringContaining('users/9/deletion-preview')]);
     });
 });
 

@@ -80,6 +80,8 @@ An x-ray of this one asset, drawn with the same blocks as the Dashboard's [Risk 
 - 📈 **[How Does It Move?](../../dashboard/risk/move.md)** — the green twins: the best day, thirty good days, the largest rally, and what its days were like.
 - 🔮 **[What If…?](../../dashboard/risk/what-if.md)** — a past crisis replayed on the asset, said in one sentence; a shock by sector or region; on a bond, rates rising or falling; a simulation.
 
+As on the Dashboard, a narrow screen shows one question at a time, and a wide one has a bar with their names.
+
 The **risk-free rate** under the period line (on the other risk pages it sits beside **Compare with**) is the one of the Dashboard and of every risk page: changing it here changes it there → [Risk tab](../../dashboard/risk/index.md#risk-free-rate).
 
 What differs from the Dashboard:

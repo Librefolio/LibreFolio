@@ -78,8 +78,8 @@ export function createAssetListActions(deps: AssetListActionsDeps) {
 
     // Sync modal
     let syncModalOpen = $state(false);
-    /** The card or row Sync waiting for the user's yes: the prices already stored in its range, and the manual ones (X-R61). */
-    let syncConfirm = $state<{asset: any; stored: number; manual: number} | null>(null);
+    /** The card or row Sync waiting for the user's yes: how many prices are already stored in its range (X-R61). */
+    let syncConfirm = $state<{asset: any; stored: number} | null>(null);
     let syncModalAssets = $state<AssetInfo[]>([]);
     /** The assets of the «Profilo» section: an asset without a price provider may have enrichers (87, A5). */
     let syncModalProfileAssets = $state<AssetInfo[]>([]);
@@ -210,11 +210,11 @@ export function createAssetListActions(deps: AssetListActionsDeps) {
 
     /**
      * The card's or row's Sync (X-R61): it asks first when the range already holds stored prices, which the sync
-     * replaces; the count comes from the backend (X-R29), manual ones apart. A count that cannot be read does not
-     * stop the sync.
+     * replaces where it brings the same date; the count comes from the backend (X-R29). A count that cannot be read
+     * does not stop the sync.
      */
     async function handleSyncAsset(asset: any) {
-        let counted: {stored_count?: number; manual_count?: number} | undefined;
+        let counted: {stored_count?: number} | undefined;
         try {
             const response = await zodiosApi.count_stored_prices_api_v1_assets_prices_stored_count_post([{asset_id: asset.id, date_range: deps.syncRange()}]);
             counted = (response as any)?.items?.[0];
@@ -222,7 +222,7 @@ export function createAssetListActions(deps: AssetListActionsDeps) {
             logLocalError(`Stored prices not counted before the sync (asset ${asset.id})`, e, 'warn');
         }
         if ((counted?.stored_count ?? 0) > 0) {
-            syncConfirm = {asset, stored: counted!.stored_count!, manual: counted!.manual_count ?? 0};
+            syncConfirm = {asset, stored: counted!.stored_count!};
             return;
         }
         await runSyncAsset(asset);

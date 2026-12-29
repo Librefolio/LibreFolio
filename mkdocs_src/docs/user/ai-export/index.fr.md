@@ -73,6 +73,8 @@ Le champ n'est pas affiché avec **Export de données** : dans ce cas, tapez vot
 
 Sélectionnez **Copier l'export IA**. Pendant **Préparation de l'export…**, une barre de progression suit trois étapes : *Calcul des données sur le serveur…*, *Rédaction du texte…* et *Copie dans le presse-papiers…*. Un message confirme ensuite la copie avec sa taille estimée.
 
+Le serveur prépare un seul export à la fois : si plusieurs sont demandés ensemble, le vôtre attend son tour. Après une quinzaine de secondes, le panneau indique que c'est plus long que d'habitude ; la page attend jusqu'à 90 secondes. Fermer le panneau libère votre place.
+
 ??? warning "📏 Prompt volumineux — quand le texte est long"
 
     Le panneau affiche d'abord la **Taille finale du prompt** avec un avertissement. Choisissez **Utiliser Compact** pour un texte plus court (non affiché avec Compact), ou **Copier quand même** : les mêmes réglages copient alors sans redemander pendant un certain temps.
@@ -151,6 +153,7 @@ Pour aller plus loin, posez l'une de ces questions de suivi dans le même chat. 
 - *Cette exportation lirait trop de jours de prix. Choisissez une période plus courte.* : raccourcissez la période
   de l'IA (Étape 4).
 - *Vous ne détenez aucun courtier : cette sélection lit vos positions et vos liquidités, et celles des courtiers partagés avec vous ne sont pas incluses.* : sur une page Actif ou FX, choisissez un export qui ne lit que les données de marché, comme l'historique de marché.
+- *L'export a pris trop de temps : d'autres exports sont peut-être en cours. Réessayez dans une minute.* : la réponse n'est pas arrivée à temps. Si cela arrive à chaque export, un proxy placé devant LibreFolio ferme peut-être la connexion trop tôt : voir [Votre proxy, étape par étape](../../admin/connection_proxy/per_proxy.md).
 - Un message se terminant par *Actualisez et réessayez.* : rechargez la page.
 - *L'accès au presse-papiers n'est pas disponible. Vérifiez les autorisations du navigateur.* : autorisez l'accès au presse-papiers pour LibreFolio dans votre navigateur.
 - *Le texte est prêt, mais le navigateur ne l'a pas copié…* : sélectionnez **Copier le texte prêt**.

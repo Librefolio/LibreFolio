@@ -9,9 +9,11 @@ import {fileURLToPath} from 'node:url';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {z} from 'zod';
 import {MOST_BYTES, schemaProblems, snapshotProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
+import {hiddenAssets, withoutAssets} from '../../../../scripts/demo/assets.mjs';
 import {shownCurrencies} from '../../../../scripts/demo/currencies.mjs';
 import {markedIndexes} from '../../../../scripts/demo/indexes.mjs';
-import {shownPairs} from '../../../../scripts/demo/pairs.mjs';
+import {asksWeights, weightedSets, weightQuestions} from '../../../../scripts/demo/weights.mjs';
+import {isOfHiddenPair, shownPairs} from '../../../../scripts/demo/pairs.mjs';
 import {linksText, publishable} from '../../../../scripts/demo/publish.mjs';
 import {openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import type {DemoRequest} from './demoKey';
@@ -116,6 +118,21 @@ describe('the pairs of currencies the demo lists', () => {
         expect(shownPairs(recording.answers)?.answer).toEqual(listed('EUR/USD'));
     });
 
+    it('are the only ones whose indicators the site keeps, both ways', () => {
+        const signals = [{signal_code: 'EMA', instance_id: 'a', params: {}}];
+        const pairs = [
+            ['EUR', 'USD'],
+            ['USD', 'EUR'],
+            ['AUD', 'EUR'],
+            ['EUR', 'GBP'],
+        ];
+        // Each one is asked with its rates beside it: two questions, two keys.
+        const kept = pairs.flatMap(([code, to]) => readQuestion(rates(code, to, 1, {signals})[0], FRAME).pieces.map(({key}) => key)).filter((key) => !isOfHiddenPair(key));
+        const names = (all: string[]) => all.map((key) => `${/"code":"(\w+)"/.exec(key)![1]}>${/"to":"(\w+)"/.exec(key)![1]}`).sort();
+        expect(names(kept.filter((key) => key.includes('"signals"')))).toEqual(['EUR>USD', 'USD>EUR']);
+        expect(names(kept.filter((key) => !key.includes('"signals"'))), 'the rates stay: the list of the pairs is read from them').toEqual(['AUD>EUR', 'EUR>GBP', 'EUR>USD', 'USD>EUR']);
+    });
+
     it('do not lose one for an indicator, which has no rates of its own', () => {
         const signals = [{signal_code: 'EMA', instance_id: 'a', params: {}}];
         const both = readQuestion(rates('EUR', 'USD', 0, {signals})[0], FRAME).pieces;
@@ -129,6 +146,52 @@ describe('the pairs of currencies the demo lists', () => {
 
     it('are left alone where the list was not recorded', () => {
         expect(shownPairs(recorded([rates('EUR', 'USD', 1)]).answers)).toBeNull();
+    });
+});
+
+describe('the assets the demo shows', () => {
+    const ASSETS = '/api/v1/assets/query';
+    const all = [
+        {id: 1, display_name: 'Apple Inc.', currency: 'USD'},
+        {id: 2, display_name: 'Korea Tech Stock', currency: 'KRW'},
+    ];
+
+    it('are not those without prices that «Demo» never had', () => {
+        expect(hiddenAssets(all, {priced: [1], moved: [1]})).toEqual(new Set([2]));
+        expect(hiddenAssets(all, {priced: [1, 2], moved: []})).toEqual(new Set());
+    });
+
+    it('stop the recording when «Demo» had one that has no prices: it is a fault, and is not hidden', () => {
+        expect(() => hiddenAssets(all, {priced: [1], moved: [1, 2]})).toThrow(/Korea Tech Stock.*no prices/);
+    });
+
+    it('are the only ones in the lists of the pages and of the planners, and the currencies follow', () => {
+        const hidden = new Set([2]);
+        expect(withoutAssets(ASSETS, all, hidden)).toEqual([all[0]]);
+        const source = {
+            assets: [
+                {asset_id: 'asset:1', source_asset_id: 1},
+                {asset_id: 'asset:2', source_asset_id: 2},
+            ],
+            brokers: [{broker_id: 2}],
+        };
+        expect(withoutAssets('/api/v1/portfolio/allocation-source', source, hidden)).toEqual({...source, assets: [source.assets[0]]});
+        const currencies = {items: ['EUR', 'KRW', 'USD'].map((code) => ({code}))};
+        const recording = recorded([
+            [get('/api/v1/utilities/currencies?language=en'), currencies],
+            [get(ASSETS), withoutAssets(ASSETS, all, hidden)],
+        ]);
+        expect(shownCurrencies(recording.answers)[0].answer.items.map(({code}) => code)).toEqual(['EUR', 'USD']);
+    });
+
+    it('leave every other answer as it is', () => {
+        for (const [url, answer] of [
+            ['/api/v1/transactions', all],
+            [ASSETS, null],
+            [ASSETS, {detail: 'refused'}],
+        ] as const)
+            expect(withoutAssets(url, answer, new Set([2]))).toBe(answer);
+        expect(withoutAssets(ASSETS, all, new Set())).toBe(all);
     });
 });
 
@@ -176,6 +239,28 @@ describe('the indexes the demo has', () => {
 
     it('are not said without the recorded assets: every missing curve would pass for one left out', () => {
         expect(markedIndexes(recorded([[get('/api/v1/brokers'), []]]).answers)).toBeUndefined();
+    });
+});
+
+describe('the weights of today the planners copy', () => {
+    const page = {method: 'POST', url: '/api/v1/portfolio/allocation-source', body: {as_of: '2027-02-11', target_currency: 'EUR', requested_sections: ['assets', 'current_distribution'], broker_ids: [3, 1], asset_ids: [9, 4], fx_pairs: []}};
+    const prices = {...page, body: {...page.body, requested_sections: ['assets', 'prices']}};
+
+    it('are asked for each set of assets, group of brokers and currency, and nothing else of the question changes', () => {
+        const asked = weightQuestions(page, {sets: [[9, 4], [4]], groups: [[3, 1], [1]], currencies: ['EUR', 'USD']});
+        expect(asked).toHaveLength(8);
+        expect(asked[0]).toEqual(page);
+        expect(asked.at(-1)).toEqual({...page, body: {...page.body, asset_ids: [4], broker_ids: [1], target_currency: 'USD'}});
+        expect([page, prices].map(({body}) => asksWeights(body))).toEqual([true, false]);
+    });
+
+    it('are of the sets the recording has, each once', () => {
+        const asked = weightQuestions(page, {sets: [[9, 4], [4]], groups: [[3, 1], [1]], currencies: ['EUR', 'USD']});
+        expect(weightedSets(recorded([...asked, prices].map((one) => [one, {}])).answers)).toEqual([[4, 9], [4]]);
+    });
+
+    it('are of no set that can be named when none was recorded: every hole would pass for one left out', () => {
+        expect(weightedSets(recorded([[get('/api/v1/brokers'), []]]).answers)).toBeUndefined();
     });
 });
 

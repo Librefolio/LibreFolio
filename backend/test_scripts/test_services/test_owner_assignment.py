@@ -38,7 +38,9 @@ import importlib
 import inspect
 import json
 import os
+import sqlite3
 from collections.abc import AsyncIterator, Iterator
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -391,9 +393,10 @@ async def test_a_chosen_account_that_is_inactive_or_not_an_administrator_becomes
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("case", ["NOT_MANAGED", "OWNER_EMAIL_NOT_SET", "USER_NOT_FOUND", "EMAIL_TAKEN_BY_EMAIL", "EMAIL_TAKEN_BY_USERNAME"])
+@pytest.mark.parametrize("case", ["NOT_MANAGED", "OWNER_EMAIL_NOT_SET", "USER_NOT_FOUND", "EMAIL_TAKEN_BY_EMAIL", "EMAIL_TAKEN_BY_USERNAME", "EMAIL_TAKEN_BY_USERNAME_AND_NO_ACCOUNT"])
 async def test_a_missing_precondition_raises_and_changes_nothing(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, case: str) -> None:
-    """A52-020: each of the four codes — the address taken by email in any A–Z case, or as a username —, raised before any write: no row changed, no token, no email."""
+    """A52-020: each of the four codes — the address taken by email in any A–Z case, or as a username (said also
+    when the account is not there: what to free comes before whom to name) —, raised before any write: no row changed, no token, no email."""
     print_section(f"A52-020: {case}")
     user_id = await _scene(engine, monkeypatch)
     expected = case.split("_BY_")[0]
@@ -407,7 +410,9 @@ async def test_a_missing_precondition_raises_and_changes_nothing(engine: AsyncEn
         await _add_user(engine, "assign_other", OWNER_EMAIL.upper().replace("ZQ-ASSIGN.EXAMPLE.COM", "zq-assign.example.com"))
     else:
         await _add_user(engine, OWNER_EMAIL, "unrelated@zq-assign.example.com")  # a username from before A-21a that is the address
-    if case != "USER_NOT_FOUND":
+    if case.endswith("_AND_NO_ACCOUNT"):
+        user_id += 999
+    elif case != "USER_NOT_FOUND":
         await _link(engine, user_id)
     before = await _snapshot(engine)
 
@@ -499,20 +504,22 @@ async def test_planted_future_tokens_do_not_block_forgot_password(engine: AsyncE
 
 
 @pytest.mark.asyncio
-async def test_the_live_tokens_of_every_other_purpose_of_the_account_are_revoked(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A52-033: the account's live ``email_verification``, ``admin_setup`` and ``email_change`` tokens are revoked; another account's tokens are not touched."""
+async def test_the_live_tokens_of_every_other_purpose_of_the_account_stop_working(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A52-033: the account's live ``email_verification`` and ``admin_setup`` tokens are revoked, its ``email_change`` one is deleted; another account's tokens are not touched."""
     user_id = await _scene(engine, monkeypatch)
     bystander = await _add_user(engine, "assign_bystander", STRANGER_EMAIL)
-    planted = [await _plant(engine, user_id, purpose=purpose, email=None, created=NOW) for purpose in (AccountTokenPurpose.EMAIL_VERIFICATION, AccountTokenPurpose.ADMIN_SETUP, AccountTokenPurpose.EMAIL_CHANGE)]
-    other = await _plant(engine, bystander, purpose=AccountTokenPurpose.EMAIL_VERIFICATION, email=None, created=NOW)
+    ends = {AccountTokenPurpose.EMAIL_VERIFICATION: token_service.TokenStatus.REVOKED, AccountTokenPurpose.ADMIN_SETUP: token_service.TokenStatus.REVOKED, CHANGE: token_service.TokenStatus.UNKNOWN}
+    planted = [await _plant(engine, user_id, purpose=purpose, email=None, created=NOW) for purpose in ends]
+    others = [await _plant(engine, bystander, purpose=purpose, email=None, created=NOW) for purpose in ends]
 
     await _assign(owner, engine, user_id, now=NOW + timedelta(minutes=1))
 
     async with AsyncSession(engine, expire_on_commit=False) as session:
         for token in planted:
             status = (await token_service.inspect_token(session, token.token, token.record.purpose, now=NOW + timedelta(minutes=2))).status
-            assert status == token_service.TokenStatus.REVOKED, token.record.purpose
-        assert (await token_service.inspect_token(session, other.token, AccountTokenPurpose.EMAIL_VERIFICATION, now=NOW + timedelta(minutes=2))).status == token_service.TokenStatus.VALID
+            assert status == ends[token.record.purpose], token.record.purpose
+        for token in others:
+            assert (await token_service.inspect_token(session, token.token, token.record.purpose, now=NOW + timedelta(minutes=2))).status == token_service.TokenStatus.VALID, token.record.purpose
 
 
 @pytest.mark.asyncio
@@ -710,8 +717,7 @@ async def test_reassign_owner_takes_the_account_back_and_emails_one_link(engine:
     assert after.session_version == before.session_version + 1
     assert auth_service.verify_password(OLD_PASSWORD, after.hashed_password) is False, "the intruder's password no longer opens the account"
     async with AsyncSession(engine) as session:
-        row = (await session.execute(select(AccountToken).where(AccountToken.id == pending.record.id))).scalar_one()
-    assert row.revoked_at is not None, "the wrong address's change link is dead"
+        assert (await token_service.inspect_token(session, pending.token, CHANGE)).status == token_service.TokenStatus.UNKNOWN, "the wrong address's change link is dead"
     assert [(mail.to, mail.content.kind) for mail in outbox.attempts] == [(OWNER_EMAIL, "password_reset")]
     assert len([r for r in await _resets(engine, owner_id) if _live(r, datetime.now(UTC))]) == 1
     link = next(line.strip() for line in outbox.attempts[0].content.text.splitlines() if line.startswith("http"))
@@ -880,3 +886,186 @@ async def test_the_owner_assignment_sends_the_after_restore_email(engine: AsyncE
     assert set(calls[0]) == {"language", "link", "ttl", "instance"}
     assert calls[0]["link"].startswith(f"{PUBLIC_URL}{RESET_PAGE}#token=")
     assert outbox.attempts[0].content.text == real(**calls[0]).text
+
+
+# =============================================================================
+# NOBODY CAN BE TAKEN: AN ACCOUNT CREATED FOR THE OWNER (``backup pending --recover new_owner``)
+# =============================================================================
+
+ADMIN_USERNAME_VARIABLE = "LIBREFOLIO_ADMIN_USERNAME"
+LONGEST = "a" * 50
+
+
+@pytest.fixture
+def creating(owner: ModuleType) -> ModuleType:
+    missing = [name for name in ("new_owner", "wanted_owner", "create_owner_and_send_reset") if not hasattr(owner, name)]
+    if missing:
+        pytest.fail(f"red until request 161, point 2: instance_owner has no {', '.join(missing)}", pytrace=False)
+    return owner
+
+
+async def _create(owner: ModuleType, engine: AsyncEngine, chosen_id: Optional[int], **keywords: Any) -> Any:
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        return await owner.create_owner_and_send_reset(session, chosen_id, **keywords)
+
+
+async def _nobody_scene(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
+    """A managed instance whose restore chose an account that is gone, and nobody holds the owner's address: the id that is
+    gone, and the id of a colleague, an administrator the backup marked as its owner."""
+    _managed(monkeypatch)
+    _email_ready(monkeypatch)
+    chosen = await _add_user(engine, "assign_chosen", BACKUP_EMAIL)
+    colleague = await _add_user(engine, "assign_colleague", STRANGER_EMAIL, admin=True, flag=True)
+    async with engine.begin() as connection:
+        await connection.execute(text("DELETE FROM users WHERE id = :id"), {"id": chosen})
+    return chosen, colleague
+
+
+@pytest.mark.parametrize(
+    ("taken", "wanted", "given"),
+    [
+        pytest.param((), "admin", "admin", id="free"),
+        pytest.param(("admin",), "admin", "admin-2", id="taken"),
+        pytest.param(("ADMIN", "Admin-2"), "admin", "admin-3", id="taken-in-other-capitals"),
+        pytest.param(("admin", "admin-3"), "admin", "admin-2", id="the-first-free-number"),
+        pytest.param(("abc",), "abc", "abc-2", id="the-shortest"),
+        pytest.param((LONGEST,), LONGEST, "a" * 48 + "-2", id="the-longest"),
+        pytest.param((LONGEST, *(f"{'a' * 48}-{number}" for number in range(2, 10))), LONGEST, "a" * 47 + "-10", id="the-longest-ten-times"),
+    ],
+)
+def test_the_username_of_a_new_owner_is_the_wanted_one_or_the_next_free(creating: ModuleType, taken: tuple[str, ...], wanted: str, given: str) -> None:
+    """The name of ``LIBREFOLIO_ADMIN_USERNAME``; taken, in any capitals, the same with the first free number, cut to fit 50 characters."""
+    accounts = [creating.AccountNames(number, name, f"{number}@zq-assign.example.com") for number, name in enumerate(taken, start=1)]
+    found = creating.new_owner(accounts, None, OWNER_EMAIL, wanted)
+    assert (found.username, found.email) == (given, OWNER_EMAIL)
+    assert user_service._new_username_refusal(found.username) is None, "a name an account can have"
+
+
+@pytest.mark.parametrize(
+    ("chosen", "account"),
+    [
+        pytest.param(7, (7, "ada", BACKUP_EMAIL), id="the-restore-s-choice-is-there"),
+        pytest.param(None, (7, "ada", OWNER_EMAIL.upper()), id="the-address-is-somebody-s"),
+        pytest.param(None, (7, OWNER_EMAIL.upper(), BACKUP_EMAIL), id="the-address-is-a-username"),
+    ],
+)
+def test_no_new_owner_while_somebody_can_be_taken_or_holds_the_address(creating: ModuleType, chosen: Optional[int], account: tuple[int, str, str]) -> None:
+    """The rule asks ``owner_seat`` and nobody else: never an account beside one that ``owner`` could give the instance to."""
+    other = creating.AccountNames(8, "bob", STRANGER_EMAIL)
+    assert creating.new_owner([other], chosen, OWNER_EMAIL, "admin") is not None, "barrier: without that account there is a place"
+    assert creating.new_owner([creating.AccountNames(*account), other], chosen, OWNER_EMAIL, "admin") is None
+
+
+@pytest.mark.asyncio
+async def test_a_new_owner_is_an_administrator_with_a_password_nobody_knows_and_one_link(engine: AsyncEngine, creating: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """One account more: the owner's address, administrator, active, verified, the instance owner. Its password is one
+    nobody knows, never the mark of an account without one: «Forgot password?» would then say to ask an administrator. ONE
+    link of 30 minutes goes to the address. Of the others, only the mark a backup gave changes; no token in the log."""
+    chosen, colleague = await _nobody_scene(engine, monkeypatch)
+    await _link(engine, colleague)
+    before = await _snapshot(engine)
+
+    with capture_logs() as events:
+        result = await _create(creating, engine, chosen, now=NOW)
+
+    assert (result.outcome, result.username, result.email) == ("sent", "admin", OWNER_EMAIL)
+    made = await _account(engine, result.user_id)
+    assert (made.username, made.email, made.is_superuser, made.is_active, made.is_instance_owner) == ("admin", OWNER_EMAIL, True, True, True)
+    assert made.email_verified_at is not None and auth_service.has_password(made.hashed_password), "a password that nobody knows, not no password"
+    rows = await _resets(engine, result.user_id)
+    assert len(rows) == 1 and _live(rows[0], NOW) and rows[0].email == OWNER_EMAIL
+    assert ensure_utc(rows[0].expires_at) - ensure_utc(rows[0].created_at) == timedelta(minutes=30)
+    assert [(mail.to, mail.user_id, mail.content.kind) for mail in outbox.attempts] == [(OWNER_EMAIL, result.user_id, "password_reset")]
+    token = next(line.strip() for line in outbox.attempts[0].content.text.splitlines() if line.startswith("http")).split("token=", 1)[1]
+    assert hash_token(token) == rows[0].token_hash and token not in _log_text(events)
+    after = await _snapshot(engine)
+    others = {name: [row for row in table if row.get("user_id", row["id"] if name == "users" else None) != result.user_id] for name, table in after.items()}
+    unmarked = [{**row, "is_instance_owner": 0} for row in before["users"]]
+    assert others == {**before, "users": unmarked}, "of the others, only the mark"
+    async with AsyncSession(engine) as session:
+        assert await creating.owner_change_status(session) is None
+    assert user_service._recorded_owner == result.user_id
+
+
+@pytest.mark.asyncio
+async def test_what_waits_for_the_next_id_does_not_open_the_new_account(engine: AsyncEngine, creating: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whoever prepared the backup may have written a token and a provider's person for the id that comes next, and a browser
+    of the instance of before may hold a session of an account that had that id: none of them opens the new administrator."""
+    chosen, colleague = await _nobody_scene(engine, monkeypatch)
+    following = await _add_user(engine, "assign_gone", "gone@zq-assign.example.com")
+    known = await _issue(engine, following, email=OWNER_EMAIL, now=NOW)
+    setup = await _plant(engine, following, purpose=AccountTokenPurpose.ADMIN_SETUP)
+    await _link(engine, following)
+    with closing(sqlite3.connect(str(engine.url.database))) as preparer, preparer:  # its own connection: what hangs on the account stays
+        preparer.execute("DELETE FROM users WHERE id = ?", (following,))
+        preparer.execute("UPDATE sqlite_sequence SET seq = ? WHERE name = 'users'", (colleague,))
+        preparer.execute("UPDATE users SET session_version = 5")
+
+    result = await _create(creating, engine, chosen, now=NOW)
+
+    assert result.user_id == following, "barrier: the id those rows waited for"
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        assert (await token_service.inspect_token(session, known.token, RESET, now=NOW)).status == token_service.TokenStatus.UNKNOWN
+        assert (await token_service.inspect_token(session, setup.token, AccountTokenPurpose.ADMIN_SETUP, now=NOW)).status == token_service.TokenStatus.REVOKED
+    assert await _links(engine, following) == set()
+    assert (await _account(engine, following)).session_version >= int(NOW.timestamp() * 1000), "as a restore ends the sessions: no older session has this number"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["NOT_MANAGED", "OWNER_EMAIL_NOT_SET", "OWNER_EMAIL_NOT_SET_BECAUSE_OF_THE_USERNAME", "EMAIL_TAKEN_BY_EMAIL", "EMAIL_TAKEN_BY_USERNAME", "EMAIL_TAKEN_THE_CHOSEN_IS_THERE"])
+async def test_no_account_is_created_without_its_preconditions(engine: AsyncEngine, creating: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, case: str) -> None:
+    """Each refusal comes before anything is written: no row changed, no token, no email."""
+    chosen: Optional[int]
+    chosen, colleague = await _nobody_scene(engine, monkeypatch)
+    if case == "NOT_MANAGED":
+        _managed(monkeypatch, profile="selfhosted")
+    elif case == "OWNER_EMAIL_NOT_SET":
+        monkeypatch.delenv(ADMIN_EMAIL_VARIABLE)
+    elif case.startswith("OWNER_EMAIL_NOT_SET"):
+        monkeypatch.setenv(ADMIN_USERNAME_VARIABLE, "an@address")
+    elif case == "EMAIL_TAKEN_BY_EMAIL":
+        await _add_user(engine, "assign_other", OWNER_EMAIL.lower())
+    elif case == "EMAIL_TAKEN_BY_USERNAME":
+        await _add_user(engine, OWNER_EMAIL.lower(), "unrelated@zq-assign.example.com")
+    else:
+        chosen = colleague
+    before = await _snapshot(engine)
+
+    with pytest.raises(creating.OwnerAssignmentError) as raised:
+        await _create(creating, engine, chosen, now=NOW)
+
+    expected = next(code for code in ("NOT_MANAGED", "OWNER_EMAIL_NOT_SET", "EMAIL_TAKEN") if case.startswith(code))
+    assert raised.value.code == expected
+    assert await _snapshot(engine) == before and outbox.attempts == []
+
+
+@pytest.mark.asyncio
+async def test_two_commands_at_once_create_one_account(engine: AsyncEngine, creating: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The transaction starts with a write, so the second one reads what the first wrote, and refuses."""
+    chosen, _colleague = await _nobody_scene(engine, monkeypatch)
+    answers = await asyncio.gather(*(_create(creating, engine, chosen, now=NOW) for _ in range(2)), return_exceptions=True)
+    refused = [answer for answer in answers if isinstance(answer, creating.OwnerAssignmentError)]
+    assert len(refused) == 1 and refused[0].code == "EMAIL_TAKEN", answers
+    async with engine.connect() as connection:
+        found = (await connection.execute(text("SELECT count(*) FROM users WHERE lower(email) = :address"), {"address": OWNER_EMAIL.lower()})).scalar_one()
+    assert found == 1 and len(outbox.attempts) == 1
+
+
+@pytest.mark.asyncio
+async def test_with_its_link_expired_forgot_password_sends_a_new_owner_another(engine: AsyncEngine, creating: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first link lives 30 minutes, or never left: the sign-in page is then the owner's way in, and what it sends is a
+    link that sets a password, not «ask an administrator»."""
+    chosen, _colleague = await _nobody_scene(engine, monkeypatch)
+    created = await _create(creating, engine, chosen, now=NOW)
+    later = NOW + timedelta(minutes=31)
+    assert not any(_live(row, later) for row in await _resets(engine, created.user_id)), "barrier: the first link expired"
+    monkeypatch.setattr(flows, "send_email", outbox.send_email)
+
+    await flows.forgotten_password_work(OWNER_EMAIL.lower(), engine=engine, now=later)
+
+    assert len(outbox.attempts) == 2, "a second email went"
+    assert (outbox.attempts[1].to, outbox.attempts[1].content.kind) == (OWNER_EMAIL, "password_reset")
+    token = next(line.strip() for line in outbox.attempts[1].content.text.splitlines() if line.startswith("http")).split("token=", 1)[1]
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        assert await user_service.complete_password_reset(session, token, "Owner-Chosen-Pass-2026!", now=later) is not None
+    assert auth_service.verify_password("Owner-Chosen-Pass-2026!", (await _account(engine, created.user_id)).hashed_password)

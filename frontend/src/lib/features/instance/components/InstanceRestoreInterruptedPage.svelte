@@ -1,9 +1,8 @@
 <!--
   The page of an instance that serves no data until its administrator acts: the state of its restore cannot be read
-  (B-33, `reason` `restore_state`: LibreFolio cannot tell which data it holds, `./dev.py backup pending`
-  tells the administrator what to do) or the owner of the restored data has no account yet (H5-3, `reason`
-  `owner_assignment`: `./dev.py backup pending --recover owner`). Every API route but a few answers 423
-  `instance_restore_interrupted`. The page says so on the login's animated background and offers the help of whoever can
+  (B-33, `reason` `restore_state`: LibreFolio cannot tell which data it holds) or the owner of the restored data has no
+  account yet (H5-3, `reason` `owner_assignment`). In both, `./dev.py backup pending` tells the administrator what
+  to do. Every API route but a few answers 423 `instance_restore_interrupted`. The page says so on the login's animated background and offers the help of whoever can
   act (FB-27): the recovery is a command on the server, so on a self-hosted instance the administrator solves it alone
   and the page links the guide of the recovery; on a managed instance the customer cannot, and the page links the
   instance's support address with the state's code, the instance's address, the version and the date in the message

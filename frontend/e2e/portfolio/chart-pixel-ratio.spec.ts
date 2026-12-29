@@ -1,6 +1,7 @@
 import type {CDPSession} from '@playwright/test';
 import {expect, test, type Locator, type Page} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
+import {withoutGrowthOperations} from '../fixtures/growthOperations';
 import {TEST_USER} from '../fixtures/test-users';
 
 /**
@@ -204,6 +205,8 @@ const sameNodesAs = (hosts: HostReading[]): string[] => hosts.map((host) => `${h
 /** TEST_USER's Dashboard, overview tab, settled; the allocation panel on «now» × «type»; the growth chart and the pie drawn. */
 async function openOverview(page: Page): Promise<void> {
     await login(page, TEST_USER);
+    // They land after the chart, one drawing more between two readings (CO-1).
+    await withoutGrowthOperations(page);
     await page.goto('/dashboard');
     const dashboard = page.getByTestId('dashboard-page');
     await expect(dashboard).toBeVisible({timeout: 15_000});

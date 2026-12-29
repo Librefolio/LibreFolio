@@ -62,7 +62,8 @@ están en la misma moneda. Si no, la comisión queda sola. Los importes no cambi
 !!! warning "Comprueba la moneda de los instrumentos no cotizados en USD"
 
     LibreFolio registra cada fila en la moneda que aparece después de la barra en **Details** (`KER/EUR` en euros),
-    y todas las demás filas en dólares estadounidenses. eToro indica sus importes en la moneda de tu cuenta (normalmente
+    y todas las demás filas en dólares estadounidenses. Una fila cuya moneda no existe (`SYN/EURO`)
+    se queda fuera y se lista en un aviso. eToro indica sus importes en la moneda de tu cuenta (normalmente
     USD): revisa las filas de instrumentos cotizados en otra moneda antes de guardarlas.
 
 - **Conserva las fechas de eToro**: día/mes/año, con o sin la hora. Una fila cuya fecha no se pueda leer

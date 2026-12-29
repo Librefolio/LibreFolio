@@ -55,6 +55,7 @@
     import type TransactionsTable from '$lib/features/transactions/TransactionsTable.svelte';
     import type {TXReadItem} from '$lib/features/transactions/types';
     import type {BulkAction, FilterValue} from '$lib/components/table/types';
+    import {PortfolioOperations} from './portfolioOperations.svelte';
     import {PortfolioTransactions} from './portfolioTransactions.svelte';
     import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import {staleFxIssue, type StaleFxPairLike} from '$lib/features/dashboard/staleFxIssue';
@@ -355,13 +356,17 @@
         data.dispose();
         // A transactions answer landing after the page left fills no other page's store (PERF-5c).
         txCtl.dispose();
+        operations.dispose();
     });
+
+    /** The days of the transactions the view asks for: the tab's and the Growth chart's marks'. */
+    const transactionsPeriod = () => ({historyStart: dateRangeCtl.historyStart, start: dateRangeCtl.start, end: dateRangeCtl.end, isMaxPending: dateRangeCtl.isMaxPending});
 
     /** The Transazioni tab's rows: kept here, not in the tab, so leaving the tab and coming back asks nothing again. */
     const txCtl = new PortfolioTransactions({
         ownedBrokerIds: () => ownedBrokerIds,
         brokerIds: () => activeBrokerIds,
-        period: () => ({historyStart: dateRangeCtl.historyStart, start: dateRangeCtl.start, end: dateRangeCtl.end, isMaxPending: dateRangeCtl.isMaxPending}),
+        period: transactionsPeriod,
         busyKey: busy('transactions'),
         onLoaded: (mainRows, partnerRows) => transactionsWriter?.onLoaded(mainRows, partnerRows),
         onReloadFailed: (failure) => notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('transactions.reloadFailed'), failure)}}),
@@ -369,6 +374,9 @@
     $effect(() => {
         txCtl.sync(activeTab === 'transazioni');
     });
+
+    /** The operations the Growth chart marks (CO-1): asked by the chart, while its marks are on. */
+    const operations = new PortfolioOperations({canAsk: () => canAsk, ownedBrokerIds: () => ownedBrokerIds, brokerIds: () => activeBrokerIds, period: transactionsPeriod});
 
     /** The banner's buttons (sync rates, sync prices, the chips) and the pair dialog, which the currency selector opens too. */
     const banners = new PortfolioBannerActions({
@@ -602,7 +610,16 @@
                 </RetryNotice>
             </div>
         {:else if activeTab === 'panoramica'}
-            <PortfolioOverviewTab snapshot={$data} displayCurrency={appliedCurrency} brokerIds={activeBrokerIds} {testIds} onRequestPnlCandles={() => void pageBusy.join(busy('pnl-candles'), loadPnlCandles)} onAnalyzeAllocation={() => handleTabChange('allocazione')} />
+            <PortfolioOverviewTab
+                snapshot={$data}
+                displayCurrency={appliedCurrency}
+                brokerIds={activeBrokerIds}
+                {testIds}
+                onRequestPnlCandles={() => void pageBusy.join(busy('pnl-candles'), loadPnlCandles)}
+                {operations}
+                onRequestOperations={(retry) => void pageBusy.join(busy('operations'), () => operations.request(retry))}
+                onAnalyzeAllocation={() => handleTabChange('allocazione')}
+            />
         {:else if activeTab === 'posizioni'}
             <PortfolioPositionsTab
                 testId={testIds.positionsTab}

@@ -29,6 +29,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📊 Tableau de bord et Allocation
 
 - **Calendrier des coupons** dans l'onglet « Vue d'ensemble » du Tableau de bord et de la page d'un courtier : les coupons de vos obligations « Par mois » (encaissés, non enregistrés, attendus et encore à fixer, chacun un morceau à part, avec le total du mois au-dessus quand il y a la place) ou « Par obligation » (chaque coupon une capsule avec son signe, sur le tronçon où l'obligation est à vous, et un drapeau à l'échéance ; sur une ligne aux coupons trop proches, les capsules se resserrent et perdent leur signe, qui revient avec le zoom), avec « Encaissé sur la période », « Attendus dans les 12 prochains mois, brut » et une barre des deux, le prochain coupon avec son montant brut et un tableau des jours de paiement : d'abord de quel coupon il s'agit et ce qu'il est devenu, puis votre nominal, l'attendu brut et l'encaissé, avec les lignes de la période choisie sur un fond teinté. Les obligations sans calendrier sont listées avec un lien vers leur profil. Un clic sur une ligne ouvre le profil de l'obligation. Sur téléphone, le tableau garde ses colonnes et défile sur le côté, et le graphique par mois s'ouvre sur les mois qui restent lisibles, à partir du mois dernier. La prime de fidélité ne compte que le nominal que vous détenez sans interruption depuis l'émission, et la ligne dit de quel nominal il s'agit quand ce n'est pas tout le vôtre ; sans la date de jouissance, les coupons restent comptés, et la carte dit que la prime ne l'est pas et que la date manque.
+- **Vos transactions sur le graphique Croissance** : de petits repères sur la ligne montrent les jours où vous avez acheté, vendu ou reçu un dividende, des intérêts ou une récompense, sur le tableau de bord et sur la page d'un courtier. Laissez la souris sur un repère, ou touchez-le, pour lire la liste. La légende masque un type (les dépôts et les retraits sont masqués au départ), et le nouveau bouton à côté d'« Abs » les masque tous.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -53,6 +54,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
   - Les deux barres d'erreur d'un point disent à quel point ses chiffres sont incertains, quatre quadrants divisent le graphique, et une ligne pointillée plus pâle est celle de trois mois plus tôt.
   - Un actif que vous aviez déjà vendu, ou pas encore acheté, ce jour-là a un point creux et son nom en italique.
   - L'onglet Corrélation de la page Actifs a la même barre du temps, les mêmes fenêtres et les mêmes barres d'erreur sous « Combien chacun a-t-il payé pour son risque ? ».
+- **« Synchroniser » dans les barres par année** : quand une référence n'a pas de barre dans les années à l'écran, un bouton « Synchroniser » dans l'encadré des barres télécharge ses prix pour ces années et redessine le graphique. Il aide si l'actif existait déjà et que LibreFolio n'a pas ses prix ; un actif plus récent reste sans barre ces années-là.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -109,6 +111,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **Pour les panneaux d'hébergement et les scripts** : la ligne de `backup pending --json` dit aussi si une sauvegarde de sécurité est conservée et quand la plus récente a été faite (`newest_safety_backup`), même quand l'état de la restauration ne peut pas être lu, et que `--recover previous` ne déplace aucune donnée (`previous_moves_data`).
 - **Pour les panneaux d’hébergement et les scripts : pourquoi le propriétaire n’a pas de compte après une restauration.** La ligne de `backup pending --json` et `GET /api/v1/panel/status` (dans `restore`) donnent `owner_refusal`, un mot comme `email_taken` ou `no_account`, ou `null`. Jamais un nom ni une adresse.
+- **Instances gérées : `backup pending --recover new_owner` crée un compte pour le propriétaire** lorsque personne, dans les données restaurées, ne peut être repris pour lui. Elle affiche le nom d’utilisateur et l’adresse, et demande avant d’écrire ; un script ajoute `--yes`. Le propriétaire reçoit par e-mail un lien pour choisir un mot de passe, et tous les autres comptes restent tels quels.
+- **Pour les panneaux d’hébergement : si le propriétaire a confirmé son adresse.** `GET /api/v1/panel/status` donne `owner_email_confirmed` : `true` dès que le propriétaire ouvre un lien envoyé par e-mail à l’adresse de `LIBREFOLIO_ADMIN_EMAIL`, `false` jusque-là, `null` quand on ne peut rien dire. Jamais l’adresse.
 
 ### 🔄 Modifié
 
@@ -151,12 +155,14 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Dans la répartition par type, la part d'une famille porte sur le total de la famille et peut donc différer de 0,01 de la somme de ses éléments (66,67 % au lieu de 66,66 %).
 - La carte du monde de la répartition géographique passe désormais en douceur à ses nouvelles couleurs quand les valeurs changent, au lieu de sauter.
 - Dans le tableau « Autres effets de la période », le badge d'un revenu ou d'un coût est désormais un contour de la couleur du gain ou de la perte : un badge plein est réservé à un état.
+- Changer de période sur le tableau de bord et sur la page d'un courtier est plus rapide : le portefeuille n'est plus recalculé pour chaque nouvelle date de début.
 
 #### 📦 Actifs : liste, recherche et modification
 
 - Formulaire de l'actif, section du fournisseur : le libellé indique désormais « Historique mis à jour : … », avec la date et l'heure de la dernière lecture du fournisseur.
 - Le choix d'un actif dans **Fusionner des actifs** et dans la vérification de l'importation utilise le même sélecteur que le reste de l'application, avec des filtres par type et par devise.
 - Dans les tableaux des actifs et des taux de change, un tri par variation place les valeurs manquantes à la fin, dans les deux sens, au lieu de les compter comme zéro.
+- **Avertissements de synchronisation.** Avant une synchronisation, l'avertissement sur les données déjà enregistrées ne distingue plus celles saisies à la main : lorsqu'une donnée arrive pour la même date, la nouvelle remplace la précédente, quelle que soit son origine.
 
 #### 💱 Taux de change
 
@@ -175,6 +181,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - « Comparé à » dans l'onglet Risque, portefeuille et courtiers : l'écart, la tracking error, le ratio d'information et le rendement par année couvrent désormais toute la période, même si vous détenez un actif dont le premier prix tombe à l'intérieur. Auparavant, ils partaient du jour où tous vos actifs avaient un prix. Exemple : de janvier à juin, avec un ETF coté pour la première fois le 1er mars, ils partent maintenant du 1er janvier. Le Bêta et la Corrélation de chaque actif partent toujours de ce jour ultérieur.
 - **Le portefeuille est mesuré tel que vous l'avez vraiment détenu** : dans « Suis-je payé pour ce risque ? », ses chiffres, son bêta, sa corrélation et les barres par année face à un indice de référence lisent maintenant son histoire réelle, jour par jour, et non plus les positions actuelles projetées dans le passé. La contribution au risque et « Que se passe-t-il si… ? » utilisent toujours les positions que vous avez aujourd'hui.
+- Sur un écran large, « Suis-je payé pour ce risque ? » dessine le rendement par année à côté du graphique risque/rendement, qui a désormais son propre titre.
+- **L'onglet Risque sur téléphone, une question à la fois** : sur un écran étroit l'onglet — Tableau de bord, courtiers, un actif — affiche une question, avec des flèches vers la suivante et un menu qui les énumère toutes, chacune avec ses chiffres principaux. Sur un écran large toutes les questions restent sur la page et une barre avec leurs noms suit le défilement.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -189,6 +197,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Export IA : les tableaux de lots montrent FIFO et LIFO côte à côte ; l'IA demande lequel vos règles fiscales utilisent.
 - AI Export : **Stratégies de protection** et **Régime de marché** donnent deux fois le mauvais mois et la volatilité du portefeuille, sur les positions actuelles et sur l'historique du portefeuille. Auparavant, seules les positions actuelles étaient mesurées. L'IA décide d'après les positions actuelles ; après un achat, une vente ou un dépôt important, les deux chiffres peuvent être très différents.
 - AI Export : **Rééquilibrage du portefeuille** et **Régime de marché** savent que l'outil de rééquilibrage peut aussi vendre. L'IA indique « Investir et vendre » seulement si vous autorisez les ventes, et laisse à l'outil le nombre de parts et l'estimation des impôts ; les étapes qu'elle vous donne comprennent l'étape Fiscalité.
+- Export IA : un export est prêt un peu plus tôt, surtout **Stratégies de protection** et **Régime de marché**. Pour un portefeuille ou un courtier, l'application calcule le portefeuille une seule fois, et non plus de deux à quatre.
 
 #### 🖥️ Interface et accessibilité
 
@@ -251,10 +260,12 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'image Docker complète est plus légère d'environ 60 Mo : les captures d'écran du guide sont davantage compressées et, à l'œil, identiques.
 - Le guide en ligne est beaucoup plus léger : il ne publie ses captures d'écran qu'en WebP. Avec une image allégée 1.2.1 ou antérieure, le guide n'affiche plus de captures tant que vous ne mettez pas à jour.
 - Les diagrammes du guide et ses encadrés de note, d'astuce, d'exemple, d'avertissement et de danger suivent les couleurs de l'application dans les deux thèmes, et ses graphiques restent lisibles dans le thème sombre.
+- Le contrôle de l'image dans le guide (**Vérifier l'image que vous téléchargez**) demande désormais le dépôt, le workflow de publication et la version : une nightly ne passe plus pour une version publiée. Si un de vos scripts le lance, mettez à jour sa commande.
 
 #### 🛠️ Serveur, API et ligne de commande
 
 - Les commandes de sauvegarde, de restauration et de base de données disent d'abord ce qui s'est passé, puis quoi faire, avec chaque commande seule sur sa ligne. Les couleurs n'apparaissent que dans un terminal, et jamais quand `NO_COLOR` est définie.
+- **Moins de mémoire sur les petites machines :** le serveur garde jusqu'à 10 résultats du calcul de portefeuille, pendant 2 heures ; auparavant, il en gardait 30 pendant une journée entière. Un seul résultat sert désormais pour toutes les périodes qui se terminent le même jour.
 
 ### 🐛 Corrections
 
@@ -278,9 +289,11 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Fenêtre « Fichiers d'Importation »** : quand un téléversement échoue en cours de route, les fichiers non envoyés restent choisis : vous pouvez retirer ou renommer celui qui pose problème et renvoyer les autres. Ceux déjà reçus quittent la sélection et apparaissent dans la liste des fichiers.
 - Rabobank et Saxo : une ligne dont le montant a le mauvais signe pour son type (un dividende qui retire de l'argent, des frais qui en apportent) n'est plus importée avec le signe inversé ; elle est listée dans un avertissement avec un lien pour ouvrir un ticket. Pour Rabobank, les intérêts débités sont des frais, et l'impôt sur dividende (`Dividendbelasting`) est un impôt lié à son dividende. Les lignes importées par une version antérieure restent telles quelles.
 - Rabobank, Saxo, Bitvavo, Delta et CoinTracking : une ligne abîmée (une ligne « Total » plus courte que les autres, un `NaN` à la place d'un montant, des frais qui ne sont pas un nombre, une devise qui n'en est pas une, comme une opération Bitvavo payée en USDC) ne fait plus échouer l'import de tout le fichier et n'est plus importée sans ses frais. La ligne est listée dans un avertissement avec un lien pour ouvrir un ticket, et les autres sont importées. Dans tous les autres importateurs aussi, une cellule qui contient `NaN` ou `Infinity` à la place d'un nombre, ou un code de devise qui n'existe pas, ne fait plus échouer tout le fichier : seule sa ligne est listée, ou affichée avec le problème à corriger.
-- **Imports de courtiers : une ligne dont la devise n'est pas une devise est laissée de côté**, dans tous les importateurs : un nom ou un nombre à la place du code (`EURO`, `978`), ou `XXX`, qui signifie « aucune devise ». Elle est listée dans un avertissement ; avant, `XXX` était enregistré tel quel. `ALL` est toujours lu comme le lek albanais.
+- **Imports de courtiers : une ligne dont la devise n'est pas une devise est laissée de côté**, dans tous les importateurs : un nom ou un nombre à la place du code (`EURO`, `978`), ou `XXX`, qui signifie « aucune devise ». Elle est listée dans un avertissement ; avant, `XXX` était enregistré tel quel. `ALL` est toujours lu comme le lek albanais. Une exception, le fichier des titres de Crédit Agricole : ses montants sont déjà en euros, donc un nom ou un nombre à la place du code est toujours lu comme des euros.
 - Saxo : une quantité comme `1,250` est lue 1250 quand le prix à côté a un point décimal (`Buy 1,250 @ 2.00 EUR`) ; avant, elle était lue 1,25. Quand la ligne ne dit pas laquelle des deux c'est, elle est laissée de côté et listée dans un avertissement.
 - Revolut (compte d'investissement) : une ligne qui s'arrête trop tôt ne fait plus échouer l'import de tout le fichier, et une ligne sans devise, ni dans sa colonne ni à côté du montant, n'est plus lue en dollars. Seule cette ligne est laissée de côté et listée dans un avertissement.
+- Coinbase, Crypto.com, eToro, Swissquote et Investimental : ici aussi, une ligne qui s'arrête trop tôt ne fait plus échouer l'import de tout le fichier. Seule cette ligne est laissée de côté et listée dans un avertissement ; pour Investimental, l'ordre entier auquel elle appartient, et pour une conversion de devises de Swissquote, ses deux lignes.
+- eToro : un instrument dont la devise n'est pas reconnue (`SYN/EURO`) est laissé de côté et listé dans un avertissement, il n'est plus lu en dollars. DEGIRO : quand une des deux lignes d'une conversion de devises n'a pas de devise, ou en a une qui n'existe pas, les deux sont laissées de côté ; avant, l'autre était importée seule.
 - Trading 212 : quand aucune ligne d'un fichier ne peut être importée, vous voyez maintenant l'avertissement qui liste les lignes laissées de côté. Avant, le fichier était refusé avec « Le fichier ne contient aucune transaction valide. » et rien d'autre.
 - Deblock affiche de nouveau son logo.
 - Bitvavo, CoinTracking, Crypto.com et Delta : SOL est maintenant lu comme Solana. C'est aussi le code d'une ancienne monnaie péruvienne : un dépôt, un retrait, une récompense ou des frais en SOL étaient refusés avec une erreur, et CoinTracking et Crypto.com laissaient de côté les achats et les ventes de Solana. Pour ajouter ces lignes, importez à nouveau le fichier et ignorez celles que vous avez déjà.
@@ -314,6 +327,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📊 Tableau de bord et Allocation
 
 - Les bougies de profits et pertes du week-end ne dépendent plus d'un actif que vous ne possédez pas encore.
+- Une période qui commence un week-end ou un autre jour sans prix s'ouvre désormais avec la même bougie de profits et pertes qu'une période plus longue montre pour ce jour. Auparavant, sa première bougie était plate.
 - Tableau de bord › Vos positions › Carte : la valeur et le poids dans la VNI d'un courtier ou d'un type d'actif sont désormais les totaux du portefeuille — le poids n'est plus une somme de pourcentages arrondis, et une position de valeur négative est comptée.
 - Sur téléphone, le titre de la carte Allocation tient sur une ligne : le bouton «Analyser» passe sur sa propre ligne, sous le titre.
 - Le tableau de l'Allocation s'utilise désormais au clavier : Tab atteint une ligne, Entrée ou Espace ouvre une part.
@@ -342,6 +356,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Quand un actif est enregistré mais que ses prix ne peuvent pas être mis à jour, un avertissement le signale désormais, au lieu du seul « enregistré ».
 - **Les prix sont à jour après la mise en veille de l'ordinateur.** Un ordinateur portable, un NAS ou une machine virtuelle mis en veille affichait pendant un moment, au réveil, les prix d'avant, car le temps de veille n'était pas compté. Ils sont maintenant relus à la première demande.
 - **Tableau des actifs.** Le filtre de «Tx» ne recouvre plus le titre «Type», et l'étiquette du type s'affiche en entier. Les colonnes que l'on peut afficher (mesures de risque, «Unités/cotation») ont aussi la place pour leur titre.
+- **Page de l'actif.** Ouverte directement, par rechargement ou depuis un favori, elle affiche désormais le drapeau de chaque devise au lieu d'un drapeau blanc.
 
 #### 💱 Taux de change
 
@@ -409,6 +424,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'Export IA d'une paire de devises n'échoue plus quand une position liée n'a pas de valeur connue : il liste cette position et donne le total de sa devise comme inconnu.
 - L'Export IA d'une paire de devises n'échoue plus quand un taux de change manque dans l'application : il donne les montants dans leur devise et indique à l'IA quel taux manque.
 - **Export IA** : quand la liste de vos courtiers ne peut pas être lue, par exemple parce que la connexion est coupée, les choix restent actifs. Avant, ils se désactivaient et la page disait que vous ne possédez aucun courtier.
+- Export IA : plusieurs exports demandés en même temps n'échouent plus tous ensemble. Le serveur les prépare un par un et la page attend jusqu'à 90 secondes au lieu de 30 ; quand c'est plus long que d'habitude, le panneau l'indique.
 
 #### 🖥️ Interface et accessibilité
 
@@ -479,6 +495,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **`./dev.py db` travaille sur la base de données qu'il indique** : avec `LIBREFOLIO_TEST_MODE` activée, ou avec des réglages différents dans `.env` et dans le shell, `db create-clean` pouvait supprimer une base de données et en recréer une autre.
 - **Les commandes `./dev.py db` et un serveur qui démarre ne modifient plus ensemble la même base de données** : `db upgrade` attend la fin de la migration du serveur ; `db downgrade` et `db create-clean` refusent et ne changent rien.
 - **Instances gérées : `user reassign-owner` rouvre aussi une instance dont la restauration n’avait pas pu donner de compte au propriétaire.** Après la commande, la page « Le compte du propriétaire n'est pas prêt » restait, car la restauration gardait encore le refus : un redémarrage suffit désormais.
+- **Le compte du propriétaire après une restauration : `backup pending --recover owner` prend le compte qui a l’adresse du propriétaire** lorsque celui choisi lors de la restauration n’existe plus. Avant, il réessayait celui qui manquait, pour rien. La ligne de `backup pending --json` le dit avec `owner_changed`.
+- **Instances gérées : une seconde restauration ne rouvre plus une instance qui attend son propriétaire.** Confirmée par-dessus une restauration dont le propriétaire n’a pas encore de compte, puis annulée, par quelqu’un ou par un démarrage, elle laissait l’instance ouverte, et personne ne donnait de compte au propriétaire. Désormais, LibreFolio reste fermé, et `backup pending` dit de nouveau ce qu’il faut au propriétaire. Tant que la seconde restauration n’est pas terminée, `user reassign-owner` est refusé.
 
 ### ⚠️ Changements incompatibles
 

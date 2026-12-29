@@ -515,7 +515,9 @@
             "benchmark": "Índice de referencia",
             "heldBenchmark": "Índice de referencia · en cartera, peso {share}"
           },
-          "portfolioName": "Cartera"
+          "portfolioName": "Cartera",
+          "chartTitle": "Riesgo y rentabilidad, en el tiempo",
+          "chartTitleStill": "Riesgo y rentabilidad"
         },
         "table": {
           "weight": "Peso",
@@ -546,6 +548,10 @@
             "invalid_currency": "La divisa de sus precios no es válida",
             "zero_price": "Hay un precio guardado en cero: corrígelo en la página del activo",
             "insufficient_history": "Muy pocos precios para calcular una rentabilidad"
+          },
+          "sync": {
+            "note": "Aquí faltan barras. «Sincronizar» ayuda si el activo ya existía en esos años y a LibreFolio le faltan sus precios; si es más reciente, las barras seguirán vacías también después.",
+            "label": "Sincronizar los precios de las referencias sin barras"
           }
         },
         "trajectory": {
@@ -750,6 +756,38 @@
           "omega": "Por cada 1 perdido en los días malos se ganaron {omega} en los buenos.",
           "omegaWithRate": "Contando desde la tasa libre de riesgo ({rate} al año): por cada 1 perdido por debajo, {omega} ganados por encima.",
           "bothWithRate": "Contando desde la tasa libre de riesgo ({rate} al año): por cada 1 perdido por debajo, {omega} ganados por encima; la mayor subida duró {days}."
+        }
+      },
+      "nav": {
+        "label": "Las preguntas de la pestaña",
+        "short": {
+          "l1": "Pérdidas",
+          "move": "Movimientos",
+          "l2": "Diversificación",
+          "l3": "Rentabilidad",
+          "l4": "Escenarios"
+        },
+        "position": "{current} de {total}",
+        "previous": "Pregunta anterior",
+        "next": "Pregunta siguiente",
+        "choose": "Elegir la pregunta",
+        "figure": {
+          "l4": "repetición, choque, simulación"
+        },
+        "warning": "Esta pregunta tiene un aviso",
+        "error": "Esta pregunta tiene un error",
+        "badge": {
+          "worst": "caída",
+          "day": "mal día",
+          "month": "30 días malos",
+          "rally": "subida",
+          "bestDay": "mejor día",
+          "omega": "ganancias/pérdidas",
+          "bets": "apuestas",
+          "betsOf": "{value} de {positions}",
+          "uncovered": "no medido",
+          "return": "rentabilidad",
+          "volatility": "volatilidad"
         }
       }
     },

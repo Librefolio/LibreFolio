@@ -952,12 +952,12 @@ async def test_a_restore_revokes_a_change_link_it_finds_live(owner: ModuleType, 
 
 @pytest.mark.asyncio
 async def test_after_a_restore_with_the_variable_changed_the_owner_gets_the_address_and_one_reset_link(owner: ModuleType, outbox: Outbox, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """OWN-083 (N3, B5-1j): the first start on a restored database whose owner's address differs from the variable, the real ``restore-commit``, ``restore-owner`` and ``owner-sync`` steps in the order ``STARTUP_STEPS`` gives them. The restore's commit revokes the change link the backup carried; ``restore-owner`` (B's real ``assign_restored_owner``, A's real ``assign_owner_and_send_reset``) gives the owner the variable's address, verified, with an unusable password, and emails ONE reset link marked with it; ``owner-sync`` then finds the address settled and issues no change link. No change link is live afterwards, and the only email is that reset."""
+    """OWN-083 (N3, B5-1j): the first start on a restored database whose owner's address differs from the variable, the real ``restore-commit``, ``restore-owner`` and ``owner-sync`` steps in the order ``STARTUP_STEPS`` gives them. The restore's commit revokes the change link the backup carried; ``restore-owner`` (B's real ``assign_restored_owner``, A's real ``assign_owner_and_send_reset``) gives the owner the variable's address, verified, with an unusable password, deletes that change link, and emails ONE reset link marked with it; ``owner-sync`` then finds the address settled and issues no change link. No change link is live afterwards, and the only email is that reset."""
     data_dir, private = await _restored_database(tmp_path)
     try:
         owner_id = await _add_user(private, "own_owner", OLD_EMAIL, admin=True, instance_owner=True)
         async with AsyncSession(private, expire_on_commit=False) as session:
-            carried = await token_service.issue_token(session, CHANGE, user_id=owner_id, email=NEW_EMAIL, now=datetime.now(UTC))
+            await token_service.issue_token(session, CHANGE, user_id=owner_id, email=NEW_EMAIL, now=datetime.now(UTC))
             await session.commit()
         _managed(monkeypatch, variable=NEW_EMAIL)
         _email_ready(monkeypatch)
@@ -984,8 +984,7 @@ async def test_after_a_restore_with_the_variable_changed_the_owner_gets_the_addr
         assert account.hashed_password != MARKER_HASH and not auth_service.verify_password("anything", account.hashed_password), "the password the backup carried opens nothing"
         assert await _owner_ids(private) == [owner_id]
         now = datetime.now(UTC)
-        changes = await _change_rows(private, owner_id)
-        assert [row.token_hash for row in changes] == [hash_token(carried.token)] and [_live(row, now) for row in changes] == [False], "no email-change link is live: the one the backup carried died at the commit and none was issued since"
+        assert await _change_rows(private, owner_id) == [], "no email-change link: the one the backup carried is gone and none was issued since"
         async with AsyncSession(private) as session:
             resets = list((await session.execute(select(AccountToken).where(AccountToken.purpose == AccountTokenPurpose.PASSWORD_RESET, AccountToken.user_id == owner_id))).scalars().all())
         assert [(row.email, _live(row, now)) for row in resets] == [(NEW_EMAIL, True)], "ONE reset link, live, marked with the owner's address"

@@ -7,11 +7,12 @@ import {DEMO_SCRIPTS, manifestScript} from './build.mjs';
 import {shownCurrencies} from './currencies.mjs';
 import {copyIcons} from './icons.mjs';
 import {markedIndexes} from './indexes.mjs';
-import {shownPairs} from './pairs.mjs';
+import {isOfHiddenPair, shownPairs} from './pairs.mjs';
 import {CURRENCIES, PORTFOLIO_PERIODS} from './parts.mjs';
 import {writeAnswers} from './pieces.mjs';
 import {checkPlans} from './plans.mjs';
-import {readRecording} from './recording.mjs';
+import {digest, readRecording} from './recording.mjs';
+import {weightedSets} from './weights.mjs';
 
 /** @type {Record<string, string>} */
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain', '.gz': 'application/gzip'};
@@ -26,7 +27,8 @@ export async function writeSite({folder, app, sections, api, tools, missing = []
     const page = path.join(app, '200.html');
     if (!existsSync(page) || !readFileSync(page, 'utf8').includes(DEMO_SCRIPTS)) throw new Error(`${app} is not a build of the demo: make one with ./dev.py front build --demo`);
     const recording = readRecording(sections, api);
-    const {recordedOn, periods, answers, refusals, versions, api: recordedApi} = recording;
+    const {recordedOn, periods, refusals, versions, api: recordedApi} = recording;
+    const answers = Object.fromEntries(Object.entries(recording.answers).filter(([key]) => !isOfHiddenPair(key)));
     if (recordedApi !== api) throw new Error('The API changed after the recording: record the demo again');
     checkPlans(recording, tools);
 
@@ -39,13 +41,18 @@ export async function writeSite({folder, app, sections, api, tools, missing = []
     const written = writeAnswers([...once.values()], path.join(folder, 'demo/answers'));
     const named = Object.entries(answers).map(([key, file]) => [key, written.get(once.get(path.basename(file)) ?? file)]);
     // The only answers the site changes: two lists whose other entries would lead to figures nobody recorded.
-    for (const [index, {key, answer}] of [shownPairs(answers) ?? [], shownCurrencies(answers)].flat().entries()) {
-        const name = `list-${index}.json.gz`;
-        writeFileSync(path.join(folder, 'demo/answers', name), gzipSync(JSON.stringify(answer), {level: 9}));
+    for (const {key, answer} of [shownPairs(answers) ?? [], shownCurrencies(answers)].flat()) {
+        const text = JSON.stringify(answer);
+        const name = `${digest(text)}.json.gz`;
+        writeFileSync(path.join(folder, 'demo/answers', name), gzipSync(text, {level: 9}));
         named.push([key, name]);
     }
-    const manifest = {recordedOn, periods, portfolioPeriods: PORTFOLIO_PERIODS, currencies: CURRENCIES, indexes: markedIndexes(answers), refusals, answers: Object.fromEntries(named)};
+    const manifest = {recordedOn, periods, portfolioPeriods: PORTFOLIO_PERIODS, currencies: CURRENCIES, indexes: markedIndexes(answers), weightSets: weightedSets(answers), refusals, answers: Object.fromEntries(named)};
     writeFileSync(path.join(folder, 'demo/manifest.js'), manifestScript(manifest));
+    // A host lets a browser keep a file for some minutes. Kept from the site before, the manifest would name answers that are gone:
+    // its address changes with it, and so does the script's.
+    const scripts = DEMO_SCRIPTS.replaceAll(/src="\/([^"]+)"/g, (_all, file) => `src="/${file}?v=${digest(readFileSync(path.join(folder, file), 'utf8'))}"`);
+    for (const name of ['200.html', 'index.html'].map((one) => path.join(folder, one)).filter((one) => existsSync(one))) writeFileSync(name, readFileSync(name, 'utf8').replace(DEMO_SCRIPTS, scripts));
     // A static host gives `404.html` for an address it has no file for, and must not filter the folders that begin with «_».
     copyFileSync(path.join(folder, '200.html'), path.join(folder, '404.html'));
     writeFileSync(path.join(folder, '.nojekyll'), '');

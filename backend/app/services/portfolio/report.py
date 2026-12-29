@@ -188,7 +188,6 @@ class PortfolioReportMixin:
         engine_result = await self._engine_run(
             user_id=user_id,
             broker_ids=query.broker_ids,
-            date_from=date_from,
             date_to=effective_date_to,
             target_currency=base_currency,
             include_candles=query.include_pnl_candles,

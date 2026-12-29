@@ -42,12 +42,14 @@ from backend.app.utils.sql_chunks import chunks
 logger = structlog.get_logger(__name__)
 
 
-# Portfolio engine blob cache: stores PortfolioCalculationResult keyed by
-# (user, brokers, currency, fingerprints). Range-aware: can be sliced or extended.
 #: The profile voices the engine reads (plan 68, D2): an asset's countries and sectors.
 CLASSIFICATION_VOICES = (GEOGRAPHY_VOICE, SECTOR_VOICE)
 
-_portfolio_blob_cache = get_ttl_cache("portfolio_blob", maxsize=30, ttl=86400)  # 24h
+# Portfolio engine blob cache: stores PortfolioCalculationResult keyed by (user, brokers, currency, fingerprints).
+# Few and not for long (EX-P4, release 1.5): one result weighs about 24 MB for ten assets over five years, and each period
+# asked leaves its own; 30 of them for a day kept a small machine's memory full. A view that is gone costs about a second.
+# A full cache tends to keep the old results and drop the one just stored, which then stays from its second build on.
+_portfolio_blob_cache = get_ttl_cache("portfolio_blob", maxsize=10, ttl=2 * 3600)
 
 # J-45 (R13-SEC7-1b): the daily replay is pure CPU and long on a wide range, so it runs here, off the event loop, and
 # never in the default executor the asyncio.to_thread callers share. Two workers bound how many replays run at once;
@@ -359,7 +361,7 @@ class PortfolioCalculationEngine:
         # the allocation without moving any other fingerprint
         classification_fingerprint = await rows_fingerprint(self.db, held_asset_ids, CLASSIFICATION_VOICES)
         # The held assets' types (lane 80, B1a-0): the result splits each day by type (by_type), and an edit of a type
-        # moves no other fingerprint, so the run kept the old type for the cache's 24 hours
+        # moves no other fingerprint, so the run kept the old type for the cache's lifetime
         asset_type_fingerprint: tuple = ()
         if held_asset_ids:
             asset_type_rows = await self.db.execute(select(Asset.id, Asset.asset_type).where(Asset.id.in_(held_asset_ids)).order_by(Asset.id))
@@ -369,7 +371,7 @@ class PortfolioCalculationEngine:
         # The access fingerprint (role + share per broker) MUST be part of the
         # key: editing a share or a role changes every scaled number, and the
         # tx/price fingerprints don't move (F2 follow-up: users changed their
-        # ownership % and kept seeing the old values for the 24h TTL).
+        # ownership % and kept seeing the old values for the cache's lifetime).
         access_fingerprint = tuple(sorted((a.broker_id, getattr(a.role, "value", a.role), str(a.share_percentage)) for a in accesses))
         blob_key = (
             user_id,

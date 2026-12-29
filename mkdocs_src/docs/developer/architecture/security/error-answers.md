@@ -130,7 +130,7 @@ failure after the response started gets the same line, and no second answer.
   the build logged its failure itself; one exception object raised by three requests in turn.
 - `./dev.py test services logging-errors` (`backend/test_scripts/test_services/test_logging_errors.py`): the helpers of
   `errors.py`, the per-request mark included, `logger.exception()`, the request a line marks, uvicorn's dropped line
-  (see [Request Logs](logs-and-output.md#request-logs)).
+  (see [Request Logs](logs-and-output.md#request-logs)), `log_names_no_account()`.
 - `./dev.py test services ai-export-pure`, whose
   `backend/test_scripts/test_services/test_ai_export_build_failure_log.py` pins the component's lines: two components
   reading one failed resource, two requests whose loaders raise one shared exception, a loader that logged its failure

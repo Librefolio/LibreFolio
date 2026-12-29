@@ -148,7 +148,7 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
 
 ### 🚦 `GET /panel/status`
 
-`PanelStatusResponse` holds exactly thirteen keys. It never carries a name, an email address, an id or the key:
+`PanelStatusResponse` holds exactly fourteen keys. It never carries a name, an email address, an id or the key:
 
 | Key | Values | Meaning |
 |---|---|---|
@@ -165,6 +165,7 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
 | `data_changed_at` | UTC time or `null` | [The data-changed mark](../architecture/security/endpoints.md#data-changed-mark): the last change a backup would lose; `null` when there is no readable mark |
 | `space_needed` | `PanelSpaceNeeded` or `null` | [The room a stopped job needs](../architecture/security/endpoints.md#space-needed): `volume_bytes`, `work_dir_bytes`, `measured_at`; `null` when no job still lacks room |
 | `owner_link` | `PanelOwnerLink` or `null` | [The link the owner is expected to open](../architecture/access_control/admin_api.md#owner-link): `purpose` (`email_change`, `reset`), `sent`, `expires_at`, `expired`; `null` when none waits, which after a restore does not mean that the owner chose a password |
+| `owner_email_confirmed` | `true`, `false`, `null` | [Whether the owner opened a link](../architecture/access_control/admin_api.md#owner-email-confirmed) emailed to the address the variable has now; `null` when nothing can be said, as while a restore is under way or still owes the owner their account |
 
 ??? info "The special states of `restore`"
 
@@ -174,6 +175,9 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
       data has no account yet. `owner_refusal` says why ([the owner's account](../architecture/security/instance-block.md#restore-interrupted-owner)).
     - `owner_refusal` `no_account` is different: the instance serves and `reason` is `null`, but nobody is recorded as its
       owner.
+    - `state` `rolled_back` does not say that the instance serves. A restore undone over one whose owner has no account yet
+      stays on top until the next start when a full disk kept the first from being written back. The instance is still
+      closed: `GET /system/instance` says `restore_interrupted_reason` `owner_assignment`.
 
 ---
 
@@ -191,8 +195,8 @@ this order: the first that stands answers.
 
 - **Restore interrupted, recovery**: `GET /system/instance` says `restore_interrupted: true` with
   `restore_interrupted_reason` `restore_state` or `owner_assignment`. The administrator runs
-  `./dev.py backup pending`, which says what to do (`--recover owner` when the owner could not be given), and restarts
-  LibreFolio.
+  `./dev.py backup pending`, which says what to do (`--recover owner` when the owner could not be given, `new_owner` when
+  no account can be taken for them), and restarts LibreFolio.
 - **Wrong instance key** (`instance_key: "mismatch"` in `GET /panel/status`) is no guard: the instance keeps serving.
   Only two things of the hosting panel stop: its backup start answers `409` `backup_instance_key_mismatch` once the
   panel's credential is checked, and `POST /system/wake-sync` runs no job and answers the status

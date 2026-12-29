@@ -44,7 +44,7 @@
  * invented. Every figure and name below is invented here: nothing was read off a running backend.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {tick, type ComponentProps} from 'svelte';
+import {createRawSnippet, tick, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 
 /**
@@ -741,5 +741,30 @@ describe('L3RiskAdjusted — a portfolio too young for the historical answer', (
         const points = handedToScatter().points;
         expect(points.map((point) => point.id).sort()).toEqual(['asset-1', 'asset-2']);
         expect(points.filter((point) => point.line)).toEqual([]);
+    });
+});
+
+describe('L3RiskAdjusted — the yearly bars beside the still chart (TJ-F9)', () => {
+    const bars = createRawSnippet(() => ({render: () => '<section data-testid="probe-bars">bars</section>'}));
+
+    it('draws them in the chart’s row; the chart’s title does not speak of time', () => {
+        render(L3RiskAdjusted, {props: {...BASE, bars}});
+
+        const beside = screen.getByTestId('risk-bars-beside');
+        expect(beside).toContainElement(screen.getByTestId('probe-bars'));
+        expect(beside).toContainElement(screen.getByTestId('risk-l3-risk-return'));
+        expect(screen.getByTestId('risk-l3-chart-title')).toHaveTextContent(get(_)('risk.levels.l3.scatter.chartTitleStill'));
+        expect(screen.getByTestId('risk-l3-chart-title').textContent?.trim()).not.toBe(get(_)('risk.levels.l3.scatter.chartTitle'));
+    });
+
+    it('keeps the row while the figures load, and gives the bars all of it when there is nothing to draw', () => {
+        const {unmount} = render(L3RiskAdjusted, {props: {...BASE, historicalResults: [], currentResults: [], loading: true, bars}});
+        expect(screen.getByTestId('risk-bars-beside').children).toHaveLength(2);
+        unmount();
+
+        render(L3RiskAdjusted, {props: {...BASE, historicalResults: [], currentResults: [], bars}});
+        expect(screen.getByTestId('risk-l3-empty')).toBeInTheDocument();
+        expect(screen.getByTestId('probe-bars')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-bars-beside')).toBeNull();
     });
 });

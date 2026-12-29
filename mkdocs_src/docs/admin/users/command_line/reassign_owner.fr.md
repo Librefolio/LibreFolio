@@ -19,3 +19,4 @@ Pour une instance `managed` dont l’adresse du propriétaire a été confirmée
     - un nom d’utilisateur inconnu : `User '<username>' not found` ;
     - un autre compte qui possède déjà cette adresse, ou qui l’a comme nom d’utilisateur : `Another account already has the address of LIBREFOLIO_ADMIN_EMAIL, or has it as its username: free it first with user set-email`. Libérez-la d’abord avec [`user set-email`](set_email.md#set-email).
     - le propriétaire est en train d’être défini, par un démarrage ou par une autre commande (`restore_in_use`) : relancez la commande.
+    - une autre restauration, confirmée par-dessus celle qui attend son propriétaire, n’est pas terminée (`restore_already_pending` ; `restore_in_use` lorsqu’un démarrage s’est interrompu à mi-chemin) : faites ce que dit la commande, puis relancez-la.

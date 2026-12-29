@@ -12,7 +12,9 @@ What is pinned:
 - the row stays as it was when the result would change sign or be zero, and when there is no fee above zero;
 - the FEE names the operation of its own row, also when the row stays as it was; the fee of a REWARD (no cash, no
   parent type) or of a refused row stays free. The plugin produces no DIVIDEND, INTEREST, DEPOSIT or WITHDRAWAL, so BUY
-  and SELL are the parents to test.
+  and SELL are the parents to test;
+- a row that ends too early stays quiet when it is a Send, a Receive or a row with an empty type (the others:
+  ``test_brim_broken_rows.py``).
 
 RED before the code change: the version, the ``split-*`` amounts, the ``split-*`` and ``keep-*`` links, the samples'
 buy and sale. Guards, green before and after: the ``keep-*`` amounts, a reward and its free fee, the rows without a
@@ -154,6 +156,22 @@ class TestConvert:
         notice = next(n for n in out.warnings if getattr(n, "code", None) == "rows_not_recognized")
         assert notice.context["count"] == 1 and notice.evidence[0].row_numbers == [3]
         assert notice.evidence[0].rows[0][-1] == CONVERT_REASON
+
+
+class TestShortRows:
+    """A row that ends too early is listed (``test_brim_broken_rows.py``), but for the rows that are quiet when they are whole."""
+
+    @pytest.mark.parametrize("line", ["id,2025-04-01 10:00:00 UTC,Send", "id,2025-04-01 10:00:00 UTC,Receive,ETH,0.5", "id,2025-04-01 10:00:00 UTC,", "id,2025-04-01 10:00:00 UTC,,ETH"], ids=["send", "receive", "empty-type", "empty-type-and-a-coin"])
+    def test_a_short_row_that_is_quiet_when_whole_says_nothing(self, tmp_path: Path, line: str):
+        """Guard, green before and after."""
+        path = _file(tmp_path, _row("Buy", "0.5", "70.00", ""), _row("Buy", "0.9", "20.00", ""))
+        first, second, third = path.read_text(encoding="utf-8").splitlines()
+        path.write_text("\n".join([first, second, line, third]) + "\n", encoding="utf-8")
+
+        out = _parse(path)
+
+        _assert_rows(out, [("BUY", "0.5", "-70.00", "EUR"), ("BUY", "0.9", "-20.00", "EUR")])
+        assert out.warnings == []
 
 
 class TestLinkedFees:

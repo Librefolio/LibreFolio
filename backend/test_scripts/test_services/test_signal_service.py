@@ -2146,3 +2146,67 @@ def test_availability_and_coverage_facts_leave_the_wire():
     assert wire["reason_code"] == "partial_input_coverage"
     # What `signalProblem.ts` reads stays.
     assert {"missing_points", "max_consecutive_missing_points", "available_points", "requested_points", "coverage_ratio", "first_available_date"} <= set(wire["input_coverage"])
+
+
+def _daily_closes(count: int, *, without: tuple[int, ...] = ()) -> list[SignalPricePoint]:
+    """One point a day from 2026-01-01, with a close and a high; the days in ``without`` are not there."""
+    start = date(2026, 1, 1)
+    return [SignalPricePoint(date=start + timedelta(days=day), close=Decimal(100 + day), high=Decimal(101 + day)) for day in range(count) if day not in without]
+
+
+class EmptyingInputPlugin(CalendarPartialLinePlugin):
+    """Empties the list it was given, after its own checks: what one signal does to its input must stay its own.
+
+    It computes on its calendar input, so the list it is given is the one chosen for it, not the copy of its quote days.
+    """
+
+    signal_code = "TEST_EMPTYING_INPUT"
+
+    @classmethod
+    def validate_output(cls, computation, price_points, event_points, params, context):
+        price_points.clear()
+
+
+@pytest.mark.asyncio
+async def test_the_days_are_checked_once_for_each_set_of_price_fields_of_a_plan(monkeypatch):
+    checked: list[tuple[SignalPriceField, ...]] = []
+    check = signal_execution_module.build_signal_coverage
+
+    def spy(price_points, event_points, required_fields, context):
+        checked.append(tuple(required_fields))
+        return check(price_points, event_points, required_fields, context)
+
+    monkeypatch.setattr(signal_execution_module, "build_signal_coverage", spy)
+    service = make_service(HighStrictPlugin)
+    requests = [request(f"line-{length}", "FIXTURE_LINE", {"length": length}) for length in range(2, 22)]
+
+    results = await service.compute([*requests, request("high", "TEST_HIGH_STRICT")], _daily_closes(30), make_context(start=date(2026, 1, 25), end=date(2026, 1, 30)))
+
+    assert [result.status for result in results] == [SignalStatus.OK] * 21, "precondition: every signal computed"
+    assert checked == [(SignalPriceField.CLOSE,), (SignalPriceField.CLOSE, SignalPriceField.HIGH)]
+
+
+@pytest.mark.asyncio
+async def test_signals_of_the_same_fields_choose_their_own_days_by_their_minimum():
+    """Days 0-4 and 6-8: two points are enough in the latest run, four are only in the earlier one."""
+    service = make_service(PartialLinePlugin)
+    points, context = _daily_closes(9, without=(5,)), make_context(start=date(2026, 1, 1), end=date(2026, 1, 9))
+    short, long = request("short", "TEST_PARTIAL_LINE", {"length": 2}), request("long", "TEST_PARTIAL_LINE", {"length": 4})
+
+    together = await service.compute([short, long], points, context)
+    alone = [(await service.compute([one], points, context))[0] for one in (short, long)]
+
+    assert [result.series[0].points[0].date for result in alone] == [date(2026, 1, 7), date(2026, 1, 1)], "precondition: the two choose other days"
+    assert together == alone
+
+
+@pytest.mark.asyncio
+async def test_a_signal_that_empties_its_input_leaves_its_neighbour_the_same_days():
+    service = make_service(CalendarPartialLinePlugin, EmptyingInputPlugin)
+    points, context = _daily_closes(9, without=(5,)), make_context(start=date(2026, 1, 1), end=date(2026, 1, 9))
+    neighbour = request("neighbour", "TEST_CALENDAR_PARTIAL_LINE", {"length": 2})
+
+    together = await service.compute([request("emptying", "TEST_EMPTYING_INPUT", {"length": 2}), neighbour], points, context)
+
+    assert together[0].status == SignalStatus.PARTIAL, "precondition: the emptying signal computed"
+    assert together[1] == (await service.compute([neighbour], points, context))[0]

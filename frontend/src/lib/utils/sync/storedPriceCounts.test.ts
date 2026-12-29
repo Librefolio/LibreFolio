@@ -2,7 +2,8 @@
  * storedPriceCounts — unit tests (Vitest, node). Lot «avviso di SyncModalBase» (X-R29 follow-up).
  *
  * The sync dialogs warn before they replace stored prices, and count them from the server: `POST /assets/prices/stored-count`
- * answers, per asset, how many prices are stored in the range a sync would ask for and how many of them were entered by hand.
+ * answers, per asset, how many prices are stored in the range a sync would ask for. The answer also counts the ones entered by
+ * hand, which nothing reads.
  *
  * Contract (`loadStoredPriceCounts(assetIds, range)`):
  * - one request per 1 000 assets at most (the endpoint's cap), the items `{asset_id, date_range: {start, end}}`, the range as
@@ -39,8 +40,8 @@ describe('loadStoredPriceCounts', () => {
             {asset_id: 1, date_range: {start: 'min', end: '2024-03-31'}},
             {asset_id: 2, date_range: {start: 'min', end: '2024-03-31'}},
         ]);
-        expect(counts.get(1)).toEqual({stored: 3, manual: 2});
-        expect(counts.get(2)).toEqual({stored: 0, manual: 0});
+        expect(counts.get(1)).toEqual({stored: 3});
+        expect(counts.get(2)).toEqual({stored: 0});
     });
 
     it('splits more than 1 000 assets into requests of 1 000 at most and joins their answers', async () => {

@@ -56,6 +56,10 @@ const LIVE: Record<string, (body: Asked) => unknown> = {
     'POST /api/v1/risk/query': ({scope, analytics}) => ({items: analytics?.map(({instance_id, analytic_code}) => ({instance_id, analytic_code, status: 'ok', output: OUTPUTS[analytic_code](scope!.asset_ids)}))}),
 };
 
+const liveOf = (method: string | undefined, url: string) => LIVE[`${method} ${url.split('?')[0]}`];
+/** The catalogues the panel reads too are not what these tests are about: nobody has them, live or recorded. */
+const notHere = () => Response.json({detail: 'not here'}, {status: 404});
+
 /** The app's requests, sent to a `fetch`: what replacing `XMLHttpRequest` does in the browser. */
 function reach(backend: typeof fetch): void {
     const adapter: AxiosAdapter = async (config) => {
@@ -85,8 +89,8 @@ async function record(selection: number[], files: Record<string, unknown> = {}, 
     reach(async (input, init) => {
         const url = String(input);
         const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
-        const live = LIVE[`${init?.method} ${url.split('?')[0]}`];
-        if (!live) return Response.json({detail: 'not here'}, {status: 404});
+        const live = liveOf(init?.method, url);
+        if (!live) return notHere();
         const answer = live(body);
         const {pieces} = readQuestion({method: init!.method!, url, body}, FRAME);
         for (const piece of pieces) {
@@ -127,7 +131,7 @@ describe('the laboratory', () => {
             filesPath: '',
             onNotice: (notice) => told.push(notice),
         });
-        reach(backend.fetch);
+        reach(async (input, init) => (liveOf(init?.method, String(input)) ? backend.fetch(input, init) : notHere()));
         await openPanel(selection);
         return {log: backend.log, told};
     }

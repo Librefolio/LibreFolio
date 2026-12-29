@@ -8,16 +8,30 @@ Every image on GHCR (`ghcr.io/librefolio/librefolio`, full and light) has a **bu
 
     ```bash
     # The digest of a tag (the line "Digest: sha256:…")
-    docker buildx imagetools inspect ghcr.io/librefolio/librefolio:1.3.0
+    docker buildx imagetools inspect ghcr.io/librefolio/librefolio:1.4.0
     ```
 
-2. Ask GitHub to verify it:
+2. Ask GitHub to verify it, naming the version you expect:
 
     ```bash
-    # Verify the attestation of that digest
-    gh attestation verify oci://ghcr.io/librefolio/librefolio@sha256:<digest> --owner Librefolio
+    # Verify the attestation of that digest, for one version
+    gh attestation verify oci://ghcr.io/librefolio/librefolio@sha256:<digest> \
+      --repo Librefolio/LibreFolio \
+      --signer-workflow Librefolio/LibreFolio/.github/workflows/release.yml \
+      --source-ref refs/tags/v<version>
     ```
 
-    Result: `✓ Verification succeeded!` with the repository and the workflow that built it. Only an error → this digest does not come from LibreFolio's pipeline: do not run it.
+    - `--repo`: built by the project's repository.
+    - `--signer-workflow`: by its release workflow.
+    - `--source-ref`: from the version you meant to pull. `<version>` is the release, such as `1.4.0`, also for a `-light` image.
 
-The attestation covers every tag that points to the same digest (`1.3.0`, `latest`...). Older releases have none.
+    **A nightly** (`nightly`, `nightly-light`) is built from the development branch: use `--source-ref refs/heads/dev`.
+
+    In Windows PowerShell, write the command on one line, without the `\`.
+
+    Result: `✓ Verification succeeded!` with the repository and the workflow that built it. On an error, do not run the image:
+
+    - `expected SourceRepositoryRef to be …, got …`: LibreFolio built it, but not from that version. After `got` you read what it was built from.
+    - Any other error: the image is not verified.
+
+The attestation covers every tag that points to the same digest, as `latest` and the newest `-light` version do. Releases up to 1.2.1 have none.

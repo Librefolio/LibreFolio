@@ -1,5 +1,5 @@
 import type {AiExportAcceptanceLabels, AiExportMenuLabels} from './AiExportMenu.svelte';
-import {AiExportContractMismatchError, AiExportNetworkError, AiExportProblemError, AiExportValidationError, type AiExportProblemDetail} from './aiExportClient';
+import {AiExportContractMismatchError, AiExportNetworkError, AiExportProblemError, AiExportUnknownError, AiExportValidationError, type AiExportProblemDetail} from './aiExportClient';
 import {AiExportChoiceUnavailableError, AiExportClipboardUnavailableError, type PreparedAiExport} from './aiExportClipboard';
 import {formatAiExportByteSize, formatAiExportTokenCount} from './aiExportOptions';
 import type {AiExportCatalogCompatibilityResult} from './catalog/compatibility';
@@ -119,6 +119,7 @@ export function buildAiExportMenuLabels(t: AiExportTranslate, compatibility: AiE
                 copy: t('aiExport.step.copy'),
             },
             progressLabel: t('aiExport.progress'),
+            slowLabel: t('aiExport.slow'),
             useCompactLabel: t('aiExport.useCompact'),
         },
     };
@@ -148,11 +149,18 @@ function problemMessage(t: AiExportTranslate, problem: AiExportProblemDetail): s
     return t('aiExport.sourceUnavailable');
 }
 
+/** Nobody answered in time: the page stopped waiting, or the server (504) or a proxy before it (504, Cloudflare's 524) did. */
+function tookTooLong(error: unknown): boolean {
+    if (error instanceof AiExportNetworkError) return error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT';
+    return error instanceof AiExportUnknownError && (error.status === 504 || error.status === 524);
+}
+
 export function getAiExportErrorMessage(t: AiExportTranslate, error: unknown): string {
     if (error instanceof AiExportChoiceUnavailableError) return t('aiExport.catalogUnavailable');
     if (error instanceof AiExportContractMismatchError) return t('aiExport.contractMismatch');
     if (error instanceof AiExportProblemError) return problemMessage(t, error.problem);
     if (error instanceof AiExportValidationError) return t('aiExport.validationFailed');
+    if (tookTooLong(error)) return t('aiExport.tooSlow');
     if (error instanceof AiExportNetworkError) return t('aiExport.networkFailed');
     if (error instanceof AiExportClipboardUnavailableError) return t(error.reason === 'not_focused' ? 'aiExport.clipboardNotFocused' : 'aiExport.clipboardUnavailable');
     return t('aiExport.genericFailed');

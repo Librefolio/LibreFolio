@@ -9,6 +9,8 @@ name («EURO») and by its number («978») are no currency of a file either. Wh
 - no figure of the row (``UNUSED``: an amount of zero, no charge): the row is imported as with a good code;
 - only the split of a charge the amount already holds (Freetrade's dividend tax): the row keeps its cash, with a ``charge_unreadable`` notice.
 
+eToro writes the currency after the instrument (``TestTheCodeAfterTheSlash``): what follows the slash is a currency or the row is listed.
+
 An EMPTY currency cell is not here: each plugin keeps its own rule for it (some take the account's currency, some list the row). Crédit
 Agricole, which pairs two files, is in ``test_brim_credit_agricole.py``; Rabobank, Saxo and the coin importers are in ``test_brim_broken_rows.py``.
 
@@ -25,6 +27,7 @@ Every row is INVENTED, on the columns of the plugin's sample, and written in ``t
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -293,16 +296,56 @@ class TestTheCodeAfterTheSlash:
     BUY = {**ETORO_FEE, "Type": "Open Position", "Details": "SYN/EUR", "Amount": "200", "Units": "2", "Position ID": "1001"}
     CASE = Case("etoro", "broker_etoro", "etoro-export.csv", ",", BUY, "Details", ("BUY",))
 
-    @pytest.mark.parametrize("code", ["ZZZ", "GBX", "XXX"])
-    def test_the_row_is_listed_whole(self, tmp_path: Path, code: str):
+    #: The rows whose Details name an instrument: what each changes in ``BUY``, and the type it is imported as.
+    KINDS = {
+        "buy": ({}, "BUY"),
+        "sale": ({"Type": "Position closed"}, "SELL"),
+        "dividend": ({"Type": "Dividend", "Amount": "5.00", "Units": "-"}, "DIVIDEND"),
+        "SDRT": ({"Type": "SDRT", "Amount": "(0.75)", "Units": "-"}, "TAX"),
+        "fee": ({"Type": "Overnight fee", "Amount": "(0.11)", "Units": "-"}, "FEE"),
+    }
+
+    @pytest.mark.parametrize("code", ["ZZZ", "GBX", "XXX", "EURO", "978"])
+    @pytest.mark.parametrize("kind", KINDS)
+    def test_the_row_is_listed_whole(self, tmp_path: Path, kind: str, code: str):
+        """RED before the change for «EURO» and «978»: the row was in dollars, on an asset called «OTHR/EURO». A guard for the other codes."""
+        cells, tx_type = self.KINDS[kind]
+        row = {**self.BUY, **cells, "Position ID": "1002"}
         good = _parse(tmp_path, self.CASE, self.BUY, self.BUY)
         assert _types(good) == ["BUY", "BUY"]
+        assert _types(_parse(tmp_path, self.CASE, self.BUY, {**row, "Details": "OTHR/EUR"})) == ["BUY", tx_type], "presence barrier: in EUR it is imported"
 
-        out = _parse(tmp_path, self.CASE, self.BUY, {**self.BUY, "Details": f"OTHR/{code}", "Position ID": "1002"}, self.BUY)
+        out = _parse(tmp_path, self.CASE, self.BUY, {**row, "Details": f"OTHR/{code}"}, self.BUY)
 
         assert out.transactions == good.transactions
         assert_left_out(out, {3: f"invalid currency: '{code}'"}, ROWS_UNREADABLE)
         assert out.extracted_assets == good.extracted_assets
+
+    @pytest.mark.parametrize(
+        ("details", "ticker", "currency"),
+        [("SYN/EUR", "SYN", "EUR"), ("SYN", "SYN", "USD")],
+    )
+    def test_the_ticker_is_what_comes_before_the_slash(self, tmp_path: Path, details: str, ticker: str, currency: str):
+        """Guard, green before and after."""
+        out = _parse(tmp_path, self.CASE, {**self.BUY, "Details": details})
+
+        assert _types(out) == ["BUY"]
+        assert out.transactions[0].cash.code == currency
+        assert [asset.extracted_symbol for asset in out.extracted_assets.values()] == [ticker]
+        assert _notices(out) == []
+
+    @pytest.mark.parametrize(
+        ("kind", "amount", "tx_type"),
+        [("Deposit", "50.00", "DEPOSIT"), ("Withdraw Request", "-50.00", "WITHDRAWAL"), ("Interest Payment", "0.50", "INTEREST")],
+    )
+    def test_a_slash_in_free_text_says_no_currency(self, tmp_path: Path, kind: str, amount: str, tx_type: str):
+        """Guard, green before and after: the Details of a row about money alone name no instrument."""
+        out = _parse(tmp_path, self.CASE, {**self.BUY, "Type": kind, "Details": "Bank/Wire", "Amount": amount, "Units": "-", "Position ID": "-"})
+
+        assert _types(out) == [tx_type]
+        assert _cash(out) == {"USD": Decimal(amount)}
+        assert out.extracted_assets == {}
+        assert _notices(out) == []
 
     def test_a_row_with_no_amount_has_no_figure_in_that_currency(self, tmp_path: Path):
         out = _parse(tmp_path, self.CASE, self.BUY, {**self.BUY, "Type": "Dividend", "Details": "SYN/ZZZ", "Amount": "0", "Units": "-"})

@@ -237,7 +237,7 @@ describe('PageSyncModal — the two sections', () => {
 /**
  * A detail page hands over the pairs whose rate store holds a stored row in the range as `fxPairsWithDataInRange` (pairs as
  * the dialog names them); the assets it syncs are counted by the server when the dialog opens (`POST /assets/prices/stored-count`,
- * the range of the dialog), the ids that hold some and the stored prices entered by hand going to the assets section. Each goes
+ * the range of the dialog), the ids that hold some going to the assets section. Each goes
  * to its own section as `existingIds`, asset ids as strings like their targets. SyncModalBase then warns before Start, once per
  * section; what it says is SyncModalBase.test.ts's.
  */
@@ -256,11 +256,11 @@ describe('PageSyncModal — what the range already holds', () => {
         await waitFor(() => expect(document.querySelectorAll('[data-testid="page-sync-modal-overwrite-warning"]').length).toBe(2));
         // Read by section, never by position: one warning each, with its own counts.
         const warned = [...document.querySelectorAll<HTMLElement>('[data-testid="page-sync-modal-overwrite-warning"]')]
-            .map((el) => ({section: el.getAttribute('data-section'), existing: num(el, 'data-existing'), total: num(el, 'data-total'), manual: el.getAttribute('data-manual')}))
+            .map((el) => ({section: el.getAttribute('data-section'), existing: num(el, 'data-existing'), total: num(el, 'data-total')}))
             .sort((a, b) => String(a.section).localeCompare(String(b.section)));
         expect(warned).toEqual([
-            {section: 'assets', existing: 1, total: 2, manual: '1'},
-            {section: 'fx', existing: 2, total: 3, manual: null},
+            {section: 'assets', existing: 1, total: 2},
+            {section: 'fx', existing: 2, total: 3},
         ]);
         expect(countStored).toHaveBeenCalledWith([
             {asset_id: 1, date_range: {start: '2024-03-01', end: '2024-03-31'}},

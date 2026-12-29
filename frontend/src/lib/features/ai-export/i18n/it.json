@@ -269,6 +269,8 @@
       "line3": "{strong}: noi non siamo responsabili per eventuali errori dell'IA.",
       "accept": "Accetto e copia l'AI Export"
     },
-    "detailLevelUnsupported": "Questa esportazione non ha questo livello di dettaglio"
+    "detailLevelUnsupported": "Questa esportazione non ha questo livello di dettaglio",
+    "slow": "Ci vuole più del solito: altri export possono essere in corso.",
+    "tooSlow": "L'export ha richiesto troppo tempo: altri export possono essere in corso. Riprova tra un minuto."
   }
 }

@@ -59,8 +59,8 @@
         labels: AiExportMenuLabels;
         align?: 'start' | 'end';
         showLabel?: boolean;
-        /** `onstep` is told when a step of the preparation begins, for the progress the menu shows. */
-        onprepare: (options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void) => Promise<PreparedAiExport>;
+        /** `onstep` is told when a step of the preparation begins, for the progress the menu shows; `signal` gives the request up. */
+        onprepare: (options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void, signal: AbortSignal) => Promise<PreparedAiExport>;
         oncopied: (result: PreparedAiExport) => void;
         /** Where the menu learns whether the user owns a broker, at each opening; the brokers' store by default. */
         readOwnsBroker?: () => Promise<AiExportOwnsBroker>;
@@ -116,6 +116,15 @@
     let contextEpoch = 0;
     let nextOperationId = 0;
     let activeOperationId: number | undefined;
+    let request: AbortController | undefined;
+
+    /** Nobody waits for the preparation any more: its answer is ignored, and its request leaves the server's queue (EX-P5). */
+    function abandonPreparation() {
+        contextEpoch += 1;
+        activeOperationId = undefined;
+        request?.abort();
+        request = undefined;
+    }
 
     function portalToBody(node: HTMLElement) {
         document.body.appendChild(node);
@@ -127,8 +136,7 @@
     }
 
     function loadDraft(key: AiExportMemoryKey) {
-        contextEpoch += 1;
-        activeOperationId = undefined;
+        abandonPreparation();
         loading = false;
         const loaded = loadAiExportMemory({memoryKey: key, domain, compatibility, responseLanguage, defaultSelectionId});
         draft = loaded.options;
@@ -153,8 +161,7 @@
     function handleDraftChange(options: AiExportOptionsSelection, notesDraft: string) {
         saveDraft(options, copyAnywayFingerprint, notesDraft);
         if (pendingContext && pendingContext.optionsFingerprint !== aiExportOptionsFingerprint(options)) {
-            contextEpoch += 1;
-            activeOperationId = undefined;
+            abandonPreparation();
             loading = false;
             pending = undefined;
             pendingContext = undefined;
@@ -181,8 +188,7 @@
     }
 
     function closeMenu() {
-        contextEpoch += 1;
-        activeOperationId = undefined;
+        abandonPreparation();
         loading = false;
         open = false;
         awaitingAcceptance = undefined;
@@ -244,10 +250,16 @@
         saveDraft(options);
         const context = capturePreparationContext({...options, responseLanguage});
         pendingContext = context;
+        const controller = new AbortController();
+        request = controller;
         try {
-            const result = await onprepare({...options, responseLanguage}, (current) => {
-                if (isPreparationContextCurrent(context)) step = current;
-            });
+            const result = await onprepare(
+                {...options, responseLanguage},
+                (current) => {
+                    if (isPreparationContextCurrent(context)) step = current;
+                },
+                controller.signal,
+            );
             if (!isPreparationContextCurrent(context)) return;
             pending = result;
             const severity = estimateAiExportTokenSeverity(result.stats.finalPrompt.estimatedTokens);
@@ -322,10 +334,7 @@
         }
     });
 
-    onDestroy(() => {
-        contextEpoch += 1;
-        activeOperationId = undefined;
-    });
+    onDestroy(abandonPreparation);
 
     $effect(() => {
         const userId = $clientSessionUserId;
