@@ -29,6 +29,7 @@ import psutil
 import pytest
 
 from backend.app.config.sleep_wake import uvicorn_drain_env
+from backend.test_scripts.test_services._process_one import as_in_a_container
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the calculation is shared out on Linux only")
 
@@ -161,12 +162,6 @@ def test_a_server_killed_while_its_chief_is_idle_leaves_no_process(server: Serve
     _until(lambda: not any(_alive(process) for process in server.family), "the idle chief gone", GONE_SECONDS)
 
 
-BECOME_PROCESS_ONE = """
-import ctypes
-# As process 1 of a container: whoever loses its parent becomes this process's child, and nobody else collects it
-assert ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) == 0
-"""
-
 CALCULATE = """
 import asyncio, json, os, signal, sys
 from pathlib import Path
@@ -194,19 +189,13 @@ async def main():
 asyncio.run(main())
 """
 
-#: Process 1 is something else, and waits for the server alone: a supervisor of several servers, a script.
-UNDER_A_PROCESS_ONE = BECOME_PROCESS_ONE + """
-import subprocess, sys
-sys.exit(subprocess.run([sys.executable, "-c", *sys.argv[1:]]).returncode)
-"""
-
 
 @pytest.mark.parametrize(("how", "ended"), [("chief-killed", 3), ("cancelled", True)])
 @pytest.mark.parametrize("process_one", ["the-server", "another"])
 def test_in_a_container_the_next_call_has_a_chief_whoever_is_process_1(tmp_path: Path, process_one: str, how: str, ended: int | bool) -> None:
     """The helpers that end after their chief become children of process 1. A server that is process 1 collects them; under
     another that does not, they stay as ended processes, which must not hold the chief's place."""
-    script = [BECOME_PROCESS_ONE + CALCULATE] if process_one == "the-server" else [UNDER_A_PROCESS_ONE, CALCULATE]
+    script = as_in_a_container(CALCULATE, process_one=process_one)
     server = subprocess.run([sys.executable, "-c", *script, str(tmp_path), how], cwd=REPO_ROOT, capture_output=True, text=True, timeout=STARTUP_SECONDS)
     assert server.returncode == 0, server.stderr
     said = json.loads(next(line for line in server.stdout.splitlines() if line.startswith("{")))
