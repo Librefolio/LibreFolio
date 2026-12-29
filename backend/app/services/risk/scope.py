@@ -18,15 +18,14 @@ from backend.app.logging_config import get_logger
 from backend.app.schemas.common import DateRangeModel, MinStartDateRangeModel, OpenDateRangeModel
 from backend.app.schemas.portfolio.data_quality import DataQualityExclusionReason, DataQualityReport
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
-from backend.app.schemas.prices import FAPriceQueryItem
 from backend.app.schemas.risk.results import RiskExcludedAsset, RiskWarning
 from backend.app.schemas.risk.scope import AssetRiskScope, AssetSetRiskScope, PortfolioRiskScope, RiskQueryRequest
 from backend.app.schemas.risk.series import PreparedAssetSeries, PreparedAssetSeriesSet
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode
 from backend.app.services.assets import price_query
 from backend.app.services.assets.market_calendar import ensure_market_holidays
-from backend.app.services.assets.observed_prices import ObservedPrices
-from backend.app.services.assets.price_query import PriceQueryOperations
+from backend.app.services.assets.observed_prices import ObservedPrices, first_point_day, observe_together
+from backend.app.services.assets.price_rows import read_price_rows
 from backend.app.services.assets.profile.freshness import voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, profile_today, read_steps
 from backend.app.services.financial_math.portfolio.held_spans import asset_held_spans
@@ -497,34 +496,34 @@ async def prepare_from_the_beginning(db: AsyncSession, prepared: PreparedAssetSe
 
 
 async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], date_range: DateRangeModel, target_currency: str) -> list[ObservedPrices]:
-    """Each asset's prices from the day before ``date_range`` to its end, refused past the price-day budget."""
+    """Each asset's prices from the day before ``date_range`` to its end, refused past the price-day budget.
+
+    The last price on or before each day at that day's rate, and the days the asset is quoted. All of them are read together
+    (EX-P7d): the rows in two statements and the rates in one, whatever the number of assets."""
     date_end = date_range.end or date_range.start
     load_start = date_range.start
     if load_start > date.min:
         load_start -= timedelta(days=1)
     # R1: the series are read by observation (``ObservedPrices``), and the preparation builds points only on the days it uses.
     # The per-day budget (J-50) is the one the price query keeps, counted as it counted: one point a day from the first one.
-    readings: list[ObservedPrices] = []
+    asset_rows = await read_price_rows(db, dict.fromkeys(asset_ids, (load_start, date_end)))
     item_days = 0
     for asset_id in asset_ids:
-        reading = await PriceQueryOperations.observed_prices(
-            FAPriceQueryItem(asset_id=asset_id, date_range=DateRangeModel(start=load_start, end=date_end), target_currency=target_currency),
-            db,
-        )
-        if reading.first_point_date is not None:
-            item_days += (date_end - reading.first_point_date).days + 1
+        first_day = first_point_day(asset_rows[asset_id].rows, asset_rows[asset_id].seed, load_start)
+        if first_day is not None:
+            item_days += (date_end - first_day).days + 1
         if item_days > price_query.MAX_BULK_ITEM_DAYS:
             # J-50: these assets over this period are more per-day points than one request may build (Z-25): a size limit, refused
             # as every other one is (D379), with the settings that bring it back within reach. Counted up to the asset that
-            # crossed the budget: the later ones are not read.
+            # crossed the budget, before any day is built.
             raise resource_limit_error(
                 f"The prices of {len(asset_ids)} asset(s) over this period would build {item_days} per-day points, more than {price_query.MAX_BULK_ITEM_DAYS}",
                 metric="price_item_days",
                 actual=item_days,
                 limit=price_query.MAX_BULK_ITEM_DAYS,
             )
-        readings.append(reading)
-    return readings
+    readings = await observe_together(db, asset_rows, load_start, date_end, target_currency)
+    return [readings[asset_id] for asset_id in asset_ids]
 
 
 async def last_prices_on(db: AsyncSession, *, asset_id: int, days: Collection[date], target_currency: str) -> dict[date, LastPrice]:

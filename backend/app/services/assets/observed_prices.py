@@ -26,6 +26,7 @@ apart (EX-P7b): ``resolve_picked`` is a plain function, and ``observe_native``, 
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
@@ -36,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import PriceHistory
 from backend.app.schemas import FAPricePoint
 from backend.app.schemas.prices import AssetBackwardFillInfo
+from backend.app.services.assets.price_rows import PriceRows
 from backend.app.services.financial_math.fx_rates import at_unit_rate, fx_days_back
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx.stretch_conversion import rate_not_found_error
@@ -280,12 +282,20 @@ class ObservedPrices:
         return [point_of(item.day, item.row, item.conversion, self.target_currency) for item in self._days]
 
 
+def first_point_day(rows: Sequence[PriceHistory], seed: PriceHistory | None, start: date_type) -> date_type | None:
+    """The first day a series read from ``start`` has a point (X-R55): ``start`` with a row before it, else the day of the first of
+    ``rows`` (inside the range, oldest first); None for none."""
+    if seed is not None:
+        return start
+    return rows[0].date if rows else None
+
+
 def _window(rows: Sequence[PriceHistory], seed: PriceHistory | None, start: date_type, end: date_type) -> tuple[date_type | None, list[PriceHistory], list[PriceHistory]]:
     """The first day the series of ``start`` … ``end`` has a point (None for none), the rows inside the range in order, and
     the rows it stands on, the seed in front."""
     inside = sorted((row for row in rows if start <= row.date <= end), key=lambda row: row.date)
     ordered = [seed, *inside] if seed is not None else inside
-    first = start if seed is not None else (inside[0].date if inside else None)
+    first = first_point_day(inside, seed, start)
     return (None if first is None or first > end else first), inside, ordered
 
 
@@ -310,6 +320,27 @@ async def observe(session: AsyncSession, asset_id: int, rows: Sequence[PriceHist
     first, inside, ordered = _window(rows, seed, start, end)
     resolved, errors = await resolve_days(session, ordered, days_through(first, end), target) if first is not None else ([], [])
     return _observed(asset_id, start, end, target, first, inside, resolved, errors)
+
+
+async def observe_together(session: AsyncSession, asset_rows: Mapping[int, PriceRows], start: date_type, end: date_type, target: str | None) -> dict[int, ObservedPrices]:
+    """``observe`` of many assets over one range, by asset. The rates are read once for them all (EX-P7d): each currency on one
+    window, from the first day one of its assets has a point, and on a day of its own an asset meets the same rate row as alone."""
+    windows = {asset_id: _window(read.rows, read.seed, start, end) for asset_id, read in asset_rows.items()}
+    first_days: dict[str, date_type] = {}
+    for first, _inside, ordered in windows.values():
+        for source in {row.currency for row in ordered if target and row.currency != target}:
+            first_days[source] = min(first, first_days.get(source, first))
+    steps = await fx_conversion.unit_rate_steps(session, {(source, target): [(first, end)] for source, first in sorted(first_days.items())}) if first_days else {}
+
+    def resolved() -> dict[int, ObservedPrices]:
+        series = {}
+        for asset_id, (first, inside, ordered) in windows.items():
+            days, errors = resolve_picked(pick_rows(ordered, days_through(first, end)), target, steps) if first is not None else ([], [])
+            series[asset_id] = _observed(asset_id, start, end, target, first, inside, days, errors)
+        return series
+
+    # Every day of every asset, plain values only: off the event loop
+    return await asyncio.to_thread(resolved)
 
 
 def observe_native(asset_id: int, rows: Sequence[PriceHistory], seed: PriceHistory | None, start: date_type, end: date_type) -> ObservedPrices:
