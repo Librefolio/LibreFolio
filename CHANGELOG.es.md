@@ -375,6 +375,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Lotes: un dividendo o interés pagado después de vender toda la posición va a los lotes que tenías el último día, en lugar de quedar sin asignar con un aviso, cuando se paga en los 90 días siguientes a ese día; los impuestos y comisiones que le pertenecen lo siguen.
 - Análisis de lotes: los tooltips del gráfico del WAC muestran las mismas cantidades y el mismo coste unitario que la tabla de lotes, también tras transferencias y splits entre varios brókeres.
 - Análisis de lotes: el rendimiento de los lotes seleccionados es el mismo en la tabla y en el gráfico de comparación; un airdrop muestra su ganancia en dinero, no en porcentaje, y una selección la muestra aparte de su rendimiento; un lote con un coste desconocido no muestra ninguna ganancia, y dice por qué.
+- Análisis de lotes: con muchas compras del mismo activo (un plan mensual de varios años), las demás páginas siguen respondiendo mientras se calcula el análisis, en lugar de esperar varios segundos; también necesita menos memoria.
 
 #### 📉 Análisis de riesgos
 
