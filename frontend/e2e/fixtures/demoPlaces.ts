@@ -82,7 +82,6 @@ export const NOT_PRESSED: Readonly<Record<string, readonly string[]>> = {
     'it opens the guide in another tab': ['*-docs', '*-docs-*'],
     'it chooses the period: every ready one has a visit': ['date-preset-*', 'date-range-*'],
     'it goes back to another page, which has a visit': ['*-back-btn', '*-back-button'],
-    'it deletes at once, without a window that asks: a save, which the demo refuses in its own words and a visit of its own reads': ['file-grid-delete-*'],
 };
 /** What the bar says after a press that the demo answers by choice in another way. Any other notice after one press is a hole. */
 export const TOLD: Readonly<Record<string, string>> = {
