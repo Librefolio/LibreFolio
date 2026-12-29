@@ -10,8 +10,8 @@
  *   - the zoom window it shares with the price chart.
  *
  * The box a click keeps is in `LotGanttChart.tooltipPin.test.ts`, its figures in the privacy and quote-base files.
- * A real ECharts (SVG renderer, a fixed size), so the hit targets are placed by ECharts' own mapping. No pixel, colour
- * or translated text is asserted.
+ * A real ECharts (SVG renderer, a fixed size), so the hit targets are placed by ECharts' own mapping. No pixel or
+ * translated text is asserted; the one colour case is the contrast of a toggle's state dot, computed from the roles.
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
@@ -28,10 +28,12 @@ vi.mock('$lib/api', () => ({
 }));
 
 import * as echarts from 'echarts';
+import {contrastRatio, inlineColour, roleOf, THEMES, utilityColour} from '$test/roleContrast';
 import {tick} from 'svelte';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import LotGanttZoomHarness from './__tests__/LotGanttZoomHarness.svelte';
 import LotGanttChart from './LotGanttChart.svelte';
+import {lotStateColor} from './lotStateVisual';
 
 const brokers = [
     {id: 1, name: 'Broker One'},
@@ -327,3 +329,28 @@ describe('the zoom shared with the price chart', () => {
         await waitFor(() => expect(onZoomChange).toHaveBeenCalledWith(30, 40));
     });
 });
+
+describe('LotGanttChart — the state dot on a chosen toggle', () => {
+    it('stands 3:1 from what surrounds it, and that stands 3:1 from the toggle, in both themes; a toggle not chosen has no ring', () => {
+        render(LotGanttChart, {props: {...PROPS, openSelected: true, closedSelected: false} as never});
+        const dot = (testId: string) => screen.getByTestId(testId).querySelector('span[style*="background-color"]')!;
+
+        const chosen = dot('lot-gantt-filter-open');
+        // The dot's colour is the state's own; jsdom shows the light one.
+        expect(inlineColour((chosen as HTMLElement).style.backgroundColor)).toEqual(inlineColour(hexToRgb(lotStateColor('OPEN', false))));
+        const fill = roleOf(screen.getByTestId('lot-gantt-filter-open'), 'bg')!;
+        const around = roleOf(chosen, 'ring') ?? fill;
+        for (const theme of THEMES) {
+            const state = lotStateColor('OPEN', theme === 'dark');
+            expect(contrastRatio(inlineColour(hexToRgb(state)), utilityColour(around, theme)), `the dot on «${around}», ${theme}`).toBeGreaterThanOrEqual(3);
+            expect(contrastRatio(utilityColour(around, theme), utilityColour(fill, theme)), `«${around}» on «${fill}», ${theme}`).toBeGreaterThanOrEqual(3);
+        }
+
+        expect(roleOf(dot('lot-gantt-filter-closed'), 'ring')).toBeUndefined();
+    });
+});
+
+function hexToRgb(hex: string): string {
+    const [, r, g, b] = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)!;
+    return `rgb(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)})`;
+}
