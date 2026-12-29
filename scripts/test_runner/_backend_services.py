@@ -2207,7 +2207,7 @@ def services_reward_values(verbose: bool = False, test_names: list = None) -> bo
 def services_current_price_fetched_at(verbose: bool = False, test_names: list = None) -> bool:
     """MF-FA: today's price row keeps fetched_at = the time of its last change (private SQLite, no server, no network)."""
     print_section("Services: Current Price fetched_at (MF-FA)")
-    print_info("Testing: services/assets/price_query.py (get_current_prices_bulk F.2/F.3), financial_math/portfolio/engine.py (_compute_price_fingerprint)")
+    print_info("Testing: services/assets/price_query.py (get_current_prices_bulk F.2/F.3), financial_math/portfolio/engine.py (compute_price_fingerprint)")
     print_info(
         "Tests: the same quote again keeps close, fetched_at and the price fingerprint; a numerically equal quote (102.50 after 102.5, 15 digits) is no change; a quote above the high, below the low or inside the bounds moves the row and stamps it; F.2 creates and stamps; a missing bound is filled and stamped; a db:last_known fallback on today's row writes nothing"
     )

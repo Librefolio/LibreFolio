@@ -48,6 +48,7 @@ from backend.app.services.financial_math.yield_on_cost import (
     calculate_yield_on_cost_for_positions,
 )
 from backend.app.services.portfolio import engine_facts
+from backend.app.services.portfolio.data_access import one_set_of_reads
 from backend.app.utils.datetime_utils import latest_range_end
 
 
@@ -59,6 +60,7 @@ class PortfolioSummaryMixin:
 
     db: AsyncSession
 
+    @one_set_of_reads
     async def get_summary(  # noqa: C901 — TODO(P2-refactor): nested broker/tx/asset accumulation; extract per-position builder
         self,
         user_id: int,
@@ -101,7 +103,7 @@ class PortfolioSummaryMixin:
         if _precomputed_engine_result is not None:
             engine_result = _precomputed_engine_result
         else:
-            engine = PortfolioCalculationEngine(self.db)
+            engine = PortfolioCalculationEngine(self.db, self.reads)
             engine_result = await engine.calculate(
                 user_id=user_id,
                 broker_ids=broker_ids,
