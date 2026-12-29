@@ -741,7 +741,7 @@ def print_progress(msg: str):
 
 
 # =============================================================================
-# Frontend Build Utilities
+# Frontend and Documentation Build Utilities
 # =============================================================================
 
 # Files that live under `frontend/src` but are *produced* by the build itself:
@@ -863,6 +863,62 @@ def _tool_contracts_changed(project_root: Path, build_time: float) -> bool:
     if recorded:
         return recorded != tool_contract_fingerprint(project_root)
     return any(folder.stat().st_mtime > build_time for folder in _tool_contract_folders(project_root))
+
+
+def _docs_site_mark(project_root: Path) -> Path:
+    """The proof that the guide's last build finished. Beside the site, which is published and copied into the image."""
+    return project_root / "mkdocs_src" / ".site-whole"
+
+
+def _docs_index_date(project_root: Path) -> str:
+    return str((project_root / "mkdocs_src" / "site" / "index.html").stat().st_mtime_ns)
+
+
+def docs_site_is_whole(project_root: Optional[Path] = None) -> bool:
+    """Whether ``mkdocs_src/site/`` was left by a build that finished.
+
+    MkDocs empties the folder and writes ``index.html`` long before the last page, so that file proves nothing. The proof
+    holds its date: a site that something else wrote meanwhile has none.
+    """
+    root = project_root or get_project_root()
+    try:
+        return _docs_site_mark(root).read_text().strip() == _docs_index_date(root)
+    except (OSError, ValueError):
+        return False
+
+
+def forget_docs_site(project_root: Path) -> None:
+    """Before anything touches the site: from here on, whatever stops the build leaves no proof."""
+    _docs_site_mark(project_root).unlink(missing_ok=True)
+
+
+def record_docs_site(project_root: Path) -> None:
+    """After a build that ended with 0."""
+    try:
+        _docs_site_mark(project_root).write_text(_docs_index_date(project_root))
+    except OSError as exc:
+        print_warning(f"The next start builds the documentation again: its result could not be recorded ({exc})")
+
+
+def docs_build_reason(project_root: Optional[Path] = None) -> Optional[str]:
+    """Why the guide must be built, as the start of a sentence; None when its last build finished and no page is newer."""
+    root = project_root or get_project_root()
+    index = root / "mkdocs_src" / "site" / "index.html"
+    if not index.exists():
+        return "Documentation build missing"
+    if not docs_site_is_whole(root):
+        return "The last documentation build may be incomplete"
+    try:
+        built = index.stat().st_mtime
+        for page in (root / "mkdocs_src" / "docs").rglob("*.md"):
+            try:
+                if page.stat().st_mtime > built:
+                    return "Documentation changed"
+            except FileNotFoundError:
+                continue  # deleted meanwhile, or an editor's lock: a link to nothing
+    except OSError as exc:
+        return f"The documentation could not be compared with its build ({exc})"
+    return None
 
 
 def check_frontend_needs_build() -> bool:
