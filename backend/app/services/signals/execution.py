@@ -45,6 +45,7 @@ from backend.app.services.signals.validation import (
     validate_plugin_output,
     visible_history_unavailable,
 )
+from backend.app.utils.runtime.process_errors import let_process_error_leave
 
 logger = get_logger(__name__)
 
@@ -144,6 +145,7 @@ def execute_signal_plan(
                 day_checks if computation_price_points is input_data.price_points else None,
             )
         except Exception as exc:
+            let_process_error_leave(exc)
             logger.exception(
                 "Signal orchestration failed",
                 signal_code=computation.plugin_class.signal_code,
@@ -632,6 +634,7 @@ def execute_planned_signal(  # noqa: C901 — sequential availability pipeline; 
             None,
         )
     except Exception as exc:
+        let_process_error_leave(exc)
         logger.exception(
             "Signal plugin compute failed",
             signal_code=plugin_class.signal_code,
