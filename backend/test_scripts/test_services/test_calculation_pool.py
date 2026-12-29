@@ -16,9 +16,11 @@ import os
 import signal
 import sys
 import time
+import tracemalloc
 import weakref
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
+from typing import Any
 
 import psutil
 import pytest
@@ -321,6 +323,30 @@ async def test_an_answer_too_big_for_the_server_s_memory_is_let_go_before_the_se
     assert _names(answers) == ["a", "b", "c"] and _pids(answers) == {os.getpid()}
     assert len(held) == 1 and left == [False] * 3
     assert _pids(await run_tasks(WORK, [task("next")], max_processes=2)) == {_chief_pid()}, "the next call has a new chief"
+
+
+@pytest.mark.asyncio
+async def test_an_answer_the_server_has_no_memory_to_open_is_let_go_and_computed_there(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    held: list[int] = []
+    in_a_thread = asyncio.to_thread
+
+    async def to_thread(function: Callable[..., Any], *args: Any, **named: Any) -> Any:
+        if function is calculation_pool._compute_here:  # when it is asked for, not when the thread gets to it: that depends on the machine
+            held.append(tracemalloc.get_traced_memory()[0])
+        return await in_a_thread(function, *args, **named)
+
+    monkeypatch.setattr(asyncio, "to_thread", to_thread)
+    tracemalloc.start()
+    try:
+        with capture_logs() as lines:
+            answers = await run_tasks(WORK, [task("a"), task("b", "too-big", megabytes=32), task("c")], max_processes=3)
+    finally:
+        tracemalloc.stop()
+
+    assert _names(answers) == ["a", "b", "c"]
+    assert [answer["pid"] == os.getpid() for answer in _read(answers)] == [False, True, False], "the server computes that one alone"
+    assert len(held) == 1 and held[0] < 16 * MB, "what had arrived of it was still there"
+    assert [(line["log_level"], line.get("answers")) for line in lines] == [("info", None), ("warning", 1)]
 
 
 # =============================================================================
