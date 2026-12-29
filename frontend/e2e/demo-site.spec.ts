@@ -1076,6 +1076,7 @@ test('a file is not deleted, and the page says why in the words of the demo', as
     const files = await bins.count();
     expect(files, 'the drawings «Demo» uploaded may be deleted').toBeGreaterThan(0);
     await bins.first().click();
+    await page.getByTestId('confirm-modal-confirm').click();
     await expect(page.getByTestId('info-banner-error')).toContainText(refusalText('save', 'en'));
     await expect(bins).toHaveCount(files);
     expect(wrong.filter((line) => !line.startsWith('console: [API] 403 DELETE /api/v1/uploads/'))).toEqual([]);
