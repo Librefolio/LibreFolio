@@ -114,6 +114,11 @@ flowchart LR
   [`ComponentSpec`](ai_export_composition/index.md), `reads_held_series`.
 - **A fault costs time, never the export.** What a process does not deliver, because it died, was too slow or ran out of
   memory, the server computes (`services/platform/calculation_pool.py`).
+- **An error of one process is never an answer.** An indicator that fails is reported in its answer, but «no memory left
+  here» says nothing about the data: that asset goes back to the server. So code that catches every error of a
+  calculation calls `let_process_error_leave()` first (`utils/runtime/process_errors.py`).
+- **The log is the server's.** The lines a process writes come back with its answers, and the server writes them in its
+  own file, with the request's id.
 - **Pages go first.** These processes have a lower CPU priority than the server, and end 15 s after the last export.
 
 Only the export does this: a chart or a page asks `get_prices_bulk()`, which stays in the server.

@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import gc
 import json
+import logging
 import os
 import signal
 import stat
@@ -20,6 +21,7 @@ from pathlib import Path
 import numpy
 import psutil
 
+from backend.app.logging_config import get_logger
 from backend.app.services.platform import calculation_chief
 
 WORK = f"{__name__}:work"
@@ -80,6 +82,13 @@ def _read_from(folder: Path, reading: str) -> None:
     calculation_chief._Round._take_back = take_back
 
 
+def _write(name: str, *, fail: bool) -> None:
+    get_logger("a.calculation").warning("A line of a task", about=name)
+    logging.getLogger("a.library").warning("a plain line of %s", name)
+    if fail:
+        raise MemoryError(name)
+
+
 def work(raw: bytes) -> bytes:
     order = json.loads(raw)
     action, away = order["action"], os.getpid() != order["server"]
@@ -87,8 +96,9 @@ def work(raw: bytes) -> bytes:
         return "not bytes"  # type: ignore[return-value]
     if action == "fail":
         raise TooMuch(order["name"])
-    if action == "sleep":
-        time.sleep(order["seconds"])
+    if action in ("write", "write-and-fail"):
+        _write(order["name"], fail=action == "write-and-fail" and away)
+    time.sleep(order.get("seconds", 0))
     if action == "die" and away:
         os.kill(os.getpid(), signal.SIGKILL)
     if action == "read-from" and away:
