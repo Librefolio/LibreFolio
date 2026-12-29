@@ -3,6 +3,7 @@
  * (`node scripts/demo/make.mjs --make` writes it). `./dev.py mkdocs demo` runs this at its end.
  */
 import {defineConfig, devices} from '@playwright/test';
+import {DEMO_PREFIX} from './scripts/demo/build.mjs';
 
 const PORT = process.env.LF_DEMO_PORT || process.env.TEST_PORT || '6041';
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -22,5 +23,5 @@ export default defineConfig({
         {name: 'desktop', use: {...devices['Desktop Chrome'], viewport: {width: 1280, height: 720}}},
         {name: 'mobile', use: {...devices['iPhone 14 Pro Max'], browserName: 'chromium'}},
     ],
-    webServer: {command: 'node scripts/demo/make.mjs --serve', env: {LF_DEMO_PORT: PORT}, url: `${ORIGIN}/demo/recording.json`, reuseExistingServer: false, timeout: 30_000},
+    webServer: {command: 'node scripts/demo/make.mjs --serve', env: {LF_DEMO_PORT: PORT}, url: `${ORIGIN}${DEMO_PREFIX}/demo/recording.json`, reuseExistingServer: false, timeout: 30_000},
 });
