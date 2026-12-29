@@ -55,6 +55,9 @@
     let next = $derived(neighbourQuestion(ids, chosen, 1));
     let position = $derived($t('risk.levels.nav.position', {values: {current: ids.indexOf(chosen) + 1, total: ids.length}}));
 
+    /** What a problem's dot says to a screen reader. */
+    const problemWords = (problem: QuestionProblem): string => $t(problem === 'error' ? 'risk.levels.nav.error' : 'risk.levels.nav.warning');
+
     let sentinelRef = $state<HTMLDivElement | null>(null);
     let boxRef = $state<HTMLDivElement | null>(null);
     let nameRef = $state<HTMLElement>();
@@ -175,7 +178,7 @@
 
 {#snippet dot(id: RiskQuestionId, problem: QuestionProblem)}
     <span class="size-2 shrink-0 rounded-full {problem === 'error' ? 'bg-lf-danger' : 'bg-lf-warning'}" data-testid="risk-level-nav-problem-{id}" data-problem={problem}>
-        <span class="sr-only">{$t(problem === 'error' ? 'risk.levels.nav.error' : 'risk.levels.nav.warning')}</span>
+        <span class="sr-only">{problemWords(problem)}</span>
     </span>
 {/snippet}
 
