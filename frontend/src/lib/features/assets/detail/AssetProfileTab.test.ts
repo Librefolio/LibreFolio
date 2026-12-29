@@ -28,7 +28,8 @@ vi.mock('$lib/stores/reference/countryStore', () => ({
     ensureCountriesLoaded: vi.fn(async () => undefined),
     getCountryInfo: (iso3: string) => ({iso3, iso2: '', name: iso3, flag_emoji: ''}),
 }));
-vi.mock('$lib/stores/reference/currencyStore', () => ({
+vi.mock('$lib/stores/reference/currencyStore', async () => ({
+    currencyStoreVersion: (await import('svelte/store')).readable(0),
     ensureCurrenciesLoaded: vi.fn(),
     getCurrencyInfo: (code: string) => ({code, flag_emoji: ''}),
 }));
