@@ -143,8 +143,16 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
 
 
 async def run_tasks(function_path: str, tasks: Sequence[bytes], *, max_processes: int) -> list[bytes]:
-    """The answers of ``function_path`` («module:function») to each task, in order. The function must depend on its task
-    alone: it runs in any process, after any other task.
+    """The answers of ``function_path`` («module:function») to each task, in order.
+
+    The function must depend on its task alone: it runs in any process, after any other task. Two things differ from one
+    process to another, and may not reach its answer:
+
+    - the order of a set of texts, which each interpreter draws at its start: sort it first;
+    - the last digits of a numpy product of long vectors or large matrices (seen at 200,000 elements, not at 9,000), which
+      depend on how many threads share it: the server has several, the chief and its helpers one.
+
+    A caller's tests compute its real task in interpreters with another order, as ``test_price_asset_series.py`` does.
 
     ``max_processes`` counts the server too: 1 keeps everything here. An error of the function is raised as it is; the
     tasks after it are not computed here.

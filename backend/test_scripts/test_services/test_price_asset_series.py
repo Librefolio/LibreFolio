@@ -17,7 +17,9 @@ The contract pinned here:
    families (price and rate sources among them), and no database engine is created;
 4. the daily points of such an item are built off the thread that serves the requests;
 5. in one request, items of both roads answer in order, each what the road of before answers;
-6. the reader's seed: a row that is the only one of its asset, and a row on the very day the range starts.
+6. the reader's seed: a row that is the only one of its asset, and a row on the very day the range starts;
+7. every indicator that needs one asset only gives the same bytes in an interpreter that orders the texts of a set in
+   another way and has its numeric libraries on another number of threads, as one worker process differs from another.
 
 The road of before is forced by ``PriceQueryOperations._computed_apart`` answering False.
 
@@ -29,6 +31,8 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
+import json
+import os
 import pickle
 import re
 import subprocess
@@ -53,11 +57,14 @@ from backend.app.schemas import SignalRequest
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.prices import FAPriceQueryItem, FAPriceQueryResult
 from backend.app.services.assets import observed_prices, price_query, price_rows
+from backend.app.services.assets.asset_series import AssetSeriesTask
 from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.assets.price_rows import read_price_rows
+from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.utils.datetime_utils import utcnow
 
 FETCHED_AT = utcnow()
+ROOT = Path(__file__).resolve().parents[3]
 
 #: The period every item asks, a Monday to a Monday.
 START = date(2025, 2, 3)
@@ -242,8 +249,7 @@ print("loaded:", loaded, "engines:", session.sync_engine, session.async_engine)
 
 
 def test_ex_p7b_3_the_computation_loads_no_cache_no_other_plugin_and_no_engine():
-    root = Path(__file__).resolve().parents[3]
-    run = subprocess.run([sys.executable, "-c", _FRESH_INTERPRETER], cwd=root, capture_output=True, text=True, timeout=120, check=False)
+    run = subprocess.run([sys.executable, "-c", _FRESH_INTERPRETER], cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
     assert run.returncode == 0, run.stderr[-2000:]
     assert run.stdout.strip().splitlines()[-1] == "loaded: [] engines: None None"
 
@@ -307,3 +313,39 @@ async def test_ex_p7b_6_the_seed_alone_and_a_row_on_the_first_day(world, monkeyp
     old_seed, start_day = await _query(world, _item(IDS["old_seed"]), _item(IDS["start_day"]))
     assert len(old_seed.prices) == (END - START).days + 1 and {point.backward_fill_info.actual_rate_date for point in old_seed.prices} == {date(2023, 5, 2)}
     assert (start_day.prices[0].date, start_day.prices[0].backward_fill_info) == (START, None)
+
+
+#: The answer of each pickled task of the file, without its clock, then the order this interpreter gives a set of texts.
+_ANOTHER_INTERPRETER = """
+import json, pickle, sys
+from backend.app.services.assets.asset_series import compute_asset_series
+from backend.test_scripts.test_services.test_price_asset_series import _said
+with open(sys.argv[1], "rb") as tasks:
+    answers = [_said(compute_asset_series(task)) for task in pickle.load(tasks)]
+print(json.dumps(answers))
+print(list({f"text-{n}" for n in range(20)}))
+"""
+
+
+@pytest.mark.asyncio
+async def test_ex_p7b_7_another_interpreter_gives_the_same_bytes(world, monkeypatch, tmp_path):
+    every = [SignalPluginRegistry.get_plugin(definition.signal_code) for definition in SignalPluginRegistry.list_definitions()]
+    alone = [plugin for plugin in every if plugin.input_requirements.comparison_asset_param is None]
+    signals = tuple(SignalRequest(instance_id=plugin.signal_code.lower(), signal_code=plugin.signal_code, params=plugin.default_params()) for plugin in alone)
+    tasks: list[AssetSeriesTask] = []
+    real = price_query.compute_asset_series
+    monkeypatch.setattr(price_query, "compute_asset_series", lambda task: tasks.append(task) or real(task))
+    here = await _query(world, *[_item(IDS[name], signals=signals) for name in ("bars", "two_sources", "late")])
+    assert len(tasks) == 3 and sum(signal.status.value == "ok" for signal in here[0].signals) > 10, "barrier: real tasks, and most indicators answer"
+    (tmp_path / "tasks").write_bytes(pickle.dumps(tasks))
+
+    said = []
+    for seed, threads in (("1", "1"), ("2", "4")):
+        apart = {**os.environ, "PYTHONHASHSEED": seed, "OPENBLAS_NUM_THREADS": threads, "OMP_NUM_THREADS": threads}
+        run = subprocess.run([sys.executable, "-c", _ANOTHER_INTERPRETER, str(tmp_path / "tasks")], cwd=ROOT, env=apart, capture_output=True, text=True, timeout=120, check=False)
+        assert run.returncode == 0, run.stderr[-2000:]
+        said.append(run.stdout.strip().splitlines()[-2:])
+
+    (first, order), (second, other_order) = said
+    assert order != other_order, "barrier: the two order a set in different ways"
+    assert first == second == json.dumps([_said(result) for result in here])
