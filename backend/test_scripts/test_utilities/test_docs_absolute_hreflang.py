@@ -30,13 +30,15 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
+from scripts.cli_base import docs_site_is_whole
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MKDOCS_SRC = PROJECT_ROOT / "mkdocs_src"
 HOOK = MKDOCS_SRC / "hooks" / "absolute_hreflang.py"
 SITE = MKDOCS_SRC / "site"
 SITE_URL = "https://librefolio.github.io/LibreFolio/"
 
-needs_built_site = pytest.mark.skipif(not (SITE / "user" / "getting-started" / "index.html").exists(), reason="the docs are not built here: run ./dev.py mkdocs build")
+needs_built_site = pytest.mark.skipif(not docs_site_is_whole(PROJECT_ROOT), reason="the docs are not built here, or their last build did not finish: run ./dev.py mkdocs build")
 
 
 @pytest.fixture(scope="module")
