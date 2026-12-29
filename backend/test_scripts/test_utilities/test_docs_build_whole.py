@@ -81,11 +81,17 @@ class Guide:
         self.page.write_text("# Guide\n")
         self.exit_code = 0
         self.commands: list[list[str]] = []
+        self.published: list[list[str]] = []
 
     def mkdocs(self, args: list, **_kwargs) -> int:
         self.commands.append(list(args))
         self.write_site()
         return self.exit_code
+
+    def publish(self, arguments: list[str]) -> int:
+        """In the place of ``scripts/pages_site.py``: it only notes what it was asked."""
+        self.published.append(arguments)
+        return 0
 
     def write_site(self) -> None:
         for page in PAGES:
@@ -104,6 +110,7 @@ def guide(tmp_path, monkeypatch) -> Guide:
     monkeypatch.setattr(dev, "PROJECT_ROOT", guide.root)
     monkeypatch.setattr(dev, "run_pipenv", guide.mkdocs)
     monkeypatch.setattr(dev, "copy_docs_assets", lambda: None)
+    monkeypatch.setattr(dev.pages_site, "main", guide.publish)  # `mkdocs deploy` would replace the site online
     monkeypatch.setattr(dev, "_check_admonition_empty_lines", lambda: None)
     return guide
 
@@ -204,6 +211,7 @@ def test_the_commands_that_write_the_site_leave_the_same_proof(guide, command):
     guide.exit_code = 0
     dev.auto_build_mkdocs()
     assert guide.builds() == 1, "it failed: a server builds again"
+    assert guide.published == ([["guide"]] if command == "cmd_mkdocs_deploy" else []), "only a guide that was built is published"
 
 
 def test_a_removed_site_leaves_no_proof(guide):
