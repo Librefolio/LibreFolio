@@ -9,6 +9,9 @@
 
 import {CHART_GAIN_LOSS, TREEMAP_COLORS} from './chartTheme';
 import {mixOklab} from './chartShades';
+import {parseRgb} from './colorAlpha';
+import {relativeLuminance} from './contrast';
+import type {chartRoles} from './roleColors';
 import {themed} from './themePair';
 import {SERIES_ROLE_VALUES} from './seriesRoles';
 
@@ -26,6 +29,16 @@ export function treemapPnlColor(pct: number | null, isDark: boolean): string {
     const intensity = Math.min(Math.abs(pct * 100), 50) / 50;
     const base = themed(pct >= 0 ? CHART_GAIN_LOSS.portfolio.gain : CHART_GAIN_LOSS.portfolio.loss, isDark);
     return mixOklab(base, themed(SERIES_ROLE_VALUES['--lf-text-primary'], isDark), intensity * TILE_EMPHASIS);
+}
+
+/**
+ * The name on a treemap tile: whichever text of the theme reads best on it, as an ECharts label writes it. A light one keeps the
+ * scrim's shadow under it; under a dark one the shadow would only smudge the letters.
+ */
+export function treemapTileLabel(tile: string, roles: ReturnType<typeof chartRoles>): {color: string; textShadowColor: string; textShadowBlur: number} {
+    const color = roles.readableText(tile);
+    const [text, ground] = [color, tile].map((one) => relativeLuminance(parseRgb(one) ?? {r: 0, g: 0, b: 0}));
+    return {color, textShadowColor: TREEMAP_COLORS.tileLabelShadow, textShadowBlur: text > ground ? 2 : 0};
 }
 
 /** The soft, line and text colours of a plan's margin level, 0 to 1 (PN-R2B, `planMarginScale`): `success` mixed
