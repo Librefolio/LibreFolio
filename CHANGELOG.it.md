@@ -375,6 +375,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Lotti: un dividendo o un interesse pagato dopo aver venduto l'intera posizione va ai lotti che avevi nell'ultimo giorno, invece di restare non assegnato con un avviso, quando è pagato entro 90 giorni da quel giorno; le tasse e le commissioni che gli appartengono lo seguono.
 - Analisi dei lotti: i tooltip del grafico del WAC mostrano le stesse quantità e lo stesso costo unitario della tabella dei lotti, anche dopo trasferimenti e split fra più broker.
 - Analisi dei lotti: il rendimento dei lotti selezionati è lo stesso nella tabella e nel grafico di confronto; un airdrop mostra il suo guadagno in denaro, non in percentuale, e una selezione lo mostra a parte dal suo rendimento; un lotto con un costo sconosciuto non mostra alcun guadagno, e dice perché.
+- Analisi dei lotti: con molti acquisti dello stesso asset (un piano mensile di diversi anni), le altre pagine continuano a rispondere mentre l'analisi viene calcolata, invece di aspettare per secondi; serve anche meno memoria.
 
 #### 📉 Analisi del rischio
 
