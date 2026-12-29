@@ -108,6 +108,10 @@ flowchart LR
 - **How many.** One helper per five assets, from two to four; fewer when the machine lacks CPUs or free memory; at most
   `LIBREFOLIO_AI_EXPORT_PROCESSES`, the server included. With one CPU, or fewer than five assets, the server does it all.
 - **The database is free meanwhile.** The rows are read first, in one turn; the calculation holds no connection.
+- **The server works meanwhile.** It builds the sections that do not wait for the indicators, in the order of the text
+  (`build_ahead.py`). The composition then asks for every section as usual and finds those ready, so the text and the
+  section an error names do not change. Which sections wait is a field of
+  [`ComponentSpec`](ai_export_composition/index.md), `reads_held_series`.
 - **A fault costs time, never the export.** What a process does not deliver, because it died, was too slow or ran out of
   memory, the server computes (`services/platform/calculation_pool.py`).
 - **Pages go first.** These processes have a lower CPU priority than the server, and end 15 s after the last export.
@@ -292,6 +296,7 @@ backend/app/
     ├── datasets/{spec,catalog}.py
     ├── analyses/{spec,catalog}.py
     ├── dependencies.py
+    ├── build_ahead.py
     ├── composer.py
     ├── runtime_service.py
     ├── turns.py

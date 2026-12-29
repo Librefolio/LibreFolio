@@ -3594,6 +3594,15 @@ def services_ai_export_processes(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "AI Export process tests", verbose=verbose)
 
 
+def services_ai_export_build_ahead(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the sections the AI Export builds while its processes compute (EX-P7c): no DB, no process, no network."""
+    print_section("Services: AI Export Sections Built Ahead (EX-P7c)")
+    print_info("Testing: backend/app/services/ai_export/build_ahead.py, dependencies.py (built)")
+    print_info("Tests: the answer, the error and the diagnostics of an export built in one row, whatever fails; what is built meanwhile; the series ended with the export")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_ai_export_build_ahead.py", test_names)
+    return run_command(cmd, "AI Export sections built ahead tests", verbose=verbose)
+
+
 def services_provider_errors(verbose: bool = False, test_names: list = None) -> bool:
     """Run the provider error-path contracts (no DB, no server, no network)."""
     print_section("Services: Provider Error Paths")
@@ -6718,6 +6727,14 @@ Note: No backend server required.
         services_ai_export_processes,
         name="AI Export Processes",
         desc="EX-P7c: the indicators of five assets or more shared out among processes, with the bytes of the server alone; how many, LIBREFOLIO_AI_EXPORT_PROCESSES, the database free meanwhile, and an export that stops ends its processes (own temporary database)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "ai-export-build-ahead",
+        services_ai_export_build_ahead,
+        name="AI Export Sections Built Ahead",
+        desc="EX-P7c: while other processes compute the held assets' indicators the server builds the other sections; the same sections, error and diagnostics as an export built in one row, for every mix of required, optional and failing sections",
         isolation="pure",
     )
     add_test(
