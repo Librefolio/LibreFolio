@@ -1158,6 +1158,22 @@ definitivo; e un bisogno reale di più processi.
 float. Se mai si fa: una `SafeORJSONResponse` che passa da `jsonable_encoder` prima di `orjson.dumps()`, con test di output
 identico sugli endpoint `SafeDecimal` e un benchmark su dati reali.
 
+## 🐢 Una pagina leggera su cento aspetta di più durante un export per l'AI (29/12/2026)
+
+**Status**: 💤 possibile miglioramento a basso impatto · **Priorità**: 🔽 molto bassa, **probabilmente da scartare**
+(decisione del developer, 29/12/2026: non entra nella 1.6).
+
+Mentre girano insieme un export per l'AI e l'import di un file, la risposta tipica di una pagina leggera resta fra 7 e
+12 millesimi di secondo. La più lenta passa da 0,25–0,32 a 0,63–1,20 secondi, con 2 nuclei e 4 fili. Finito l'export,
+passa anche il rallentamento.
+
+**Da dove viene** (dedotto dalle misure, non provato): soprattutto dal carico della CPU. L'export prepara il testo a
+pezzi di circa 0,3 secondi nello stesso giro che serve le pagine. Con più processi accesi i nuclei sono condivisi e gli
+stessi pezzi durano di più: senza import, 0,36 → 0,65 secondi con 2 nuclei, 0,36 → 0,41 con 4.
+
+**Che cosa si potrebbe fare**: pezzi più corti, o fuori da quel giro. Sulla parte che dipende dal carico non c'è niente
+da correggere. Prima di toccare il codice serve una misura che confermi la causa.
+
 ## ⏳ Il server aspetta che finiscano i calcoli prima di fermarsi (decisione del developer, 24/12/2026)
 
 **Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 Da approfondire più avanti · **Priorità**: non detta
