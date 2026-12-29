@@ -8,7 +8,7 @@
  * @module features/assets/detail/assetDetailOverlays
  */
 
-import {currencyFlag} from '$lib/utils/currency/currencyFlag';
+import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
 import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';

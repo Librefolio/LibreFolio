@@ -42,9 +42,11 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, 
 import {writable} from 'svelte/store';
 
 vi.mock('$app/navigation', () => ({goto: vi.fn()}));
-vi.mock('$lib/stores/reference/currencyStore', () => ({
+const currencies = vi.hoisted(() => ({flag: '🏳️'}));
+vi.mock('$lib/stores/reference/currencyStore', async () => ({
     ensureCurrenciesLoaded: vi.fn(),
-    getCurrencyInfo: (code: string) => ({code, flag_emoji: '🏳️'}),
+    getCurrencyInfo: (code: string) => ({code, flag_emoji: currencies.flag}),
+    currencyStoreVersion: (await import('svelte/store')).writable(0),
 }));
 vi.mock('$lib/stores/currencyGraphStore', () => ({fxProvidersVersion: writable(0)}));
 
@@ -57,6 +59,7 @@ import {uiLocale} from '$lib/stores/app/uiLocale';
 import {clearCardInversions, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
 import type {RangeDelta} from '$lib/utils/rangeChange';
 import itCatalogue from '$lib/i18n/it.json';
+import {currencyStoreVersion} from '$lib/stores/reference/currencyStore';
 import FxTable, {type FxRow} from './FxTable.svelte';
 
 /**
@@ -282,5 +285,18 @@ describe('FxTable — the day the change over the range is measured from (CF-4)'
         await fireEvent.click(change);
 
         expect(goto).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('FxTable — the flags of the pair', () => {
+    it('are the currencies’ own once the list of currencies arrives after the table', async () => {
+        const table = await mountTable([EUR_USD]);
+        expect(cellOf(table, 'EUR-USD', 'pair'), 'premise: the list is not in yet').toContain('🏳️');
+
+        currencies.flag = '🇪🇺';
+        currencyStoreVersion.update((version) => version + 1);
+
+        await waitFor(() => expect(cellOf(table, 'EUR-USD', 'pair')).toBe('🇪🇺 EUR → 🇪🇺 USD'));
+        currencies.flag = '🏳️';
     });
 });

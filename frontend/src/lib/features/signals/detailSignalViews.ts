@@ -11,7 +11,7 @@
  */
 
 import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
-import {currencyFlag} from '$lib/utils/currency/currencyFlag';
+import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
 import {getSignalInputFirstDate, getSignalProblem, renderedSignalPointCount, type RenderedSignal, type SignalConfig, type SignalInstanceResult} from '$lib/features/signals';
 import type {CalendarReturnViewState} from './calendarReturn';
 import type {SignalDataSummary} from './components/ChartSignalsSection.svelte';

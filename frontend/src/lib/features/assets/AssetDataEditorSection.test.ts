@@ -36,6 +36,7 @@ import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {_ as t} from '$lib/i18n';
 import {get} from 'svelte/store';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
+import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {rolePair} from '$lib/theme/seriesRoles';
 import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
 
@@ -43,6 +44,7 @@ const api = vi.hoisted(() => ({
     upsertPrices: vi.fn(),
     deletePrices: vi.fn(),
     upsertEvents: vi.fn(),
+    currencies: vi.fn(),
 }));
 
 // Typed loosely on purpose: `typeof import('$lib/api')` makes the checker expand the whole generated client type in this
@@ -57,6 +59,7 @@ vi.mock('$lib/api', async (importOriginal) => {
             upsert_prices_bulk_api_v1_assets_prices_post: api.upsertPrices,
             delete_prices_bulk_api_v1_assets_prices_delete: api.deletePrices,
             upsert_events_bulk_api_v1_assets_events_post: api.upsertEvents,
+            list_currencies_api_v1_utilities_currencies_get: api.currencies,
         },
     };
 });
@@ -374,5 +377,20 @@ describe('AssetDataEditorSection — the line of the prices not saved yet (round
         await new Promise((resolve) => setTimeout(resolve, 0));
         await tick();
         expect(onpendingchange).toHaveBeenLastCalledWith(null);
+    });
+});
+
+describe('AssetDataEditorSection — the flag beside the currency, on a page opened directly', () => {
+    it('is the currency’s own once the list of currencies arrives, in the editor’s label and in the price import’s reminder', async () => {
+        api.currencies.mockResolvedValue({items: [{code: 'USD', name: 'US Dollar', symbol: '$', flag_emoji: '🇺🇸', country_codes: [], country_names: []}]});
+        render(AssetDataEditorSection, {props: {assetId: ASSET_ID, currency: 'USD', chartData: [], events: []}});
+        await fireEvent.click(screen.getByTestId('fx-data-import-btn'));
+        const reminder = await screen.findByTestId('price-import-currency-reminder');
+        const label = screen.getByTestId('asset-editor-currency-label');
+        expect([label.textContent, reminder.textContent], 'premise: the list is not in yet').toEqual([expect.stringContaining('🏳️'), expect.stringContaining('🏳️')]);
+
+        await ensureCurrenciesLoaded('en');
+
+        await waitFor(() => expect([label.textContent, reminder.textContent]).toEqual([expect.stringContaining('🇺🇸'), expect.stringContaining('🇺🇸')]));
     });
 });

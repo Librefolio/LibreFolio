@@ -308,6 +308,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/files/pdfViewerAssets.test.ts",
             "src/lib/utils/files/pdfFontHashes.test.ts",
             "src/lib/features/fx/fxConversionHelper.test.ts",
+            "src/lib/utils/currency/currencyFlag.svelte.test.ts",
             "src/lib/utils/currency/currencyFormat.test.ts",
             "src/lib/utils/currency/messageFigures.test.ts",
             "src/lib/utils/currency/currencyGraph.test.ts",
