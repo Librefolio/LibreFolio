@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📊 Dashboard and Allocation
 
-- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the card names what is missing.
+- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected, not recorded, expected and still to be fixed, each a piece of its own, with the month's total above it where there is room) or «By bond» (each coupon a capsule with its sign, on the track that shows while the bond is yours, a flag at maturity; in a row whose coupons are too close together the capsules narrow and lose the sign, a zoom brings it back), with «Collected in the period», «Expected in the next 12 months, gross» and a bar of the two, the next coupon with its gross amount, and a table of the payment days: first which coupon it is and how it went, then your nominal, the expected gross and what was collected, with the rows of the chosen period on a tinted background. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month. A bond's loyalty bonus counts only the nominal you have held without a break since its issue, and the row says which nominal when it is not all of yours; without the interest start date, the coupons stay counted and the card says that the bonus is not, and that the date is missing.
+- **Your transactions on the Growth chart**: small marks on the line show the days you bought, sold or received a dividend, interest or a reward, on the Dashboard and on a broker's page. Rest the mouse on a mark, or tap it, to read the list. The legend hides one type (deposits and withdrawals start hidden), and the new button beside «Abs» hides them all.
 
 #### 📦 Assets: list, search and editing
 
@@ -37,9 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🧬 Asset profile and enrichers
 
 - **Coupons in a bond's profile**: the «Coupons» card shows the next coupon (its day and the days to it), the bond's rule, a chart of the rate and the coupons, and the table of the payment days per 100 of nominal, from the start of the page's period to maturity. A click on a coupon in the chart picks its row, and a click on a row picks its coupon; without enough data the card says what is missing and opens «Edit data».
-- **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions.
+- **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions. In the panel, countries and sectors each have a line that takes the colour of who wrote the version in force: a source (a circle) or a hand (a diamond), grey where neither has written. The day shown stands out as a column, and a legend names the signs.
 - **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
-- **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, with the value inside, and a mark on the day it is true from, in the colour of who wrote it. The page’s period is shaded. A click on a row of the table moves the line to that day, a click on a mark picks its row.
+- **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, in the colour of who wrote it, with the value inside and, where it fits, the name of the source; a mark says a source (a circle), a hand (a diamond) or the value from before the profile (a hollow diamond). A figure that does not fit is left to the tooltip, never cut short. The page’s period is shaded. A click on a row of the table chooses that day on the lane, with its date above, a click on a mark picks its row.
 - **Borsa Italiana fills more of a bond's coupons**: it now gives the interest start date and, for BTP Valore and BTP Più, the step-up coupon schedule and the loyalty bonus when the bond has one, so the coupon calendar shows their amounts.
 - The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
 - Without an interest start date, a bond's «Coupons» card lists the past coupons from the day of its first stored price, and a line says what is missing.
@@ -53,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The two error bars of a dot say how uncertain its figures are, four quadrants split the chart, and a fainter dashed line is the one of three months earlier.
   - An asset you had sold, or not yet bought, on that day has a hollow dot and its name in italics.
   - The Correlation tab of the Assets page has the same time bar, windows and error bars under «What did each of these pay for its risk?».
+- **«Sync» in the yearly bars**: when a benchmark has no bar in the years on screen, a «Sync» button in the bars' box downloads its prices for those years and redraws the chart. It helps when the asset already existed then and LibreFolio lacks its prices; a younger asset keeps those years empty.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -65,7 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PAC allocator: a Broker's cash can have a target**, like an ETF: «keep 10 % in cash» is now one of the plan's weights. A cash target the plan cannot fill is refused, and the step says why.
 - **Keep searching, or keep the plan** (PAC allocator and Portfolio rebalancer). When the time runs out on a plan that is not proven the best, the plan is shown at once, with «Keep searching» and «This is fine». The plan you see is never lost; with no answer within 2 minutes, it stays. If the server is stopping, or the connection with it drops, the plan stays and the line above it says so.
 - **The result says how good the plan is** (PAC allocator and Portfolio rebalancer). Above the badges, «How good it is» tells whether the plan is proven the best or how much better the best one could be at most, with a colour from green to yellow, and «Score» shows the score with a tooltip that explains it. While the search runs, the waiting bar counts the seconds against the search's time limit.
-- **Portfolio rebalancer: the quantity field says where its value comes from.** An icon marks a quantity copied from LibreFolio; once you change it, a yellow arrow brings the copied value back. The currency of the average cost is in the column's title.
+- **Portfolio rebalancer: the quantity field says where its value comes from.** An icon marks a quantity copied from LibreFolio; once you change it, an amber arrow brings the copied value back. The currency of the average cost is in the column's title.
 - **Searches in turns:** on a server with fewer than three usable processors, the waiting panel says which turn the searches are on.
 - **All the cash** (PAC allocator and Portfolio rebalancer): on the «Targets» step, «Add a cash entry» offers «All the cash»: one target, one minimum and one maximum for the cash with no row of its own, on any Broker and in any currency.
 
@@ -105,6 +107,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A restore can delete old backups to make room for its safety backup.** When the disk is almost full, LibreFolio lists the backups that may go, so that you can download them first, and deletes only as many as it needs: first those with a damaged database, then the oldest. Without your permission, only those your clean-up limits would delete go. A restore left waiting for room says on its card what it needs now: how much to free, or which backups would have to go, with their downloads and a box to tick to allow it before the restart.
 - The guide has a privacy page for whoever hosts LibreFolio: who can read the data, what the browser stores, what leaves the server and how to answer a request.
 
+#### 🛠️ Server, API and command line
+
+- **For hosting panels and scripts**: the line of `backup pending --json` also says whether a safety backup is kept and when the newest one was made (`newest_safety_backup`), even when the state of the restore cannot be read, and that `--recover previous` moves no data (`previous_moves_data`).
+- **For hosting panels and scripts: why the owner has no account after a restore.** The line of `backup pending --json` and `GET /api/v1/panel/status` (in `restore`) give `owner_refusal`, one word such as `email_taken` or `no_account`, or `null`. Never a name or an address.
+- **Managed instances: `backup pending --recover new_owner` creates an account for the owner** when nobody in the restored data can be taken for them. It shows the username and the address, and asks before it writes; a script adds `--yes`. The owner receives a link by email to choose a password, and every other account stays as it is.
+- **For hosting panels: whether the owner confirmed their address.** `GET /api/v1/panel/status` gives `owner_email_confirmed`: `true` once the owner opens a link emailed to the address in `LIBREFOLIO_ADMIN_EMAIL`, `false` until then, `null` when nothing can be said. Never the address.
+
 ### 🔄 Changed
 
 #### 📥 Broker imports
@@ -129,6 +138,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Revolut: crypto coins now show their name in the **Resolve Assets** step («BTC (Crypto)»), as in Bitvavo and Crypto.com; a new asset created from the import starts with that name.
 - **Uploading a large report is faster and lighter.** To tell which broker a report comes from, the app reads only its beginning: a long Excel file no longer takes many times its size in the server's memory.
 - The Generic CSV import takes away the apostrophe written before a text that starts with `=`, `+`, `-` or `@`.
+- **Checking a long report for duplicates is much faster.** The app reads the saved transactions of all its days together, instead of asking for them row by row: with thousands of rows you no longer wait many seconds.
 
 #### 🧾 Transactions and linked charges
 
@@ -145,12 +155,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In the allocation by type, a family's share is now taken on the family's total, so it can differ by 0.01 from the sum of its parts (66.67% instead of 66.66%).
 - The world map of the geographic allocation now moves smoothly to its new colours when the values change, instead of jumping.
+- In the «Other Period Effects» table, the badge of an income or a cost is now an outline in the colour of the gain or the loss: a full badge is only for a state.
+- Changing the period on the Dashboard and on a broker's page is quicker: the portfolio is no longer calculated again for each new start date.
 
 #### 📦 Assets: list, search and editing
 
 - Asset form, provider section: the label now reads «History updated: …», with the date and time the provider was last read.
 - Choosing an asset in **Merge assets** and in the import review now uses the same picker as the rest of the app, with filters by type and currency.
 - In the asset and exchange-rate tables, sorting by change puts missing values at the end, in both directions, instead of counting them as zero.
+- **Sync warnings.** Before a sync, the warning about data already stored no longer sets apart what you entered by hand: where data arrives for the same date, the new one replaces the previous one, however that one got there.
 
 #### 💱 Exchange rates
 
@@ -163,11 +176,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
 - The lot history window writes its dates like the rest of the app, with the month's short name.
+- **New colours for the lots.** LONG and SHORT each have a colour of their own, used for nothing else, instead of the green of a success and the red of an error. A closed lot is now a warm grey, and a split in the lot history has the colour of a distributed lot.
 
 #### 📉 Risk Analysis
 
 - «Compared with» on the Risk tab, portfolio and brokers: the difference, tracking error, information ratio and return by year now cover the whole period even when you hold an asset whose first price falls inside it. Before, they started from the day all your assets had a price. Example: over January to June, with an ETF first quoted on 1 March, they now start on 1 January. The Beta and Correlation of each holding still start on that later day.
 - **The portfolio is measured as you really held it**: in «Am I being paid for this risk?» its figures, its beta and correlation, and the yearly bars against a benchmark now read its real history, day by day, no longer today's holdings projected into the past. Risk contribution and «What if…?» still use the holdings you have today.
+- On a wide screen, «Am I being paid for this risk?» draws the return by year beside the risk/return chart, which now has a title of its own.
+- **The Risk tab on a phone, one question at a time**: on a narrow screen the tab — Dashboard, brokers, an asset — shows one question, with arrows to the next and a menu that lists them all, each with its main figures. On a wide screen every question stays on the page and a bar with their names follows the scroll.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -182,6 +198,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export: lot tables show FIFO and LIFO side by side; the AI asks which one your tax rules use.
 - AI Export: **Protection Strategies** and **Market Regime** give the portfolio's bad month and volatility twice, on today's holdings and on the portfolio's own history. Before, only today's holdings were measured. The AI decides on today's holdings; after a large purchase, sale or deposit the two can be far apart.
 - AI Export: **Portfolio Rebalancing** and **Market Regime** know that the Portfolio rebalancer can also sell. The AI points to «Invest and sell» only if you allow sales, and leaves the units and the tax estimate to the tool; the steps it gives you include the Tax step.
+- AI Export: an export is ready sooner, most of all **Protection Strategies** and **Market Regime**. The indicators of five or more assets are calculated on several processor cores at once, when the server has them to spare. For a portfolio or a broker the app also calculates the portfolio once, no longer two to four times, and reads the data of the lot tables for all your assets together.
 
 #### 🖥️ Interface and accessibility
 
@@ -196,6 +213,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Where an arrow shows whether a value rose or fell, the figure no longer repeats it with a + or −; screen readers say «rising» or «falling».
 - A change too small to show, such as `0.00%`, no longer has an arrow or a gain or loss colour.
 - Icons kept on other sites (brokers, assets, data sources, avatars) now come from your instance; when one cannot be had, a generic icon takes its place.
+- Selected rows and options have a lighter background. A successful operation now has a green of its own, closer to teal, different from the green of a gain. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
+- **Forms and tables use the colours of the charts**: a pair being split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes. When you link an event, dividends and interest have the colour they have in the charts.
+- A name too long for its space, in a table or on a card, now ends with an ellipsis (…) instead of being cut mid-letter. It still scrolls by itself to show the whole of it, unless your system asks for reduced motion.
+- The app pauses less while it calculates: it cleans up its memory less often, so the pauses are fewer and shorter, and long calculations finish sooner.
 
 #### 📈 Charts
 
@@ -203,6 +224,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Range filters write the values under the slider in the short form of your language from a thousand up (12.345K), with every digit; the percentage axis of the lot comparison writes the percent sign the way your language does (12,5 % in French).
 - Charts library updated (ECharts 6.1): the date axis of some charts, the lot charts among them, now labels slightly different days.
 - The texts a chart writes by itself — month names on date axes, the zoom bar — follow the app language instead of the browser's.
+- **New colours for the asset types, the sectors and the countries**, in charts and badges: deeper, and easier to tell apart in both themes. Liquidity is now teal, bonds and the «Utilities» sector are olive green. In the light theme the types of ETF are all lighter shades of the ETF blue. The part with no data is a quiet grey, and so is a correlation near zero.
+- **New colours for chart signals**: twenty, in a light and a dark set, used in order: a new signal takes the first free one. The signals you already saved take the new colours too and follow the theme; none of the twenty is green, so the old lime turns ochre. A colour you picked yourself stays as it is.
+- **One colour for one thing, in the cards and in the charts:** the net worth and a price line are slate blue, no longer the green of a gain; the purchase cost is bronze in the **Net Worth** card and in the growth chart; money paid in is blue and money taken out grey, neither a gain nor a loss: in the card's tooltip they are marked 📥 and 📤, no longer by a green and a red dot. A dividend, an interest and a reward keep their colour in the growth chart, in the lots and in the price chart's tooltip. An open lot is green, and one in transit is blue. The lines of the brokers no longer use the slate of the «held» assets, too close to the total. The axes and the grids of the charts are a little easier to see.
+- **What has no data is hatched, not coloured** as if it were a category: the sectors marked «No data» in the allocation pie, in its history and in both legends, the countries with no data on the world maps, and the uncategorised part in the bars of the PAC allocator and the Rebalancer. «Other» is a real amount and stays a full colour. In the history by area, the part with no data is now called «No data»: before, it was called «Other».
 
 #### 🗂️ Files and storage
 
@@ -210,6 +235,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
 - **Uploads go to the disk a piece at a time.** A large file on the Files page no longer takes its whole size in the server's memory, and an upload of a file or a broker report that fails half way leaves nothing behind.
 - **Previews open sooner in the grid of the Files page**: the file you open no longer waits for the thumbnails of the whole folder.
+- The preview of a table (CSV, Excel) now has the app's own colours in the light theme too.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -235,10 +261,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Managed instances: before a restore, LibreFolio says that the new owner signs in with a new password, chosen from the link sent by email, and that their old password and their links to a sign-in provider stop working.
 - The full Docker image is about 60 MB smaller: the guide's screenshots are compressed more, and by eye they look the same.
 - The online guide is much lighter: it publishes its screenshots only as WebP. If you still run a light image of 1.2.1 or earlier, its guide shows no screenshots until you update.
+- The guide's diagrams and its note, tip, example, warning and danger boxes follow the app's colours in both themes, and its charts are readable in the dark one.
+- The guide's image check (**Verify the Image You Pull**) now asks for the repository, the release workflow and the version: a nightly no longer passes for a release. If a script of yours runs the check, update its command.
 
 #### 🛠️ Server, API and command line
 
 - The backup, restore and database commands say first what happened, then what to do, with each command alone on its line. Colours appear only on a terminal, and never when `NO_COLOR` is set.
+- **Less memory on small machines:** the server keeps up to 10 results of the portfolio calculation, for 2 hours; before, it kept 30 for a whole day. One result now serves every period that ends on the same day.
 
 ### 🐛 Fixed
 
@@ -261,9 +290,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Import files window** (broker page and Dashboard): closing the window after closing its upload area no longer asks whether to discard files you can no longer see. The files picked there are dropped with the area.
 - **Import files window**: when an upload fails half way, the files not sent stay picked, so you can remove or rename the one at fault and send the rest again. Those already received leave the picked list and appear in the files list.
 - Rabobank and Saxo: a row whose amount has the wrong sign for its type (a dividend that takes money out, a fee that brings money in) is no longer imported with the sign turned round; it is listed in a warning with a link to open an issue. For Rabobank, interest charged is a Fee, and the dividend tax (`Dividendbelasting`) is a Tax linked to its dividend. Rows imported by an earlier version stay as they are.
-- Rabobank, Saxo, Bitvavo, Delta and CoinTracking: one broken row (a «Total» line shorter than the others, a `NaN` instead of an amount, a fee that is not a number, a currency that is not one, such as a Bitvavo trade paid in USDC) no longer makes the import of the whole file fail, nor is it imported without its fee. The row is listed in a warning with a link to open an issue, and the others are imported.
+- Rabobank, Saxo, Bitvavo, Delta and CoinTracking: one broken row (a «Total» line shorter than the others, a `NaN` instead of an amount, a fee that is not a number, a currency that is not one, such as a Bitvavo trade paid in USDC) no longer makes the import of the whole file fail, nor is it imported without its fee. The row is listed in a warning with a link to open an issue, and the others are imported. In every other importer too, a cell that says `NaN` or `Infinity` where a number should be, or a currency code that does not exist, no longer makes the whole file fail: only its row is listed, or shown with the problem to fix.
+- **Broker imports: a row whose currency is not a currency is left out**, in every importer: a name or a number instead of the code (`EURO`, `978`), or `XXX`, which means «no currency». It is listed in a warning; before, `XXX` was saved as it was. `ALL` is still read as the Albanian lek. One exception, the Crédit Agricole securities file: its amounts are already in euros, so a name or a number in place of the code still reads as euros.
+- Saxo: a quantity such as `1,250` is read as 1250 when the price beside it has a decimal point (`Buy 1,250 @ 2.00 EUR`); before, it was read as 1.25. When the row does not say which it is, it is left out and listed in a warning.
+- Revolut (investment account): a row that ends too early no longer makes the import of the whole file fail, and a row with no currency, neither in its column nor beside the amount, is no longer read in dollars. Only that row is left out and listed in a warning.
+- Coinbase, Crypto.com, eToro, Swissquote and Investimental: here too, a row that ends too early no longer makes the import of the whole file fail. Only that row is left out and listed in a warning; for Investimental the whole order it belongs to, and for a Swissquote currency conversion both its rows.
+- eToro: an instrument whose currency cannot be recognised (`SYN/EURO`) is left out and listed in a warning, no longer read in dollars. DEGIRO: when one of the two rows of a currency conversion has no currency, or one that does not exist, both are left out; before, the other one was imported alone.
+- Trading 212: when no row of a file can be imported, you now see the warning that lists the rows left out. Before, the file was refused with «The file holds no valid transactions.» and nothing else.
+- Deblock shows its logo again.
 - Bitvavo, CoinTracking, Crypto.com and Delta: SOL is now read as Solana. It is also the code of an old Peruvian currency, so a deposit, a withdrawal, a reward or a fee in SOL was refused with an error, and CoinTracking and Crypto.com left out purchases and sales of Solana. To add those rows, import the file again and skip the ones you already have.
 - Saxo: a file whose column names have a space beside them is recognised. Bitvavo: a row without a type is listed in a warning, no longer left out in silence. In 23 CSV importers, the generic one included, a warning names the right line of the file also after a blank line.
+- Investimental (beta): an order with a quantity, an amount, a fee, a time or a trade number that cannot be read is no longer imported from its other lines. Before, a sale filled in several parts could be saved with only some of its shares. The whole order is listed in a warning with a link to open an issue, and the other orders are imported.
+- eToro, Interactive Brokers, Parqet, Relai, Revolut, Scalable Capital and Trading 212: a row whose fee or tax cannot be read is listed in a warning with a link to open an issue, no longer imported without it. Before, your cash was off by that amount and nothing told you.
+- Avanza, BUX, Coinbase, Fineco, Freetrade, Schwab, Swissquote and Scalable Capital (dividends and interest): when a fee or a tax cannot be read, the row is still imported with its right cash total, and a warning now names the row whose charge is missing. On a row whose amount does not hold the charge, such as a Fineco dividend or a Coinbase reward, the whole row is listed instead. Intesa Sanpaolo: a holding whose number of shares cannot be read is listed, no longer left out in silence.
 
 #### 🧾 Transactions and linked charges
 
@@ -290,6 +329,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📊 Dashboard and Allocation
 
 - The weekend profit-and-loss candles no longer depend on an asset you do not own yet.
+- A period that starts on a weekend or another day without prices now opens with the same profit-and-loss candle a longer period shows for that day. Before, its first candle was flat. The closing value does not change.
 - Dashboard › Your Positions › Map: the value and NAV weight of a broker or an asset type are now the portfolio's own totals — the weight is no longer a sum of rounded percentages, and a position with a negative value is counted.
 - On a phone, the Allocation card's title stays on one line: the «Analyze» badge moves to a row of its own under it.
 - The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
@@ -302,6 +342,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The MWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the MWRR and the Timing effect read "—". They now keep the return you had reached, and the days the portfolio stays empty are not counted. If you put money back, the period's MWRR leaves those empty days out too, so it can read a little differently than before; the annualized one does not change.
 - **Assets sold short are now part of the portfolio's value**: with Allow Short Selling on, the money from the sale was counted and the units you still have to buy back were not, so the net worth, the gain and the returns were too high. A short position now counts as a debt at today's price: it gains when the price falls and loses when it rises. It is a row marked «SHORT», a «Short positions» line under the pies says what is owed, the allocation history draws it below zero, and the analyses on today's weights say they cannot count it.
 - **Brokers**: while the figures of a broker are still loading, or cannot be read, its card shows «—» instead of «No cash positions» and zero assets.
+- **Dashboard and broker page**: when the data could not be loaded, they showed zero figures and «No data available», like an empty account, with nothing to say something had gone wrong. Now they say «The data could not be loaded.», with **Retry**.
+- **Dashboard and broker page, Transactions tab**: when the list could not be read, nothing said so, and after changing the period or the brokers it kept showing the previous rows. Now the tab says «The data could not be loaded.», with **Retry**.
+- **Dashboard and broker page, «Refresh»**: when it failed, the message showed the technical words of the request (such as «Request failed with status code 500»). It now shows the reason the server gives, when there is one.
 
 #### 📦 Assets: list, search and editing
 
@@ -315,6 +358,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When an asset is saved but its prices cannot be updated, a warning now says so instead of only «saved».
 - **Prices are up to date after the computer sleeps.** A laptop, a NAS or a virtual machine that was suspended showed the prices of before the sleep for a while after waking, because the time asleep was not counted. They are now read again at the first request.
 - **Assets table.** The «Tx» filter no longer covers the «Type» title, and the type badge is shown whole. The columns you can switch on (risk figures, «Units/quote») have room for their titles too.
+- **Assets and exchange rates.** Opened directly, by a reload or a saved link, their lists and pages now show the flag of each currency instead of a white one. On the Dashboard and a broker's page, an amount drawn before the list of currencies has loaded no longer stays without its symbol and flag.
 
 #### 💱 Exchange rates
 
@@ -324,6 +368,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed, or the rate of the new amounts once you change one.
 - FX pair page: when a newly added pair is opened before its rates arrive, the comparisons now appear once the first sync ends, without «Reload».
 - The CSV file of exchange rates that the app exports can be imported back as it is: its "base" and "quote" columns give the direction.
+- The Central Bank of Kenya shows its logo again.
 
 #### 🧮 Lots analysis
 
@@ -332,6 +377,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
 - Lots analysis: the return of the selected lots is the same in the table and in the comparison chart; an airdrop shows its gain in money, not a percentage, and a selection shows it apart from its return; a lot with an unknown cost shows no gain, and says why.
+- Lots analysis: with many purchases of the same asset (a monthly plan of several years), the other pages keep answering while the analysis is computed, instead of waiting for seconds; it also needs less memory.
 
 #### 📉 Risk Analysis
 
@@ -346,6 +392,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Risk on a phone, «What if…?»: the button that replays the period where every asset has a price now stays inside its box, on two lines when needed.
 - **The end of the period in the risk measures**: when the portfolio's value moved after the last price of what you held (a sale, interest, a fee, a new exchange rate), the measures left that move out and could show a different return from the Dashboard. They now count it. If that move is a loss of the whole capital, they show «—», as they do for any such loss.
 - **The comparison with a benchmark**: after you sold an asset, or with cash alone, some days were left out, so your return there could differ from the Dashboard, and a sale could change the beta and correlation of the months before it. Those days now count, with the benchmark at its last price. A benchmark in another currency starts from the exchange rate of the period's first day.
+- Risk Analysis, table of «Am I being paid for this risk?»: the rows of the portfolio and of the benchmark now light up under the pointer, like the others.
+- Correlation tab of the Assets page, «How much did each of these hurt?» and «How did each one move?»: the small line under a figure, with its dates and its duration, wraps in its cell instead of being cut.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -368,6 +416,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With money or assets in another currency, the Targets step said an exchange rate already saved was missing: it now reads it at once.
 - PAC allocator and Portfolio rebalancer: a list of your Brokers that cannot be loaded is no longer read as «you own no Broker». The copy windows, the Assets and FX steps and «Calculate plan» now say that it could not be loaded.
 - **Copied distribution, «Use as target»:** the plan now also asks before replacing a target you typed that is not a readable number. Before, it replaced it without a word.
+- **PAC allocator and Portfolio rebalancer: they could stop answering.** In Docker, stopping a calculation or closing its page while it was looking for the best plan could leave its place on the server taken for good. After two of them, both tools said that the service was not available, to every user, until LibreFolio was restarted. The place is now free again at once.
 
 #### 🤖 AI Export
 
@@ -380,6 +429,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export of a currency pair no longer fails when a linked position has no known value: it lists that position and gives the total of its currency as not known.
 - AI Export of a currency pair no longer fails when an exchange rate is missing in the app: it gives the amounts in their own currency and tells the AI which rate is missing.
 - **AI Export**: when the list of your brokers cannot be read, for example because the connection drops, the choices stay on. Before, they turned off and the page said that you own no broker.
+- AI Export: several exports asked at the same time no longer fail together. The server prepares them one at a time, and the page waits up to 90 seconds instead of 30; when it takes longer than usual, the panel says so.
 
 #### 🖥️ Interface and accessibility
 
@@ -392,6 +442,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, an asset's profile now reads in full: figure names wrap inside their card, the names under «Asset enrichers» are no longer cut, and «Latest changes» shows its page selector only when there is more than one page, so it no longer covers the rows.
 - **A broker list that cannot be loaded is now said on screen**, with **Retry**. The Dashboard and the Brokers page no longer look like an empty account, and the pages that still show data say it may be incomplete.
 - **Broker page, Info tab**: the account state («Active» or «Closed») is shown in your language.
+- The lighter text is now easy to read also on a selected row, on a grey badge and on a panel under the pointer, where it was too faint.
 
 #### 📈 Charts
 
@@ -405,6 +456,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Files page and a broker's imported files: a preview that fails now says so in your language.
 - In the file preview, a zoomed image can now be moved with the arrow keys, not only by dragging it.
 - When the spreadsheet preview cannot draw its grid, it now shows the plain table instead of retrying without end and freezing the page.
+- **Upload areas** (Files page and «Import Files» window): after renaming or cropping a file, taking another one off the list could put «Restore original» on the wrong row, and pressing it overwrote that file with a different one. Each file now keeps its own «Restore original», and none is left once the list is cleared or sent.
+- **Files page, uploading files**: when an upload failed half way, the files not sent disappeared from the upload area and those already received did not show in the list. The files not sent now stay, so «Upload» sends only them; those received leave the area and appear in the list. After a change of tab, «Close» no longer asks about files that are not listed.
+- **Files page, uploading broker reports**: after an upload that failed half way, pressing «Upload» again sent once more the reports already received. A report received now leaves the window, the others keep their broker, and sending them again keeps them in the same report set. While they are being sent, the window shows it and cannot be changed or closed.
+- **Files page, broker report upload errors**: an error other than the space limit was written on the page, hidden behind the window. It is now shown inside the window, with the reason the server gives when there is one, instead of the technical words of the request. A list that cannot be loaded, a file upload and a deletion that fail now show the reason the server gives too, when there is one.
+- **Files page, deleting a file from its card** (**Show as cards**): one press on the bin deleted the file for good. It now asks first and names the file, as the list does.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -418,6 +474,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The limit on wrong passwords holds for attempts sent at the same moment.** Many wrong passwords sent together could all be checked, past the limit of 10. Now each one counts before it is checked, at the sign-in, the password and email changes and «send the link again».
 - On a phone, the email address and the date of an account stay inside its row in the **Users** tab, and a settings list near the bottom of the page opens upwards.
 - **Preferences**: when the server refuses to save, the page says why, instead of «Request failed with status code 403».
+- **Global Settings**: here too, a refusal of the server now says why, instead of a technical message such as «Request failed with status code 400».
+- While you choose an icon or an avatar by its address, the site that holds the picture is no longer told which instance asks for it.
 
 #### 🐳 Docker, backups and documentation
 
@@ -436,11 +494,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - After **Restore and restart**, a restore that is still waiting says so, instead of «The restore did not go through».
 - When the state of a restore cannot be read, `backup pending` prints a command that restores the safety backup as it is.
 - In the restore report, the two fields of **Check a password before you restore** now line up when they stand side by side.
+- **A kept backup whose details cannot be read no longer blocks the others.** When the file with its details, `state.json`, was damaged in a certain way, the list of backups failed to load, the automatic clean-up stopped, and LibreFolio did not start while a restore was waiting. That backup is left out of the list and stays on the disk; the others work as usual.
 
 #### 🛠️ Server, API and command line
 
 - **`./dev.py db` works on the database it names**: with `LIBREFOLIO_TEST_MODE` on, or with `.env` and the shell set differently, `db create-clean` could delete one database and create another again.
 - **`./dev.py db` commands and a starting server no longer change the same database together**: `db upgrade` waits for the server's migration to end; `db downgrade` and `db create-clean` refuse and change nothing.
+- **Managed instances: `user reassign-owner` also reopens an instance whose restore could not give the owner an account.** The page «The owner's account is not ready» stayed after it, because the restore still held the refusal: now a restart is enough.
+- **The owner's account after a restore: `backup pending --recover owner` takes the account that has the owner's address** when the one chosen at the restore is no longer there. Before, it tried the missing one again, for nothing. The line of `backup pending --json` says it with `owner_changed`.
+- **Managed instances: a second restore no longer reopens an instance that waits for its owner.** Confirmed over a restore whose owner has no account yet, then dropped or undone, it left the instance open, and nobody gave the owner an account. Now LibreFolio stays closed, and `backup pending` says again what the owner needs. Until the second restore ends, `user reassign-owner` is refused.
 
 ### ⚠️ Breaking changes
 
@@ -452,6 +514,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Freetrade**: in new imports, the Stamp Duty and FX Fee of a buy or sell become a TAX and a FEE linked to the trade, and the trade amount no longer includes them. Transactions imported before are not changed.
 - **Crédit Agricole 2.2.0**: to get the history before your account export, delete the broker's Crédit Agricole transactions and import again.
 - **Rabobank and Saxo (🧪 Beta)**: an amount imported with its sign turned round stays as it is: for example a reversed dividend saved as a dividend received, a credit saved as a Fee or, for Rabobank, interest charged saved as interest received and a dividend tax saved as a dividend. Delete those transactions first, then import the file again: Rabobank's interest and dividend tax come in right; every other such row, of either broker, is listed in a warning, for you to add by hand.
+- **Saxo (🧪 Beta)**: a quantity such as `1,250` imported as 1.25 stays as it is, and importing the file again adds the right row beside it. Delete that transaction first, then import again.
 
 #### ⚙️ Settings, plugins and accounts
 

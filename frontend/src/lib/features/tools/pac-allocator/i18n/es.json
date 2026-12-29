@@ -309,7 +309,7 @@
             "zero_selected_funding": "La liquidez seleccionada es cero.",
             "fx_rate_inconsistent": "Este tipo de cambio no es coherente con los tipos de cambio de {source_currency} y {destination_currency} frente a {valuation_currency}: convertir {source_currency} a {destination_currency} crearía valor. Alinea los tipos de cambio o define un spread de conversión.",
             "saved_fx_skipped": "El tipo de cambio {pair} guardado del {skipped_date} no es válido y se ha omitido: en su lugar se ha usado el del {used_date}. Corrígelo en el editor del tipo de cambio {pair} (Editar tipos de cambio); hasta entonces, los resultados pueden ser ligeramente aproximados.",
-            "bound_max_below_current": "El máximo está por debajo de lo que el plan ya posee y las ventas están desactivadas.",
+            "bound_max_below_current": "El máximo está por debajo de lo que el plan ya posee: solo la estrategia «Invertir y vender» puede respetarlo.",
             "bound_min_above_max": "El mínimo es mayor que el máximo.",
             "bounds_min_sum_exceeds_reference": "Los mínimos suman {minimums}: más que el dinero que el plan puede invertir, {reference}.",
             "bounds_unsatisfiable": "Ningún plan cumple los mínimos y máximos fijados aquí.",
@@ -325,7 +325,7 @@
           "portfolio_rebalancer": {
             "carried_loss_negative": "La pérdida arrastrada no puede ser negativa.",
             "cost_basis_negative": "El coste de adquisición no puede ser negativo.",
-            "holdings_missing": "Faltan las posiciones.",
+            "holdings_missing": "Este escenario no tiene ninguna posición: el Reequilibrador de cartera parte de lo que ya tienes. Para invertir desde cero, usa el Asignador PAC.",
             "nonpositive_current_portfolio": "La cartera actual no tiene valor.",
             "sell_fee_missing": "Falta la comisión de venta.",
             "sell_inventory_exceeded": "La venta supera la cantidad que tienes.",
@@ -777,7 +777,7 @@
               "limitsBody": "Sin los límites existe un plan: son ellos los que lo excluyen. Revísalos:",
               "limitMinimum": "mínimo {value}",
               "limitMaximum": "máximo {value}",
-              "trappedCash": "{amount} de la liquidez elegida no es alcanzable por el plan: ninguna ruta la lleva a un activo o a una liquidez con un objetivo superior al 0 %. Para usarla, elige en el paso Brókeres quién puede usar esa liquidez o, en el paso Rutas, haz que el bróker que la tiene compre un activo."
+              "trappedCash": "{amount} de la liquidez elegida no es alcanzable por el plan: ninguna ruta la lleva a un activo o a una liquidez con un objetivo superior al 0 %. Para usarla, elige en el paso Brókeres quién puede usar esa liquidez o, en el paso Rutas, haz que el bróker que la tiene compre uno de esos activos."
             },
             "limit": {
               "complete": "El resultado de abajo sigue completo y consultable.",

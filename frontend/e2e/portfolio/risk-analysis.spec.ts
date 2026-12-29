@@ -5,6 +5,7 @@ import {expectChartCanvas} from '../fixtures/charts';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {TEST_USER} from '../fixtures/test-users';
 import {measureFieldRow} from '../fixtures/phone-field-row';
+import {riskQuestionRow, showRiskQuestion} from '../fixtures/riskQuestion';
 import {schemas} from '../../src/lib/api/generated';
 import {CATALOG, installRiskMocks as installRiskPayloadMocks, type RiskAnalyticRequest, type RiskMockOptions as RiskPayloadOptions, type RiskRequest} from './risk-mocks';
 
@@ -260,6 +261,7 @@ async function openDashboardRisk(page: Page): Promise<Locator> {
  * `openLevel4`.
  */
 async function openLevel4Drawer(panel: Locator): Promise<Locator> {
+    await showRiskQuestion(panel, 'l4');
     const level4 = panel.getByTestId('risk-level-4');
     await expect(level4).toBeVisible({timeout: 10_000});
     if ((await level4.getAttribute('data-open')) !== 'true') await panel.getByTestId('risk-level-4-toggle').click();
@@ -711,6 +713,16 @@ async function unheldBenchmarkId(page: Page): Promise<number> {
     const candidate = [...names].find(([assetId, name]) => !STUB_HOLDINGS.includes(assetId) && name !== '');
     if (!candidate) throw new Error(`No asset outside ${STUB_HOLDINGS.join(', ')} to stand as a benchmark nobody holds. Check populate_mock_data.py.`);
     return candidate[0];
+}
+
+/** As `unheldBenchmarkId`, one whose prices a source can download: «Sync» in the yearly bars offers no other. */
+async function syncableBenchmarkId(page: Page): Promise<number> {
+    const response = await page.request.get('/api/v1/assets/query');
+    expect(response.ok(), `the asset list answered ${response.status()}`).toBe(true);
+    const assets = (await response.json()) as {id: number; provider_code?: string | null}[];
+    const candidate = assets.find((asset) => !STUB_HOLDINGS.includes(asset.id) && asset.provider_code);
+    if (!candidate) throw new Error(`No asset with a price source outside ${STUB_HOLDINGS.join(', ')}. Check populate_mock_data.py.`);
+    return candidate.id;
 }
 
 /**
@@ -1593,6 +1605,7 @@ test.describe('Risk analysis functional integration', () => {
 
             for (const width of [320, 390, 430]) {
                 await page.setViewportSize({width, height: 812});
+                await showRiskQuestion(page, 'l4');
                 const sticksOut = () =>
                     offer.evaluate((button) => {
                         const frame = button.closest('[data-testid="risk-replay-excluded"]')!.getBoundingClientRect();
@@ -2544,11 +2557,12 @@ test.describe('Risk analysis functional integration', () => {
                 await page.mouse.move(0, 0);
 
                 // 1. The tints, computed. Red: the references are plain again, painted like any row — the
-                //    review-4 defect. The sky and the amber are categorical and stay written out. A plain row
-                //    is the card role, no longer white since T's lot «le tabelle» (16/10): a holding row is
-                //    compared with `--lf-surface-card` as the page resolves it, never with a hex.
-                await expect.soft(portfolioRow, 'the portfolio row is not tinted like its dot (sky, at a tenth)').toHaveCSS('background-color', 'rgba(2, 132, 199, 0.1)');
-                await expect.soft(benchmarkRow, 'the benchmark row is not tinted like its dot (amber, at a tenth)').toHaveCSS('background-color', 'rgba(217, 119, 6, 0.1)');
+                //    review-4 defect. Each row is compared with its role as the page resolves it, never with
+                //    a hex: the portfolio's is `info-soft`, the benchmark's `warning-soft`, a holding's the card.
+                const portfolioTint = await roleBackground(page, '--lf-info-soft');
+                const benchmarkTint = await roleBackground(page, '--lf-warning-soft');
+                await expect.soft(portfolioRow, 'the portfolio row is not on the tint of its dot').toHaveCSS('background-color', portfolioTint);
+                await expect.soft(benchmarkRow, 'the benchmark row is not on the tint of its dot').toHaveCSS('background-color', benchmarkTint);
                 const plainRowColour = await roleBackground(page, '--lf-surface-card');
                 await expect.soft(holdingRow, 'a holding row is tinted: only the references are').toHaveCSS('background-color', plainRowColour);
 
@@ -3267,6 +3281,7 @@ test.describe('Risk analysis functional integration', () => {
         expect(wide!.figuresTop, 'the figures are not under the bar').toBeGreaterThan(wide!.trackTop);
 
         await page.setViewportSize({width: 375, height: 812});
+        await showRiskQuestion(page, 'l2');
         await expect
             .poll(
                 async () => {
@@ -3292,6 +3307,7 @@ test.describe('Risk analysis functional integration', () => {
         await page.setViewportSize({width: 375, height: 812});
         await installRiskMocks(page, {concentration: true});
         const panel = await openDashboardRisk(page);
+        await showRiskQuestion(panel, 'l2');
         const level2 = panel.getByTestId('risk-level-2');
         await expect(level2.getByTestId('risk-correlation-heatmap'), 'the stub draws no matrix').toBeVisible({timeout: 15_000});
         await expect(level2.locator('[data-testid^="risk-l2-divergence-bar-"]').first()).toBeVisible();
@@ -3834,6 +3850,7 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
     test('on a phone the benchmark and the rate end at the right edge of their row (TL-E)', async ({page}) => {
         await page.setViewportSize({width: 375, height: 812});
         const panel = await openDashboardRisk(page);
+        await showRiskQuestion(panel, 'l3');
         const row = panel.getByTestId('risk-l3-benchmark');
         await expect(row).toBeVisible({timeout: 30_000});
         await row.scrollIntoViewIfNeeded();
@@ -3930,6 +3947,7 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
         test(`the rate sits beside «Compare with» in L3's row and stays on screen at ${width} px (81 U25)`, async ({page}) => {
             await page.setViewportSize({width, height: 900});
             const panel = await openDashboardRisk(page);
+            await showRiskQuestion(panel, 'l3');
             const picker = panel.getByTestId('risk-l3-benchmark-select');
             const field = panel.getByTestId('risk-free-rate-field');
             await picker.scrollIntoViewIfNeeded();
@@ -3995,5 +4013,425 @@ test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => 
         expect(answered, 'one window change, one request').toHaveLength(1);
         expect(answered[0].analytics.map((analytic) => analytic.analytic_code)).toEqual(expect.arrayContaining(['trajectory_positions', 'trajectory_ratios', 'trajectory_portfolio']));
         expect(answered[0].analytics.map((analytic) => analytic.parameters?.window_days)).toEqual(answered[0].analytics.map(() => 91));
+    });
+
+    // TJ-F9, B46: from 800 px of the section the yearly bars stand beside the moving chart, 2 to 3; below, above it.
+    test('the yearly bars stand beside the chart on a wide section, above it on a narrow one', async ({page}) => {
+        const benchmarkId = await unheldBenchmarkId(page);
+        await installRiskMocks(page, {trajectory: true});
+        await seedRiskBenchmark(page, benchmarkId);
+        try {
+            await page.setViewportSize({width: 1440, height: 1000});
+            const panel = await openDashboardRisk(page);
+            const bars = panel.getByTestId('risk-l3-bars');
+            const chart = panel.getByTestId('risk-l3-risk-return');
+            const barsChart = bars.getByTestId('risk-l3-bars-chart');
+            await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+            await expect(bars).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+            await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? []).toContain(`benchmark-${benchmarkId}`);
+            await expect(chart.getByTestId('risk-l3-chart-title')).toBeVisible();
+
+            const boxes = async () => {
+                const [left, right, row] = await Promise.all([bars.boundingBox(), chart.boundingBox(), panel.getByTestId('risk-bars-beside').boundingBox()]);
+                if (!left || !right || !row) throw new Error('the bars, the chart or their row is not drawn');
+                return {left, right, row};
+            };
+            const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+            const wide = await boxes();
+            expect(wide.left.x + wide.left.width, 'the bars are not on the left of the chart').toBeLessThanOrEqual(wide.right.x);
+            expect(Math.abs(wide.left.y - wide.right.y), 'the two headings do not start at the same height').toBeLessThanOrEqual(1);
+            const share = wide.left.width / wide.row.width;
+            expect(share, 'the bars do not take about two fifths of the row').toBeGreaterThan(0.36);
+            expect(share).toBeLessThan(0.44);
+            const heights = await Promise.all([barsChart, chart.getByTestId('risk-l3-scatter-surface')].map((item) => item.evaluate((element) => element.clientHeight)));
+            expect(heights[0], 'the bars’ chart is not as tall as the one beside it').toBe(heights[1]);
+            expect(await overflow(), 'the page scrolls sideways').toBeLessThanOrEqual(0);
+
+            // Three series at most, and still no figures over the bars: there is no room. The tooltip has them.
+            for (const id of ((await bars.getAttribute('data-series')) ?? '').split(',').slice(3)) await bars.getByTestId(`risk-l3-bars-legend-${id.replace('benchmark-', '')}`).click();
+            await expect.poll(async () => ((await bars.getAttribute('data-series')) ?? '').split(',').length).toBeLessThanOrEqual(3);
+            await expect(bars).toHaveAttribute('data-figures', 'false');
+            await barsChart.scrollIntoViewIfNeeded();
+            await expect(async () => {
+                await barsChart.hover({position: {x: Math.round(wide.left.width * 0.35), y: 200}});
+                await expect(barsChart).toContainText('%', {timeout: 1_000});
+            }, 'the tooltip does not give the year’s figures').toPass({timeout: 10_000});
+
+            for (const width of [1024, 375]) {
+                await page.setViewportSize({width, height: 1000});
+                await showRiskQuestion(page, 'l3');
+                await expect
+                    .poll(async () => {
+                        const {left, right} = await boxes();
+                        return left.y + left.height <= right.y && Math.abs(left.x - right.x) <= 1;
+                    }, `${width} px: the bars are not above the chart`)
+                    .toBe(true);
+                await expect.poll(overflow, `${width} px: the page scrolls sideways`).toBeLessThanOrEqual(0);
+            }
+        } finally {
+            await clearRiskBenchmark(page);
+        }
+    });
+
+    // The developer, 28/12/2026: beside also on a screen of 1180 px, a tablet lying down. No figures over the bars there, so the
+    // tooltip must give them all, under the mouse and under a finger.
+    test.describe('on a tablet lying down', () => {
+        test.use({viewport: {width: 1180, height: 820}, hasTouch: true});
+
+        test('the yearly bars are beside the chart, and their tooltip gives every figure of the year, by mouse and by tap', async ({page}) => {
+            const benchmarkId = await unheldBenchmarkId(page);
+            await installRiskMocks(page, {trajectory: true});
+            await seedRiskBenchmark(page, benchmarkId);
+            try {
+                const panel = await openDashboardRisk(page);
+                const bars = panel.getByTestId('risk-l3-bars');
+                const barsChart = bars.getByTestId('risk-l3-bars-chart');
+                await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect(bars).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? []).toContain(`benchmark-${benchmarkId}`);
+                const [left, right] = await Promise.all([bars.boundingBox(), panel.getByTestId('risk-l3-risk-return').boundingBox()]);
+                expect(left!.x + left!.width, 'the bars are not on the left of the chart').toBeLessThanOrEqual(right!.x);
+                await expect(bars).toHaveAttribute('data-figures', 'false');
+
+                await barsChart.evaluate((element) => element.scrollIntoView({block: 'center', behavior: 'instant'}));
+                const box = (await barsChart.boundingBox())!;
+                const lit = (await bars.getAttribute('data-series'))!.split(',').length;
+                // The mocks answer 2025 whole and 2026 to its 30 June, the same two years for every benchmark.
+                const years = {
+                    2025: {at: 0.35, portfolio: 5, benchmark: 3, partial: 0},
+                    2026: {at: 0.8, portfolio: 7.5, benchmark: 6.3, partial: lit},
+                } as const;
+                /** What the tooltip says: its year, its figures, the notes under them, and whether it is seen, inside the chart. */
+                const told = () =>
+                    barsChart.evaluate((chart) => {
+                        const rows = [...chart.querySelectorAll<HTMLElement>('[data-tooltip-row]')];
+                        let tip = rows[0]?.parentElement ?? null;
+                        while (tip && tip.parentElement !== chart) tip = tip.parentElement;
+                        const [frame, area] = [tip?.getBoundingClientRect(), chart.getBoundingClientRect()];
+                        return {
+                            seen: !!tip && getComputedStyle(tip).visibility === 'visible' && Number(getComputedStyle(tip).opacity) > 0.9,
+                            inside: !!frame && frame.left >= area.left - 1 && frame.right <= area.right + 1,
+                            year: tip?.textContent?.match(/20\d\d/)?.[0] ?? null,
+                            figures: rows.map((row) => Number.parseFloat((row.querySelector('b')?.textContent ?? '').replace(',', '.'))),
+                            partial: rows.filter((row) => row.nextElementSibling && !row.nextElementSibling.matches('[data-tooltip-row]')).length,
+                        };
+                    });
+                // The mouse first: a tap pins the box, which then no longer follows it (J-5).
+                for (const gesture of ['mouse', 'tap'] as const) {
+                    for (const [year, {at, portfolio, benchmark, partial}] of Object.entries(years)) {
+                        const [x, y] = [box.x + box.width * at, box.y + 200];
+                        await (gesture === 'tap' ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
+                        await expect.poll(told, {message: `${gesture}, ${year}`}).toEqual({seen: true, inside: true, year, figures: [portfolio, ...Array(lit - 1).fill(benchmark)], partial});
+                    }
+                }
+            } finally {
+                await clearRiskBenchmark(page);
+            }
+        });
+    });
+
+    // TJ-F10: «Sync» in the bars' box, when a lit benchmark lacks a bar in the years on screen. No provider is asked: both
+    // sync endpoints are answered here.
+    for (const story of ['cured', 'younger', 'refused'] as const) {
+        const outcome = {cured: 'the bars appear and the button leaves', younger: 'the bars stay empty and the button stays', refused: 'the window shows the source’s error'}[story];
+        test(`a benchmark without a bar in a year on screen offers «Sync»: ${outcome}`, async ({page}) => {
+            const benchmarkId = await syncableBenchmarkId(page);
+            const missingBars = {missing: true};
+            const requests = await installRiskMocks(page, {trajectory: true, missingBars});
+            const synced: {asset_id: number; date_range: {start: string; end: string}}[][] = [];
+            await page.route('**/api/v1/assets/prices/sync', async (route) => {
+                const items = route.request().postDataJSON() as (typeof synced)[number];
+                synced.push(items);
+                if (story === 'cured') missingBars.missing = false;
+                const row = story === 'refused' ? {status: 'failed', points_fetched: 0, points_changed: 0, errors: ['E2E source refused']} : {status: 'ok', points_fetched: 250, points_changed: story === 'cured' ? 250 : 0, errors: []};
+                await route.fulfill({json: {results: items.map((item) => ({asset_id: item.asset_id, ...row})), success_count: story === 'refused' ? 0 : items.length, errors: []}});
+            });
+            await page.route('**/api/v1/fx/currencies/sync', async (route) => {
+                const {pairs} = route.request().postDataJSON() as {pairs: string[]};
+                await route.fulfill({json: {results: pairs.map((pair) => ({pair, status: 'ok', points_fetched: 0, points_changed: 0})), success_count: pairs.length, errors: []}});
+            });
+            await seedRiskBenchmark(page, benchmarkId);
+            try {
+                const panel = await openDashboardRisk(page);
+                const bars = panel.getByTestId('risk-l3-bars');
+                const button = bars.getByTestId('risk-l3-bars-sync');
+                const missing = async () => ((await bars.getAttribute('data-gaps')) ?? '').split(',').filter(Boolean);
+                const lit = bars.getByTestId(`risk-l3-bars-legend-${benchmarkId}`);
+                await expect(lit).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+                await expect.poll(missing, 'the benchmark lacks 2025 and nothing says it').toContain(String(benchmarkId));
+                await expect(bars.getByTestId('risk-l3-bars-sync-note')).toBeVisible();
+                expect(synced, 'a sync started on its own').toEqual([]);
+
+                const offered = (await missing()).map(Number).sort((left, right) => left - right);
+                const barsAsked = () => requests.filter((request) => request.analytics.some((analytic) => analytic.analytic_code === 'yearly_returns')).length;
+                await button.click();
+                const dialog = page.getByTestId('page-sync-modal');
+                await expect(dialog).toBeVisible();
+                expect(synced, 'the window synced before «Start»').toEqual([]);
+                const before = barsAsked();
+                await dialog.getByTestId('sync-modal-start').click();
+
+                await expect(dialog.locator(`[data-row-id="${benchmarkId}"]`)).toHaveAttribute('data-status', story === 'refused' ? 'failed' : 'ok', {timeout: 10_000});
+                expect(synced).toHaveLength(1);
+                expect(
+                    synced[0].map((item) => item.asset_id).sort((left, right) => left - right),
+                    'other assets were synced',
+                ).toEqual(offered);
+                // From ten days before the portfolio's first year, to the last day on screen
+                expect(synced[0][0].date_range.start).toBe('2024-12-22');
+                if (story === 'refused') await expect(dialog).toContainText('E2E source refused');
+                await dialog.getByTestId('sync-modal-close').click();
+                await expect(dialog).toBeHidden();
+
+                await expect.poll(barsAsked, 'the bars were not asked again').toBeGreaterThan(before);
+                await expect(bars).toHaveAttribute('data-state', 'ready');
+                if (story === 'cured') {
+                    await expect.poll(missing).toEqual([]);
+                    await expect(button).toHaveCount(0);
+                } else {
+                    await expect.poll(missing).toContain(String(benchmarkId));
+                    await expect(button).toBeVisible();
+                }
+            } finally {
+                await clearRiskBenchmark(page);
+            }
+        });
+    }
+});
+
+/** Where a question's title stands against the row of the questions, read at once: a slide still running would show here. */
+function titleUnderRow(page: Page, title: string): Promise<{gap: number; header: number; inside: boolean}> {
+    return page.evaluate((testId) => {
+        const top = document.querySelector(`[data-testid="${testId}"]`)!.getBoundingClientRect().top;
+        const row = document.querySelector('[data-testid="risk-level-nav"]')!.getBoundingClientRect();
+        const section = document.querySelector(`[data-testid="${testId}"]`)!.closest('section')!;
+        return {gap: top - row.bottom, header: document.querySelector<HTMLElement>('[data-testid="app-header"]')!.offsetHeight, inside: section.contains(document.activeElement)};
+    }, title);
+}
+
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test.describe('Risk analysis — the way among the questions (TJ-F8)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test('on a phone one question shows at a time: the menu lists five, each with the figures its section writes', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        await installRiskMocks(page, {concentration: true});
+        const panel = await openDashboardRisk(page);
+        const row = await riskQuestionRow(panel);
+        const level = (id: string) => panel.getByTestId(`risk-level-${id}`);
+        await expect(level('1')).toBeVisible();
+        for (const id of ['move', '2', '3', '4']) await expect(level(id), `${id} shows beside the first question`).toBeHidden();
+
+        const name = row.getByTestId('risk-level-nav-name');
+        await name.click();
+        const menu = row.getByTestId('risk-level-nav-menu');
+        await expect(menu.getByRole('option')).toHaveCount(5);
+        for (const [badge, value] of [
+            ['worst', 'risk-l1-card-worst-value'],
+            ['day', 'risk-l1-card-day-value'],
+            ['rally', 'risk-move-card-rally-value'],
+            ['bestDay', 'risk-move-card-bestDay-value'],
+            ['uncovered', 'risk-l2-card-uncovered-value'],
+        ] as const) {
+            const written = (await panel.getByTestId(value).textContent())?.trim();
+            expect(written, `${badge}: its section has no figure to compare`).toMatch(/\d/);
+            await expect(menu.getByTestId(`risk-level-nav-badge-${badge}-value`)).toHaveText(written!);
+        }
+        await expect(menu.getByTestId('risk-level-nav-badge-bets-value')).toContainText((await panel.getByTestId('risk-l2-card-effective-assets-value').textContent())!.trim());
+        await expect(menu.getByTestId('risk-level-nav-badge-return')).toHaveAttribute('data-measured', 'true');
+        const paid = (await menu.getByTestId('risk-level-nav-badge-return-value').textContent())!.trim();
+        await expect(menu.getByTestId('risk-level-nav-badges-l4')).toHaveCount(0);
+        expect(await menu.evaluate((box) => box.getBoundingClientRect().right <= window.innerWidth), 'the menu leaves the screen').toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+        await expect(name).toBeFocused();
+
+        // The arrows, one by one. L3 was drawn while hidden, where a box is 0 px wide: it redraws as it appears.
+        await expect(row.getByTestId('risk-level-nav-previous')).toBeDisabled();
+        for (const id of ['move', '2', '3']) {
+            await row.getByTestId('risk-level-nav-next').click();
+            await expect(level(id)).toBeVisible();
+            await expect(panel.locator('section[data-level]:not([hidden])')).toHaveCount(1);
+        }
+        await expect(panel.locator('[data-testid="risk-l3-row-ref-expectedReturn"]').first()).toContainText(paid);
+        const bars = panel.getByTestId('risk-l3-bars');
+        await expect(bars).toHaveAttribute('data-years', /\d{4}/, {timeout: 15_000});
+        for (const chart of ['risk-l3-bars-chart', 'risk-l3-scatter'])
+            await expect
+                .poll(
+                    () =>
+                        panel
+                            .getByTestId(chart)
+                            .locator('canvas')
+                            .first()
+                            .evaluate((canvas) => canvas.getBoundingClientRect().width),
+                    {message: `${chart} was not redrawn as it appeared`},
+                )
+                .toBeGreaterThan(200);
+        await row.getByTestId('risk-level-nav-next').click();
+        await expect(level('4')).toHaveAttribute('data-open', 'true');
+        await expect(row.getByTestId('risk-level-nav-next')).toBeDisabled();
+    });
+
+    /** Each row of the open menu: how many badges it says it shows, on how many lines they stand, whether one is cut or leaves the row. */
+    const badgeRows = (menu: Locator) =>
+        menu.locator('[data-badges]').evaluateAll((rows) =>
+            rows.map((row) => {
+                const box = row.getBoundingClientRect();
+                const shown = [...row.querySelectorAll<HTMLElement>('[data-shown="true"]')].filter((badge) => getComputedStyle(badge).visibility === 'visible');
+                const boxes = shown.map((badge) => badge.getBoundingClientRect());
+                return {
+                    said: Number((row as HTMLElement).dataset.badges),
+                    seen: shown.length,
+                    lines: new Set(boxes.map(({top}) => Math.round(top))).size,
+                    fits: boxes.reduce((sum, {width}) => sum + width, 0) + (Number.parseFloat(getComputedStyle(row).columnGap) || 0) * (boxes.length - 1) <= box.width,
+                    inside: boxes.every(({left, right}) => left >= box.left - 0.5 && right <= box.right + 0.5) && shown.every((badge) => badge.scrollWidth <= badge.clientWidth),
+                };
+            }),
+        );
+
+    for (const [lang, width] of [
+        ['fr', 360],
+        ['es', 360],
+        ['it', 390],
+    ] as const) {
+        test(`at ${width} px in ${lang} every row of the menu shows its two badges whole, on one line, or the second below when they do not fit`, async ({page}) => {
+            await installRiskMocks(page, {concentration: true, trajectory: true});
+            await page.setViewportSize({width, height: 844});
+            await setLanguage(page, lang);
+            const row = await riskQuestionRow(await openDashboardRisk(page));
+            await row.getByTestId('risk-level-nav-name').click();
+            const menu = row.getByTestId('risk-level-nav-menu');
+            await expect(menu.locator('[data-badges]')).toHaveCount(4);
+            const settled = (check: (seen: Awaited<ReturnType<typeof badgeRows>>[number]) => void) => expect(async () => (await badgeRows(menu)).forEach(check)).toPass({timeout: 5_000});
+            await settled((seen) => {
+                expect(seen.said).toBeGreaterThanOrEqual(2);
+                expect(seen).toEqual({said: seen.said, seen: seen.said, lines: 1, fits: true, inside: true});
+            });
+            // The longest word pairs with two-digit figures: two that do not fit stand one below the other, never cut (TJ-F8b).
+            const wide = {worst: '\u221234,5%', day: '\u221212,3%', rally: '+45,6%', bestDay: '+11,2%', bets: lang === 'es' ? '12,84 de 28' : lang === 'fr' ? '12,84 sur 28' : '12,84 su 28', uncovered: '12,6%', return: '+12,3%', volatility: '21,8%'};
+            for (const [badge, text] of Object.entries(wide)) await menu.getByTestId(`risk-level-nav-badge-${badge}-value`).evaluate((figure, value) => (figure.textContent = value), text);
+            await settled((seen) => {
+                expect(seen.said).toBeGreaterThanOrEqual(2);
+                expect(seen).toEqual({said: seen.said, seen: seen.said, lines: seen.fits ? 1 : 2, fits: seen.fits, inside: true});
+            });
+            expect(await menu.evaluate((box) => box.scrollWidth - box.clientWidth), 'the menu scrolls sideways').toBe(0);
+        });
+    }
+
+    test('a row takes its third badge where the three fit on one line, and drops it when they no longer do', async ({page}) => {
+        await installRiskMocks(page, {concentration: true, trajectory: true});
+        await page.setViewportSize({width: 560, height: 844});
+        const row = await riskQuestionRow(await openDashboardRisk(page));
+        await expect(row).toHaveAttribute('data-layout', 'narrow');
+        await row.getByTestId('risk-level-nav-name').click();
+        const menu = row.getByTestId('risk-level-nav-menu');
+        const said = async () => (await badgeRows(menu)).map((seen) => seen.said);
+        await expect.poll(said, 'the third question has two figures, the others three').toEqual([3, 3, 2, 3]);
+        for (const seen of await badgeRows(menu)) expect(seen).toEqual({said: seen.said, seen: seen.said, lines: 1, fits: true, inside: true});
+        const heights = () => menu.getByRole('option').evaluateAll((options) => options.map((option) => Math.round(option.getBoundingClientRect().height)));
+        const wide = await heights();
+        await expect(menu.getByTestId('risk-level-nav-option-l1')).toHaveAccessibleName(/30/);
+
+        await page.setViewportSize({width: 320, height: 844});
+        await expect.poll(async () => (await said())[0]).toBe(2);
+        await expect(menu.getByTestId('risk-level-nav-option-l1'), 'a badge out of sight is read').not.toHaveAccessibleName(/30/);
+        await page.setViewportSize({width: 560, height: 844});
+        await expect.poll(said).toEqual([3, 3, 2, 3]);
+        expect(await heights()).toEqual(wide);
+    });
+
+    test('on a phone the row stays on screen as the page scrolls, and a change of question starts it over', async ({page}) => {
+        await page.setViewportSize({width: 375, height: 812});
+        await installRiskMocks(page, {concentration: true});
+        const panel = await openDashboardRisk(page);
+        await showRiskQuestion(panel, 'l3');
+        const row = await riskQuestionRow(panel);
+        const height = () => row.evaluate((box) => box.getBoundingClientRect().height);
+        const loose = await height();
+        await page.evaluate(() => window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
+        await expect(row).toHaveAttribute('data-stuck', 'true');
+        await expect(row).toBeInViewport({ratio: 1});
+        expect(await height(), 'the row changes size as it sticks').toBe(loose);
+        expect(await sideways(page), 'the page scrolls sideways').toBeLessThanOrEqual(0);
+
+        await row.getByTestId('risk-level-nav-previous').click();
+        await expect(panel.getByTestId('risk-level-2')).toBeVisible();
+        await expect.poll(async () => (await titleUnderRow(page, 'risk-level-2-title')).gap, {message: 'the new question does not start under the row'}).toBeGreaterThanOrEqual(0);
+    });
+
+    for (const width of [768, 1280]) {
+        test(`at ${width} px every question is on the page, and a name goes to its section at once`, async ({page}) => {
+            await page.setViewportSize({width, height: 800});
+            const catalogue: string[] = [];
+            page.on('request', (request) => {
+                if (request.url().includes('/api/v1/risk/scenario-catalog')) catalogue.push(request.url());
+            });
+            await installRiskMocks(page, {concentration: true});
+            const panel = await openDashboardRisk(page);
+            const row = await riskQuestionRow(panel);
+            await expect(row).toHaveAttribute('data-layout', 'wide');
+            await expect(panel.locator('section[data-level]:not([hidden])')).toHaveCount(5);
+            await expect(row).toHaveAttribute('data-current', 'l1');
+
+            // Down, then up: the app's header leaves on the way down and comes back on the way up, and never covers the title.
+            for (const [question, level] of [
+                ['l3', '3'],
+                ['move', 'move'],
+            ] as const) {
+                await row.getByTestId(`risk-level-nav-go-${question}`).click();
+                await expect(row).toHaveAttribute('data-current', question);
+                const landed = await titleUnderRow(page, `risk-level-${level}-title`);
+                const from = await page.evaluate(() => window.scrollY);
+                expect(landed.inside, 'the keyboard is not in the section').toBe(true);
+                await expect(async () => {
+                    const settled = await titleUnderRow(page, `risk-level-${level}-title`);
+                    expect(settled.gap, 'the title is under the row').toBeGreaterThanOrEqual(0);
+                    expect(settled.gap, 'the title stops too far down').toBeLessThanOrEqual(settled.header + 24);
+                }).toPass({timeout: 5_000});
+                await expect(row).toBeInViewport({ratio: 1});
+                expect(await page.evaluate(() => window.scrollY), 'the page slid after the jump').toBe(from);
+                await expect(row, 'the name asked for is no longer the one marked').toHaveAttribute('data-current', question);
+            }
+
+            expect(catalogue, 'premise: «What if…?» asked for its data before it was opened').toEqual([]);
+            await row.getByTestId('risk-level-nav-go-l4').click();
+            await expect(panel.getByTestId('risk-level-4')).toHaveAttribute('data-open', 'true');
+            await expect(panel.getByTestId('risk-l4')).toBeVisible();
+            await expect(row).toHaveAttribute('data-current', 'l4');
+            await expect.poll(() => catalogue.length).toBe(1);
+            expect(await sideways(page), 'the page scrolls sideways').toBeLessThanOrEqual(0);
+
+            // The bar follows the reader too, not only its own names.
+            await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+            await expect(row).toHaveAttribute('data-current', 'l1');
+        });
+    }
+
+    test('the names that do not fit scroll inside the bar, with the current one whole in view', async ({page}) => {
+        await installRiskMocks(page, {concentration: true});
+        await setLanguage(page, 'es');
+        await page.setViewportSize({width: 640, height: 800});
+        const panel = await openDashboardRisk(page);
+        const row = await riskQuestionRow(panel);
+        await expect(row).toHaveAttribute('data-layout', 'wide');
+        for (const question of ['l4', 'l1'] as const) {
+            await row.getByTestId(`risk-level-nav-go-${question}`).click();
+            await expect(row).toHaveAttribute('data-current', question);
+            await expect
+                .poll(() =>
+                    row.getByTestId('risk-level-nav-scroller').evaluate((scroller, testId) => {
+                        const box = scroller.getBoundingClientRect();
+                        const name = scroller.querySelector(`[data-testid="${testId}"]`)!.getBoundingClientRect();
+                        return name.left >= box.left - 1 && name.right <= box.right + 1;
+                    }, `risk-level-nav-go-${question}`),
+                )
+                .toBe(true);
+        }
+        expect(await sideways(page), 'the page scrolls sideways').toBeLessThanOrEqual(0);
     });
 });

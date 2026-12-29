@@ -13,6 +13,7 @@ on:
 
 
 
+# For release-pipeline: the two jobs of the public demo have their own, read only.
 permissions:
   contents: write     # Required to push to the gh-pages branch with mkdocs gh-deploy
   packages: write     # Required to push images to GHCR
@@ -23,6 +24,8 @@ jobs:
   release-pipeline:
     name: Full Release Pipeline
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.setup.outputs.version }}
     steps:
       # ==========================================
       # 0. RELEASE TAG GUARD (before any work)
@@ -64,122 +67,15 @@ jobs:
         with:
           fetch-depth: 0 # The version stamp needs the history and the tags
 
-      - name: Setup Python
-        id: setup-python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-          
-      # The demo below is recorded within one day: a run that would get there too late stops here, before the builds,
-      # and says when to start it again. A nightly records less, and does not stop for the demo.
-      - name: Time left for the public demo
-        if: github.ref_name != 'dev'
-        run: python3 scripts/demo_day.py
-
-      - name: Install Pipenv
-        run: pip install pipenv
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: '24'
+      # Python, Node, the caches, the dependencies, and the version of the app frozen for the whole job.
+      - name: Setup
+        id: setup
+        timeout-minutes: 25
+        uses: ./.github/actions/setup
 
       # ==========================================
-      # 2. CACHES
+      # 2. ASSETS BUILD
       # ==========================================
-      # ubuntu-latest moves from 24.04 to 26.04 (actions/runner-images#14748), and
-      # runner.os is "Linux" on both: keyed on it alone, a venv or browser build made
-      # on one image would be restored on the other. ImageOS (e.g. "ubuntu24") is a
-      # runner environment variable, not in the expression `env` context, so it is
-      # exported first.
-      - name: Expose the runner image for cache keys
-        run: echo "RUNNER_IMAGE_OS=${ImageOS:-unknown}" >> "$GITHUB_ENV"
-
-      # The virtualenv links to the exact Python of the runner: a patch bump breaks it, so it is in the key.
-      - name: Cache Pipenv
-        uses: actions/cache@v5
-        with:
-          path: ~/.local/share/virtualenvs
-          key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-py${{ steps.setup-python.outputs.python-version }}-pipenv-${{ hashFiles('**/Pipfile.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-py${{ steps.setup-python.outputs.python-version }}-pipenv-
-
-      - name: Cache NPM
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-node-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-node-
-
-      # For Playwright we use a fixed cache per version
-      - name: Get Playwright version (from package.json)
-        id: playwright-version
-        working-directory: ./frontend
-        run: echo "PLAYWRIGHT_VERSION=$(node -p "require('./package.json').devDependencies['@playwright/test'].replace(/[\^~]/g, '')" || echo 'fallback')" >> $GITHUB_ENV
-
-      - name: Cache Playwright Browsers
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ env.RUNNER_IMAGE_OS }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
-
-      # ==========================================
-      # 3. INSTALLATION & ASSETS BUILD
-      # ==========================================
-      - name: Install Python Dependencies
-        run: pipenv install --dev
-
-      - name: Generate VERSION file for Docker
-        # Must run BEFORE any step that could write tracked files: `git describe
-        # --dirty` would otherwise stamp the image version with a spurious "-dirty".
-        # (Gallery PNGs and the generated API client are gitignored.)
-        # The Dockerfile COPYs a VERSION file (gitignored build artifact) so the
-        # image can report its version at runtime — the image has no .git/, so
-        # git describe cannot run there. Freeze it here on the host (fetch-depth:0
-        # gives us tags) reusing the same get_git_version() the app uses.
-        # This freezes the backend's version only: the frontend's is the next step.
-        run: pipenv run python -c "from pathlib import Path; from backend.app.utils.runtime.version import get_git_version; get_git_version.cache_clear(); Path('VERSION').write_text(get_git_version())"
-
-      - name: Freeze the app version for the frontend builds
-        # The sidebar's version is not read from VERSION: frontend/vite.config.ts computes
-        # it at every frontend build of this job — the build below, the debug rebuild in
-        # the gallery's build step (`dev.py server --test --build-only`), the production
-        # rebuild for the images — each after steps that may write tracked files, so
-        # `git describe --dirty` there read "-dirty" (the 1.1 screenshots, the nightlies).
-        # LF_APP_VERSION, frozen from VERSION here, takes precedence over git describe in
-        # vite.config.ts, and in the backend's get_git_version() too: the gallery's servers
-        # report the same version.
-        run: echo "LF_APP_VERSION=$(cat VERSION)" >> "$GITHUB_ENV"
-
-      - name: "[INFO] Environment summary before install"
-        run: |
-          pwd
-          ls -la
-          node -v
-          npm -v
-          python --version
-          pipenv --version
-          git log -1 --oneline
-          git status --short
-          node -p "require('./package.json').devDependencies?.['@playwright/test'] || require('./package.json').dependencies?.['@playwright/test'] || 'None'" || true
-          node -p "require('./frontend/package.json').devDependencies?.['@playwright/test'] || require('./frontend/package.json').dependencies?.['@playwright/test'] || 'None'" || true
-          ls -la ~/.cache/ms-playwright || true
-          find ~/.cache/ms-playwright -maxdepth 2 -type d | sort || true
-
-      - name: Install Frontend & Playwright Dependencies (via dev.py)
-        timeout-minutes: 15
-        run: pipenv run ./dev.py install
-
-      # The four "[CHECK] Checkout after …" steps only warn (scripts/ci/warn_if_tree_changed.sh
-      # always exits 0): they name the step that rewrites a tracked file, the cause of "-dirty".
-      - name: "[CHECK] Checkout after dev.py install"
-        run: sh scripts/ci/warn_if_tree_changed.sh "dev.py install"
-
-      - name: "[INFO] Playwright installation check"
-        run: |
-          npm --prefix frontend exec -- playwright --version || true
-
       - name: Build SvelteKit Frontend
         # Essential for the gallery and the Dockerfile which COPYs frontend/build/
         run: pipenv run ./dev.py front build
@@ -231,60 +127,11 @@ jobs:
       - name: "[CHECK] Checkout after the docs build"
         run: sh scripts/ci/warn_if_tree_changed.sh "the docs build"
 
-      - name: Record the public demo
-        id: demo
-        # Before the gallery, whose pages write in the test database and whose Playwright empties the same
-        # folders: a red demo stops a release before its images and its docs. A nightly records the euro alone, enough
-        # to notice a break: about 45 minutes. A candidate and a release record every currency: about 70. Both come from
-        # the run of 26/12/2026, and are to be set again on the first one that records fewer periods. A run that starts
-        # late waits for midnight UTC, or stops when it is too far: the parts are of one day, and the whole job has six
-        # hours. A recording that goes on too long ends by itself, and the site is made with the parts that are good: the
-        # times are in scripts/demo_day.py. This one is for what hangs: the wait and the recording, 110 minutes at most,
-        # and half an hour for the database, the site and its visit.
-        timeout-minutes: 140
-        env:
-          # What the next step stops, when this one ran out of its time.
-          LF_CI_STEP: demo
-        # As the gallery: a nightly goes on with the parts that were recorded, and the report below lists it.
-        continue-on-error: ${{ github.ref_name == 'dev' }}
-        run: pipenv run ./dev.py mkdocs demo all --workers 4 ${{ github.ref_name == 'dev' && '--currency EUR' || '--strict' }}
-
-      # The runner stops the shell of a step that ran out of its time, not what the shell started. On 26/12/2026 the
-      # demo's test server stayed up, and the gallery found its port taken: a nightly without screenshots.
-      - name: Stop what the public demo left running
-        if: ${{ !cancelled() && steps.demo.outcome != 'skipped' }}
-        run: sh scripts/ci/stop_marked.sh demo
-
-      # To look at, also when parts are missing: the site says which (demo/recording.json).
-      - name: Archive the public demo
-        if: ${{ !cancelled() && steps.demo.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v6
-        with:
-          name: public-demo
-          path: frontend/demo-site/
-          include-hidden-files: true
-          retention-days: 7
-          if-no-files-found: ignore
-
-      - name: Archive what the red parts of the demo left
-        if: ${{ !cancelled() && steps.demo.outcome == 'failure' }}
-        uses: actions/upload-artifact@v6
-        with:
-          name: public-demo-failures
-          path: |
-            frontend/test-results/
-            frontend/demo-recording/reports/
-          retention-days: 3
-          if-no-files-found: ignore
-
-      - name: "[CHECK] Checkout after the public demo"
-        run: sh scripts/ci/warn_if_tree_changed.sh "the public demo"
-
       - name: Generate Screenshots with Playwright
         id: gallery
-        # 352 tests took ~130 min on the runner at 1.4 (12/12/2026: 328 done at 120 min, all green); the gallery
-        # grows with the guide, so keep about a third of margin.
-        timeout-minutes: 180
+        # The nightly of 26/12/2026 took 172.8 min (~130 at 1.4): the gallery grows with the guide, so keep about a third
+        # of margin. The other steps of the job took about 25 min together: both fit in the six hours of a job.
+        timeout-minutes: 270
         # ubuntu-latest (public repo) runners have 4 vCPU. --workers 8 was 2x
         # oversubscribed, causing heavy CPU contention across Chromium instances
         # + backend uvicorn workers + node build processes — this was the root
@@ -298,7 +145,7 @@ jobs:
         # or broken screenshots. On dev it stays tolerant: the nightly continues
         # with the screenshots that succeeded, and the report below lists it.
         continue-on-error: ${{ github.ref_name == 'dev' }}
-        # --no-demo: the step above has made it.
+        # --no-demo: the job public-demo records it.
         run: pipenv run ./dev.py mkdocs gallery --workers 4 --no-demo
 
       - name: "[CHECK] Checkout after the gallery"
@@ -335,7 +182,6 @@ jobs:
               ("CHANGELOG translations ready for the release (preview)", "${{ steps.check-changelog-release.outcome }}"),
               ("Validate cross-boundary links", "${{ steps.check-cross-links.outcome }}"),
               ("Build MkDocs Documentation", "${{ steps.build-mkdocs.outcome }}"),
-              ("Record the public demo", "${{ steps.demo.outcome }}"),
               ("Generate Screenshots with Playwright", "${{ steps.gallery.outcome }}"),
               ("Rebuild MkDocs Documentation (with the gallery screenshots)", "${{ steps.rebuild-mkdocs.outcome }}"),
           ]
@@ -364,7 +210,7 @@ jobs:
         run: pipenv requirements > requirements.txt
 
       # ==========================================
-      # 4. DOCKER BUILD & PUSH (light and full variants)
+      # 3. DOCKER BUILD & PUSH (light and full variants)
       # ==========================================
       - name: Free disk space for the image builds
         # After the gallery the runner has little disk left: when a new base image voids the Docker
@@ -471,9 +317,12 @@ jobs:
 
       # Build attestation (SLSA provenance) of the light image, signed keyless with the OIDC token of this run and
       # Sigstore: no secret to keep. It is attached to the image digest in GHCR, so it covers every tag of the
-      # variant. Verify with `gh attestation verify oci://ghcr.io/librefolio/librefolio@sha256:<digest> --owner Librefolio`
-      # (docs: admin/docker_advanced/verify_image). v4 wraps actions/attest; the storage record is
-      # off because it asks for one more permission (artifact-metadata) that nothing here uses.
+      # variant. Verify a release with `gh attestation verify oci://ghcr.io/librefolio/librefolio@sha256:<digest>
+      # --repo Librefolio/LibreFolio --signer-workflow Librefolio/LibreFolio/.github/workflows/release.yml
+      # --source-ref refs/tags/v<version>` (a nightly: refs/heads/dev). Docs: admin/docker_advanced/verify_image.
+      # This file's name and the repository's are part of what verifiers check: before renaming either, tell them.
+      # v4 wraps actions/attest; the storage record is off because it asks for one more permission
+      # (artifact-metadata) that nothing here uses.
       - name: Attest the Light Image (build provenance)
         if: steps.build-light.outputs.digest != ''
         uses: actions/attest-build-provenance@v4
@@ -547,7 +396,7 @@ jobs:
           done <<<"$TAGS"
 
       # ==========================================
-      # 5. GITHUB PAGES DEPLOY
+      # 4. GITHUB PAGES DEPLOY
       # ==========================================
       - name: Setup Git User
         run: |
@@ -560,30 +409,9 @@ jobs:
         if: github.ref_name == 'main' || (github.event_name == 'release' && !github.event.release.prerelease)
         run: pipenv run ./dev.py mkdocs deploy
 
-      # A stable release only, like the docs; the command refuses a demo with parts missing or of two versions.
-      # DEMO_REPOSITORY (owner/name) and DEMO_CLOUD_URL (optional) are repository variables, DEMO_DEPLOY_KEY is a
-      # deploy key of that repository with write access. If only this step fails, the site of «Archive the public demo»
-      # can be published from a computer: ./dev.py mkdocs demo-publish.
-      - name: Publish the public demo
-        if: github.event_name == 'release' && !github.event.release.prerelease
-        env:
-          DEMO_DEPLOY_KEY: ${{ secrets.DEMO_DEPLOY_KEY }}
-          DEMO_REPOSITORY: ${{ vars.DEMO_REPOSITORY }}
-          DEMO_CLOUD_URL: ${{ vars.DEMO_CLOUD_URL }}
-        run: |
-          if [ -z "$DEMO_DEPLOY_KEY" ] || [ -z "$DEMO_REPOSITORY" ]; then
-            echo "::notice title=Public demo::Demo not configured: recorded and checked, not published"
-            exit 0
-          fi
-          key="$RUNNER_TEMP/demo_deploy_key"
-          trap 'rm -f "$key"' EXIT
-          (umask 077 && printf '%s\n' "$DEMO_DEPLOY_KEY" > "$key")
-          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          pipenv run ./dev.py mkdocs demo-publish --to "git@github.com:$DEMO_REPOSITORY.git" ${DEMO_CLOUD_URL:+--cloud "$DEMO_CLOUD_URL"}
-
 
       # ==========================================
-      # 6. ARTIFACTS (for archival and triage)
+      # 5. ARTIFACTS (for archival and triage)
       # ==========================================
       # `!cancelled()`: the gallery now fails a release, and a failed run is exactly
       # when the screenshots and the Playwright report are worth having.
@@ -613,7 +441,7 @@ jobs:
 
 
       # ==========================================
-      # 7. RELEASE NOTES UPDATE
+      # 6. RELEASE NOTES UPDATE
       # ==========================================
       - name: Append Docker info to Release Notes
         if: github.event.release.tag_name != ''
@@ -639,3 +467,138 @@ jobs:
           CURRENT_NOTES=$(gh release view "$TAG_NAME" --json body -q .body)
           gh release edit "$TAG_NAME" --notes "${CURRENT_NOTES}${DOCKER_CMD}"
 
+  # The public demo has a job of its own, beside the pipeline: with the gallery it does not fit in the six hours of one.
+  # So a broken demo stops neither the images nor the guide: it is not published, and the one online stays. «Re-run failed
+  # jobs» records it again alone. It holds no key and only reads the repository.
+  public-demo:
+    name: Public Demo
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # The version stamp needs the history and the tags
+          persist-credentials: false
+
+      # The demo is recorded within one day: a run that would get there too late stops here, before the installation, and
+      # says when to start this job again. A nightly records less, and may still wait for midnight. The runner's own
+      # Python will do: the script needs nothing installed.
+      - name: Time left for the public demo
+        if: github.ref_name != 'dev'
+        run: python3 scripts/demo_day.py
+
+      - name: Setup
+        timeout-minutes: 25
+        uses: ./.github/actions/setup
+
+      # Before the recording, for two reasons. Its first command reads the API description, which this build writes: a
+      # clean checkout has none. And it looks at the time before it builds: ten minutes of builds between that look and
+      # the first part could take the last ones past midnight.
+      - name: Build what the test server serves
+        timeout-minutes: 30
+        run: pipenv run ./dev.py server --test --build-only
+
+      - name: Record the public demo
+        id: demo
+        # A nightly records the euro alone, enough to notice a break; a candidate and a release every currency. A run that
+        # starts late waits for midnight UTC, or stops when it is too far: the parts are of one day. A recording that goes
+        # on too long ends by itself, and the site is made with the parts that are good: the times are in
+        # scripts/demo_day.py. This one is for what hangs: the wait and the recording, 160 minutes at most, and half an
+        # hour for the database, the site and its visit.
+        timeout-minutes: 190
+        # As the gallery: a nightly goes on with the parts that were recorded, and the next step says it.
+        continue-on-error: ${{ github.ref_name == 'dev' }}
+        run: pipenv run ./dev.py mkdocs demo all --workers 4 ${{ github.ref_name == 'dev' && '--currency EUR' || '--strict' }}
+
+      - name: Report a red demo (nightly)
+        if: ${{ github.ref_name == 'dev' && steps.demo.outcome == 'failure' }}
+        run: |
+          {
+            echo "## ⚠️ The public demo is red (the nightly continues)"
+            echo ""
+            echo "How each part ended is in the log of «Record the public demo», what the red ones left in the artifact «public-demo-failures»."
+            echo ""
+            echo "A release with a red demo publishes its images and its guide, and **not** its demo: fix before tagging."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning title=Public demo::The public demo is red — see the job summary"
+
+      # To look at, also when parts are missing: the site says which (demo/recording.json). publish-demo takes this one.
+      # overwrite: a job that is run again leaves it again.
+      - name: Archive the public demo
+        if: ${{ !cancelled() && steps.demo.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: public-demo
+          path: frontend/demo-site/
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Archive what the red parts of the demo left
+        if: ${{ !cancelled() && steps.demo.outcome == 'failure' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: public-demo-failures
+          path: |
+            frontend/test-results/
+            frontend/demo-recording/reports/
+          overwrite: true
+          retention-days: 3
+          if-no-files-found: ignore
+
+  # A stable release only, like the docs, and after them: a release that stops publishes no demo. The one job that sees the
+  # key, and only in its last step. It installs nothing: publishing needs node and git, and no package runs beside the key.
+  publish-demo:
+    name: Publish the Public Demo
+    needs: [release-pipeline, public-demo]
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Download the public demo
+        uses: actions/download-artifact@v7
+        with:
+          name: public-demo
+          path: frontend/demo-site/
+
+      # The demo is published as one commit.
+      - name: Setup Git User
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      # publish.mjs refuses a demo with parts missing, or recorded by another version than the images'.
+      # DEMO_REPOSITORY (owner/name) and DEMO_CLOUD_URL (optional) are repository variables, DEMO_DEPLOY_KEY is a
+      # deploy key of that repository with write access. If only this job fails, it can be run again, or the site of
+      # «Archive the public demo» published from a computer: ./dev.py mkdocs demo-publish.
+      - name: Publish the public demo
+        env:
+          DEMO_DEPLOY_KEY: ${{ secrets.DEMO_DEPLOY_KEY }}
+          DEMO_REPOSITORY: ${{ vars.DEMO_REPOSITORY }}
+          DEMO_CLOUD_URL: ${{ vars.DEMO_CLOUD_URL }}
+          DEMO_VERSION: ${{ needs.release-pipeline.outputs.version }}
+        run: |
+          if [ -z "$DEMO_DEPLOY_KEY" ] || [ -z "$DEMO_REPOSITORY" ]; then
+            echo "::notice title=Public demo::Demo not configured: recorded and checked, not published"
+            exit 0
+          fi
+          key="$RUNNER_TEMP/demo_deploy_key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$DEMO_DEPLOY_KEY" > "$key")
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          node frontend/scripts/demo/publish.mjs --to "git@github.com:$DEMO_REPOSITORY.git" --version "$DEMO_VERSION" ${DEMO_CLOUD_URL:+--cloud "$DEMO_CLOUD_URL"}

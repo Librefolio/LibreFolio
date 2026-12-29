@@ -42,6 +42,15 @@ it('the list of the files holds the ones the site has: the others have no pictur
     expect(clean).toEqual({items: [{id: of('Apple Inc.').id, original_name: 'a', url: '/demo/icons/apple.png'}]});
 });
 
+it('the preview of a file has the drawing of the site, to see, to download and in small', () => {
+    const {id} = of('Apple Inc.');
+    const preview = (address: string) => ({preview_type: 'image', filename: 'apple.png', source_url: address, download_url: `${address}?download=true`, preview_url: `${address}?img_preview=1600x1600`});
+    const icon = '/demo/icons/apple.png';
+    expect(shown(preview(uploaded(id)), `/api/v1/uploads/${id}/preview`)).toMatchObject({source_url: icon, download_url: icon, preview_url: icon});
+    const other = 'd0000000-0000-5000-8000-000000000000';
+    expect(shown(preview(uploaded(other)), `/api/v1/uploads/${other}/preview`)).toMatchObject({source_url: null, download_url: null, preview_url: null});
+});
+
 describe('the site', () => {
     let folder: string;
     beforeEach(() => (folder = mkdtempSync(path.join(tmpdir(), 'lf-icons-'))));

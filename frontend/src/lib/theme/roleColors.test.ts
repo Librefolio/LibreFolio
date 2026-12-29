@@ -248,7 +248,7 @@ describe('the parity gate — every stand-in is tokens.css, theme by theme', () 
     });
 
     it('positive control: the translucent comparison takes the rgba() tokens.css resolves, and refuses a wrong channel, a wrong alpha and a #rrggbb', () => {
-        // The light --lf-selected as the resolver gives it: #236b4d at 12 %.
+        // A translucent role as the resolver gives it: #236b4d at 12 %, whatever --lf-selected is today.
         const selected: ResolvedColour = {r: 35 / 255, g: 107 / 255, b: 77 / 255, alpha: 0.12};
         expect(rgbaText(selected), 'the red message names the rgba() to write').toBe('rgba(35,107,77,0.12)');
         expect(translucentMismatch('rgba(35,107,77,0.12)', selected), 'the stand-in as roleColors.ts writes it').toBeNull();

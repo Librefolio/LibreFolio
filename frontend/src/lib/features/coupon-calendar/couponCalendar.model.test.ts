@@ -7,17 +7,20 @@
  * - the rows start at «da» (every one with «Tutti»); the state stays on the real day (paid / expected / dateOnly);
  * - «next» is the route's `next_payment`, never counted here; it can be «paid» at the same time (a past «a»);
  * - `daysWords` counts from «a»: zero is «today» only when «a» is today;
+ * - `inPeriod`: a payment day is in the page's period when it is not after «a», whatever has been paid since (GR-D36), and
+ *   `periodRowClass` is the state of its row, `row-in-period`, that `DataTableRow` paints (GR-D37);
  * - `togglePick`: the same ids again choose nothing;
  * - the axis runs from the first known day to the maturity and opens on «da» … «a» + 24 months, clamped;
  * - the rate bands merge equal neighbours and an unknown rate opens none;
- * - the profile's lanes: «Piano» (bands, the one holding «a» on) and «Cedole» (a tick per payment day, the maturity `end`).
+ * - the profile's lanes: «Piano» (bands, the one holding «a» on) and «Cedole» (a tick per payment day, the maturity `end`, on a
+ *   track as long as the bond's life).
  *
  * Invented figures only. No translated text: the lanes' texts are the test's own stand-ins.
  */
 import {describe, expect, it} from 'vitest';
 
 import type {CouponCalendarData, CouponOccurrence} from './couponCalendarApi';
-import {couponAxis, couponRowId, couponRows, daysWords, nextRow, profileLanes, rateBands, togglePick} from './couponCalendar';
+import {couponAxis, couponRowId, couponRows, daysWords, inPeriod, nextRow, periodRowClass, profileLanes, rateBands, togglePick} from './couponCalendar';
 import type {CouponLaneTexts, CouponRow, CouponView} from './couponCalendar';
 
 const ASSET = 7;
@@ -196,6 +199,36 @@ describe('daysWords', () => {
     });
 });
 
+describe('inPeriod and periodRowClass (GR-D36, GR-D37)', () => {
+    it.each([
+        {name: 'the day before «a»', daysFromReference: -1, inside: true},
+        {name: 'the day of «a»', daysFromReference: 0, inside: true},
+        {name: 'the day after «a»', daysFromReference: 1, inside: false},
+        {name: 'long before', daysFromReference: -400, inside: true},
+        {name: 'long after', daysFromReference: 400, inside: false},
+    ])('$name: $inside', ({daysFromReference, inside}) => {
+        expect(inPeriod({daysFromReference})).toBe(inside);
+        expect(periodRowClass({daysFromReference})).toBe(inside ? 'row-in-period' : '');
+    });
+
+    it('is not «already paid»: a coupon paid after «a» and before today is out, one on «a» is in and is «next» too', () => {
+        // «a» is 2026-06-30 and today 2026-07-20: the three coupons are all paid
+        const paid = (payDate: string, daysFromReference: number) => occ(payDate, {is_past: true, days_from_reference: daysFromReference});
+        const seen = calendar([paid('2026-06-15', -15), paid('2026-06-30', 0), paid('2026-07-15', 15)], {next_payment: '2026-06-30'});
+        const rows = couponRows(ASSET, seen, {from: '2026-01-01', to: '2026-06-30'});
+
+        expect(
+            rows.map((entry) => entry.state),
+            'precondition: every one is paid',
+        ).toEqual(['paid', 'paid', 'paid']);
+        expect(rows.map((entry) => [entry.payDate, inPeriod(entry), entry.isNext])).toEqual([
+            ['2026-06-15', true, false],
+            ['2026-06-30', true, true],
+            ['2026-07-15', false, false],
+        ]);
+    });
+});
+
 describe('togglePick', () => {
     it('chooses the ids asked', () => {
         expect(togglePick([], ['a'])).toEqual(['a']);
@@ -350,10 +383,28 @@ describe('profileLanes', () => {
         expect(byDay('2027-12-31').tone).toBe('expected');
     });
 
-    it('draws «next» big, and no other tick', () => {
+    it('draws «next» as any other expected day', () => {
         const [, coupons] = lanes();
-        const big = coupons.ticks!.filter((tick) => tick.big);
-        expect(big.map((tick) => tick.day)).toEqual(['2026-12-31']);
+        for (const tick of coupons.ticks!) expect(tick, tick.day).not.toHaveProperty('big');
+    });
+
+    describe('the track of the coupons', () => {
+        /** The stretches of the «Cedole» lane, for a bond with this rule and these occurrences. */
+        function track(occurrences: CouponOccurrence[], rule: Partial<CouponCalendarData['rule']> = {}) {
+            const [, coupons] = profileLanes(calendar(occurrences, {}, rule), all, new Set(), view, texts);
+            return (coupons.segments ?? []).map(({kind, from, to}) => ({kind, from, to}));
+        }
+
+        it('is one stretch, from the interest start to the maturity', () => {
+            expect(track(fixedOccurrences(), {interest_start_date: '2025-12-20'})).toEqual([{kind: 'held', from: '2025-12-20', to: '2028-06-30'}]);
+        });
+
+        it('starts on the first day that is known when there is no interest start', () => {
+            const rule = {interest_start_date: null};
+            expect(track(fixedOccurrences(), rule), 'the first coupon’s period').toEqual([{kind: 'held', from: '2026-01-01', to: '2028-06-30'}]);
+            const datesOnly = [occ('2026-06-30'), occ('2026-12-31'), occ('2028-06-30', {kind: 'redemption', amount_per_100: '100.0000', annual_rate: null})];
+            expect(track(datesOnly, rule), 'the first payment').toEqual([{kind: 'held', from: '2026-06-30', to: '2028-06-30'}]);
+        });
     });
 
     it('gives a tick the id of its row and the tip of the caller', () => {

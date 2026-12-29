@@ -4,7 +4,7 @@
 **Resumen** del Panel, reúne los cupones de todos tus bonos.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La tarjeta Calendario de cupones en la vista Por mes: arriba Cobrado en el periodo, Esperados en los próximos 12 meses y Próximo cupón, después una barra por mes, llena para los cupones cobrados, vacía para los esperados y discontinua para uno aún por fijar, y la tabla de los días de pago" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-months" alt="La tarjeta Calendario de cupones en la vista Por mes: arriba Cobrado en el periodo, Esperados en los próximos 12 meses y Próximo cupón, después una barra por mes, llena para los cupones cobrados, clara para los esperados, rayada para uno aún por fijar, ámbar para uno no registrado, y la tabla de los días de pago" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 La tarjeta aparece cuando has tenido al menos un activo de tipo **Bono** entre el inicio del rango de fechas y hoy. La
@@ -44,20 +44,22 @@ julio cuenta en junio.
 
 ## 📊 Por mes {: #by-month }
 
-Una barra por mes, hasta el último vencimiento: cuánto entra, y cuándo. Una barra llena es dinero cobrado, una vacía es
-dinero esperado, una discontinua es un cupón cuyo importe está aún por fijar. Una barra vacía en un mes pasado es un
-cupón que debía llegar y no tiene ningún cobro registrado.
+Una barra por mes, hasta el último vencimiento: cuánto entra, y cuándo. Sus partes dicen en
+qué punto está el dinero: llena es cobrado, clara es esperado, rayada con **?** está por fijar, ámbar con **!** debía
+llegar y no tiene ningún cobro registrado.
 
 ## 📏 Por bono {: #by-bond }
 
 Una línea por bono, desde su primer día de intereses hasta su vencimiento: qué bono paga, y desde cuándo es tuyo.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La tarjeta Calendario de cupones en la vista Por bono: una línea por bono, gruesa mientras lo tienes, con una marca por cupón (cobrado, esperado, no registrado, por fijar), una marca en el vencimiento y la señal de hoy, y después la tabla de los días de pago" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="coupons-bonds" alt="La tarjeta Calendario de cupones en la vista Por bono: una línea por bono con una pista mientras lo tienes, una cápsula por cupón (cobrado, esperado, no registrado, por fijar), un punto para un cupón que no era tuyo, una bandera en el vencimiento y la señal de hoy, y después la tabla de los días de pago" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-La línea es gruesa mientras tienes el bono. Un cupón pagado fuera de ese tramo no era tuyo: lo lees en la línea, pero no
-tiene fila en la tabla.
+Una pista marca el tiempo en que tienes el bono. Un cupón pagado fuera de ella no era tuyo: es un punto que puedes
+leer, y no tiene fila en la tabla.
+
+En una línea con los cupones demasiado juntos, las cápsulas se estrechan y pierden el signo. Amplía para volver a verlo.
 
 ---
 
@@ -66,6 +68,8 @@ tiene fila en la tabla.
 La tabla enumera cada cupón de tus bonos desde el inicio del rango de fechas hasta el vencimiento, y se abre en el
 próximo. **Tu nominal** es lo que tenías al inicio del día de pago; para un cupón futuro, lo que tienes hoy. El importe
 esperado se deriva de él.
+
+Las filas del rango de fechas tienen un fondo de color, el mismo que el rango tiene en el gráfico **Por bono**.
 
 !!! example "De 100 a tu nominal"
 
@@ -125,7 +129,7 @@ Las líneas bajo la tabla nombran cada bono que el calendario no puede contar po
 |-----------------|-----------|
 | *sin calendario; faltan: …* | Al perfil del bono le falta el **Vencimiento** o la **Frecuencia del cupón**. Haz clic en **Abrir el perfil** y [añádelos](../assets/detail/profile/index.md#coupons-missing). |
 | *tus importes no se pueden calcular; faltan: …* | Las fechas están, los importes no. Haz clic en **Abrir el perfil** y [añade los datos que nombra](../assets/detail/profile/index.md#coupons-missing). |
-| *faltan: la fecha de devengo, para la prima de fidelidad* | Los cupones se cuentan, la prima no. Haz clic en **Abrir el perfil** y añade la [**Fecha de devengo**](../assets/detail/profile/index.md#coupons-missing). |
+| *prima de fidelidad no contada en los importes esperados: falta la fecha de devengo* | Los cupones se cuentan, la prima no. Haz clic en **Abrir el perfil** y añade la [**Fecha de devengo**](../assets/detail/profile/index.md#coupons-missing). |
 | *faltan: la cantidad en nominal* | El precio del bono no es por 100 (**Unidades por precio unitario** en el [formulario del activo](../assets/create-edit/index.md)), así que su cantidad no se puede leer como un nominal. Si su precio es por 100, corrige ese campo. |
 | *… no encontró su cupón* | Un interés del periodo está demasiado lejos de cualquier día de pago. Establece su **Evento Enlazado**, como arriba. |
 | *Faltan los tipos de cambio …* | Los cupones que necesitan esos tipos quedan fuera de los totales. [Sincroniza el par](../fx/sync.md). |

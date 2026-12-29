@@ -77,7 +77,7 @@ differenza tra **possedere** e **prestare**:
 | ![](../../../static/icons/asset-types/crowdfunding-real-estate.png){: width="32" } | `CROWDFUND_REAL_ESTATE` | Un prestito a un progetto immobiliare, tramite una piattaforma | Debito: ti sono dovuti interessi e capitale, rimborsati dal progetto |
 
 Tutti e tre contengono immobili, quindi la [vista contenuto](index.md#two-views-of-one-instrument) li
-colloca nella stessa classe, e il loro badge è verde acqua. I diritti, tuttavia, si comportano in
+colloca nella stessa classe, e in ogni badge c'è del marrone: tutto il badge per il REIT, un puntino per gli altri due. I diritti, tuttavia, si comportano in
 modo molto diverso quando i mercati calano — ed è qui che gli scenari di stress prendono strade diverse.
 
 ---

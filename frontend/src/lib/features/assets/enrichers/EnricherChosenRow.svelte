@@ -219,9 +219,16 @@
                         <ul id="enricher-results-{row.code}" role="listbox" aria-label={$t('assets.enrichers.searchIn', {values: {name}})} class="mt-1 rounded-md border border-lf-subtle divide-y divide-lf-subtle overflow-hidden">
                             {#each results as result, index (index)}
                                 <li role="none">
-                                    <button type="button" role="option" aria-selected="false" class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-xs bg-lf-panel hover:bg-lf-hover" onclick={() => pick(result)} data-testid="enricher-result-{row.code}-{index}">
+                                    <button
+                                        type="button"
+                                        role="option"
+                                        aria-selected="false"
+                                        class="group/hit w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-xs bg-lf-panel hover:bg-lf-panel-hover"
+                                        onclick={() => pick(result)}
+                                        data-testid="enricher-result-{row.code}-{index}"
+                                    >
                                         <span class="text-lf-primary truncate">{result.name}</span>
-                                        <span class="font-mono text-[10px] text-lf-muted shrink-0">{result.binding.identifier}</span>
+                                        <span class="font-mono text-[10px] text-lf-muted group-hover/hit:text-lf-secondary shrink-0">{result.binding.identifier}</span>
                                     </button>
                                 </li>
                             {/each}

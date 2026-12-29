@@ -60,6 +60,15 @@ def utils_pydantic_errors(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "Pydantic errors tests", verbose=verbose)
 
 
+def utils_process_errors(verbose: bool = False, test_names: list = None) -> bool:
+    """Test which errors speak of the process, and that no calculation done in another process keeps one."""
+    print_section("Utils: Process Errors")
+    print_info("Testing: backend/app/utils/runtime/process_errors.py; the except clauses of the code that computes an asset's series, read with ast")
+    print_info("Tests: no memory, file, thread or process left leaves only inside process_errors_leave(); an error of the data never does")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_process_errors.py", test_names)
+    return run_command(cmd, "Process errors tests", verbose=verbose)
+
+
 def utils_day_count(verbose: bool = False, test_names: list = None) -> bool:
     """Test day count conventions."""
     print_section("Utils: Day Count Conventions")
@@ -314,10 +323,10 @@ def utils_docs_absolute_hreflang(verbose: bool = False, test_names: list = None)
 
 
 def utils_docs_mermaid_colours(verbose: bool = False, test_names: list = None) -> bool:
-    """Test that a Mermaid node with its own fill also sets its text colour (E9C)."""
+    """Test that the documentation writes no colour by hand: its diagrams, stylesheets, scripts and page styles (GR-10)."""
     print_section("Utils: Docs Mermaid Colours")
-    print_info("Testing: every style/classDef line of every Mermaid block of mkdocs_src/docs")
-    print_info("Tests: a fill without a colour is an unreadable pale box in the dark theme")
+    print_info("Testing: the Mermaid blocks, stylesheets, scripts and page styles of mkdocs_src/docs, and javascripts/mermaid-early.js")
+    print_info("Tests: no hand-written colour (two named exceptions), every lf- name defined and used, no «;» in a sequence diagram's text")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_mermaid_colours.py", test_names)
     return run_command(cmd, "Docs Mermaid colours tests", verbose=verbose)
 
@@ -334,8 +343,8 @@ def utils_docs_browser_storage_names(verbose: bool = False, test_names: list = N
 def utils_release_image_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the release.yml / Dockerfile contract that keeps the gallery's debug build out of the images."""
     print_section("Utils: Release Image Contract")
-    print_info("Testing: .github/workflows/release.yml, Dockerfile")
-    print_info("Tests: production front build + docs rebuild between gallery and image builds, nightly report, guarded frontend stage")
+    print_info("Testing: .github/workflows/release.yml, .github/actions/setup, Dockerfile")
+    print_info("Tests: production front build + docs rebuild between gallery and image builds, nightly report, the public demo in its own jobs, guarded frontend stage")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_release_image_contract.py", test_names)
     return run_command(cmd, "Release image contract tests", verbose=verbose)
 
@@ -676,7 +685,9 @@ def utils_docs_admin_references(verbose: bool = False, test_names: list = None) 
     """Test that every reference to the admin guide reaches a page and an anchor, and no anchor was lost by the split (DOC-1)."""
     print_section("Utils: Docs Admin References")
     print_info("Testing: admin/<page>/#<anchor> in the non-test sources (frontend/src, backend/app, scripts, dev.py, README) vs mkdocs_src/docs/admin/*.en.md, backend/test_scripts/fixtures/docs_admin/old_anchors.json vs mkdocs_src/docs/javascripts/moved-anchors.js, the built site")
-    print_info("Tests: the scanner and the page reader on synthetic samples, the reader against MkDocs' own render, every reference reaches an existing page and anchor, every old anchor kept or moved, the map's stale entries, the built pages and ids and the built script")
+    print_info(
+        "Tests: the scanner and the page reader on synthetic samples, the reader against MkDocs' own render, every reference reaches an existing page and anchor, every old anchor kept or moved, the map's stale entries, the built pages and ids and the built script, the workflow the image check names exists"
+    )
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_admin_references.py", test_names)
     return run_command(cmd, "Docs admin references tests", verbose=verbose)
 
@@ -840,6 +851,15 @@ Tests for utility modules and helper functions:
         # server, no network, no writes.
         isolation="pure",
     )
+    add_test(
+        cat,
+        "process-errors",
+        utils_process_errors,
+        name="Process Errors",
+        desc="backend/app/utils/runtime/process_errors.py: no memory (numpy's and TA-Lib's too), no file, no thread, no process left, also under another error, are raised again inside process_errors_leave() and nowhere else; errors of the data never are; every broad except of the code that computes an asset's series asks first",
+        # PURE: functions over values, app sources read with ast. No DB, no server, no network, no writes.
+        isolation="pure",
+    )
     add_test(cat, "day-count", utils_day_count, name="Day Count Conventions", desc="ACT/365, ACT/360, ACT/ACT, 30/360")
     add_test(cat, "geo-utils", utils_geo_utils, name="Geographic Utils", desc="ISO-3166-A3 normalization, weights")
     add_test(cat, "version", utils_version, name="Version Utils", desc="get_git_version: LF_APP_VERSION when set, else git describe in a checkout, else VERSION, else unknown; get_version_info")
@@ -997,8 +1017,8 @@ Tests for utility modules and helper functions:
         "docs-mermaid-colours",
         utils_docs_mermaid_colours,
         name="Docs Mermaid Colours",
-        desc="every Mermaid style or classDef line of the documentation that sets a fill also sets the text colour, and the early script appends the rule that lets a node's <p> inherit it (Material colours .nodeLabel p with the theme's light label colour in the dark theme: a pale box showed white text)",
-        # Reads Markdown under mkdocs_src/docs: no DB, no server, no network, no writes.
+        desc="the documentation writes no colour by hand (GR-10): a diagram has no hex, rgb(), style fill/stroke/color or <font>, and says what a box means with class lf-ok, lf-no, lf-warn or lf-main, each defined in mermaid-early.js and each used; stylesheets, scripts, <style> blocks and style/fill/stroke attributes of the pages write none either, but for the icon boxes (checked against tokens.css) and the black shadow under pictures; a sequence diagram has no «;» in its text; and the early script appends, after Material's CSS, the rules that colour the names and let a node's <p> inherit the colour of its label",
+        # Reads sources under mkdocs_src/docs and the app's tokens.css: no DB, no server, no network, no writes outside tmp_path.
         isolation="pure",
     )
     add_test(
@@ -1015,8 +1035,8 @@ Tests for utility modules and helper functions:
         "release-image-contract",
         utils_release_image_contract,
         name="Release Image Contract",
-        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy is one gh-deploy --force --no-history of mkdocs_src/mkdocs.yml with its exit code returned (gh-pages holds only the latest site)",
-        # Reads .github/workflows/release.yml and Dockerfile, mutates copies in
+        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), the public demo is recorded in a job of its own that only reads, and published by another that alone sees its key, after the images and on a stable release; cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy is one gh-deploy --force --no-history of mkdocs_src/mkdocs.yml with its exit code returned (gh-pages holds only the latest site)",
+        # Reads .github/workflows/release.yml, .github/actions/setup and Dockerfile, mutates copies in
         # memory: no DB, no server, no network, no writes.
         isolation="pure",
     )
@@ -1421,7 +1441,7 @@ Tests for utility modules and helper functions:
         "docs-admin-references",
         utils_docs_admin_references,
         name="Docs Admin References",
-        desc="Every address of the admin guide that the app and the repository carry (admin/<page>/ and admin/<page>/#<anchor>, bare, under /mkdocs/ or as the public URL, in the non-test sources of frontend/src, backend/app, scripts, dev.py and the README) reaches an existing mkdocs_src/docs/admin/<page>.en.md that defines the anchor exactly once ({: #anchor } or the automatic slug of a heading, code fences ignored), the scanner and the page reader shown on synthetic samples (an invented page and an invented anchor both reported) and against MkDocs' own render; every anchor the five split pages had (fixture old_anchors.json) is still on its page or moved by MOVED_ANCHORS of moved-anchors.js to a page that defines it, no stale or foreign entry; the built site has each referenced id, every admin page and the built script loaded by a page (red until ./dev.py mkdocs build runs on the split)",
+        desc="Every address of the admin guide that the app and the repository carry (admin/<page>/ and admin/<page>/#<anchor>, bare, under /mkdocs/ or as the public URL, in the non-test sources of frontend/src, backend/app, scripts, dev.py and the README) reaches an existing mkdocs_src/docs/admin/<page>.en.md that defines the anchor exactly once ({: #anchor } or the automatic slug of a heading, code fences ignored), the scanner and the page reader shown on synthetic samples (an invented page and an invented anchor both reported) and against MkDocs' own render; every anchor the five split pages had (fixture old_anchors.json) is still on its page or moved by MOVED_ANCHORS of moved-anchors.js to a page that defines it, no stale or foreign entry; the built site has each referenced id, every admin page and the built script loaded by a page (red until ./dev.py mkdocs build runs on the split); docker_advanced/verify_image names in its four languages the same --signer-workflow, a file of the repository",
         # Reads files (sources, docs, fixture, read-only built site) and renders pages in memory with MkDocs; synthetic samples under
         # tmp_path. No DB, no server, no network, no writes outside tmp_path.
         isolation="pure",
@@ -1472,7 +1492,7 @@ Tests for utility modules and helper functions:
         "backup-cli-recover",
         utils_backup_cli_recover,
         name="Backup CLI Recover",
-        desc="scripts/backup_cli.py (lot B5-2): pending --json (exactly one line on stdout for none, pending, in_progress, committed, rolled_back and unreadable io/not_a_file/invalid; keys, choices, waiting, backup_created_at in UTC with Z, safety_copy from .restore/previous/; no username, path or stage id; no log line on stdout; exit 5 for a missing data directory; usage errors exit 2); pending --recover previous|cancel (exit 0 done, 3 nothing to recover, 4 choice not valid, 5 failed; idempotent; with and without --json; --json adds recover and error, and owner_link sent|not_sent only when --recover owner itself set the account, CL-12); B5-1j: --recover owner and the pending --json choices (reason owner_assignment, choices owner) hold for an error: outcome of a restore confirmed via cli or panel too, and not for one where nobody was picked",
+        desc="scripts/backup_cli.py (lot B5-2): pending --json (exactly one line on stdout for none, pending, in_progress, committed, rolled_back and unreadable io/not_a_file/invalid; keys, choices, waiting, backup_created_at in UTC with Z, safety_copy the kept safety backup the state names; newest_safety_backup the newest one in backups/ whatever the state, before and after previous, null when something there cannot be read; previous_moves_data false, compared with what previous does; no username, path, stage id or backup name; no log line on stdout; exit 5 for a missing data directory; usage errors exit 2); pending --recover previous|cancel (exit 0 done, 3 nothing to recover, 4 choice not valid, 5 failed; idempotent; with and without --json; --json adds recover and error, and owner_link sent|not_sent only when --recover owner itself set the account, CL-12); B5-1j: --recover owner and the pending --json choices (reason owner_assignment, choices owner) hold for an error: outcome of a restore confirmed via cli or panel too, and not for one where nobody was picked; owner_refusal (request 161): one word for each refusal, unknown for a code not known, pending, no_account read from the database as it is now (WAL included) on a managed instance only, null when it cannot tell; reason and choices unchanged; owner_changed: what the state records, false without a restore, null when the state cannot be read or lacks the field; --recover new_owner: exit 2 with nothing read or written and no line for --json without --yes, no terminal without --yes, and --yes with any other choice; the help names the choice and the option",
         # Data directories under tmp_path seen through monkeypatched LIBREFOLIO_* variables, as test_backup_cli_restore.py
         # sets them; a few cases run the script in a process of its own: no lane DB, no server, no network.
         isolation="pure",

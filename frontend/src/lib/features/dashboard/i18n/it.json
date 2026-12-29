@@ -30,7 +30,7 @@
     "feesAndTaxes": "Costi e imposte",
     "feesLabel": "Commissioni",
     "taxesLabel": "Imposte",
-    "feesAndTaxesTooltip": "Commissioni e imposte registrate come transazioni separate.\n\n🏦 Commissioni: {fees}\n🏛️ Imposte: {taxes}",
+    "feesAndTaxesTooltip": "Commissioni e imposte registrate come transazioni separate.",
     "marketValue": "Valore di Mercato",
     "marketValueTooltip": "Valore di mercato attuale del portafoglio a fine periodo.",
     "bookValueTooltip": "Costo medio di carico delle posizioni aperte (PMC × quantità). Esclusa la liquidità.",
@@ -38,7 +38,7 @@
     "cashValueStart": "Liquidità inizio periodo",
     "marketValueStart": "Valore di mercato iniziale",
     "netDepositedCapital": "Capitale versato nel periodo",
-    "netDepositedCapitalTooltip": "Saldo tra i fondi versati e quelli prelevati durante il periodo selezionato.\n\n🟢 Totale versato: {deposited}\n🔴 Totale prelevato: {withdrawn}",
+    "netDepositedCapitalTooltip": "Saldo tra i fondi versati e quelli prelevati durante il periodo selezionato.",
     "totalDeposited": "Totale versato",
     "totalWithdrawn": "Totale prelevato",
     "bookValueStart": "Valore di acquisto iniziale",
@@ -186,6 +186,31 @@
     "barPeriod": "Periodo di ogni barra",
     "positionsMode": "Dati delle posizioni",
     "allocationShorts": "Scoperti: {amount}",
-    "allocationShortsSeries": "Scoperti"
+    "allocationShortsSeries": "Scoperti",
+    "reportLoadFailed": "Non è stato possibile caricare i dati.",
+    "operations": {
+      "toggle": "Transazioni sul grafico",
+      "incomeReason": "In «Proventi» le barre le mostrano già",
+      "failedHelp": "Le transazioni non si sono lette: premi per riprovare.",
+      "more": "e altre {count}",
+      "legend": {
+        "BUY": "Acquisti",
+        "SELL": "Vendite",
+        "DIVIDEND": "Dividendi",
+        "INTEREST": "Interessi",
+        "REWARD": "Premi",
+        "DEPOSIT": "Depositi",
+        "WITHDRAWAL": "Prelievi"
+      },
+      "many": {
+        "BUY": "{count} acquisti",
+        "SELL": "{count} vendite",
+        "DIVIDEND": "{count} dividendi",
+        "INTEREST": "{count} interessi",
+        "REWARD": "{count} premi",
+        "DEPOSIT": "{count} depositi",
+        "WITHDRAWAL": "{count} prelievi"
+      }
+    }
   }
 }

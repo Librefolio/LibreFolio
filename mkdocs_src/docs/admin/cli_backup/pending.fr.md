@@ -15,6 +15,9 @@ pipenv run ./dev.py backup pending --allow-removing-backups
 # When the state of the restore cannot be read: set it aside (LibreFolio stopped)
 pipenv run ./dev.py backup pending --recover previous
 
+# On a managed instance, when nobody can be taken for the owner: create their account
+pipenv run ./dev.py backup pending --recover new_owner
+
 # For a script: the state as one JSON line, and the same actions with fixed exit codes
 pipenv run ./dev.py backup pending --json
 pipenv run ./dev.py backup pending --recover cancel --json
@@ -31,6 +34,8 @@ Résultat : sans options, `backup pending` ne change rien et sort avec `0`, sauf
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Terminée |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Annulée, pour la raison indiquée dans le tableau ci-dessous |
 | `   The data of before was put back from the safety backup the start made before the restore` | Sous la ligne ci-dessus, lorsque les données sont revenues de la sauvegarde de sécurité |
+| `✅ The restore before it was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Sur une instance gérée, sous une restauration annulée : la précédente redevient la dernière, car son propriétaire n’avait pas encore de compte. La ligne sur le compte du propriétaire suit |
+| `⚠️ LibreFolio serves no data meanwhile: the owner has no account in the data of now` | Sur une instance gérée, sous une restauration confirmée alors que le propriétaire n’avait pas de compte : l’instance reste fermée en attendant. Les lignes en dessous disent quoi faire |
 | `⚠️ The last restore cancelled itself: the data is as it was, and no backup was deleted (allowed_backups_not_enough)` | Les sauvegardes que vous avez accepté de supprimer ne suffisaient pas : les lignes ci-dessous disent combien d’espace libérer avant de restaurer à nouveau |
 | `⚠️ The last restore cancelled itself: the data is as it was (allowed_backups_not_enough)`, avec une liste | Les sauvegardes de la liste n’ont pas pu être supprimées, par exemple à cause de leurs permissions : supprimez-les vous-même, ou libérez l’espace que nomment les lignes, puis restaurez à nouveau |
 
@@ -43,8 +48,9 @@ Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer,
 - Une ligne qui se termine par `(no_space)` : le disque n’avait pas la place pour la [sauvegarde de sécurité](restore.md#restore-next-start). La commande la mesure à nouveau et dit quoi faire maintenant : [Pas de place pour la sauvegarde de sécurité](#pending-no-space).
 - Sur une instance gérée, le compte du propriétaire de la restauration a sa propre ligne : `✉️ The owner's account is set: a link to choose its password went to the owner's address`, ou `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - Lorsque l’e-mail n’a pas pu partir, `⚠️ The owner's account is set, but no email could be sent` : réparez l’e-mail, puis lancez [`user owner-link`](../users/command_line/owner_link.md#owner-link).
-    - En cas d’échec, `❌ The owner's account could not be set (<cause>)` : `backup pending --recover owner` réessaie.
-    - Sans compte à reprendre, `⚠️ No owner was assigned at the restore` indique d’en nommer un avec `./dev.py user reassign-owner <username>`.
+    - En cas d’échec, `❌ The owner's account could not be set (<cause>)` : `backup pending --recover owner` réessaie, avec le compte qui a l’adresse du propriétaire si celui choisi n’existe plus ; [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner) donne plutôt l’instance à un autre compte.
+    - Lorsqu’aucun compte ne peut être repris pour le propriétaire, `backup pending` le dit et nomme deux commandes : [Un compte pour le propriétaire](#pending-new-owner).
+    - Lorsqu’on ne peut pas non plus en créer un, par exemple parce que `LIBREFOLIO_ADMIN_EMAIL` n’est pas définie, `⚠️ No owner was assigned at the restore` indique d’en nommer un avec `./dev.py user reassign-owner <username>`.
 
 | Code | `<reason>` | Que faire |
 | --- | --- | --- |
@@ -98,9 +104,40 @@ L’état sous forme d’une ligne JSON, pour les scripts : [Pour les scripts](p
 
 ### `--recover CHOICE` {: #pending-recover }
 
-`previous`, `cancel` ou `owner`, avec des codes de sortie fixes : [Pour les scripts](pending_scripts.md#backup-pending-json).
+`previous`, `cancel`, `owner` ou `new_owner`, avec des codes de sortie fixes : [Pour les scripts](pending_scripts.md#backup-pending-json).
 
 **Valeur par défaut** : aucune.
+
+### `--yes` {: #pending-yes }
+
+Uniquement avec `--recover new_owner` : crée le compte sans demander. Nécessaire avec `--json`, et là où il n’y a pas de terminal pour poser la question.
+
+**Valeur par défaut** : désactivée : la commande affiche le compte et demande.
+
+---
+
+## 👤 Un compte pour le propriétaire {: #pending-new-owner }
+
+Sur une instance gérée, une sauvegarde restaurée peut n’avoir personne à reprendre pour le propriétaire : le compte choisi lors de la restauration n’existe plus, et aucun autre n’a l’adresse de `LIBREFOLIO_ADMIN_EMAIL`. `backup pending` nomme alors deux commandes :
+
+- [`user reassign-owner`](../users/command_line/reassign_owner.md#reassign-owner), lorsque l’un des comptes est celui du propriétaire sous une autre adresse : il garde ses portefeuilles ;
+- `backup pending --recover new_owner`, sinon : elle crée un compte sans portefeuille.
+
+1. Exécutez `pipenv run ./dev.py backup pending --recover new_owner`. Elle affiche le nom d’utilisateur et l’adresse du compte, et ne change encore rien.
+2. Vérifiez l’adresse : quiconque lit cette boîte devient administrateur et peut accéder à tous les portefeuilles de cette instance.
+3. Saisissez `create`. Toute autre réponse ne change rien.
+4. Si LibreFolio était fermé, redémarrez-le aussitôt : ce n’est qu’alors que le lien s’ouvre.
+5. Le propriétaire ouvre le lien reçu par e-mail et choisit un mot de passe. Le lien fonctionne pendant 30 minutes.
+
+Le nom d’utilisateur est celui de `LIBREFOLIO_ADMIN_USERNAME`, avec un numéro à la fin lorsqu’il est déjà pris. Les autres comptes, leurs sessions et leurs portefeuilles restent tels quels. `LIBREFOLIO_MAX_USERS` compte le nouveau compte, mais ne l’empêche pas : au-delà de la limite, le propriétaire [choisit qui garde l’accès](../configuration_accounts/user_limit.md#user-limit-over).
+
+!!! warning "C’est irréversible"
+
+    À partir de là, la restauration ne peut plus être annulée : le nouveau compte ne disparaît qu’avec une autre restauration.
+
+??? info "Le lien a expiré, ou n’est jamais arrivé"
+
+    Le propriétaire utilise **Mot de passe oublié ?** sur la page de connexion. Ou bien [`user owner-link`](../users/command_line/owner_link.md#owner-link) envoie un lien qui fonctionne pendant 7 jours.
 
 ---
 

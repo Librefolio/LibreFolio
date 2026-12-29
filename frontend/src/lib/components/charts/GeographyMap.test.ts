@@ -65,6 +65,8 @@ vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: asy
 import {SvelteMap} from 'svelte/reactivity';
 
 import {cleanup, render, setupI18n, waitFor} from '$test/component';
+import {recordHatchTiles, tileColours} from '$test/hatchCanvas';
+import {chartRoles} from '$lib/theme/roleColors';
 import {CHART_ANIMATION_CONFIG} from './echartsAnimationConfig';
 import GeographyMap from './GeographyMap.svelte';
 
@@ -158,6 +160,30 @@ function press(name: string): void {
     expect(handlers, 'the map listens to clicks').toHaveLength(1);
     handlers[0]({name});
 }
+
+describe('GeographyMap — a country with no data (GR-5)', () => {
+    let undo = () => {};
+    beforeEach(() => {
+        undo = recordHatchTiles();
+    });
+    afterEach(() => {
+        undo();
+        document.documentElement.classList.remove('dark');
+    });
+
+    it.each([false, true])('dark %s: is hatched, and has no value for the scale or a label to count', async (dark) => {
+        document.documentElement.classList.toggle('dark', dark);
+        // Otherland is on the map and not in the data; Unknown is what the portfolio cannot place.
+        const {chart} = await mountMap({data: {TST: 0.6, Unknown: 0.4}});
+        const option = chart.log.filter((entry) => entry.kind === 'setOption').at(-1)?.payload as {series: Array<{itemStyle: {areaColor: unknown; borderColor: string}}>};
+        const roles = chartRoles(dark);
+
+        // The series' own land colour: what ECharts draws under every country the scale does not colour.
+        expect(tileColours(option.series[0].itemStyle.areaColor)).toEqual({line: roles.color('--lf-map-hatch'), ground: roles.color('--lf-map-empty')});
+        expect(option.series[0].itemStyle.borderColor).toBe(roles.color('--lf-map-border'));
+        expect(painted(chart)).toEqual({values: {Testland: 60}, max: 60});
+    });
+});
 
 describe('GeographyMap — the world file', () => {
     it('is fetched and registered once, for two maps mounted together and for one mounted later', async () => {

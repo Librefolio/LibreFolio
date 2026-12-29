@@ -21,7 +21,8 @@ to trust. ``apply.owner_assignment_problem`` says ``pending`` (not done yet) or 
 it once it ran. With several workers only one gives the owner their account, so a worker that found ``pending`` asks
 again, at most every ``OWNER_RECHECK_SECONDS`` (``refresh_restore_state``, from the router dependency), and opens when
 another worker records the outcome. A code is final for the process: the administrator chooses
-``./dev.py backup pending --recover owner`` and starts LibreFolio again.
+``./dev.py backup pending --recover owner`` (``new_owner`` when no account can be taken), or names another account with
+``./dev.py user reassign-owner``, and starts LibreFolio again.
 """
 
 import asyncio

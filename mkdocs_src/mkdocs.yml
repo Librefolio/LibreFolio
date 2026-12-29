@@ -131,6 +131,7 @@ plugins:
             "1. Scenario, Cash, Brokers and Assets": "1. Scenario, liquidità, broker e asset"
             "2. Routing and Targets": "2. Route e obiettivi"
             "Cash in the Targets": "La cassa negli obiettivi"
+            "Taxes on Sales": "Tasse sulle vendite"
             "3. FX (Only When Needed)": "3. FX (solo se serve)"
             "4. Strategy and Calculation": "4. Strategia e calcolo"
             "5. Reading the Result": "5. Leggere il risultato"
@@ -667,6 +668,7 @@ plugins:
             "1. Scenario, Cash, Brokers and Assets": "1. Scénario, liquidités, courtiers et actifs"
             "2. Routing and Targets": "2. Routes et cibles"
             "Cash in the Targets": "Les liquidités dans les cibles"
+            "Taxes on Sales": "Impôts sur les ventes"
             "3. FX (Only When Needed)": "3. Change (seulement si nécessaire)"
             "4. Strategy and Calculation": "4. Stratégie et calcul"
             "5. Reading the Result": "5. Lire le résultat"
@@ -1203,6 +1205,7 @@ plugins:
             "1. Scenario, Cash, Brokers and Assets": "1. Escenario, liquidez, brókeres y activos"
             "2. Routing and Targets": "2. Rutas y objetivos"
             "Cash in the Targets": "La liquidez en los objetivos"
+            "Taxes on Sales": "Impuestos sobre las ventas"
             "3. FX (Only When Needed)": "3. Cambio (solo si hace falta)"
             "4. Strategy and Calculation": "4. Estrategia y cálculo"
             "5. Reading the Result": "5. Leer el resultado"
@@ -1856,7 +1859,9 @@ nav:
               - Overview: user/tools/portfolio-rebalancer/index.md
               - "1. Scenario, Cash, Brokers and Positions": user/tools/portfolio-rebalancer/scenario.md
               - "2. Routing and Targets": user/tools/portfolio-rebalancer/routing-targets.md
-              - "3. Strategy and Calculation": user/tools/portfolio-rebalancer/strategy.md
+              - "3. Strategy and Calculation":
+                  - Overview: user/tools/portfolio-rebalancer/strategy.md
+                  - "Taxes on Sales": user/tools/portfolio-rebalancer/tax.md
               - "4. Reading the Result": user/tools/portfolio-rebalancer/result.md
       - 📈 Assets:
           - Overview: user/assets/index.md
@@ -2854,6 +2859,7 @@ nav:
               - Version Stamps: developer/docs/release-pipeline/version-stamps.md
               - Docker Images: developer/docs/release-pipeline/docker-images.md
               - Deploy and Release Notes: developer/docs/release-pipeline/publish.md
+              - Public Demo: developer/docs/release-pipeline/public-demo.md
 
   - 🖼️ Gallery:
       - Overview: gallery/index.md

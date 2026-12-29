@@ -31,7 +31,7 @@ graph LR
     DP -->|"replaces itself"| PP
     PP -->|"replaces itself"| CR
 
-    style CR fill:#4caf50,color:#ffffff
+    class CR lf-main
 ```
 
 All four steps share the **same PID**. When Playwright sends SIGTERM, it reaches `coverage run` directly, which writes

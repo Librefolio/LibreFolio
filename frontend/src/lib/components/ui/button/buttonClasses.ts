@@ -141,12 +141,12 @@ const PRESSED_OFF = 'border border-lf-input bg-lf-card text-lf-muted not-disable
 /** A segment (C2): no border, so the width never moves when it is pressed. Alone, the colours of the presets; joined in a
  *  group, those of the groups the app had (C18, the developer, 25/11/2026). */
 const SEGMENT_ON = 'bg-lf-checked text-lf-on-checked';
-const SEGMENT_OFF = 'bg-lf-panel text-lf-secondary not-disabled:not-aria-disabled:hover:bg-lf-neutral';
+const SEGMENT_OFF = 'bg-lf-panel text-lf-secondary not-disabled:not-aria-disabled:hover:bg-lf-panel-hover';
 const SEGMENT_JOINED_OFF = 'bg-lf-card text-lf-muted not-disabled:not-aria-disabled:hover:bg-lf-hover';
 
 /** An outline toggle (BTN-COL): the legend's own look before BTN-R, the hover a step on the panel when off. */
 const OUTLINE_ON = 'border border-lf-input bg-lf-card text-lf-primary';
-const OUTLINE_OFF = 'border border-lf-subtle bg-lf-panel text-lf-muted not-disabled:not-aria-disabled:hover:bg-lf-neutral not-disabled:not-aria-disabled:hover:text-lf-secondary';
+const OUTLINE_OFF = 'border border-lf-subtle bg-lf-panel text-lf-muted not-disabled:not-aria-disabled:hover:bg-lf-panel-hover not-disabled:not-aria-disabled:hover:text-lf-secondary';
 
 /** Padding, gap and text size; the radius is apart (`pill`, `segment`). */
 /** `compact` (C16): the same sizes one step lower — `text-xs py-1`, `text-sm py-1.5`, frequent in the app. */

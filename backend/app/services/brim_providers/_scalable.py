@@ -43,10 +43,9 @@ from pydantic import ValidationError
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMRefusal, BRIMValidationIssue
-from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
-from backend.app.services.brim_providers._brim_io import RowSkips, label_index, read_rows, to_date, to_decimal_it
+from backend.app.services.brim_providers._brim_io import RowSkips, charge_unreadable, fee_is_unreadable, label_index, money, read_rows, to_date, to_decimal_it
 
 logger = structlog.get_logger(__name__)
 
@@ -285,6 +284,7 @@ class _Reader:
         self.validation_issues: List[BRIMValidationIssue] = []
         self.flagged: Dict[str, List[_Row]] = {code: [] for code in _NOTICES}
         self.skips = RowSkips(scalable.header)
+        self.notes: List[BRIMNotice] = []
         self.quiet: Dict[str, int] = {}
         self.assets: Dict[int, BRIMExtractedAssetInfo] = {}
         self.asset_ids: Dict[str, int] = {}
@@ -301,7 +301,7 @@ class _Reader:
             logger.info("Scalable Capital rows left out without a notice", plugin_code=self.provider.provider_code, statuses=dict(sorted(self.quiet.items())), count=sum(self.quiet.values()))
         used = {tx.asset_id for tx in self.transactions if tx.asset_id is not None}
         assets = {fake_id: info for fake_id, info in self.assets.items() if fake_id in used}
-        return BRIMParseOutput(transactions=self.transactions, warnings=[*self._notices(), *self.skips.notices()], validation_issues=self.validation_issues, extracted_assets=assets)
+        return BRIMParseOutput(transactions=self.transactions, warnings=[*self._notices(), *self.notes, *self.skips.notices()], validation_issues=self.validation_issues, extracted_assets=assets)
 
     def _notices(self) -> List[BRIMNotice]:
         width = len(self.file.header)
@@ -383,6 +383,11 @@ class _Reader:
             self._flag("scalable_fees_unknown", row)
             self._create(row, TransactionType.SELL if sell else TransactionType.BUY, -abs(shares) if sell else abs(shares), amount if sell else -amount, asset=True)
             return
+        # Both are money beside the amount: a trade whose fee or tax cannot be read is left out whole.
+        for name, figure in (("fee", fee), ("tax", tax)):
+            if fee_is_unreadable(row.get(name), figure, None):
+                self.skips.unreadable(row.line, row.cells, f"invalid {name}")
+                return
         fee = abs(fee or Decimal("0"))
         tax = tax or Decimal("0")
         trade = self._create(row, TransactionType.SELL if sell else TransactionType.BUY, -abs(shares) if sell else abs(shares), amount if sell else -amount, asset=True)
@@ -422,6 +427,9 @@ class _Reader:
             elif self.exporter:
                 self._flag("scalable_fees_unknown", row)
         income = self._create(row, tx_type, Decimal("0"), amount + withheld, asset=dividend)
+        if income is not None and fee_is_unreadable(row.get("tax"), tax, None):
+            # The amount is net of the tax: the cash is right, only the split is missing.
+            self.notes.append(charge_unreadable(row.line))
         if income is not None and withheld > 0:
             self._create(row, TransactionType.TAX, Decimal("0"), -withheld, asset=dividend, prefix="Tax", parent=income)
 
@@ -470,7 +478,7 @@ class _Reader:
         """One row of the output, or ``None`` when it is refused. A charge given a ``parent`` (the operation of its own row)
         is linked to it (project 66, ``_create_linked_charge``)."""
         try:
-            cash = Currency(code=row.get("currency").upper(), amount=amount)
+            cash = money(row.get("currency").upper(), amount)
         except (ValueError, ValidationError):
             self._flag("scalable_unreadable_rows", row)  # not an ISO 4217 currency
             return None

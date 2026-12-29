@@ -9,8 +9,8 @@ A calculation here owns its whole problem. It takes the plain data of the proble
 FX service for conversions, the base currency from the settings service, the shared
 data-quality thresholds, the cache — instead of receiving values prepared by its caller.
 Where a calculation needs its own data from the database, it reads it at named points:
-the portfolio engine, with the configured FX pairs its data-quality report names, the
-Yield on Cost loaders, the ledger totals and the split links.
+the portfolio engine, with the reads its request shares (``portfolio/scope_reads.py``) and the
+configured FX pairs its data-quality report names, the Yield on Cost loaders, the ledger totals and the split links.
 
 Engines, services and API handlers call this layer; it does not depend on them. It never
 imports orchestration services (``portfolio_service``, ``broker_service``,
@@ -100,7 +100,7 @@ Modules:
   ``derived_views``, ``data_quality``, ``period``, ``contributions``, ``asset_groups``, ``allocation_view`` — the
   «Allocazione» tab's filtered allocation —, ``weights_on_dates`` — each asset's weight and the share of cash on a
   list of dates —, ``purchase_gain`` — what the purchases of a day gained from the price paid, for the TWRR —,
-  ``held_spans`` — the days each asset was held —, ``position_money`` — the money each position's movements moved —,
+  ``held_spans`` — the days each asset was held, and the positions held on a day —, ``position_money`` — the money each position's movements moved —,
   ``perimeter_returns`` — the daily returns of the whole scope, a broker or a slice of assets —, ``engine``).
 * ``lots`` — the math of the lots analysis: price lookups, conversions (a closure's legs,
   each at its own date), economic events, lot histories and average cost lines (``prices``, ``conversions``, ``economic_events``,

@@ -88,6 +88,8 @@ Two steps archive the gallery's output:
   screenshot on failure (`frontend/playwright.config.ts`): the report carries them.
 - **No later run restores either artifact**: they are for inspection.
 
+The demo's artifacts are its own job's ([The Public Demo](public-demo.md)).
+
 ---
 
 ## 📝 Release notes {: #release-notes }

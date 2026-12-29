@@ -559,8 +559,8 @@
                 <div class="rounded-lg border border-lf-subtle overflow-visible">
                     <!-- Card header: responsive layout (wide=1 row, tablet=2 rows via stacked DRP) -->
                     <div
-                        class="flex {isNarrow ? 'items-stretch' : 'items-center'} gap-2 px-3 py-2 bg-lf-panel
-                                    hover:bg-lf-neutral transition-colors"
+                        class="group/row flex {isNarrow ? 'items-stretch' : 'items-center'} gap-2 px-3 py-2 bg-lf-panel
+                                    hover:bg-lf-panel-hover transition-colors"
                         data-testid="measure-card-header"
                         data-layout={isNarrow ? 'stacked' : 'row'}
                     >
@@ -581,10 +581,10 @@
                                 📏 {measure.params.startDate} → {measure.params.endDate}
                                 {#if result}
                                     {@const delta = compactDelta(result)}
-                                    <span class={colorClass(delta.value)}>
+                                    <span class="{colorClass(delta.value)} group-hover/row:text-lf-primary">
                                         {delta.label}
                                     </span>
-                                    <span class="text-lf-muted">· {result.days}{$t('measure.days', {values: {days: ''}}).replace(/^\s*$/, 'd')}</span>
+                                    <span class="text-lf-muted group-hover/row:text-lf-secondary">· {result.days}{$t('measure.days', {values: {days: ''}}).replace(/^\s*$/, 'd')}</span>
                                 {/if}
                             </span>
                         {/if}
@@ -594,10 +594,10 @@
                             {#if result}
                                 {@const delta = compactDelta(result)}
                                 <div class="flex items-center gap-2 shrink-0 {isExpanded ? '' : 'hidden'}">
-                                    <span class="text-xs font-mono shrink-0 {colorClass(delta.value)}">
+                                    <span class="text-xs font-mono shrink-0 {colorClass(delta.value)} group-hover/row:text-lf-primary">
                                         {delta.label}
                                     </span>
-                                    <span class="text-xs font-mono text-lf-muted shrink-0">· {result.days}d</span>
+                                    <span class="text-xs font-mono text-lf-muted group-hover/row:text-lf-secondary shrink-0">· {result.days}d</span>
                                 </div>
                             {/if}
                             <!-- svelte-ignore a11y_no_static_element_interactions -->

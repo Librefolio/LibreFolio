@@ -12,11 +12,11 @@
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
+    import {SvelteMap} from 'svelte/reactivity';
     import {AlertTriangle, File as FileIcon, ImageIcon, Pencil, RefreshCw, Upload, X} from 'lucide-svelte';
     import {isImageFile} from '$lib/utils/files/imageCrop';
     import {formatBytes} from '$lib/utils/files/upload';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
-    import '$lib/theme/components/media.css';
     import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
@@ -45,8 +45,9 @@
 
     let isDragging = $state(false);
     let selectedFiles = $state.raw<File[]>([]);
-    let originalFiles = $state.raw<Record<number, File>>({}); // Original files, for restore
-    let editedIndices = $state.raw<number[]>([]); // Which files have been edited
+    // A renamed or cropped file → the one picked, for «Restore». Keyed by the File itself, never by its row: rows move
+    // when another file leaves the list, and a new pick is a new File, so it starts unmarked.
+    const originals = new SvelteMap<File, File>();
     let fileInput = $state<HTMLInputElement>();
     let errors = $state<string[]>([]);
 
@@ -161,32 +162,18 @@
         clearAll();
     }
 
-    // Public method for a caller that keeps the files on upload: this one has arrived, so it leaves the list. The marks of
-    // the renamed files move with their files.
+    // Public method for a caller that keeps the files on upload: this one has arrived, so it leaves the list.
     export function removeSent(file: File) {
         const index = selectedFiles.indexOf(file);
-        if (index < 0) return;
-        const shift = (i: number) => (i > index ? i - 1 : i);
-        editedIndices = editedIndices.filter((i) => i !== index).map(shift);
-        originalFiles = Object.fromEntries(
-            Object.entries(originalFiles)
-                .filter(([i]) => Number(i) !== index)
-                .map(([i, original]) => [shift(Number(i)), original]),
-        );
-        removeFile(index);
+        if (index >= 0) removeFile(index);
     }
 
     // Public method to replace a file at a specific index (used after crop)
     export function replaceFile(index: number, newFile: File) {
         if (index >= 0 && index < selectedFiles.length) {
-            // Save original file for restore (only if not already edited)
-            if (!(index in originalFiles)) {
-                originalFiles = {...originalFiles, [index]: selectedFiles[index]};
-            }
-            // Mark as edited - create new array to trigger reactivity
-            if (!editedIndices.includes(index)) {
-                editedIndices = [...editedIndices, index];
-            }
+            // Edited again, the file to restore stays the one picked.
+            const current = selectedFiles[index];
+            originals.set(newFile, originals.get(current) ?? current);
 
             // Replace file in selectedFiles
             selectedFiles = [...selectedFiles.slice(0, index), newFile, ...selectedFiles.slice(index + 1)];
@@ -196,21 +183,13 @@
 
     // Restore a file to its original state
     function restoreFile(index: number) {
-        const original = originalFiles[index];
+        const current = selectedFiles[index];
+        const original = originals.get(current);
         if (original) {
+            originals.delete(current);
             selectedFiles = [...selectedFiles.slice(0, index), original, ...selectedFiles.slice(index + 1)];
-            // Remove from originalFiles
-            const {[index]: _, ...rest} = originalFiles;
-            originalFiles = rest;
-            // Remove from editedIndices
-            editedIndices = editedIndices.filter((i) => i !== index);
             onchange?.({files: selectedFiles});
         }
-    }
-
-    // Check if a file has been edited
-    function isEdited(index: number): boolean {
-        return editedIndices.includes(index);
     }
 </script>
 
@@ -243,14 +222,14 @@
         {:else}
             <div class="selected-files">
                 {#each selectedFiles as file, index (file.name + index)}
-                    <div class="file-item" class:edited={editedIndices.includes(index)}>
+                    <div class="file-item" class:edited={originals.has(file)}>
                         {#if isImageFile(file)}
                             <ImageIcon size={16} class="file-icon image" />
                         {:else}
                             <FileIcon size={16} class="file-icon" />
                         {/if}
                         <span class="file-name">{file.name}</span>
-                        {#if editedIndices.includes(index)}
+                        {#if originals.has(file)}
                             <Button
                                 label={$t('common.restore')}
                                 icon={RefreshCw}
@@ -419,11 +398,7 @@
     }
 
     .file-item > :global(svg.image) {
-        color: var(--lf-cmp-file-uploader-image-icon-text);
-    }
-
-    :global(.dark) .file-item > :global(svg.image) {
-        color: var(--lf-cmp-file-uploader-image-icon-text-dark);
+        color: var(--lf-cat-etf);
     }
 
     .file-name {

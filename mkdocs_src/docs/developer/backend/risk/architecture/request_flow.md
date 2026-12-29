@@ -90,8 +90,9 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
 5. **Existence check.** A scope asset id that does not exist → **404**. A benchmark named by
    `comparison_asset_id` or `benchmark_asset_ids` that does not exist only makes its own analytic `invalid_parameters`.
 6. **One preparation.** The market holiday table is awaited once. The prices of the scope assets
-   **plus every comparison benchmark of the request** are read one asset at a time as observed
-   prices (`PriceQueryOperations.observed_prices()`, from the day before the start) and handed to
+   **plus every comparison benchmark of the request** are read together as observed prices
+   (`read_observed_prices()`, from the day before the start: two statements for the rows and one for the
+   exchange rates, whatever the number of assets) and handed to
    `prepare_asset_series_set_from_readings()` (`prepare_asset_series_set()` only for an empty
    scope), which converts them to the target currency and aligns them on one joint calendar.
    A request that asks only for trajectory layers or `yearly_returns` skips this reading: they never use it.

@@ -128,7 +128,7 @@ textarea,
 
 /* ===== Legacy theme system and dark remap (P1) =====
    Components not yet migrated to the colour roles of lib/theme/tokens.css take their dark look from the rules below:
-   unlayered, several !important, so they beat the dark: classes those components write. Their values are frozen —
+   unlayered, so they beat the dark: classes those components write. Their values are frozen —
    a component keeps today's look until it migrates. Retirement: a rule on a class goes in the change that brings the
    class's last use to zero (src/themeTokens.gate.test.ts reports the dead ones); the structural rules, the --theme-*
    variables and `html.dark body` go in the clean-up (B6).
@@ -193,14 +193,6 @@ html.dark {
    the animated background of the standalone pages, which sits behind the body. */
 html.dark body {
     color: var(--theme-text-primary);
-}
-
-html.dark .bg-white {
-    background-color: var(--theme-bg-card) !important;
-}
-
-html.dark .border-gray-100 {
-    border-color: var(--theme-border-primary) !important;
 }
 
 html.dark .shadow-sm,

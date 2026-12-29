@@ -8,8 +8,7 @@
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import Button from '$lib/components/ui/button/Button.svelte';
-    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import RetryNotice from '$lib/components/ui/feedback/RetryNotice.svelte';
 
     interface Props {
         layout?: 'box' | 'top';
@@ -21,25 +20,13 @@
 
     let {layout = 'top', incomplete = false, tone, onretry, class: extraClass = ''}: Props = $props();
     const shownTone = $derived(tone ?? (incomplete ? 'warning' : 'danger'));
-
-    let retrying = $state(false);
-
-    async function retry() {
-        retrying = true;
-        try {
-            await onretry();
-        } finally {
-            retrying = false;
-        }
-    }
 </script>
 
 <div class={extraClass} data-testid="broker-list-failed" data-layout={layout} data-incomplete={incomplete} data-tone={shownTone}>
-    <InfoBanner variant={shownTone === 'warning' ? 'warning' : 'error'} size={layout === 'box' ? 'md' : 'sm'}>
+    <RetryNotice variant={shownTone === 'warning' ? 'warning' : 'error'} size={layout === 'box' ? 'md' : 'sm'} {onretry} retryTestId="broker-list-retry">
         <p>{$_('brokers.listLoadFailed')}</p>
         {#if incomplete}
             <p>{$_('brokers.listDataIncomplete')}</p>
         {/if}
-        <Button label={$_('common.retry')} variant="chip" tone={shownTone} size="sm" class="mt-2" busy={retrying} onclick={() => void retry()} data-testid="broker-list-retry" />
-    </InfoBanner>
+    </RetryNotice>
 </div>

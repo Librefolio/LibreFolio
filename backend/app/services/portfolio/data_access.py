@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import copy
+import functools
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import date as date_type
 from typing import Any
 
@@ -21,40 +23,61 @@ from backend.app.schemas.common import is_canonical_iso_currency
 from backend.app.schemas.wac import WACMissingPairInfo
 from backend.app.services.financial_math import fx_rates
 from backend.app.services.financial_math.holding_window import closing_move
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.financial_math.portfolio.short_positions import is_open
 from backend.app.services.portfolio import engine_facts
+
+
+def one_set_of_reads[Method: Callable[..., Awaitable[Any]]](method: Method) -> Method:
+    """A public method of ``PortfolioService`` reads each row once (EX-P7d): everything it calls shares one ``PortfolioReads``.
+
+    A service that was given its caller's reads uses those. Otherwise the call runs on a copy of the service with reads of
+    its own, which end with it: the service itself keeps nothing, so its next call sees what was written in between.
+    """
+
+    @functools.wraps(method)
+    async def with_reads(self, *args, **kwargs):
+        if self.reads is None:
+            self = copy.copy(self)  # the copy stands for the service during this call
+            self.reads = PortfolioReads(self.db)
+        return await method(self, *args, **kwargs)
+
+    return with_reads  # type: ignore[return-value]
 
 
 class PortfolioDataMixin:
     """Data access and shared helpers of ``PortfolioService``: base currency, the engine run, brokers, transactions, assets and the data-quality lookups.
 
-    Mixed into ``PortfolioService`` (``portfolio_service.py``), which provides ``db``.
+    Mixed into ``PortfolioService`` (``portfolio_service.py``), which provides ``db`` and ``reads``.
     """
 
     db: AsyncSession
+    reads: PortfolioReads | None
 
     async def _engine_run(
         self,
         *,
         user_id: int,
         broker_ids: list[int] | None,
-        date_from: date_type | None,
         date_to: date_type | None,
         target_currency: str,
         include_candles: bool = False,
         apply_ownership_share: bool = True,
     ):
-        """The one engine run of the report, the Performance table, the positions chart and the «Allocazione» tab (FB-14).
+        """The one engine run of the report, the Performance table, the positions chart, the «Allocazione» tab and the risk (FB-14).
 
-        Every caller asks the same run — the replay from t=0, with the position frames, the BUY funding split and the
-        positions at the end of ``date_from`` — so the requests of one page share the engine's blob-cache key: the first
-        builds the run, the others read it, or wait on it (single-flight). Each caller serializes only what its query asks.
+        Every caller asks the same run — the replay from t=0, with the position frames and the BUY funding split — so the
+        requests of one page share the engine's blob-cache key: the first builds the run, the others read it, or wait on it
+        (single-flight). Each caller serializes only what its query asks.
+        It takes no start of the period (EX-P2): the run is the same whatever the period starts on, so another period, or
+        an AI export that reads both the period and the whole history, builds nothing more. Who needs the positions of a
+        day reads them from the frames (``held_spans.positions_held_on``).
         The candles stay a flag of their own: their OHLC work is kept off the ordinary reports. ``apply_ownership_share``
         False counts every broker whole (the broker page, MF6-3): a run of its own, under its own key.
         """
         from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine  # noqa: PLC0415
 
-        return await PortfolioCalculationEngine(self.db).calculate(
+        return await PortfolioCalculationEngine(self.db, self.reads).calculate(
             user_id=user_id,
             broker_ids=broker_ids,
             date_from=None,  # always from t=0 for correct cumulative values
@@ -62,7 +85,6 @@ class PortfolioDataMixin:
             target_currency=target_currency,
             include_candles=include_candles,
             include_acquisition_funding=True,
-            period_start=date_from,
             include_positions=True,
             apply_ownership_share=apply_ownership_share,
         )
@@ -107,11 +129,7 @@ class PortfolioDataMixin:
         broker_ids: list[int] | None = None,
     ) -> list[BrokerUserAccess]:
         """Return BrokerUserAccess rows for a user, optionally filtered by broker_ids."""
-        stmt = select(BrokerUserAccess).where(BrokerUserAccess.user_id == user_id)
-        if broker_ids:
-            stmt = stmt.where(BrokerUserAccess.broker_id.in_(broker_ids))
-        result = await self.db.execute(stmt)
-        return list(result.scalars().all())
+        return await (self.reads or PortfolioReads(self.db)).rights(user_id, broker_ids)
 
     async def _get_broker(self, broker_id: int) -> Broker | None:
         return await self.db.get(Broker, broker_id)
@@ -130,16 +148,9 @@ class PortfolioDataMixin:
         date_from: date_type | None = None,
         date_to: date_type | None = None,
     ) -> list[Transaction]:
-        stmt = select(Transaction).where(Transaction.broker_id == broker_id)
-        if tx_types:
-            stmt = stmt.where(Transaction.type.in_(tx_types))
-        if date_from:
-            stmt = stmt.where(Transaction.date >= date_from)
-        if date_to:
-            stmt = stmt.where(Transaction.date <= date_to)
-        stmt = stmt.order_by(Transaction.date, Transaction.id)
-        result = await self.db.execute(stmt)
-        return list(result.scalars().all())
+        """The broker's movements by date then id, of the given types and period when asked."""
+        rows = await (self.reads or PortfolioReads(self.db)).movements({broker_id})
+        return [tx for tx in rows if (not tx_types or tx.type in tx_types) and (not date_from or tx.date >= date_from) and (not date_to or tx.date <= date_to)]
 
     async def _get_asset(self, asset_id: int) -> Asset | None:
         return await self.db.get(Asset, asset_id)

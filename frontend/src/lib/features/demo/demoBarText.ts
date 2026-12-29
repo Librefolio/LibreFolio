@@ -6,15 +6,24 @@
  *
  * @module features/demo/demoBarText
  */
+import {CALENDAR_RETURN_PRESETS, CALENDAR_RETURN_UNIT_LABEL_KEYS} from '$lib/components/charts/calendarReturnWindow';
+import {L3_WINDOW_PRESETS} from '$lib/features/risk/levels/l3Trajectory';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import type {DemoNotice} from './demoNotice';
 
 export interface BarMessage {
     key: string;
-    values?: Record<string, string>;
+    /** A list of messages is written with its commas. */
+    values?: Record<string, string | BarMessage[]>;
 }
 
-/** The bold sentence and the one after it; `body` is null when there is no day to say. */
+/** The message in the reader's words: `translate` is the page's translator. */
+export function writeMessage({key, values = {}}: BarMessage, translate: (key: string, options: {values: Record<string, string>}) => string): string {
+    const written = Object.entries(values).map(([name, value]) => [name, Array.isArray(value) ? value.map((one) => writeMessage(one, translate)).join(', ') : value]);
+    return translate(key, {values: Object.fromEntries(written)});
+}
+
+/** The bold sentence and the one after it; `body` is null when there is nothing more to say. */
 export interface BarText {
     title: BarMessage;
     body: BarMessage | null;
@@ -24,6 +33,13 @@ const ELIDED_DAYS = new Set([8, 11]);
 
 const article = (day: string): string => (ELIDED_DAYS.has(Number(day.slice(8, 10))) ? 'elided' : 'plain');
 
+const windowNames = (presets: ReadonlyArray<{count: number; unit: keyof typeof CALENDAR_RETURN_UNIT_LABEL_KEYS}>): BarMessage[] => presets.map(({count, unit}) => ({key: CALENDAR_RETURN_UNIT_LABEL_KEYS[unit], values: {n: String(count)}}));
+/** The ready windows, as their buttons are named. */
+const WINDOWS = {
+    return: windowNames(CALENDAR_RETURN_PRESETS),
+    risk: [...windowNames(L3_WINDOW_PRESETS), {key: 'risk.levels.l3.trajectory.period'}],
+} satisfies Record<(DemoNotice & {kind: 'window'})['of'], BarMessage[]>;
+
 /** A day without its year, `11 Jan`: the first end of a period inside one year. */
 const shortDay = (day: string, locale: string): string => new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'short', timeZone: 'UTC'}).format(new Date(`${day}T00:00:00Z`));
 
@@ -32,8 +48,10 @@ const KINDS = {
     filter: {title: {key: 'demoBar.notice.filter.title'}, body: {key: 'demoBar.notice.filter.body'}},
     example: {title: {key: 'demoBar.notice.example.title'}, body: {key: 'demoBar.notice.example.body'}},
     download: {title: {key: 'demoBar.notice.download.title'}, body: {key: 'demoBar.notice.download.body'}},
+    missing: {title: {key: 'demoBar.notice.missing.title'}, body: null},
     signed_in: {title: {key: 'demoBar.notice.signedIn.title'}, body: {key: 'demoBar.notice.signedIn.body'}},
-} as const satisfies Record<Exclude<DemoNotice['kind'], 'period' | 'currency' | 'curve'>, BarText>;
+    read_only: {title: {key: 'demoBar.notice.readOnly.title'}, body: {key: 'demoBar.notice.readOnly.body'}},
+} as const satisfies Record<Exclude<DemoNotice['kind'], 'period' | 'currency' | 'curve' | 'window'>, BarText>;
 
 function periodBody(start: string, end: string, locale: string): BarMessage {
     if (start === end) return {key: 'demoBar.notice.period.day', values: {day: formatDay(end, locale), article: article(end)}};
@@ -49,5 +67,6 @@ export function demoBarText(notice: DemoNotice | null, recordedOn: string | unde
     if (notice.kind === 'period') return {title: {key: 'demoBar.notice.period.title'}, body: periodBody(notice.start, notice.end, locale)};
     if (notice.kind === 'currency') return {title: {key: 'demoBar.notice.currency.title'}, body: {key: 'demoBar.notice.currency.body', values: {currencies: notice.currencies.join(', ')}}};
     if (notice.kind === 'curve') return {title: {key: 'demoBar.notice.curve.title'}, body: {key: 'demoBar.notice.curve.body', values: {indexes: notice.indexes.join(', ')}}};
+    if (notice.kind === 'window') return {title: {key: 'demoBar.notice.window.title'}, body: {key: 'demoBar.notice.window.body', values: {windows: WINDOWS[notice.of]}}};
     return KINDS[notice.kind];
 }

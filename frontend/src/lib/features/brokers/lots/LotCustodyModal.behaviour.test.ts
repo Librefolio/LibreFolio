@@ -18,6 +18,7 @@ import {get} from 'svelte/store';
 import {schemas} from '$lib/api';
 import {_} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {hasTint, mutedOnTint} from '$test/mutedOnTint';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
@@ -294,6 +295,14 @@ describe('the history', () => {
         expect(selectedRows()).toEqual(['false', 'false', 'false', 'true']);
         await fireEvent.click(goTo());
         expect(onGotoTransaction).toHaveBeenLastCalledWith(7_530);
+    });
+
+    it('writes the date and the kind of the row chosen in the secondary text, those of the others in the muted one', () => {
+        opened({history: HISTORY});
+        const [chosen, other] = historyRows();
+        expect(hasTint(chosen), 'premise: the row chosen is tinted').toBe(true);
+        expect(mutedOnTint(chosen)).toEqual([]);
+        expect(other.querySelector('.text-lf-muted')).not.toBeNull();
     });
 
     it('goes back to the opening when the window is opened again', async () => {

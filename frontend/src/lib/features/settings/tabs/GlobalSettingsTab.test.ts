@@ -193,7 +193,8 @@ const attention = await vi.hoisted(async () => {
 });
 vi.mock('$lib/features/settings/security/securityChecks.svelte', () => ({securityChecks: attention.store}));
 
-vi.mock('$lib/stores/reference/currencyStore', () => ({
+vi.mock('$lib/stores/reference/currencyStore', async () => ({
+    currencyStoreVersion: (await import('svelte/store')).readable(0),
     ensureCurrenciesLoaded: async () => undefined,
     getAllCurrencies: () => [
         {code: 'EUR', name: 'Euro', symbol: '€'},
@@ -463,6 +464,15 @@ describe('GlobalSettingsTab — loading the list', () => {
 
         await waitFor(() => expect(errorBanner()).not.toBeNull());
         expect(errorBanner()!).toHaveTextContent('Request failed with status code 500');
+    });
+
+    it('says the reason the server gave when the list is refused', async () => {
+        listFn().mockRejectedValue(Object.assign(axiosError(500), {response: {status: 500, data: {detail: 'fake reason of the list'}}}));
+        render(GlobalSettingsTab, {props: {canEdit: true}});
+
+        await waitFor(() => expect(errorBanner()).not.toBeNull());
+        expect(errorBanner()!).toHaveTextContent('fake reason of the list');
+        expect(errorBanner()!).not.toHaveTextContent('Request failed');
     });
 
     it('falls back to a fixed message when the failure never reached axios', async () => {
@@ -862,6 +872,15 @@ describe('GlobalSettingsTab — when the server refuses a save', () => {
 
         await waitFor(() => expect(errorBanner()).not.toBeNull());
         expect(errorBanner()!).toHaveTextContent('Request failed with status code 500');
+    });
+
+    it('says the reason the server gave when a save is refused', async () => {
+        axiosPatch.mockRejectedValue(Object.assign(axiosError(400), {response: {status: 400, data: {detail: 'fake reason of the save'}}}));
+        await editAndSave();
+
+        await waitFor(() => expect(errorBanner()).not.toBeNull());
+        expect(errorBanner()!).toHaveTextContent('fake reason of the save');
+        expect(errorBanner()!).not.toHaveTextContent('Request failed');
     });
 
     it('falls back to a translated message when the failure never reached axios', async () => {

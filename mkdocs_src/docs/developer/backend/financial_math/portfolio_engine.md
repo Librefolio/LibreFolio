@@ -55,8 +55,9 @@ turns it into `INVALID_SPLIT_RATIO`.
 
 **Two outputs of the run.**
 
-- `position_states_start` holds the positions at the end of `calculate(period_start=…)` — the caller's period start,
-  while the daily states run from `date_from` (t=0 for the Dashboard) — or of `date_from` when it is not named.
+- `position_states_start` holds the positions at the end of `calculate(period_start=…)`, or of `date_from` when it is
+  not named. The app does not ask it any more ([one run per page](#one-run-per-page)): the tests compare the position
+  frames with it.
 - `internal_asset_transfers` lists each linked TRANSFER of a security between two brokers of the scope, with its value
   on arrival and the cost the sender moved: the Performance table's transfer split (`contributions.py`).
 
@@ -70,7 +71,7 @@ anchor is the close behind it. An asset with no close before that day loads from
 
 - One query per `OR_TERMS_PER_QUERY` assets, each with its anchor as a scalar subquery on the `(asset_id, date)` index,
   plain columns (open, high and low only with the candles).
-- The cache fingerprint of the prices still reads every row (`_compute_price_fingerprint()`): an edit to an old price
+- The cache fingerprint of the prices still reads every row (`compute_price_fingerprint()`): an edit to an old price
   is a new key.
 - The price API (`assets/price_query.py`: charts, exports, «MAX») reads its own rows and keeps the whole history.
 - `AssetMarks` answers an asset's price from the day before its first movement: an earlier day may have none, and no
@@ -174,24 +175,58 @@ and exact range (`(blob_key, actual_from, actual_to)`), so they pay the reads an
 The cache also answers a request whose start is later than a stored blob's, but a flight does not: an identical
 request with a later start builds on its own. The map is per process, like the cache.
 
+A full cache refuses most newcomers, but the last one stays until another arrives: the next request for it still finds
+it. When another portfolio is asked in between, the result is built again: time spent, never another number.
+
 ---
 
 ## 📄 One Run per Page {: #one-run-per-page }
 
-The Portfolio page asks the report (with the Performance table) and the positions chart for the same period. Their
-requests share one blob key, so the page builds the engine once.
+The Portfolio page asks the report (with the Performance table) and the positions chart. Their requests share one blob
+key, so the page builds the engine once. The key has no start of the period: another period up to the same day reads
+the same run.
 
 `PortfolioService._engine_run()` (`services/portfolio/data_access.py`) is the one engine call of `get_report()`,
 `get_positions_contribution()`, `get_positions_series()`, `get_acquisition_funding_history()` and `get_allocation()`
-(the «Allocazione» tab, `POST /portfolio/allocation`: a change of its filters replays nothing).
+(the «Allocazione» tab, `POST /portfolio/allocation`: a change of its filters replays nothing). The risk of a portfolio
+reads it too (`risk/scope.py`, `risk/portfolio_track.py`), so an AI export that asks the report and the drawdown
+builds the engine once.
 
-- It runs always from t=0, with `include_positions`, `include_acquisition_funding` and `period_start` = the period's
-  start. The first request builds; the others read the cache or wait on the [flight](#single-flight).
+- It runs always from t=0, with `include_positions` and `include_acquisition_funding`. The first request builds; the others read
+  the cache or wait on the [flight](#single-flight).
 - Each caller still serializes only what its query asks: a report without `include_acquisition_funding` has no funding
   series. The extra outputs cost little, pure bookkeeping during the same replay.
 - The candles stay a flag of their own (`include_candles`), so their OHLC work stays off the ordinary reports.
-- `period_start` stays in the key: a position frame does not carry everything a `DailyPositionState` does (reference
-  prices, average cost, stale and missing-rate marks).
+- The Performance table needs the positions at the start of its period: `held_spans.positions_held_on(result, day)`
+  reads them from the position frames, for any day of the run.
+
+### 📖 One Set of Reads {: #one-set-of-reads }
+
+The report, the engine it runs and each of its sections need the same rows. `PortfolioReads`
+(`portfolio/scope_reads.py`) reads them once for one request:
+
+| Method | What it keeps | By |
+|---|---|---|
+| `rights()` | the user's broker rights | user |
+| `movements()` | every transaction, by date then id | broker |
+| `price_print()`, `fx_print()`, `profile_print()` | the fingerprints of the two cache keys | everything they depend on: assets or brokers, currency, last day, voices |
+| `yield_on_cost_print()` | the fingerprint of Yield on Cost, which follows a holding on every broker | user, assets, last day |
+
+- **It holds reads, never results.** A result depends on the period too: two periods share the rows, and each report
+  names its own data-quality issues.
+- **It lives as long as one request.** An AI export makes one with its `BuildContext` (`portfolio_reads`) and gives it
+  to every `PortfolioService` and `RiskService`: the report and each risk question, whatever its period, read the same
+  rows.
+- **Without the caller's, a call makes its own.** A public method of `PortfolioService` carries `@one_set_of_reads`
+  (`services/portfolio/data_access.py`), and `RiskService.execute()` does the same: those reads end with the call. So a
+  transaction written, or a broker taken away from the user, counts from the next call.
+- **It hands out new lists.** A caller may sort or cut its list, and the next one still gets every row.
+- The price rows stay out: only a run that is built needs them.
+
+!!! warning "A new public method of the service"
+
+    Put `@one_set_of_reads` on it, and take the user's rights and the movements from `_get_user_broker_access()` and
+    `_get_transactions()`, never from a query of its own.
 
 ---
 

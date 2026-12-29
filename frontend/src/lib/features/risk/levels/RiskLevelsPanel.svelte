@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {untrack} from 'svelte';
+    import {tick, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import type {RiskAnalyticResult, RiskScope} from '$lib/features/risk/riskStore.svelte';
@@ -22,6 +22,10 @@
     import L3RiskAdjusted from './L3RiskAdjusted.svelte';
     import L3Trajectory from './L3Trajectory.svelte';
     import L3WindowControls from './L3WindowControls.svelte';
+    import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
+    import {getConfiguredPairSlugs} from '$lib/stores/reference/fxRoutesStore';
+    import {buildSyncTargets, type SyncTargets} from '../syncTargets';
+    import type {BarsSyncGap} from './benchmarkBars';
     import {createL3TrajectoryState} from './l3TrajectoryState.svelte';
     import {createYearlyBarsState} from './l3YearlyBarsState.svelte';
     import L4WhatIf from './L4WhatIf.svelte';
@@ -29,9 +33,11 @@
     import {replaySectionView} from './l4/scenarioHelpers';
     import L4Shock from './l4/L4Shock.svelte';
     import L4Simulation from './l4/L4Simulation.svelte';
+    import RiskLevelNav, {type RiskNavQuestion} from './RiskLevelNav.svelte';
     import RiskLevelSection from './RiskLevelSection.svelte';
+    import {isNarrowTab, QUESTION_SHORT_KEYS, QUESTION_TITLE_KEYS, questionBadges, questionProblem, riskQuestions, type PortfolioReturn, type QuestionProblem, type QuestionSources, type RiskQuestionId} from './riskLevelNav';
     import RiskPanelHeader from './RiskPanelHeader.svelte';
-    import {leadDivergence, buildDivergenceRows, degradedResults, resultReasons, resultErrorCodes, resultErrorValues, levelMetadata, comparedAssetId} from './levelHelpers';
+    import {leadDivergence, buildConcentration, buildDivergenceRows, buildHurtRows, degradedResults, resultReasons, resultErrorCodes, resultErrorValues, levelMetadata, comparedAssetId, uncoveredWeight} from './levelHelpers';
     import {levelErrorHealth, partialNotice} from './partialNotice';
     import RiskPartialNotice from './RiskPartialNotice.svelte';
     import {resultByCode, resultByInstance, DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE} from '../riskAnalysisHelpers';
@@ -40,6 +46,7 @@
     import {riskFreeRate} from '../riskFreeRateStore.svelte';
     import {goto} from '$app/navigation';
     import {buildTabUrlFromLocation} from '$lib/utils/url/tabUrl';
+    import {jumpToStart, scrollStartIntoView, START_GAP} from '$lib/utils/layout/headerOffset';
     import L4Rates from './l4/L4Rates.svelte';
     import {rateShockAvailability} from './l4/scenarioHelpers';
 
@@ -150,9 +157,23 @@
             chosenName: typeof confirmedBenchmark === 'number' ? (getAssetInfo(confirmedBenchmark)?.display_name ?? null) : null,
             flagged: flaggedBenchmarks,
             reloadMark: controller.historicalResults,
+            syncable: (assetId) => {
+                void $assetStoreVersion;
+                return Boolean(getAssetInfo(assetId)?.provider_code);
+            },
         }),
         {onrefreshfailed: () => toasts.error($t('risk.states.loadFailed'))},
     );
+    /**
+     * The sync window of the bars that are missing (TJ-F10). Here and not in the bars' box, which is made again when L3
+     * changes view; and fixed when it opens, since the reload it starts may leave nothing missing under its results.
+     */
+    let barsSync = $state.raw<(SyncTargets & {start: string; end: string}) | null>(null);
+    let barsSyncOpen = $state(false);
+    function openBarsSync(gap: BarsSyncGap): void {
+        barsSync = {...buildSyncTargets(gap.assetIds, targetCurrency, getAssetInfo, getConfiguredPairSlugs()), start: gap.start, end: gap.end};
+        barsSyncOpen = true;
+    }
     // Cards served from the risk cache appear at their value instead of counting up from 0.
     setTweenHydration(() => controller.hydratedFromCache);
 
@@ -383,9 +404,65 @@
             },
         });
     });
+
+    // ---- the way among the questions (TJ-F8) ----
+    // On a narrow tab one question shows at a time and the others stay mounted: nothing is asked again, and what the
+    // reader typed, moved or sorted is there when they come back. The width is the tab's own, not the screen's.
+    let width = $state(0);
+    let narrow = $derived(isNarrowTab(width));
+    let chosen = $state<RiskQuestionId>('l1');
+    let sections = $state<Partial<Record<RiskQuestionId, RiskLevelSection>>>({});
+    let topRef = $state<HTMLElement | null>(null);
+    /** L3's Portfolio row on screen: it follows the time bar and the window, and so do the menu's. */
+    let l3Portfolio = $state<PortfolioReturn | null>(null);
+
+    let sources = $derived<QuestionSources>({
+        falls: Object.fromEntries(buildHurtRows(historicalResults).map((row) => [row.id, row.loss])),
+        rally: moveFigures?.rally?.gain ?? null,
+        bestDay: moveFigures?.bestDay ?? null,
+        omega: moveFigures?.omega ?? null,
+        bets: buildConcentration(contributionResult)?.effectiveNumberOfAssets ?? null,
+        positions: divergenceRows.length,
+        uncovered: uncoveredWeight(contributionResult)?.total ?? null,
+        portfolio: l3Portfolio,
+    });
+    /** «How does it move?» reads L1's answers: what they lack is said once, under L1. */
+    let problems = $derived<Record<RiskQuestionId, QuestionProblem | null>>({
+        l1: questionProblem(levelErrorHealth(l1Health), l1Errors),
+        move: null,
+        l2: questionProblem(levelErrorHealth(l2Health), l2Errors),
+        l3: questionProblem(levelErrorHealth(l3Health), l3Errors),
+        l4: questionProblem(l4Health, l4Errors, l4Reasons.length),
+    });
+    let questions = $derived<RiskNavQuestion[]>(
+        riskQuestions(oneAsset).map((id) => ({
+            id,
+            title: $t(QUESTION_TITLE_KEYS[id]),
+            short: $t(QUESTION_SHORT_KEYS[id]),
+            badges: questionBadges(id, sources, $t),
+            // «What if…?» has no figure: a portfolio reads its tools, one asset has others.
+            caption: id === 'l4' && !oneAsset ? $t('risk.levels.nav.figure.l4') : '',
+            problem: problems[id],
+        })),
+    );
+    let place = $derived((id: RiskQuestionId) => ({away: narrow && id !== chosen, alone: narrow && id === chosen}));
+
+    async function goTo(id: RiskQuestionId, under: number): Promise<void> {
+        if (narrow) {
+            chosen = id;
+            await tick();
+            scrollStartIntoView(topRef);
+            return;
+        }
+        const section = sections[id];
+        section?.reveal();
+        await tick();
+        jumpToStart(section?.start(), under + START_GAP);
+        section?.focusStart();
+    }
 </script>
 
-<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && (trajectory.busy || yearlyBars.busy)) ? 'true' : 'false'}>
+<div bind:clientWidth={width} class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && (trajectory.busy || yearlyBars.busy)) ? 'true' : 'false'}>
     <!-- One asset: the Asset Detail toolbar holds the page's one Refresh (Y11, decision 48), so the header draws no sync of its own;
          its docs icon opens the Asset Detail's own page, in the asset's words (RN-17 c). -->
     <RiskPanelHeader {controller} {title} {subtitle} {internalSubset} {assetIds} {dateStart} {dateEnd} {targetCurrency} showActions={!oneAsset} {oneAsset} riskFreeRate={oneAsset} />
@@ -393,22 +470,37 @@
     {#if !loadError}
         <RiskPartialNotice partial={notice.partial} reasons={notice.reasons} {levelOf} />
 
+        <div bind:this={topRef} class="mb-0 h-0" aria-hidden="true"></div>
+        <RiskLevelNav {questions} {narrow} {chosen} startOf={(id) => sections[id]?.start()} onpick={goTo} />
+
         <!-- Every level links the risk-metrics index, without an anchor: an anchor would break on the
              translated sites until the index is translated (coordinator's mapping, 29/09/2026). The
              frame places the icon — beside the toggle on L4, which is collapsible. -->
-        <RiskLevelSection level={1} title={$t('risk.levels.l1.title')} testId="risk-level-1" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l1Health)} errorCodes={l1Errors} {errorValues} metadata={l1Metadata}>
+        <RiskLevelSection bind:this={sections.l1} {...place('l1')} level={1} title={$t('risk.levels.l1.title')} testId="risk-level-1" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l1Health)} errorCodes={l1Errors} {errorValues} metadata={l1Metadata}>
             <L1HowMuchItHurts {historicalResults} {scopeValue} currency={targetCurrency} loading={initialLoading} />
         </RiskLevelSection>
 
         <!-- RN-18 (Q21 c, Q22 a): the positive twin of L1, the same block on every surface. No health of its own: its answers
              are L1's, and a second amber frame would repeat L1's word for word. -->
-        <RiskLevelSection level="move" title={$t('risk.levels.move.title')} lead={moveHeadline} testId="risk-level-move" docsPath="financial-theory/technical-analysis/risk-metrics/">
+        <RiskLevelSection bind:this={sections.move} {...place('move')} level="move" title={$t('risk.levels.move.title')} lead={moveHeadline} testId="risk-level-move" docsPath="financial-theory/technical-analysis/risk-metrics/">
             <HowItMoves figures={moveFigures} {scopeValue} currency={targetCurrency} loading={initialLoading} />
         </RiskLevelSection>
 
         <!-- One asset (RN-17): nothing to diversify — correlation and risk contribution do not declare the asset scope. -->
         {#if !oneAsset}
-            <RiskLevelSection level={2} title={$t('risk.levels.l2.title')} lead={l2Lead} testId="risk-level-2" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l2Health)} errorCodes={l2Errors} {errorValues} metadata={l2Metadata}>
+            <RiskLevelSection
+                bind:this={sections.l2}
+                {...place('l2')}
+                level={2}
+                title={$t('risk.levels.l2.title')}
+                lead={l2Lead}
+                testId="risk-level-2"
+                docsPath="financial-theory/technical-analysis/risk-metrics/"
+                health={levelErrorHealth(l2Health)}
+                errorCodes={l2Errors}
+                {errorValues}
+                metadata={l2Metadata}
+            >
                 <L2Diversification {contributionResult} {correlationResult} {assetNames} loading={initialLoading} />
             </RiskLevelSection>
         {/if}
@@ -418,16 +510,29 @@
             {#snippet l3Actions()}
                 <ColumnVisibilityToggle tableRef={l3Table} />
             {/snippet}
-            <!-- CF-6c: the yearly bars, between the table and the scatter; they ask the engine, so the panel owns them.
+            <!-- CF-6c: the yearly bars, beside the scatter; they ask the engine, so the panel owns them. Where the engine
+                 does not offer them there is nothing to draw, and the chart keeps the whole row.
                  Declared outside the section: a snippet among a component's children becomes one of its props. -->
             {#snippet l3Bars()}
-                <L3BenchmarkBars bars={yearlyBars} />
+                <L3BenchmarkBars bars={yearlyBars} onsync={openBarsSync} />
             {/snippet}
 
-            <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} {errorValues} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
+            <RiskLevelSection
+                bind:this={sections.l3}
+                {...place('l3')}
+                level={3}
+                title={$t('risk.levels.l3.title')}
+                testId="risk-level-3"
+                docsPath="financial-theory/technical-analysis/risk-metrics/"
+                health={levelErrorHealth(l3Health)}
+                errorCodes={l3Errors}
+                {errorValues}
+                metadata={l3Metadata}
+                actions={l3Table ? l3Actions : undefined}
+            >
                 <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} bind:confirmed={confirmedBenchmark} />
                 {#if trajectory.drawn}
-                    <L3Trajectory {trajectory} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
+                    <L3Trajectory {trajectory} {assetNames} {assetIcons} bind:tableRef={l3Table} bind:portfolio={l3Portfolio} bars={yearlyBars.phase === 'off' ? undefined : l3Bars} />
                 {:else}
                     <!-- The rows of the still view stand as far apart as the moving view’s. -->
                     <div class="space-y-4">
@@ -436,7 +541,18 @@
                             <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
                             <p class="text-xs text-lf-warning" data-testid="risk-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
                         {/if}
-                        <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
+                        <L3RiskAdjusted
+                            bind:tableRef={l3Table}
+                            bind:portfolio={l3Portfolio}
+                            {historicalResults}
+                            {currentResults}
+                            {assetNames}
+                            {assetIcons}
+                            comparisonResult={controller.comparisonResult}
+                            {benchmarkName}
+                            loading={initialLoading}
+                            bars={yearlyBars.phase === 'off' ? undefined : l3Bars}
+                        />
                     </div>
                 {/if}
             </RiskLevelSection>
@@ -446,6 +562,8 @@
              first open only: reopening a drawer is not a change of question, so
              it must not start the work over. -->
         <RiskLevelSection
+            bind:this={sections.l4}
+            {...place('l4')}
             level={4}
             title={$t('risk.levels.l4.title')}
             lead={oneAsset ? '' : $t('risk.levels.l4.lead')}
@@ -473,6 +591,10 @@
         </RiskLevelSection>
     {/if}
 </div>
+
+{#if barsSync}
+    <PageSyncModal bind:open={barsSyncOpen} dateStart={barsSync.start} dateEnd={barsSync.end} assets={barsSync.assets} fxPairs={barsSync.fxPairs} onsynced={(detail) => controller.handleSynced(detail)} onclose={() => (barsSyncOpen = false)} />
+{/if}
 
 {#snippet ratesTool()}
     <L4Rates result={rateShockResult} currency={targetCurrency} {scopeValue} />

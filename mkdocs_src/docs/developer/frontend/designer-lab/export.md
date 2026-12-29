@@ -109,7 +109,7 @@ An abridged export (occurrence lists and classes cut):
 | `changes[].impact`, `definitions` | `css-var`: uses, files and Tailwind classes (`varImpact()`); where the sources define the variable (file, line, selector, theme, value) |
 | `changes[].property`, `color_key` | `element`: the property specialised, or `chart` with the colour key it replaces in the charts the selector reaches |
 | `changes[].anchor` | The picked element the change was decided on: on every `element` change, and on a change of another layer opened from the **Element** tab ([The Anchor](#anchor)) |
-| `changes[].category` | `category`: `{kind, key}` as the table writes it; `kind` is `type`, `sector` or `bucket` |
+| `changes[].category` | `category`: `{kind, key}` as the table writes it; `kind` is `type`, `sector`, `country` or `bucket` |
 | `changes[].occurrences` | Per layer, below |
 | `changes[].note`, `shots` | The designer's note and gallery screen codes, when given |
 | `contrast` | The declared pairs whose ratio changed: `fg`, `bg`, `scope`, `before`, `after` |
@@ -240,7 +240,7 @@ notes, author and variants come from the file when it has them.
 | Schema other than `lf-designer-lab/1` | Refused |
 | A change with an unknown layer or scope, or an unsafe `to` | Reported and skipped |
 | An `element` change | Skipped as invalid unless its selector passes `isSafeSelector()`, its `property` is one a specialisation can set, and a `chart` one carries a `color_key` (`#rrggbb` or `oklch(…)`) |
-| A `category` change | Skipped as unknown unless its target has a safe shape (`type:`, `sector:` or `bucket:`, then at most 60 letters, digits, spaces or `_&.-`) and names a category of the running catalogue |
+| A `category` change | Skipped as unknown unless its target has a safe shape (`type:`, `sector:`, `country:` or `bucket:`, then at most 60 letters, digits, spaces or `_&.-`) and names a category of the running catalogue |
 | An `anchor`, on any layer | `sanitizeAnchor()` keeps only the shape and sizes the Lab writes (one-line strings within limits: route 300 characters, selectors 600; at most 8 test ids, 40 classes, 20 candidates; the enums `theme`, `breadth`, `source.kind`, `why`; positive line numbers; a `--name` for `source.var`). Without a readable route, safe selector, property or tag it is dropped with a warning; the change is kept |
 | `catalog_hash` differs | A warning: the code changed since the export |
 | A single-occurrence `css-literal` change | Found again by file, line and raw value; when gone, it falls back to every occurrence of the value, with a warning |
@@ -310,9 +310,9 @@ export's starting value is stale).
 | Change | How it is applied |
 |:--|:--|
 | A value with `color-mix(…, transparent)` | As written, which keeps a `var()` base referenced |
-| `element` | The shared source stays: the agent creates a component-scoped variable or a role token and binds it at the candidates. `target` is the preview's selector, context rather than code to paste; the component is found by route, test ids and CSS path, never by content |
-| `category` (a sector or `bucket:Unknown`) | On the lines its `occurrences[]` list in `chartCategories.ts`, one per theme, **never by value**. Subtype shades follow by themselves; `bucket:Unknown` edits the one entry both kinds share |
-| An asset type or the cash | A `css-var` change of its `--lf-cat-*` role, applied in `tokens.css` |
+| `element` | The shared source stays: the agent binds another role at the candidates, and asks for a new one when none fits: a component has no colour variable of its own. `target` is the preview's selector, context rather than code to paste; the component is found by route, test ids and CSS path, never by content |
+| `category` (a sector or a country) | On the lines its `occurrences[]` list in `chartCategories.ts`, one per theme, **never by value**. The shades past the end of the country sequence follow by themselves |
+| An asset type, the cash or `Unknown` | A `css-var` change of its `--lf-cat-*` role, applied in `tokens.css`. Subtype shades follow by themselves |
 
 Changing how the app looks is a decision: an agent applies an export only when the developer asks, in work allowed to
 change the appearance.

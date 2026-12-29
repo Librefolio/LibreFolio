@@ -74,8 +74,7 @@
 
     let targetIds = $derived(assets.filter((a) => !!a.provider_code).map((a) => a.id.toString()));
 
-    // The prices stored in the range the sync would replace, to warn before Start: the ids that hold some, with how many
-    // were entered by hand
+    // The prices already stored in the sync's range, to warn before Start: the ids that hold some
     const stored = createStoredPriceCountsLoader({open: () => open, targetIds: () => targetIds, range: () => ({start: dateStart, end: dateEnd})});
 
     let sections: SyncSection[] = $derived([

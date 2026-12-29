@@ -110,9 +110,7 @@
       "modalDescription": "Synchronize prices from configured providers for the selected date range.",
       "assetsCount": "assets",
       "confirmTitle": "Sync {name}?",
-      "confirmMessage": "{stored, plural, one {# stored price} other {# stored prices}} in this range will be replaced with the provider's values.",
-      "confirmManual": "{manual, plural, one {# was entered by hand} other {# were entered by hand}} and will be replaced too.",
-      "overwriteManual": "{manual, plural, one {# of them was entered by hand} other {# of them were entered by hand}}.",
+      "confirmMessage": "{stored, plural, one {# price is} other {# prices are}} already stored in this range. Where a price arrives for the same date, the new one replaces the previous one.",
       "failedReason": "Sync failed: {error}",
       "fxFailed": "FX sync failed: {error}"
     },

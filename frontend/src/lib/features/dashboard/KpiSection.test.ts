@@ -44,6 +44,9 @@ import {currentLanguage} from '$lib/stores/app/language';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {_} from '$lib/i18n';
+import {GROWTH_SERIES} from '$lib/theme/chartTheme';
+import {rolePair, type SeriesRole} from '$lib/theme/seriesRoles';
+import {SIGN_BAR, SIGN_TEXT} from '$lib/theme/toneClasses';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import KpiSection from './KpiSection.svelte';
 
@@ -469,6 +472,45 @@ describe('KpiSection — unrealized change breakdown tooltip (P9)', () => {
         expect(breakdownRowIds(tooltip)).toEqual([]);
         expect(tooltip.querySelector('table'), 'a plain text tooltip has no table').toBeNull();
         expect(norm(tooltip.textContent).length).toBeGreaterThan(0);
+    });
+});
+
+/** Opens the tooltip of a bar from the keyboard; `rows` are the cells of its table, row by row. */
+async function openBarTooltip(testid: string): Promise<{tooltip: HTMLElement; rows: string[][]}> {
+    const bar = screen.getByTestId(testid);
+    const trigger = bar.closest<HTMLElement>('[role="button"]') ?? bar.querySelector<HTMLElement>('[role="button"]');
+    if (!trigger) throw new Error(`the bar ${testid} has no tooltip trigger`);
+    await fireEvent.keyDown(trigger, {key: 'Enter'});
+    const tooltip = await screen.findByTestId('tooltip-content');
+    const rows = Array.from(tooltip.querySelectorAll('tr')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => (cell.textContent ?? '').trim()));
+    return {tooltip, rows};
+}
+
+/**
+ * The money paid in and taken out is neither a gain nor a loss (GR-D34): its tooltip says the direction with the two icons
+ * the transfers use, never with a green and a red dot. The sentence above the two rows is the whole message of the
+ * catalogue: the rows are drawn here, in one place.
+ */
+describe('KpiSection — net deposited tooltip (GR-D34)', () => {
+    it('marks what came in with 📥 and what went out with 📤, under the catalogue’s sentence', async () => {
+        render(KpiSection, {summary: {...summary(), total_deposited: EUR('12000'), total_withdrawn: EUR('2000')}, history: [], loading: false, displayCurrency: 'EUR'});
+        const {tooltip, rows} = await openBarTooltip('kpi-net-deposited');
+
+        expect(rows.map(([label]) => label.split(' ')[0])).toEqual(['📥', '📤']);
+        expect(rows.map(([, value]) => value.replace(/\D/g, ''))).toEqual(['1200000', '200000']);
+        expect(tooltip.textContent).toContain(enCatalogue.dashboard.netDepositedCapitalTooltip);
+    });
+});
+
+/** As above: the catalogue holds the sentence only, the two rows and their figures are drawn here. */
+describe('KpiSection — fees and taxes tooltip', () => {
+    it('lists the commissions and the taxes under the catalogue’s sentence', async () => {
+        render(KpiSection, {summary: {...summary(), period_fees: EUR('6'), period_taxes: EUR('4')}, history: [], loading: false, displayCurrency: 'EUR'});
+        const {tooltip, rows} = await openBarTooltip('kpi-fees-taxes');
+
+        expect(rows.map(([label]) => label.split(' ')[0])).toEqual(['🏦', '🏛️']);
+        expect(rows.map(([, value]) => value.replace(/\D/g, ''))).toEqual(['600', '400']);
+        expect(tooltip.textContent).toContain(enCatalogue.dashboard.feesAndTaxesTooltip);
     });
 });
 
@@ -1163,5 +1205,48 @@ describe('KpiSection — after a refresh every figure moves, none jumps (ANIM)',
 
         expect(read(), 'a figure jumped to its new value: no animation').toEqual(before);
         await waitFor(() => expect(read()).toEqual(after), {timeout: 3000});
+    });
+});
+
+/**
+ * The designer's round 5 (lot GR-4): the Net Worth card draws a series in the colour the Growth chart gives it. The book value
+ * reads one role in both, and so does the money paid in (GR-D27); the cash, which holds paid-in money and returns together, keeps
+ * the colour of the cash. The money in and out has its own two, since a withdrawal is no loss and a deposit no
+ * gain; at zero the figure is neutral. A bar wears a utility and the chart a role: `bg-lf-<name>` is `--lf-<name>`.
+ */
+describe('KpiSection — the Net Worth card wears the colours of the Growth chart (round 5)', () => {
+    const NO_SIGN: string[] = [...Object.values(SIGN_TEXT.kpi).filter((tone) => tone !== SIGN_TEXT.kpi.zero), ...Object.values(SIGN_BAR.kpi)];
+    const mount = (over: Record<string, unknown> = {}) => render(KpiSection, {props: {summary: {...summary(), ...over}, history: [], loading: false, displayCurrency: 'EUR'}, context: hydrated()});
+    /** The roles of the coloured fills of a bar, in document order. */
+    function fillRoles(testid: string): string[] {
+        const fills = Array.from(screen.getByTestId(testid).querySelectorAll<HTMLElement>('[style*="width"]'));
+        return fills.map((fill) => Array.from(fill.classList).find((name) => name.startsWith('bg-lf-')) ?? '').map((name) => name.replace(/^bg-/, '--'));
+    }
+
+    it('the book value wears the chart’s role, the cash that of the cash', () => {
+        mount();
+        const [bookValue, ...others] = fillRoles('kpi-book-value');
+        expect(others, 'one fill').toEqual([]);
+        expect(rolePair(bookValue as SeriesRole)).toEqual(GROWTH_SERIES.bookAssetLike);
+        expect(fillRoles('kpi-cash')).toEqual(['--lf-cat-liquidity']);
+    });
+
+    it('the money in and out: the out side the secondary text, the in side the role the chart gives a deposit and the cash paid in', () => {
+        mount({total_withdrawn: EUR('2000')});
+        const [out, into] = fillRoles('kpi-net-deposited');
+        expect(out).toBe('--lf-secondary');
+        expect(rolePair(into as SeriesRole)).toEqual(GROWTH_SERIES.deposit);
+        expect(rolePair(into as SeriesRole)).toEqual(GROWTH_SERIES.cashContributed);
+    });
+
+    it.each([
+        ['more in than out', '1500', 'text-lf-series-cash-in'],
+        ['more out than in', '-1500', 'text-lf-secondary'],
+        ['neither', '0', SIGN_TEXT.kpi.zero],
+    ])('the figure, %s: never the gain or loss of a result', (_case, amount, tone) => {
+        mount({net_deposited_capital: EUR(amount)});
+        const classes = Array.from(screen.getByTestId('kpi-net-deposited-value').classList);
+        expect(classes).toContain(tone);
+        expect(classes.filter((name) => NO_SIGN.includes(name))).toEqual([]);
     });
 });

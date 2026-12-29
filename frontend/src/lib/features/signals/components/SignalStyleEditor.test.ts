@@ -114,6 +114,21 @@ describe('SignalStyleEditor — the choices are named radios (85 BTN-8b)', () =>
         expect(onstylechange).toHaveBeenCalledExactlyOnceWith(key, value);
     });
 
+    it('writes the ✕ of «no marker» in the secondary text on the tinted radio, in the muted text elsewhere (round 5, D5)', async () => {
+        mount();
+        const popover = await openPopover();
+        const cross = (groupKey: string) =>
+            within(group(popover, groupKey))
+                .getByRole('radio', {name: tr('chartSettings.style.marker.none')})
+                .querySelector('span');
+
+        // markerEnd is null: its ✕ sits on the selected tint. markerStart is a circle: its ✕ does not.
+        expect(cross('markerEnd')).toHaveClass('text-lf-secondary');
+        expect(cross('markerEnd')).not.toHaveClass('text-lf-muted');
+        expect(cross('markerStart')).toHaveClass('text-lf-muted');
+        expect(cross('markerStart')).not.toHaveClass('text-lf-secondary');
+    });
+
     it('simplified: no marker groups, the line type and width still there', async () => {
         mount({simplified: true});
         const popover = await openPopover();

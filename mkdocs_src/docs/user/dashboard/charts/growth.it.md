@@ -62,6 +62,38 @@ La differenza tra MWRR e TWRR è l'[effetto timing](../../../financial-theory/te
 
 ---
 
+## 🔎 Le tue transazioni sul grafico {: #operations }
+
+Piccoli segni sulla linea mostrano i giorni in cui hai comprato, venduto o incassato qualcosa: così vedi come andava il portafoglio in quel momento. Compaiono in **Abs**, in **%** e nella **Linea** e nelle **Candele** di P&L.
+
+<div class="lf-screenshot-carousel" style="margin: 1.5rem 0 2.5rem 0;">
+  <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Linea: i segni tondi di acquisti, dividendi e interessi sulla linea, una voce di legenda per tipo e l'elenco aperto degli acquisti sotto un segno">
+     <img class="gallery-img" data-category="dashboard" data-name="growth-operations" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Linea: i segni tondi di acquisti, dividendi e interessi sulla linea, una voce di legenda per tipo e l'elenco aperto degli acquisti sotto un segno">
+  </div>
+</div>
+
+1. Ferma il mouse su un segno, o toccalo: si apre l'elenco di quelle transazioni, al massimo cinque e poi *e altre N*.
+2. Ingrandisci per separare i segni uniti perché i loro giorni sono troppo vicini.
+3. Clicca un tipo nella legenda per nascondere o mostrare solo i suoi segni. Il pulsante con le due frecce accanto ad **Abs**, *Transazioni sul grafico*, li nasconde o li mostra tutti.
+
+| Segno | Transazione | All'inizio |
+|------|-------------|----------|
+| Triangolo in su | Acquisto | Acceso |
+| Triangolo in giù | Vendita | Acceso |
+| Monete | Dividendo | Acceso |
+| Simbolo di percentuale | Interesse | Acceso |
+| Regalo | Premio in natura | Acceso |
+| Freccia che entra | Deposito | Spento |
+| Freccia che esce | Prelievo | Spento |
+
+- **Un segno per tipo e per giorno** — due acquisti dello stesso giorno ne condividono uno; un acquisto e un dividendo stanno uno sopra l'altro.
+- **Ogni riga è la transazione come l'hai registrata**, nella sua valuta; l'elenco non ha un totale.
+- **Le tue scelte vengono ricordate** in questo browser, per ciascun utente.
+- **Nessun segno** per commissioni, imposte, cambi di valuta, trasferimenti e rettifiche.
+- **In Proventi** il pulsante è spento: le barre mostrano già lo stesso denaro.
+
+---
+
 ## 〰️ Come vengono disegnate le linee {: #line-shape }
 
 Ogni grafico unisce i suoi punti secondo una di tre forme:

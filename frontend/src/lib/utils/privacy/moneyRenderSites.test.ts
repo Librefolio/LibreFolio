@@ -200,6 +200,12 @@ const REGISTRY: Site[] = [
         why: "The one Intl exit of the file: the fifth currency formatter (formatCurrencyAmount, with the currency's CLDR digits since FMT-1) and, since DF-8h-5, the compact amount of the tornado table and its whole value for Copy. Masked in the same expression by maskCurrencyParts, which hides the digits and keeps the currency and the sign; the copy text is null under privacy before it is reached.",
     },
     {
+        file: 'lib/features/coupon-calendar/couponMonthBars.ts',
+        snippet: "`${number} ${currencyParts(currency).symbol || currency}${isTotalPartial(bar) ? ' +' : ''}`",
+        status: 'masked',
+        why: 'monthTotalText, the total written above a month of the coupon bars. `number` comes out of formatCurrencyAmountNumber (personal), and with privacy on the function returns before it: nothing is written on the canvas. Pinned by couponMonthBars.model.test.ts and CouponMonthBars.test.ts.',
+    },
+    {
         file: 'lib/features/brokers/lots/lotComparisonChartHelpers.ts',
         snippet: "style: 'currency',",
         status: 'masked',
@@ -215,7 +221,13 @@ const REGISTRY: Site[] = [
         file: 'lib/features/dashboard/growthChartTooltip.ts',
         snippet: '`<div style="display:flex;justify-content:space-between;gap:16px;color:${pnlColor}"><span><b>${t(\'dashboard.totalPnl\')}</b></span><b>${fmtCurrency(totalPnlVal, true)}</b></div>`',
         status: 'masked',
-        why: "The P&L-total row of the Abs tooltip, in buildGrowthTooltip (moved out of GrowthChart.svelte with the rest of the tooltip in FE6a), a consumer of fmtCurrency that §1.8 did not list. fmtCurrency is masked at its definition in that same function, through maskFormattedNumber, which keeps the locale's sign outside the mask and masks the digits only (D8, D23b); the gate cannot follow a call into a local closure, so this row still matches through its totalPnlVal/pnlColor tokens. Unmasking the definition would bring the definition line back as an unregistered hit: the boundary is guarded by this gate, as for LotComparisonChart.formatAxisCurrency. The masking of this row is pinned behaviourally by GrowthChart.test.ts «masks every tooltip amount in the Abs, P&L-total and candle rows, keeping the currency and the sign readable».",
+        why: "The P&L-total row of the Abs tooltip, in buildGrowthTooltip (moved out of GrowthChart.svelte with the rest of the tooltip in FE6a), a consumer of fmtCurrency that §1.8 did not list. fmtCurrency is masked at its definition, formatGrowthAmount in the same file, through maskFormattedNumber, which keeps the locale's sign outside the mask and masks the digits only (D8, D23b); the gate cannot follow a call into a local closure, so this row still matches through its totalPnlVal/pnlColor tokens. Unmasking the definition would bring the definition line back as an unregistered hit: the boundary is guarded by this gate, as for LotComparisonChart.formatAxisCurrency. The masking of this row is pinned behaviourally by GrowthChart.test.ts «masks every tooltip amount in the Abs, P&L-total and candle rows, keeping the currency and the sign readable».",
+    },
+    {
+        file: 'lib/features/dashboard/growthOperationTooltip.ts',
+        snippet: '`${pnlLabels.total} ${formatGrowthAmount(value, baseCurrency, true)}`',
+        status: 'masked',
+        why: "The value of the line beside the day of an operation's mark (CO-1): the figure the chart's own tooltip writes, through the same formatGrowthAmount, masked at its definition. Pinned by growthOperationTooltip.test.ts «hides the amounts and the line’s value under privacy, not the quantity (D5′)».",
     },
     {
         file: 'lib/features/transactions/events/EventCreateMiniModal.svelte',

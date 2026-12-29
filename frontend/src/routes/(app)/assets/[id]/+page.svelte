@@ -61,7 +61,8 @@
     import {readsRiskFreeRate, type RenderedSignal, type SignalConfig} from '$lib/features/signals';
     import {detailModesForPrimaryView, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
     import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {loadAssetCatalogue, loadCatalogueAsset, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {extractErrorMessage} from '$lib/utils/trySave';
@@ -613,11 +614,6 @@
         void seriesRangeDeltaRefresh;
         if (!assetId) return;
         untrack(() => void pageBusy.join('asset-detail-range-delta', () => loadSeriesRangeDelta(assetId, start, end, targetCurrency)));
-    });
-
-    let currencyFlag = $derived.by(() => {
-        if (!assetInfo?.currency) return '';
-        return getCurrencyInfo(assetInfo.currency).flag_emoji;
     });
 
     let userUrl = $derived(assetInfo?.user_url || null);
@@ -1211,7 +1207,7 @@
         }
     }
 
-    function handleAssetAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
+    function handleAssetAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void, signal: AbortSignal): Promise<PreparedAiExport> {
         if (!assetInfo) return Promise.reject(new Error('Asset is not loaded'));
         return prepareAiExport(
             {
@@ -1225,7 +1221,7 @@
                 compatibility: assetAiExportCompatibility,
                 translate: (key) => $t(key),
             },
-            {onstep},
+            {onstep, signal},
         );
     }
 
@@ -1584,7 +1580,18 @@
     <!-- ======================================================================= -->
     <!-- Header: asset info + back button -->
     <!-- ======================================================================= -->
-    <AssetDetailHeader assetId={data.assetId} {assetInfo} {loading} {currencyFlag} {providerIconUrl} {assetProviderName} {userUrl} {providerExternalUrl} transactionsHref={assetInfo ? buildTransactionsFiltersUrl({asset_id: assetInfo.id}) : ''} liveUpdatesState={live.updatesState} />
+    <AssetDetailHeader
+        assetId={data.assetId}
+        {assetInfo}
+        {loading}
+        currencyFlag={assetInfo?.currency ? currencyFlag(assetInfo.currency) : ''}
+        {providerIconUrl}
+        {assetProviderName}
+        {userUrl}
+        {providerExternalUrl}
+        transactionsHref={assetInfo ? buildTransactionsFiltersUrl({asset_id: assetInfo.id}) : ''}
+        liveUpdatesState={live.updatesState}
+    />
 
     <!-- Error banner (not data-quality — dismissible runtime error) -->
     {#if error}
@@ -1846,9 +1853,9 @@
                     {mainSignalInfo}
                     {viewMode}
                     displayCurrency={displayCurrency !== assetInfo?.currency ? displayCurrency : undefined}
-                    displayCurrencyFlag={displayCurrency !== assetInfo?.currency ? getCurrencyInfo(displayCurrency).flag_emoji : undefined}
+                    displayCurrencyFlag={displayCurrency !== assetInfo?.currency ? currencyFlag(displayCurrency) : undefined}
                     mainCurrency={assetInfo?.currency ?? undefined}
-                    mainCurrencyFlag={assetInfo?.currency ? getCurrencyInfo(assetInfo.currency).flag_emoji : undefined}
+                    mainCurrencyFlag={assetInfo?.currency ? currencyFlag(assetInfo.currency) : undefined}
                     preserveUnavailableMeasures={true}
                 />
             </div>

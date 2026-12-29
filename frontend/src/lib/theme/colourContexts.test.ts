@@ -1,0 +1,142 @@
+/**
+ * The colour contexts — colours are judged where they meet, not all against all (the designer's round 5, §2 and §5 of
+ * `colorimetria_e_regole.md`; plan `33_designerRound5`, lot GR-1a).
+ *
+ * A context is a set of colours that one screen shows at once: the slices of a pie, the badges of a form, the states of
+ * a table. In each, two colours are at least CIEDE2000 10 apart in both themes, the distance from which the designer
+ * calls them distinct; a pair she accepts nearer is an exception written by name, with its measure and its reason. One
+ * matrix of the whole palette would be full of false alarms, since two colours of two charts never touch.
+ *
+ * A list used in order (the countries) is judged by its neighbours: each colour against the three before and the three
+ * after, the ones it can lie beside.
+ *
+ * The list is `CONTEXTS` of `$test/colourContexts`, which the designer's workbench draws too: a new screen adds a line there.
+ *
+ * One scale is judged here too, by what its middle means: «no correlation» leans toward neither end, so it is a grey.
+ *
+ * Node env: pure functions, tokens.css read as text.
+ *
+ * @module lib/theme/colourContexts.test
+ */
+import {describe, expect, it} from 'vitest';
+
+import {deltaE00, oklchOf} from '$test/colorDistance';
+import {CONTEXTS, DISTINCT, type Member, type NamedPair, themeName} from '$test/colourContexts';
+
+import {CORRELATION_SCALE} from './chartPalettes';
+import {themed} from './themePair';
+
+/** How much an exception may measure under its record, which is rounded to one decimal. */
+const TOLERANCE = 0.05;
+
+const THEMES = [false, true] as const;
+
+interface Findings {
+    /** How many pairs were measured. */
+    pairs: number;
+    /** Pairs under `DISTINCT` that no exception names. */
+    near: string[];
+    /** Exceptions whose pair moved nearer than its record. */
+    nearer: string[];
+    /** Exceptions with nothing to except: the pair is distinct, or a member is gone. */
+    stale: string[];
+}
+
+const pairId = (first: string, second: string): string => [first, second].sort().join(' · ');
+
+/** Every pair of `members` that meets, measured against `DISTINCT` and the exceptions of the theme. */
+function judge(members: readonly Member[], reach: number, exceptions: readonly NamedPair[]): Findings {
+    const named = new Map(exceptions.map((entry) => [pairId(...entry.pair), entry]));
+    const used = new Set<string>();
+    const findings: Findings = {pairs: 0, near: [], nearer: [], stale: []};
+    members.forEach(([first, firstColour], index) => {
+        for (const [second, secondColour] of members.slice(index + 1, index + 1 + reach)) {
+            findings.pairs += 1;
+            const distance = deltaE00(firstColour, secondColour);
+            if (distance >= DISTINCT) continue;
+            const id = pairId(first, second);
+            const entry = named.get(id);
+            const shown = `${first} ${firstColour} · ${second} ${secondColour}: ΔE00 ${distance.toFixed(2)}`;
+            if (!entry) findings.near.push(shown);
+            else {
+                used.add(id);
+                if (distance < entry.measured - TOLERANCE) findings.nearer.push(`${shown}, recorded ${entry.measured}`);
+            }
+        }
+    });
+    findings.stale = [...named.keys()].filter((id) => !used.has(id));
+    return findings;
+}
+
+describe('colour contexts — two colours that meet are at least ΔE00 10 apart, in both themes (round 5)', () => {
+    describe.each(CONTEXTS)('$name', ({size, members, reach = Number.POSITIVE_INFINITY, exceptions = []}) => {
+        it.each(THEMES.map((dark) => [themeName(dark), dark] as const))('%s', (theme, dark) => {
+            const read = members(dark);
+            expect(read, 'barrier: the context holds all its colours').toHaveLength(size);
+            expect(new Set(read.map(([name]) => name)).size, 'barrier: each member once').toBe(size);
+
+            const findings = judge(
+                read,
+                reach,
+                exceptions.filter((entry) => entry.theme === theme),
+            );
+            expect(findings.pairs, 'barrier: pairs were measured').toBeGreaterThanOrEqual(size - 1);
+            expect(findings.near, 'these colours meet on one screen and are too near to be told apart: change a value, with the designer, or name the pair as her exception').toEqual([]);
+            expect(findings.nearer, 'a named pair is nearer than recorded: a value moved').toEqual([]);
+            expect(findings.stale, 'these exceptions except nothing any more: remove them').toEqual([]);
+        });
+    });
+
+    it('every exception says why, with a measure under the limit', () => {
+        const entries = CONTEXTS.flatMap(({exceptions = []}) => exceptions);
+        expect(entries.filter(({measured, reason}) => measured >= DISTINCT || reason.trim().length < 20).map(({pair}) => pair.join(' · '))).toEqual([]);
+    });
+});
+
+describe('the correlation scale — its middle says «neither», so it is a neutral (round 5)', () => {
+    /** The most OKLCH chroma a grey of the drawings has: the grey-blue that round 5 replaced had 0.033 and 0.036. */
+    const NEUTRAL_CHROMA = 0.025;
+
+    it.each(THEMES.map((dark) => [themeName(dark), dark] as const))('%s', (_theme, dark) => {
+        const chroma = themed(CORRELATION_SCALE, dark).map((stop) => oklchOf(stop).C);
+        expect(chroma, 'barrier: an end, the middle, an end').toHaveLength(3);
+        expect(Math.min(chroma[0], chroma[2]), 'barrier: the two ends are colours, far over the limit').toBeGreaterThan(4 * NEUTRAL_CHROMA);
+        expect(chroma[1], 'the middle has a hue of its own: it reads as a weak correlation').toBeLessThanOrEqual(NEUTRAL_CHROMA);
+    });
+});
+
+describe('the judge — proven on greys before it judges a palette (positive control)', () => {
+    const GREYS: readonly Member[] = [
+        ['a', '#777777'],
+        ['b', '#8a8a8a'],
+        ['c', '#ffffff'],
+        ['d', '#7a7a7a'],
+    ];
+
+    it('names the pairs too near, and none that is distinct', () => {
+        const findings = judge(GREYS, Number.POSITIVE_INFINITY, []);
+        expect(findings.pairs, 'four members, six pairs').toBe(6);
+        expect(findings.near.map((line) => line.split(':')[0])).toEqual(['a #777777 · b #8a8a8a', 'a #777777 · d #7a7a7a', 'b #8a8a8a · d #7a7a7a']);
+    });
+
+    it('with a reach, measures only the members that can lie side by side', () => {
+        const findings = judge(GREYS, 1, []);
+        expect(findings.pairs, 'four members in a row, three neighbours').toBe(3);
+        expect(
+            findings.near.map((line) => line.split(':')[0]),
+            'a and d are three places apart: they never meet',
+        ).toEqual(['a #777777 · b #8a8a8a']);
+    });
+
+    it('lets a named pair through at its record, and reports it nearer, or named for nothing', () => {
+        const measured = Math.round(deltaE00('#777777', '#8a8a8a') * 10) / 10;
+        expect(measured, 'premise: a and b are under the limit').toBeLessThan(DISTINCT);
+        const reason = 'synthetic greys, for the control';
+        const pair = (entry: Partial<NamedPair>): NamedPair => ({theme: 'light', pair: ['b', 'a'], measured, reason, ...entry});
+        const two = GREYS.slice(0, 2);
+
+        expect(judge(two, 1, [pair({})])).toEqual({pairs: 1, near: [], nearer: [], stale: []});
+        expect(judge(two, 1, [pair({measured: measured + 1})]).nearer).toHaveLength(1);
+        expect(judge(two, 1, [pair({}), pair({pair: ['a', 'z']}), pair({pair: ['c', 'a']})]).stale).toEqual(['a · z', 'a · c']);
+    });
+});

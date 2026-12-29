@@ -402,7 +402,7 @@ def _row_costs(row: Dict[str, str], column_map: Dict[str, str], tx_type: Transac
         if not written:
             continue
         value = parse_decimal(written)
-        if value is None or not value.is_finite():
+        if value is None:
             message = f"Row {row_num}: the {column} '{written}' is not a number, no {column} imported"
             warnings.append(_cost_notice("cost_unreadable", message, row=row_num, column=column, value=written))
         elif value and tx_type in charge_types():
@@ -936,7 +936,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
             amount = parse_decimal(amount_str)
             if amount is not None:
                 currency_code = get_val("currency", "EUR")
-                cash = Currency(code=currency_code.upper(), amount=amount)
+                cash = io.money(currency_code.upper(), amount)
 
         # Parse description (optional)
         description = get_val("description") or None
@@ -1017,7 +1017,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
             )
 
         costs = _row_costs(row, column_map, tx_type, row_num, warnings)
-        paid = [(cost_type, Currency(code=get_val("currency", "EUR").upper(), amount=value)) for cost_type, value in costs]
+        paid = [(cost_type, io.money(get_val("currency", "EUR").upper(), value)) for cost_type, value in costs]
 
         # Build transaction - parent handles validation issues:
         # - Asset-required types now always have a fake_id assigned
@@ -1081,7 +1081,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
         if not cost_text:
             return None, mode
         amount = parse_decimal(cost_text)
-        if amount is None or not amount.is_finite():
+        if amount is None:
             raise CodedRowRefusal(
                 io.coded(
                     "generic_cost_basis_unreadable",
@@ -1091,7 +1091,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
                 )
             )
         code = (get_val("cost_basis_currency") or get_val("currency", "EUR")).upper()
-        return Currency(code=code, amount=amount), mode
+        return io.money(code, amount), mode
 
     @staticmethod
     def _direct_asset_info(isin: str, symbol: str, name: str) -> Optional[BRIMExtractedAssetInfo]:

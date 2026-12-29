@@ -24,6 +24,9 @@ Known limits:
 - A fill whose quantity times the price before it does not give its amount is
   kept, with a warning to check it; fills on several days make one transaction,
   with a warning naming the days.
+- An executed order with a cell its fills need and that cannot be read (a time,
+  an open quantity, amount or commission) is not imported: all its rows are
+  listed in the shared notice, never a trade rebuilt from the other rows.
 - An executed order without its ``New`` row (the export starts with the order
   under way) is skipped: its whole quantity cannot be read.  A warning notice
   (``investimental_order_start_missing``) gives what the file shows (date,
@@ -56,7 +59,7 @@ import structlog
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
-from backend.app.schemas.common import Currency, iso_currency_code
+from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
@@ -102,6 +105,11 @@ REQUIRED_COLUMNS = [
 ]
 
 
+#: The cells an order needs from each of its rows, in the file's order. ``Request Status`` is empty on an ordinary row and the last
+#: column read: a file saved again without its empty last cells is whole, so a row that lacks it is one with no request.
+READ_COLUMNS = (COL_SIDE, COL_EXCHANGE, COL_SYMBOL, COL_PRICE, COL_VOLUME, COL_VALUE, COL_FEE, COL_ACCOUNT_NAME, COL_LAST_TRADE_ID, COL_STATUS, COL_UPDATE_TYPE, COL_UPDATE_TIME)
+
+
 def _parse_investimental_date(value: str) -> Optional[date_type]:
     """Parse Investimental update date/time."""
     return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
@@ -122,13 +130,8 @@ def _extract_currency_from_account(value: str) -> Optional[str]:
     if "[" not in value or "]" not in value:
         return None
     code = value.rsplit("[", 1)[1].split("]", 1)[0].strip().upper()
-    if not code:
-        return None
-    try:
-        # An ISO 4217 alphabetic code only: a name or a number in the brackets is no currency (E-18)
-        return iso_currency_code(code)
-    except ValueError:
-        return None
+    # An ISO 4217 alphabetic code only: a name, a number or XXX in the brackets is no currency
+    return code if code and not io.unknown_currency(code) else None
 
 
 def _row_is_deleted_or_rejected(row: Dict[str, str]) -> bool:
@@ -136,10 +139,23 @@ def _row_is_deleted_or_rejected(row: Dict[str, str]) -> bool:
     return request_status in {"deleted", "rejected"}
 
 
+#: What ``Last Trade ID`` says when nothing was executed: the log writes 0.
+_NO_TRADE_ID = frozenset({"", "0", "-"})
+
+
+def _trade_id(row: Dict[str, str]) -> str:
+    return (row.get(COL_LAST_TRADE_ID) or "").strip()
+
+
 def _row_has_execution_marker(row: Dict[str, str]) -> bool:
     update_type = (row.get(COL_UPDATE_TYPE) or "").strip().lower()
-    last_trade_id = (row.get(COL_LAST_TRADE_ID) or "").strip()
-    return update_type == "fil" or last_trade_id not in {"", "0"}
+    return update_type == "fil" or _trade_id(row) not in _NO_TRADE_ID
+
+
+def _trade_id_is_unreadable(row: Dict[str, str]) -> bool:
+    """Whether the row's trade number is no number, so nobody can tell whether the row executed something."""
+    text = _trade_id(row)
+    return text not in _NO_TRADE_ID and _parse_investimental_number(text) is None
 
 
 #: Quantity times price may differ from the amount by this much before a fill is flagged (a cent, the file's rounding).
@@ -277,6 +293,25 @@ def _executed_fills(rows: List[Dict[str, str]]) -> List[_Fill]:
     return fills
 
 
+def _unreadable_cell(rows: List[Dict[str, str]]) -> Optional[tuple[Dict[str, str], str]]:
+    """The first cell an executed order needs and cannot read, as (row, column): the time of every row, which orders them,
+    then the open quantity, amount and commission of each fill and of the row before it. ``None`` when all are read.
+
+    An empty commission is none; the log always writes the other three."""
+    for row in rows:
+        if _parse_investimental_date(row.get(COL_UPDATE_TIME, "")) is None:
+            return row, COL_UPDATE_TIME
+    for index, row in enumerate(rows):
+        if not (_row_has_execution_marker(row) or (index + 1 < len(rows) and _row_has_execution_marker(rows[index + 1]))):
+            continue
+        for column in (COL_VOLUME, COL_VALUE):
+            if _parse_investimental_number(row.get(column, "")) is None:
+                return row, column
+        if io.fee_is_unreadable(row.get(COL_FEE), _parse_investimental_number(row.get(COL_FEE, "")), None):
+            return row, COL_FEE
+    return None
+
+
 @register_provider(BRIMProviderRegistry)
 class InvestimentalBrokerProvider(BRIMProvider):
     """Investimental order-update CSV import plugin."""
@@ -316,7 +351,8 @@ class InvestimentalBrokerProvider(BRIMProvider):
         # 1.3.0 — project 66, INV-2: the commission of the fills, one FEE per order linked to its trade.
         # 1.3.1 — an unreadable order or row is in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   cancelled, rejected, expired and never executed orders are left out in silence; the notes on imported orders are
-        #   coded; the «Summary» lines are gone.
+        #   coded; the «Summary» lines are gone. An order with an unreadable fill or trade number is listed whole, never imported in part.
+        # 1.3.1, also — so is an order with a row that ends too early, no longer the reason the whole file is refused.
         return "1.3.1"
 
     @property
@@ -393,7 +429,24 @@ class InvestimentalBrokerProvider(BRIMProvider):
                     orders.setdefault(order_id, []).append(row)
                     row_numbers.setdefault(order_id, []).append(row_num)
 
+            def list_whole_order(order_id: str, listed: List[Dict[str, str]], bad_row: Dict[str, str], bad_column: str) -> None:
+                """List the order's rows, in the file's order, for entering it by hand: without one cell the others would give a trade of the wrong size."""
+                line_of = {id(row): line for line, row in zip(row_numbers[order_id], orders[order_id], strict=True)}
+                for row in sorted(listed, key=lambda r: line_of[id(r)]):
+                    skips.unreadable(line_of[id(row)], row, f"order {order_id}: unreadable {bad_column} on line {line_of[id(bad_row)]}")
+
             for order_id, rows in orders.items():
+                # A row that ends too early: nobody can tell what it executed
+                cut_row = next((row for row in rows if io.lacks_a_cell(row, READ_COLUMNS)), None)
+                if cut_row is not None:
+                    list_whole_order(order_id, rows, cut_row, next(column for column in READ_COLUMNS if cut_row[column] is None))
+                    continue
+
+                unread_trade = next((row for row in rows if _trade_id_is_unreadable(row)), None)
+                if unread_trade is not None:
+                    list_whole_order(order_id, rows, unread_trade, COL_LAST_TRADE_ID)
+                    continue
+
                 sorted_rows = sorted(rows, key=lambda r: _parse_investimental_datetime(r.get(COL_UPDATE_TIME, "")) or datetime.min)
                 final_row = sorted_rows[-1]
                 final_row_num = row_numbers[order_id][rows.index(final_row)]
@@ -418,6 +471,16 @@ class InvestimentalBrokerProvider(BRIMProvider):
                     continue
                 if not has_execution:
                     left_out["never_executed"] = left_out.get("never_executed", 0) + 1
+                    continue
+
+                if not any(_row_has_execution_marker(row) for row in candidate_rows):
+                    # Only a deleted or rejected row shows an execution: as above, never silent
+                    skips.unreadable(final_row_num, final_row, "execution marker on a deleted/rejected order")
+                    continue
+
+                unread = _unreadable_cell(candidate_rows)
+                if unread is not None:
+                    list_whole_order(order_id, candidate_rows, *unread)
                     continue
 
                 fills = _executed_fills(candidate_rows)

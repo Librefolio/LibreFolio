@@ -24,9 +24,6 @@ graph LR
     E2E --> PY
     E2E --> JS
     UNIT --> JS
-
-    style PY fill:#3776ab,color:#ffffff
-    style JS fill:#f0db4f,color:#1b1b1b
 ```
 
 | Page | What it covers |

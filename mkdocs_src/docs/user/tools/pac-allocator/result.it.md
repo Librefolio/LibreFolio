@@ -39,11 +39,11 @@ Un **Piano disponibile** porta uno di due badge:
   una stima, non una dimostrazione. Quando un'altra ricerca può migliorare il piano, la pagina chiede se
   [continuare a cercare](strategy.md#keep-searching).
 
-In **Quanto è buono**, una spunta segna un piano dimostrato. Altrimenti il riquadro, come il badge, va dal verde al giallo: più il piano può essere lontano dal migliore, più è giallo, e una barra mostra a che punto è. Quando quella distanza non è nota, il riquadro è giallo.
+In **Quanto è buono**, una spunta segna un piano dimostrato. Altrimenti il riquadro, come il badge, va dal verde all'ambra: più il piano può essere lontano dal migliore, più tende all'ambra, e una barra mostra a che punto è. Quando quella distanza non è nota, il riquadro è color ambra.
 
 !!! example "Ottimo locale entro 2,00 €"
 
-    Il miglior piano possibile dovrebbe avere un punteggio inferiore a questo di 2,00 € al massimo. Più il piano è grande, più euro servono perché il colore diventi giallo.
+    Il miglior piano possibile dovrebbe avere un punteggio inferiore a questo di 2,00 € al massimo. Più il piano è grande, più euro servono perché il colore diventi ambra.
 
 <!-- [Screenshot Placeholder: pac-result-margin — l'intestazione di un piano «Ottimo locale entro …», con i due riquadri e la barra di colore] -->
 
@@ -65,7 +65,7 @@ L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di te
   Broker, con un link al passaggio **Cassa**. Il pianificatore non sceglie cosa allentare.
 - Nel PAC, quando il piano non può raggiungere una parte della cassa scelta, **Infattibile con questi vincoli**, con o
   senza limiti, dice quanta. Per usarla, falla usare a un Broker che può comprare (passo **Broker**, **Cassa
-  utilizzabile**), oppure fai comprare un Asset al Broker che la tiene (passo **Route**).
+  utilizzabile**), oppure fai comprare un Asset con un obiettivo sopra lo 0 % al Broker che la tiene (passo **Route**).
 - **Nessun piano entro i limiti**: prova una ricerca più leggera, con meno Asset o route, un **Acquisto massimo** più basso o un
   **Incremento** più grande.
 - Un timeout, una coda piena o un worker in crash sono errori di piattaforma, non una conclusione sul tuo scenario. La tua bozza

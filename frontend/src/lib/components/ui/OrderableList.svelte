@@ -130,6 +130,7 @@
                 {dragIndex === index ? 'opacity-50' : ''}
                 {disabled ? 'opacity-60' : ''}"
             data-tone={tone}
+            data-drag-over={dragOverIndex === index && dragIndex !== index ? 'true' : 'false'}
             draggable={!disabled}
             ondragstart={() => handleDragStart(index)}
             ondragover={(e: DragEvent) => handleDragOver(e, index)}
@@ -162,3 +163,11 @@
         </div>
     {/each}
 </div>
+
+<style>
+    /* On the selection tint the muted text falls under 4.5:1 (design system, rule 5): in the row a dragged one is over, a
+       muted caption, the caller's snippet's too, turns secondary. */
+    [data-drag-over='true'] :global(.text-lf-muted) {
+        color: var(--lf-text-secondary);
+    }
+</style>

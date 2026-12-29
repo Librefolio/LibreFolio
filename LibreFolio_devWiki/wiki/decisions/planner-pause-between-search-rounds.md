@@ -53,7 +53,7 @@ stateDiagram-v2
     Searching --> Paused: a round is shown
     Paused --> Searching: continue
     Paused --> Closed: enough, no answer in 120 s, or one of the other reasons
-    Searching --> Closed: near the memory limit, or a later round fails
+    Searching --> Closed: near the memory limit, a later round fails, or the server stops
     Searching --> Ended: the answer is final
     Closed --> [*]
     Ended --> [*]
@@ -62,9 +62,10 @@ stateDiagram-v2
 - The page opens `POST /api/v1/tools/compute/stream?pausable=true`, for a batch of one item. A paused round arrives as a
   `round` line; the answer goes to `POST /api/v1/tools/rounds/{execution_id}`, `continue` or `enough`.
 - Each round has the whole time budget again, counted from the answer.
-- A `closed` line gives one of six reasons: `accepted`, `unanswered`, `yielded` (another calculation needed the place),
-  `replaced` (the same user started another plan), `memory`, `failed`. A server that stops also closes with `failed`.
-  Whatever the reason, the last plan shown is the answer.
+- A `closed` line gives one of seven reasons: `accepted`, `unanswered`, `yielded` (another calculation needed the place),
+  `replaced` (the same user started another plan), `memory`, `failed`, `server_stopping`. A server asked to stop closes a
+  paused calculation with the plan it shows, and a later round still running ends on the last plan shown. Whatever the reason,
+  that plan is the answer.
 - A paused calculation does not count against the user's limits, and gives its place to a calculation that waits.
 
 ## Memory: it grows with every round, and it is not a leak

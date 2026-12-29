@@ -45,7 +45,7 @@ from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequen
 from backend.app.db.models import Transaction, TransactionType
 from backend.app.db.precision import round_computed_value
 from backend.app.schemas.brim import BRIMEvidence, BRIMExtractedAssetInfo, BRIMFieldTodo, BRIMNotice
-from backend.app.schemas.common import is_fiat_currency
+from backend.app.schemas.common import Currency, is_fiat_currency, iso_currency_candidates
 from backend.app.schemas.transactions.type_metadata import TX_TYPE_METADATA
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMProvider
@@ -253,10 +253,37 @@ def lacks_a_cell(row: Mapping[str, Any], columns: Sequence[str]) -> bool:
     return any(column in row and row[column] is None for column in columns)
 
 
-def fee_is_unreadable(amount_cell: Optional[str], amount: Optional[Decimal], currency_cell: Optional[str]) -> bool:
-    """Whether the row writes a fee the plugin cannot read: an amount that is no number, or a «NaN» for its currency. Such a row is
-    left out: importing it without its fee would lose money in silence. A dash alone says «no fee», as an empty cell does."""
-    return (amount is None and bool(cell_str(amount_cell).strip("-–—"))) or (bool(amount) and bool(cell_str(currency_cell)) and not read_code(currency_cell))
+def unknown_currency(code: Optional[str]) -> bool:
+    """Whether a cell names no currency: a code that does not exist (``ZZZ``), a name or a number in its place (``EURO``, ``978``),
+    ``XXX`` («no currency»). Never stored as written nor corrected: the row is left out.
+
+    Ask it about the code a figure is about to take, after the plugin's own default and aliases, and only when the row has that
+    figure. An empty cell is not an unknown currency: what it means is each plugin's own rule.
+    """
+    return bool(cell_str(code)) and not is_fiat_currency(cell_str(code))
+
+
+def money(code: str, amount: Decimal) -> Currency:
+    """An amount in the currency a cell names. ``ValueError`` when the cell names none (``unknown_currency``): for a plugin that lists such
+    a row with a notice of its own, not with ``RowSkips.invalid_currency``."""
+    read = Currency(code=code, amount=amount)
+    if unknown_currency(code):
+        raise ValueError(f"invalid currency: '{cell_str(code).upper()}'")
+    return read
+
+
+def fee_is_unreadable(amount_cell: Optional[str], amount: Optional[Decimal], currency_cell: Optional[str], *, coins: bool = False) -> bool:
+    """Whether the row writes a fee the plugin cannot read: an amount that is no number, or a currency that is none. Such a row is
+    left out: importing it without its fee would lose money in silence. A dash alone says «no fee», as an empty cell does.
+
+    ``coins``: the broker may take the fee in a coin, so any code that is a coin or a currency can be read.
+    """
+    if amount is None:
+        return bool(cell_str(amount_cell).strip("-–—"))
+    if not amount or not cell_str(currency_cell):
+        return False
+    code = read_code(currency_cell)
+    return not (is_coin(code) or is_money(code)) if coins else unknown_currency(currency_cell)
 
 
 def first_line_has(file_path: Path, labels: Sequence[str]) -> bool:
@@ -309,7 +336,7 @@ def may_link_asset(tx_type: TransactionType) -> bool:
     return tx_type in (TransactionType.INTEREST, TransactionType.FEE, TransactionType.TAX)
 
 
-#: Coin tickers that are also (historic) ISO 4217 codes: in a crypto report SOL is Solana, not the old Peruvian sol.
+#: Coin tickers that are also a currency's name in ISO 4217: in a crypto report SOL is Solana, not the Peruvian sol (PEN).
 _COINS_WITH_AN_ISO_CODE = frozenset({"SOL"})
 
 
@@ -319,8 +346,12 @@ def is_money(code: str) -> bool:
 
 
 def is_coin(code: str) -> bool:
-    """Whether a crypto report's ``code``, trimmed and in capitals, is a coin: any code that is no currency."""
-    return bool(code) and not is_money(code)
+    """Whether a crypto report's ``code``, trimmed and in capitals, is a coin: any code that is no currency.
+
+    ``EURO``, ``978`` and ``XXX`` are neither a coin nor money: they stand for a currency without being its code, and a coin of that name
+    would be an asset nobody holds. ``RowSkips.invalid_symbol`` lists their row.
+    """
+    return bool(code) and (code in _COINS_WITH_AN_ISO_CODE or not iso_currency_candidates(code))
 
 
 def crypto_asset_id(symbol: str, asset_to_fake_id: Dict[str, int], extracted_assets: Dict[int, BRIMExtractedAssetInfo], next_fake_id: int) -> tuple[int, int]:
@@ -347,10 +378,10 @@ def _coerce_number(value: Any, *, comma: LoneComma, dot_groups: bool = False) ->
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, Decimal):
-        return value
+        return finite(value)
     if isinstance(value, (int, float)):
         try:
-            return Decimal(str(value))
+            return finite(Decimal(str(value)))
         except InvalidOperation:
             return None
     s = str(value).strip()
@@ -406,7 +437,7 @@ _LONE_COMMA: Dict[str, Callable[[str], str]] = {
 
 
 def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: bool = False) -> Optional[Decimal]:
-    """A number written as text, read by one broker's rules; ``None`` when it is not one.
+    """A number written as text, read by one broker's rules; ``None`` when it is not one, «NaN» and «Infinity» included.
 
     With both ``,`` and ``.`` the last one is the decimal mark, for every broker. The rest is the broker's own:
     ``drop`` holds the characters it writes around or inside a number (the inside of a regex character class,
@@ -421,7 +452,7 @@ def read_decimal(text: str, *, comma: LoneComma, drop: str = "", dot_groups: boo
     elif dot_groups:
         cleaned = cleaned.replace(".", "")
     try:
-        return Decimal(cleaned)
+        return finite(Decimal(cleaned))
     except InvalidOperation:
         return None
 
@@ -784,6 +815,15 @@ def coded(code: str, message: str, **context: Any) -> BRIMNotice:
     return BRIMNotice(severity="warning", code=code, message=message, context=plain or None)
 
 
+def charge_unreadable(row: int) -> BRIMNotice:
+    """The notice of a row imported with its whole amount, because the fee or the tax the amount holds cannot be read (``fee_is_unreadable``)."""
+    return coded(
+        "charge_unreadable",
+        f"Row {row}: a fee or a tax cannot be told apart from the amount, because a number cannot be read. The cash total is right, but that charge is not imported on its own: check it against your statement",
+        row=row,
+    )
+
+
 class RowSkips:
     """The rows a plugin leaves out for a reason it cannot call safe, grouped into the two shared notices (W-B86).
 
@@ -819,6 +859,21 @@ class RowSkips:
     def unreadable(self, row_number: int, row: Union[Sequence[Any], Mapping[str, Any]], reason: str) -> None:
         """A row whose date, amount or required field cannot be read; ``reason`` names the field."""
         self._rows[ROWS_UNREADABLE].append((row_number, self._cells(row), reason))
+
+    def invalid_currency(self, row_number: int, row: Union[Sequence[Any], Mapping[str, Any]], code: Optional[str], reason: str = "invalid currency") -> bool:
+        """List the row as unreadable when ``code`` is no currency (``unknown_currency``), and say whether it did: the caller skips it."""
+        if not unknown_currency(code):
+            return False
+        self.unreadable(row_number, row, f"{reason}: '{cell_str(code).upper()}'")
+        return True
+
+    def invalid_symbol(self, row_number: int, row: Union[Sequence[Any], Mapping[str, Any]], code: Optional[str]) -> bool:
+        """``invalid_currency`` for a cell of a crypto report that holds a coin or a currency: list the row when ``code`` is neither."""
+        symbol = cell_str(code).upper()
+        if not symbol or is_coin(symbol) or is_money(symbol):
+            return False
+        self.unreadable(row_number, row, f"invalid currency: '{symbol}'")
+        return True
 
     def __bool__(self) -> bool:
         return any(self._rows.values())

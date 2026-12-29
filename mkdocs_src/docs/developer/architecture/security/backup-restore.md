@@ -67,8 +67,10 @@ also the only one in `ALLOWED_WHEN_BLOCKED` ([Instance Block](instance-block.md#
 | `POST /backup/restore/restart` | Stops the server so that it applies the restore waiting ([The Restart](#backup-restore-restart)) | `202` `RestoreRestartAccepted`: the `RestoreStatus` and `outcome_ticket`, `Cache-Control: no-store` |
 | `GET /backup/restore/outcome` | No session: the ticket of the restart in the `X-Restore-Ticket` header ([The Outcome Ticket](#backup-restore-outcome)) | `200` `RestoreOutcome`, `Cache-Control: no-store` |
 
-**`RestoreStatus`.** Its `state` is `none`, `pending`, `in_progress` (`applying`, `applied` or `rolling_back`),
-`committed` or `rolled_back`, with `reason`, and `safety_backup_restored` when a rollback put the data back from the
+**`RestoreStatus`.** It tells of the restore tried last, also when one undone gave back the restore before it
+([A Second Restore](instance-block.md#restore-owner-owed)); the hosting panel's views then tell of the one given back. Its
+`state` is `none`, `pending`, `in_progress` (`applying`, `applied` or `rolling_back`), `committed` or `rolled_back`, with
+`reason`, and `safety_backup_restored` when a rollback put the data back from the
 [safety backup](backup-restore-apply.md#backup-restore-safety-backup). A restore a start left waiting also carries
 `waiting`: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked` or `no_space` (no room for
 the safety backup). The hosting panel's views carry `waiting` and `safety_backup_restored` as they are.

@@ -210,6 +210,8 @@ To open one, with `--identity-file`: the command changes nothing and exits with 
 | LibreFolio does not start, and its log has `The data could not be put back from the safety backup` | Putting the former data back failed too, on a disk or permission error, or a safety backup changed on disk | Fix the cause the log gives: every start tries again |
 | `Failed to apply database migrations` after an unzip by hand | An archive from a newer LibreFolio, or a migration that fails: the log has the error | For a newer archive, `docker compose down`, then use the version that made it or a newer one ([Never Backwards](#never-backwards)) |
 
+On a managed instance, a restore that was rolled back can leave the instance closed, if the owner has no account in the data of now. [`backup pending`](cli_backup/pending.md#backup-pending) says what to do.
+
 While the state of the restore cannot be read, no checked copy is removed.
 
 ### 🖱️ What Settings › Administration › Backup Says {: #restore-settings-problems }

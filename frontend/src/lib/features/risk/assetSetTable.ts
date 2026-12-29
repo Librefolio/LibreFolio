@@ -13,9 +13,11 @@
  */
 import type {ColumnDef, HtmlCell} from '$lib/components/table/types';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {formatDayRange} from '$lib/utils/core/formatAxisDate';
 import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
 import {nameComparator} from './correlationHelpers';
+import {measurePageText} from './riskReturnLevel';
 import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 import {getAssetInfo} from '$lib/stores/reference/assetStore';
 
@@ -26,6 +28,39 @@ import {getAssetInfo} from '$lib/stores/reference/assetStore';
  */
 export function figureCell(html: string, measured: boolean, blankExplanation: () => string): HtmlCell {
     return measured ? {type: 'html', html} : {type: 'html', html, tooltip: {text: blankExplanation()}};
+}
+
+/**
+ * The small lines under a figure, in either table: the days it speaks of, how long it lasted.
+ *
+ * Each of the `parts` stands on a line of its own, with no sign between them. One wider than its column, as when the reader
+ * has narrowed it, wraps inside its cell, where DataTable would cut it (balanced, so that a period breaks between its two
+ * days).
+ */
+export function figureLineHtml(testId: string, ...parts: string[]): string {
+    const drawn = parts.map((part) => `<span class="block text-balance">${escapeHtml(part)}</span>`).join(' ');
+    return `<span class="block whitespace-normal text-[10px] font-normal text-lf-muted" data-testid="${testId}">${drawn}</span>`;
+}
+
+/** The font of `figureLineHtml`'s lines, in the page's typeface: `text-[10px] font-normal`. */
+const FIGURE_LINE_FONT = '400 10px';
+/** What a cell draws around a line: its padding (8 + 8), plus 2 so rounding never breaks it. */
+const FIGURE_CELL_CHROME_PX = 18;
+
+/**
+ * The width a column with a period under its figure opens at: its title's, or the longest period the reader's language
+ * writes when that is wider, so that the two days stay on one line. The titles alone would not do: «Peggior discesa» is as
+ * wide as a period, «Worst fall» is not. The width it opens at, not its minimum: the reader may still narrow the column down
+ * to its title, and a width already saved stays as it is.
+ */
+export function periodColumnWidth(titleWidth: number): number {
+    const longest = Math.max(
+        ...Array.from({length: 12}, (_month, index) => {
+            const month = String(index + 1).padStart(2, '0');
+            return measurePageText(formatDayRange(`2008-${month}-28`, `2020-${month}-28`), FIGURE_LINE_FONT, 7);
+        }),
+    );
+    return Math.max(titleWidth, Math.ceil(longest) + FIGURE_CELL_CHROME_PX);
 }
 
 /** What the asset column reads from a row of either table. */

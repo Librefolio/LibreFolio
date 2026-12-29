@@ -124,7 +124,7 @@ Period P&L, returns, and net worth — the first thing you see when you land on 
 
 ### 📈 Portfolio Growth
 
-Track your portfolio's growth over time, in absolute or percentage terms, or as P&L: the Total P&L line, synthetic candles, and monthly income bars.
+Track your portfolio's growth over time, in absolute or percentage terms, or as P&L: the Total P&L line, synthetic candles, and monthly income bars. Marks on the chart show purchases, sales, dividends, interest, rewards, deposits and withdrawals; **Transactions on the chart** hides or shows them.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-desktop-11" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absolute" alt="Growth Chart — Absolute">
@@ -132,6 +132,7 @@ Track your portfolio's growth over time, in absolute or percentage terms, or as 
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 P&L Line" alt="Growth Chart — P&L Line">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ P&L Candles" alt="Growth Chart — P&L Candles">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Income" alt="Growth Chart — Income">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transactions on the Chart" alt="Growth Chart — Transactions on the Chart">
 </div>
 
 ### 📊 Asset Allocation
@@ -1202,6 +1203,20 @@ Corporate events appear as colored markers on the chart; hovering reveals the de
 
 ## 📉 Risk Analysis
 
+### 🧭 One Question at a Time
+
+The way among the questions of the Risk tab: a menu with the main figures of each on a phone, a bar with their names on a wide screen.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 One Question at a Time">
+</div>
+
+The same on the page of one asset, with its three questions.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="risk-questions" alt="🧭 One Question at a Time">
+</div>
+
 ### 📉 How Much Can It Hurt?
 
 The Risk tab of the Dashboard — what your portfolio really went through: the A bad day, A bad month and The worst fall cards, the time spent below the peak, and the distribution of daily returns.
@@ -1406,16 +1421,6 @@ Configure provider priority and conversion routes for a currency pair.
     margin: 0;
     scroll-snap-align: start;
 }
-
-.screenshot-carousel-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #64748b;
-    text-align: center;
-    padding: 0.4rem 0.5rem 0.2rem;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
-}
 </style>
 
 ### 🔄 Sync All
@@ -1486,12 +1491,12 @@ The Tools catalogue with the PAC allocator card, its version pair and the Docume
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Tools Hub">
 </div>
 
-### 💶 PAC — Liquidity
+### 💶 PAC — Cash
 
-The Liquidity step with cash from a broker, a new contribution and an external account.
+The Cash step with money from a broker, a new contribution and an external account.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidity">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cash">
 </div>
 
 ### 🏦 PAC — Brokers
@@ -1564,4 +1569,60 @@ The proof behind the outcome and the solver details.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Proof and Solver">
+</div>
+
+### ⚖️ Rebalancer — Your positions
+
+Each asset with what you hold: quantity, average price paid, value and unrealised gain.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Rebalancer — Your positions">
+</div>
+
+### ⚖️ Rebalancer — Targets
+
+Today's split beside the targets, with a limit on one asset.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Rebalancer — Targets">
+</div>
+
+### ⚖️ Rebalancer — Strategy
+
+Invest only or invest and sell, and the most you accept to pay for it.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Rebalancer — Strategy">
+</div>
+
+### ⚖️ Rebalancer — Taxes
+
+The tax rules of the calculation: a preset and the basket of each asset.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Rebalancer — Taxes">
+</div>
+
+### ⚖️ Rebalancer — Result
+
+The outcome, the main figures and the allocation after the plan.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Rebalancer — Result">
+</div>
+
+### ⚖️ Rebalancer — Operational plan
+
+The numbered steps: sales first, then purchases.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Rebalancer — Operational plan">
+</div>
+
+### ⚖️ Rebalancer — Taxes of the plan
+
+What the sales cost in tax and what to set aside.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Rebalancer — Taxes of the plan">
 </div>

@@ -71,7 +71,7 @@ Each field keeps its own state:
 - Change a field and it shows **Save** and **Undo**; the header offers **Save All** and **Undo All**
   for every changed field.
 - When a saved value differs from the **instance default** (set by your administrator in
-  [Global Settings](../../admin/settings/index.md)), an orange **Reset to Default** button appears: it
+  [Global Settings](../../admin/settings/index.md)), an amber **Reset to Default** button appears: it
   puts the default back in the field, ready to save. **Reset All to Defaults** does it for every
   field.
 

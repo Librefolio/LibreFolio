@@ -24,10 +24,11 @@ import {debug} from '$lib/debug';
 import {getAssetTypeEmoji} from '$lib/features/dashboard/allocationTypeEmoji';
 import {getCountryInfo} from '$lib/stores/reference/countryStore';
 import {getSectorEmoji} from '$lib/stores/reference/sectorStore';
-import {categoryColor, countryColors, COUNTRY_SEQUENCE, CATEGORY_SEQUENCE, isUnclassifiedCountry, sequenceColor} from '$lib/theme/chartCategories';
+import {categoryColor, countryColors, COUNTRY_SEQUENCE, LINE_SEQUENCE, isMissingCategory, isUnclassifiedCountry, sequenceColor} from '$lib/theme/chartCategories';
 import {shadePoles} from '$lib/theme/chartShades';
 import {chartNeutrals} from '$lib/theme/chartTheme';
 import {withHexAlpha} from '$lib/theme/colorAlpha';
+import {NO_DATA_BACKGROUND, noDataFill} from '$lib/theme/missingHatch';
 import {chartRoles} from '$lib/theme/roleColors';
 import {assetTypeFamily, sectorI18nKey} from '$lib/utils/assetTypes';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -103,7 +104,9 @@ export function categoryEmoji(dimension: AllocationOptionView['dimension'], rawN
 export function localizeName({dimension, t, _}: AllocationLabelView, rawName: string): string {
     if (rawName === SHORTS_BUCKET) return translateOr(t, 'dashboard.allocationShortsSeries', rawName);
     if (dimension === 'geo') {
-        if (rawName === 'Other' || rawName === 'Unknown') return _('common.other') || 'Other';
+        // Two entries, two names: what a provider files under «Other» has data, what is hatched has none.
+        if (rawName === 'Unknown') return translateOr(t, 'sectors.Unknown', rawName);
+        if (rawName === 'Other') return _('common.other') || 'Other';
         const info = getCountryInfo(rawName);
         return info.name || rawName;
     }
@@ -138,6 +141,16 @@ function buildAllocationTooltipHeader(row: TemporalBucketRow, mutedColor: string
     }
 
     return buildTooltipHeader(formatDayWithWeekday(row.date), mutedColor, {from: row.date, to: row.date});
+}
+
+/** Whether an area stands for missing data: hatched, like its slice in the pie. An asset never does, whatever its name. */
+function isMissing({dimension}: Pick<AllocationLabelView, 'dimension'>, id: string): boolean {
+    return dimension !== 'asset' && isMissingCategory(id);
+}
+
+/** What the dot of a tooltip row is painted with. */
+function dotOf(view: AllocationLabelView, {id, color}: Pick<SeriesStyle, 'id' | 'color'>): string {
+    return isMissing(view, id) ? NO_DATA_BACKGROUND : color;
 }
 
 function displayName(view: AllocationLabelView, rawName: string): string {
@@ -178,7 +191,7 @@ function assetStyling(dataset: AggregatedAllocationDataset, isDark: boolean, vie
     return dataset.sortedNames.map((name) => {
         const id = idByName.get(name) ?? null;
         const rank = id == null ? undefined : colorRanks?.get(id);
-        const color = id == null ? categoryColor('type', 'Liquidity', isDark, scope) : rank === undefined ? categoryColor('type', 'Unknown', isDark, scope) : sequenceColor(CATEGORY_SEQUENCE, rank, isDark, poles, scope);
+        const color = id == null ? categoryColor('type', 'Liquidity', isDark, scope) : rank === undefined ? categoryColor('type', 'Unknown', isDark, scope) : sequenceColor(LINE_SEQUENCE, rank, isDark, poles, scope);
         return {id: name, color, members: [name]};
     });
 }
@@ -228,7 +241,7 @@ function buildFamilyTooltipRows(styling: readonly SeriesStyle[], dataset: Aggreg
     const rest = positives.slice(shown.length);
 
     const familyHtml = (family: (typeof families)[number]): string => {
-        let rows = buildTooltipRow(escapeHtml(displayName(view, family.id)), percent(family.value), family.color);
+        let rows = buildTooltipRow(escapeHtml(displayName(view, family.id)), percent(family.value), dotOf(view, family));
         if (!(family.members.length === 1 && family.members[0].pure)) {
             const ordered = [...family.members].sort((left, right) => (left.pure !== right.pure ? (left.pure ? -1 : 1) : right.value - left.value));
             for (const member of ordered) {
@@ -290,7 +303,8 @@ export function buildAllocationOption(dataset: AggregatedAllocationDataset, view
                           ),
                 symbol: 'none',
                 lineStyle: {color, width: 1, opacity: 0.7},
-                areaStyle: {color: withHexAlpha(color, '88')},
+                // The hatch is opaque: seen through, its lines would fall under 3:1 on the card.
+                areaStyle: isMissing(view, id) ? {color: noDataFill(isDark, scope), opacity: 1} : {color: withHexAlpha(color, '88')},
                 itemStyle: {color},
                 emphasis: {focus: 'series'},
                 label: showLabel
@@ -354,10 +368,10 @@ export function buildAllocationOption(dataset: AggregatedAllocationDataset, view
                 if (dimension === 'type') return header + buildFamilyTooltipRows(styling, dataset, idx, theme, remainingLabel, view);
 
                 const allItems = styling
-                    .map(({id, color}) => ({
-                        name: displayName(view, id),
-                        value: dataset.rawDataByName[id]?.[idx] ?? 0,
-                        color,
+                    .map((entry) => ({
+                        name: displayName(view, entry.id),
+                        value: dataset.rawDataByName[entry.id]?.[idx] ?? 0,
+                        color: dotOf(view, entry),
                     }))
                     .filter((item) => Math.abs(item.value) > 0.01);
                 // Negative cash (decision 49) gets its own rows, after the others: a share below zero is never part of «Remaining».
@@ -389,6 +403,8 @@ export function buildAllocationOption(dataset: AggregatedAllocationDataset, view
             pageTextStyle: {color: textColor},
             pageIconColor: textColor,
             pageIconInactiveColor: neutrals.legendPageIconInactive,
+            // Every series, in order: a hatched area has a swatch of its area, since the usual line and dot cannot show it.
+            data: styling.map(({id}) => (isMissing(view, id) ? {name: displayName(view, id), icon: 'roundRect', itemStyle: {color: noDataFill(isDark, scope)}} : {name: displayName(view, id)})),
         },
         dataZoom: buildDataZoomOption(dataset, view.logicalRange),
         xAxis: {

@@ -8,7 +8,7 @@
   profile; it publishes `data-kind` and `data-day`. The day drawn is `data-chosen-day` on the root (the label's day is the source's, not
   always the day chosen: a value emptied by hand has no label of its own). With two days or more the label sits between two buttons, «‹ dati al … ›»
   (`profile-classification-stepper`, PF-D24: the keyboard's and the finger's way through the versions, older to the left),
-  and a panel «Versioni nel tempo» (PF-T2, plan PF) holds the timeline of the versions: two lanes, a mark for each version
+  and a panel «Versioni nel tempo» (PF-T2, plan PF) holds the timeline of the versions: two rails, a mark for each version
   in the tone of who wrote it, the cursor on the day shown; a click on a version chooses its day. The panel is **closed at
   opening** (PF-D20) and its chart is mounted only once it is open — a closed card costs no chart. One version alone has
   neither stepper nor panel. A part with no composition that day
@@ -30,11 +30,12 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {todayIso} from '$lib/utils/dateOnly';
     import ProfileHistoryClock from './ProfileHistoryClock.svelte';
-    import {compositionAxis, compositionLanes} from './profileHistory';
-    import {loadProfileSources, profileSourceName, type ProfileSource} from './profileSources';
+    import {compositionAxis, compositionLanes, shownSources} from './profileHistory';
+    import {loadProfileSources, versionAuthorName, type ProfileSource} from './profileSources';
     import type {ProfileVoices} from './profileStore';
     import {compositionAt, compositionDays, compositionLabel, formatProfileDay, type CompositionLabel, type PagePeriod} from './profileTabState';
     import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
+    import ProfileWhoLegend from './ProfileWhoLegend.svelte';
 
     interface Props {
         voices: ProfileVoices;
@@ -69,14 +70,21 @@
     });
     const axis = $derived(compositionAxis(days, period));
     const lanes = $derived(
-        compositionLanes(voices, days, {
+        compositionLanes(voices, days, axis.end, {
             geography: $t('assets.profile.voices.geography'),
             sector: $t('assets.profile.voices.sector'),
             whoLabel: $t('assets.profile.timeline.who'),
             day: (iso) => formatProfileDay(iso, uiLocale()),
-            who: (source) => profileSourceName(source, (key) => $t(key), sources),
+            who: authorName,
+            before: $t('assets.profile.tab.beforeProfile'),
         }),
     );
+    /** Who wrote what the two rails show: their legend. */
+    const authors = $derived([...new Set([...shownSources(voices.geography ?? [], days), ...shownSources(voices.sector ?? [], days)])]);
+
+    function authorName(source: string): string {
+        return versionAuthorName(source, (key) => $t(key), sources);
+    }
 
     /** What «dati al» says, in words. */
     function labelText(shown: CompositionLabel): string {
@@ -103,7 +111,19 @@
     {#if days.length >= 2}
         <FoldPanel title={$t('assets.profile.timeline.title')} count={$t('assets.profile.timeline.count', {values: {count: days.length}})} testId="profile-classification-timeline" bind:open={timelineOpen}>
             {#if timelineOpen && day !== null}
-                <TimelineLanesChart {lanes} start={axis.start} end={axis.end} today={todayIso()} period={period ? {from: axis.start, to: period.end} : undefined} periodBand={false} cursor={day} oncursor={(picked) => (chosen = picked)} testId="profile-classification-timeline-chart" />
+                <TimelineLanesChart
+                    {lanes}
+                    start={axis.start}
+                    end={axis.end}
+                    today={todayIso()}
+                    period={period ? {from: axis.start, to: period.end} : undefined}
+                    periodBand={false}
+                    cursor={day}
+                    cursorLabel={label ? labelText(label) : undefined}
+                    oncursor={(picked) => (chosen = picked)}
+                    testId="profile-classification-timeline-chart"
+                />
+                <ProfileWhoLegend sources={authors} name={authorName} testId="profile-classification-timeline-legend" />
             {/if}
         </FoldPanel>
     {/if}

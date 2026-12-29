@@ -30,7 +30,7 @@
     "feesAndTaxes": "Frais et impôts",
     "feesLabel": "Commissions",
     "taxesLabel": "Impôts",
-    "feesAndTaxesTooltip": "Commissions et impôts enregistrés comme transactions séparées.\n\n🏦 Commissions : {fees}\n🏛️ Impôts : {taxes}",
+    "feesAndTaxesTooltip": "Commissions et impôts enregistrés comme transactions séparées.",
     "marketValue": "Valeur de Marché",
     "marketValueTooltip": "Valeur de marché actuelle du portefeuille en fin de période.",
     "bookValueTooltip": "Coût moyen d'acquisition des positions ouvertes (PRU × quantité). Hors liquidités.",
@@ -38,7 +38,7 @@
     "cashValueStart": "Liquidités début de période",
     "marketValueStart": "Valeur de marché initiale",
     "netDepositedCapital": "Capital versé sur la période",
-    "netDepositedCapitalTooltip": "Solde entre les fonds versés et retirés au cours de la période sélectionnée.\n\n🟢 Total versé : {deposited}\n🔴 Total retiré : {withdrawn}",
+    "netDepositedCapitalTooltip": "Solde entre les fonds versés et retirés au cours de la période sélectionnée.",
     "totalDeposited": "Total versé",
     "totalWithdrawn": "Total retiré",
     "bookValueStart": "Coût d'achat initial",
@@ -186,6 +186,31 @@
     "barPeriod": "Période de chaque barre",
     "positionsMode": "Données des positions",
     "allocationShorts": "Positions à découvert : {amount}",
-    "allocationShortsSeries": "Positions à découvert"
+    "allocationShortsSeries": "Positions à découvert",
+    "reportLoadFailed": "Les données n'ont pas pu être chargées.",
+    "operations": {
+      "toggle": "Transactions sur le graphique",
+      "incomeReason": "Dans « Revenus », les barres les montrent déjà",
+      "failedHelp": "Les transactions n’ont pas pu être lues : appuyez pour réessayer.",
+      "more": "et {count} de plus",
+      "legend": {
+        "BUY": "Achats",
+        "SELL": "Ventes",
+        "DIVIDEND": "Dividendes",
+        "INTEREST": "Intérêts",
+        "REWARD": "Récompenses",
+        "DEPOSIT": "Dépôts",
+        "WITHDRAWAL": "Retraits"
+      },
+      "many": {
+        "BUY": "{count} achats",
+        "SELL": "{count} ventes",
+        "DIVIDEND": "{count} dividendes",
+        "INTEREST": "{count} versements d’intérêts",
+        "REWARD": "{count} récompenses",
+        "DEPOSIT": "{count} dépôts",
+        "WITHDRAWAL": "{count} retraits"
+      }
+    }
   }
 }

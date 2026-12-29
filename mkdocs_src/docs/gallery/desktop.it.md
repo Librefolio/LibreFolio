@@ -123,7 +123,7 @@ P&L periodo, rendimenti e patrimonio netto — la prima cosa che vedi quando arr
 
 ### 📈 Crescita del portafoglio
 
-Monitora la crescita del tuo portafoglio nel tempo, in termini assoluti o percentuali, o come P&L: la linea del P&L totale, candele sintetiche e barre del reddito mensile.
+Monitora la crescita del tuo portafoglio nel tempo, in termini assoluti o percentuali, o come P&L: la linea del P&L totale, candele sintetiche e barre del reddito mensile. I segni sul grafico indicano acquisti, vendite, dividendi, interessi, premi, depositi e prelievi; **Transazioni sul grafico** li nasconde o li mostra.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-desktop-11" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Assoluto" alt="Grafico di crescita — Assoluto">
@@ -131,6 +131,7 @@ Monitora la crescita del tuo portafoglio nel tempo, in termini assoluti o percen
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 Linea P&L" alt="Grafico di crescita — Linea P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ Candele P&L" alt="Grafico di crescita — Candele P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Reddito" alt="Grafico di crescita — Reddito">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transazioni sul grafico" alt="Grafico di crescita — Transazioni sul grafico">
 </div>
 
 ### 📊 Allocazione degli asset
@@ -1196,6 +1197,20 @@ Gli eventi societari appaiono come marcatori colorati sul grafico; passandoci so
 
 ## 📉 Analisi del rischio
 
+### 🧭 Una domanda alla volta
+
+Come ci si muove fra le domande della scheda Rischio: un menu con le cifre principali di ognuna sul telefono, una barra con i loro nomi su uno schermo largo.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Una domanda alla volta">
+</div>
+
+Lo stesso sulla pagina di un asset, con le sue tre domande.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="risk-questions" alt="🧭 Una domanda alla volta">
+</div>
+
 ### 📉 Quanto può fare male?
 
 La scheda Rischio della Dashboard — cosa ha realmente attraversato il tuo portafoglio: le schede Una brutta giornata, Un brutto mese e La caduta peggiore, il tempo trascorso sotto il picco e la distribuzione dei rendimenti giornalieri.
@@ -1400,16 +1415,6 @@ Configura la priorità del provider e i percorsi di conversione per una coppia d
     margin: 0;
     scroll-snap-align: start;
 }
-
-.screenshot-carousel-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #64748b;
-    text-align: center;
-    padding: 0.4rem 0.5rem 0.2rem;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
-}
 </style>
 
 ### 🔄 Sincronizza tutto
@@ -1480,12 +1485,12 @@ Il catalogo Strumenti con la scheda dell'allocatore PAC, la sua coppia di versio
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Hub strumenti">
 </div>
 
-### 💶 PAC — Liquidità
+### 💶 PAC — Cassa
 
-Il passaggio Liquidità con contante da un broker, un nuovo versamento e un conto esterno.
+Il passaggio Cassa con contante da un broker, un nuovo versamento e un conto esterno.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidità">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cassa">
 </div>
 
 ### 🏦 PAC — Broker
@@ -1552,10 +1557,66 @@ Le esposizioni a cui punta il piano a confronto con quelle che raggiunge: per ti
     <img class="gallery-img" data-category="tools" data-name="pac-result-exposures" alt="PAC — Esposizioni">
 </div>
 
-### 🔬 PAC — Prova e risolutore
+### 🔬 PAC — Prova e solver
 
-La prova dietro il risultato e i dettagli del risolutore.
+La prova dietro il risultato e i dettagli del solver.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prova e risolutore">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prova e solver">
+</div>
+
+### ⚖️ Ribilanciatore — Le tue posizioni
+
+Ogni asset con ciò che possiedi: quantità, prezzo medio pagato, valore e plus latente.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Ribilanciatore — Le tue posizioni">
+</div>
+
+### ⚖️ Ribilanciatore — Obiettivi
+
+La ripartizione di oggi accanto agli obiettivi, con un limite su un asset.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Ribilanciatore — Obiettivi">
+</div>
+
+### ⚖️ Ribilanciatore — Strategia
+
+«Investi soltanto» o «Investi e vendi», e il costo massimo che accetti.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Ribilanciatore — Strategia">
+</div>
+
+### ⚖️ Ribilanciatore — Fisco
+
+Le regole fiscali del calcolo: un preset e il paniere di ogni asset.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Ribilanciatore — Fisco">
+</div>
+
+### ⚖️ Ribilanciatore — Risultato
+
+L'esito, i numeri principali e l'allocazione dopo il piano.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Ribilanciatore — Risultato">
+</div>
+
+### ⚖️ Ribilanciatore — Piano operativo
+
+I passi numerati: prima le vendite, poi gli acquisti.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Ribilanciatore — Piano operativo">
+</div>
+
+### ⚖️ Ribilanciatore — Tasse del piano
+
+Quanto costano in tasse le vendite e quanto mettere da parte.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Ribilanciatore — Tasse del piano">
 </div>

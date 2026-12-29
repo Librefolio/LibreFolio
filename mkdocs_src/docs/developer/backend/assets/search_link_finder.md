@@ -37,8 +37,7 @@ graph LR
     SVC -->|"resolve_url(url)"| PROV["provider.resolve_url<br/>(e.g. Borsa Italiana)"]
     PROV -->|"search-item(s)"| SVC
 
-    style WLF fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style PROV fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
+    class WLF lf-main
 ```
 
 ---
@@ -72,10 +71,7 @@ graph TD
 
     L3 -->|"non-None items"| OUT
 
-    style S1 fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style F1 fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style R1 fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style R2 fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
+    class F1 lf-main
 ```
 
 | Layer | Where | When it runs | Purpose |

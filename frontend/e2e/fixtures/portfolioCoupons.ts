@@ -159,10 +159,10 @@ export function inventedCouponSection(options: InventedCouponOptions = {}) {
 
     // The bars: every month from the period's start to the last maturity, the empty ones too
     const periodFrom = dayFromToday(-365);
-    const byMonth = new Map<string, {year: number; month: number; collected: number; expected: number; unknown: number}>();
+    const byMonth = new Map<string, {year: number; month: number; collected: number; expected: number; notRecorded: number; unknown: number; notRecordedUnknown: number}>();
     let [year, month] = periodFrom.split('-').map(Number);
     for (let key = periodFrom.slice(0, 7); key <= betaMaturity.slice(0, 7); key = `${year}-${String(month).padStart(2, '0')}`) {
-        byMonth.set(key, {year, month, collected: 0, expected: 0, unknown: 0});
+        byMonth.set(key, {year, month, collected: 0, expected: 0, notRecorded: 0, unknown: 0, notRecordedUnknown: 0});
         [year, month] = month === 12 ? [year + 1, 1] : [year, month + 1];
     }
     for (const bond of bonds) {
@@ -171,12 +171,26 @@ export function inventedCouponSection(options: InventedCouponOptions = {}) {
             const key = entry.pay_date.slice(0, 7);
             const total = byMonth.get(key);
             if (!total) continue;
+            // A day not collected goes by its state: past is not recorded, today or later is expected
+            const past = entry.status === 'not_recorded';
             if (entry.collected) total.collected += Number(entry.collected);
-            else if (entry.expected) total.expected += Number(entry.expected);
-            if (entry.certainty === 'date_only') total.unknown += 1;
+            else if (entry.expected) total[past ? 'notRecorded' : 'expected'] += Number(entry.expected);
+            else total[past ? 'notRecordedUnknown' : 'unknown'] += 1;
         }
     }
-    const months = [...byMonth.values()].map((total) => ({...total, collected: money(total.collected), expected: money(total.expected), other_currencies_collected: money(0), other_currencies_expected: money(0)}));
+    const months = [...byMonth.values()].map((total) => ({
+        year: total.year,
+        month: total.month,
+        collected: money(total.collected),
+        expected: money(total.expected),
+        not_recorded: money(total.notRecorded),
+        unknown: total.unknown,
+        not_recorded_unknown: total.notRecordedUnknown,
+        total: money(total.collected + total.notRecorded + total.expected),
+        other_currencies_collected: money(0),
+        other_currencies_expected: money(0),
+        other_currencies_not_recorded: money(0),
+    }));
 
     const section = {
         period_from: periodFrom,

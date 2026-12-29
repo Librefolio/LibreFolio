@@ -25,10 +25,11 @@
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import type {PickerAsset, PickerVerdict} from '$lib/components/ui/select/assetPicker';
     import SignalStyleEditor from './SignalStyleEditor.svelte';
+    import {drawnSignalColour, drawnSignalStyle} from '$lib/features/signals/signalColour';
     import SignalParamControl from './SignalParamControl.svelte';
     import SignalVisualLegend from './SignalVisualLegend.svelte';
     import SignalTreeSelect, {type SignalTreeGroup} from './SignalTreeSelect.svelte';
-    import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {createSignalConfig, getRegisteredSignalTypes, getSignalProblemSeverity, type SignalConfig, type SignalDefinition, type SignalIndicatorGroup, type SignalInputField, type SignalParamDescriptor, type SignalProblem, type SignalProblemSeverity, type SignalStyle} from '$lib/features/signals';
     import {problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import {clearComparisonAssetRuntimeParams} from '$lib/features/signals/loadComparisonData';
@@ -676,8 +677,8 @@
                                                                     const showInverted = isCurrent && Boolean(signal.params._inverted);
                                                                     const base = showInverted ? parts[1] : parts[0];
                                                                     const quote = showInverted ? parts[0] : parts[1];
-                                                                    const baseFlag = getCurrencyInfo(base).flag_emoji;
-                                                                    const quoteFlag = getCurrencyInfo(quote).flag_emoji;
+                                                                    const baseFlag = currencyFlag(base);
+                                                                    const quoteFlag = currencyFlag(quote);
                                                                     const isUsedElsewhere = !isCurrent && usedPairSlugs.has(o.value);
                                                                     const isMain = !!mainPairSlug && o.value === mainPairSlug;
                                                                     const suffix = isMain ? ' 👑' : isCurrent ? ' ✓' : isUsedElsewhere ? ' 📌' : '';
@@ -741,7 +742,7 @@
                                                             {@const currencyInfo = findAssetInfo(assetIdStr)}
                                                             {#if currencyInfo?.currency}
                                                                 <span class="text-[10px] px-1.5 py-0.5 bg-lf-panel text-lf-muted rounded font-mono">
-                                                                    {getCurrencyInfo(currencyInfo.currency).flag_emoji}
+                                                                    {currencyFlag(currencyInfo.currency)}
                                                                     {currencyInfo.currency}
                                                                 </span>
                                                                 <!-- FX pair controls for comparison signal -->
@@ -819,16 +820,16 @@
                         <!-- Local signal style strip. Backend components own their individual editors above. -->
                         {#if typeInfo?.source !== 'backend' && signal.signalType !== 'macd'}
                             <div class="pt-1.5 border-t border-lf-subtle" data-testid={`signal-style-${signal.id}`}>
-                                <SignalStyleEditor style={signal.style} onstylechange={(key, value) => updateSignalStyle(signal.id, key, value)} hideLineType={typeInfo?.source === 'local' && signal.signalType === 'rsi'} />
+                                <SignalStyleEditor style={drawnSignalStyle(signal.style)} onstylechange={(key, value) => updateSignalStyle(signal.id, key, value)} hideLineType={typeInfo?.source === 'local' && signal.signalType === 'rsi'} />
                             </div>
                         {/if}
 
                         <!-- MACD: simplified single color+line style (full MACD popover stays in modal for now) -->
                         {#if typeInfo?.source === 'local' && signal.signalType === 'macd'}
                             <div class="flex items-center gap-1.5 pt-1.5 border-t border-lf-subtle" data-testid={`signal-style-${signal.id}`}>
-                                <input type="color" value={signal.style.color} class="w-6 h-6 p-0 border border-lf-subtle rounded cursor-pointer shrink-0" title={$t('chartSettings.macdLineColor')} oninput={(e) => updateSignalStyle(signal.id, 'color', e.currentTarget.value)} />
+                                <input type="color" value={drawnSignalColour(signal.style.color)} class="w-6 h-6 p-0 border border-lf-subtle rounded cursor-pointer shrink-0" title={$t('chartSettings.macdLineColor')} oninput={(e) => updateSignalStyle(signal.id, 'color', e.currentTarget.value)} />
                                 <span class="text-[10px] text-lf-muted">MACD</span>
-                                <SignalStyleEditor style={signal.style} onstylechange={(key, value) => updateSignalStyle(signal.id, key, value)} />
+                                <SignalStyleEditor style={drawnSignalStyle(signal.style)} onstylechange={(key, value) => updateSignalStyle(signal.id, key, value)} />
                             </div>
                         {/if}
                     </div>

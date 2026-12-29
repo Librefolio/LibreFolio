@@ -17,7 +17,7 @@ La dirección de correo del administrador. Definirla activa el administrador ini
 
 ### `LIBREFOLIO_ADMIN_USERNAME` {: #librefolio-admin-username }
 
-El nombre de usuario del administrador: de 3 a 50 caracteres, sin `@`, como en el registro.
+El nombre de usuario del administrador: de 3 a 50 caracteres, sin `@`, como en el registro. En una instancia gestionada es también el nombre de usuario de [una cuenta creada para el propietario](../cli_backup/pending.md#pending-new-owner) tras una restauración.
 
 **Predeterminado**: `admin`.
 

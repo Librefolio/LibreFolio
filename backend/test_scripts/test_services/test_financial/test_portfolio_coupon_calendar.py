@@ -20,6 +20,10 @@ Plan tests: 1, 3-9, 13-22 (service), 2, 10-12 (report). Test 2 is a STOP conditi
 did not value 10 000 of nominal at 98.50 as 9 850, a bond's quantity would not be its nominal and the lot returns to the
 designer.
 
+The months say «not recorded» apart (GR-7a, ``TestTheMonthsNotRecorded``): a day not collected is ``not_recorded`` when it is
+before the true today, ``expected`` from today on, and «a» decides nothing. Each month's ``total`` (GR-7b, GR-D19) is its
+three amounts in one figure, 0 on an empty month.
+
 The loyalty bonus «per te» (PF-C8, ``TestTheLoyaltyBonus``): only on the nominal kept from the interest start, which its
 part carries (``nominal``); a late purchase has no right, and that is a zero, so the last coupon stays in the month's bar
 and in the next twelve months; without the interest start the day is its coupon and ``amounts_missing`` names
@@ -445,6 +449,7 @@ class TestTheHolderFigures:
         assert coming.expected_report is None
         assert any("JPY" in pair and "EUR" in pair for pair in calendar.missing_fx_pairs), f"the pair must be named: {calendar.missing_fx_pairs}"
         assert all(month.unknown == 0 for month in calendar.months), "a missing rate is not an amount to be fixed"
+        assert all((month.not_recorded, month.not_recorded_unknown) == (ZERO, 0) for month in calendar.months), "nor is a past one not recorded in the totals"
         assert (calendar.next_12_months.expected, calendar.next_12_months.unknown) == (ZERO, 0)
 
     @pytest.mark.asyncio
@@ -583,7 +588,7 @@ class TestTheHolderFigures:
         assert bond.redemption is not None and bond.redemption.expected == NOMINAL
         assert _day(_bond_of(calendar, late), maturity).status == CouponStatus.NOT_HELD
         june = next(month for month in calendar.months if (month.year, month.month) == (2025, 6))
-        assert june.expected == COUPON, "the last coupon only: no redemption, no not_held day"
+        assert (june.not_recorded, june.expected) == (COUPON, ZERO), "the last coupon only, past: no redemption, no not_held day"
         assert calendar.period_collected.gross == ZERO
         assert calendar.unmatched_income == 1
 
@@ -667,6 +672,92 @@ class TestTheHolderFigures:
             calendar = await _calendar(world, date_from=None)
         spans = [(span.start, span.through, span.nominal) for span in _bond_of(calendar, asset).held]
         assert spans == [(BUY_DAY, date(2025, 6, 10), NOMINAL), (date(2025, 6, 11), date(2025, 9, 10), Decimal("10000"))]
+
+
+class TestTheMonthsNotRecorded:
+    """GR-7a: the days not collected of a month, split on the true today."""
+
+    @pytest.mark.asyncio
+    async def test_the_month_of_today_holds_both_sides(self, tmp_path):
+        """Today is 20/06/2026: June has a coupon collected, one past and one to come with their amounts, one past and two
+        to come without. The two sums are the figures before the split, and the headline totals do not move."""
+        async with _world(tmp_path) as world:
+            collected = await _bond(world, maturity=date(2028, 6, 1))
+            past = await _bond(world, maturity=date(2028, 6, 10))
+            coming = await _bond(world, maturity=date(2028, 6, 25))
+            past_unknown = await _bond(world, maturity=date(2028, 6, 5), rate=None)
+            coming_unknown = [await _bond(world, maturity=date(2028, 6, day), rate=None) for day in (27, 28)]
+            await _write(
+                world,
+                [
+                    buy("collected", collected, nominal=Decimal("30000")),
+                    interest("income", collected, date(2026, 6, 2), "590"),
+                    buy("past", past),
+                    buy("coming", coming, nominal=Decimal("10000")),
+                    buy("past_unknown", past_unknown),
+                    *[buy(f"coming_unknown_{asset}", asset) for asset in coming_unknown],
+                ],
+            )
+            calendar = await _calendar(world, date_from=date(2026, 6, 1))
+        late, late_unknown = _day(_bond_of(calendar, past), date(2026, 6, 10)), _day(_bond_of(calendar, past_unknown), date(2026, 6, 5))
+        assert (late.status, late.expected_report) == (CouponStatus.NOT_RECORDED, COUPON)
+        assert (late_unknown.status, late_unknown.expected_report) == (CouponStatus.NOT_RECORDED, None)
+        # The headline totals are green before the split and stay as they are
+        assert (calendar.period_collected.gross, calendar.period_collected.net) == (Decimal("590"), Decimal("590"))
+        assert (calendar.next_12_months.expected, calendar.next_12_months.collected, calendar.next_12_months.unknown) == (Decimal("2400"), ZERO, 6)
+        june = _month(calendar, TODAY)
+        assert june.collected == Decimal("590")
+        assert (june.not_recorded, june.not_recorded_unknown) == (COUPON, 1)
+        assert (june.expected, june.unknown) == (Decimal("200"), 2)
+        assert (june.other_currencies_not_recorded, june.other_currencies_expected) == (ZERO, ZERO)
+
+    @pytest.mark.asyncio
+    async def test_after_a_but_before_today_is_not_recorded_and_the_foreign_part_is_told(self, tmp_path):
+        """«a» is 20/12/2025, today 20/06/2026: the coupon of 15/03/2026 comes after «a» and is still not recorded. A dollar
+        bond (320 at the rate of «a», 1.25) and a euro one (200): the dollars' part apart, on both sides of today."""
+        async with _world(tmp_path) as world:
+            dollars = await _bond(world, currency="USD")
+            euros = await _bond(world)
+            await _write(world, [buy("usd", dollars, currency="USD"), buy("eur", euros, nominal=Decimal("10000"))])
+            await _rates(world, [(A_PAST, "1.25")])
+            calendar = await _calendar(world, date_to=A_PAST)
+        march_day = _day(_bond_of(calendar, dollars), C_2026_03)
+        assert (march_day.status, march_day.expected_report) == (CouponStatus.NOT_RECORDED, Decimal("320"))
+        assert march_day.days_from_reference > 0, "after «a»"
+        assert (calendar.next_12_months.expected, calendar.next_12_months.unknown) == (Decimal("1040"), 0), "from «a»: March and September 2026"
+        assert calendar.period_collected.gross == ZERO
+        for past in (C_2025_09, C_2026_03):
+            month = _month(calendar, past)
+            assert (month.not_recorded, month.other_currencies_not_recorded) == (Decimal("520"), Decimal("320")), f"{past}"
+            assert (month.expected, month.other_currencies_expected) == (ZERO, ZERO), f"{past}"
+        september = _month(calendar, C_2026_09)
+        assert (september.expected, september.other_currencies_expected) == (Decimal("520"), Decimal("320"))
+        assert (september.not_recorded, september.other_currencies_not_recorded, september.not_recorded_unknown) == (ZERO, ZERO, 0)
+
+    @pytest.mark.asyncio
+    async def test_the_total_of_a_month_holds_its_three_amounts_and_an_empty_month_is_zero(self, tmp_path):
+        """GR-7b (GR-D19): June 2026, today the 20th, has 590 collected, 400 past not recorded, 200 to come and one past coupon
+        with no known amount: 1190. July has no coupon and still writes its total, 0."""
+        async with _world(tmp_path) as world:
+            collected = await _bond(world, maturity=date(2028, 6, 1))
+            past = await _bond(world, maturity=date(2028, 6, 10))
+            coming = await _bond(world, maturity=date(2028, 6, 25))
+            past_unknown = await _bond(world, maturity=date(2028, 6, 5), rate=None)
+            await _write(
+                world,
+                [
+                    buy("collected", collected, nominal=Decimal("30000")),
+                    interest("income", collected, date(2026, 6, 2), "590"),
+                    buy("past", past),
+                    buy("coming", coming, nominal=Decimal("10000")),
+                    buy("past_unknown", past_unknown),
+                ],
+            )
+            calendar = await _calendar(world, date_from=date(2026, 6, 1))
+        june, july = _month(calendar, TODAY), _month(calendar, date(2026, 7, 1))
+        assert (june.collected, june.not_recorded, june.expected, june.not_recorded_unknown) == (Decimal("590"), Decimal("400"), Decimal("200"), 1)
+        assert june.total == Decimal("1190")
+        assert july.total == ZERO
 
 
 # the world of the loyalty bonus: 1 % on a bond whose last coupon, on the maturity day, is within twelve months of today

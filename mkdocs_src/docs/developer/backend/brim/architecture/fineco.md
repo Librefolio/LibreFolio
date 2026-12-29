@@ -40,7 +40,8 @@ linked to it: `BUY + FEE = −Controvalore`, `SELL + FEE = +Controvalore`.
 
 - dividends (net of tax), `Stacco Cedole`, `Aumento capitale`, `Rimborso`, rows with no commission;
 - a blank or unreadable `Controvalore` (cash stays 0) and the 11-column layout;
-- a purchase whose commission exceeds its `Controvalore`: left as printed, never inverted.
+- a purchase whose commission exceeds its `Controvalore`: left as printed, never inverted;
+- a `compravendita` whose commission cannot be read: booked at its `Controvalore`, with the shared warning `charge_unreadable`.
 
 ??? info "Open questions"
 
@@ -92,7 +93,8 @@ an `INTEREST` for the surplus (tag `maturity_premium`).
 `RowSkips` (`_brim_io.py`) collects them ([Rows left out](parse_contract.md#brim-row-skips)).
 
 - **`rows_unreadable`**: a row with fewer than 11 cells, with no readable date (neither `Operazione` nor `Data valuta`), or
-  with an empty `Descrizione`.
+  with an empty `Descrizione`; a row with an unreadable commission whose cash does not hold it (any but a `compravendita`
+  with a `Controvalore`).
 - **`rows_not_recognized`**: a row whose `Descrizione` the plugin does not map, or a `compravendita` with a `Segno`
   other than `A` or `V`.
 - **Each notice** is a `warning` with `context.report_issue`, so the wizard shows the link *open an issue on GitHub*.

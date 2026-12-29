@@ -16,7 +16,7 @@
     import AssetIcon from './AssetIcon.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-    import {currencyFlag} from '$lib/utils/currency/currencyFlag';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import {nextCardPrimaryView, type ChartPrimaryView, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
     import type {CalendarReturnViewState} from '$lib/features/signals/calendarReturn';

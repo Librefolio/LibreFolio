@@ -42,6 +42,7 @@ from backend.app.services.financial_math.returns import (
     rebase_to_period,
 )
 from backend.app.services.portfolio import engine_facts
+from backend.app.services.portfolio.data_access import one_set_of_reads
 
 
 class PortfolioHistoryMixin:
@@ -52,6 +53,7 @@ class PortfolioHistoryMixin:
 
     db: AsyncSession
 
+    @one_set_of_reads
     async def get_history(
         self,
         user_id: int,
@@ -68,6 +70,7 @@ class PortfolioHistoryMixin:
         steps = await self.get_history_steps(user_id, broker_ids, date_from, date_to, target_currency_override, _precomputed_engine_result)
         return steps.history
 
+    @one_set_of_reads
     async def get_history_steps(
         self,
         user_id: int,
@@ -92,7 +95,7 @@ class PortfolioHistoryMixin:
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:
-            engine = PortfolioCalculationEngine(self.db)
+            engine = PortfolioCalculationEngine(self.db, self.reads)
             result = await engine.calculate(
                 user_id=user_id,
                 broker_ids=broker_ids,
@@ -168,6 +171,7 @@ class PortfolioHistoryMixin:
             line.append(MwrrLinePoint(date=day, annualized=point.mwrr if point else None, cumulative=point.cumulative if point else None))
         return line
 
+    @one_set_of_reads
     async def get_broker_pnl_history(
         self,
         user_id: int,
@@ -191,7 +195,7 @@ class PortfolioHistoryMixin:
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:
-            engine = PortfolioCalculationEngine(self.db)
+            engine = PortfolioCalculationEngine(self.db, self.reads)
             result = await engine.calculate(
                 user_id=user_id,
                 broker_ids=broker_ids,
@@ -219,6 +223,7 @@ class PortfolioHistoryMixin:
 
         return broker_pnl_history
 
+    @one_set_of_reads
     async def get_pnl_candles(
         self,
         user_id: int,
@@ -244,7 +249,7 @@ class PortfolioHistoryMixin:
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:
-            engine = PortfolioCalculationEngine(self.db)
+            engine = PortfolioCalculationEngine(self.db, self.reads)
             result = await engine.calculate(
                 user_id=user_id,
                 broker_ids=broker_ids,
@@ -301,6 +306,7 @@ class PortfolioHistoryMixin:
         missing_fx_pairs = [missing.pair for missing in native_cash.missing_conversions(date_from, horizon, types)]
         return sums_by_date, missing_fx_pairs
 
+    @one_set_of_reads
     async def get_income_history(
         self,
         user_id: int,
@@ -340,6 +346,7 @@ class PortfolioHistoryMixin:
         ]
         return IncomeHistorySeries(points=points, missing_fx_pairs=sorted(missing_fx_pairs))
 
+    @one_set_of_reads
     async def get_cost_history(
         self,
         user_id: int,
@@ -367,6 +374,7 @@ class PortfolioHistoryMixin:
         points = [CostHistoryPoint(date=d, cost=Currency(code=base_currency, amount=sum(type_sums.values(), Decimal("0")))) for d, type_sums in sorted(sums_by_date.items())]
         return CostHistorySeries(points=points, missing_fx_pairs=sorted(missing_fx_pairs))
 
+    @one_set_of_reads
     async def get_deposit_history(
         self,
         user_id: int,
@@ -390,6 +398,7 @@ class PortfolioHistoryMixin:
         points = [DepositHistoryPoint(date=d, deposit=Currency(code=base_currency, amount=type_sums.get(TransactionType.DEPOSIT, Decimal("0")))) for d, type_sums in sorted(sums_by_date.items())]
         return DepositHistorySeries(points=points, missing_fx_pairs=sorted(missing_fx_pairs))
 
+    @one_set_of_reads
     async def get_acquisition_funding_history(
         self,
         user_id: int,
@@ -416,7 +425,7 @@ class PortfolioHistoryMixin:
         if _precomputed_engine_result is not None:
             result = _precomputed_engine_result
         else:
-            result = await self._engine_run(user_id=user_id, broker_ids=broker_ids, date_from=date_from, date_to=date_to, target_currency=base_currency)
+            result = await self._engine_run(user_id=user_id, broker_ids=broker_ids, date_to=date_to, target_currency=base_currency)
 
         if not result.daily_states:
             return AcquisitionFundingSeries(points=[])

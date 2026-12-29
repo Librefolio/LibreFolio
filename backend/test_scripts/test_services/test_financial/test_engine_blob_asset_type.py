@@ -1,12 +1,12 @@
 """
 The engine's blob cache follows the type of the held assets (lane 80, lot B1a-0).
 
-What it guards. ``PortfolioCalculationEngine.calculate`` keeps its result in ``_portfolio_blob_cache`` (24 h) under a key
+What it guards. ``PortfolioCalculationEngine.calculate`` keeps its result in ``_portfolio_blob_cache`` under a key
 of fingerprints: transactions, prices, FX, splits, the profile's countries and sectors, the accesses. The result splits
 each day's value by asset type (``DailyPortfolioState.by_type``), yet the key held no fingerprint of the types: an edit
 of an asset's type changes no transaction, price or rate, so the engine kept answering with the old type. The report's
 Layer-2 key has its own asset fingerprint, so the report missed, ran the engine again, and the engine's blob gave the
-old type back: the «By type» pie showed the old type for up to 24 hours. The key now carries the ``(id, asset_type)``
+old type back: the «By type» pie showed the old type for as long as it lasted. The key now carries the ``(id, asset_type)``
 of the held assets.
 
 - ``test_nothing_changed_is_the_cached_object`` — the control: the same run twice returns the SAME result object.

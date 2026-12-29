@@ -173,10 +173,11 @@ import {get} from 'svelte/store';
 import {locale, waitLocale} from 'svelte-i18n';
 
 import {cleanup, render, setupI18n, waitFor} from '$test/component';
+import {recordHatchTiles, tileColours} from '$test/hatchCanvas';
 import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
-import {categoryColor, CATEGORY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
+import {categoryColor, LINE_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
 import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
@@ -1010,7 +1011,7 @@ describe('AllocationPieChart — redrawn in the interface language (M-18)', {tim
  * assets, not types, and must neither be translated nor folded into a family with a second ring).
  *
  * The colour of an asset is not a function of its name but of its rank (`colorRanks`, asset id -> 0 for the heaviest
- * held asset): the rank-th colour of the designer's sequence, `sequenceColor(CATEGORY_SEQUENCE, rank, …)`, so the pie, the
+ * held asset): the rank-th colour of the designer's sequence, `sequenceColor(LINE_SEQUENCE, rank, …)`, so the pie, the
  * history and the lines of the Dashboard agree. The cash slice (`Liquidity`, no id) keeps the type colour of the cash.
  * The expectations call the same exported colour functions as the component, with the pie's own element as scope.
  */
@@ -1040,7 +1041,7 @@ describe('AllocationPieChart — the asset pie: one ring, the asset names as sen
     /** The pie's own element, which the colours are read on. */
     const container = (): Element => chartInstances[0].getDom() as Element;
     const poles = (dark: boolean) => shadePoles(dark, chartRoles(dark, container()).color('--lf-surface-card'));
-    const rankColour = (rank: number, dark: boolean) => sequenceColor(CATEGORY_SEQUENCE, rank, dark, poles(dark), container());
+    const rankColour = (rank: number, dark: boolean) => sequenceColor(LINE_SEQUENCE, rank, dark, poles(dark), container());
 
     it('draws one ring, sorted by value, the names, values and amounts as sent — an asset named ETF or ETF_STOCK is neither translated nor split into rings', async () => {
         const drawn = await drawAssetPie(ASSETS);
@@ -1177,8 +1178,8 @@ describe('AllocationPieChart — the asset pie: one ring, the asset names as sen
         const drawn = await drawAssetPie(many, new Map(ranks.map((rank) => [100 + rank, rank])));
         const colours = drawn.inner.map((arc) => arc.itemStyle?.color);
 
-        expect(CATEGORY_SEQUENCE).toHaveLength(8);
-        expect(colours.slice(0, 8)).toEqual(CATEGORY_SEQUENCE.map(({kind, key}) => categoryColor(kind, key, false, container())));
+        expect(LINE_SEQUENCE).toHaveLength(8);
+        expect(colours.slice(0, 8)).toEqual(LINE_SEQUENCE.map(({kind, key}) => categoryColor(kind, key, false, container())));
         expect(colours.slice(8)).toEqual([rankColour(8, false), rankColour(9, false)]);
         expect(new Set(colours).size, 'two assets in one colour').toBe(ranks.length);
     });
@@ -1636,5 +1637,40 @@ describe("AllocationPieChart — a family's share and amount are the backend's (
         await drawn.view.rerender({data: DATA, mode: 'type', legendPosition: 'bottom', currency: 'EUR', families: FAMILIES});
 
         await waitFor(() => expect(etfAmount()).toBe(7000), {timeout: 5_000});
+    });
+});
+
+// =============================================================================
+// GR-5 — what has no data is hatched
+// =============================================================================
+
+describe('AllocationPieChart — what has no data is hatched, slice and legend alike (GR-5)', () => {
+    const hatched = (arcs: readonly DrawnArc[]) => arcs.filter((arc) => tileColours(arc.itemStyle?.color) !== null).map((arc) => arc.rawName);
+
+    let undo = () => {};
+    beforeEach(() => {
+        undo = recordHatchTiles();
+    });
+    afterEach(() => undo());
+
+    it.each(THEMES)('$theme theme: the «Unknown» sector, never «Other»', async ({dark}) => {
+        document.documentElement.classList.toggle('dark', dark);
+        const drawn = await drawPie([slice('Technology', 50), slice('Other', 30), slice('Unknown', 20)], 'sector');
+        const roles = chartRoles(dark);
+
+        expect(hatched(drawn.inner)).toEqual(['Unknown']);
+        // The legend's icon takes the slice's own fill: nothing else colours it.
+        expect(tileColours(drawn.inner.find((arc) => arc.rawName === 'Unknown')?.itemStyle?.color)).toEqual({line: roles.color('--lf-cat-unclassified'), ground: roles.color('--lf-map-empty')});
+    });
+
+    it('the «Unknown» type, with one ring and with two; no other family, no subtype', async () => {
+        const one = await drawPie([slice('STOCK', 60), slice('OTHER', 25), slice('Unknown', 15)]);
+        expect([one.rings, hatched(one.inner)]).toEqual([false, ['Unknown']]);
+        one.view.unmount();
+        chartInstances.length = 0;
+
+        const two = await drawPie([slice('ETF_STOCK', 40), slice('ETF_BOND', 30), slice('OTHER', 20), slice('Unknown', 10)]);
+        expect([two.rings, hatched(two.inner).map((key) => key.toUpperCase())]).toEqual([true, ['UNKNOWN']]);
+        expect(hatched(two.outer).filter((key) => key.toUpperCase() !== 'UNKNOWN')).toEqual([]);
     });
 });

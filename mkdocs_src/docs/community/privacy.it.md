@@ -3,6 +3,10 @@
 Questa pagina riguarda la guida che stai leggendo: il sito pubblico e la copia presente in un'installazione di LibreFolio sotto
 `/mkdocs/`. L'app conserva i propri dati e apre le proprie connessioni, che questa pagina non tratta.
 
+Chi gestisce un'installazione può leggere tutto ciò che contiene. Puoi prendere una copia dei tuoi dati con
+**Scarica i miei dati**, nel tuo [profilo](../user/settings/profile/index.md#your-data). Se gestisci
+un'installazione, leggi [Privacy per chi ospita](../admin/privacy_for_hosts.md).
+
 La guida non ha strumenti di analisi e non imposta cookie. La ricerca viene eseguita nel tuo browser.
 
 ---

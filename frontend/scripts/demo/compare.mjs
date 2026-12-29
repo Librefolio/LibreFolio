@@ -10,13 +10,15 @@ const CLOCK_FIELDS = new Set(['computed_at']);
 /**
  * The same under a name that elsewhere is a day of the data, so by question and exact path. The profile's `as_of` is the
  * server's time before the read (`FAProfileQueryResponse`); the allocation's `as_of` is a day, and must be equal. What the
- * planners copy says when it was read, and a plugin when its count of calls starts again.
+ * planners copy says when it was read, a plugin when its count of calls starts again, and a cache how many entries it has at
+ * that moment.
  * @type {Readonly<Record<string, RegExp>>}
  */
 const CLOCK_PATHS = {
     'POST /api/v1/assets/profile/query': /^\.as_of$/,
     'POST /api/v1/portfolio/allocation-source': /^\.(?:snapshot\.generated_at|provenance\.\d+\.captured_at)$/,
     'GET /api/v1/settings/plugins': /^\.plugins\.\d+\.call_usage\.windows\.\d+\.resets_at$/,
+    'GET /api/v1/settings/cache/status': /^\.items\.\d+\.current_size$/,
 };
 
 /**

@@ -515,7 +515,9 @@
             "benchmark": "Benchmark",
             "heldBenchmark": "Benchmark · in the portfolio, weight {share}"
           },
-          "portfolioName": "Portfolio"
+          "portfolioName": "Portfolio",
+          "chartTitle": "Risk and return, through time",
+          "chartTitleStill": "Risk and return"
         },
         "table": {
           "weight": "Weight",
@@ -546,6 +548,10 @@
             "invalid_currency": "The currency of its prices is not valid",
             "zero_price": "A price is saved as zero: correct it on the asset's page",
             "insufficient_history": "Too few prices to work out a return"
+          },
+          "sync": {
+            "note": "Some bars are missing here. «Sync» helps when the asset already existed in those years and LibreFolio lacks its prices; if it is younger, the bars stay empty after the sync too.",
+            "label": "Sync the prices of the benchmarks with missing bars"
           }
         },
         "trajectory": {
@@ -742,14 +748,45 @@
           "averageDrawdown": "Below the peak, on average",
           "extremeDaysValue": "{value}× a bell curve",
           "semiDeviationValue": "{down} downward · out of a {swing} swing over the period",
-          "semiDeviationValueWithRate": "{down} below the rate · out of a {swing} swing over the period",
-          "semiDeviationBelowRate": "The semi-deviation counts only the days below the risk-free rate."
+          "semiDeviationValueWithRate": "{down} below the rate · out of a {swing} swing over the period"
         },
         "lead": {
           "both": "For every 1 lost on the bad days, {omega} were gained on the good ones; the largest rally lasted {days}.",
           "omega": "For every 1 lost on the bad days, {omega} were gained on the good ones.",
           "omegaWithRate": "Counting from the risk-free rate ({rate} a year): for every 1 lost below it, {omega} gained above it.",
           "bothWithRate": "Counting from the risk-free rate ({rate} a year): for every 1 lost below it, {omega} gained above it; the largest rally lasted {days}."
+        }
+      },
+      "nav": {
+        "label": "The tab's questions",
+        "short": {
+          "l1": "Losses",
+          "move": "Movement",
+          "l2": "Diversification",
+          "l3": "Return",
+          "l4": "Scenarios"
+        },
+        "position": "{current} of {total}",
+        "previous": "Previous question",
+        "next": "Next question",
+        "choose": "Choose the question",
+        "figure": {
+          "l4": "replay, shock, simulation"
+        },
+        "warning": "This question has a notice",
+        "error": "This question has an error",
+        "badge": {
+          "worst": "fall",
+          "day": "bad day",
+          "month": "30 bad days",
+          "rally": "rise",
+          "bestDay": "best day",
+          "omega": "gains/losses",
+          "bets": "bets",
+          "betsOf": "{value} of {positions}",
+          "uncovered": "not measured",
+          "return": "return",
+          "volatility": "volatility"
         }
       }
     },

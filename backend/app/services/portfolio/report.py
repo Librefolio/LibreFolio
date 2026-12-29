@@ -6,14 +6,12 @@ import hashlib
 from datetime import date as date_type
 
 import structlog
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import (
     Asset,
     AssetType,
-    BrokerUserAccess,
-    PriceHistory,
     Transaction,
 )
 from backend.app.schemas.common import DateSpan
@@ -23,14 +21,12 @@ from backend.app.schemas.portfolio.report import AllocationHistoryDimensions, Po
 from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, PortfolioSummary, PositionsContribution
 from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.assets.coupons import COUPON_KEYS
-from backend.app.services.assets.profile.store import rows_fingerprint
 from backend.app.services.financial_math.native_cash import broker_shares
 from backend.app.services.financial_math.portfolio.engine import CLASSIFICATION_VOICES
-from backend.app.services.financial_math.yield_on_cost import (
-    compute_yield_on_cost_dependency_identity,
-)
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.portfolio import engine_facts
 from backend.app.services.portfolio.coupon_calendar import build_coupon_calendar, linked_event_days
+from backend.app.services.portfolio.data_access import one_set_of_reads
 from backend.app.utils.datetime_utils import latest_range_end
 from backend.app.utils.runtime.cache import get_ttl_cache
 
@@ -43,11 +39,13 @@ _portfolio_l2_cache = get_ttl_cache("portfolio_layer2", maxsize=20, ttl=1800)  #
 class PortfolioReportMixin:
     """The portfolio report of ``PortfolioService``: all the sections of one answer, cached at layer 2.
 
-    Mixed into ``PortfolioService`` (``portfolio_service.py``), which provides ``db``.
+    Mixed into ``PortfolioService`` (``portfolio_service.py``), which provides ``db`` and ``reads``.
     """
 
     db: AsyncSession
+    reads: PortfolioReads
 
+    @one_set_of_reads
     async def get_report(  # noqa: C901 — TODO(P2-refactor): include-flag orchestration
         self,
         user_id: int,
@@ -61,7 +59,7 @@ class PortfolioReportMixin:
         Uses Layer 2 cache: keyed by (user, scope, date_range, query_features, data_fingerprint).
         """
         from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder  # noqa: PLC0415
-        from backend.app.services.financial_math.portfolio.engine import compute_portfolio_fx_cache_identity, compute_tx_fingerprint  # noqa: PLC0415
+        from backend.app.services.financial_math.portfolio.engine import compute_tx_fingerprint  # noqa: PLC0415
 
         today = date_type.today()
         base_currency = query.target_currency or await get_effective_base_currency(self.db, user_id)
@@ -81,11 +79,7 @@ class PortfolioReportMixin:
         all_txs_for_fp: list[Transaction] = []
         coupon_event_days: dict[int, date_type] = {}
         broker_ids_for_scope = query.broker_ids
-        scope_stmt = select(BrokerUserAccess).where(BrokerUserAccess.user_id == user_id)
-        if broker_ids_for_scope:
-            scope_stmt = scope_stmt.where(BrokerUserAccess.broker_id.in_(broker_ids_for_scope))
-        scope_result = await self.db.execute(scope_stmt)
-        scope_accesses = list(scope_result.scalars().all())
+        scope_accesses = await self.reads.rights(user_id, broker_ids_for_scope)
         scope_broker_ids = sorted({a.broker_id for a in scope_accesses})
         # Role/share edits change every scaled number but not the data
         # fingerprints — they must bust the cache (F2 follow-up).
@@ -93,30 +87,13 @@ class PortfolioReportMixin:
 
         if scope_broker_ids:
             # Quick fingerprints for cache key (lightweight queries)
-            tx_stmt = select(Transaction).where(Transaction.broker_id.in_(scope_broker_ids)).order_by(Transaction.date, Transaction.id)
-            tx_result = await self.db.execute(tx_stmt)
-            all_txs_for_fp = list(tx_result.scalars().all())
+            all_txs_for_fp = await self.reads.movements(scope_broker_ids)
             tx_fp = compute_tx_fingerprint(all_txs_for_fp) if all_txs_for_fp else "no_txs"
 
             held_ids = {tx.asset_id for tx in all_txs_for_fp if tx.asset_id and tx.quantity and tx.quantity != 0}
-            price_fp = "no_assets"
-            if held_ids:
-                pf_stmt = select(func.count(PriceHistory.id), func.max(PriceHistory.fetched_at)).where(PriceHistory.asset_id.in_(held_ids)).where(PriceHistory.date <= effective_date_to)
-                pf_row = (await self.db.execute(pf_stmt)).one()
-                price_fp = f"{pf_row[0] or 0}:{pf_row[1].isoformat() if pf_row[1] else 'none'}"
-
-            fx_fp = await compute_portfolio_fx_cache_identity(
-                self.db,
-                set(scope_broker_ids),
-                base_currency,
-                effective_date_to,
-            )
-            yield_on_cost_fp = await compute_yield_on_cost_dependency_identity(
-                self.db,
-                user_id=user_id,
-                scope_transactions=all_txs_for_fp,
-                as_of_date=effective_date_to,
-            )
+            price_fp = await self.reads.price_print(held_ids, effective_date_to)
+            fx_fp = await self.reads.fx_print(scope_broker_ids, base_currency, effective_date_to)
+            yield_on_cost_fp = await self.reads.yield_on_cost_print(user_id, all_txs_for_fp, effective_date_to)
             # The report shows each asset's name, icon, type and currency, and splits it by the countries and sectors
             # of its profile, day by day (plan 68, D2): an edit of those changes no transaction, price or rate, so they
             # have fingerprints of their own. The profile's are every row of the two voices, not only the period's: the
@@ -127,7 +104,7 @@ class PortfolioReportMixin:
                 asset_fp_stmt = select(Asset.id, Asset.display_name, Asset.icon_url, Asset.asset_type, Asset.currency).where(Asset.id.in_(asset_ids_for_fp)).order_by(Asset.id)
                 asset_fp_rows = (await self.db.execute(asset_fp_stmt)).all()
                 asset_fp = hashlib.sha256(repr([tuple(row) for row in asset_fp_rows]).encode("utf-8")).hexdigest()
-            classification_fp = await rows_fingerprint(self.db, asset_ids_for_fp, CLASSIFICATION_VOICES)
+            classification_fp = await self.reads.profile_print(asset_ids_for_fp, CLASSIFICATION_VOICES)
             coupon_fp = None
             if query.include_coupon_calendar:
                 # The calendar also reads what the other sections do not (PF-C5, test 12): today (at midnight an expected
@@ -137,10 +114,10 @@ class PortfolioReportMixin:
                 coupon_event_days = await linked_event_days(self.db, all_txs_for_fp)
                 bond_rows = (await self.db.execute(select(Asset.id, Asset.quote_base_quantity).where(Asset.id.in_(asset_ids_for_fp)).where(Asset.asset_type == AssetType.BOND).order_by(Asset.id))).all() if asset_ids_for_fp else []
                 bond_ids = [row[0] for row in bond_rows]
-                coupon_fx_fp = await compute_portfolio_fx_cache_identity(self.db, set(scope_broker_ids), base_currency, today) if today > effective_date_to else None
+                coupon_fx_fp = await self.reads.fx_print(scope_broker_ids, base_currency, today) if today > effective_date_to else None
                 coupon_fp = (
                     str(today),
-                    await rows_fingerprint(self.db, bond_ids, COUPON_KEYS),
+                    await self.reads.profile_print(bond_ids, COUPON_KEYS),
                     tuple(sorted(coupon_event_days.items())),
                     tuple(tuple(row) for row in bond_rows),
                     coupon_fx_fp,
@@ -188,7 +165,6 @@ class PortfolioReportMixin:
         engine_result = await self._engine_run(
             user_id=user_id,
             broker_ids=query.broker_ids,
-            date_from=date_from,
             date_to=effective_date_to,
             target_currency=base_currency,
             include_candles=query.include_pnl_candles,

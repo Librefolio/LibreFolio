@@ -114,8 +114,8 @@ The rungs are calendar periods (`growthLadderBuckets.ts`):
   silence both.
 - **A bucket** takes the first open, the highest high, the lowest low and the last close of its days that have a candle
   (`ladderCandleMetric`). A bucket with none is a gap, whose tooltip prints `common.noData`.
-- **The disclosure caption** (`dashboard.pnlCandlesHypotheticalShort`) stays on one line under the plot, scrolled by
-  `scrollOnOverflow` when it does not fit, unless the user prefers reduced motion.
+- **The disclosure caption** (`dashboard.pnlCandlesHypotheticalShort`) stays on one line under the plot. When it does not fit it
+  ends with an ellipsis and is scrolled by `scrollOnOverflow`, unless the user prefers reduced motion.
 
 ## 💰 Income {: #pnl-income }
 

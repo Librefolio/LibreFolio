@@ -88,6 +88,7 @@ from backend.app.services.ai_export.components.registry import ComponentRegistry
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, ResourceKey
 from backend.app.services.ai_export.temporal.plan import BucketPlan
 from backend.app.services.ai_export.temporal.policy import BucketDetailLevel, BucketingPolicy
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.utils.runtime.errors import reason_code_of, root_cause, shown_error, traceback_reported, traceback_reporting_request
 
 T = TypeVar("T")
@@ -332,6 +333,8 @@ class BuildContext:
         self.scope = scope
         self.bucket_plan = bucket_plan
         self._session = session
+        # What this request has read already of the portfolio: every portfolio and risk service it creates takes it
+        self.portfolio_reads = PortfolioReads(session) if session is not None else None
 
         # Request-scoped DB serialization lock: see the module docstring's
         # "Concurrency invariant" - every `db_resource` call is serialized
@@ -454,14 +457,7 @@ class BuildContext:
         Raises `RequiredComponentBuildError` if `required=True` and the build failed
         (directly, or transitively through one of its dependencies).
         """
-        outcome = self._results.get(component_id)
-        if outcome is None:
-            lock = self._locks.setdefault(component_id, asyncio.Lock())
-            async with lock:
-                outcome = self._results.get(component_id)
-                if outcome is None:
-                    outcome = await self._build(component_id)
-                    self._results[component_id] = outcome
+        outcome = await self._outcome(component_id)
         if outcome.error is not None:
             if required:
                 raise RequiredComponentBuildError(component_id, outcome.error)
@@ -474,6 +470,25 @@ class BuildContext:
                 self.diagnostics.append(ComponentDiagnostic(component_id=component_id, reason=str(outcome.error)))
             return None
         return outcome.envelope
+
+    async def built(self, component_id: str) -> bool:
+        """Builds `component_id` before `resolve` asks for it, and says whether it worked.
+
+        A failure is kept, neither raised nor recorded as a diagnostic: `resolve` does it, in
+        the order of the text.
+        """
+        return (await self._outcome(component_id)).error is None
+
+    async def _outcome(self, component_id: str) -> _ComponentOutcome:
+        outcome = self._results.get(component_id)
+        if outcome is None:
+            lock = self._locks.setdefault(component_id, asyncio.Lock())
+            async with lock:
+                outcome = self._results.get(component_id)
+                if outcome is None:
+                    outcome = await self._build(component_id)
+                    self._results[component_id] = outcome
+        return outcome
 
     async def _build(self, component_id: str) -> _ComponentOutcome:
         self._build_counts[component_id] = self._build_counts.get(component_id, 0) + 1

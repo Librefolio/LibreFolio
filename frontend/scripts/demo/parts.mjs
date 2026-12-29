@@ -20,15 +20,18 @@ export const CURRENCIES = [HOME, 'USD'];
  */
 export const PERIODS = /** @type {const} */ (['3M', '1W', '1M', '6M', '1Y', '2Y', 'YTD', 'MAX', '3Y', '5Y', '10Y', 'MTD', 'QTD', 'WTD']);
 
-const ENDS_AND_MIDDLE = ['1W', '1M', '3M', '1Y', 'MAX'];
 /**
  * The periods of a portfolio, by how many of the three brokers are chosen: each one is a portfolio to calculate again, and
- * the heaviest of the demo. Another ready period is answered by the closest of these, and the bar says so. «Everything» is
+ * the heaviest of the demo. One click brings all of them, so the pages have them all as they open and on one broker; a pair
+ * is chosen among several, and its other periods are answered by the closest of these: the bar says so. «Everything» is
  * always kept: the app takes its first day from the answer, so the bar would be silent over another period. To add one, write
  * it here and record the parts that have `groups` again: the recording, the demo and the visit of the site read this list.
- * @type {Readonly<Record<number, string[]>>}
+ * @type {Readonly<Record<number, readonly string[]>>}
  */
-export const PORTFOLIO_PERIODS = {1: ENDS_AND_MIDDLE, 2: ['3M', 'MAX'], 3: ENDS_AND_MIDDLE};
+export const PORTFOLIO_PERIODS = {1: PERIODS, 2: ['3M', 'MAX'], 3: PERIODS};
+
+/** What one press asks on the pages as they open, and for no other choice (`demoPlaces.ts`). */
+const PRESSED = 'one-press';
 
 const DASHBOARD = ['/dashboard'];
 const BROKER = ['/brokers/[id]'];
@@ -50,15 +53,19 @@ export const CATEGORIES = {
         'broker-pairs': {pages: DASHBOARD, everyCurrency: true, groups: [2]},
         // The other assets marked as an index.
         indexes: {pages: DASHBOARD, everyCurrency: true, groups: [3, 2, 1]},
+        // The allocation without each class, type, bucket and asset in turn: with another choice beside, the bar tells the filter.
+        [PRESSED]: {pages: DASHBOARD, everyCurrency: true},
         'first-day': {pages: DASHBOARD},
     },
     brokers: {
         // As the pages open: every other choice is answered by the Dashboard on that broker.
         pages: {pages: BROKER},
+        [PRESSED]: {pages: BROKER, everyCurrency: true},
     },
     lists: {
         pages: {pages: LISTS, everyCurrency: true},
         settings: {pages: ['/settings/[...path]', '/files']},
+        [PRESSED]: {pages: ['/transactions', '/settings/[...path]']},
         'first-day': {pages: LISTS},
     },
     assets: {
@@ -67,6 +74,9 @@ export const CATEGORIES = {
         // Any other asset chosen as an index.
         'other-indexes': {pages: ['/assets'], everyCurrency: true},
         indicators: {pages: ['/assets/[id]']},
+        // «Converted into»: the pages of the assets with prices in another currency, and every line and indicator.
+        converted: {pages: ['/assets/[id]'], everyCurrency: true},
+        [PRESSED]: {pages: ['/assets', '/assets/[id]']},
         'first-day': {pages: ['/assets/[id]']},
     },
     rates: {
@@ -81,6 +91,9 @@ export const CATEGORIES = {
  */
 export const LEFT_OUT = {
     'dashboard other-indexes': 'the curve of a portfolio against an asset that is not marked as an index would double the recording; the figures and the table are there, and the bar names the indexes it has',
+    'assets other-index-windows': 'the curves of the laboratory over a shorter window, against an asset that is not marked as an index: they are there over the period, and the bar names the indexes that have them all',
+    'lists indicator-previews': 'an indicator tried in the chart settings is calculated on points the page makes up, two clicks away: the window opens and is used, and the bar says that its preview is not there',
+    'tools other-weights': 'the weights of today depend on the whole set of assets, and there are thousands of sets: those a visitor finds ready ticked and those of the examples are there, and with others the targets are typed',
 };
 
 /** @type {Record<string, string>} */

@@ -45,10 +45,10 @@ describe('AssetSetMoveComparisonSection — the column widths follow the fonts',
         vi.unstubAllGlobals();
     });
 
-    it('opens «Salita più grande» at the fallback width, then widens it to the loaded face once document.fonts.ready settles', async () => {
+    it('opens «Guadagni / perdite» at the fallback width, then widens it to the loaded face once document.fonts.ready settles', async () => {
         render(AssetSetMoveComparisonSection, {props: {assetIds: ASSETS, assetLabels: LABELS, assetIcons: new Map(), kpi: null, monthlyVar: null, drawdown: null, loading: false}});
-        const title = 'Salita più grande';
-        const header = screen.getByTestId('dt-header-rally');
+        const title = 'Guadagni / perdite';
+        const header = screen.getByTestId('dt-header-omega');
         const fallback = headerWidth(title, measureHeaderTitle);
         expect(header.style.width, 'premise: before the fonts are in, the column is measured with the fallback face').toBe(`${fallback}px`);
 
@@ -57,7 +57,7 @@ describe('AssetSetMoveComparisonSection — the column widths follow the fonts',
         const loaded = headerWidth(title, measureHeaderTitle);
         expect(loaded, 'premise: the loaded face is wider than the fallback').toBeGreaterThan(fallback);
         // Read again: the table is drawn anew with the new widths, so the title cell is a new element.
-        await waitFor(() => expect(screen.getByTestId('dt-header-rally').style.width, 'the fonts came in and the column kept the fallback width: its title is cut on the right').toBe(`${loaded}px`));
-        expect(screen.getByTestId('dt-header-rally').style.minWidth).toBe(`${loaded}px`);
+        await waitFor(() => expect(screen.getByTestId('dt-header-omega').style.width, 'the fonts came in and the column kept the fallback width: its title is cut on the right').toBe(`${loaded}px`));
+        expect(screen.getByTestId('dt-header-omega').style.minWidth).toBe(`${loaded}px`);
     });
 });

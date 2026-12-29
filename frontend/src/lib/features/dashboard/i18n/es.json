@@ -30,7 +30,7 @@
     "feesAndTaxes": "Costes e impuestos",
     "feesLabel": "Comisiones",
     "taxesLabel": "Impuestos",
-    "feesAndTaxesTooltip": "Comisiones e impuestos registrados como transacciones separadas.\n\n🏦 Comisiones: {fees}\n🏛️ Impuestos: {taxes}",
+    "feesAndTaxesTooltip": "Comisiones e impuestos registrados como transacciones separadas.",
     "marketValue": "Valor de Mercado",
     "marketValueTooltip": "Valor de mercado actual del portafolio al final del período.",
     "bookValueTooltip": "Coste medio de adquisición de las posiciones abiertas (PMC × cantidad). Excluye efectivo.",
@@ -38,7 +38,7 @@
     "cashValueStart": "Efectivo inicio del período",
     "marketValueStart": "Valor de mercado inicial",
     "netDepositedCapital": "Capital depositado en el período",
-    "netDepositedCapitalTooltip": "Saldo entre los fondos depositados y retirados durante el período seleccionado.\n\n🟢 Total depositado: {deposited}\n🔴 Total retirado: {withdrawn}",
+    "netDepositedCapitalTooltip": "Saldo entre los fondos depositados y retirados durante el período seleccionado.",
     "totalDeposited": "Total depositado",
     "totalWithdrawn": "Total retirado",
     "bookValueStart": "Coste de compra inicial",
@@ -186,6 +186,31 @@
     "barPeriod": "Periodo de cada barra",
     "positionsMode": "Datos de las posiciones",
     "allocationShorts": "Posiciones en corto: {amount}",
-    "allocationShortsSeries": "Posiciones en corto"
+    "allocationShortsSeries": "Posiciones en corto",
+    "reportLoadFailed": "No se han podido cargar los datos.",
+    "operations": {
+      "toggle": "Transacciones en el gráfico",
+      "incomeReason": "En «Ingresos» las barras ya las muestran",
+      "failedHelp": "No se han podido leer las transacciones: pulsa para volver a intentarlo.",
+      "more": "y {count} más",
+      "legend": {
+        "BUY": "Compras",
+        "SELL": "Ventas",
+        "DIVIDEND": "Dividendos",
+        "INTEREST": "Intereses",
+        "REWARD": "Recompensas",
+        "DEPOSIT": "Depósitos",
+        "WITHDRAWAL": "Retiros"
+      },
+      "many": {
+        "BUY": "{count} compras",
+        "SELL": "{count} ventas",
+        "DIVIDEND": "{count} dividendos",
+        "INTEREST": "{count} pagos de intereses",
+        "REWARD": "{count} recompensas",
+        "DEPOSIT": "{count} depósitos",
+        "WITHDRAWAL": "{count} retiros"
+      }
+    }
   }
 }

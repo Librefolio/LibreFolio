@@ -24,6 +24,7 @@ from backend.app.db.session import get_async_engine
 from backend.app.schemas.brim import BRIMDuplicateLevel, BRIMMatchConfidence
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.services.brim import duplicates
 from backend.app.services.brim.candidates import search_asset_candidates
 from backend.app.services.brim.duplicates import detect_tx_duplicates
 
@@ -988,6 +989,61 @@ class TestMergedPairDuplicates:
             assert _verdicts(report) == {0: ("possible", [(out_id, TransactionType.CASH_TRANSFER, BRIMDuplicateLevel.POSSIBLE)])}
         finally:
             await _delete_transactions(async_session, [out_id, in_id])
+
+
+class TestDuplicatesOfALongFile:
+    """The saved rows of a file's days are read together: the user waits for this check twice, and a file may hold years."""
+
+    @pytest.mark.asyncio
+    async def test_the_queries_do_not_grow_with_the_rows(self, async_session: AsyncSession, test_broker: int, test_date: date):
+        from sqlalchemy import event  # noqa: PLC0415 — test setup — imports after sys.path/db config
+
+        async def _queries(rows: int) -> int:
+            asked: List[str] = []
+
+            def _asked(_connection, _cursor, statement: str, *_: object) -> None:
+                asked.append(statement)
+
+            engine = get_async_engine().sync_engine
+            event.listen(engine, "before_cursor_execute", _asked)
+            try:
+                transactions = [_cash_item(test_broker, TransactionType.DEPOSIT, test_date + timedelta(days=n), "100", "A deposit") for n in range(rows)]
+                report = await detect_tx_duplicates(transactions=transactions, broker_id=test_broker, session=async_session)
+            finally:
+                event.remove(engine, "before_cursor_execute", _asked)
+            assert report.tx_unique_indices == list(range(rows))
+            return sum("FROM transactions" in statement for statement in asked)
+
+        few, many = await _queries(3), await _queries(300)
+        assert few == many >= 1, f"{few} queries for 3 rows, {many} for 300"
+
+    @pytest.mark.asyncio
+    async def test_every_day_is_read_when_one_query_does_not_hold_them_all(self, async_session: AsyncSession, test_broker: int, test_date: date, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(duplicates, "_DAYS_PER_QUERY", 2)
+        days = [test_date + timedelta(days=n) for n in range(5)]
+        saved_ids = await _save_rows(async_session, [Transaction(broker_id=test_broker, type=TransactionType.DEPOSIT, date=day, amount=Decimal("100"), currency="EUR", description="A deposit") for day in days])
+        try:
+            transactions = [_cash_item(test_broker, TransactionType.DEPOSIT, day, "100", "A deposit") for day in reversed(days)]
+            report = await detect_tx_duplicates(transactions=transactions, broker_id=test_broker, session=async_session)
+            assert _verdicts(report) == {place: ("likely", [(saved, TransactionType.DEPOSIT, BRIMDuplicateLevel.LIKELY)]) for place, saved in enumerate(reversed(saved_ids))}
+        finally:
+            await _delete_transactions(async_session, saved_ids)
+
+    @pytest.mark.asyncio
+    async def test_a_saved_row_of_a_type_the_app_does_not_know_does_not_stop_the_check(self, async_session: AsyncSession, test_broker: int, test_date: date):
+        """A newer version, or another tool, may leave one: the column cannot read it, so the query leaves it out."""
+        from sqlalchemy import text  # noqa: PLC0415 — test setup — imports after sys.path/db config
+
+        saved_ids = await _save_rows(async_session, [Transaction(broker_id=test_broker, type=TransactionType.DEPOSIT, date=test_date, amount=Decimal("100"), currency="EUR", description="A deposit") for _ in range(2)])
+        try:
+            await async_session.execute(text("UPDATE transactions SET type = 'FROM_ANOTHER_WORLD' WHERE id = :id"), {"id": saved_ids[0]})
+            await async_session.commit()
+            report = await detect_tx_duplicates(transactions=[_cash_item(test_broker, TransactionType.DEPOSIT, test_date, "100", "A deposit")], broker_id=test_broker, session=async_session)
+            assert _verdicts(report) == {0: ("likely", [(saved_ids[1], TransactionType.DEPOSIT, BRIMDuplicateLevel.LIKELY)])}
+        finally:
+            await async_session.execute(text("UPDATE transactions SET type = 'DEPOSIT' WHERE id = :id"), {"id": saved_ids[0]})
+            await async_session.commit()
+            await _delete_transactions(async_session, saved_ids)
 
 
 # =============================================================================

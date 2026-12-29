@@ -80,6 +80,8 @@ Une radiographie de cet actif, dessinée avec les mêmes blocs que l'[onglet Ris
 - 📈 **[Comment se comporte-t-il ?](../../dashboard/risk/move.md)** — les jumeaux verts : la meilleure journée, trente bonnes journées, la plus forte hausse, et à quoi ressemblaient ses journées.
 - 🔮 **[Et si… ?](../../dashboard/risk/what-if.md)** — une crise passée rejouée sur l'actif, résumée en une phrase ; un choc par secteur ou par région ; sur une obligation, une hausse ou une baisse des taux ; une simulation.
 
+Comme sur le Tableau de bord, un écran étroit affiche une question à la fois et un écran large a une barre avec leurs noms.
+
 Le **taux sans risque** sous la ligne de période (sur les autres pages de risque, il se trouve à côté de **Comparer avec**) est celui du Tableau de bord et de toutes les pages de risque : le modifier ici le modifie là-bas → [onglet Risque](../../dashboard/risk/index.md#risk-free-rate).
 
 Ce qui diffère du Tableau de bord :

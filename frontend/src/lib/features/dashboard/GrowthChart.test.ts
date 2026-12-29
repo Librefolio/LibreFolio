@@ -270,7 +270,7 @@ import type {
 } from '$lib/stores/portfolio/portfolioStore.svelte';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
-import {CATEGORY_SEQUENCE, categoryColor} from '$lib/theme/chartCategories';
+import {categoryColor, LINE_SEQUENCE} from '$lib/theme/chartCategories';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
 import GrowthChart from './GrowthChart.svelte';
 
@@ -4793,8 +4793,8 @@ describe('GrowthChart — the running period sits on its last day with data (pla
 // =============================================================================
 
 /**
- * With two or more brokers in scope, the P&L line draws one line per broker in the colours of the first eight asset types,
- * by the broker's index (GR5), read through `categoryColor` at each draw (`growthBrokerColor`). A Designer Lab edit of a
+ * With two or more brokers in scope, the P&L line draws one line per broker in the colours of eight asset types
+ * (`LINE_SEQUENCE`), by the broker's index (GR5), read through `categoryColor` at each draw (`growthBrokerColor`). A Designer Lab edit of a
  * category colour (C3) must reach those lines when the Lab says the colours changed (C4, `notifyChartColorsChange`).
  *
  * WHAT BREAKS. A redraw in the same mode, theme, masking and series takes the data-only path, which keeps the line colours
@@ -4822,8 +4822,8 @@ describe('GrowthChart broker lines follow a Designer Lab edit (C4, TD-1b)', {tim
 
     it('rebuilds the P&L line in full on notifyChartColorsChange(): the line of the edited category takes the edited colour, the other keeps the table’s', async () => {
         expect(document.documentElement.classList.contains('dark'), 'premise: the light theme').toBe(false);
-        // The table's colours, read before any edit: line i wears the i-th of the first eight asset types (references).
-        const refs = BROKER_NAMES.map((_name, index) => CATEGORY_SEQUENCE[index % CATEGORY_SEQUENCE.length]);
+        // The table's colours, read before any edit: line i wears the i-th type of the lines' sequence (references).
+        const refs = BROKER_NAMES.map((_name, index) => LINE_SEQUENCE[index % LINE_SEQUENCE.length]);
         const table = refs.map(({kind, key}) => categoryColor(kind, key, false));
         const editedRef = refs[1];
         expect(new Set([...table, EDITED]).size, 'control: the lines and the edit, all distinct colours').toBe(table.length + 1);

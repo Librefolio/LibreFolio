@@ -49,8 +49,9 @@
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {ALLOCATION_CHART_COLORS, chartNeutrals} from '$lib/theme/chartTheme';
-    import {CATEGORY_SEQUENCE, categoryColor, sequenceColor} from '$lib/theme/chartCategories';
+    import {LINE_SEQUENCE, categoryColor, isMissingCategory, sequenceColor} from '$lib/theme/chartCategories';
     import {familyShade, shadePoles} from '$lib/theme/chartShades';
+    import {noDataFill} from '$lib/theme/missingHatch';
     import {chartRoles} from '$lib/theme/roleColors';
     import {ensureSectorsLoaded, getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
     import {assetSliceIconUrl, createIconProbe} from './assetPieIcons';
@@ -352,18 +353,21 @@
         const assetColor = (item: {assetId: number | null}) => {
             if (item.assetId == null) return categoryColor('type', 'Liquidity', isDark, chartContainer);
             const rank = colorRanks?.get(item.assetId);
-            return rank === undefined ? categoryColor('type', 'Unknown', isDark, chartContainer) : sequenceColor(CATEGORY_SEQUENCE, rank, isDark, poles, chartContainer);
+            return rank === undefined ? categoryColor('type', 'Unknown', isDark, chartContainer) : sequenceColor(LINE_SEQUENCE, rank, isDark, poles, chartContainer);
         };
+        // What has no data is hatched, on its slice and so in the legend, which draws the slice's own fill. An asset is never
+        // missing data, whatever its name: it takes `assetColor` alone.
+        const fillOf = (rawName: string, color: string) => (isMissingCategory(rawName) ? noDataFill(isDark, chartContainer) : color);
         const chartData =
             mode === 'type'
                 ? hierarchy.map(({item, color, primary, groupSize, primaryTotal}) => ({
                       ...item,
-                      itemStyle: {color},
+                      itemStyle: {color: fillOf(item.rawName, color)},
                       primaryKey: primary,
                       groupSize,
                       primaryTotal,
                   }))
-                : mappedEntries.sort((a, b) => b.value - a.value).map((item) => ({...item, itemStyle: {color: mode === 'asset' ? assetColor(item) : categoryColor('sector', item.rawName, isDark, chartContainer)}}));
+                : mappedEntries.sort((a, b) => b.value - a.value).map((item) => ({...item, itemStyle: {color: mode === 'asset' ? assetColor(item) : fillOf(item.rawName, categoryColor('sector', item.rawName, isDark, chartContainer))}}));
 
         // D72: as soon as one family contains a subtype, the relation is drawn as a
         // second ring, separate from the first, instead of a shade (R12). With no
@@ -396,7 +400,7 @@
                   round: roundedPercent,
               })
             : null;
-        const ringItem = ({color, ...datum}: AllocationRingDatum) => ({...datum, itemStyle: {color}});
+        const ringItem = ({color, ...datum}: AllocationRingDatum) => ({...datum, itemStyle: {color: fillOf(datum.rawName, color)}});
         // An outer filler is empty space: invisible, silent, and without a border, or the
         // family it spans would show a seam and read as split.
         const transparentStyle = {color: 'transparent', borderWidth: 0};

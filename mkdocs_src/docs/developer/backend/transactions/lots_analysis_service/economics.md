@@ -115,7 +115,7 @@ the client reads it in the `ASSET_INCOME_NO_ELIGIBLE_LOTS` / `ASSET_COST_NO_ELIG
   with the income's `parent_transaction_id` and `parent_date`.
 
 To tell a parent after the end from a parent it never replays, the service reads the parents of the loaded charges in
-one query (`_load_linked_parents()`: asset and scope brokers, no date limit). It hands their date, type and broker to
+one query (`_load_linked_parents()`: scope brokers, no date limit; a parent of another asset is not used). It hands their date, type and broker to
 `build_cost_economic_events()`.
 
 **Conservation.** The engine keeps, per pool, `Σ allocated + orphan == converted pool total`. For a pool whose amount

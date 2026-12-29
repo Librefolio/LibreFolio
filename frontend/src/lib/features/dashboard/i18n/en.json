@@ -30,7 +30,7 @@
     "feesAndTaxes": "Fees & taxes",
     "feesLabel": "Commissions",
     "taxesLabel": "Taxes",
-    "feesAndTaxesTooltip": "Commissions and taxes recorded as separate transactions.\n\n🏦 Commissions: {fees}\n🏛️ Taxes: {taxes}",
+    "feesAndTaxesTooltip": "Commissions and taxes recorded as separate transactions.",
     "marketValue": "Market Value",
     "marketValueTooltip": "Current market value of your portfolio at end of period.",
     "bookValueTooltip": "Average purchase cost of open positions (WAC × quantity). Excludes cash.",
@@ -38,7 +38,7 @@
     "cashValueStart": "Start cash",
     "marketValueStart": "Start market value",
     "netDepositedCapital": "Deposited Capital (Period)",
-    "netDepositedCapitalTooltip": "Balance between funds deposited and withdrawn during the selected period.\n\n🟢 Total deposited: {deposited}\n🔴 Total withdrawn: {withdrawn}",
+    "netDepositedCapitalTooltip": "Balance between funds deposited and withdrawn during the selected period.",
     "totalDeposited": "Total deposited",
     "totalWithdrawn": "Total withdrawn",
     "bookValueStart": "Purchase cost (start)",
@@ -186,6 +186,31 @@
     "barPeriod": "Period of each bar",
     "positionsMode": "Positions data",
     "allocationShorts": "Short positions: {amount}",
-    "allocationShortsSeries": "Short positions"
+    "allocationShortsSeries": "Short positions",
+    "reportLoadFailed": "The data could not be loaded.",
+    "operations": {
+      "toggle": "Transactions on the chart",
+      "incomeReason": "In Income the bars already show them",
+      "failedHelp": "The transactions could not be read: press to try again.",
+      "more": "and {count} more",
+      "legend": {
+        "BUY": "Purchases",
+        "SELL": "Sales",
+        "DIVIDEND": "Dividends",
+        "INTEREST": "Interest",
+        "REWARD": "Rewards",
+        "DEPOSIT": "Deposits",
+        "WITHDRAWAL": "Withdrawals"
+      },
+      "many": {
+        "BUY": "{count} purchases",
+        "SELL": "{count} sales",
+        "DIVIDEND": "{count} dividends",
+        "INTEREST": "{count} interest payments",
+        "REWARD": "{count} rewards",
+        "DEPOSIT": "{count} deposits",
+        "WITHDRAWAL": "{count} withdrawals"
+      }
+    }
   }
 }

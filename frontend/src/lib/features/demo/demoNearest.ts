@@ -16,13 +16,17 @@
  * The changes of a price or a rate are never another period's: they stand beside a line that has the very days asked, and
  * would contradict it. The recorded answer gives them its shape, and what depends on the days is empty (`emptyChanges`).
  *
+ * A rolling figure is never another window's: the window is written on its button, and the curve would belie it. One written
+ * by hand has no answer (`isCustomWindow`, `isCustomRiskWindow`), and one that a single press shows is a hole when missing.
+ *
  * @module features/demo/demoNearest
  */
 
+import {CALENDAR_RETURN_PRESETS, calendarReturnWindowDays, DEFAULT_CALENDAR_RETURN_WINDOW} from '$lib/components/charts/calendarReturnWindow';
 import {daysBetween} from '$lib/utils/dateOnly';
 import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoPeriod, type DemoRequest, type Json} from './demoKey';
 import type {DemoNotice} from './demoNotice';
-import {isSetCut, LOTS, PLANNER_SOURCE} from './demoParts';
+import {isSetCut, isYearlyCut, LOTS, PLANNER_SOURCE} from './demoParts';
 
 export interface Near {
     key: string;
@@ -33,8 +37,8 @@ export interface Near {
 }
 
 export const RISK = '/api/v1/risk/query';
+export const ELIGIBILITY = '/api/v1/risk/eligibility';
 export const COMPUTE = '/api/v1/tools/compute';
-export const SIGNAL_PREVIEW = '/api/v1/signals/preview';
 const PRICES = '/api/v1/assets/prices/query';
 const RATES = '/api/v1/fx/currencies/convert';
 const CHANGES = ['/api/v1/assets/prices/period-changes', '/api/v1/fx/currencies/period-changes'];
@@ -46,7 +50,8 @@ interface Days {
 }
 
 interface Loose {
-    kind: 'period' | 'filter' | 'example';
+    /** `rows`: the rows asked are among the recorded ones, which are cut to them. The answer is exact: nothing is told. */
+    kind: 'period' | 'filter' | 'example' | 'rows';
     /** The object that holds the fields, inside the body. */
     within(body: unknown): Json | undefined;
     fields: readonly string[];
@@ -71,7 +76,7 @@ const FROM_RANGE = (fields: Json): Days => {
 };
 /** Where a route writes its days, and how to read them. */
 const DAYS: Readonly<Record<string, {within: Loose['within']; fields: readonly string[]; read(fields: Json): Days}>> = {
-    ...Object.fromEntries(['/api/v1/portfolio/report', '/api/v1/portfolio/positions-series', ALLOCATION, LOTS, RISK, '/api/v1/risk/eligibility', '/api/v1/assets/coupons/query'].map((path) => [post(path), {within: (body: unknown) => at(body), fields: RANGE, read: FROM_RANGE}])),
+    ...Object.fromEntries(['/api/v1/portfolio/report', '/api/v1/portfolio/positions-series', ALLOCATION, LOTS, RISK, ELIGIBILITY, '/api/v1/assets/coupons/query'].map((path) => [post(path), {within: (body: unknown) => at(body), fields: RANGE, read: FROM_RANGE}])),
     ...Object.fromEntries([PRICES, RATES, '/api/v1/assets/profile/query'].map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: RANGE, read: FROM_RANGE}])),
     ...Object.fromEntries(CHANGES.map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: ['range_start', 'as_of'], read: ({range_start = null, as_of = null}: Json) => ({start: range_start, end: as_of}) as Days}])),
     [post(PLANNER_SOURCE)]: {within: (body) => at(body), fields: ['as_of'], read: ({as_of = null}) => ({start: as_of, end: as_of}) as Days},
@@ -92,6 +97,7 @@ function emptyChanges(recorded: unknown, as_of: string, recordedOn: string): unk
 }
 
 /** The fields typed by hand in every risk analysis, and those of each one: by code, and by method for the two stresses. */
+const CURVE = /^trajectory_/;
 const RISK_RATES = ['risk_free_annual_rate', 'target_annual_return'];
 const RISK_TYPED: Readonly<Record<string, readonly string[]>> = {
     'stress hypothetical': ['bucket_shocks'],
@@ -130,8 +136,49 @@ function missingAssets(asked: Json, recorded: Json): number {
     return ((asked.asset_ids ?? []) as number[]).filter((id) => !has.has(id)).length;
 }
 
-/** The parameters of an indicator but the other asset it is measured against: that one is a benchmark. */
-const typedParams = (params: Json | undefined): string[] => Object.keys(params ?? {}).filter((name) => !/asset_ids?$/.test(name));
+/** `CALENDAR_RETURN_SIGNAL_CODE`, written here: its module would bring the whole API client into the demo's first script. */
+export const ROLLING_RETURN = 'ASSET_CALENDAR_ROLLING_RETURN';
+
+/** The parameters of an indicator but the other asset it is measured against, a benchmark, and the window of the rolling return. */
+const typedParams = (signal: Json | undefined): string[] => Object.keys(signal?.params ?? {}).filter((name) => !/asset_ids?$/.test(name) && !(name === 'window_days' && signal?.signal_code === ROLLING_RETURN));
+
+/** Where a question for one indicator names it. */
+const signalOf = (route: string, body: unknown): Json | undefined => (route === post(PRICES) || route === post(RATES) ? at(body, 0, 'signals', 0) : undefined);
+
+/** The windows of the rolling return that one press shows: the ready ones, and the one «Custom» opens on. */
+export const ROLLING_WINDOWS: readonly number[] = [...CALENDAR_RETURN_PRESETS.map(({windowDays}) => windowDays), calendarReturnWindowDays({...DEFAULT_CALENDAR_RETURN_WINDOW, kind: 'custom'})!];
+
+/**
+ * Whether a question asks the rolling return of an asset or a pair over a window that no single press shows: nobody
+ * recorded it, by choice.
+ */
+export function isCustomWindow(key: string): boolean {
+    const {route, body} = readKey(key);
+    const signal = signalOf(route, body);
+    return signal?.signal_code === ROLLING_RETURN && !ROLLING_WINDOWS.includes(at(signal, 'params')?.window_days as number);
+}
+
+/**
+ * The windows of the risk's curves that one press shows, beside the period's own, which names none: the ready ones, and the two
+ * years «Custom» opens on (`L3WindowControls`). Written here, as `ROLLING_RETURN` is: a test compares them with `L3_WINDOW_PRESETS`.
+ */
+export const RISK_WINDOWS: readonly number[] = [91, 182, 365, 730];
+
+/** The curves of a risk question. */
+const curvesOf = (body: unknown): Json[] => ((body as {analytics?: Json[]} | null)?.analytics ?? []).filter(({analytic_code}) => CURVE.test(String(analytic_code)));
+
+/** Whether a question asks the risk's curves over a window written by hand: nobody recorded it, by choice. */
+export function isCustomRiskWindow(key: string): boolean {
+    const {route, body} = readKey(key);
+    if (route !== post(RISK)) return false;
+    const windows = curvesOf(body).map((curve) => at(curve, 'parameters')?.window_days);
+    return windows.some((days) => days !== undefined && !RISK_WINDOWS.includes(days as number));
+}
+
+/** What a visitor leaves out of the allocation. */
+const ALLOCATION_FILTERS = ['classes', 'types', 'exclude_asset_ids', 'exclude_buckets'];
+/** Only what counts everything stands for a filter nobody recorded. No class at all is a filter too: it is an empty list, where every class is none. */
+const isFiltered = ({classes, ...lists}: Json): boolean => Array.isArray(classes) || Object.values(lists).some((list) => count(list) > 0);
 
 /** What of this question may differ. */
 function looseParts(route: string, body: unknown): Loose[] {
@@ -139,7 +186,10 @@ function looseParts(route: string, body: unknown): Loose[] {
     const parts: Loose[] = days ? [{kind: 'period', within: days.within, fields: days.fields}] : [];
     switch (route) {
         case post(ALLOCATION):
-            parts.push({kind: 'filter', within: (one) => at(one), fields: ['exclude_asset_ids', 'exclude_buckets'], distance: (_asked, recorded) => (Object.values(recorded).some((list) => count(list) > 0) ? null : 0)});
+            parts.push({kind: 'filter', within: (one) => at(one), fields: ALLOCATION_FILTERS, distance: (_asked, recorded) => (isFiltered(recorded) ? null : 0)});
+            break;
+        case post(ELIGIBILITY):
+            parts.push({kind: 'rows', within: (one) => at(one), fields: ['asset_ids'], distance: (asked, recorded) => (missingAssets(asked, recorded) > 0 ? null : 0)});
             break;
         case post(RISK): {
             // Another set answers for this one only where every analysis has a row for each asset (`demoParts.cutSet`).
@@ -152,18 +202,13 @@ function looseParts(route: string, body: unknown): Loose[] {
             break;
         }
         case post(PRICES):
-        case post(RATES): {
-            const params = at(body, 0, 'signals', 0, 'params');
-            parts.push({kind: 'example', within: (one) => at(one, 0, 'signals', 0, 'params'), fields: typedParams(params), distance: apart});
-            break;
-        }
-        case post(SIGNAL_PREVIEW):
-            parts.push({kind: 'example', within: (one) => at(one, 'signals', 0, 'params'), fields: typedParams(at(body, 'signals', 0, 'params')), distance: apart});
+        case post(RATES):
+            parts.push({kind: 'example', within: (one) => at(signalOf(route, one), 'params'), fields: typedParams(signalOf(route, body)), distance: apart});
             break;
         case post(COMPUTE):
             for (let index = 0; index < count((body as Json | null)?.items); index++) {
                 const names = Object.keys(at(body, 'items', index, 'parameters') ?? {}).filter((name) => name !== 'operation');
-                parts.push({kind: 'example', within: (one) => at(one, 'items', index, 'parameters'), fields: names});
+                parts.push({kind: 'example', within: (one) => at(one, 'items', index, 'parameters'), fields: names, family: COMPUTE});
             }
             break;
     }
@@ -193,6 +238,16 @@ function strict(parts: readonly Loose[], question: [query: string[], body: unkno
     return JSON.stringify([query, body]);
 }
 
+/** The assets whose weights of today a planner asks, in the order of the name; null for any other question. */
+export function weightedAssets(key: string): number[] | null {
+    const {route, body} = readKey(key);
+    const {requested_sections, asset_ids} = (route === post(PLANNER_SOURCE) ? at(body) : undefined) ?? {};
+    return Array.isArray(requested_sections) && requested_sections.includes('current_distribution') ? ((asset_ids ?? []) as number[]) : null;
+}
+
+/** The family of those weights. A calculation speaks for it too: the visitor has gone on with the plan, and the notice about them goes. */
+const WEIGHTS = `${PLANNER_SOURCE} weights`;
+
 /** The families a question speaks for: its address, and for the risk each analysis, for an indicator the indicators apart. */
 export function familiesOf(key: string): string[] {
     const {route, path, body} = readKey(key);
@@ -201,14 +256,19 @@ export function familiesOf(key: string): string[] {
         return [...new Set(codes)];
     }
     if ((route === post(PRICES) || route === post(RATES)) && count(at(body, 0)?.signals) > 0) return [`${path} signals`];
-    return [path];
+    if (weightedAssets(key) !== null) return [WEIGHTS];
+    return route === post(COMPUTE) ? [COMPUTE, WEIGHTS] : [path];
 }
 
-/** The asset a portfolio's curve is compared with, when that is what a question asks. */
+/** The family an indicator tried in the chart settings speaks for: the indicators of the page behind, which take the notice away once they are the ones shown. */
+export const previewFamily = (body: unknown): string => `${(body as Json | null)?.domain === 'fx' ? RATES : PRICES} signals`;
+
+/** The asset a curve is compared with, where only the marked indexes were recorded: a portfolio's curve, and the laboratory's over a window that is not the period. */
 export function curveIndex(key: string): number | null {
     const {route, body} = readKey(key);
-    if (route !== post(RISK) || at(body, 'scope')?.kind !== 'portfolio') return null;
-    const curves = (body as {analytics: Json[]}).analytics.filter(({analytic_code}) => String(analytic_code).startsWith('trajectory_'));
+    if (route !== post(RISK)) return null;
+    const curves = curvesOf(body);
+    if (at(body, 'scope')?.kind !== 'portfolio' && curves.every((curve) => at(curve, 'parameters')?.window_days === undefined)) return null;
     const index = curves.map((curve) => at(curve, 'parameters')?.comparison_asset_id).find((id) => typeof id === 'number');
     return (index as number | undefined) ?? null;
 }
@@ -264,7 +324,6 @@ interface RecordedQuestion {
     loose: Json[];
 }
 
-const CURVE = /^trajectory_/;
 /** The layers of a curve, when nothing else is asked: a new rate asks again only those charged one (`trajectoryLayers.ts`). */
 function layersOf(route: string, body: unknown): Json[] | null {
     const analytics = route === post(RISK) ? ((body as {analytics?: Json[]} | null)?.analytics ?? []) : [];
@@ -331,9 +390,12 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
         const asked = parts.map((part) => pick(part, body));
         const days = DAYS[route];
         const askedDays = days?.read(asked[0]);
+        // The bars by year are the whole life of the portfolio: recorded on any period, they are the ones asked. The page keeps
+        // them when the period changes, so a notice about them would stay for good.
+        const onAnyPeriod = route === post(RISK) && isYearlyCut(body as Json) && askedDays?.end === frame.recordedOn;
         // A ready period that was not recorded is a hole in the recording: another one must not hide it.
-        const kept = keptPeriods(route, body, frame);
-        const ready = askedDays !== undefined && isReady(askedDays, frame.recordedOn, kept ?? frame.periods);
+        const kept = onAnyPeriod ? null : keptPeriods(route, body, frame);
+        const ready = !onAnyPeriod && askedDays !== undefined && isReady(askedDays, frame.recordedOn, kept ?? frame.periods);
 
         const fixed = strict(parts, [query, body]);
         const same = questionsOf(route).get(fixed);
@@ -357,7 +419,7 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
             const told = parts.filter((part, index) => best.differs[index] && (part.family ?? family) === family).map(({kind}) => kind);
             // One notice a family: the numbers that are not followed first, then the filter, then the days.
             const kind = (['example', 'filter'] as const).find((one) => told.includes(one));
-            const days = best.period && BESIDE_A_LINE.has(route) ? ({kind: 'series'} as const) : best.period?.notice;
+            const days = best.period && BESIDE_A_LINE.has(route) ? ({kind: 'series'} as const) : onAnyPeriod ? null : best.period?.notice;
             return [family, kind ? {kind} : (days ?? null)] as const;
         });
         if (layers) return {key: best.key, notices, trim: (recorded) => cutLayers(recorded, layers)};

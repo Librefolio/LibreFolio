@@ -116,12 +116,6 @@ graph LR
     B -->|not set or fails| C["3. portal_icon_url<br/><small>icon of the portal's site</small>"]
     C -->|not set or fails| D["4. Plugin icon<br/><small>generic fallback plugin (generic CSV)</small>"]
     D -->|not set or fails| E["5. Briefcase<br/><small>Lucide icon</small>"]
-
-    style A fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style B fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style C fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
-    style D fill:#fff3e0,color:#1b1b1b,stroke:#e65100
-    style E fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
 ```
 
 When a `brokerId` is given but none of the three fields is, the icon asks `brokerStore` for them

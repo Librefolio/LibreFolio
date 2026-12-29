@@ -17,10 +17,10 @@ from typing import Optional
 import structlog
 from sqlalchemy import and_, func, or_, select
 
-from backend.app.db.models import Asset, BrokerUserAccess, FxConversionRoute, FxRate, PriceHistory, Transaction, TransactionType
+from backend.app.db.models import Asset, FxConversionRoute, FxRate, PriceHistory, Transaction, TransactionType
 from backend.app.schemas.common import DateRangeModel
 from backend.app.services.accounts.settings_service import get_effective_base_currency
-from backend.app.services.assets.profile.store import read_steps, rows_fingerprint
+from backend.app.services.assets.profile.store import read_steps
 from backend.app.services.financial_math.average_cost import (
     compute_average_costs,
 )
@@ -32,6 +32,7 @@ from backend.app.services.financial_math.portfolio.classifier import ScopeAwareT
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.derived_views import build_cost_positions
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyStates, InTransitInterval, InvalidSplitEvent, PortfolioCalculationResult, SplitHistory, SplitRecord
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, build_asset_price_series
 from backend.app.services.financial_math.splits import is_valid_split_ratio, load_split_links
 from backend.app.services.fx.conversion import unit_rate_steps
@@ -42,12 +43,14 @@ from backend.app.utils.sql_chunks import chunks
 logger = structlog.get_logger(__name__)
 
 
-# Portfolio engine blob cache: stores PortfolioCalculationResult keyed by
-# (user, brokers, currency, fingerprints). Range-aware: can be sliced or extended.
 #: The profile voices the engine reads (plan 68, D2): an asset's countries and sectors.
 CLASSIFICATION_VOICES = (GEOGRAPHY_VOICE, SECTOR_VOICE)
 
-_portfolio_blob_cache = get_ttl_cache("portfolio_blob", maxsize=30, ttl=86400)  # 24h
+# Portfolio engine blob cache: stores PortfolioCalculationResult keyed by (user, brokers, currency, fingerprints).
+# Few and not for long (EX-P4, release 1.5): one result weighs about 24 MB for ten assets over five years, and each period
+# asked leaves its own; 30 of them for a day kept a small machine's memory full. A view that is gone costs about a second.
+# A full cache tends to keep the old results and drop the one just stored, which then stays from its second build on.
+_portfolio_blob_cache = get_ttl_cache("portfolio_blob", maxsize=10, ttl=2 * 3600)
 
 # J-45 (R13-SEC7-1b): the daily replay is pure CPU and long on a wide range, so it runs here, off the event loop, and
 # never in the default executor the asyncio.to_thread callers share. Two workers bound how many replays run at once;
@@ -181,6 +184,28 @@ async def compute_portfolio_fx_cache_identity(
     return hashlib.sha256(serialized.encode()).hexdigest()
 
 
+async def compute_price_fingerprint(db, held_asset_ids: set[int], date_to: date_type) -> str:
+    """Compute a lightweight fingerprint of price data for cache invalidation.
+
+    Uses COUNT + MAX(fetched_at) as a proxy — any price insert/update
+    changes at least one of these, invalidating the cache key.
+    """
+    if not held_asset_ids:
+        return "no_assets"
+    stmt = (
+        select(
+            func.count(PriceHistory.id),
+            func.max(PriceHistory.fetched_at),
+        )
+        .where(PriceHistory.asset_id.in_(held_asset_ids))
+        .where(PriceHistory.date <= date_to)
+    )
+    row = (await db.execute(stmt)).one()
+    count = row[0] or 0
+    max_fetched = row[1].isoformat() if row[1] else "none"
+    return f"{count}:{max_fetched}"
+
+
 class PortfolioCalculationEngine:
     """Async orchestrator that loads data from DB and runs the calculation pipeline.
 
@@ -190,9 +215,10 @@ class PortfolioCalculationEngine:
         views = DerivedViewsBuilder(result.daily_states, result.target_currency)
     """
 
-    def __init__(self, db) -> None:
-        """Initialize with an async DB session."""
+    def __init__(self, db, reads: PortfolioReads | None = None) -> None:
+        """Initialize with an async DB session, and what its request has read already (without it, each run reads anew)."""
         self.db = db
+        self.reads = reads
 
     async def calculate(  # noqa: C901 — TODO(P2-refactor): long pipeline orchestrator; extract stage helpers
         self,
@@ -235,20 +261,14 @@ class PortfolioCalculationEngine:
         (``native_cash.effective_share``); False counts every broker whole, as an editor sees it (the broker page). Part
         of the blob-cache key; the shares used are in the result (``broker_shares``).
         """
+        reads = self.reads or PortfolioReads(self.db)
+
         # ── 1. Resolve target currency ──
         if target_currency is None:
             target_currency = await get_effective_base_currency(self.db, user_id)
 
         # ── 2. Resolve scope ──
-        all_access_stmt = select(BrokerUserAccess).where(BrokerUserAccess.user_id == user_id)
-        all_access_result = await self.db.execute(all_access_stmt)
-        all_accesses = list(all_access_result.scalars().all())
-
-        # S = scope (filtered subset for portfolio aggregation)
-        if broker_ids:
-            accesses = [a for a in all_accesses if a.broker_id in set(broker_ids)]
-        else:
-            accesses = all_accesses
+        accesses = await reads.rights(user_id, broker_ids)
 
         if not accesses:
             return PortfolioCalculationResult(
@@ -267,9 +287,7 @@ class PortfolioCalculationEngine:
         broker_shares = counted_broker_shares(accesses, apply_ownership_share=apply_ownership_share)
 
         # ── 3. Load ALL transactions for scope brokers ──
-        tx_stmt = select(Transaction).where(Transaction.broker_id.in_(scope_broker_ids)).order_by(Transaction.date, Transaction.id)
-        tx_result = await self.db.execute(tx_stmt)
-        all_txs = list(tx_result.scalars().all())
+        all_txs = await reads.movements(scope_broker_ids)
 
         if not all_txs:
             return PortfolioCalculationResult(
@@ -342,13 +360,8 @@ class PortfolioCalculationEngine:
         # here, and an edit of it touches no row of the scope
         tx_fingerprint = compute_tx_fingerprint([*all_txs, *(external_paired[tx_id] for tx_id in sorted(external_paired))])
         held_asset_ids = {tx.asset_id for tx in all_txs if tx.asset_id and tx.quantity and tx.quantity != 0}
-        price_fingerprint = await self._compute_price_fingerprint(held_asset_ids, actual_to)
-        fx_fingerprint = await compute_portfolio_fx_cache_identity(
-            self.db,
-            scope_broker_ids,
-            target_currency,
-            actual_to,
-        )
+        price_fingerprint = await reads.price_print(held_asset_ids, actual_to)
+        fx_fingerprint = await reads.fx_print(scope_broker_ids, target_currency, actual_to)
         # Split events influence valuation without necessarily changing scope
         # Transaction.updated_at values.
         split_fingerprint = (
@@ -357,9 +370,9 @@ class PortfolioCalculationEngine:
         )
         # The held assets' countries and sectors (plan 68, D2): a read of an enricher, a hand edit or a «Dimentica» moves
         # the allocation without moving any other fingerprint
-        classification_fingerprint = await rows_fingerprint(self.db, held_asset_ids, CLASSIFICATION_VOICES)
+        classification_fingerprint = await reads.profile_print(held_asset_ids, CLASSIFICATION_VOICES)
         # The held assets' types (lane 80, B1a-0): the result splits each day by type (by_type), and an edit of a type
-        # moves no other fingerprint, so the run kept the old type for the cache's 24 hours
+        # moves no other fingerprint, so the run kept the old type for the cache's lifetime
         asset_type_fingerprint: tuple = ()
         if held_asset_ids:
             asset_type_rows = await self.db.execute(select(Asset.id, Asset.asset_type).where(Asset.id.in_(held_asset_ids)).order_by(Asset.id))
@@ -369,7 +382,7 @@ class PortfolioCalculationEngine:
         # The access fingerprint (role + share per broker) MUST be part of the
         # key: editing a share or a role changes every scaled number, and the
         # tx/price fingerprints don't move (F2 follow-up: users changed their
-        # ownership % and kept seeing the old values for the 24h TTL).
+        # ownership % and kept seeing the old values for the cache's lifetime).
         access_fingerprint = tuple(sorted((a.broker_id, getattr(a.role, "value", a.role), str(a.share_percentage)) for a in accesses))
         blob_key = (
             user_id,
@@ -637,7 +650,7 @@ class PortfolioCalculationEngine:
         last close on or before ``actual_to``.
 
         One read per ``OR_TERMS_PER_QUERY`` assets, plain columns (OHLC only with the candles); ``ohlc_map`` (G1b) is
-        keyed by date. The price fingerprint of the cache still reads every row (``_compute_price_fingerprint``). The
+        keyed by date. The price fingerprint of the cache still reads every row (``compute_price_fingerprint``). The
         price APIs (charts, exports, «MAX») never come here: they read ``assets/price_query.py``.
         """
         price_map: dict[int, list[tuple[date_type, Decimal, str]]] = {}
@@ -661,31 +674,6 @@ class PortfolioCalculationEngine:
                 if include_candles:
                     ohlc_map.setdefault(row.asset_id, {})[row.date] = (row.open, row.high, row.low)
         return price_map, ohlc_map
-
-    async def _compute_price_fingerprint(
-        self,
-        held_asset_ids: set[int],
-        date_to: date_type,
-    ) -> str:
-        """Compute a lightweight fingerprint of price data for cache invalidation.
-
-        Uses COUNT + MAX(fetched_at) as a proxy — any price insert/update
-        changes at least one of these, invalidating the cache key.
-        """
-        if not held_asset_ids:
-            return "no_assets"
-        stmt = (
-            select(
-                func.count(PriceHistory.id),
-                func.max(PriceHistory.fetched_at),
-            )
-            .where(PriceHistory.asset_id.in_(held_asset_ids))
-            .where(PriceHistory.date <= date_to)
-        )
-        row = (await self.db.execute(stmt)).one()
-        count = row[0] or 0
-        max_fetched = row[1].isoformat() if row[1] else "none"
-        return f"{count}:{max_fetched}"
 
     async def _preload_fx_rates(  # noqa: C901 — sequential fx-need collection loops, no decision logic
         self,

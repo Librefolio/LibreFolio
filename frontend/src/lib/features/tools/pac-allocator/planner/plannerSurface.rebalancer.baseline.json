@@ -521,6 +521,7 @@
     "rebalancer-planner-taxes-losses": 1,
     "rebalancer-planner-taxes-no-reserves": 1,
     "rebalancer-planner-taxes-reserve": 1,
+    "rebalancer-planner-taxes-reserve-amount": 1,
     "rebalancer-planner-taxes-tax": 1,
     "rebalancer-planner-taxes-taxable": 1,
     "rebalancer-planner-taxes-total": 1,

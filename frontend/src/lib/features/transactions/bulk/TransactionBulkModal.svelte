@@ -1503,7 +1503,7 @@
                         {/if}{#if editedCount > 0}<span class="text-lf-warning">{editedCount} {$t('transactions.bulk.stateEdit')}</span>{/if}{#if editedCount > 0 && deleteCount > 0}
                             ·
                         {/if}{#if deleteCount > 0}<span class="text-lf-danger">{deleteCount} {$t('transactions.bulk.stateDel')}</span>{/if}{#if pendingSplits.length > 0}
-                            · <span class="text-purple-600 dark:text-purple-400" data-testid="split-queued-badge">⚡ {$t('transactions.bulk.splitQueued', {values: {n: pendingSplits.length}})}</span>{/if})
+                            · <span class="text-lf-cat-stock" data-testid="split-queued-badge">⚡ {$t('transactions.bulk.splitQueued', {values: {n: pendingSplits.length}})}</span>{/if})
                     </span>
                 {/if}
             </h2>

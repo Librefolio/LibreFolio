@@ -43,14 +43,14 @@ A **Plan available** carries one of two badges:
   an estimate, not a proof. When more searching can improve the plan, the page asks whether to
   [keep searching](strategy.md#keep-searching).
 
-In **How good it is**, a tick marks a proven plan. Otherwise the box, like the badge, goes from green to yellow the
+In **How good it is**, a tick marks a proven plan. Otherwise the box, like the badge, goes from green to amber the
 further the plan may be from the best, and a bar shows where it stands. When that distance is not known, the box is
-yellow.
+amber.
 
 !!! example "Local optimum within 2.00 €"
 
     The best possible plan should score at most 2.00 € less than this one. The larger the plan, the more euros it takes
-    to turn the colour yellow.
+    to turn the colour amber.
 
 <!-- [Screenshot Placeholder: pac-result-margin — the header of a plan «Local optimum within …», with the two boxes and the colour bar] -->
 
@@ -72,7 +72,7 @@ The last badge tells how the search ended: **Completed**, **Time limit** or **No
   Brokers, with a link to the **Cash** step. The planner does not choose what to relax.
 - In the PAC, when the plan cannot reach part of the cash you chose, **Infeasible with these constraints**, with or
   without limits, says how much. To use it, let a Broker that can buy take it (**Brokers** step, **Usable cash**), or
-  let the Broker that holds it buy an Asset (**Routing** step).
+  let the Broker that holds it buy an Asset with a target above 0 % (**Routing** step).
 - **No plan within the limits**: try a lighter search, with fewer Assets or routes, a lower **Maximum purchase**, or a
   larger **Increment**.
 - A timeout, a full queue or a crashed worker is a platform error, not a conclusion about your scenario. Your draft

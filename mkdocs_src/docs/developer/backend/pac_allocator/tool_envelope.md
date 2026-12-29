@@ -148,11 +148,13 @@ arithmetic (`evaluate_do_nothing`). No compiler, no solver, no SCIP import. A re
 | `positions` | — | every holding, by ID, with its unrealized gain in the valuation currency, before fees and taxes, or the code that says why it has none; in the answers that are not ready too |
 | `limit_problems` | the limit checks that make the plan `invalid`. A cash weight the plan refuses is not among them: the preview is `invalid` too, because its total would count money the plan cannot place | the same |
 
-Two leniencies separate it from `plan`:
+Three leniencies separate it from `plan`:
 
 - Limits that contradict each other or the portfolio do not stop it: they move from `issues` to `limit_problems`.
 - Targets that do not sum to one yet are counted on equal neutral weights (`COUNTED_ANYWAY`,
   `_counted_with_neutral_weights` in `normalize/assembly.py`).
+- The Rebalancer's preview counts with no money at all, «Invest only» included: its strategy is chosen after the
+  targets it previews (`validate_selected_funding` in `normalize/funding.py`). The PAC's still asks for money.
 
 A request that cannot be counted at all answers `preview_needs_input`, `preview_invalid` or `preview_unsupported` with
 the normalizer's issues. The frontend builds the table «Maximum acceptable cost» from `total` and

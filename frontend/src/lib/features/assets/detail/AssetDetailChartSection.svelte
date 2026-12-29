@@ -21,7 +21,7 @@
     import type {ViewsByState} from '$lib/features/signals/detailSignalViews';
     import {problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import type {ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
-    import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import type {AssetDetail} from '$lib/types';
     import type {createAssetDetailRollingReturn} from './assetDetailRollingReturn.svelte';
 
@@ -189,13 +189,13 @@
             return showsConverted ? displayCurrency : undefined;
         },
         get displayCurrencyFlag() {
-            return showsConverted ? getCurrencyInfo(displayCurrency).flag_emoji : undefined;
+            return showsConverted ? currencyFlag(displayCurrency) : undefined;
         },
         get mainCurrency() {
             return primaryMode === 'price' ? (asset?.currency ?? undefined) : undefined;
         },
         get mainCurrencyFlag() {
-            return primaryMode === 'price' && asset?.currency ? getCurrencyInfo(asset.currency).flag_emoji : undefined;
+            return primaryMode === 'price' && asset?.currency ? currencyFlag(asset.currency) : undefined;
         },
         onDblClick: (date: string) => {
             if (primaryMode === 'price' && showDataEditor) oneditordate(date, 'prices');

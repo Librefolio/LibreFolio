@@ -29,7 +29,7 @@ A `…` in a name stands for the account or for one screen. Nothing here is sent
 | `lf_…_dataTable_…` | Columns, sorting and page size of the tables | You clear the site's data |
 | `lf_…_assetsViewMode`, `lf_…_fxViewMode`, `lf_…_profileMapChartMode`, `lf_…_filesPage_viewMode`, `lf_…_filesPage_activeTab`, `lf_…_portfolio-coupons-form` | Cards, table or map, the tab of the Files page, and months or bonds in the coupon calendar | You clear the site's data |
 | `lf_…_sidebar-collapsed`, `lf_…_backupsSection_open`, `lf_…_wacPreviewUnitMode`, `librefolio-event-picker-days` | Panels open or closed, and a few choices of forms | You clear the site's data |
-| `lf_…_dashboard-allocation-view`, `lf_…_dashboard-allocation-tab`, `lf_…_dashboard-positions-allocation-view`, `lf_…_dashboard-positions-grouping`, `lf_…_dashboard-positions-chart-view`, `lf_…_dashboard-positions-semantic`, `lf_…_dashboard-positions-visual`, `lf_…_dashboard-growth-mode`, `lf_…_dashboard-growth-pnl-submode` | Which views of the Dashboard you chose | You clear the site's data |
+| `lf_…_dashboard-allocation-view`, `lf_…_dashboard-allocation-tab`, `lf_…_dashboard-positions-allocation-view`, `lf_…_dashboard-positions-grouping`, `lf_…_dashboard-positions-chart-view`, `lf_…_dashboard-positions-semantic`, `lf_…_dashboard-positions-visual`, `lf_…_dashboard-growth-mode`, `lf_…_dashboard-growth-pnl-submode`, `lf_…_dashboard-growth-operations`, `lf_…_dashboard-growth-operations-hidden` | Which views of the Dashboard you chose, whether the growth chart marks your operations, and the kinds you switched off | You clear the site's data |
 | `lf_…_allocation-filters:…`, `lf_…_chartSettingsStore` | Filters of the allocation and settings of the charts | You clear the site's data |
 | `lf_…_risk_free_rate_percent`, `lf_…_risk_benchmark_asset`, `lf_…_assetGlobal.riskSelection.v1`, `lf_…_risk.l4.openTools` | Your choices in the risk views | You clear the site's data |
 | `lf_…_onboarding_replay_…` | Where you are in a guide | The guide ends |
@@ -38,6 +38,7 @@ A `…` in a name stands for the account or for one screen. Nothing here is sent
 | `librefolio.forgotPassword.nextRequestAt`, `lf-email-change-link` | The wait before asking again for a password link, and the link that confirms an email change | You close the tab |
 | `librefolio-csp-blocked`, `lf-chunk-reload-at`, `lf-suggest-delta-days` | What the browser blocked, the last reload of the page, and the day range of pairing suggestions | You close the tab |
 | `lf_…_ai_export_session_…` | The text and choices of an AI Export not finished | You close the tab |
+| `lf-demo-read-again` | Only on the public demo site: that the page has already reloaded itself once, after the demo was published again | You close the tab |
 
 The app also keeps one page in the browser's cache: the one that says you are offline. The guide has its own few
 entries, listed in [Privacy of This Guide](../community/privacy.md).
@@ -53,7 +54,7 @@ The server makes these requests. The other side sees your server's address.
 | [Price providers](../user/assets/providers/index.md) | A sync, the [scheduler](settings/scheduler.md#market-data-scheduler), a search for an asset, or a page that asks for today's price | Identifiers such as an ISIN or a ticker, or the words searched |
 | [Sources of the asset profile](../user/assets/detail/profile/enrichers.md) | The weekly read, or when a user asks | The asset's identifiers |
 | [Exchange rate providers](../user/fx/providers/index.md) | A sync or the scheduler | Currency codes and dates |
-| Sites that hold an icon | A page shows an icon of another site: an asset's, a broker's portal's, a search result's | A request for that icon |
+| Sites that hold an icon or an avatar | A page shows an image of another site: an asset's icon, a broker's portal's, a search result's, a user's avatar | A request for that image |
 | An address a user typed | A price read from a web page | A request for that address |
 | Your mail server | Only with [email](email/index.md) set up | The messages: invitations, links, notices |
 | GitHub (`api.github.com`) | When an administrator opens the app, or a user clicks **Check for updates** | Nothing about your instance or its users |
@@ -67,9 +68,9 @@ The server makes these requests. The other side sees your server's address.
 The pages of the app come from your server. In three cases the browser reaches another site, which then sees the
 viewer's IP address:
 
-- **An icon your server cannot fetch.** The browser loads it from the icon's site, without saying which instance
-  sent it.
-- **The preview of an address being typed**, for the icon of a broker or an asset.
+- **An icon or an avatar your server cannot fetch.** The browser loads it from the other site, without saying which
+  instance sent it.
+- **The preview of an address being typed**: the icon of a broker or an asset, or a user's avatar.
 - **A sign-in through your provider.** The browser goes to the provider and comes back.
 
 The copy of the guide inside your installation contacts GitHub and the public guide from the browser: see

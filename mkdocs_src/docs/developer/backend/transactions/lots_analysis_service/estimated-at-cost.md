@@ -5,7 +5,7 @@ close and no `BUY` or `SELL` with an amount among the loaded transactions. It is
 `DailyStateBuilder._value_held_position()` (see
 [Price Resolver — No observation: valued at cost](../price_resolver.md#valued-at-cost)).
 
-The resolver carries every observation forward, so such days only come before the asset's first one. `_derive()` finds
+The resolver carries every observation forward, so such days only come before the asset's first one. `LotsCalculation.replays()` finds
 them once, before the replays:
 
 ```python

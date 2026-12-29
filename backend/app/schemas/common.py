@@ -360,14 +360,20 @@ class Currency(BaseModel):
         return self.amount < Decimal("0")
 
 
-def is_fiat_currency(value: Any) -> bool:
-    """Return True when ``value`` is a valid ISO 4217 currency code.
+#: ISO 4217 codes that name no money: «no currency involved» and «reserved for testing».
+_CODES_OF_NO_MONEY = frozenset({"XXX", "XTS"})
 
-    Non-raising twin of :meth:`Currency.validate_code`, which already normalises
-    (``upper().strip()``) and rejects the empty string. Anything that is not a
-    valid code -- a crypto ticker like ``BTC``, an empty cell, ``None``, a number
-    a CSV parser failed to coerce -- answers ``False`` instead of raising,
-    because callers use this to *classify* a symbol, not to validate input.
+
+def is_fiat_currency(value: Any) -> bool:
+    """Return True when ``value`` is the ISO 4217 alphabetic code of a currency (or of a metal: ``XAU``).
+
+    Non-raising and strict, as :func:`iso_currency_code` is: the case and the whitespace
+    around the code are free, but a currency name (``EURO``) or a numeric code (``978``),
+    which :meth:`Currency.validate_code` still takes, is no code. ``XXX`` and ``XTS`` are
+    codes of no money, so they answer ``False`` too. Anything else -- a crypto ticker like
+    ``BTC``, an empty cell, ``None``, a number a CSV parser failed to coerce -- answers
+    ``False`` instead of raising, because callers use this to *classify* a symbol, not to
+    validate input.
 
     Single source of truth for the "is this fiat?" question. It lives beside
     ``Currency`` because that class already owns ISO 4217 validation and its LRU
@@ -376,11 +382,8 @@ def is_fiat_currency(value: Any) -> bool:
     """
     if not isinstance(value, str):
         return False
-    try:
-        Currency.validate_code(value)
-    except ValueError:
-        return False
-    return True
+    code = value.strip().upper()
+    return _is_iso_alpha_3(code) and code not in _CODES_OF_NO_MONEY
 
 
 CurrencyCode = Annotated[str, BeforeValidator(Currency.validate_code)]

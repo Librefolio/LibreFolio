@@ -234,7 +234,7 @@
                             </span>
                         {/if}
                     </span>
-                    <span class="block text-xs text-lf-muted" data-testid="risk-simulation-mode-hypothesis">{$t(`risk.simulation.mode.${option.id}.hypothesis`)}</span>
+                    <span class="block text-xs {mode === option.id ? 'text-lf-secondary' : 'text-lf-muted'}" data-testid="risk-simulation-mode-hypothesis">{$t(`risk.simulation.mode.${option.id}.hypothesis`)}</span>
                 </span>
             </label>
         {/each}

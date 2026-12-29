@@ -44,6 +44,9 @@ the **Currency conversion**, and **Save to the broker**. See
 [Brokers](../pac-allocator/scenario.md#brokers) in the PAC allocator for the formulas of the
 increment and of the fee.
 
+There is also the **Sale fee**, which can be the same as the purchase fee and
+counts only with **Invest and sell**.
+
 There is no **Usable cash** setting here, because every cash can reach every
 Broker. Two more kinds of card can appear below the Brokers of the plan:
 
@@ -52,11 +55,16 @@ Broker. Two more kinds of card can appear below the Brokers of the plan:
   the Brokers where it buys. You edit it in the **Cash** step.
 - **positions only**: a Broker where you hold some of the positions of the
   scenario but that is not among the Brokers of the plan. Its positions count
-  in the portfolio, but the plan buys nothing there and does not use its cash.
+  in the portfolio, but the plan neither buys nor sells there, and does not use
+  its cash.
   **Add to the plan** reads that Broker from LibreFolio and adds it like any
   copied Broker, so the plan can trade there too.
 
 ## 💼 Assets and positions {: #assets-and-positions }
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="The Assets step of the Rebalancer: an Asset with its price and composition and, under it, its Positions table, with the quantity and the average cost of each position and, on a wide screen, its value and unrealized gain; an amber arrow marks the quantity changed by hand, a copy icon the copied one">
+</div>
 
 You add Assets as in the PAC: search the Assets registered in LibreFolio, add
 **Your Assets**, or add a **Manual Asset**. Prices (**Auto** or **Manual**) and
@@ -76,12 +84,14 @@ Under each Asset, a **Positions** table lists them:
   the name shows your share of it.
 - **Quantity**: the units the plan starts from, that is your part of what the
   Broker holds; an icon in the field says it was copied from LibreFolio. Change
-  it to simulate a different portfolio: the icon turns into a yellow arrow that
+  it to simulate a different portfolio: the icon turns into an amber arrow that
   brings the copied value back, and LibreFolio is not changed. A quantity must be
   a number from $0$.
 - **Average cost**: what each unit cost you on average, in the valuation currency,
   named in the column's title. «Auto» is LibreFolio's figure; type your own and it
   becomes «Manual». A cost kept in another currency leaves the field empty.
+  With **Invest and sell**, the tax on a sale is estimated from it (see
+  [Taxes on sales](tax.md)).
 - **Value**: quantity × price, in the currency of the price.
 - **Unrealized gain**: what selling today would gain, before fees and taxes: value
   less average cost, in the valuation currency. When it cannot be computed, point

@@ -28,6 +28,10 @@
         "title": "Nella demo non c’è un accesso.",
         "body": "Il portafoglio di esempio è aperto a tutti."
       },
+      "readOnly": {
+        "title": "Nella demo non si salva.",
+        "body": "Persone, backup e impostazioni sono inventati: qui si guardano soltanto."
+      },
       "currency": {
         "title": "Questa valuta non è nella demo.",
         "body": "Puoi usare: {currencies}."
@@ -35,6 +39,13 @@
       "curve": {
         "title": "La curva di questo confronto non è nella demo.",
         "body": "Puoi usare: {indexes}."
+      },
+      "window": {
+        "title": "Questa finestra non è nella demo.",
+        "body": "Puoi usare: {windows}."
+      },
+      "missing": {
+        "title": "Questa scelta non è nella demo."
       }
     }
   }

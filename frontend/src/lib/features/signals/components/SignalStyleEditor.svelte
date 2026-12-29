@@ -25,6 +25,7 @@
     // =========================================================================
 
     interface Props {
+        /** The style as it is shown: the caller converts a saved colour first (`signalColour.ts`); measure and role colours come as they are. */
         style: SignalStyle;
         onstylechange: (key: keyof SignalStyle, value: any) => void;
         /** Hide marker grids (start/end) — used for measure signals */
@@ -160,7 +161,7 @@
                                             {style.markerStart === mk ? 'border-lf-checked bg-lf-selected' : 'border-lf-subtle hover:border-lf-input'}"
                                             onclick={() => onstylechange('markerStart', mk)}
                                         >
-                                            {#if mk === null}<span class="text-[10px] text-lf-muted">✕</span>
+                                            {#if mk === null}<span class="text-[10px] {style.markerStart === mk ? 'text-lf-secondary' : 'text-lf-muted'}">✕</span>
                                             {:else}<span style="color: {style.color}" class="text-sm leading-none">{MARKER_SYMBOLS_START[mk]}</span>{/if}
                                         </button>
                                     {/each}
@@ -227,7 +228,7 @@
                                             {style.markerEnd === mk ? 'border-lf-checked bg-lf-selected' : 'border-lf-subtle hover:border-lf-input'}"
                                             onclick={() => onstylechange('markerEnd', mk)}
                                         >
-                                            {#if mk === null}<span class="text-[10px] text-lf-muted">✕</span>
+                                            {#if mk === null}<span class="text-[10px] {style.markerEnd === mk ? 'text-lf-secondary' : 'text-lf-muted'}">✕</span>
                                             {:else}<span style="color: {style.color}" class="text-sm leading-none">{MARKER_SYMBOLS_END[mk]}</span>{/if}
                                         </button>
                                     {/each}

@@ -31,7 +31,9 @@ starts after the securities period or ends before it) and `max_history="P2Y"`, t
 - **Numbers.** `Prezzo`, `Controvalore`, `Importo` and the figures inside descriptions (`NOMINALE:`, `RITENUTA:`)
   are Italian-formatted; `Quantità` is plain (dotted decimals for fund units, integers for bond nominals).
 - **Currency.** Account rows take `Divisa`, EUR when empty. Securities rows take the first three-letter code among
-  the columns whose header contains `Divisa`. `Cambio` is never read.
+  the columns whose header contains `Divisa`. `Cambio` is never read. A row whose code does not exist (`ZZZ`) is kept as class
+  `invalid`, except a transfer without a price, which has no figure in that currency. An unknown code in a balance of the
+  header refuses the combined file (`credit_agricole_balance_currency_unknown`).
 
 ### 🧾 The header of the XLSX (*testata*) {: #testata }
 
@@ -87,11 +89,12 @@ it can be paired with.
 | `FONDI: RIMBORSO` | `redeem` | yes |
 | `TITOLI SCADUTI` | `matured` | yes |
 | `GIRO ALTRO DOSSIER`, `VERS.TITOLI` | `transfer_in` | no |
+| any of the above, in a currency code that does not exist | `invalid` | — |
 | anything else | `unknown` | — |
 
 | Account row | Class |
 |---|---|
-| amount that cannot be read | `invalid` |
+| amount that cannot be read, or a currency code that does not exist | `invalid` |
 | `TITOLI SCADUTI O ESTRATTI`, positive | `maturity` |
 | `COMPRAVENDITA TITOLI/FONDI/OPZIONI`, direction found from the description | `trade_buy` (negative amount) or `trade_sell` |
 | the same causale, direction not found | `trade_unknown` |

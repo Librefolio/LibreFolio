@@ -10,10 +10,16 @@
  *   choice (`data-selected`, `data-month`);
  * - the table opens on the page of «next», and what a row says (days, state, parts, net) comes from the route;
  * - the state is a table badge (its variant per state), the bond is its icon and name (the icon from the asset catalogue);
- * - every column declares the width it keeps on a phone (real widths: the e2e spec);
- * - the notices under the table, the reference note, the summary;
+ * - every column declares the width it keeps on a phone (real widths: the e2e spec); their order is date, bond, state, days,
+ *   per 100, nominal, expected, collected (GR-D35), and none is kept in the browser: an old one would hide it;
+ * - a row whose day is not after «a» is in the period, collected or not (GR-D36): its date cell says so (`data-in-period`), the
+ *   row wears the state `DataTableRow` paints, a highlighted one stays highlighted; a swatch beside the table's title names
+ *   the period, only when a row is in it;
+ * - the notices under the table, the reference note, the summary (its bar and its next coupon: `CouponHeader.test.ts`), the
+ *   legend of the form shown;
  * - the loyalty bonus says the nominal it is counted on when it is not the day's, zero included, and a bond whose interest
- *   start is missing for it says so in the page's own words (plan PF-C8);
+ *   start is missing for it says so in the page's own words (plan PF-C8): alone, that its coupons are counted and the bonus
+ *   is not; with other reasons, that its amounts can't be counted, and every reason;
  * - privacy: the personal amounts and the nominals are masked, the per 100 is public.
  *
  * How it is tested: the real card, the real table, the real chart components; only `echarts` is replaced by a recorder. A click
@@ -93,17 +99,22 @@ vi.mock('$app/navigation', async (original) => ({...(await original<Record<strin
 import {get} from 'svelte/store';
 import {_} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {drawCustomSeries, wordsOf} from '$test/customSeries';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {setRoleReader} from '$lib/theme/roleColors';
 import {mergeAssets, resetAssetStore} from '$lib/stores/reference/assetStore';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+import {getUserStorageKey} from '$lib/utils/storage';
 import {couponRowId} from './couponCalendar';
-import {ALPHA, BETA, day, invented} from './portfolioCoupons.fixture';
+import {ALPHA, BETA, day, invented, seenFrom} from './portfolioCoupons.fixture';
 import type {PortfolioCouponCalendar} from './portfolioCoupons';
 import PortfolioCouponsCard from './PortfolioCouponsCard.svelte';
 
 const WAIT = {timeout: 2_000};
 const id = (asset: number, payDate: string) => couponRowId(asset, payDate);
+
+/** GR-D31: what an expected coupon wears in the HTML, 28 % of its colour on the card, as `expectedBackground` writes it (`expectedTint.test.ts`). */
+const EXPECTED_BACKGROUND = 'color-mix(in oklab, var(--lf-cat-stock) 28%, var(--lf-surface-card))';
 
 /** The section with eight old coupons of Alpha: the table has two pages and «next» (Beta, 2026-12-20) is on the second. */
 const long = () => invented({filler: 8});
@@ -165,6 +176,14 @@ function words(key: string): string {
     return text;
 }
 
+/** What «your amounts can't be counted» says before its list of reasons. */
+function amountsMissingLead(): string {
+    const [lead] = get(_)('couponCalendar.mine.amountsMissing', {values: {missing: '§'}}).split('§');
+    expect(lead.trim(), 'the sentence has words before its reasons').not.toBe('');
+    expect(lead, 'not the raw key').not.toContain('couponCalendar.');
+    return lead.trim();
+}
+
 beforeAll(async () => {
     await setupI18n();
 });
@@ -218,6 +237,64 @@ describe('PortfolioCouponsCard — the two forms', () => {
         await fireEvent.click(screen.getByTestId('portfolio-coupons-form-months'));
         await waitFor(() => expect(root()).toHaveAttribute('data-form', 'months'), WAIT);
         expect(screen.queryByTestId('portfolio-coupons-lanes')).toBeNull();
+    });
+});
+
+describe('PortfolioCouponsCard — the legend', () => {
+    const ENTRY = 'portfolio-coupons-legend-';
+    const entries = () => Array.from(screen.getByTestId('portfolio-coupons-legend').querySelectorAll(`[data-testid^="${ENTRY}"]`)).map((entry) => entry.getAttribute('data-testid')!.slice(ENTRY.length));
+
+    it('names every piece of the bars, in their order', async () => {
+        mount();
+        await barsDrawn();
+        expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'months');
+        expect(entries()).toEqual(['collected', 'notRecorded', 'expected', 'unknown']);
+        for (const name of entries()) expect(screen.getByTestId(`${ENTRY}${name}`), name).toHaveTextContent(words(`couponCalendar.mine.legend.${name}`));
+    });
+
+    it('names every sign of the lanes, in their order', async () => {
+        mount();
+        await lanesDrawn();
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'bonds'), WAIT);
+        const KEYS = {
+            collected: 'couponCalendar.mine.state.collected',
+            expected: 'couponCalendar.mine.state.expected',
+            notRecorded: 'couponCalendar.mine.state.notRecorded',
+            unknown: 'couponCalendar.toBeFixed',
+            maturity: 'couponCalendar.legend.maturity',
+            held: 'couponCalendar.mine.legend.held',
+            notHeld: 'couponCalendar.mine.legend.notHeld',
+        };
+        expect(entries()).toEqual(Object.keys(KEYS));
+        for (const [name, key] of Object.entries(KEYS)) expect(screen.getByTestId(`${ENTRY}${name}`), name).toHaveTextContent(words(key));
+    });
+
+    it('the lanes name the period, in the words of the page', async () => {
+        mount();
+        const {option} = (await lanesDrawn()).setOptionCalls.at(-1)!;
+        expect(drawCustomSeries(option, 'period', 900, 44).flatMap(({elements}) => wordsOf(elements))).toContain(words('couponCalendar.legend.period'));
+    });
+
+    it('follows the form shown', async () => {
+        mount();
+        await lanesDrawn();
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'bonds'), WAIT);
+        await fireEvent.click(screen.getByTestId('portfolio-coupons-form-months'));
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'months'), WAIT);
+    });
+});
+
+describe('GR-D31 — the tint of an expected coupon in the card’s legend', () => {
+    it('is the drawing’s own, on the bars and on the lanes', async () => {
+        mount();
+        await barsDrawn();
+        /** The backgrounds of the entry's sign. */
+        const backgrounds = () => Array.from(screen.getByTestId('portfolio-coupons-legend-expected').querySelectorAll<HTMLElement>('[aria-hidden="true"]')).map((sign) => sign.style.background);
+        expect(backgrounds(), 'by month').toContain(EXPECTED_BACKGROUND);
+
+        await lanesDrawn();
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-legend')).toHaveAttribute('data-form', 'bonds'), WAIT);
+        expect(backgrounds(), 'by bond').toContain(EXPECTED_BACKGROUND);
     });
 });
 
@@ -536,6 +613,118 @@ describe('PortfolioCouponsCard — the table', () => {
     });
 });
 
+describe('PortfolioCouponsCard — the order of the columns (GR-D35)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const COLUMNS = ['date', 'bond', 'state', 'days', 'per100', 'nominal', 'expected', 'collected'];
+    const ORDER_KEY = 'dataTable_portfolio-coupons-table_columnOrder';
+    const headers = () => Array.from(document.querySelectorAll('[data-testid="portfolio-coupons-table"] th[data-testid^="dt-header-"]')).map((th) => th.getAttribute('data-testid')!.slice('dt-header-'.length));
+
+    it('is which coupon and how it went, then the days and the amounts, in the head and in the rows', async () => {
+        mount();
+        const target = id(ALPHA, '2026-12-28');
+        await waitFor(() => expect(rowEl(target)).not.toBeNull(), WAIT);
+        expect(headers()).toEqual(COLUMNS);
+        expect(Array.from(rowEl(target)!.querySelectorAll('td[data-column-id]')).map((td) => td.getAttribute('data-column-id'))).toEqual(COLUMNS);
+    });
+
+    it('is not kept in the browser by opening the table: a saved one would win over the next', async () => {
+        // The tests' jsdom has no `localStorage` (see `L4WhatIf.test.ts`), and the table goes on without one: a stand-in, for this case
+        const stored = new Map<string, string>();
+        vi.stubGlobal('localStorage', {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key)});
+        mount();
+        await waitFor(() => expect(rowEl(id(ALPHA, '2026-12-28'))).not.toBeNull(), WAIT);
+        expect([...stored.keys()].filter((key) => key.includes('columnOrder'))).toEqual([]);
+
+        // Control: that is the key a saved order is read from, and it does win
+        cleanup();
+        const old = [...COLUMNS].sort();
+        stored.set(getUserStorageKey(ORDER_KEY), JSON.stringify(old));
+        mount();
+        await waitFor(() => expect(headers()).toEqual(old), WAIT);
+    });
+});
+
+describe('PortfolioCouponsCard — the rows of the period (GR-D36, GR-D37)', () => {
+    /** The section with «a» on this day: nine rows, all on one page. */
+    async function seen(calendar: PortfolioCouponCalendar): Promise<void> {
+        mount(calendar);
+        await waitFor(() => expect(pageIds()).toHaveLength(9), WAIT);
+    }
+    const saysInPeriod = (rowId: string) => rowEl(rowId)!.querySelector('td[data-column-id="date"] [data-in-period]')?.getAttribute('data-in-period') ?? null;
+
+    it.each([
+        {name: 'the day before it', to: '2026-11-27', inside: 'false', next: true},
+        {name: 'that same day', to: '2026-11-28', inside: 'true', next: true},
+        {name: 'the day after it', to: '2026-11-29', inside: 'true', next: false},
+    ])('a coupon collected before today, «a» $name: in the period $inside, «next» $next', async ({to, inside, next}) => {
+        await seen(seenFrom(invented(), to));
+        const row = id(BETA, '2026-11-28');
+        expect(cell('state', row), 'precondition: collected, whatever «a» is').toHaveAttribute('data-state', 'collected');
+        expect(saysInPeriod(row)).toBe(inside);
+        expect(screen.queryByTestId(`portfolio-coupons-next-pill-${row}`) !== null, 'the pill of «next»').toBe(next);
+        expect(saysInPeriod(id(BETA, '2026-06-28')), 'the one before').toBe('true');
+        expect(saysInPeriod(id(BETA, '2026-12-20')), 'the one after').toBe('false');
+    });
+
+    it('are the ones whose days are not after «a», and the row wears the state the table paints', async () => {
+        await seen(seenFrom(invented(), '2026-11-28'));
+        const ids = pageIds() as string[];
+        const said = Object.fromEntries(ids.map((rowId) => [rowId, saysInPeriod(rowId)]));
+        expect(new Set(Object.values(said)), 'both kinds are on the page').toEqual(new Set(['true', 'false']));
+        expect(said).toEqual(Object.fromEntries(ids.map((rowId) => [rowId, String(Number(cell('days', rowId).getAttribute('data-days')) <= 0)])));
+        // The class is the contract with the stylesheet of `DataTableRow` (`DataTable.rowInPeriod.test.ts`)
+        for (const rowId of ids) expect(rowEl(rowId)!.classList.contains('row-in-period'), rowId).toBe(said[rowId] === 'true');
+    });
+
+    it('a month chosen on the bars highlights its rows inside the period too', async () => {
+        const calendar = invented();
+        await seen(calendar);
+        clickMonth(await barsDrawn(), calendar, '2026-11');
+
+        const both = [id(ALPHA, '2026-11-28'), id(BETA, '2026-11-28')];
+        await waitFor(() => expect(marked('highlighted').sort()).toEqual([...both].sort()), WAIT);
+        for (const rowId of both) {
+            expect(saysInPeriod(rowId), rowId).toBe('true');
+            expect(rowEl(rowId), rowId).toHaveClass('row-in-period');
+        }
+    });
+
+    describe('the swatch beside the title', () => {
+        const swatch = () => screen.queryByTestId('portfolio-coupons-table-period');
+
+        it('names the period in the words of the chart, whatever form is shown', async () => {
+            await seen(invented());
+            expect(swatch(), 'by month, a form that does not draw the period').not.toBeNull();
+            expect(swatch()).toHaveTextContent(words('couponCalendar.legend.period'));
+            expect(swatch(), 'a label by itself keeps its capital').not.toHaveClass('lowercase');
+            await lanesDrawn();
+            expect(swatch(), 'by bond').not.toBeNull();
+        });
+
+        it('is there with one row alone in the period, the one on «a»', async () => {
+            const calendar = {...seenFrom(invented(), '2026-12-20'), period_from: '2026-12-20'};
+            mount(calendar);
+            await waitFor(() => expect(rowEl(id(BETA, '2026-12-20'))).not.toBeNull(), WAIT);
+            expect((pageIds() as string[]).filter((rowId) => Number(cell('days', rowId).getAttribute('data-days')) <= 0)).toEqual([id(BETA, '2026-12-20')]);
+            expect(swatch()).not.toBeNull();
+        });
+
+        it('is not there when no row is in the period, and comes and goes with the answer', async () => {
+            const none = {...invented(), period_from: '2026-12-01'};
+            const view = mount(none);
+            await waitFor(() => expect(pageIds().length).toBeGreaterThan(0), WAIT);
+            for (const rowId of pageIds() as string[]) expect(saysInPeriod(rowId), rowId).toBe('false');
+            expect(swatch()).toBeNull();
+
+            await view.rerender({calendar: invented()});
+            await waitFor(() => expect(swatch()).not.toBeNull(), WAIT);
+            await view.rerender({calendar: none});
+            await waitFor(() => expect(swatch()).toBeNull(), WAIT);
+        });
+    });
+});
+
 describe('PortfolioCouponsCard — the summary', () => {
     it('names the next coupon: its day and its bond', async () => {
         mount();
@@ -547,6 +736,15 @@ describe('PortfolioCouponsCard — the summary', () => {
         mount();
         await waitFor(() => expect(screen.getByTestId('portfolio-coupons-next12')).toHaveAttribute('data-unknown', '1'), WAIT);
         expect(screen.getByTestId('portfolio-coupons-collected')).toBeInTheDocument();
+    });
+
+    it('draws the header’s bar and the next coupon’s amount from the section it is given', async () => {
+        const calendar = long();
+        mount({...calendar, next_12_months: {expected: '120.00', collected: '60.00', unknown: 0}});
+        await waitFor(() => expect(screen.getByTestId('portfolio-coupons-bar-already')).toHaveAttribute('data-share', '0.500'), WAIT);
+        expect(root()).toContainElement(screen.getByTestId('portfolio-coupons-bar'));
+        expect(screen.getByTestId('portfolio-coupons-next-amount')).toHaveAttribute('data-amount', 'known');
+        expect(screen.getByTestId('portfolio-coupons-not-recorded')).toHaveAttribute('data-count', '1');
     });
 
     it('has no reference note when «a» is today', async () => {
@@ -590,6 +788,23 @@ describe('PortfolioCouponsCard — the notices under the table', () => {
         expect(notice).toHaveTextContent(words('couponCalendar.mine.loyaltyStartVoice'));
         expect(notice, 'the other reasons keep their words').toHaveTextContent(words('couponCalendar.mine.nominalVoice'));
         expect(screen.getByTestId(`portfolio-coupons-profile-link-${ALPHA}`)).toHaveAttribute('href', `/assets/${ALPHA}?tab=profile`);
+        expect(notice, 'its amounts cannot be counted').toHaveTextContent(amountsMissingLead());
+        expect(notice, 'not only the bonus').not.toHaveTextContent(words('couponCalendar.mine.loyaltyNotCounted'));
+    });
+
+    it('says that only the loyalty bonus is not counted when the interest start is all that is missing', async () => {
+        const calendar = long();
+        calendar.bonds = calendar.bonds!.map((bond) => (bond.asset_id === ALPHA ? {...bond, amounts_missing: ['loyalty_interest_start']} : bond));
+        mount(calendar);
+        await waitFor(() => expect(screen.getByTestId(`portfolio-coupons-amounts-missing-${ALPHA}`)).toBeInTheDocument(), WAIT);
+        const notice = screen.getByTestId(`portfolio-coupons-amounts-missing-${ALPHA}`);
+
+        expect(notice).toHaveAttribute('data-missing', 'loyalty_interest_start');
+        expect(screen.getByTestId(`portfolio-coupons-profile-link-${ALPHA}`)).toHaveAttribute('href', `/assets/${ALPHA}?tab=profile`);
+        expect(notice, 'its coupons are counted').not.toHaveTextContent(amountsMissingLead());
+        expect(notice).not.toHaveTextContent(words('couponCalendar.mine.loyaltyStartVoice'));
+        expect(notice.textContent, 'no raw key').not.toMatch(/couponCalendar\.|assets\.profile\.voices\./);
+        expect(notice).toHaveTextContent(words('couponCalendar.mine.loyaltyNotCounted'));
     });
 
     it('counts the incomes that found no coupon, and says nothing when none', async () => {

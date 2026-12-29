@@ -28,6 +28,7 @@ import {fileURLToPath} from 'node:url';
 import {expect, type BrowserContext, type Locator, type Page} from '../fixtures/playwright';
 import {navigateTo} from '../fixtures/auth-helpers';
 import {waitForSettled} from '../fixtures/app-events';
+import {withoutGrowthOperations} from '../fixtures/growthOperations';
 
 export const DESKTOP_ONLY = 'Desktop only: the Designer Lab is a desktop tool, the Lab and the app side by side in two tabs';
 
@@ -189,6 +190,8 @@ export async function openSignIn(page: Page): Promise<Locator> {
 
 /** The dashboard, loaded, with the growth chart drawn: `data-chart-ready` flips once ECharts has really drawn. */
 export async function openDashboardGrowthChart(page: Page): Promise<Locator> {
+    // The marks of the operations land after the chart and bring colours of their own: the chart's are compared here (CO-1).
+    await withoutGrowthOperations(page);
     await navigateTo(page, '/dashboard');
     await waitForSettled(page.getByTestId('dashboard-page'), 30_000);
     const chart = page.getByTestId('growth-chart');

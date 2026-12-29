@@ -11,9 +11,10 @@
 
 import {ChartSignal, type RenderedSignal, type SignalParamDescriptor} from './ChartSignal';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
-import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
 import {rebasePoint} from '$lib/utils/core/changePct';
 import {parseFxRate} from '$lib/features/fx/fxStoreRegistry';
+import {drawnSignalColour} from './signalColour';
 
 export class FxPairSignal extends ChartSignal {
     static override signalType = 'fx-pair';
@@ -82,7 +83,7 @@ export class FxPairSignal extends ChartSignal {
             id: this.id,
             label: this.getLabel(),
             data,
-            color: this.style.color,
+            color: drawnSignalColour(this.style.color),
             lineWidth: this.style.lineWidth,
             lineType: this.style.lineType,
             markerStart: this.style.markerStart,
@@ -101,8 +102,8 @@ export class FxPairSignal extends ChartSignal {
         const [a, b] = slug.split('-');
         const base = isInverted ? b : a;
         const quote = isInverted ? a : b;
-        const baseFlag = getCurrencyInfo(base).flag_emoji;
-        const quoteFlag = getCurrencyInfo(quote).flag_emoji;
+        const baseFlag = currencyFlag(base);
+        const quoteFlag = currencyFlag(quote);
         return `${baseFlag} ${base} → ${quoteFlag} ${quote}`;
     }
 }

@@ -21,8 +21,10 @@ is exposed as a Tailwind utility through `@theme inline`: `bg-lf-card`, `text-lf
 - The role changes value with the theme. The designer tunes it in one place.
 - A component that uses roles follows the palette everywhere, in light and in dark, with no `dark:` at all.
 
-The rest of the frontend still writes palette classes (`bg-white dark:bg-slate-800`, `text-gray-500`) and keeps
-today's look until it migrates. The gates make sure the old way only shrinks.
+**The migration is done** (release 1.5): palette classes (`bg-white dark:bg-slate-800`, `text-gray-500`) are left only in
+`supportLinks.ts`, the official colours of external brands, and two colour literals in `themeStore.ts`, the title bar.
+The gates keep it so. This skill serves for code that arrives with palette classes: an external contribution, an old
+branch.
 
 ## Roles → utilities
 
@@ -95,7 +97,7 @@ Convert by **meaning and step**, not by colour family: `gray` and `slate` go to 
 | `bg-libre-green/10` + `dark:bg-libre-green/20` | `bg-lf-selected` |
 | `focus:ring-libre-green`, `focus:border-libre-green` | `focus:ring-lf-focus`, `focus:border-lf-focus` |
 | `red`/`rose`, `amber`/`yellow`/`orange`, `emerald`/`green`, `blue`/`sky` used for a state | the state roles: text 500–700 → `text-lf-X`; bg 50–100 → `-soft`; border 200–400 → `-line`; text 800–900 on a tint → `-on-soft`; `bg-*-500/600 text-white` → `bg-lf-X text-lf-on-status` |
-| `violet`, `purple`, `indigo`, `pink`, `teal`, `cyan`, `fuchsia`, `lime` (categories: broker roles, file kinds, identifiers) | **leave them**: categorical roles come later. The AI violet is not a category: the `ai` roles (Q11); the asset types have their roles since round 3: their badges come from `assetTypeBadgeClass()` (design-system, rule 11) |
+| `violet`, `purple`, `indigo`, `pink`, `teal`, `cyan`, `fuchsia`, `lime` (kinds: a pair being split, a measurement, a side of a merge, a rate source) | the nearest category's colour, or the garnet and the cocoa: design-system, rule 11, «A kind that a form, a grid or a bar tells apart by hue». The AI violet: the `ai` roles (Q11). An asset type's badge: `assetTypeBadgeClass()` |
 
 ## Rules
 
@@ -104,7 +106,7 @@ The rules of the roles — roles only, no `dark:` on a role, the text role on th
 property one ternary — have one home: skill [`design-system`](../design-system/SKILL.md), «The rules», with the gate
 that checks each of them. Two more hold for a migration:
 
-1. **An element migrates whole, or not at all.** If it cannot migrate yet (a categorical colour), leave it entirely as
+1. **An element migrates whole, or not at all.** If it cannot migrate yet (no role fits), leave it entirely as
    it is: `app.css` exempts every element carrying a `-lf-` class from its legacy dark remap, so a half-migrated element
    keeps half of its old colours in dark.
 2. **Shared files** (shell, header, files other sessions also edit): change classes only, never reorder the markup.
@@ -161,7 +163,8 @@ node frontend/scripts/theme/theme-roles.mjs --split lib/components/assets/AssetM
 1. Only the files assigned to you. If one of them is also being split or moved by another session, stop and ask.
 2. Convert every colour class of each element with the tables above; drop the `dark:` halves.
 3. Remove hand-written colours, or report them if a role is missing.
-4. Leave categorical colours as they are, and report them.
+4. A kind told apart by hue takes a category's colour, as design-system rule 11 maps them; a kind the table does not name
+   is reported.
 5. Do not run tests, builds or servers: the coordinator's train runs the gates.
 6. Report:
    - the files;

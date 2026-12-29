@@ -49,6 +49,7 @@ Runs in ``./dev.py test services ai-export``; alone:
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -58,6 +59,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -77,9 +79,14 @@ from backend.app.services.ai_export.components.drawdown_context import (
     DrawdownContextStatus,
     _build_portfolio_drawdown,
 )
+from backend.app.services.ai_export.components.payloads.portfolio_broker import load_portfolio_report
+from backend.app.services.ai_export.components.recent_volatility import _todays_holdings_recent_result, portfolio_history_recent_volatility_result
+from backend.app.services.ai_export.components.resources import PORTFOLIO_REPORT_RESOURCE
+from backend.app.services.ai_export.components.risk_evidence import _load_portfolio_history, _load_risk_evidence
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, build_bucket_plan_for_scope
 from backend.app.services.assets import price_query
+from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
 from backend.app.services.platform.date_sentinel import resolve_date_sentinels
 from backend.app.services.portfolio import report as report_module
 from backend.app.services.portfolio import wac as wac_module
@@ -343,6 +350,64 @@ async def test_fact1_owned_brokers_only_the_drawdown_is_the_old_one(private_engi
 
     assert component["maximum_drawdown"] == pytest.approx(OWNED_DRAWDOWN, abs=PREMISE_TOLERANCE), f"premise: U's owned drawdown is {OWNED_DRAWDOWN}, the component says {component['maximum_drawdown']}"
     _assert_same_drawdown(component, old, "owned only vs old None call")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("report_first", [True, False], ids=["report-first", "drawdown-first"])
+async def test_one_export_builds_the_engine_once(private_engine, monkeypatch, report_first):
+    """EX-P2 (release 1.5): the report reads the period and the drawdown the whole history, up to the same day. One replay
+    answers both, whichever component comes first: the start of the period is not part of it."""
+    book = await _seed(private_engine, share_b3_with_u=False)
+    built: list[date] = []
+    build = PortfolioCalculationEngine._compute_uncached
+
+    async def counted(engine_self, **kwargs):
+        built.append(kwargs["actual_to"])
+        return await build(engine_self, **kwargs)
+
+    monkeypatch.setattr(PortfolioCalculationEngine, "_compute_uncached", counted)
+    scope = _scope(book)
+    async with AsyncSession(book.engine, expire_on_commit=False) as session:
+        context = BuildContext(build_component_registry(), request_id=scope.request_id, scope=scope, bucket_plan=build_bucket_plan_for_scope(scope), session=session)
+        for report in (report_first, not report_first):
+            if report:
+                assert (await load_portfolio_report(context, scope, PORTFOLIO_REPORT_RESOURCE)).positions_contribution.positions
+            else:
+                assert (await _build_portfolio_drawdown(context, {})).maximum_drawdown_ratio == pytest.approx(OWNED_DRAWDOWN, abs=PREMISE_TOLERANCE)
+
+    assert built == [PERIOD_END], f"the engine was built {len(built)} times for one export"
+
+
+@pytest.mark.asyncio
+async def test_one_export_reads_the_rights_and_the_movements_once(private_engine):
+    """EX-P7d (release 1.5): the report and five risk questions on three periods share one ``PortfolioReads``, the export's."""
+    book = await _seed(private_engine, share_b3_with_u=False)
+    scope = _scope(book)
+    counted: Counter[str] = Counter()
+
+    def one(_connection, _cursor, statement, _parameters, _context, _many) -> None:
+        text = " ".join(statement.split())
+        if "FROM broker_user_access" in text and "share_percentage" in text:
+            counted["rights"] += 1
+        elif "FROM transactions" in text and "transactions.updated_at" in text:
+            counted["movements by asset" if "transactions.asset_id IN" in text else "movements by broker"] += 1
+
+    event.listen(private_engine.sync_engine, "before_cursor_execute", one)
+    async with AsyncSession(book.engine, expire_on_commit=False) as session:
+        context = BuildContext(build_component_registry(), request_id=scope.request_id, scope=scope, bucket_plan=build_bucket_plan_for_scope(scope), session=session)
+        assert (await load_portfolio_report(context, scope, PORTFOLIO_REPORT_RESOURCE)).summary.holdings
+        assert (await _build_portfolio_drawdown(context, {})).maximum_drawdown_ratio == pytest.approx(OWNED_DRAWDOWN, abs=PREMISE_TOLERANCE)
+        answers = [
+            *(await _load_risk_evidence(context, scope)).items,
+            *(await _load_portfolio_history(context, scope)).items,
+            await portfolio_history_recent_volatility_result(context, scope),
+            await _todays_holdings_recent_result(context, scope),
+        ]
+    assert all(answer.status in {RiskResultStatus.OK, RiskResultStatus.PARTIAL} for answer in answers), [(answer.instance_id, answer.status, answer.message) for answer in answers]
+
+    # By asset: Yield on Cost, which follows a holding on every broker, for its one print and for the figure of each report
+    # (the export's, and those of the three periods risk reads)
+    assert dict(counted) == {"rights": 1, "movements by broker": 1, "movements by asset": 5}
 
 
 @pytest.mark.asyncio

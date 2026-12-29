@@ -81,6 +81,40 @@ what the timing of your deposits added or took away.
 
 ---
 
+## 🔎 Your transactions on the chart {: #operations }
+
+Small marks on the line show the days you bought, sold or were paid, so you can see how the portfolio was doing at that
+moment. They appear in **Abs**, **%**, and in the **Line** and **Candles** of P&L.
+
+<div class="lf-screenshot-carousel" style="margin: 1.5rem 0 2.5rem 0;">
+  <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="The Portfolio Growth chart in P&L mode, Line view: the round marks of purchases, dividends and interest on the line, one legend entry per type, and the open list of the purchases under one mark">
+     <img class="gallery-img" data-category="dashboard" data-name="growth-operations" alt="The Portfolio Growth chart in P&L mode, Line view: the round marks of purchases, dividends and interest on the line, one legend entry per type, and the open list of the purchases under one mark">
+  </div>
+</div>
+
+1. Rest the mouse on a mark, or tap it: the list of those transactions opens, up to five and then *and N more*.
+2. Zoom in to separate the marks that joined because their days are too close.
+3. Click a type in the legend to hide or show only its marks. The two-arrow button beside **Abs**, *Transactions on the
+   chart*, hides or shows them all.
+
+| Mark | Transaction | At first |
+|------|-------------|----------|
+| Triangle up | Purchase | On |
+| Triangle down | Sale | On |
+| Coins | Dividend | On |
+| Percent sign | Interest | On |
+| Gift | Reward in kind | On |
+| Arrow going in | Deposit | Off |
+| Arrow going out | Withdrawal | Off |
+
+- **One mark per type and day** — two purchases on the same day share one; a purchase and a dividend stack.
+- **Each row is the transaction as you recorded it**, in its own currency; the list has no total.
+- **Your choices are remembered** in this browser, for each user.
+- **No mark** for fees, taxes, currency exchanges, transfers and adjustments.
+- **In Income** the button is off: the bars already show the same money.
+
+---
+
 ## 〰️ How the lines are drawn {: #line-shape }
 
 Every chart joins its points in one of three shapes:

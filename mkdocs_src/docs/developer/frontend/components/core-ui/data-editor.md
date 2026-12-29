@@ -13,11 +13,7 @@ graph TD
     DIM -.->|used by| FXI["FX and asset CSV imports"]
     DE -.->|used by| FXD["FX and asset data editors"]
 
-    style DIM fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style CSE fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style DE fill:#e8f5e9,color:#1b1b1b,stroke:#2e7d32
-    style MB fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
-    style SDP fill:#e3f2fd,color:#1b1b1b,stroke:#1565c0
+    class DIM,CSE,DE lf-main
 ```
 
 ---
@@ -116,7 +112,7 @@ events editor passes `['type']`).
 Both wrappers:
 
 - merge consecutive deleted dates into ranges;
-- draw the pending values as a purple preview line (`__preview__`, `#a855f7`) until saved or
+- draw the pending values as a violet preview line (`__preview__`, `SIGNAL_COLORS.preview`) until saved or
   cancelled; the FX one draws only rates above 0;
 - after a save that appended rows outside the loaded range, hand the page the widened range
   through `onsave`, and the page moves its period there;

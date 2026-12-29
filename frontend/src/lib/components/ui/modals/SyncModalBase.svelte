@@ -109,7 +109,7 @@
     let overwriteWarnings = $derived(
         activeSections.flatMap((section) => {
             const existing = section.existingIds?.length ? section.targetIds.filter((id) => section.existingIds!.includes(id)).length : 0;
-            return existing > 0 ? [{id: section.id, title: section.title, existing, total: section.targetIds.length, manual: section.manualCount ?? 0}] : [];
+            return existing > 0 ? [{id: section.id, title: section.title, existing, total: section.targetIds.length}] : [];
         }),
     );
 
@@ -409,15 +409,13 @@
             <span>{countLabel}</span>
         </div>
 
-        <!-- C-66: the range already holds stored data, which the sync replaces (manual edits included). Shown before the
+        <!-- C-66: the range already holds stored data, replaced where the sync brings the same date. Shown before the
              start only; the counts are republished as numbers, the sentence is translated. -->
         {#if !hasResults && !syncing}
             {#each overwriteWarnings as warning (warning.id)}
-                <div data-existing={warning.existing} data-manual={warning.manual > 0 ? warning.manual : undefined} data-section={warning.id} data-testid="{testId}-overwrite-warning" data-total={warning.total}>
+                <div data-existing={warning.existing} data-section={warning.id} data-testid="{testId}-overwrite-warning" data-total={warning.total}>
                     <InfoBanner variant="warning">
-                        <span class="text-xs"
-                            >{activeSections.length > 1 ? `${warning.title}: ` : ''}{$t('fx.sync.overwriteWarning', {values: {existing: warning.existing, total: warning.total}})}{warning.manual > 0 ? ` ${$t('assets.sync.overwriteManual', {values: {manual: warning.manual}})}` : ''}</span
-                        >
+                        <span class="text-xs">{activeSections.length > 1 ? `${warning.title}: ` : ''}{$t('fx.sync.overwriteWarning', {values: {existing: warning.existing, total: warning.total}})}</span>
                     </InfoBanner>
                 </div>
             {/each}
@@ -477,7 +475,7 @@
                     {#if syncing && sResults.length === 0}
                         <div class="flex items-center gap-2 text-xs text-lf-muted" data-testid="sync-section-pending">
                             <RefreshCw size={12} class="animate-spin" />
-                            {$t('common.syncing') ?? 'Syncing'}…
+                            {$t('common.syncing')}
                         </div>
                     {/if}
                 </div>

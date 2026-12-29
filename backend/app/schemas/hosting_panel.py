@@ -9,7 +9,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.schemas.backup import RestoreMigration, RestoreSecretCounts, RestoreStage, RestoreStageReport, RestoreStatus
+from backend.app.schemas.backup import OwnerRefusal, RestoreMigration, RestoreSecretCounts, RestoreStage, RestoreStageReport, RestoreStatus
 from backend.app.schemas.system import InstanceMode
 
 # The field types of the administrator's views (workstream B), reused as they are: a code B adds to a report, a phase or
@@ -40,7 +40,7 @@ class PanelRestoreSummary(BaseModel):
     ``unreadable`` (D7): the state of the restore cannot be read, ``reason`` then says why (``io``, ``not_a_file``,
     ``invalid``), and the instance serves no data until its administrator recovers it. ``committed`` with the reason
     ``owner_assignment`` (CL-6): the restore is done, but the owner of the restored data has no account yet, and the
-    instance serves no data until it has one."""
+    instance serves no data until it has one; ``owner_refusal`` says why, in one word."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -49,6 +49,10 @@ class PanelRestoreSummary(BaseModel):
     waiting: _StatusWaiting = None
     backup_created_at: datetime | None = None
     stage_id: str | None = None
+    owner_refusal: OwnerRefusal | None = Field(
+        None,
+        description="Why the owner of a managed instance has no account after a committed restore. The instance serves no data with: email_taken, another account holds the address of LIBREFOLIO_ADMIN_EMAIL; user_not_found, the chosen account no longer exists; not_managed or owner_email_not_set, the instance lost its profile or that variable; pending, the next start gives the account; unknown, a refusal this version cannot name. It serves with no_account: nobody is recorded as its owner now. null, nothing keeps the owner out. Never a name, an address or an id",
+    )
 
 
 class PanelSpaceNeeded(BaseModel):
@@ -82,7 +86,7 @@ class PanelStatusResponse(BaseModel):
 
     No email, no username: the panel learns whether the customer has activated the instance, until when the setup link
     works, two counts (``users_used``, ``users_limit``) and whether the owner's new address waits for its confirmation
-    (``owner_email_change``) and whether the owner's link was emailed and still works (``owner_link``), and whether the instance key is the one its data was written with (``instance_key``) and whether the active accounts outnumber the limit (``users_over_limit``), never who the users
+    (``owner_email_change``), whether the owner proved that they read its mailbox (``owner_email_confirmed``) and whether the owner's link was emailed and still works (``owner_link``), and whether the instance key is the one its data was written with (``instance_key``) and whether the active accounts outnumber the limit (``users_over_limit``), never who the users
     are, an address nor the key's check value.
     """
 
@@ -124,6 +128,10 @@ class PanelStatusResponse(BaseModel):
     owner_link: PanelOwnerLink | None = Field(
         None,
         description="The link the owner is expected to open: the confirmation of the new address (first, when both wait) or the password link of a restore; not a link the owner asked for with «Forgot password». When it was not sent or has expired, `./dev.py user owner-link` sends a new one. Null when no link waits: the command would answer no_pending_link, not_managed or no_owner. After a restore, null does not say that the owner chose a password: a «Forgot password» request, from anyone who knows the address, also withdraws the restore's link, and its own link is never shown here. Never the link nor an address (CLD-6)",
+    )
+    owner_email_confirmed: bool | None = Field(
+        None,
+        description="Whether the owner proved that they read the mailbox LIBREFOLIO_ADMIN_EMAIL names now. true: a link the instance emailed them for that address was opened (the confirmation of a new address, or the password link of a restore), and nobody wrote the address after. false: the address is asked for, or is already theirs, and no such link was opened. null: nothing can be said, for example the address never changed, it was confirmed before LibreFolio 1.5, there is no owner, or the restored data still waits for its owner. A link printed on the command line or asked for with «Forgot password» never counts. Never the address",
     )
 
 

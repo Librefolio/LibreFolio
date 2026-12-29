@@ -515,7 +515,9 @@
             "benchmark": "Référence",
             "heldBenchmark": "Référence · en portefeuille, poids {share}"
           },
-          "portfolioName": "Portefeuille"
+          "portfolioName": "Portefeuille",
+          "chartTitle": "Risque et rendement, dans le temps",
+          "chartTitleStill": "Risque et rendement"
         },
         "table": {
           "weight": "Poids",
@@ -546,6 +548,10 @@
             "invalid_currency": "La devise de ses prix n'est pas valide",
             "zero_price": "Un prix est enregistré à zéro : corrigez-le sur la page de l'actif",
             "insufficient_history": "Trop peu de prix pour calculer un rendement"
+          },
+          "sync": {
+            "note": "Il manque des barres ici. « Synchroniser » aide si l'actif existait déjà ces années-là et que LibreFolio n'a pas ses prix ; s'il est plus récent, les barres restent vides même après.",
+            "label": "Synchroniser les prix des références sans barres"
           }
         },
         "trajectory": {
@@ -742,14 +748,45 @@
           "averageDrawdown": "Sous le sommet, en moyenne",
           "extremeDaysValue": "{value}× une courbe en cloche",
           "semiDeviationValue": "à la baisse {down} · sur une oscillation de {swing} sur la période",
-          "semiDeviationValueWithRate": "sous le taux {down} · sur une oscillation de {swing} sur la période",
-          "semiDeviationBelowRate": "Le semi-écart ne compte que les jours sous le taux sans risque."
+          "semiDeviationValueWithRate": "sous le taux {down} · sur une oscillation de {swing} sur la période"
         },
         "lead": {
           "both": "Pour 1 perdu les mauvais jours, {omega} ont été gagnés les bons jours ; la plus forte hausse a duré {days}.",
           "omega": "Pour 1 perdu les mauvais jours, {omega} ont été gagnés les bons jours.",
           "omegaWithRate": "En comptant à partir du taux sans risque ({rate} par an) : pour 1 perdu en dessous, {omega} gagnés au-dessus.",
           "bothWithRate": "En comptant à partir du taux sans risque ({rate} par an) : pour 1 perdu en dessous, {omega} gagnés au-dessus ; la plus forte hausse a duré {days}."
+        }
+      },
+      "nav": {
+        "label": "Les questions de l'onglet",
+        "short": {
+          "l1": "Pertes",
+          "move": "Mouvements",
+          "l2": "Diversification",
+          "l3": "Rendement",
+          "l4": "Scénarios"
+        },
+        "position": "{current} sur {total}",
+        "previous": "Question précédente",
+        "next": "Question suivante",
+        "choose": "Choisir la question",
+        "figure": {
+          "l4": "rejeu, choc, simulation"
+        },
+        "warning": "Cette question a un avis",
+        "error": "Cette question a une erreur",
+        "badge": {
+          "worst": "chute",
+          "day": "mauvaise journée",
+          "month": "30 mauvais jours",
+          "rally": "hausse",
+          "bestDay": "meilleur jour",
+          "omega": "gains/pertes",
+          "bets": "paris",
+          "betsOf": "{value} sur {positions}",
+          "uncovered": "non mesuré",
+          "return": "rendement",
+          "volatility": "volatilité"
         }
       }
     },

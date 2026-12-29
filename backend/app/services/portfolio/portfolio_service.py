@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.portfolio.allocation import PortfolioAllocationMixin
 from backend.app.services.portfolio.data_access import PortfolioDataMixin
 from backend.app.services.portfolio.history import PortfolioHistoryMixin
@@ -37,5 +38,8 @@ class PortfolioService(PortfolioDataMixin, PortfolioSummaryMixin, PortfolioHisto
     - All DB I/O uses AsyncSession.
     """
 
-    def __init__(self, db: AsyncSession) -> None:
+    def __init__(self, db: AsyncSession, reads: PortfolioReads | None = None) -> None:
+        """``reads``: what the caller's request has read already, to share it between several calls; without it each call
+        reads anew (``data_access.one_set_of_reads``)."""
         self.db = db
+        self.reads = reads

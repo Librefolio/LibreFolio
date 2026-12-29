@@ -2357,32 +2357,23 @@ def _loader_returning(value):
     return loader
 
 
-class _SessionWithTheAsset:
-    """The session double: get_lots_analysis asks its session for the asset directly, for everything else through a loader."""
-
-    def __init__(self, asset) -> None:
-        self._asset = asset
-
-    async def get(self, _model, _key):
-        return self._asset
-
-
 async def _analysis_on_rows(monkeypatch, *rows: Transaction, quotes: tuple[PriceHistory, ...] = ()) -> LotsAnalysisResponse:
     """get_lots_analysis (LOT_SUMMARY, in EUR, up to 20 Mar) on in-memory rows: asset 7 in EUR quoted per unit, broker 1 alone in scope.
 
     Each loader hands over what the database would for these rows — the transactions by date then id, the closes by
     date (the caller passes those up to the reading day), no split, no income, no cost — and monkeypatch fails on a
-    loader the service no longer has, rather than letting the call reach the session double.
+    loader the service no longer has, rather than letting the call reach the session (there is none).
     """
-    service = LotsAnalysisService(db=_SessionWithTheAsset(SimpleNamespace(id=7, display_name="X", currency="EUR", quote_base_quantity=1)))
+    service = LotsAnalysisService(db=None)
     loaded = {
+        "_load_assets": {7: SimpleNamespace(id=7, display_name="X", currency="EUR", quote_base_quantity=1)},
         "_get_scope_broker_ids": [1],
-        "_load_transactions": sorted(rows, key=lambda row: (row.date, row.id)),
+        "_load_transactions": {7: sorted(rows, key=lambda row: (row.date, row.id))},
         "_load_split_ratios": {},
         "_load_broker_shorting": {1: False},
-        "_load_prices": sorted(quotes, key=lambda row: row.date),
-        "_load_income_transactions": [],
-        "_load_cost_transactions": [],
+        "_load_prices": {7: sorted(quotes, key=lambda row: row.date)},
+        "_load_income_transactions": {},
+        "_load_cost_transactions": {},
     }
     for name, value in loaded.items():
         monkeypatch.setattr(service, name, _loader_returning(value))
@@ -2587,25 +2578,26 @@ async def _sec8_analysis(
 ) -> tuple[LotsAnalysisResponse, list[dict]]:
     """get_lots_analysis up to 10 Jan 1900 of asset 7 (in ``currency``, quoted per unit) for broker 1 alone: the summary,
     the four histories and the income markers, or ``analyses`` when given (Y-30's market price line). Returns the
-    response and the arguments of every price load.
+    response and the first day of each asset of every price load.
 
     The rows: 10 units bought for 1200 on 1890-01-01 (or ``opening`` in their place, Y-30), a DIVIDEND of 50 on
     1890-06-01, a close of 150 on 5 Jan 1900 — all in ``currency``. No split, no cost transaction.
     """
-    service = LotsAnalysisService(db=_SessionWithTheAsset(SimpleNamespace(id=7, display_name="X", currency=currency, quote_base_quantity=1)))
-    price_loads: list[dict] = []
+    service = LotsAnalysisService(db=None)
+    price_loads: list[dict[int, date]] = []
 
-    async def load_prices(*_args, **kwargs):
-        price_loads.append(kwargs)
-        return [_price(_SEC8_QUOTED, D("150"), currency)]
+    async def load_prices(first_days, **_kwargs):
+        price_loads.append(first_days)
+        return {7: [_price(_SEC8_QUOTED, D("150"), currency)]}
 
     loaded = {
+        "_load_assets": {7: SimpleNamespace(id=7, display_name="X", currency=currency, quote_base_quantity=1)},
         "_get_scope_broker_ids": [1],
-        "_load_transactions": [opening if opening is not None else _tx(1, tx_date=_SEC8_OPENED, quantity=D("10"), amount=D("-1200"), currency=currency)],
+        "_load_transactions": {7: [opening if opening is not None else _tx(1, tx_date=_SEC8_OPENED, quantity=D("10"), amount=D("-1200"), currency=currency)]},
         "_load_split_ratios": {},
         "_load_broker_shorting": {1: False},
-        "_load_income_transactions": [_tx(2, tx_type=TransactionType.DIVIDEND, tx_date=_SEC8_DIVIDEND_DAY, quantity=D("0"), amount=D("50"), currency=currency)],
-        "_load_cost_transactions": [],
+        "_load_income_transactions": {7: [_tx(2, tx_type=TransactionType.DIVIDEND, tx_date=_SEC8_DIVIDEND_DAY, quantity=D("0"), amount=D("50"), currency=currency)]},
+        "_load_cost_transactions": {},
     }
     for name, value in loaded.items():
         monkeypatch.setattr(service, name, _loader_returning(value))
@@ -2645,7 +2637,7 @@ class TestALotOpenedLongAgo:
         response, price_loads = await _sec8_analysis(monkeypatch, date_from=date_from)
 
         assert response.calculation_metadata.computed_date_from == _SEC8_OPENED
-        assert [load.get("date_from") for load in price_loads] == [_SEC8_OPENED], f"price loads: {price_loads}"
+        assert price_loads == [{7: _SEC8_OPENED}], f"price loads: {price_loads}"
         spans = _sec8_history_spans(response)
         assert all(spans.values()), f"precondition: every history has steps, got {[name for name, rows in spans.items() if not rows]} empty"
         assert {name: (min(first for first, _last in rows), max(last for _first, last in rows)) for name, rows in spans.items()} == dict.fromkeys(spans, (_SEC8_OPENED, _SEC8_END))
@@ -2903,15 +2895,16 @@ class TestFxRateResolverReadOnlyCopy:
 
 def _service_on_rows(monkeypatch, rows: list[Transaction], *, shorting: bool = False) -> LotsAnalysisService:
     """The service on in-memory rows: asset 7 in EUR, broker 1 alone in scope, no price, split, income or cost."""
-    service = LotsAnalysisService(db=_SessionWithTheAsset(SimpleNamespace(id=7, display_name="X", currency="EUR", quote_base_quantity=1)))
+    service = LotsAnalysisService(db=None)
     loaded = {
+        "_load_assets": {7: SimpleNamespace(id=7, display_name="X", currency="EUR", quote_base_quantity=1)},
         "_get_scope_broker_ids": [1],
-        "_load_transactions": sorted(rows, key=lambda row: (row.date, row.id)),
+        "_load_transactions": {7: sorted(rows, key=lambda row: (row.date, row.id))} if rows else {},
         "_load_split_ratios": {},
         "_load_broker_shorting": {1: shorting},
-        "_load_prices": [],
-        "_load_income_transactions": [],
-        "_load_cost_transactions": [],
+        "_load_prices": {},
+        "_load_income_transactions": {},
+        "_load_cost_transactions": {},
     }
     for name, value in loaded.items():
         monkeypatch.setattr(service, name, _loader_returning(value))
@@ -3087,7 +3080,7 @@ class TestALinkedFeeInBothMatchingMethods:
         fee = _tx(4, tx_type=TransactionType.FEE, tx_date=self._MAR_5, quantity=D("0"), amount=D("-5"))
         fee.parent_transaction_id = 3
         service = _service_on_rows(monkeypatch, rows)
-        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning([fee]))
+        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning({7: [fee]}))
 
         response = await service.get_lots_analysis_methods(
             user_id=1,
@@ -3200,9 +3193,9 @@ class TestALinkedFeeWhoseTradeIsAfterTheEnd:
         fee = _tx(4, tx_type=TransactionType.FEE, tx_date=self._MAR_10, quantity=D("0"), amount=D("-5"))
         fee.parent_transaction_id = 2
         service = _service_on_rows(monkeypatch, [_tx(1, tx_date=self._JAN_10, quantity=D("10"), amount=D("-1000"))])
-        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning([fee]))
+        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning({7: [fee]}))
         # Strict: the loader of the parents' facts must exist (M1b), and it answers with BUY 2's.
-        monkeypatch.setattr(service, "_load_linked_parents", _loader_returning({2: _linked_parent(self._MAR_12)}))
+        monkeypatch.setattr(service, "_load_linked_parents", _loader_returning({7: {2: _linked_parent(self._MAR_12)}}))
 
         response = await service.get_lots_analysis_methods(
             user_id=1,
@@ -3262,9 +3255,9 @@ class TestALinkedFeeOnItsIncome:
 
     async def _analysis(self, monkeypatch, rows: list[Transaction], *, income: list[Transaction], fee: Transaction, parents: dict, date_to: date):
         service = _service_on_rows(monkeypatch, rows)
-        monkeypatch.setattr(service, "_load_income_transactions", _loader_returning(income))
-        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning([fee]))
-        monkeypatch.setattr(service, "_load_linked_parents", _loader_returning(parents))
+        monkeypatch.setattr(service, "_load_income_transactions", _loader_returning({7: income}))
+        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning({7: [fee]}))
+        monkeypatch.setattr(service, "_load_linked_parents", _loader_returning({7: parents}))
         return await service.get_lots_analysis_methods(
             user_id=1,
             asset_id=7,

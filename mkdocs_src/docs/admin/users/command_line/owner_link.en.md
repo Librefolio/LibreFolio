@@ -26,6 +26,25 @@ On a `managed` instance the owner receives two links by email only: the one that
 
     A link created before LibreFolio 1.5 has no record of its email: `sent` stays `false` until the link is used or replaced. This command replaces it.
 
+### 📬 Has the Owner Confirmed the Address? {: #owner-email-confirmed }
+
+In the same answer, `owner_email_confirmed` says whether the owner reads the mailbox in `LIBREFOLIO_ADMIN_EMAIL`:
+
+| Value | Meaning |
+| --- | --- |
+| `true` | They opened a link emailed to that address: the confirmation of a new address, or the password link of a restore |
+| `false` | The address is asked for, or is already theirs, but they opened no such link |
+| `null` | Nothing can be said: the address never changed, nobody is recorded as the owner, or the restored data still waits for its owner |
+
+- **Only a link LibreFolio emails for that address counts.** A link printed on the command line, or one asked for with **Forgot Password?**, does not change the answer.
+- **A new value of `LIBREFOLIO_ADMIN_EMAIL` starts again from `false`**, even when the owner had confirmed that address in the past.
+- **After a restore that gives the account back to the owner, it is `false`** until they open the new link, even if they had confirmed the address before the backup.
+- **A restore from the hosting panel that leaves the owner their password also leaves the answer the backup had.** It sends no new link.
+
+??? info "An address confirmed before LibreFolio 1.5"
+
+    A link created before LibreFolio 1.5 has no record of its email. An address confirmed with one reads `null`.
+
 ## 🤖 The Answer for a Script {: #owner-link-json }
 
 The command writes one JSON line on stdout. Everything else, log lines included, goes to stderr.

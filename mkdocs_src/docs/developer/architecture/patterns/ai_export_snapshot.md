@@ -71,6 +71,63 @@ The backend builds one request-scoped `BuildContext`. Shared DB reports, prices,
 rates, FIFO results, signal results, and component envelopes are memoized so
 overlapping datasets do not repeat work.
 
+### 🚦 One Export at a Time
+
+An export takes about 14 s of CPU on a small server, and several at once share that CPU and all end late. So
+`build_snapshot()` builds in turn (`services/ai_export/turns.py`): one per process, first come first served.
+
+1. The request is checked first (brokers, versions, applicability): a refusal never waits.
+2. If another export runs, the request gives its database connection back and waits **inside the request**, up to
+   90 s. After the wait its brokers are read again.
+3. A page that closes gives its place back at once: a request that waits is never built, an export that runs stops.
+4. An export has 90 s to end. Past that it stops the same way.
+5. An export that stops is cancelled and the next one starts. Its processes are ended at once. A calculation already
+   in a worker thread cannot be stopped, so for a while two may overlap.
+
+The page waits `AI_EXPORT_TIMEOUT_MS` (90 s, `aiExportClient.ts`) for this call only. It cannot tell a wait from a
+slow calculation, so after 15 s it shows one generic line.
+
+### ⚙️ More Processes for Many Assets {: #processes }
+
+The indicators of the held assets are most of an export's work. With five assets or more they are shared out among
+processes (`components/technical_shared/series_processes.py`):
+
+```mermaid
+flowchart LR
+    R["Read the rows of every asset<br/>one database turn"] --> P["One task per asset<br/>plain values, pickled"]
+    P --> C["The chief<br/>imports the indicators once"]
+    C --> H1["Helper"]
+    C --> H2["Helper"]
+    H1 --> O["Answers<br/>in the order of the assets"]
+    H2 --> O
+```
+
+- **The bytes do not change.** Every process runs `compute_asset_series()`, as the server does for a page, so the
+  export is the same with one process or five. A new indicator must sort any `set` of texts before it reaches its
+  answer: each process orders a set its own way.
+- **How many.** One helper per five assets, from two to four; fewer when the machine lacks CPUs or free memory; at most
+  `LIBREFOLIO_AI_EXPORT_PROCESSES`, the server included. The server does it all with fewer than five assets, with one
+  CPU, or when its CPUs are the threads of one core.
+- **The processes start with the export**, while the server makes the report: starting them takes about as long. Only
+  when the brokers have moved at least 5 assets: how many are held, the report says later.
+- **The database is free meanwhile.** The rows are read first, in one turn; the calculation holds no connection.
+- **The server works meanwhile.** It builds the sections that do not wait for the indicators, in the order of the text
+  (`build_ahead.py`). The composition then asks for every section as usual and finds those ready, so the text and the
+  section an error names do not change. Which sections wait is a field of
+  [`ComponentSpec`](ai_export_composition/index.md), `reads_held_series`.
+- **A fault costs time, never a figure.** What a process does not deliver, because it died, was too slow or ran out of
+  memory, the server computes (`services/platform/calculation_pool.py`).
+- **An error of one process is never an answer.** An indicator that fails is reported in its answer, but «no memory left
+  here» says nothing about the data: that asset goes back to the server. So code that catches every error of a
+  calculation calls `let_process_error_leave()` first (`utils/runtime/process_errors.py`).
+- **The log is the server's.** The lines a process writes come back with its answers, and the server writes them in its
+  own file, with the request's id.
+- **Pages go first.** These processes have a lower CPU priority than the server, and end 15 s after the last export.
+
+Only the export does this: a chart or a page asks `get_prices_bulk()`, which stays in the server.
+
+### 📅 The Period
+
 Before anything is built, `prepare_request()` bounds the requested period: it ends
 no later than `latest_range_end()` (tomorrow, `utils/datetime_utils.py`) and starts
 at most 100 calendar years before that end, never after it. Components walk the
@@ -179,6 +236,7 @@ fact the prompt is unchanged.
 | `422` | `selection_not_applicable` | `reason_code` `too_many_price_days`: the prices a required component reads exceed one request's budget. |
 | `422` | `selection_not_applicable` | `reason_code` `no_owned_brokers`: the selection reads brokers, the request names none and the user owns none. |
 | `503` | `snapshot_source_failure`  | A required component raised while building.                             |
+| `504` | none | The export did not get its turn, or did not end, within its 90 s. A proxy that gives up answers the same status, and the page words both alike. |
 
 Required failures fail closed. Optional failures may be omitted and remain
 internally diagnosed. A successfully built empty payload is valid data, not a
@@ -246,8 +304,10 @@ backend/app/
     ├── datasets/{spec,catalog}.py
     ├── analyses/{spec,catalog}.py
     ├── dependencies.py
+    ├── build_ahead.py
     ├── composer.py
     ├── runtime_service.py
+    ├── turns.py
     └── temporal/
 
 frontend/src/lib/features/ai-export/

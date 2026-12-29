@@ -88,7 +88,7 @@ function catalogue(key: string, values: Record<string, string> = {}): string {
     return get(_)(key, {values});
 }
 
-const STYLE: SignalStyle = {color: '#3b82f6', lineWidth: 2, lineType: 'solid', markerStart: null, markerEnd: null};
+const STYLE: SignalStyle = {color: '#336699', lineWidth: 2, lineType: 'solid', markerStart: null, markerEnd: null};
 
 /** The four days the chart draws: the base data of every local signal below. */
 const CHART: LineDataPoint[] = [
@@ -563,7 +563,7 @@ describe('renderBackendResults — the saved backend results, drawn with the cur
  * Red today: `renderCalendarComparisons` does not exist.
  */
 describe('renderCalendarComparisons — the comparisons of the rolling-return view (Y-40)', () => {
-    const style = {color: '#f59e0b', lineWidth: 3, lineType: 'dashed' as const, markerStart: null, markerEnd: null};
+    const style = {color: '#996633', lineWidth: 3, lineType: 'dashed' as const, markerStart: null, markerEnd: null};
     const config = (id: string, assetId: unknown): SignalConfig => ({id, signalType: 'asset-comparison', params: {assetId}, style});
     const view = (state: string, points: LineDataPoint[]) => ({state, points});
     const RETURNS: LineDataPoint[] = [{date: '2026-03-02', value: 1.5}];
@@ -586,7 +586,7 @@ describe('renderCalendarComparisons — the comparisons of the rolling-return vi
             (id) => `Asset #${id}`,
         );
 
-        expect(signal).toMatchObject({id: 'cmp-9:calendar-return', label: 'Peer', data: RETURNS, color: '#f59e0b', lineWidth: 3, lineType: 'dashed', yAxisIndex: 0, axisRole: 'price', unit: 'percentage', iconUrl: '/peer.png', assetType: 'ETF'});
+        expect(signal).toMatchObject({id: 'cmp-9:calendar-return', label: 'Peer', data: RETURNS, color: '#996633', lineWidth: 3, lineType: 'dashed', yAxisIndex: 0, axisRole: 'price', unit: 'percentage', iconUrl: '/peer.png', assetType: 'ETF'});
     });
 
     it('draws a partial return too, and names an unknown target with the fallback', () => {

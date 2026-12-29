@@ -61,7 +61,7 @@ def cell_decimal(value: Any) -> Optional[Decimal]:
     if isinstance(value, int):
         return Decimal(value)
     if isinstance(value, float):
-        return Decimal(repr(value))
+        return io.finite(Decimal(repr(value)))
     return io.read_decimal(str(value), comma="decimal")
 
 

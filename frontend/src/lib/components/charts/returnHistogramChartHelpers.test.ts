@@ -18,6 +18,9 @@
  */
 import {describe, expect, it} from 'vitest';
 
+import {chartRoles} from '$lib/theme/roleColors';
+import {rolePairAlpha} from '$lib/theme/seriesRoles';
+
 import {barGeometry, binColor, buildReturnHistogramOption, histogramTooltipPosition, MIN_BAR_PX, renderBin, SLIDER_MIN_BINS, SLIDER_ROOM_PX, type HistogramBin, type HistogramDatum} from './returnHistogramChartHelpers';
 
 const WARNING = '#ae4e00';
@@ -106,8 +109,8 @@ describe('buildReturnHistogramOption — one datum per bin', () => {
 
     // RN-18: the positive tail in the gain's green at the loss's weight; the bar holding the VaR cut stays the VaR's.
     it('draws the green tail in the gain at 80 %, in both themes, and never over the VaR bar', () => {
-        expect(binColor({holdsCut: false, belowCut: false, aboveGain: true}, false)).toBe('rgba(24,121,78,0.8)');
-        expect(binColor({holdsCut: false, belowCut: false, aboveGain: true}, true)).toBe('rgba(94,214,154,0.8)');
+        expect(binColor({holdsCut: false, belowCut: false, aboveGain: true}, false)).toBe(rolePairAlpha('--lf-gain', 0.8).light);
+        expect(binColor({holdsCut: false, belowCut: false, aboveGain: true}, true)).toBe(rolePairAlpha('--lf-gain', 0.8).dark);
         expect(binColor({holdsCut: true, belowCut: false, aboveGain: true}, true)).toBe('#f59e0b');
     });
 });
@@ -273,8 +276,8 @@ describe('buildReturnHistogramOption — zoom (D3)', () => {
     it('colours the slider with the chart’s own neutrals, never a literal', () => {
         const slider = (buildReturnHistogramOption({bins: manyBins(60), cut: null, formatAxis: writeAxis, cutLabel: ''}).option as Loose).dataZoom.find((zoom: {type: string}) => zoom.type === 'slider');
 
-        // The light theme's stand-ins: the subtle border, the muted text at 16 %, a clear background.
-        expect(slider.borderColor).toBe('#d8e0dc');
+        // The light theme's stand-ins: the axes' colour, the muted text at 16 %, a clear background.
+        expect(slider.borderColor).toBe(chartRoles(false).color('--lf-chart-grid'));
         expect(slider.fillerColor).toBe('rgba(97,109,103,0.16)');
         expect(slider.handleStyle.color).toBe('#616d67');
     });

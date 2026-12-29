@@ -20,12 +20,14 @@
     import {withRequestId} from '$lib/api/requestIdMessage';
     import type {AiExportRequestContext} from '$lib/features/ai-export/aiExportClipboard';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
 
     import {invalidate, portfolioError} from '$lib/stores/portfolio/portfolioStore.svelte';
     import {areBrokersLoaded, brokerStoreVersion, ensureBrokersLoaded, getAllBrokers, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
     import BrokerListNotice from '$lib/features/brokers/BrokerListNotice.svelte';
+    import RetryNotice from '$lib/components/ui/feedback/RetryNotice.svelte';
     import {registerPortfolioMutationListener, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {createScopeReloadDebounce} from './scopeReloadDebounce';
@@ -53,6 +55,7 @@
     import type TransactionsTable from '$lib/features/transactions/TransactionsTable.svelte';
     import type {TXReadItem} from '$lib/features/transactions/types';
     import type {BulkAction, FilterValue} from '$lib/components/table/types';
+    import {PortfolioOperations} from './portfolioOperations.svelte';
     import {PortfolioTransactions} from './portfolioTransactions.svelte';
     import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import {staleFxIssue, type StaleFxPairLike} from '$lib/features/dashboard/staleFxIssue';
@@ -133,7 +136,7 @@
         rollingPeriod: () => ({start: dateRangeCtl.start, end: dateRangeCtl.end || undefined}),
         rollingWindow: () => (rollingSelection ? (calendarReturnWindowDays(rollingSelection) ?? undefined) : undefined),
         onFirstDay: (day) => dateRangeCtl.markMaxResolved(day),
-        onRefreshFailed: () => toasts.error(`${$_('common.refresh')} — ${escapeHtml(portfolioError() ?? $_('common.error'))}`),
+        onRefreshFailed: () => toasts.error(`${$_('common.refresh')} — ${escapeHtml(extractErrorMessage(portfolioError(), $_('common.error')))}`),
         failureMessage: () => $_('common.error'),
         initialLoading: true,
         grouping: () => grouping,
@@ -319,6 +322,9 @@
 
     // Read at init too, so a return to another tab does not first mount the overview and tear it down.
     let activeTab = $state<PortfolioTabId>(getResolvedTabParam($page.url.searchParams, TAB_IDS, DEFAULT_PORTFOLIO_TAB));
+    /** The tabs that draw the main report. The others ask their own, and stay when it cannot be loaded. */
+    const REPORT_TABS: ReadonlySet<PortfolioTabId> = new Set(['panoramica', 'posizioni', 'rischio']);
+    const reportMissing = $derived($data.reportFailed && REPORT_TABS.has(activeTab));
     const tabLabels: Record<PortfolioTabId, () => string> = {
         panoramica: () => $_('brokers.overview'),
         posizioni: () => $_('brokers.positions'),
@@ -350,13 +356,17 @@
         data.dispose();
         // A transactions answer landing after the page left fills no other page's store (PERF-5c).
         txCtl.dispose();
+        operations.dispose();
     });
+
+    /** The days of the transactions the view asks for: the tab's and the Growth chart's marks'. */
+    const transactionsPeriod = () => ({historyStart: dateRangeCtl.historyStart, start: dateRangeCtl.start, end: dateRangeCtl.end, isMaxPending: dateRangeCtl.isMaxPending});
 
     /** The Transazioni tab's rows: kept here, not in the tab, so leaving the tab and coming back asks nothing again. */
     const txCtl = new PortfolioTransactions({
         ownedBrokerIds: () => ownedBrokerIds,
         brokerIds: () => activeBrokerIds,
-        period: () => ({historyStart: dateRangeCtl.historyStart, start: dateRangeCtl.start, end: dateRangeCtl.end, isMaxPending: dateRangeCtl.isMaxPending}),
+        period: transactionsPeriod,
         busyKey: busy('transactions'),
         onLoaded: (mainRows, partnerRows) => transactionsWriter?.onLoaded(mainRows, partnerRows),
         onReloadFailed: (failure) => notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('transactions.reloadFailed'), failure)}}),
@@ -364,6 +374,9 @@
     $effect(() => {
         txCtl.sync(activeTab === 'transazioni');
     });
+
+    /** The operations the Growth chart marks (CO-1): asked by the chart, while its marks are on. */
+    const operations = new PortfolioOperations({canAsk: () => canAsk, ownedBrokerIds: () => ownedBrokerIds, brokerIds: () => activeBrokerIds, period: transactionsPeriod});
 
     /** The banner's buttons (sync rates, sync prices, the chips) and the pair dialog, which the currency selector opens too. */
     const banners = new PortfolioBannerActions({
@@ -451,7 +464,8 @@
         try {
             await pageBusy.track(busy('refresh'), async () => {
                 await Promise.all([extraLoad?.(), loadAll(true)]);
-                await txCtl.reload();
+                // A failed read is said by the tab itself: it is not an error nobody handles.
+                await txCtl.reload().catch(() => undefined);
             });
         } finally {
             refreshing = false;
@@ -584,11 +598,28 @@
             {actionsBefore}
         />
 
-        <!-- The banner is shown to every role, a viewer's included: its buttons sync shared prices and rates, not the broker. -->
+        <!-- The banner is shown to every role, a viewer's included: its buttons sync shared prices and rates, not the broker. It
+             stays without a report too: it holds the «add pair» dialog of the toolbar's currency selector. -->
         <PortfolioBanners issues={dataQualityIssues} actions={banners} />
 
-        {#if activeTab === 'panoramica'}
-            <PortfolioOverviewTab snapshot={$data} displayCurrency={appliedCurrency} brokerIds={activeBrokerIds} {testIds} onRequestPnlCandles={() => void pageBusy.join(busy('pnl-candles'), loadPnlCandles)} onAnalyzeAllocation={() => handleTabChange('allocazione')} />
+        {#if reportMissing}
+            <!-- With no report these tabs would draw the figures of an empty account: the notice stands in their place. -->
+            <div data-testid="report-load-failed">
+                <RetryNotice onretry={() => pageBusy.track(busy('retry'), () => loadAll())} retryTestId="report-load-retry">
+                    <p>{$_('dashboard.reportLoadFailed')}</p>
+                </RetryNotice>
+            </div>
+        {:else if activeTab === 'panoramica'}
+            <PortfolioOverviewTab
+                snapshot={$data}
+                displayCurrency={appliedCurrency}
+                brokerIds={activeBrokerIds}
+                {testIds}
+                onRequestPnlCandles={() => void pageBusy.join(busy('pnl-candles'), loadPnlCandles)}
+                {operations}
+                onRequestOperations={(retry) => void pageBusy.join(busy('operations'), () => operations.request(retry))}
+                onAnalyzeAllocation={() => handleTabChange('allocazione')}
+            />
         {:else if activeTab === 'posizioni'}
             <PortfolioPositionsTab
                 testId={testIds.positionsTab}

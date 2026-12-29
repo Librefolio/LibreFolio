@@ -23,7 +23,7 @@ def parse_navmap(text: str) -> tuple[dict[str, list[list[str]]], dict[str, str]]
     cat = None
     intro_lines: list[str] = []
     for line in text.splitlines():
-        m = re.match(r"^## (\w+)\s*$", line)
+        m = re.match(r"^## ([\w-]+)\s*$", line)
         if m:
             if cat and intro_lines:
                 intros[cat] = "\n".join(intro_lines).strip()

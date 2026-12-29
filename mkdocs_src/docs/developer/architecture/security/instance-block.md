@@ -245,10 +245,10 @@ them, except the one a running check reads.
 |------|-------|
 | `PanelRestoreStageReport` | The administrators as `administrators_count`, the control totals as a verdict and `control_totals_differences_count`; no tables, files or sizes. With the blocker `storage_limit`: `storage_reason` (`limit` or `disk`), `storage_required_bytes`, `storage_disk_missing_bytes`, as in the administrator's report |
 | `PanelRestoreStatus` | `confirmed_via` instead of the username: a panel confirmation records `confirmed_via: panel` and the ticket's `kid` as `confirmed_by` |
-| `PanelRestoreSummary` (in `/panel/status`) | `state`, `reason`, `waiting`, `backup_created_at`, `stage_id` (1) |
+| `PanelRestoreSummary` (in `/panel/status`) | `state`, `reason`, `waiting`, `backup_created_at`, `stage_id` (1), `owner_refusal` ([the owner's account](#restore-interrupted-owner)) |
 
 1. When the state cannot be read, `_restore_summary()` (`backend/app/api/v1/panel.py`) answers `200` with `state`
-   `unreadable` and the `reason` (`io`, `not_a_file` or `invalid`), the other three `null`: never `null`, never a
+   `unreadable` and the `reason` (`io`, `not_a_file` or `invalid`), the other four `null`: never `null`, never a
    `500`.
 
 - Every `500 restore_state_unreadable` of these routes carries the `reason` (`io`, `not_a_file`, `invalid`) in its
@@ -375,9 +375,38 @@ worker's probe can find `pending` and would stay closed for good. The router dep
 `refresh_restore_state()` first: for `pending` only, and at most every `OWNER_RECHECK_SECONDS` (2 s), it asks again in
 a thread.
 
-A refusal code is never asked again in the process: the way out is `./dev.py backup pending --recover owner` and a
-restart. The page (`InstanceRestoreInterruptedPage.svelte`, prop `reason`) says that the owner's account is not ready and
-cites that command.
+**`owner_refusal`.** One word for a program, the same in `backup pending --json` and in `/panel/status`
+(`OwnerRefusal`, `backend/app/schemas/backup.py`). `apply.owner_refusal()` gives it from the state of the restore: the
+refusal in lower case, `pending`, or `unknown` for a code it does not know. It never replaces `reason`.
+
+- `no_account` comes from the database as it is now, never from the outcome `none`, which stays in the state after an
+  owner is named: a managed instance, a committed restore, no account with `is_instance_owner`.
+- Not known (a database that cannot be read) is `null`, never `no_account`.
+
+**`owner_changed`** (only in `backup pending --json`) is the state's own field: a command put in `owner_user_id` an
+account other than the restore's choice, while the restore waited for its owner or with `--recover new_owner`.
+`confirm_restore()` writes `false`, and nothing turns `true` back. It never says that the work is done: that is `reason` and
+`owner_refusal` both `null`. `null` means an unreadable state, or one written without the field.
+
+A refusal code is never asked again in the process. The ways out, each with a restart when the instance is closed:
+
+- `./dev.py backup pending --recover owner` clears the refusal, and the account is tried again. The restore's choice, while
+  it is in the database; once it is gone, the account that holds the address of `LIBREFOLIO_ADMIN_EMAIL`, else nobody
+  (`instance_owner.owner_seat()`, the one rule). `apply.reset_owner_assignment()` picks and writes it under the owner and
+  apply locks: a start only gives the account the state names. The account a backup marks as its owner is never taken: no
+  rule strips a colleague of their address and password;
+- `./dev.py backup pending --recover new_owner` creates the owner's account when `owner_seat()` finds nobody and the
+  address is free ([below](#restore-new-owner));
+- `./dev.py user reassign-owner <username>` gives another account to the owner. `owner.assign_owner_by_hand()` holds the
+  owner lock over the assignment and then records the account and its outcome in the state
+  (`apply.record_owner_by_hand()`). Killed between the two, it leaves the refusal: run again, it finishes.
+
+**What `backup pending` says.** The command runs inside `log_names_no_account()` (`backend/app/logging_config.py`): its log
+lines lose the fields that name an account, whatever module writes them. The username of the account it took is said only
+to a person at a terminal, never with `--json` nor into a pipe.
+
+The page (`InstanceRestoreInterruptedPage.svelte`, prop `reason`) says that the owner's account is not ready and
+cites `backup pending --recover owner`.
 
 Tests:
 
@@ -388,3 +417,56 @@ Tests:
   log line, the step's place and the skipped steps;
 - `./dev.py test api restore-interrupted` (`backend/test_scripts/test_api/test_restore_interrupted_api.py`): the list
   pinned by name and route, the third dependency, `/system/instance`, wake-sync, `/panel/status`.
+
+### 🔁 A Second Restore Over an Owner Still Owed {: #restore-owner-owed }
+
+A restore can be confirmed over one whose owner has no account yet. Until it commits, the data of the first may come back,
+so the first one's state travels inside the new one (`RestoreState.owner_owed`), in the same file and the same atomic
+writes. Wherever the process dies, the instance stays closed.
+
+```mermaid
+flowchart LR
+    A["committed<br/>owner still owed"] -->|second confirmed| B["pending<br/>carries the first"]
+    B -->|cancel| A
+    B -->|applied, then undone| C["rolled_back<br/>carries the first"]
+    C -->|restore-commit| D["the first again<br/>holds the one undone"]
+    B -->|applied, committed| E["the second<br/>the first forgotten"]
+```
+
+- **The guard reads through.** While the state on top is not `committed`, `owner_assignment_problem()` answers for the one it
+  carries. `choices`, `owner_refusal` and the hosting panel's routes read the top only.
+- **What is owed** (`apply._owner_owed_by()`): an owner not given yet, refused, or whom nobody picked; also a managed
+  instance with no owner in its database.
+- **Given back in one write.** A cancel writes the first state back. After a rollback, `restore-commit` removes what the
+  second left, then writes the first back with the second in `undone`. A confirmation that expired reads so at once.
+- **Whoever asks about the second reads `RestoreState.latest`**: the ticket of its restart, `GET /backup/restore/status`, the
+  administrators' notice and the command that follows a restart. `backup pending` prints both restores. Neither field is in
+  a line of `--json` or in an answer of the API.
+- **Nobody names an owner meanwhile**: `user reassign-owner` is refused until the second restore ends. An owner given just
+  before the confirmation is recorded in the state carried (`apply._restore_in()`).
+
+Tests: `./dev.py test services backup-owner-real`, group (i): every way a second restore ends, for every kind of owner owed,
+and the process killed after each write.
+
+### 🆕 An Account Created for the Owner {: #restore-new-owner }
+
+Whoever reads the owner's mailbox becomes administrator, so only a person's command creates the account: no start and no
+route reaches `owner.create_owner_by_command()`.
+
+- **One rule for the offer and the act.** `instance_owner.new_owner()` says whether there is an account to create, and its
+  username (`LIBREFOLIO_ADMIN_USERNAME`, then the same with a number: `user_service.username_candidates()`). `choices` asks it
+  through `owner.owner_to_create()`, only for `user_not_found` and `no_account`; the command asks again under the owner
+  lock, and the transaction asks a third time. `choices` holds `new_owner` alone, never beside `owner`.
+- **One transaction, which starts with a write** (`instance_owner.create_owner_and_send_reset()`, `begin_writes()`): two
+  commands at once give one account, and the second is refused with `EMAIL_TAKEN`. It then shares `_hand_over()` with
+  `assign_owner_and_send_reset()`: the owner's mark, an unusable password, no link to a provider, one reset link.
+- **A password nobody knows, never `NO_PASSWORD`**: with that mark «Forgot password?» would answer «ask an administrator»,
+  and this account is the administrator.
+- **Its `session_version` starts as that of [any new account](sessions.md#new-account-version).**
+- **The record comes after.** Killed before the commit, nothing happened. Killed after it, a closed instance offers `owner`,
+  which finds the new account by its address; an open one has its owner already, and `user owner-link` sends the link.
+- **Nobody is named** with `--json` or `--yes`, nor in the command's log (`log_names_no_account()`): the username and the
+  address are only in the question a person reads at a terminal.
+
+Tests: `./dev.py test services backup-owner-real` (the command on a real restored database: every state, two runs, killed at
+each step, nobody named) and `./dev.py test services owner-assignment` (the rule and the transaction).

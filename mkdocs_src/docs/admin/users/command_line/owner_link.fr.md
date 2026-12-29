@@ -26,6 +26,25 @@ Sur une instance `managed`, le propriétaire reçoit deux liens uniquement par e
 
     Un lien créé avant LibreFolio 1.5 n’a aucune trace de son e-mail : `sent` reste à `false` jusqu’à ce que le lien soit utilisé ou remplacé. Cette commande le remplace.
 
+### 📬 Le propriétaire a-t-il confirmé l’adresse ? {: #owner-email-confirmed }
+
+Dans la même réponse, `owner_email_confirmed` dit si le propriétaire lit la boîte de `LIBREFOLIO_ADMIN_EMAIL` :
+
+| Valeur | Signification |
+| --- | --- |
+| `true` | Il a ouvert un lien envoyé par e-mail à cette adresse : la confirmation d’une nouvelle adresse, ou le lien de mot de passe d’une restauration |
+| `false` | L’adresse est demandée, ou est déjà la sienne, mais il n’a ouvert aucun lien de ce type |
+| `null` | On ne peut rien dire : l’adresse n’a jamais changé, personne n’est enregistré comme propriétaire, ou les données restaurées attendent encore leur propriétaire |
+
+- **Seul compte un lien que LibreFolio envoie par e-mail pour cette adresse.** Un lien affiché en ligne de commande, ou demandé avec **Mot de passe oublié ?**, ne change pas la réponse.
+- **Une nouvelle valeur de `LIBREFOLIO_ADMIN_EMAIL` repart de `false`**, même si le propriétaire avait déjà confirmé cette adresse par le passé.
+- **Après une restauration qui rend le compte au propriétaire, la valeur est `false`** jusqu’à ce qu’il ouvre le nouveau lien, même s’il avait confirmé l’adresse avant la sauvegarde.
+- **Une restauration depuis le panneau d’hébergement qui laisse au propriétaire son mot de passe laisse aussi la réponse qu’avait la sauvegarde.** Elle n’envoie aucun nouveau lien.
+
+??? info "Une adresse confirmée avant LibreFolio 1.5"
+
+    Un lien créé avant LibreFolio 1.5 n’a aucune trace de son e-mail. Une adresse confirmée avec un tel lien donne `null`.
+
 ## 🤖 La réponse pour un script {: #owner-link-json }
 
 La commande écrit une ligne JSON sur stdout. Tout le reste, lignes de journal comprises, va sur stderr.

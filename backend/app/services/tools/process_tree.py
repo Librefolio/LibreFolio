@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
+import contextlib
 import multiprocessing
 import os
 import signal
 import time
 from dataclasses import dataclass
+from os import WNOHANG, waitpid  # by name: the tests replace this module's ``os`` with the few calls they watch
 
 import psutil
 
+from backend.app.logging_config import get_logger
 from backend.app.schemas.tools import ToolMemoryLimitMode, ToolMemoryMetrics, ToolResourceMetrics
 from backend.app.services.tools.base import ToolExecutionError
 from backend.app.services.tools.resources import CgroupV2MemoryGroup, ToolResourceController
+
+logger = get_logger(__name__)
+
+#: What process 1 has to collect a killed group; every system does it in a few thousandths of a second.
+_COLLECT_SECONDS = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +60,7 @@ class OwnedProcessTree:
         self.root: ProcessIdentity | None = None
         self.group_id: int | None = None
         self.known: dict[int, ProcessIdentity] = {}
+        self.killed_at: float | None = None
         self.closed = False
 
     def prepare_resources(self, execution_id: str) -> None:
@@ -123,6 +132,30 @@ class OwnedProcessTree:
         except PermissionError:
             return True
 
+    def _collect_orphans(self) -> None:
+        """Helpers that end after their worker belong to process 1. In the container that is the server itself: until it
+        collects them they stay as ended processes, and their group never looks empty. Any other server has none here."""
+        with contextlib.suppress(ChildProcessError):
+            while waitpid(-self.group_id, WNOHANG)[0]:
+                pass
+
+    def _only_ended_left(self) -> bool:
+        """Whether the system lists the group's processes, and every one has ended: they wait for a process 1 that does not
+        collect them, run nothing and hold no memory. A list without any of them proves nothing."""
+        ended = 0
+        for process in psutil.process_iter():
+            try:
+                if os.getpgid(process.pid) != self.group_id:
+                    continue
+                if process.status() != psutil.STATUS_ZOMBIE:
+                    return False
+                ended += 1
+            except (ProcessLookupError, psutil.NoSuchProcess):
+                continue
+            except (PermissionError, psutil.AccessDenied):
+                return False
+        return ended > 0
+
     def _capture_group(self) -> None:
         if not self._group_is_owned():
             return
@@ -190,6 +223,8 @@ class OwnedProcessTree:
         )
 
     def _signal(self, *, force: bool) -> None:
+        if force and self.killed_at is None:
+            self.killed_at = time.monotonic()
         if force and self.memory_group is not None:
             try:
                 self.memory_group.kill()
@@ -217,8 +252,13 @@ class OwnedProcessTree:
             members = self.running_members()
             root_alive = self.process.exitcode is None
             memory_group_populated = self.memory_group is not None and self.memory_group.populated()
-            if not members and not root_alive and not self._group_exists() and not memory_group_populated:
-                return True
+            if not members and not root_alive and not memory_group_populated:
+                if not self._group_exists():
+                    return True
+                self._collect_orphans()
+                if self.killed_at is not None and time.monotonic() >= self.killed_at + _COLLECT_SECONDS and self._only_ended_left():
+                    logger.warning("Ended processes left for process 1 to collect", group_id=self.group_id)
+                    return True
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return False

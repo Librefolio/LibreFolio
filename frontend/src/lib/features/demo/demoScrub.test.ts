@@ -22,7 +22,8 @@ it('changes nothing else, the recording it was given included', () => {
     expect(answer).toEqual(before);
 });
 
-it('the visitor has no account: a neutral name, and no rights', () => {
-    const user = {id: 1, username: 'someone', email: 'someone@example.org', is_superuser: true, is_active: true};
-    expect(scrub('/api/v1/auth/me', {user})).toEqual({user: {...user, username: 'Demo', email: 'demo@example.com', is_superuser: false}});
+it('the visitor has a neutral name, and looks at the administration', () => {
+    const user = {id: 1, username: 'someone', email: 'someone@example.org', is_superuser: false, is_active: true};
+    expect(scrub('/api/v1/auth/users/me/deletion-preview', {username: 'someone', brokers_deleted: [], transfers_unpaired: 0})).toEqual({username: 'Demo', brokers_deleted: [], transfers_unpaired: 0});
+    expect(scrub('/api/v1/auth/me', {user})).toEqual({user: {...user, username: 'Demo', email: 'demo@example.com', is_superuser: true}});
 });

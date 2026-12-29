@@ -34,7 +34,7 @@
 
 import {expect, test, type Locator, type Page, type Request} from '../fixtures/playwright';
 
-import {login, navigateTo} from '../fixtures/auth-helpers';
+import {login, navigateTo, setLanguage} from '../fixtures/auth-helpers';
 import {expectChartCanvas} from '../fixtures/charts';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {TEST_USER} from '../fixtures/test-users';
@@ -249,6 +249,9 @@ const INVENTED = {
     benchmarkVolatility: 0.104,
     benchmarkExpectedReturn: 0.058,
 };
+
+/** What {@link RiskStubOptions.longFigures} plants; invented too. */
+const LONG_FIGURES = {start: '2024-12-24', end: '2025-11-26', days: 337, monthLoss: 0.284, expectedReturn: -3.475};
 
 /**
  * How many distinct rows the ramps above produce before they repeat.
@@ -530,6 +533,11 @@ interface RiskStubOptions {
      * gain of 0.3% although it is larger. The benchmark's active return follows the same figure.
      */
     zigzagExpectedReturn?: boolean;
+    /**
+     * Plant what takes the most room in a figure's cell: a period over two calendar years (its text names the year twice),
+     * three-digit days, the worst month with its days, and a return of four digits and a sign.
+     */
+    longFigures?: boolean;
     /**
      * Data-quality issues to plant in the answers to one section's requests (decision B).
      *
@@ -813,6 +821,7 @@ function zigzagRank(position: number, count: number): number {
  * benchmark's active return cannot disagree about an asset.
  */
 function plantedExpectedReturn(position: number, count: number, options: RiskStubOptions): number {
+    if (options.longFigures) return LONG_FIGURES.expectedReturn;
     return options.zigzagExpectedReturn ? INVENTED.zigzagExpectedReturn(zigzagRank(position, count)) : INVENTED.expectedReturn(variant(position));
 }
 
@@ -839,6 +848,12 @@ function assetSetVarOutput(request: RiskRequest, analytic: RiskAnalyticRequest, 
                 conditional_value_at_risk: valueAtRisk * INVENTED.tailWidening,
                 // RN-14: the best stretch of the horizon, the move table's «best 30 days». Invented; a window of the period.
                 ...(horizonDays > 1 ? {best_horizon: {compounded_return: 0.05 + row * 0.01, start_date: INVENTED.troughDate, end_date: INVENTED.recoveryDate}} : {}),
+                ...(horizonDays > 1 && options.longFigures
+                    ? {
+                          worst_horizon: {compounded_return: -LONG_FIGURES.monthLoss, start_date: LONG_FIGURES.start, end_date: LONG_FIGURES.end},
+                          best_horizon: {compounded_return: LONG_FIGURES.monthLoss, start_date: LONG_FIGURES.start, end_date: LONG_FIGURES.end},
+                      }
+                    : {}),
             };
         }),
     };
@@ -881,6 +896,17 @@ function assetSetDrawdownOutput(request: RiskRequest, options: RiskStubOptions) 
                 largest_rally_end_date: INVENTED.recoveryDate,
                 largest_rally_duration_days: 134,
                 average_drawdown: maximumDrawdown / 4,
+                ...(options.longFigures
+                    ? {
+                          maximum_drawdown_peak_date: LONG_FIGURES.start,
+                          maximum_drawdown_trough_date: LONG_FIGURES.end,
+                          maximum_drawdown_recovery_date: recovered ? LONG_FIGURES.end : null,
+                          maximum_drawdown_duration_days: LONG_FIGURES.days,
+                          largest_rally_start_date: LONG_FIGURES.start,
+                          largest_rally_end_date: LONG_FIGURES.end,
+                          largest_rally_duration_days: LONG_FIGURES.days,
+                      }
+                    : {}),
             };
         }),
     };
@@ -2664,6 +2690,44 @@ async function titlesSpillingOut(table: Locator, columns: readonly string[]): Pr
             }),
         [...columns],
     );
+}
+
+/**
+ * The figure cells of a level table whose text is not whole inside the cell's padding, as «column: text»; empty when every
+ * one is. A cell cuts what does not fit, so the text is held against the box it is drawn in. It fails closed: a table with
+ * no figure cell is an offender. One read, not a retry: a caller polls it.
+ */
+async function figuresCut(table: Locator): Promise<string[]> {
+    return table.evaluate((root) => {
+        const cells = [...root.querySelectorAll<HTMLElement>('tbody td[data-column-id]')].filter((cell) => cell.dataset.columnId !== 'name');
+        if (cells.length === 0) return ['no figure cell'];
+        const cut = cells.filter((cell) => {
+            const style = getComputedStyle(cell);
+            const box = cell.getBoundingClientRect();
+            const text = document.createRange();
+            text.selectNodeContents(cell);
+            return [...text.getClientRects()].some((line) => line.width > 0 && (line.left < box.left + parseFloat(style.paddingLeft) - 0.5 || line.right > box.right - parseFloat(style.paddingRight) + 0.5));
+        });
+        return [...new Set(cut.map((cell) => `${cell.dataset.columnId}: ${(cell.textContent ?? '').replace(/\s+/g, ' ').trim()}`))];
+    });
+}
+
+/**
+ * The lines under the figures of a level table that break in two, as text; empty when each part — a period, a duration, the
+ * day of a recovery — stands whole on one line. It fails closed: a table with no such line is an offender. One read, not a
+ * retry: a caller polls it.
+ */
+async function linesBroken(table: Locator): Promise<string[]> {
+    return table.evaluate((root) => {
+        const parts = [...root.querySelectorAll<HTMLElement>('[data-testid$="-detail"] > span, [data-testid^="risk-asset-set-l1-worstFall-"] > span')];
+        if (parts.length === 0) return ['no line under a figure'];
+        const broken = parts.filter((part) => {
+            const text = document.createRange();
+            text.selectNodeContents(part);
+            return new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size > 1;
+        });
+        return [...new Set(broken.map((part) => (part.textContent ?? '').replace(/\s+/g, ' ').trim()))];
+    });
 }
 
 /**
@@ -5458,6 +5522,41 @@ test.describe('Asset Global risk laboratory', () => {
         await badMonth.click();
         await expect.poll(() => lossHeaderIds(page), {message: 'bad month must come back where it was'}).toEqual(opening);
         await expect(lossTable(page).getByTestId('risk-asset-set-l1-badMonth'), 'bad month came back without its cells').toHaveCount(selected.length);
+    });
+
+    /**
+     * A figure and the small lines under it read whole, in every language: a column with a period under its figure opens as
+     * wide as a period, which is longer than most titles, and each part stands on a line of its own.
+     */
+    test('the figures of the three tables and the lines under them read whole in every language', async ({page}) => {
+        test.setTimeout(90_000);
+        await installRiskMocks(page, {longFigures: true});
+        // The lab is opened in each language, as its reader opens it; English last, the language the next test expects.
+        for (const lang of ['it', 'fr', 'es', 'en'] as const) {
+            await setLanguage(page, lang);
+            await openAssetGlobalRisk(page);
+            await waitForRiskCatalog(page);
+            await waitForLossTable(page);
+            await waitForPaidTable(page);
+            const move = page.getByTestId('risk-asset-set-move-table');
+            await expect(move).toBeVisible();
+            // Presence first: the lines that were cut are drawn, with their dates.
+            await expect(lossTable(page).getByTestId('risk-asset-set-l1-badMonth-detail').first()).toHaveText(/2024.*2025/);
+            await expect(move.getByTestId('risk-asset-set-move-rally-detail').first()).toHaveText(/2024.*2025.*337/);
+            for (const [name, table] of [
+                ['loss', lossTable(page)],
+                ['move', move],
+                ['paid', paidTable(page)],
+            ] as const) {
+                await expect.poll(() => figuresCut(table), {message: `${lang}, the ${name} table: figures cut by their cells`}).toEqual([]);
+            }
+            for (const [name, table] of [
+                ['loss', lossTable(page)],
+                ['move', move],
+            ] as const) {
+                await expect.poll(() => linesBroken(table), {message: `${lang}, the ${name} table: a line under a figure breaks in two`}).toEqual([]);
+            }
+        }
     });
 
     /**

@@ -16,6 +16,7 @@
     import KpiSection from '$lib/features/dashboard/KpiSection.svelte';
     import PortfolioCouponsCard from '$lib/features/coupon-calendar/PortfolioCouponsCard.svelte';
     import {hasCouponCard} from '$lib/features/coupon-calendar/portfolioCoupons';
+    import type {GrowthOperationsRead} from '$lib/features/dashboard/growthOperations.svelte';
     import type {PortfolioDataState} from './portfolioData';
 
     interface Props {
@@ -27,13 +28,16 @@
         brokerIds: number[] | undefined;
         /** The chart asks for the synthetic P&L candles when the user first opens that submode. */
         onRequestPnlCandles: () => void;
+        /** The operations marked on the growth chart, and how the chart asks for them. */
+        operations?: GrowthOperationsRead;
+        onRequestOperations?: (retry: boolean) => void;
         /** The tab's test ids: the Dashboard's and a broker's pages keep their own (`portfolioScopeProfile`). */
         testIds: {overviewTab: string; cashBalances: string; cashBalance: string};
         /** Opens the Allocation tab (the «Analyze →» link of the Allocation card). */
         onAnalyzeAllocation?: () => void;
     }
 
-    let {snapshot, displayCurrency, brokerIds, onRequestPnlCandles, testIds, onAnalyzeAllocation}: Props = $props();
+    let {snapshot, displayCurrency, brokerIds, onRequestPnlCandles, operations, onRequestOperations, testIds, onAnalyzeAllocation}: Props = $props();
 
     const summaryLoading = $derived(snapshot.reportLoading && !snapshot.summary);
     const historyLoading = $derived(snapshot.reportLoading && snapshot.history.length === 0);
@@ -78,6 +82,8 @@
                 brokerPnlHistory={snapshot.brokerPnlHistory}
                 pnlCandles={snapshot.pnlCandles}
                 {onRequestPnlCandles}
+                {operations}
+                {onRequestOperations}
                 incomeHistory={snapshot.incomeHistory}
                 costHistory={snapshot.costHistory}
                 depositHistory={snapshot.depositHistory}

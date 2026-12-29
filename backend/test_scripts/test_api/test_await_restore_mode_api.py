@@ -21,10 +21,10 @@ Under test, written by H-62 and missing today:
   with ``LIBREFOLIO_BLOCKED=1`` and without ``LIBREFOLIO_AWAIT_RESTORE`` answers 423 ``instance_blocked`` at the first
   request of a signed-in user — the switches are read at each call, no window opens between the mode and the block.
 - ``GET /panel/status`` adds ``mode`` (``normal|awaiting_restore``) and ``restore``: null without a restore recorded,
-  else exactly ``{state, reason, waiting, backup_created_at, stage_id}``, ``state`` as ``RestoreStatus.state`` (a
+  else exactly ``{state, reason, waiting, backup_created_at, stage_id, owner_refusal}``, ``state`` as ``RestoreStatus.state`` (a
   restore being applied is ``in_progress``), never the name of whoever confirmed it; a state it cannot read (D7) → 200,
   ``restore == {"state": "unreadable", "reason": <io|not_a_file|invalid>, "waiting": null, "backup_created_at": null,
-  "stage_id": null}``. ``PanelRestoreSummary.state`` admits ``unreadable``, its ``reason`` the reasons of a rollback or of
+  "stage_id": null, "owner_refusal": null}``. ``PanelRestoreSummary.state`` admits ``unreadable``, its ``reason`` the reasons of a rollback or of
   an unreadable state. Red until D7: the route answers Q7's 500.
 
 ``# Needs B (Q3)``, apart at the end (class ``TestNeedsB``): ``POST /backup/panel/jobs`` in the mode → 409
@@ -152,9 +152,10 @@ PANEL_ENVIRONMENT = tuple(name for variable in (STATUS_TOKEN_VARIABLE, WAKE_TOKE
 #: CL-9: and ``owner_language`` (``en``, ``it``, ``fr``, ``es`` or null: the owner's language): ten keys.
 #: CLD-14: and ``data_changed_at`` (a UTC datetime or null: when the data last changed): eleven keys.
 #: CLD-3d: and ``space_needed`` (the room each disk still needs for the jobs stopped for want of space, or null): twelve.
-#: CLD-6: and ``owner_link`` (whether the owner's pending link was emailed and whether it expired, or null): thirteen.
-PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed", "owner_link"})
-PANEL_RESTORE_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id"})
+#: CLD-6: and ``owner_link`` (whether the owner's pending link was emailed and whether it expired, or null);
+#: and ``owner_email_confirmed`` (whether the owner opened a link sent to the address the variable has now, or null): fourteen.
+PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed", "owner_link", "owner_email_confirmed"})
+PANEL_RESTORE_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id", "owner_refusal"})
 STAGE_ID = "0123456789abcdef0123456789abcdef"
 BACKUP_CREATED_AT = datetime(2026, 10, 23, 3, 0, 12, tzinfo=UTC)
 CONFIRMED_AT = datetime(2026, 10, 23, 3, 10, tzinfo=UTC)
@@ -171,7 +172,7 @@ UNREADABLE_STATE = "unreadable"
 
 def unreadable_restore(reason: str) -> dict[str, Any]:
     """The panel status's ``restore`` for a state that cannot be read (D7): its state and reason, nothing else known."""
-    return {"state": UNREADABLE_STATE, "reason": reason, "waiting": None, "backup_created_at": None, "stage_id": None}
+    return {"state": UNREADABLE_STATE, "reason": reason, "waiting": None, "backup_created_at": None, "stage_id": None, "owner_refusal": None}
 
 
 #: What the scheduler reaches past its switches (``test_system_wake.py``): none of it in the mode.

@@ -66,6 +66,9 @@ COL_AMOUNT = "Amount"
 COL_UNITS = "Units"
 COL_POSITION_ID = "Position ID"
 
+#: The cells a row must reach: one that ends before any of them (a «Total» line, a cut file) is listed.
+READ_COLUMNS = (COL_DATE, COL_TYPE, COL_DETAILS, COL_AMOUNT, COL_UNITS)
+
 # Type mapping
 TYPE_MAPPINGS: Dict[str, TransactionType] = {
     "open position": TransactionType.BUY,
@@ -79,6 +82,10 @@ TYPE_MAPPINGS: Dict[str, TransactionType] = {
 }
 
 FEE_TYPES = ("withdraw fee", "withdrawal conversion fee", "conversion fee", "overnight fee")
+
+
+#: Money movements: their Details are free text («Bank/Wire»), not an instrument and its currency.
+_TYPES_WITH_FREE_DETAILS = (TransactionType.DEPOSIT, TransactionType.WITHDRAWAL, TransactionType.INTEREST)
 
 
 def _parse_etoro_date(value: str) -> Optional[date_type]:
@@ -103,7 +110,8 @@ def _parse_ticker_from_details(details: str) -> Tuple[Optional[str], str]:
     """
     Extract ticker and currency from eToro details field.
 
-    Format: SYMBOL/CURRENCY (e.g., NKE/USD, KER/EUR)
+    Format: SYMBOL/CURRENCY (e.g., NKE/USD, KER/EUR). What follows the slash is returned as written, also when it is no
+    currency (SYN/EURO): the caller lists the row, it is never read in dollars. Without a slash, dollars.
 
     Returns:
         Tuple of (ticker, currency)
@@ -111,9 +119,9 @@ def _parse_ticker_from_details(details: str) -> Tuple[Optional[str], str]:
     if not details or details == "-":
         return None, "USD"
 
-    match = re.match(r"^([A-Z0-9]+)/([A-Z]{3})$", details.strip())
+    match = re.match(r"^([A-Z0-9]+)/(\S+)$", details.strip())
     if match:
-        return match.group(1), match.group(2)
+        return match.group(1), match.group(2).upper()
 
     return details.strip(), "USD"
 
@@ -195,12 +203,23 @@ class EtoroBrokerProvider(BRIMProvider):
                 for row in reader:
                     row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
 
-                    tx_type_raw = row.get(COL_TYPE, "").strip().lower()
-                    if not tx_type_raw:
+                    type_cell = row.get(COL_TYPE, "")  # None when the row ends before it
+                    tx_type_raw = (type_cell or "").strip().lower()
+                    if type_cell is not None and not tx_type_raw:
+                        continue
+
+                    raw_date = (row.get(COL_DATE) or "").strip()
+                    if "withdraw request" in tx_type_raw:
+                        withdrawal_requests[raw_date] += 1
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
                         continue
 
                     amount = _parse_etoro_number(row.get(COL_AMOUNT, ""))
                     if any(fee_type in tx_type_raw for fee_type in FEE_TYPES):
+                        if io.fee_is_unreadable(row.get(COL_AMOUNT), amount, None):
+                            skips.unreadable(row_num, row, "invalid fee")
+                            continue
                         if amount is None or amount == 0:
                             continue
                         tx_type = TransactionType.FEE
@@ -216,9 +235,6 @@ class EtoroBrokerProvider(BRIMProvider):
                         continue
 
                     position_id = _position_id(row)
-                    raw_date = (row.get(COL_DATE) or "").strip()
-                    if tx_type == TransactionType.WITHDRAWAL:
-                        withdrawal_requests[raw_date] += 1
                     if tx_type == TransactionType.BUY and position_id:
                         opening_rows[position_id] += 1
 
@@ -231,6 +247,10 @@ class EtoroBrokerProvider(BRIMProvider):
                     # Get ticker and currency from details
                     details = row.get(COL_DETAILS, "")
                     ticker, currency = _parse_ticker_from_details(details)
+                    if tx_type in _TYPES_WITH_FREE_DETAILS and len(currency) != 3:
+                        ticker, currency = details.strip(), "USD"
+                    if amount and skips.invalid_currency(row_num, row, currency):
+                        continue
 
                     # Asset required for some types
                     asset_id = None
@@ -355,6 +375,10 @@ class EtoroBrokerProvider(BRIMProvider):
         # 1.4.0 — overnight refunds become INTEREST (money given back, no asset): nothing is listed in the eToro notice any more (W-B87, D1).
         # 1.3.0 — overnight fees become FEE and SDRT becomes TAX; only the overnight refunds are still listed (W-B87).
         # 1.2.0 — overnight fees, their refunds and SDRT are listed in a notice with the link to open an issue (W-B87).
+        # 1.5.0, also — a fee row whose amount cannot be read is listed.
+        # 1.5.0, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
+        # 1.5.0, also — so is a row that ends too early. What follows the slash of Details is read as the currency also when it is none
+        #         (``SYN/EURO``): the row is listed, no longer an instrument of that name in dollars.
         return "1.5.0"
 
     @property

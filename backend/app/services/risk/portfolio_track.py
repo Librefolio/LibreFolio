@@ -25,6 +25,7 @@ from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.financial_math.portfolio.held_spans import asset_held_spans
 from backend.app.services.financial_math.portfolio.models import PortfolioCalculationResult
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterState, PerimeterStep, perimeter_returns
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.financial_math.portfolio.weights_on_dates import WeightsOnDate, weights_on_dates
 from backend.app.services.financial_math.returns import float_price_return
 from backend.app.services.market_series import UnionAssetSeries
@@ -248,16 +249,15 @@ class PortfolioRun:
         return [asset_id for asset_id, spans in self.spans.items() if any(start <= day <= end for start, end in spans)]
 
 
-async def load_portfolio_run(db: AsyncSession, *, user_id: int, request: RiskQueryRequest, scope_inputs: ScopeInputs) -> PortfolioRun:
+async def load_portfolio_run(db: AsyncSession, *, user_id: int, request: RiskQueryRequest, scope_inputs: ScopeInputs, reads: PortfolioReads | None = None) -> PortfolioRun:
     """The run of the scope's report, asked with the same arguments and so read from the engine's cache. A slice is the assets
     the request picks, the ones sold since included."""
     scope = _portfolio_scope(request)
     picked = tuple(scope.asset_ids or ())
     date_end = scope_inputs.composition_as_of  # the end of the range, as the scope bounded it
-    result = await PortfolioService(db)._engine_run(
+    result = await PortfolioService(db, reads)._engine_run(
         user_id=user_id,
         broker_ids=list(scope.broker_ids) if scope.broker_ids else None,
-        date_from=min(request.date_range.start, date_end),
         date_to=date_end,
         target_currency=request.target_currency,
         apply_ownership_share=scope.apply_ownership_share,
@@ -276,7 +276,9 @@ def _portfolio_scope(request: RiskQueryRequest) -> PortfolioRiskScope:
     return request.scope
 
 
-async def load_portfolio_reading(db: AsyncSession, *, user_id: int, request: RiskQueryRequest, scope_inputs: ScopeInputs, read_from: date | None = None, instants: Sequence[date] = (), quote_dates: Mapping[int, Collection[date]], run: PortfolioRun | None = None) -> PortfolioReading:
+async def load_portfolio_reading(
+    db: AsyncSession, *, user_id: int, request: RiskQueryRequest, scope_inputs: ScopeInputs, read_from: date | None = None, instants: Sequence[date] = (), quote_dates: Mapping[int, Collection[date]], run: PortfolioRun | None = None, reads: PortfolioReads | None = None
+) -> PortfolioReading:
     """What the portfolio of the request held from ``read_from``, by default the first day of its life.
 
     ``quote_dates`` are the quote days of the assets held at the end, already read for their tracks; those of the assets sold
@@ -285,7 +287,7 @@ async def load_portfolio_reading(db: AsyncSession, *, user_id: int, request: Ris
     """
     scope = _portfolio_scope(request)
     if run is None:
-        run = await load_portfolio_run(db, user_id=user_id, request=request, scope_inputs=scope_inputs)
+        run = await load_portfolio_run(db, user_id=user_id, request=request, scope_inputs=scope_inputs, reads=reads)
     date_end = run.date_end
     if read_from is None:
         read_from = run.first_day or date_end
@@ -298,6 +300,7 @@ async def load_portfolio_reading(db: AsyncSession, *, user_id: int, request: Ris
         held_at_end=scope_inputs.requested_asset_ids,
         slice_asset_ids=run.picked,
         read_from=read_from,
+        reads=reads,
     )
     left_out = [asset_id for asset_id in scope_inputs.requested_asset_ids if asset_id not in quote_dates]
     excluded = await quote_days(db, asset_ids=left_out, date_range=DateRangeModel(start=read_from, end=date_end), target_currency=request.target_currency, market_holidays=await ensure_market_holidays())

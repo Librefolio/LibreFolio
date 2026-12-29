@@ -1,16 +1,19 @@
 ---
 title: Portfolio rebalancer
-description: Bring a portfolio you already hold closer to its targets with the cash you add, counting fees and costs, without placing orders.
+description: Bring a portfolio you already hold closer to its targets with new cash and, if you choose, sales, counting fees, taxes and costs, without placing orders.
 ---
 
 # ⚖️ Portfolio rebalancer
 
 The **Portfolio rebalancer** answers one question:
 
-> Given what I already hold and the cash I bring in, which purchases bring my
-> whole portfolio as close as possible to its targets, and what do they cost?
+> Given what I already hold and the cash I bring in, which purchases and, if I
+> allow them, which sales bring my whole portfolio as close as possible to its
+> targets, and what do they cost?
 
-<!-- [Screenshot Placeholder: tools/rebalancer-result — the Portfolio rebalancer with a finished plan] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="A calculated Rebalancer plan: the header with the How good it is box (Proven optimal) and the Score box, the outcome badges, Edit configuration and Calculate new plan; the Key figures Worth today, Worth after, Costs and fees, Largest gap from target, Left in cash and Orders, beside the Calculation box; and the Allocation per entry table, with each Asset's share today, target share and final share">
+</div>
 
 Open **Tools** from the sidebar and click the Portfolio rebalancer card: it
 opens a guided planner. You describe a scenario step by step, press
@@ -29,14 +32,16 @@ sell**, also by selling (see [Strategy](strategy.md#strategy){: #strategy }).
 
 The planner has the same steps as the PAC allocator, in the same order. The
 **FX** step appears only when the scenario needs exchange rates, and one more
-step, **Tax**, only when the plan may sell. The pages
-below describe what is different here; where a step works exactly as in the
+step, **Tax**, only when the plan may sell.
+
+The pages below describe what is different here; where a step works exactly as
+in the
 PAC, they point to the [PAC allocator](../pac-allocator/index.md) instead of
 repeating it.
 
 - 🎬 **[1. Scenario, cash, brokers and positions](scenario.md)** — including [Assets and positions](scenario.md#assets-and-positions){: #assets-and-positions }
 - 🔀 **[2. Routing and targets](routing-targets.md)** — where each Asset is bought, and its [targets](routing-targets.md#targets){: #targets }
-- 🧠 **[3. Strategy and calculation](strategy.md)** — FX, [Strategy](strategy.md#strategy), Review, and what the engine does
+- 🧠 **[3. Strategy and calculation](strategy.md)** — FX, [Strategy](strategy.md#strategy), Review, what the engine does, and [Taxes on sales](tax.md)
 - 📊 **[4. Reading the result](result.md){: #reading-the-result }** — the plan, entry by entry and Broker by Broker
 
 ## ⚠️ Limits to know {: #limits }
@@ -49,6 +54,9 @@ repeating it.
   it, even with a target of $0\%$: the plan only buys, to bring the other rows
   closer, so a low target is not an order to sell. To let the plan sell, choose
   **Invest and sell**.
+- **Taxes are estimates.** The plan estimates them with the rules you write,
+  from the average cost of each position, not from its single lots. See
+  [How far to trust the figures](tax.md#how-far-to-trust).
 - **Cash below the threshold stays where it is.** If investing some money costs
   more than it brings the portfolio closer to the targets, as the table
   **Maximum acceptable cost** shows, the plan does not move it. To make the plan

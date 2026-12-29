@@ -80,6 +80,8 @@ Una radiografia di questo singolo asset, disegnata con gli stessi blocchi della 
 - 📈 **[Come si muove?](../../dashboard/risk/move.md)** — i gemelli verdi: la giornata migliore, trenta buone giornate, il rialzo più ampio e com'erano le sue giornate.
 - 🔮 **[E se…?](../../dashboard/risk/what-if.md)** — una crisi passata riprodotta sull'asset, detta in una frase; uno shock per settore o area geografica; su un'obbligazione, tassi in salita o in discesa; una simulazione.
 
+Come sulla Dashboard, uno schermo stretto mostra una domanda alla volta e uno largo ha una barra con i loro nomi.
+
 Il **tasso privo di rischio** sotto la riga del periodo (nelle altre pagine di rischio si trova accanto a **Confronta con**) è quello della dashboard e di ogni pagina di rischio: cambiarlo qui lo cambia anche lì → [scheda Rischio](../../dashboard/risk/index.md#risk-free-rate).
 
 Cosa cambia rispetto alla dashboard:

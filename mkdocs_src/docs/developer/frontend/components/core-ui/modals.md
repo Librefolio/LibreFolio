@@ -21,9 +21,7 @@ graph TD
     CM -.->|used by| DT["DataTable action confirmations"]
     CM -.->|used by| DIS["Discard-draft confirmations"]
 
-    style MB fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
-    style CM fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
-    style SMB fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
+    class MB,CM,SMB lf-main
 ```
 
 ---
@@ -216,7 +214,7 @@ The three dialogs send through one module, `utils/sync/syncRequests.ts`:
 - `createStoredPriceCountsLoader` (`utils/sync/storedPriceCountsLoader.svelte.ts`) holds those counts for
   `AssetSyncModal` and `PageSyncModal`: it counts when the dialog opens, again when its assets or range change, and
   drops a late answer.
-- `storedPriceWarning` turns the stored-price counts into an asset section's `existingIds` and `manualCount`
+- `storedPriceWarning` turns the stored-price counts into an asset section's `existingIds`
   ([the warning](#sync-overwrite-warning)).
 
 ### 📎 A section of the caller's own {: #sync-below }
@@ -263,9 +261,9 @@ one realign of the app (`profileRealign.svelte.ts`). The asset page hears its en
 
 ### ⚠️ The warning before the start {: #sync-overwrite-warning }
 
-A sync replaces the stored rows of its period with the provider's values, manual edits included. A
-section's optional `existingIds` lists the targets whose shown data already holds a stored row in
-the period.
+A sync writes every date the provider returns over its period: where a row is already stored for the
+same date, the new one replaces it, however the old one got there. A section's optional
+`existingIds` lists the targets whose shown data already holds a stored row in the period.
 
 Before **Start**, `SyncModalBase` shows one warning per active section whose targets meet it, and
 hides it once the run starts:
@@ -285,9 +283,8 @@ pairs.
 **Assets.** The pages pass nothing: `AssetSyncModal` and `PageSyncModal` count the stored prices on
 the server (`loadStoredPriceCounts()`, `utils/sync/storedPriceCounts.ts`) when the dialog opens.
 
-- They build `existingIds` from the assets that hold some, plus the section's `manualCount`, the
-  prices entered by hand.
-- When `manualCount` is above zero the warning adds a sentence about them and carries `data-manual`.
+- They build `existingIds` from the assets that hold some. The answer's `manual_count` is not read:
+  the warning does not tell the prices entered by hand apart.
 - A count that cannot be read leaves the dialog without a warning.
 
 A compared asset is not counted, and the transaction form, the PAC planner and the risk panels pass

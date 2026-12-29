@@ -346,6 +346,29 @@ describe('the laboratory, cut to the assets chosen', () => {
     });
 });
 
+describe('whether each asset can be measured, cut to the assets asked', () => {
+    const ask = (asset_ids: number[]): DemoRequest => ({method: 'POST', url: '/api/v1/risk/eligibility', body: {asset_ids, date_range: {start: '2026-02-11', end: '2027-02-11'}, target_currency: 'EUR'}});
+    const row = (asset_id: number) => ({asset_id, level: asset_id === 2 ? 'warning' : 'eligible', reasons: []});
+    /** The advice is the set's own: asset 2 is the one that begins late. */
+    const live = (ids: number[]) => ({items: ids.map(row), min_quotes: 30, stale_days: 7, common_range: {start: '2026-06-01', end: '2027-02-11'}, suggested_range: ids.includes(2) ? {start: '2026-06-01', end: '2027-02-11'} : null});
+    const kept = new Map(
+        [
+            [1, 2, 3, 4],
+            [1, 2],
+        ].map((ids) => [readQuestion(ask(ids), FRAME).pieces[0].key, live(ids)]),
+    );
+    const answered = async (ids: number[]) => answerQuestion(readQuestion(ask(ids), FRAME), async (key) => kept.get(key), createNearest(kept.keys(), FRAME));
+
+    it('a recorded set is given whole, its advice too', async () => {
+        expect(await answered([2, 1])).toMatchObject({body: live([1, 2])});
+    });
+
+    it('another one has its rows, and no advice: the one recorded was for other assets', async () => {
+        expect(await answered([4, 2])).toMatchObject({body: {items: [row(4), row(2)], min_quotes: 30, stale_days: 7, common_range: null, suggested_range: null}});
+        expect(await answered([1, 5])).toHaveProperty('missing');
+    });
+});
+
 describe('the bars by year', () => {
     const URL_ = '/api/v1/risk/query';
     const EVERY = [4, 7, 9, 12];
@@ -461,5 +484,5 @@ describe('the comparison with an index', () => {
 
 it('the whole question of any other route is the question itself', () => {
     const body = {dimension: 'sector', broker_ids: [1]};
-    expect(wholeBody({method: 'POST', url: '/api/v1/portfolio/allocation', body}, {brokers: [1, 2], pairs: [], benchmarks: [], positions: []})).toBe(body);
+    expect(wholeBody({method: 'POST', url: '/api/v1/portfolio/summary', body}, {brokers: [1, 2], pairs: [], benchmarks: [], positions: []})).toBe(body);
 });

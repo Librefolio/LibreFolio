@@ -1,9 +1,4 @@
 source	schema	field	reason
-http	AdminUserRead	has_password	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	AdminUserRead	has_way_in	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	AdminUserRead	password_allowed	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	AdminUserRead	provider_last_login_at	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	AdminUserRead	provider_linked	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
 http	AiExportAnalysisCatalogEntry	optional_dataset_ids	read from the catalogue answer by the AI Export prompt probes: ai_export_real_prompt_probe.py
 http	AiExportAnalysisCatalogEntry	required_dataset_ids	read from the catalogue answer by the AI Export prompt probes: ai_export_real_prompt_probe.py
 http	AiExportBrokerAccessDeniedProblem	denied_broker_ids	typed error body, for whoever diagnoses a refusal
@@ -37,7 +32,6 @@ http	AiExportUnsupportedSelectionProblem	selection_kind	typed error body, for wh
 http	AiExportVersionMismatchProblem	actual	typed error body, for whoever diagnoses a refusal
 http	AiExportVersionMismatchProblem	selection_id	typed error body, for whoever diagnoses a refusal
 http	AiExportVersionMismatchProblem	selection_kind	typed error body, for whoever diagnoses a refusal
-http	AuthMeResponse	session_origin	needed later: the sign-in pages, lot OD-4 of 06_oidcAccess
 http	BRCreateResult	deposits_created	read by an API test: test_brokers_api.py
 http	BRIMCheckpoint	absorbed	read by an API test: test_brim_api.py
 http	BRIMDuplicateMatch	match_level	read by an API test: test_brim_api.py
@@ -56,24 +50,15 @@ http	BrokerProfileFeeSchedule	capability_id	the broker profile goes and comes ba
 http	BrokerProfileWholeQuantityMode	capability_id	the broker profile goes and comes back whole
 http	BrokerProfileWholeQuantityMode	quantity_unit	the broker profile goes and comes back whole
 http	FAAssetPatchResult	updated_fields	read by an API test: test_assets_patch_fields.py
-http	FACouponCalendar	past_known	needed later: the profile notice about past coupons
 http	FAPricePoint	source_plugin_key	read by the AI Export backend (services/ai_export)
+http	FAStoredPriceCount	manual_count	to clean up: TODO_FUTURI.md, Campi da ripulire
 http	InviteRead	created_by_user_id	read by an API test: test_users_admin_api.py
 http	LotSummarySchema	realized_quantity	read by the AI Export backend (services/ai_export)
 http	LotSummarySchema	reference_price_source	read by the AI Export backend (services/ai_export)
 http	LotSummarySchema	reference_unit_price	read by the AI Export backend (services/ai_export)
-http	OidcLinkRead	can_sync	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	OidcLinkRead	can_unlink	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	OidcLinkRead	has_password	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	OidcLinkRead	last_login_at	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	OidcLinkRead	linked_at	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	OidcLinkRead	password_allowed	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	OidcRoundResponse	authorization_url	needed later: the sign-in pages, lot OD-4 of 06_oidcAccess
 http	OldNew_Union_str__NoneType__	old	read by a test: test_common_schemas.py (OldNew serves only updated_fields, which stays)
 http	OverLimitResolveResponse	deactivated	read by a test: test_user_limit.py
 http	OverLimitResolveResponse	revoked_invites	read by a test: test_user_limit.py
-http	PasswordLoginChoiceRead	left_out	needed later: Profile, Users tab and Settings, lot OD-5 of 06_oidcAccess
-http	PortfolioCouponBond	past_known	to clean up: TODO_FUTURI.md, Campi da ripulire
 http	PortfolioCouponBond	rate_periods	to clean up: TODO_FUTURI.md, Campi da ripulire
 http	PortfolioCouponPart	expected_report	to clean up: TODO_FUTURI.md, Campi da ripulire
 http	PortfolioCouponPaymentDay	collected_net_report	to clean up: TODO_FUTURI.md, Campi da ripulire
@@ -125,8 +110,6 @@ http	RiskVarCvarOutput	horizon_observations	read by the AI Export backend (servi
 http	SignalOutputSpec	default_reference_levels	read by the AI Export backend (services/ai_export)
 http	SignalOutputSpec	supports_reference_levels	read by the AI Export backend (services/ai_export)
 http	SignalResult	annotations	read by the AI Export backend (services/ai_export)
-http	TokenInspectResponse	password_allowed	needed later: the sign-in pages, lot OD-4 of 06_oidcAccess
-http	TokenInspectResponse	provider_link	needed later: the sign-in pages, lot OD-4 of 06_oidcAccess
 http	ToolDescriptor	input_schema	the contract, for whoever writes a client
 http	ToolDescriptor	output_schema	the contract, for whoever writes a client
 http	UnallocatedContribution	unallocated_fees_taxes	read by the AI Export backend (services/ai_export)
@@ -137,6 +120,7 @@ tool	ExactRatio	display_authority	part of the exact-number format of the planner
 tool	ExactRatio	display_scale	part of the exact-number format of the planner
 tool	PacIncumbentSolution	tax_scope_rows	needed later: sales and their taxes in the planner
 tool	PacNoOpSolution	tax_scope_rows	needed later: sales and their taxes in the planner
+tool	PlannerAccountingSummary	free_cash	to clean up: TODO_FUTURI.md, Campi da ripulire
 tool	PlannerResultSnapshot	request_fingerprint	tells whether two results are the same plan
 tool	PlannerResultSnapshot	snapshot_id	tells whether two results are the same plan
 tool	RebalancerIncumbentSolution	tax_scope_rows	needed later: sales and their taxes in the planner

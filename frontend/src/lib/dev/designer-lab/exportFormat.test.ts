@@ -587,6 +587,7 @@ describe('buildExport and parseImport — a chart category, edited by key', () =
         tableLine(14, 80, '#2B4C7E', 'light', 'sector:Zed Sector'),
         tableLine(15, 81, '#334455', 'dark', 'sector:Zed Sector'),
         tableLine(16, 90, '#5A6B7C', 'light', 'bucket:Nowhere'),
+        tableLine(18, 95, '#6A5B4C', 'light', 'country:3'),
         literal(17, {file: 2, line: 130, col: 30, raw: '#2b4c7e', key: '#2b4c7e', zone: 'svelte-script', theme: 'light', layer: 'chart-color', chart: true}),
     ];
     const WITH_CATEGORIES = catalogOf({
@@ -597,6 +598,7 @@ describe('buildExport and parseImport — a chart category, edited by key', () =
             {target: 'sector:Zed Sector', kind: 'sector', key: 'Zed Sector', light: 14, dark: 15},
             // A table without a dark value for it.
             {target: 'bucket:Nowhere', kind: 'bucket', key: 'Nowhere', light: 16, dark: null},
+            {target: 'country:3', kind: 'country', key: '3', light: 18, dark: null},
         ],
     });
     const aaa = (scope: LabChange['scope']) => make({layer: 'category', target: 'type:AAA', scope, from: '#2B4C7E', to: '#123456'});
@@ -644,7 +646,12 @@ describe('buildExport and parseImport — a chart category, edited by key', () =
     });
 
     it('reads a category change back as the Lab stored it, without translucent variants', () => {
-        const changes = [AAA, make({layer: 'category', target: 'sector:Zed Sector', scope: 'dark', from: '#334455', to: '#654321', note: 'calmer'}), make({layer: 'category', target: 'bucket:Nowhere', scope: 'light', from: '#5A6B7C', to: '#abcdef'})];
+        const changes = [
+            AAA,
+            make({layer: 'category', target: 'sector:Zed Sector', scope: 'dark', from: '#334455', to: '#654321', note: 'calmer'}),
+            make({layer: 'category', target: 'bucket:Nowhere', scope: 'light', from: '#5A6B7C', to: '#abcdef'}),
+            make({layer: 'category', target: 'country:3', scope: 'light', from: '#6A5B4C', to: '#fedcba'}),
+        ];
         const doc = exportWith(WITH_CATEGORIES, changes);
         // An export written by hand may carry the field of the literal layers: it is not read for a category.
         const result = parseImport(json({...doc, changes: doc.changes.map((c) => ({...c, alpha_variants: false}))}), emptyState(), WITH_CATEGORIES);

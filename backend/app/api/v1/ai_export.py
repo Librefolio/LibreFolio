@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.responses import Response
 
 from backend.app.api.v1.auth import get_current_user
 from backend.app.db.models import User
 from backend.app.db.session import get_session_generator
+from backend.app.logging_config import get_logger
 from backend.app.schemas.ai_export_runtime import (
     AiExportBrokerAccessDeniedProblem,
     AiExportCatalogResponse,
@@ -33,6 +35,9 @@ from backend.app.services.ai_export.runtime_service import (
     AiExportVersionMismatchError,
     target_reference,
 )
+from backend.app.services.ai_export.turns import ExportClientLeftError, ExportTimedOutError
+
+logger = get_logger(__name__)
 
 router = APIRouter(prefix="/ai-export", tags=["AI Export"])
 
@@ -57,6 +62,23 @@ def get_ai_export_snapshot_service(
     session: AsyncSession = Depends(get_session_generator),
 ) -> AiExportSnapshotService:
     return AiExportSnapshotService(session)
+
+
+async def _build_while_awaited(service: AiExportSnapshotService, user_id: int, body: AiExportSnapshotRequest, request: Request) -> AiExportSnapshotResponse | Response:
+    """The snapshot, built in its turn (EX-P5): a page that closes gives its place back at once, and its export stops."""
+
+    async def client_left() -> None:
+        while (await request.receive())["type"] != "http.disconnect":
+            pass
+
+    try:
+        return await service.build_snapshot(user_id, body, client_left=client_left)
+    except ExportClientLeftError:
+        return Response(status_code=499)  # nobody reads it
+    except ExportTimedOutError as exc:
+        logger.warning("AI export stopped: too slow, or too long in the queue", selection=body.selection.id, exc_info=exc)
+        # The status a proxy gives a request that takes too long: the page says the same for both.
+        raise HTTPException(status_code=504, detail="The AI Export did not end in time.") from exc
 
 
 @router.get(
@@ -97,11 +119,12 @@ def get_ai_export_catalog() -> AiExportCatalogResponse:
 )
 async def build_ai_export_snapshot(
     body: AiExportSnapshotRequest,
+    request: Request,
     service: AiExportSnapshotService = Depends(get_ai_export_snapshot_service),
     current_user: User = Depends(get_current_user),
-) -> AiExportSnapshotResponse:
+) -> AiExportSnapshotResponse | Response:
     try:
-        return await service.build_snapshot(current_user.id, body)
+        return await _build_while_awaited(service, current_user.id, body, request)
     except AiExportBrokerAccessDeniedError as exc:
         problem = AiExportBrokerAccessDeniedProblem(
             code="broker_access_denied",

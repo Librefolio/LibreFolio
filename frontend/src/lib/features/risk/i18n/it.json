@@ -515,7 +515,9 @@
             "benchmark": "Benchmark",
             "heldBenchmark": "Benchmark · in portafoglio, peso {share}"
           },
-          "portfolioName": "Portafoglio"
+          "portfolioName": "Portafoglio",
+          "chartTitle": "Rischio e rendimento, nel tempo",
+          "chartTitleStill": "Rischio e rendimento"
         },
         "table": {
           "weight": "Peso",
@@ -546,6 +548,10 @@
             "invalid_currency": "La valuta dei suoi prezzi non è valida",
             "zero_price": "C'è un prezzo salvato a zero: correggilo nella pagina dell'asset",
             "insufficient_history": "Troppo pochi prezzi per calcolare un rendimento"
+          },
+          "sync": {
+            "note": "Qui manca qualche barra. «Sincronizza» aiuta se l'asset esisteva già in quegli anni e a LibreFolio mancano i suoi prezzi; se è nato dopo, le barre restano vuote anche dopo.",
+            "label": "Sincronizza i prezzi dei benchmark senza barre"
           }
         },
         "trajectory": {
@@ -742,14 +748,45 @@
           "averageDrawdown": "Sotto il massimo, in media",
           "extremeDaysValue": "{value}× una campana",
           "semiDeviationValue": "verso il basso {down} · su un'oscillazione di {swing} nel periodo",
-          "semiDeviationValueWithRate": "sotto il tasso {down} · su un'oscillazione di {swing} nel periodo",
-          "semiDeviationBelowRate": "La semi-deviazione conta solo i giorni sotto il tasso privo di rischio."
+          "semiDeviationValueWithRate": "sotto il tasso {down} · su un'oscillazione di {swing} nel periodo"
         },
         "lead": {
           "both": "Per ogni 1 perso nei giorni cattivi ne ha guadagnati {omega} nei buoni; la salita più grande è durata {days}.",
           "omega": "Per ogni 1 perso nei giorni cattivi ne ha guadagnati {omega} nei buoni.",
           "omegaWithRate": "Contando dal tasso privo di rischio ({rate} l'anno): per ogni 1 perso sotto, {omega} guadagnati sopra.",
           "bothWithRate": "Contando dal tasso privo di rischio ({rate} l'anno): per ogni 1 perso sotto, {omega} guadagnati sopra; la salita più grande è durata {days}."
+        }
+      },
+      "nav": {
+        "label": "Le domande della scheda",
+        "short": {
+          "l1": "Perdite",
+          "move": "Movimenti",
+          "l2": "Diversificazione",
+          "l3": "Rendimento",
+          "l4": "Scenari"
+        },
+        "position": "{current} di {total}",
+        "previous": "Domanda precedente",
+        "next": "Domanda successiva",
+        "choose": "Scegli la domanda",
+        "figure": {
+          "l4": "replay, shock, simulazione"
+        },
+        "warning": "Questa domanda ha un avviso",
+        "error": "Questa domanda ha un errore",
+        "badge": {
+          "worst": "discesa",
+          "day": "giornata storta",
+          "month": "30 giorni storti",
+          "rally": "salita",
+          "bestDay": "giorno migliore",
+          "omega": "guadagni/perdite",
+          "bets": "scommesse",
+          "betsOf": "{value} su {positions}",
+          "uncovered": "non misurato",
+          "return": "rendimento",
+          "volatility": "volatilità"
         }
       }
     },

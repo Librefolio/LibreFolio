@@ -547,6 +547,69 @@ def test_read_code(text, expected: str):
     assert _brim_io.read_code(text) == expected
 
 
+@pytest.mark.parametrize(
+    ("code", "unknown"),
+    [
+        *[(code, False) for code in ("EUR", "eur", " EUR ", "CHF", "ALL")],
+        *[(code, True) for code in ("ZZZ", "NaN", "BTC", "USDT", "12", "CAN", "$")],
+        *[(code, True) for code in ("XXX", "XTS", "EURO", "978")],
+    ],
+)
+def test_unknown_currency_takes_only_the_three_letters_of_a_currency(code: str, unknown: bool):
+    """Stricter than ``Currency``, which also takes «no currency» (XXX), the test code (XTS), a name and a number: RED before the change
+    for the last four, when the two gave the same answer."""
+    assert _brim_io.unknown_currency(code) is unknown
+
+
+@pytest.mark.parametrize("code", ["", "  ", None])
+def test_an_empty_cell_is_no_unknown_currency(code):
+    assert _brim_io.unknown_currency(code) is False
+
+
+def test_invalid_currency_lists_the_row_with_its_code():
+    skips = _brim_io.RowSkips(["Date", "Currency"])
+
+    assert skips.invalid_currency(2, ["2025-04-10", "EUR"], "EUR") is False
+    assert skips.invalid_currency(3, ["2025-04-10", ""], "") is False
+    assert skips.notices() == []
+    assert skips.invalid_currency(4, ["2025-04-10", "zzz"], "zzz") is True
+    [notice] = skips.notices()
+    assert (notice.code, notice.evidence[0].row_numbers) == (_brim_io.ROWS_UNREADABLE, [4])
+    assert notice.evidence[0].rows[0][-1] == "invalid currency: 'ZZZ'"
+
+
+def test_invalid_symbol_lists_a_code_that_is_neither_a_coin_nor_money():
+    """The twin of ``invalid_currency`` for a crypto report, where a code no currency has is a coin. RED before the change: no such method."""
+    skips = _brim_io.RowSkips(["Date", "Currency"])
+    assert hasattr(skips, "invalid_symbol"), "RowSkips has no invalid_symbol"
+
+    for good in ("BTC", "EUR", "SOL", ""):
+        assert skips.invalid_symbol(2, ["2025-04-10", good], good) is False, good
+    assert skips.notices() == []
+    for number, bad in enumerate(("EURO", "978", "XXX"), start=3):
+        assert skips.invalid_symbol(number, ["2025-04-10", bad], bad) is True, bad
+    [notice] = skips.notices()
+    assert (notice.code, notice.evidence[0].row_numbers) == (_brim_io.ROWS_UNREADABLE, [3, 4, 5])
+    assert [cells[-1] for cells in notice.evidence[0].rows] == ["invalid currency: 'EURO'", "invalid currency: '978'", "invalid currency: 'XXX'"]
+
+
+@pytest.mark.parametrize(
+    ("code", "coins", "unreadable"),
+    [
+        ("ETH", True, False),
+        ("ETH", False, True),
+        ("EUR", False, False),
+        ("", False, False),
+        ("NaN", True, True),
+        # RED before the change: a currency written by its name or its number, and the codes of no money
+        *[(code, coins, True) for code in ("EURO", "978", "XXX", "XTS") for coins in (True, False)],
+    ],
+)
+def test_a_fee_in_a_coin_is_read_only_where_a_fee_may_be_in_a_coin(code: str, coins: bool, unreadable: bool):
+    assert _brim_io.fee_is_unreadable("1.5", Decimal("1.5"), code, coins=coins) is unreadable
+    assert _brim_io.fee_is_unreadable("0", Decimal("0"), code, coins=coins) is False
+
+
 def test_lacks_a_cell_reads_only_the_columns_it_is_given():
     row = {"Date": "2025-04-10", "Amount": None, "Notes": None}  # what ``csv.DictReader`` gives for a row of one cell
 
@@ -582,8 +645,22 @@ def test_fee_is_unreadable(amount_cell, amount, currency_cell, expected: bool):
 
 @pytest.mark.parametrize(
     ("code", "coin", "fiat"),
-    [("BTC", True, False), ("SOL", True, False), ("EUR", False, True), ("USD", False, True), ("PEN", False, True), ("XAU", False, True), ("", False, False)],
+    [
+        ("BTC", True, False),
+        ("USDT", True, False),
+        ("SOL", True, False),
+        ("EUR", False, True),
+        ("USD", False, True),
+        ("PEN", False, True),
+        ("XAU", False, True),
+        ("", False, False),
+        ("EURO", False, False),
+        ("978", False, False),
+        ("XXX", False, False),
+        ("XTS", False, False),
+    ],
 )
 def test_a_code_is_a_coin_or_a_currency(code: str, coin: bool, fiat: bool):
-    """«SOL» is Solana, though ISO 4217 lists it; the sol of today is PEN, and a metal is no coin."""
+    """«SOL» is Solana, though pycountry finds the sol of Peru (PEN) by that name, and a metal is no coin. What is written like a currency and is
+    none (its name, its number, the codes of no money) is neither: RED before the change, when the last four were money."""
     assert (_brim_io.is_coin(code), _brim_io.is_money(code)) == (coin, fiat)

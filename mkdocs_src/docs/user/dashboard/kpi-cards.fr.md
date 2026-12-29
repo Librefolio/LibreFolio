@@ -127,7 +127,7 @@ Combien vaut votre portefeuille à la fin de la période, et combien a-t-il gagn
 - **Valeur de marché** — ce que valent aux prix du marché les actifs que vous détenez → [NAV / Valeur nette](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Coût d'achat** — ce que vous ont coûté les positions que vous détenez encore, chaque achat étant valorisé au taux de change de sa propre date → [Valeur comptable](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
 - **Liquidités** — les liquidités chez vos courtiers ; survolez-les pour séparer le capital que vous avez versé des rendements que vous avez réalisés → [Poches de liquidités](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
-- **Capital versé (période)** — les dépôts moins les retraits sur la période, vert vers la droite et rouge vers la gauche ; survolez pour voir les totaux → [Capital versé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
+- **Capital versé (période)** — les dépôts moins les retraits sur la période, bleu vers la droite et gris vers la gauche ; survolez pour voir les totaux → [Capital versé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
 
 $$
 \text{Total P}\&\text{L} = \text{Net Worth} - \text{Capital put in since the start}

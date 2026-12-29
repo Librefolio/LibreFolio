@@ -534,6 +534,13 @@ def confirm_restore_check(stage_id: str, body: RestoreConfirmRequest | None = No
         raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_confirm_failed", "The restore could not be confirmed: the server's log has the cause") from None
 
 
+def _latest(data_dir: Path) -> RestoreState | None:
+    """The restore tried last: one undone over a restore whose owner has no account yet is what the administrators ask about,
+    not the one its state gives back."""
+    state = read_restore(data_dir)
+    return state.latest if state is not None else None
+
+
 @restore_router.get("/restore/status", response_model=RestoreStatus, responses={500: _STATE_UNREADABLE})
 def get_restore_status(_admin: User = Depends(require_admin)) -> RestoreStatus:
     """The restore waiting for the next start, the one being applied, or the last one that ended; ``none`` when there was
@@ -541,7 +548,7 @@ def get_restore_status(_admin: User = Depends(require_admin)) -> RestoreStatus:
     restore may wait behind it (B-32)."""
     data_dir = get_data_dir()
     try:
-        state = read_restore(data_dir)
+        state = _latest(data_dir)
     except RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
     # L10: what the room of the safety backup needs, for the administrators' status alone: the panel's has no such field.
@@ -635,7 +642,7 @@ def _state_for_outcome(data_dir: Path) -> RestoreState | None:
     """The state of the restore, for the holder of the ticket of its restart: one the file system does not let be read
     is none there, logged by the reader, so the holder learns no more than with any other ticket (B-32)."""
     try:
-        return read_restore(data_dir)
+        return _latest(data_dir)
     except RestoreStateUnreadableError:
         return None
 

@@ -123,7 +123,7 @@ Le P&L période, les rendements et la valeur nette — la première chose que vo
 
 ### 📈 Croissance du portefeuille
 
-Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou en pourcentage, ou en P&L : la ligne P&L total, les chandeliers synthétiques et les barres de revenus mensuels.
+Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou en pourcentage, ou en P&L : la ligne P&L total, les chandeliers synthétiques et les barres de revenus mensuels. Des repères sur le graphique indiquent les achats, les ventes, les dividendes, les intérêts, les récompenses, les dépôts et les retraits ; **Transactions sur le graphique** les masque ou les affiche.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-desktop-11" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absolu" alt="Graphique de croissance — Absolu">
@@ -131,6 +131,7 @@ Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou e
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 Ligne P&L" alt="Graphique de croissance — Ligne P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ Chandeliers P&L" alt="Graphique de croissance — Chandeliers P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Revenus" alt="Graphique de croissance — Revenus">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transactions sur le graphique" alt="Graphique de croissance — Transactions sur le graphique">
 </div>
 
 ### 📊 Allocation d'actifs
@@ -1196,6 +1197,20 @@ Les événements d'entreprise apparaissent sous forme de marqueurs colorés sur 
 
 ## 📉 Analyse des risques
 
+### 🧭 Une question à la fois
+
+Comment passer d'une question à l'autre dans l'onglet Risque : un menu avec les chiffres principaux de chacune sur téléphone, une barre avec leurs noms sur un écran large.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Une question à la fois">
+</div>
+
+La même chose sur la page d'un actif, avec ses trois questions.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="risk-questions" alt="🧭 Une question à la fois">
+</div>
+
 ### 📉 Combien cela peut-il faire mal ?
 
 L'onglet Risque du tableau de bord — ce que votre portefeuille a réellement traversé : les cartes Une mauvaise journée, Un mauvais mois et La pire chute, le temps passé sous le pic et la distribution des rendements quotidiens.
@@ -1400,16 +1415,6 @@ Configurez la priorité des fournisseurs et les routes de conversion pour une pa
     margin: 0;
     scroll-snap-align: start;
 }
-
-.screenshot-carousel-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #64748b;
-    text-align: center;
-    padding: 0.4rem 0.5rem 0.2rem;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
-}
 </style>
 
 ### 🔄 Tout synchroniser
@@ -1480,12 +1485,12 @@ Le catalogue des outils avec la carte de l'allocateur PAC, sa paire de versions 
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Hub des outils">
 </div>
 
-### 💶 PAC — Liquidité
+### 💶 PAC — Liquidités
 
-L'étape Liquidité avec la trésorerie provenant d'un courtier, un nouveau versement et un compte externe.
+L'étape Liquidités avec la trésorerie provenant d'un courtier, un nouveau versement et un compte externe.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidité">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidités">
 </div>
 
 ### 🏦 PAC — Courtiers
@@ -1558,4 +1563,60 @@ La preuve sous-jacente au résultat et les détails du solveur.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Preuve et solveur">
+</div>
+
+### ⚖️ Rééquilibreur — Vos positions
+
+Chaque actif avec ce que vous détenez : quantité, prix moyen payé, valeur et plus-value latente.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Rééquilibreur — Vos positions">
+</div>
+
+### ⚖️ Rééquilibreur — Cibles
+
+La répartition d'aujourd'hui à côté des cibles, avec une limite sur un actif.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Rééquilibreur — Cibles">
+</div>
+
+### ⚖️ Rééquilibreur — Stratégie
+
+« Investir seulement » ou « Investir et vendre », et le coût maximal que vous acceptez.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Rééquilibreur — Stratégie">
+</div>
+
+### ⚖️ Rééquilibreur — Fiscalité
+
+Les règles fiscales du calcul : un préréglage et le panier de chaque actif.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Rééquilibreur — Fiscalité">
+</div>
+
+### ⚖️ Rééquilibreur — Résultat
+
+Le résultat, les chiffres principaux et l'allocation après le plan.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Rééquilibreur — Résultat">
+</div>
+
+### ⚖️ Rééquilibreur — Plan opérationnel
+
+Les étapes numérotées : d'abord les ventes, puis les achats.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Rééquilibreur — Plan opérationnel">
+</div>
+
+### ⚖️ Rééquilibreur — Impôts du plan
+
+Ce que les ventes coûtent en impôts et ce qu'il faut mettre de côté.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Rééquilibreur — Impôts du plan">
 </div>

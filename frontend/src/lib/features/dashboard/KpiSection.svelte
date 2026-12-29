@@ -170,9 +170,9 @@
     const taxesOnlyStr = $derived(taxesOnlyCur ? formatMoneyExact(taxesOnlyCur.code, taxesOnlyCur.amount, {negate: true}) : '—');
 
     const netDepositedTooltipHtml = $derived(
-        tooltipRows($_('dashboard.netDepositedCapitalTooltip', {values: {deposited: '', withdrawn: ''}}).split('\n')[0], [
-            {emoji: '🟢', label: $_('dashboard.totalDeposited'), value: totalDepositedStr},
-            {emoji: '🔴', label: $_('dashboard.totalWithdrawn'), value: totalWithdrawnStr},
+        tooltipRows($_('dashboard.netDepositedCapitalTooltip'), [
+            {emoji: '📥', label: $_('dashboard.totalDeposited'), value: totalDepositedStr},
+            {emoji: '📤', label: $_('dashboard.totalWithdrawn'), value: totalWithdrawnStr},
         ]),
     );
     // The three kinds of income and their figures come from the backend and add up to the row: never sum the history here.
@@ -189,7 +189,7 @@
         );
     });
     const feesTooltipHtml = $derived(
-        tooltipRows($_('dashboard.feesAndTaxesTooltip', {values: {fees: '', taxes: ''}}).split('\n')[0], [
+        tooltipRows($_('dashboard.feesAndTaxesTooltip'), [
             {emoji: '🏦', label: $_('dashboard.feesLabel') || 'Commissions', value: feesOnlyStr},
             {emoji: '🏛️', label: $_('dashboard.taxesLabel') || 'Taxes', value: taxesOnlyStr},
         ]),
@@ -235,6 +235,11 @@
     }
     function pnlValueColor(val: number) {
         return signTone(val, 'kpi');
+    }
+    /** Money moved in or out is no gain and no loss: a colour for what comes in, the secondary text for what goes out, neutral at zero. */
+    function flowValueColor(val: number) {
+        if (val > 0) return 'text-lf-series-cash-in';
+        return val < 0 ? 'text-lf-secondary' : SIGN_TEXT.kpi.zero;
     }
 
     const roiVal = $derived(summary ? (ratioToPercent(summary.simple_roi_percent) ?? Number.NaN) : 0);
@@ -336,7 +341,17 @@
                         barColor={SIGN_BAR.kpi.gain}
                         valueColor={incomeAmt === 0 ? SIGN_TEXT.kpi.zero : SIGN_TEXT.kpi.gain}
                     />
-                    <KpiMetricBar label={$_('dashboard.feesAndTaxes')} tooltipHtml={feesTooltipHtml} value={feesStr} numericValue={feesAmt} formatValue={fmtMoney} barPct={pnlBarPct(feesAmt)} barColor={SIGN_BAR.kpi.loss} valueColor={feesAmt === 0 ? SIGN_TEXT.kpi.zero : SIGN_TEXT.kpi.loss} />
+                    <KpiMetricBar
+                        testid="kpi-fees-taxes"
+                        label={$_('dashboard.feesAndTaxes')}
+                        tooltipHtml={feesTooltipHtml}
+                        value={feesStr}
+                        numericValue={feesAmt}
+                        formatValue={fmtMoney}
+                        barPct={pnlBarPct(feesAmt)}
+                        barColor={SIGN_BAR.kpi.loss}
+                        valueColor={feesAmt === 0 ? SIGN_TEXT.kpi.zero : SIGN_TEXT.kpi.loss}
+                    />
                 </div>
                 <p class="text-[10px] text-lf-muted mt-1 italic">{$_('dashboard.cashFlowAdjustedResult')}</p>
             </div>
@@ -418,18 +433,20 @@
                         markerTooltip="{$_('dashboard.marketValueStart')}: {marketValueStartStr}"
                     />
                     <KpiMetricBar
+                        testid="kpi-book-value"
                         label={$_('dashboard.bookValue')}
                         tooltip={$_('dashboard.bookValueTooltip')}
                         value={purchaseCostStr}
                         numericValue={purchaseCostAmt}
                         formatValue={fmtMoneyUnsigned}
                         barPct={purchaseCostBarPct}
-                        barColor="bg-lf-cat-etf"
+                        barColor="bg-lf-series-book-value"
                         marker={purchaseCostStartMarkerPct > 0 ? purchaseCostStartMarkerPct : undefined}
                         markerLabel={$_('dashboard.bookValueStart')}
                         markerTooltip="{$_('dashboard.bookValueStart')}: {purchaseCostStartStr}"
                     />
                     <KpiMetricBar
+                        testid="kpi-cash"
                         label={$_('dashboard.cashValue')}
                         tooltipHtml={cashTooltipHtml}
                         tooltip={cashTooltipHtml ? undefined : $_('dashboard.cashValueTooltip')}
@@ -448,10 +465,13 @@
                         value={netDepositedStr}
                         numericValue={netDepositedCur ? netDepositedAmt : undefined}
                         formatValue={(v) => formatCurrencyAmountPlain(v, netDepositedCur?.code ?? displayCurrency, {showSign: true})}
+                        testId="kpi-net-deposited"
                         valueTestId="kpi-net-deposited-value"
                         depositPct={depositBarPct}
                         withdrawPct={withdrawBarPct}
-                        valueColor={pnlValueColor(netDepositedAmt)}
+                        valueColor={flowValueColor(netDepositedAmt)}
+                        positiveColor="bg-lf-series-cash-in"
+                        negativeColor="bg-lf-secondary"
                     />
                 </div>
                 <p class="text-[10px] text-lf-muted mt-1 italic">{$_('dashboard.periodScopeNote')}</p>

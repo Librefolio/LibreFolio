@@ -7,6 +7,7 @@
  */
 
 import {describe, it, expect} from 'vitest';
+import {rolePair} from '$lib/theme/seriesRoles';
 import {lotDisplayState, lotStateColor, lotStateSymbol, type LotDisplayState} from './lotStateVisual';
 
 describe('lotDisplayState', () => {
@@ -36,12 +37,12 @@ describe('lotDisplayState', () => {
 
 describe('lotStateColor', () => {
     const cases: Array<[LotDisplayState, boolean, string]> = [
-        ['OPEN', true, '#3f86fa'],
-        ['OPEN', false, '#155eef'],
-        ['PARTIAL', true, '#f59e0b'],
-        ['PARTIAL', false, '#ae4e00'],
-        ['CLOSED', true, '#a9b0bb'],
-        ['CLOSED', false, '#727b87'],
+        ['OPEN', true, rolePair('--lf-success').dark],
+        ['OPEN', false, rolePair('--lf-success').light],
+        ['PARTIAL', true, rolePair('--lf-warning').dark],
+        ['PARTIAL', false, rolePair('--lf-warning').light],
+        ['CLOSED', true, rolePair('--lf-cat-other').dark],
+        ['CLOSED', false, rolePair('--lf-cat-other').light],
     ];
     it.each(cases)('colours %s (dark=%s)', (state, dark, hex) => {
         expect(lotStateColor(state, dark)).toBe(hex);

@@ -877,9 +877,10 @@ class TestTestLaneRunsOnTheInstanceDefaults:
     @staticmethod
     def lane_exports(lane) -> dict[str, str]:
         """What ``configure_test_runtime`` itself sets, among the names these tests look at: the planner's seeds are the
-        lane's own, the test server's (lot SEEDS of project 67), whatever the shell or the dotenv file holds."""
+        lane's own, the test server's (lot SEEDS of project 67), and an AI Export of the lane starts no process, whatever
+        the shell or the dotenv file holds."""
         seeds = ",".join(str(seed) for seed in test_server_helper_module.TEST_SERVER_PLANNER_SEEDS)
-        return {"TEST_PORT": str(lane.port), "LIBREFOLIO_TEST_DATA_DIR": str(lane.data_dir.resolve()), "LIBREFOLIO_TEST_MODE": "1", "LIBREFOLIO_PLANNER_SEEDS": seeds}
+        return {"TEST_PORT": str(lane.port), "LIBREFOLIO_TEST_DATA_DIR": str(lane.data_dir.resolve()), "LIBREFOLIO_TEST_MODE": "1", "LIBREFOLIO_PLANNER_SEEDS": seeds, "LIBREFOLIO_AI_EXPORT_PROCESSES": "1"}
 
     @staticmethod
     def present(names) -> dict[str, str]:
@@ -2439,7 +2440,7 @@ class TestDemoIsMadeWithTheGallerysLane:
 
     @pytest.mark.parametrize(
         ("flags", "minutes"),
-        [(("--strict",), 90), (("--currency", "EUR"), 60)],
+        [(("--strict",), 130), (("--currency", "EUR"), 85)],
         ids=["release", "nightly"],
     )
     def test_on_ci_a_recording_ends_by_itself_and_the_parts_cut_off_are_missing(self, gallery_lane, runtime_env, capsys, flags, minutes):
@@ -2514,11 +2515,11 @@ class TestDemoIsMadeWithTheGallerysLane:
         ("clock", "ci", "currency", "waited", "goes_on"),
         [
             ("23:55:00", True, None, 300, True),
-            ("23:30:00", True, None, None, False),
-            ("23:30:00", True, "EUR", 1800, True),
+            ("23:00:00", True, None, None, False),
+            ("23:00:00", True, "EUR", 3600, True),
             ("22:30:00", True, "EUR", None, True),
-            ("22:30:00", True, None, None, True),
-            ("23:30:00", False, None, None, True),
+            ("21:50:00", True, None, None, True),
+            ("23:00:00", False, None, None, True),
         ],
         ids=["ci-late", "ci-too-far-to-wait", "nightly-late", "nightly-early", "ci-early", "computer-late"],
     )
@@ -2536,7 +2537,7 @@ class TestDemoIsMadeWithTheGallerysLane:
 
     @pytest.mark.parametrize(
         ("clock", "again"),
-        [("22:15:00", None), ("22:20:00", "23:45 UTC on 2027-02-11"), ("23:20:00", "23:45 UTC on 2027-02-11"), ("23:40:00", None), ("23:50:00", None)],
+        [("21:35:00", None), ("21:40:00", "23:45 UTC on 2027-02-11"), ("23:10:00", "23:45 UTC on 2027-02-11"), ("23:20:00", None), ("23:50:00", None)],
         ids=["in-time", "late-once-there", "late", "waits-there", "there-tomorrow"],
     )
     def test_a_release_published_too_late_stops_before_the_builds_and_says_when_to_run_again(self, capsys, clock, again):

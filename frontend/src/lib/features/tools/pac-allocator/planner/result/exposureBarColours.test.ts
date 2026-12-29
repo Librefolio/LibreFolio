@@ -50,7 +50,7 @@ import {setRoleReader} from '$lib/theme/roleColors';
 import {themed} from '$lib/theme/themePair';
 import {ASSET_TYPE_FAMILY} from '$lib/utils/assetTypes';
 import type {PlannerExactNumber} from '../types';
-import {actualColours, idealColour} from './exposureBarColours';
+import {actualColours, idealColour, isMissingWeight} from './exposureBarColours';
 import {toPlannerId} from '../source';
 import {compareExact, UNCATEGORISED_CATEGORY_ID, type WeightRow} from './model';
 
@@ -233,22 +233,25 @@ interface Exception {
 }
 
 /**
- * The two recorded exceptions, both in the light theme, accepted with the grey (§1.7): «Unknown», the unclassified
- * bucket, measured 8.046; and the «Other» grey that OTHER and Other share, measured 8.696 (8.69 in the coordinator's
- * measure). The dark theme has none: its nearest colour, «Unknown» again, is at 10.07.
- */
-/**
- * The countries' shades past the sequence's end that sit under the floor (TL-5 of project 67, measured on 24/11/2026): their
- * ranks among the first 250 countries, and the closest distance. A finding for the designer, not a decision: see the test.
+ * The countries' shades past the sequence's end that sit under the floor (TL-5 of project 67; measured again on 26/12/2026,
+ * on the countries' own list, GR-D9): their ranks among the first 250 countries, and the closest distance. In light the
+ * shades of the fourteenth country, a slate; in dark none. A finding for the designer, not a decision: see the test.
  */
 const COUNTRY_SHADES_UNDER_FLOOR: Record<Theme, {ranks: number[]; closest: number}> = {
-    light: {ranks: [24, 27, 34, 38, 41, 48, 52, 54, 108, 111, 118, 122, 125, 132, 136, 138, 192, 195, 202, 206, 209, 216, 220, 222], closest: 1.06},
-    dark: {ranks: [27, 34, 38, 39, 41, 52, 111, 118, 122, 123, 125, 136, 195, 202, 206, 207, 209, 220], closest: 6.95},
+    light: {ranks: [41, 55, 83, 97, 125, 139, 167, 181, 209, 223], closest: 2.94},
+    dark: {ranks: [], closest: Infinity},
 };
 
+/**
+ * The two recorded exceptions, both in the light theme. «Unknown» was accepted with the grey (§1.7), at 8.05 before round
+ * 5 moved it away; the sector «Other», accepted with it, is a warm grey since round 5, well past the floor. The second is
+ * the third subtype of the ETF (GR-D25, 26/12/2026): the ideal is always the upper bar of the pair, one grey in every
+ * row, named by the legend; colour is not the only cue. The distance comes from the ETF's round 5 blue at the designer's
+ * 45 % step, not from GR-D4. The dark theme has none.
+ */
 const EXCEPTIONS: readonly Exception[] = [
-    {theme: 'light', categories: ['bucket Unknown'], recorded: 8.05},
-    {theme: 'light', categories: ['type OTHER', 'sector Other'], recorded: 8.7},
+    {theme: 'light', categories: ['bucket Unknown'], recorded: 9.74},
+    {theme: 'light', categories: ['ETF shade 3'], recorded: 7.92},
 ];
 
 /** tokens.css, parsed by the colour gate's own module. */
@@ -343,8 +346,8 @@ describe('the rule of the 10s — the ideal stays apart from every colour a row 
         expect(Math.min(...under.map(({distance}) => distance)), 'the closest is no closer than recorded').toBeGreaterThanOrEqual(recorded.closest - TOLERANCE);
     });
 
-    it('records exactly two exceptions, both in the light theme: «Unknown» and the «Other» grey, each one colour', () => {
-        expect(EXCEPTIONS.map(({theme, categories}) => `${theme}: ${categories.join(' + ')}`)).toEqual(['light: bucket Unknown', 'light: type OTHER + sector Other']);
+    it('records exactly two exceptions, both in the light theme: «Unknown» and the third subtype of the ETF, each one colour', () => {
+        expect(EXCEPTIONS.map(({theme, categories}) => `${theme}: ${categories.join(' + ')}`)).toEqual(['light: bucket Unknown', 'light: ETF shade 3']);
         const colours = rowColours(false);
         for (const {categories} of EXCEPTIONS) {
             const excepted = colours.filter(({category}) => categories.includes(category));
@@ -364,16 +367,16 @@ describe('the rule of the 10s — the ideal stays apart from every colour a row 
             rowColours(dark)
                 .map(({category, colour}) => ({category, distance: deltaE00(idealColour(dark), colour)}))
                 .sort((a, b) => a.distance - b.distance);
-        // Light: the three closest colours are the excepted ones, each between its record and the floor.
-        const light = closest(false).slice(0, 3);
+        // Light: the closest colours are the excepted ones, each between its record and the floor.
+        const light = closest(false).slice(0, EXCEPTIONS.length);
         expect(light.map(({category}) => category).sort()).toEqual(EXCEPTIONS.flatMap(({categories}) => categories).sort());
         for (const {category, distance} of light) {
             expect(distance, category).toBeGreaterThanOrEqual(EXCEPTIONS.find(({categories}) => categories.includes(category))!.recorded - TOLERANCE);
             expect(distance, category).toBeLessThan(FLOOR);
         }
-        // Dark: the closest colour is the floor or past it — «Unknown», by a tenth.
+        // Dark: the closest colour is past the floor, a shade of the crowdfunding's plum.
         const [nearestDark] = closest(true);
-        expect(nearestDark.category).toBe('bucket Unknown');
+        expect(nearestDark.category).toBe('CROWDFUND shade 1');
         expect(nearestDark.distance).toBeGreaterThanOrEqual(FLOOR);
     });
 
@@ -445,5 +448,12 @@ describe('the rule of the 10s — each red path, on synthetic colours', () => {
 
         expect(verdict.under.map(pairOf)).toEqual([`dark excepted ${BETWEEN}`]);
         expect([...verdict.closer, ...verdict.unneeded, ...verdict.stale]).toEqual([]);
+    });
+});
+
+describe('isMissingWeight — the rows with no data behind them (GR-5)', () => {
+    it('the uncategorised remainder and an «Unknown» bucket; never «Other», nor a category', () => {
+        for (const id of [UNCATEGORISED_CATEGORY_ID, 'Unknown', 'UNKNOWN']) expect(isMissingWeight(id), id).toBe(true);
+        for (const id of ['Other', 'OTHER', 'enc:Health_20Care', 'Technology', 'ETF_STOCK', 'ITA', 'cash']) expect(isMissingWeight(id), id).toBe(false);
     });
 });

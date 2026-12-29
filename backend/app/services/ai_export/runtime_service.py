@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from functools import cache
@@ -62,6 +62,7 @@ from backend.app.services.ai_export.analyses.spec import (
     AnalysisSpec,
     UnknownAnalysisError,
 )
+from backend.app.services.ai_export.build_ahead import sections_built_ahead
 from backend.app.services.ai_export.catalog_visibility import CatalogVisibility
 from backend.app.services.ai_export.components.asset_resources import AssetNotFoundError
 from backend.app.services.ai_export.components.broker_scope import ASSET_FX_BROKER_COMPONENT_IDS, REASON_NO_OWNED_BROKERS
@@ -93,6 +94,7 @@ from backend.app.services.ai_export.temporal.policy import (
     EventSelectionPolicy,
     indicator_history_row_limit,
 )
+from backend.app.services.ai_export.turns import build_in_turn
 from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 from backend.app.utils.date_range_limits import BulkTooManyDaysError
 from backend.app.utils.datetime_utils import latest_range_end
@@ -788,8 +790,29 @@ class AiExportSnapshotService:
         self,
         user_id: int,
         request: AiExportSnapshotRequest,
+        *,
+        client_left: Callable[[], Awaitable[None]] | None = None,
     ) -> AiExportSnapshotResponse:
+        """Build the snapshot when no other export runs in this process (EX-P5, ``turns.py``).
+
+        A request that cannot be served is refused before any wait. ``client_left`` ends when the page that asked is
+        gone: the request then raises ``ExportClientLeftError``, never built if it still waited, stopped if not.
+        """
         prepared = await self.prepare_request(user_id, request)
+        waited = False
+
+        async def release_connection() -> None:
+            nonlocal waited
+            waited = True
+            await self.db.close()  # the session opens a new connection at its next read
+
+        async def build() -> AiExportSnapshotResponse:
+            # After a wait the brokers are read again: the user's access may have changed meanwhile.
+            return await self._build_prepared(await self.prepare_request(user_id, request) if waited else prepared)
+
+        return await build_in_turn(build, before_wait=release_connection, client_left=client_left)
+
+    async def _build_prepared(self, prepared: AiExportPreparedRequest) -> AiExportSnapshotResponse:
         # The bounded request (R13-SEC7-1): the meta's period and snapshot date are the ones the components built.
         request = prepared.request
         context = BuildContext(
@@ -800,48 +823,50 @@ class AiExportSnapshotService:
             session=self.db,
         )
         detail_level = DetailLevel(request.detail_level.value)
+        needed = [prepared.dataset] if prepared.dataset is not None else [self.dataset_registry.get(dataset_id) for dataset_id in prepared.analysis.required_dataset_ids]
         try:
-            if prepared.dataset is not None:
-                composition = await self.composer.compose_dataset(
-                    prepared.dataset,
-                    context,
-                    detail_level=detail_level,
-                    expected_version=request.selection.version,
-                )
-                dataset_manifest = (
-                    AiExportDatasetManifestEntry(
-                        dataset_id=composition.dataset_id,
-                        dataset_version=composition.dataset_version,
-                        role=AiExportManifestRole.SELECTED,
-                    ),
-                )
-                analysis_contract = None
-                envelopes = composition.sections
-            else:
-                assert prepared.analysis is not None
-                composition = await self.composer.compose_analysis(
-                    prepared.analysis,
-                    self.dataset_registry,
-                    context,
-                    detail_level=detail_level,
-                    expected_version=request.selection.version,
-                )
-                required_ids = set(prepared.analysis.required_dataset_ids)
-                dataset_manifest = tuple(
-                    AiExportDatasetManifestEntry(
-                        dataset_id=dataset_id,
-                        dataset_version=self.dataset_registry.get(dataset_id).version,
-                        role=(AiExportManifestRole.REQUIRED if dataset_id in required_ids else AiExportManifestRole.OPTIONAL),
+            async with sections_built_ahead(context, needed, detail_level=detail_level):
+                if prepared.dataset is not None:
+                    composition = await self.composer.compose_dataset(
+                        prepared.dataset,
+                        context,
+                        detail_level=detail_level,
+                        expected_version=request.selection.version,
                     )
-                    for dataset_id in composition.dataset_ids
-                )
-                analysis_contract = AiExportAnalysisContract(
-                    instruction_template_id=prepared.analysis.instruction_template_id,
-                    instruction_template_version=prepared.analysis.instruction_template_version,
-                    response_contract_id=prepared.analysis.response_contract_id,
-                    response_contract_version=prepared.analysis.response_contract_version,
-                )
-                envelopes = composition.sections
+                    dataset_manifest = (
+                        AiExportDatasetManifestEntry(
+                            dataset_id=composition.dataset_id,
+                            dataset_version=composition.dataset_version,
+                            role=AiExportManifestRole.SELECTED,
+                        ),
+                    )
+                    analysis_contract = None
+                    envelopes = composition.sections
+                else:
+                    assert prepared.analysis is not None
+                    composition = await self.composer.compose_analysis(
+                        prepared.analysis,
+                        self.dataset_registry,
+                        context,
+                        detail_level=detail_level,
+                        expected_version=request.selection.version,
+                    )
+                    required_ids = set(prepared.analysis.required_dataset_ids)
+                    dataset_manifest = tuple(
+                        AiExportDatasetManifestEntry(
+                            dataset_id=dataset_id,
+                            dataset_version=self.dataset_registry.get(dataset_id).version,
+                            role=(AiExportManifestRole.REQUIRED if dataset_id in required_ids else AiExportManifestRole.OPTIONAL),
+                        )
+                        for dataset_id in composition.dataset_ids
+                    )
+                    analysis_contract = AiExportAnalysisContract(
+                        instruction_template_id=prepared.analysis.instruction_template_id,
+                        instruction_template_version=prepared.analysis.instruction_template_version,
+                        response_contract_id=prepared.analysis.response_contract_id,
+                        response_contract_version=prepared.analysis.response_contract_version,
+                    )
+                    envelopes = composition.sections
         except (DatasetVersionMismatchError, AnalysisVersionMismatchError) as exc:
             raise AiExportVersionMismatchError(
                 "selection.version",

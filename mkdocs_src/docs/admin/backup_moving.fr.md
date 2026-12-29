@@ -210,6 +210,8 @@ Pour en ouvrir une, avec `--identity-file` : la commande ne change rien et se te
 | LibreFolio ne démarre pas, et son journal contient `The data could not be put back from the safety backup` | La remise en place des anciennes données a échoué elle aussi, par exemple à cause d'une erreur de disque ou de permissions, ou une sauvegarde de sécurité modifiée sur le disque | Corrigez la cause indiquée par le journal : chaque démarrage réessaie |
 | `Failed to apply database migrations` après une décompression à la main | Une archive d'un LibreFolio plus récent, ou une migration qui échoue : le journal contient l'erreur | Pour une archive plus récente, `docker compose down`, puis utilisez la version qui l'a créée ou une plus récente ([Jamais de retour en arrière](#never-backwards)) |
 
+Sur une instance gérée, une restauration annulée peut laisser l'instance fermée, si le propriétaire n'a pas de compte dans les données actuelles. [`backup pending`](cli_backup/pending.md#backup-pending) dit quoi faire.
+
 Tant que l'état de la restauration ne peut pas être lu, aucune copie vérifiée n'est supprimée.
 
 ### 🖱️ Ce que dit Paramètres › Administration › Sauvegarde {: #restore-settings-problems }

@@ -3,9 +3,9 @@
 Owner: workstream H (platform). A hosting panel that created an instance with ``LIBREFOLIO_ADMIN_EMAIL`` reads here
 whether its customer has activated it: the state of the initial administrator's setup (workstream A,
 ``bootstrap_admin_service.admin_setup_status``) and, while a link works, until when; and, since H-62, the instance's
-``mode`` and its ``restore`` (state, reason, waiting, the backup's date and the stage; ``owner_assignment`` as the reason of a committed restore whose owner has no account yet, CL-6; ``unreadable`` with its reason
+``mode`` and its ``restore`` (state, reason, waiting, the backup's date and the stage; ``owner_assignment`` as the reason of a committed restore whose owner has no account yet, CL-6, and in ``owner_refusal`` one word that says why; ``unreadable`` with its reason
 when the state of the restore cannot be read, D7), and ``users_used`` / ``users_limit`` (H5-1, the cloud's request C5:
-how many places the users take and how many the instance may hold), and, since CL-9, the owner's chosen ``owner_language``; and, since CLD-14, ``data_changed_at``, when the data last changed (``services/platform/data_mark.py``; reading the status never moves it); and, since CLD-6, ``owner_link``: whether the link the owner must open was emailed and whether it expired, never the link. Nothing else: no email, no username. The route wants ``LIBREFOLIO_PANEL_STATUS_TOKEN`` (``services/platform/hosting_panel/access.py``):
+how many places the users take and how many the instance may hold), and, since CL-9, the owner's chosen ``owner_language``; and, since CLD-14, ``data_changed_at``, when the data last changed (``services/platform/data_mark.py``; reading the status never moves it); and, since CLD-6, ``owner_link``: whether the link the owner must open was emailed and whether it expired, never the link; and ``owner_email_confirmed``: whether the owner opened a link sent to the address the variable has now. Nothing else: no email, no username. The route wants ``LIBREFOLIO_PANEL_STATUS_TOKEN`` (``services/platform/hosting_panel/access.py``):
 unset, it answers 404. It answers on a blocked instance (``api/v1/instance_block.py``).
 """
 
@@ -31,6 +31,7 @@ from backend.app.services.platform.hosting_panel import metrics
 from backend.app.services.platform.hosting_panel.access import PanelCaller, PanelScope, panel_access
 from backend.app.services.platform.instance_backup import apply as restore_apply
 from backend.app.services.platform.instance_backup import space_needed
+from backend.app.services.platform.instance_backup.owner import owner_choice_required
 from backend.app.services.platform.instance_key_check import instance_key_state
 from backend.app.utils.datetime_utils import utcnow
 
@@ -55,7 +56,8 @@ async def get_panel_status(
     instance's mode, and its restore (H-62): its state and why it waits, without who confirmed it; and how many places
     its users take, with the limit (H5-1): two counts, never a name or an address; and where the change of the owner's address
     stands (A5-1b, H5-4): pending its confirmation, blocked, or none; and when the data last changed (CLD-14); and
-    whether the owner's pending link was emailed and still works (CLD-6)."""
+    whether the owner's pending link was emailed and still works (CLD-6); and whether the owner proved that they read the
+    mailbox of the address the host names now."""
     status = await admin_setup_status(session, now=utcnow())
     expires_at = status.setup_expires_at if status.state.value == AdminSetupState.PENDING.value else None
     usage = await user_usage(session)
@@ -63,7 +65,7 @@ async def get_panel_status(
         admin_setup=status.state.value,
         setup_expires_at=expires_at,
         mode="awaiting_restore" if awaiting_restore() else "normal",
-        restore=await _restore_summary(),
+        restore=await _restore_summary(session),
         users_used=usage.used,
         # An unusable LIBREFOLIO_MAX_USERS reads as a limit of 0 for the registration (closed); the audit stops the start with it,
         # and the status never fails on it (CL-1): no valid limit, no number.
@@ -75,6 +77,7 @@ async def get_panel_status(
         data_changed_at=await asyncio.to_thread(data_mark.read_mark),
         space_needed=await _space_needed(),
         owner_link=await _owner_link(session),
+        owner_email_confirmed=await _owner_email_confirmed(session),
     )
 
 
@@ -84,6 +87,21 @@ async def _owner_link(session: AsyncSession) -> PanelOwnerLink | None:
     if link is None:
         return None
     return PanelOwnerLink(purpose=link.purpose, sent=link.sent, expires_at=link.expires_at, expired=link.expired)
+
+
+async def _owner_email_confirmed(session: AsyncSession) -> bool | None:
+    """Whether the owner opened a link sent to the address the host names now; None when nothing can be said, as while a
+    restore is under way or still owes the owner their account: what the restored data says of its links is no proof yet.
+    The restore is read before the links: read after, a hand-over ended in between would vouch for links read before it."""
+    try:
+        state = await asyncio.to_thread(restore_apply.read_restore, get_data_dir())
+    except restore_apply.RestoreStateUnreadableError:
+        return None
+    if state is not None and state.status in _IN_PROGRESS:
+        return None
+    if await asyncio.to_thread(restore_apply.owner_assignment_problem, get_data_dir()) is not None:
+        return None
+    return await instance_owner.owner_email_confirmed(session)
 
 
 async def _space_needed() -> PanelSpaceNeeded | None:
@@ -100,10 +118,11 @@ async def _owner_language(session: AsyncSession) -> Literal["en", "it", "fr", "e
     return cast(Literal["en", "it", "fr", "es"] | None, supported_email_language(chosen))
 
 
-async def _restore_summary() -> PanelRestoreSummary | None:
+async def _restore_summary(session: AsyncSession) -> PanelRestoreSummary | None:
     """The restore of the data directory, or None when none was ever recorded. A state that cannot be read is the state
     ``unreadable`` with B's reason (D7: the panel always reads it, never a 500; never «none», a restore may wait behind
-    it)."""
+    it). ``owner_refusal`` tells why the owner has no account; it never replaces ``reason``, and with ``no_account`` the
+    instance serves, so ``reason`` stays empty."""
     try:
         state = await asyncio.to_thread(restore_apply.read_restore, get_data_dir())
         owner_problem = await asyncio.to_thread(restore_apply.owner_assignment_problem, get_data_dir())
@@ -113,7 +132,15 @@ async def _restore_summary() -> PanelRestoreSummary | None:
         return None
     # CL-6: committed, but the owner of the restored data has no account yet (pending, or refused): the instance serves no data
     reason = "owner_assignment" if state.status == "committed" and owner_problem is not None else state.reason
-    return PanelRestoreSummary(state="in_progress" if state.status in _IN_PROGRESS else state.status, reason=reason, waiting=state.waiting, backup_created_at=state.backup_created_at, stage_id=state.stage_id)
+    without_owner = state.status == "committed" and owner_choice_required() and await instance_owner.recorded_owner(session) is None
+    return PanelRestoreSummary(
+        state="in_progress" if state.status in _IN_PROGRESS else state.status,
+        reason=reason,
+        waiting=state.waiting,
+        backup_created_at=state.backup_created_at,
+        stage_id=state.stage_id,
+        owner_refusal=restore_apply.owner_refusal(state, without_owner=without_owner),
+    )
 
 
 _METRICS_RESPONSES: dict[int | str, dict] = {

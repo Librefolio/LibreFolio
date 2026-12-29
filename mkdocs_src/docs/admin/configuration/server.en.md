@@ -63,3 +63,13 @@ At `DEBUG` or `TRACE`, the web app also writes to the browser's console every fa
 Memory, in MB, of the image-preview cache, for each server process.
 
 **Default**: `50`.
+
+## `LIBREFOLIO_AI_EXPORT_PROCESSES` {: #librefolio-ai-export-processes }
+
+The most processes an [AI Export](../../user/ai-export/index.md) may use to compute the indicators of your assets, the server included. More processes make it faster and take more memory while it runs. `1` leaves everything to the server.
+
+**Default**: _not set_: LibreFolio chooses, from the number of assets, the CPUs and the free memory.
+
+- It is a ceiling: with a higher number LibreFolio still uses only what the machine can spare.
+- `2` is the server and one more process at work. From `3`, one more process shares out the work without computing: with `4` you see five of them.
+- Text, `0` or a negative number is written in the log at startup and does not count.

@@ -110,9 +110,7 @@
       "modalDescription": "Synchronisez les prix des fournisseurs configurés pour la plage de dates sélectionnée.",
       "assetsCount": "actifs",
       "confirmTitle": "Synchroniser {name} ?",
-      "confirmMessage": "{stored, plural, one {# prix enregistré} many {# prix enregistrés} other {# prix enregistrés}} sur cette période {stored, plural, one {sera remplacé} many {seront remplacés} other {seront remplacés}} par les valeurs du fournisseur.",
-      "confirmManual": "{manual, plural, one {# a été saisi à la main et sera remplacé} many {# ont été saisis à la main et seront remplacés} other {# ont été saisis à la main et seront remplacés}} aussi.",
-      "overwriteManual": "{manual, plural, one {# a été saisi à la main} many {# ont été saisis à la main} other {# ont été saisis à la main}}.",
+      "confirmMessage": "Cette période contient déjà {stored, plural, one {# prix enregistré} many {# prix enregistrés} other {# prix enregistrés}}. Lorsqu'un prix arrive pour la même date, le nouveau remplace le précédent.",
       "failedReason": "Échec de la synchronisation : {error}",
       "fxFailed": "Échec de la synchronisation FX : {error}"
     },

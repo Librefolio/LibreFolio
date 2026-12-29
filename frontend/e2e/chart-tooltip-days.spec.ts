@@ -1,5 +1,6 @@
 import {expect, test, type Locator, type Page} from './fixtures/playwright';
 import {login} from './fixtures/auth-helpers';
+import {withoutGrowthOperations} from './fixtures/growthOperations';
 import {TEST_USER} from './fixtures/test-users';
 import {drawnDays, expectEdgesReachable, expectTooltipOnDay, msToDay, readTimeAxis, waitForTimeAxis} from './fixtures/timeAxisTooltip';
 import {goToAssetsPage} from './assets/assets-helpers';
@@ -137,6 +138,8 @@ test.describe('The Dashboard growth chart opens on the day under the pointer (is
     for (const shape of SHAPES) {
         test(`${shape}: a served day, the newest and the oldest, at two widths`, async ({page}) => {
             await login(page, TEST_USER);
+            // The chart's own tooltip: a mark of an operation under the pointer opens its list instead (CO-1).
+            await withoutGrowthOperations(page);
             await chooseLineShape(page, shape);
             const reports = await recordReports(page);
 

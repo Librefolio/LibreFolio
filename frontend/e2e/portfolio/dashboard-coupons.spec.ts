@@ -14,6 +14,8 @@ import {ALPHA_ID, BETA_ID, couponRowKey, dayFromToday, serveDashboardCoupons, ty
  * - on a phone no header or body cell of the table cuts its content (but the asset column, whose name scrolls by design) and
  *   the table scrolls sideways inside its card;
  * - on a phone the card does not widen the page;
+ * - the header's two boxes, the bar's and the next coupon's, stand side by side on a wide page and one under the other on a
+ *   phone;
  * - with «a» six months ago, the card says so and «next» is the first coupon after it.
  *
  * Nothing here reads a number or a translated word. Own browser context and an intercepted response, nothing shared: parallel
@@ -21,7 +23,7 @@ import {ALPHA_ID, BETA_ID, couponRowKey, dayFromToday, serveDashboardCoupons, ty
  */
 
 const NAV = 20_000;
-const COLUMNS = ['date', 'days', 'bond', 'per100', 'nominal', 'expected', 'collected', 'state'];
+const COLUMNS = ['date', 'bond', 'state', 'days', 'per100', 'nominal', 'expected', 'collected'];
 
 async function openDashboard(page: Page, options: ServeDashboardCouponsOptions = {}) {
     await serveDashboardCoupons(page, options);
@@ -119,6 +121,28 @@ test.describe('the Dashboard’s coupon calendar card', () => {
 
         await page.getByTestId('portfolio-coupons-form-months').click();
         await expect(card(page)).toHaveAttribute('data-form', 'months');
+    });
+
+    test('the header’s two boxes are side by side on a wide page and one under the other on a phone', async ({page}) => {
+        await page.setViewportSize({width: 1440, height: 900});
+        await openDashboard(page);
+        await expect(card(page)).toBeVisible({timeout: NAV});
+        const bar = page.getByTestId('portfolio-coupons-bar');
+        const next = page.getByTestId('portfolio-coupons-next');
+        await expect(bar).toBeVisible();
+        await expect(next).toBeVisible();
+        /** How the next coupon stands to the bar: `beside` it on the right, `under` it. */
+        const place = async () => {
+            const [left, right] = [await bar.boundingBox(), await next.boundingBox()];
+            if (!left || !right) return 'not drawn';
+            if (right.x >= left.x + left.width) return 'beside';
+            return right.y >= left.y + left.height ? 'under' : 'overlapping';
+        };
+        await expect.poll(place).toBe('beside');
+
+        await page.setViewportSize({width: 375, height: 800});
+        await expect.poll(place).toBe('under');
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     });
 
     test('on a phone no cell of the table cuts its content, and the table scrolls inside its card', async ({page}) => {

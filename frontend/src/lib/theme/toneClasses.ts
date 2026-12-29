@@ -98,13 +98,12 @@ export const SIGN_BAR = {
 } as const;
 
 /**
- * A sign on a tint: a badge or a chip that says gain or loss, not a state — the income and cost effects of the dashboard
- * (`OtherPeriodEffectsTable`). The gain and loss tints, not the success and danger ones, so the designer can part them
- * (rule 7 of the design-system skill).
+ * A badge or a chip that says gain or loss, not a state — the income and cost effects of the dashboard
+ * (`OtherPeriodEffectsTable`): an outline on the card. Only a state fills its badge (rule 7 of the design-system skill).
  */
 export const SIGN_BADGE = {
-    gain: 'bg-lf-gain-soft text-lf-gain-on-soft',
-    loss: 'bg-lf-loss-soft text-lf-loss-on-soft',
+    gain: 'border border-lf-gain-line bg-lf-card text-lf-gain',
+    loss: 'border border-lf-loss-line bg-lf-card text-lf-loss',
 } as const;
 
 /** Signed values coloured by polarity rather than by gain or loss. */

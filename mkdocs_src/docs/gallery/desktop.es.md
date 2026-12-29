@@ -123,7 +123,7 @@ P&L período, rendimientos y patrimonio neto: lo primero que ves al llegar al pa
 
 ### 📈 Crecimiento de la cartera
 
-Sigue el crecimiento de tu cartera a lo largo del tiempo, en términos absolutos o porcentuales, o como P&L: la línea de P&L Total, velas sintéticas y barras de ingresos mensuales.
+Sigue el crecimiento de tu cartera a lo largo del tiempo, en términos absolutos o porcentuales, o como P&L: la línea de P&L Total, velas sintéticas y barras de ingresos mensuales. Las marcas del gráfico indican compras, ventas, dividendos, intereses, recompensas, depósitos y retiros; **Transacciones en el gráfico** las oculta o las muestra.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-desktop-11" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absoluto" alt="Gráfico de crecimiento — Absoluto">
@@ -131,6 +131,7 @@ Sigue el crecimiento de tu cartera a lo largo del tiempo, en términos absolutos
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 Línea de P&L" alt="Gráfico de crecimiento — Línea de P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ Velas de P&L" alt="Gráfico de crecimiento — Velas de P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Ingresos" alt="Gráfico de crecimiento — Ingresos">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transacciones en el gráfico" alt="Gráfico de crecimiento — Transacciones en el gráfico">
 </div>
 
 ### 📊 Asignación de activos
@@ -1196,6 +1197,20 @@ Los eventos corporativos aparecen como marcadores de colores en el gráfico; al 
 
 ## 📉 Análisis de riesgos
 
+### 🧭 Una pregunta cada vez
+
+Cómo moverse entre las preguntas de la pestaña Riesgo: un menú con las cifras principales de cada una en el teléfono, una barra con sus nombres en una pantalla ancha.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 Una pregunta cada vez">
+</div>
+
+Lo mismo en la página de un activo, con sus tres preguntas.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="risk-questions" alt="🧭 Una pregunta cada vez">
+</div>
+
 ### 📉 ¿Cuánto puede doler?
 
 La pestaña Riesgo del Panel: lo que realmente atravesó tu cartera: las tarjetas Un mal día, Un mal mes y La peor caída, el tiempo pasado por debajo del pico y la distribución de rendimientos diarios.
@@ -1400,16 +1415,6 @@ Configura la prioridad del proveedor y las rutas de conversión para un par de d
     margin: 0;
     scroll-snap-align: start;
 }
-
-.screenshot-carousel-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #64748b;
-    text-align: center;
-    padding: 0.4rem 0.5rem 0.2rem;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
-}
 </style>
 
 ### 🔄 Sincronizar todo
@@ -1552,10 +1557,66 @@ Las exposiciones a las que apunta el plan frente a las que alcanza: por tipo de 
     <img class="gallery-img" data-category="tools" data-name="pac-result-exposures" alt="PAC — Exposiciones">
 </div>
 
-### 🔬 PAC — Prueba y solucionador
+### 🔬 PAC — Prueba y solver
 
-La prueba detrás del resultado y los detalles del solucionador.
+La prueba detrás del resultado y los detalles del solver.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prueba y solucionador">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prueba y solver">
+</div>
+
+### ⚖️ Reequilibrador — Tus posiciones
+
+Cada activo con lo que tienes: cantidad, precio medio pagado, valor y plusvalía latente.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Reequilibrador — Tus posiciones">
+</div>
+
+### ⚖️ Reequilibrador — Objetivos
+
+El reparto de hoy junto a los objetivos, con un límite en un activo.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Reequilibrador — Objetivos">
+</div>
+
+### ⚖️ Reequilibrador — Estrategia
+
+«Solo invertir» o «Invertir y vender», y el coste máximo que aceptas.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Reequilibrador — Estrategia">
+</div>
+
+### ⚖️ Reequilibrador — Fiscalidad
+
+Las reglas fiscales del cálculo: un preajuste y la cesta de cada activo.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Reequilibrador — Fiscalidad">
+</div>
+
+### ⚖️ Reequilibrador — Resultado
+
+El resultado, las cifras principales y la asignación después del plan.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Reequilibrador — Resultado">
+</div>
+
+### ⚖️ Reequilibrador — Plan operativo
+
+Los pasos numerados: primero las ventas, luego las compras.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Reequilibrador — Plan operativo">
+</div>
+
+### ⚖️ Reequilibrador — Impuestos del plan
+
+Lo que las ventas cuestan en impuestos y lo que hay que apartar.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Reequilibrador — Impuestos del plan">
 </div>

@@ -46,6 +46,10 @@ COL_NATIVE_AMOUNT = "Native Amount"
 COL_KIND = "Transaction Kind"
 COL_HASH = "Transaction Hash"
 
+#: The cells a row must reach: one that ends before any of them (a «Total» line, a cut file) is listed. The hash,
+#: the last column, only adds to the description.
+READ_COLUMNS = (COL_TIMESTAMP, COL_CURRENCY, COL_AMOUNT, COL_NATIVE_CURRENCY, COL_NATIVE_AMOUNT, COL_KIND)
+
 BUY_KINDS = {"viban_purchase", "crypto_purchase"}
 SELL_KINDS = {"viban_sell", "crypto_sell", "crypto_sale"}
 # The user's own coins moving inside Crypto.com (App wallet <-> Exchange, lock and unlock): no economic effect, so they are left
@@ -96,6 +100,8 @@ class CryptoComBrokerProvider(BRIMProvider):
         # 1.1.1 — the rows it leaves out are in the shared notices (``RowSkips``), with the invitation to open an issue (beta);
         #   internal transfers and lockups are left out in silence (D3); the reward without units is a coded warning (D5);
         #   SOL is Solana, no longer the old Peruvian sol: its rows are imported, no longer left out or refused.
+        # 1.1.1, also — a row in a currency code that does not exist is listed, no longer the reason the whole file is refused.
+        # 1.1.1, also — so is a row that ends too early.
         return "1.1.1"
 
     @property
@@ -148,6 +154,9 @@ class CryptoComBrokerProvider(BRIMProvider):
                 skips.set_headers(reader.fieldnames)
                 for row in reader:
                     row_num = reader.line_num  # the file's line: DictReader skips blank lines, a counter would drift
+                    if io.lacks_a_cell(row, READ_COLUMNS):
+                        skips.unreadable(row_num, row, "insufficient columns")
+                        continue
                     kind = row.get(COL_KIND, "").strip().lower()
                     if not kind:
                         continue
@@ -158,7 +167,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                         continue
 
                     description = row.get(COL_DESCRIPTION, "").strip() or kind
-                    tx_hash = row.get(COL_HASH, "").strip()
+                    tx_hash = (row.get(COL_HASH) or "").strip()
                     desc_suffix = f" ({tx_hash})" if tx_hash else ""
                     symbol = row.get(COL_CURRENCY, "").strip().upper()
                     amount = io.to_decimal_symbols(row.get(COL_AMOUNT, "")) or Decimal("0")
@@ -171,6 +180,8 @@ class CryptoComBrokerProvider(BRIMProvider):
                             continue
                         if native_amount == 0 or not native_currency:
                             skips.unreadable(row_num, row, "buy without a native amount")
+                            continue
+                        if skips.invalid_currency(row_num, row, native_currency):
                             continue
                         asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
@@ -194,6 +205,8 @@ class CryptoComBrokerProvider(BRIMProvider):
                         if native_amount == 0 or not native_currency:
                             skips.unreadable(row_num, row, "sell without a native amount")
                             continue
+                        if skips.invalid_currency(row_num, row, native_currency):
+                            continue
                         asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                         self._create_transaction(
                             row_num=row_num,
@@ -210,11 +223,15 @@ class CryptoComBrokerProvider(BRIMProvider):
                             tags=["import", "cryptocom", "crypto"],
                         )
                     elif self._is_reward_kind(kind):
+                        if skips.invalid_symbol(row_num, row, symbol):
+                            continue
                         if io.is_coin(symbol) and amount > 0:
                             # A reward in kind: its value on receipt per unit from the Native Amount (decision S4-Q1); a
                             # blank Native Amount or Currency leaves the value to the user, with a blocking todo.
                             raw_native = io.to_decimal_symbols(row.get(COL_NATIVE_AMOUNT, ""))
                             unit_value = reward_unit_value(raw_native, amount) if native_currency else None
+                            if unit_value is not None and skips.invalid_currency(row_num, row, native_currency):
+                                continue
                             asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             created = self._create_transaction(
                                 row_num=row_num,

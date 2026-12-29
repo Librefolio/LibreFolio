@@ -38,11 +38,11 @@ Un **Plan disponible** lleva una de dos insignias:
   una estimación, no una prueba. Cuando otra búsqueda puede mejorar el plan, la página pregunta si quieres
   [seguir buscando](strategy.md#keep-searching).
 
-En **Calidad del plan**, una marca de verificación señala un plan demostrado. Si no, el recuadro, como la insignia, pasa del verde al amarillo: cuanto más lejos del mejor pueda estar el plan, más amarillo, y una barra muestra dónde se sitúa. Cuando esa distancia no se conoce, el recuadro es amarillo.
+En **Calidad del plan**, una marca de verificación señala un plan demostrado. Si no, el recuadro, como la insignia, pasa del verde al ámbar: cuanto más lejos del mejor pueda estar el plan, más ámbar, y una barra muestra dónde se sitúa. Cuando esa distancia no se conoce, el recuadro es ámbar.
 
 !!! example "Óptimo local con un margen de 2,00 €"
 
-    El mejor plan posible debería tener una puntuación como máximo 2,00 € inferior a la de este. Cuanto más grande es el plan, más euros hacen falta para que el color llegue al amarillo.
+    El mejor plan posible debería tener una puntuación como máximo 2,00 € inferior a la de este. Cuanto más grande es el plan, más euros hacen falta para que el color llegue al ámbar.
 
 <!-- [Screenshot Placeholder: pac-result-margin — la cabecera de un plan «Óptimo local con un margen de …», con los dos recuadros y la barra de color] -->
 
@@ -63,7 +63,8 @@ Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al ma
   los brókers, con un enlace al paso **Liquidez**. El planificador no elige qué relajar.
 - En el PAC, cuando el plan no puede alcanzar parte de la liquidez elegida, **Inviable con estas restricciones**, con
   o sin límites, dice cuánto. Para usarla, deja que la use un bróker que pueda comprar (paso **Brókeres**, **Liquidez
-  utilizable**), o que el bróker que la tiene compre un activo (paso **Rutas**).
+  utilizable**), o que el bróker que la tiene compre un activo con un
+  objetivo superior al 0 % (paso **Rutas**).
 - **Ningún plan dentro de los límites**: prueba una búsqueda más ligera, con menos activos o rutas, una **Compra máxima** más baja o un
   **Incremento** mayor.
 - Un tiempo de espera agotado, una cola llena o un worker caído es un error de la plataforma, no una conclusión sobre tu escenario. Tu borrador

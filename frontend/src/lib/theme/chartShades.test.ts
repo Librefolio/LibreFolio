@@ -8,7 +8,9 @@
  *   an independent Python implementation (the DV analysis): OKLab as Björn Ottosson defines it, the sRGB transfer
  *   function, channels rounded to bytes. The TypeScript must match them to the byte.
  * - **The poles of GR4**, as the developer chose them: toward white at 15, 30, 45 % in the light theme, toward the card
- *   at 18, 32, 45 % in the dark one, then the same steps toward the opposite pole, and round again.
+ *   at 18, 32, 45 % in the dark one. Then three more: halfway between the first ones, toward white again, in the light
+ *   theme (GR-D4, 26/12/2026), the same steps toward white in the dark one, and round again.
+ * - **Two members of a family stay apart** (GR-D4): the base and its six shades, for every asset type of tokens.css.
  * - **The edges**: the endpoints of a mix, a colour that cannot be parsed (the input comes back, never a black), a
  *   value outside a scale, a stop that cannot be parsed.
  *
@@ -18,6 +20,10 @@
  */
 import {describe, expect, it} from 'vitest';
 
+import {readTokens, resolveColour, toHex} from '../../../scripts/theme/theme-roles.mjs';
+import {deltaE00} from '$test/colorDistance';
+
+import {CATEGORY_ROLES} from './chartCategories';
 import {familyShade, mixOklab, scaleColor, shadePoles, type ShadePoles} from './chartShades';
 
 /** The ETF colour of the designer's type table (round 2), light and dark: the base of the golden shades. */
@@ -41,9 +47,9 @@ function channelGap(first: string, second: string): number {
 
 const LOWER_HEX = /^#[0-9a-f]{6}$/;
 
-describe('shadePoles — where the shades of a family go (GR4, D-T17)', () => {
-    it('light theme: toward white at 15, 30, 45 %, then toward the primary text; the card plays no part', () => {
-        const expected: ShadePoles = {near: '#FFFFFF', far: '#1C2420', steps: [0.15, 0.3, 0.45]};
+describe('shadePoles — where the shades of a family go (GR4, D-T17; GR-D4)', () => {
+    it('light theme: toward white at 15, 30, 45 %, then toward white again halfway between those; the card plays no part', () => {
+        const expected: ShadePoles = {near: '#FFFFFF', far: '#FFFFFF', steps: [0.15, 0.3, 0.45], farSteps: [0.075, 0.225, 0.375]};
         expect(shadePoles(false, DARK_CARD)).toEqual(expected);
         expect(shadePoles(false, '#123456'), 'another card gives the same light poles').toEqual(expected);
     });
@@ -55,7 +61,7 @@ describe('shadePoles — where the shades of a family go (GR4, D-T17)', () => {
 });
 
 describe('familyShade — the golden shades of the ETF family, from an independent implementation', () => {
-    const LIGHT_GOLDEN = ['#4076e0', '#6190e8', '#82a8ee', '#1d54ba', '#1e4c9d', '#1e4480'];
+    const LIGHT_GOLDEN = ['#4076e0', '#6190e8', '#82a8ee', '#2f69dc', '#5183e4', '#729ceb'];
     const DARK_GOLDEN = ['#528acd', '#4775ab', '#3d638c', '#7eb6fc', '#94c3fe', '#a9cfff'];
     const RANKS = [1, 2, 3, 4, 5, 6];
 
@@ -87,16 +93,24 @@ describe('familyShade — the ranks', () => {
         expect(familyShade('not a colour', 0, poles), 'even a base it could not mix').toBe('not a colour');
     });
 
-    it('takes ranks 1–3 toward the near pole and 4–6 toward the far one, step by step', () => {
+    it('takes ranks 1–3 toward the near pole and 4–6 toward the far one, at the far steps where the poles have them', () => {
+        const farSteps = poles.farSteps ?? [];
+        expect(farSteps, 'barrier: the light theme has far steps of its own').toHaveLength(poles.steps.length);
         const expected = [
             mixOklab(ETF_LIGHT, poles.near, poles.steps[0]),
             mixOklab(ETF_LIGHT, poles.near, poles.steps[1]),
             mixOklab(ETF_LIGHT, poles.near, poles.steps[2]),
-            mixOklab(ETF_LIGHT, poles.far, poles.steps[0]),
-            mixOklab(ETF_LIGHT, poles.far, poles.steps[1]),
-            mixOklab(ETF_LIGHT, poles.far, poles.steps[2]),
+            mixOklab(ETF_LIGHT, poles.far, farSteps[0]),
+            mixOklab(ETF_LIGHT, poles.far, farSteps[1]),
+            mixOklab(ETF_LIGHT, poles.far, farSteps[2]),
         ];
         expect([1, 2, 3, 4, 5, 6].map((rank) => familyShade(ETF_LIGHT, rank, poles))).toEqual(expected);
+    });
+
+    it('takes the same steps toward the far pole where the poles have none of their own: the dark theme', () => {
+        const dark = shadePoles(true, DARK_CARD);
+        expect(dark.farSteps, 'premise').toBeUndefined();
+        expect([4, 5, 6].map((rank) => familyShade(ETF_DARK, rank, dark))).toEqual(dark.steps.map((step) => mixOklab(ETF_DARK, dark.far, step)));
     });
 
     it('starts the cycle again past the sixth: rank 7 is rank 1, 12 is 6, 13 is 1 again', () => {
@@ -113,6 +127,38 @@ describe('familyShade — the ranks', () => {
         expect(near, 'barrier: the two poles give two shades').not.toBe(far);
 
         expect([1, 2, 3, 4].map((rank) => familyShade(ETF_LIGHT, rank, oneStep))).toEqual([near, far, near, far]);
+    });
+});
+
+describe('familyShade — two members of a family stay apart (GR-D4)', () => {
+    const TOKENS = readTokens();
+    const roleColour = (role: string, theme: 'light' | 'dark') => toHex(resolveColour(TOKENS, `var(${role})`, theme));
+
+    /** The closest two of a base and its six shades. */
+    function closest(base: string, poles: ShadePoles): {distance: number; pair: string} {
+        const members = [0, 1, 2, 3, 4, 5, 6].map((rank) => familyShade(base, rank, poles));
+        const pairs = members.flatMap((first, i) => members.slice(i + 1).map((second, j) => ({distance: deltaE00(first, second), pair: `ranks ${i} · ${i + 1 + j}: ${first} ${second}`})));
+        expect(pairs, 'barrier: seven members, twenty-one pairs').toHaveLength(21);
+        return pairs.reduce((least, pair) => (pair.distance < least.distance ? pair : least));
+    }
+
+    it.each([
+        ['light', 4],
+        ['dark', 3],
+    ] as const)('%s: the ETF, the one family with six subtypes, at least ΔE00 %s between any two', (theme, least) => {
+        const {distance, pair} = closest(roleColour('--lf-cat-etf', theme), shadePoles(theme === 'dark', roleColour('--lf-surface-card', theme)));
+        expect(distance, pair).toBeGreaterThanOrEqual(least);
+    });
+
+    it('light: a shade never goes darker than its base, whatever the type — a dark base has no room there', () => {
+        const poles = shadePoles(false, DARK_CARD);
+        const luminance = (hex: string) => channels(hex).reduce((sum, channel) => sum + channel, 0);
+        const darker = CATEGORY_ROLES.flatMap(({key, role}) => {
+            const base = roleColour(role, 'light');
+            return [1, 2, 3, 4, 5, 6].filter((rank) => luminance(familyShade(base, rank, poles)) <= luminance(base)).map((rank) => `${key}, rank ${rank}`);
+        });
+        expect(CATEGORY_ROLES.length, 'barrier: there are types to check').toBeGreaterThan(0);
+        expect(darker).toEqual([]);
     });
 });
 

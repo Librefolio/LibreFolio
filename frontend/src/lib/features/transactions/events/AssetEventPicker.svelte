@@ -92,14 +92,13 @@
     // Event type config
     // =========================================================================
 
-    /* colour: closest role, to review: event-type tiles on state tints (dividend warning, interest info, maturity success,
-       price adjustment neutral); they are kinds, not states. SPLIT stays purple (categorical). */
+    /** The tint of an event type, the colours of `CHART_TOOLTIP_COLORS.eventBadge` (round 5, D17): an income its own, the others neutral. */
     const typeBackground: Record<string, string> = {
-        DIVIDEND: 'bg-lf-warning-soft',
-        INTEREST: 'bg-lf-info-soft',
-        SPLIT: 'bg-purple-50 dark:bg-purple-900/20',
+        DIVIDEND: 'bg-lf-cat-crypto-soft',
+        INTEREST: 'bg-lf-cat-stock-soft',
+        SPLIT: 'bg-lf-neutral',
         PRICE_ADJUSTMENT: 'bg-lf-neutral',
-        MATURITY_SETTLEMENT: 'bg-lf-success-soft',
+        MATURITY_SETTLEMENT: 'bg-lf-neutral',
     };
 
     /** The tile of an event type: the backend's emoji (through the transaction type store, K7a L11) on its tint. */
@@ -445,10 +444,10 @@
                                             <div class="text-sm font-medium truncate">{formatDay(ev.date)} · {ev.notes || typeLabel(ev.type)}</div>
                                         </div>
                                         {#if fmtAmt}
-                                            <span class="text-xs font-mono text-lf-muted shrink-0">{fmtAmt} {ev.code}</span>
+                                            <span class="text-xs font-mono {isSelected ? 'text-lf-secondary' : 'text-lf-muted'} shrink-0">{fmtAmt} {ev.code}</span>
                                         {/if}
                                         {#if delta}
-                                            <span class="text-[10px] font-mono shrink-0 {delta.color}">Δ{delta.label}</span>
+                                            <span class="text-[10px] font-mono shrink-0 {isSelected && delta.crossCurrency ? 'text-lf-secondary' : delta.color}">Δ{delta.label}</span>
                                         {/if}
                                         {#if isSelected}<span class="text-xs text-lf-link shrink-0">✓</span>{/if}
                                     </div>
