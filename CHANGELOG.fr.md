@@ -146,6 +146,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Les tableaux affichent les nombres de façon compacte** : 2 décimales, ou les 2 premiers chiffres significatifs d'un nombre plus petit (0,026 pour 0,02600996), avec la valeur entière dans « Copier la cellule » et « Copier les lignes » ; les décimales d'une colonne s'alignent sur la page visible. Les détails, infobulles, avis d'import (frais en crypto compris) et champs de saisie affichent chaque chiffre, jamais un exposant, et la valeur d'un événement programmé est enregistrée exactement comme saisie. Dans les graphiques des lots, le prix unitaire est compact, le ratio de split exact.
 - Aperçu du coût moyen : les jours sans taux de change sont écrits sous forme de plages (3 – 5 mars 2026) au lieu d'une date chacun.
 - Éditeur groupé : les événements d'intérêt et d'échéance affichent les mêmes icônes que le reste de l'application.
+- **Le prix unitaire se lit en entier** : dans la liste des transactions et dans l'éditeur groupé, la colonne « Prix unitaire » est aussi large que le montant à côté, et « Mouvement » est plus large dans « Relier les événements ». Si vous aviez déjà redimensionné une colonne de l'un de ces deux tableaux, il garde ses anciennes largeurs jusqu'à ce que vous réinitialisiez sa disposition.
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 

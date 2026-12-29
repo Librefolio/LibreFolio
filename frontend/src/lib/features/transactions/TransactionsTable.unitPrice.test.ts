@@ -334,6 +334,16 @@ describe('TransactionsTable — the column can be hidden', () => {
     });
 });
 
+describe('TransactionsTable — the unit price column is as wide as the amount beside it', () => {
+    it('by default both take 160 px, so a price with its flag and currency reads whole', async () => {
+        mount();
+        await mounted();
+
+        expect(screen.getByTestId('dt-header-cash').style.width, 'control: the amount').toBe('160px');
+        expect(screen.getByTestId('dt-header-unitPrice').style.width).toBe('160px');
+    });
+});
+
 describe('TransactionsTable — the quantity column lines up its decimals on the page (DF-8h-4b)', () => {
     it('10 and 2.5 on one page read 10.0 and 2.5: the column takes the most decimals of its numbers ≥ 1', async () => {
         const whole: TXReadItem = {...BUY, id: 8321, quantity: '10'};

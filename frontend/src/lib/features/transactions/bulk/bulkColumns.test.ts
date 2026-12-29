@@ -73,3 +73,13 @@ describe('buildBulkColumns, cash cell of a text that is no amount yet', () => {
         expect(cashCellText(amount)).not.toContain('NaN');
     });
 });
+
+describe('buildBulkColumns, unit price column', () => {
+    it('is as wide as the cash column beside it, so a price with its flag and currency reads whole', () => {
+        const columns = buildBulkColumns({t: (key: string) => key} as unknown as BulkColumnsContext);
+        const width = (id: string) => columns.find((c) => c.id === id)?.width;
+
+        expect(width('cash'), 'control: the cash column').toBe(160);
+        expect(width('unit_price')).toBe(160);
+    });
+});
