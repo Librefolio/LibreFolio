@@ -7,7 +7,7 @@ import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWind
 import {ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
-import {openPlace, pressAsking, pressEverything} from './fixtures/demoClicks';
+import {pressEverything} from './fixtures/demoClicks';
 import {ADMIN_TABS, convertAsset, type Walk} from './fixtures/demoPages';
 import {isNamed, placeName, PLACES, REFUSED, TOLD, type Place} from './fixtures/demoPlaces';
 import {addHeldAssets, fillExample, openHeldAssets, openWeights, PLAN_BROKER, PLAN_DRAFTS, readySets, type PlanDraft} from './fixtures/demoPlans';
@@ -290,8 +290,8 @@ async function onePressAway(page: Page, context: BrowserContext, place: Place): 
     const wrong = await visit(page, 40);
     await page.goto('/brokers');
     await still(page);
-    const {priced, brokers} = await listed(page);
-    const id = place.route === '/brokers/[id]' ? brokers[0].id : place.route === '/assets/[id]' ? priced[0].id : undefined;
+    const {priced, brokers, pairs} = await listed(page);
+    const id = {'/brokers/[id]': brokers[0].id, '/assets/[id]': priced[0].id, '/fx/[pair]': pairs[0]}[place.route];
     const walk = walkOn(page, wrong);
     const onBar = async (name: string) => {
         const told = Object.entries(TOLD).find(([pattern]) => isNamed(pattern, name))?.[1] ?? 'normal';
@@ -299,16 +299,6 @@ async function onePressAway(page: Page, context: BrowserContext, place: Place): 
         if (state !== told) wrong.push(`${walk.step}: the bar says «${state}», not «${told}»`);
         return state === 'normal';
     };
-    if (place.counted === false) {
-        const met = await pressAsking(walk, place, id);
-        if (place.asks && met.length === 0) wrong.push(`${placeName(place)}: none of its controls is there`);
-        for (const name of place.siteAlone ?? []) {
-            await openPlace(walk, place, id);
-            await walk.press(name);
-            await onBar(name);
-        }
-        return {wrong, counted: `${met.length + (place.siteAlone?.length ?? 0)} pressed, the others are not counted yet`};
-    }
     const {pressed, left} = await pressEverything(walk, place, id, {
         asked: async () => (await logOf(page)).length,
         after: onBar,
@@ -1073,6 +1063,20 @@ test('what is one press away in the administration is there: the people, the run
     expect(answers).toEqual({people: 5, deletions: answers.names, names: answers.names, found: ['Carol'], runs: 3});
     expect(answers.names).toHaveLength(4);
     expect([...wrong, ...(await missing(page))]).toEqual([]);
+});
+
+test('a file is not deleted, and the page says why in the words of the demo', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same request on a phone');
+    const wrong = await visit(page, 40);
+    const walk = walkOn(page, wrong);
+    await walk.go('files', '/files', 'files-page');
+    const bins = page.getByTestId(/^file-grid-delete-/);
+    const files = await bins.count();
+    expect(files, 'the drawings «Demo» uploaded may be deleted').toBeGreaterThan(0);
+    await bins.first().click();
+    await expect(page.getByTestId('info-banner-error')).toContainText(refusalText('save', 'en'));
+    await expect(bins).toHaveCount(files);
+    expect(wrong.filter((line) => !line.startsWith('console: [API] 403 DELETE /api/v1/uploads/'))).toEqual([]);
 });
 
 test.describe('a first visit with a browser in Italian', () => {

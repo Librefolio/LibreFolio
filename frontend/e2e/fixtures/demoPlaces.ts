@@ -19,10 +19,6 @@ export interface Place {
     asks?: Readonly<Record<string, Undo>>;
     /** The answers have amounts, in the currency the visitor chose. */
     valued?: true;
-    /** Pressed on the site and never by the recording: on the real app they do more than ask. */
-    siteAlone?: readonly string[];
-    /** Only the two above are visited, until its other controls are listed. */
-    counted?: false;
 }
 
 /** Stands for any text in the name of a control. */
@@ -68,12 +64,12 @@ export const PLACES: Readonly<Record<string, readonly Place[]>> = {
     ],
     lists: [
         {route: '/brokers', ready: 'brokers-page'},
-        {route: '/transactions', ready: 'transactions-page', asks: {'tx-reconcile-events-button': 'close'}, counted: false},
-        {route: '/fx', ready: 'fx-page', counted: false},
-        {route: '/files', ready: 'files-page', counted: false},
-        {route: '/settings/[...path]', search: 'profile', ready: 'settings-page', asks: {'delete-account-button': 'close'}, siteAlone: ['personal-data-export-button'], counted: false},
+        {route: '/transactions', ready: 'transactions-page', asks: {'tx-reconcile-events-button': 'close'}},
+        {route: '/fx', ready: 'fx-page'},
+        {route: '/files', ready: 'files-page', asks: {'file-grid-preview-*': 'close'}},
+        {route: '/settings/[...path]', search: 'profile', ready: 'settings-page', asks: {'delete-account-button': 'close'}},
     ],
-    rates: [{route: '/fx/[pair]', ready: 'fx-detail-page', counted: false}],
+    rates: [{route: '/fx/[pair]', ready: 'fx-detail-page'}],
     tools: [{route: '/tools', ready: 'tools-catalog-cards'}],
 };
 
@@ -86,6 +82,7 @@ export const NOT_PRESSED: Readonly<Record<string, readonly string[]>> = {
     'it opens the guide in another tab': ['*-docs', '*-docs-*'],
     'it chooses the period: every ready one has a visit': ['date-preset-*', 'date-range-*'],
     'it goes back to another page, which has a visit': ['*-back-btn', '*-back-button'],
+    'it deletes at once, without a window that asks: a save, which the demo refuses in its own words and a visit of its own reads': ['file-grid-delete-*'],
 };
 /** What the bar says after a press that the demo answers by choice in another way. Any other notice after one press is a hole. */
 export const TOLD: Readonly<Record<string, string>> = {
