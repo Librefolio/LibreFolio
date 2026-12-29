@@ -46,7 +46,7 @@ Dashed boxes are `continue-on-error` on `dev` only; hexagons are the warning-onl
 [checkout checks](version-stamps.md#checkout-checks).
 
 **The site is built before the gallery.** The gallery's test server serves `/mkdocs`. The gallery's build step builds
-the site only when `mkdocs_src/site/` is missing or older than its pages: built just before, the site is up to date
+the site only when its last build did not finish or a page is newer: built just before, the site is up to date
 there, and the gallery spends no time on it.
 
 ---
