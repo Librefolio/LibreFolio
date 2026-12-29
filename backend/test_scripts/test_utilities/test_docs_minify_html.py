@@ -32,13 +32,15 @@ from types import ModuleType
 import pytest
 from lxml import html as lxml_html
 
+from scripts.cli_base import docs_site_is_whole
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 MKDOCS_SRC = PROJECT_ROOT / "mkdocs_src"
 HOOK_ENTRY = "hooks/minify_html.py"
 HOOK = MKDOCS_SRC / HOOK_ENTRY
 SITE = MKDOCS_SRC / "site"
 
-needs_built_site = pytest.mark.skipif(not (SITE / "index.html").exists(), reason="the docs are not built here (no mkdocs_src/site/index.html): run ./dev.py mkdocs build")
+needs_built_site = pytest.mark.skipif(not docs_site_is_whole(PROJECT_ROOT), reason="the docs are not built here, or their last build did not finish: run ./dev.py mkdocs build")
 
 
 @pytest.fixture(scope="module")
