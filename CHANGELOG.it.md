@@ -465,6 +465,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina File, caricamento dei report dei broker**: dopo un caricamento interrotto, premendo di nuovo «Carica» si inviavano un'altra volta i report già ricevuti. Ora un report ricevuto esce dalla finestra, gli altri tengono il loro broker, e inviandoli di nuovo restano nello stesso set di report. Durante l'invio la finestra lo mostra e non si può modificare né chiudere.
 - **Pagina File, errori nel caricamento dei report**: un errore diverso dal limite di spazio veniva scritto sulla pagina, nascosto dietro la finestra. Ora compare dentro la finestra, con il motivo dato dal server quando c'è, invece delle parole tecniche della richiesta. Anche l'elenco che non si carica, il caricamento di un file e l'eliminazione che falliscono mostrano ora il motivo dato dal server, quando c'è.
 - **Pagina File, eliminare un file dalla sua scheda** (**Mostra come schede**): bastava premere il cestino e il file era eliminato per sempre. Ora chiede prima conferma e dice quale file, come nell'elenco.
+- **Pagina File, la barra dello spazio**: nel tema scuro la parte **Database** e il suo punto si vedevano a malapena, e **Altri file di LibreFolio** si confondeva con **Report dei broker**. Ora, in entrambi i temi, **Database** è viola e **Altri file di LibreFolio** è grigio, e il punto di **Libero**, nell'elenco sotto la barra, ha un bordo.
 
 #### ⚙️ Impostazioni, plugin e account
 
