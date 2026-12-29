@@ -1174,6 +1174,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
 STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/DemoBar.test.ts",
     "src/lib/features/demo/demoBarText.test.ts",
+    "src/lib/features/demo/demoAddress.test.ts",
     "src/lib/features/demo/demoAdmin.test.ts",
     "src/lib/features/demo/demoAsked.test.ts",
     "src/lib/features/demo/demoBackend.test.ts",
@@ -1198,6 +1199,7 @@ STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/demoRecording.test.ts",
     "src/lib/features/demo/demoScrub.test.ts",
     "src/lib/features/demo/demoSite.test.ts",
+    "src/lib/features/demo/demoSitePages.test.ts",
     "src/lib/features/demo/demoTools.test.ts",
     "src/lib/features/demo/demoVary.test.ts",
 )
