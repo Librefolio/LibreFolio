@@ -11,7 +11,9 @@ Le **Rééquilibrage de portefeuille** répond à une question :
 > achats rapprochent l'ensemble de mon portefeuille le plus possible de ses
 > cibles, et combien coûtent-ils ?
 
-<!-- [Emplacement de capture d'écran : tools/rebalancer-result — le rééquilibrage de portefeuille avec un plan terminé] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="Un plan calculé par le Rééquilibreur : l'en-tête avec les cadres Qualité du plan (Optimum prouvé) et Score, les badges de résultat, Modifier la configuration et Calculer un nouveau plan ; les Chiffres clés Vaut aujourd'hui, Vaudra après, Frais et commissions, Écart maximal à l'objectif, Resté en liquidités et Ordres, à côté de l'encadré Calcul ; et le tableau Allocation par ligne, avec la part aujourd'hui, la part cible et la part finale de chaque Actif">
+</div>
 
 Ouvrez **Outils** dans la barre latérale et cliquez sur la carte Rééquilibrage
 de portefeuille : un planificateur guidé s'ouvre. Vous décrivez un scénario

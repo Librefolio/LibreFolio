@@ -18,6 +18,11 @@ Cuando no existe ningún plan y el paso **Objetivos** tiene límites, el aviso d
     - Con un objetivo, la fila [**Toda la liquidez**](routing-targets.md#targets) ocupa el lugar de **Liquidez sin objetivo**.
     - Solo con límites, es una fila más que repite **Liquidez sin objetivo**, para comparar con tus límites. No se suma al 100 %.
 3. **Plan operativo**: los pasos a seguir, numerados. Primero los depósitos, las transferencias y los cambios de divisas, en el orden mostrado; después, las compras, una tabla por bróker (**Compras en** seguido del nombre del bróker). El detalle de una orden funciona como en el PAC.
+
+    <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+        <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="El Plan operativo en pasos numerados: una aportación al bróker, después la tabla Ventas en Interactive Brokers, con la venta de 6 títulos de Apple, su precio, su plusvalía y su impuesto, y después Compras en Interactive Brokers, con la compra de 5 títulos de Microsoft">
+    </div>
+
 4. **Exposiciones – hoy, después del plan, objetivo**: cómo se distribuye la cartera completa, efectivo incluido, por tipo de activo, sector y país, hoy, después del plan y en tu objetivo. El efectivo es la última fila de cada gráfico. Los gráficos no modifican el plan.
 5. **Saldos por bróker y divisa**: cómo evoluciona cada saldo de efectivo, con **Transferencias entrantes** y **Transferencias salientes** entre las columnas, y lo que queda.
 6. **Prueba y solver**: como en el PAC.

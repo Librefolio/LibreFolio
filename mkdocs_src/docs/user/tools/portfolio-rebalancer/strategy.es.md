@@ -8,6 +8,10 @@ Lo mismo que en el PAC: un tipo de cambio por par de divisas, **Auto** o **Manua
 
 ## 🧠 Estrategia {: #strategy }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="El paso Estrategia con Invertir y vender elegido: debajo, las cinco opciones de Fidelidad al objetivo, con Equilibrado elegido, y la tabla Coste máximo aceptable, con sumas de dinero en el lugar equivocado, una marcada como referencia, y cuánto puede gastar el plan en cada una con tres niveles de fidelidad">
+</div>
+
 Hay dos estrategias:
 
 - **Solo invertir**: usa el efectivo para comprar lo que está por debajo del objetivo. No vende nada.

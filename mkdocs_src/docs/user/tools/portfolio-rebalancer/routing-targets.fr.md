@@ -16,6 +16,10 @@ lui-même un minimum dans la colonne **Limites** de l'étape **Cibles** (voir
 
 ## ⚖️ Cibles {: #targets }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="L'étape Cibles du Rééquilibreur : la note sur ce qu'il faut écrire dans la colonne Limites ; pour chaque Actif son poids aujourd'hui, son pourcentage cible et ses champs min et max, avec un maximum de 9000 sur Apple ; et la ligne Total à 100 %, avec le maximum des limites">
+</div>
+
 Ici, les cibles répartissent le **total qui entre dans le plan**, que l'étape nomme
 dans sa première ligne : les positions au prix du jour, plus les liquidités et les
 versements que vous avez choisis. Appelons-le $F$. Une cible $w_i$ par ligne, en pourcentage,

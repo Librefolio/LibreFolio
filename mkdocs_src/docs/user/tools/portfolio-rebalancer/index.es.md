@@ -10,7 +10,9 @@ El **Reequilibrador de cartera** responde a una pregunta:
 > Dado lo que ya tengo y el efectivo que aporto, ¿qué compras acercan lo más
 > posible toda mi cartera a sus objetivos y cuánto cuestan?
 
-<!-- [Marcador de posición de captura de pantalla: tools/rebalancer-result — el Reequilibrador de cartera con un plan terminado] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="Un plan calculado por el Reequilibrador: la cabecera con los recuadros Calidad del plan (Óptimo demostrado) y Puntuación, las insignias de resultado, Editar configuración y Calcular nuevo plan; las Cifras clave Vale hoy, Valdrá después, Costes y comisiones, Distancia máxima al objetivo, Queda en liquidez y Órdenes, junto al cuadro Cálculo; y la tabla Asignación por partida, con la parte hoy, la parte objetivo y la parte final de cada activo">
+</div>
 
 Abre **Herramientas** en la barra lateral y haz clic en la tarjeta Reequilibrador de cartera: se abre un planificador guiado. Describes un escenario paso a paso, pulsas **Calcular plan** y obtienes un plan para evaluar. Es una simulación: no se compra nada y no se envía ninguna orden a un bróker.
 

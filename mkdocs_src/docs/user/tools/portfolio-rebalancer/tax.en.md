@@ -7,7 +7,9 @@ description: How the Portfolio rebalancer estimates the tax on the sales of a pl
 
 With **Invest and sell**, the plan may sell part of a position, and a sale at a gain can cost tax. In the **Tax** step of the [Portfolio rebalancer](index.md) you write the rules the estimate follows.
 
-<!-- [Screenshot Placeholder: tools/rebalancer-step-tax — the Tax step with the Custom preset and one basket] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="The Tax step with the Custom choice: who pays the tax, Broker by Broker, here one Declarative Broker; one basket, Other income, at 26%; and the Rates per Asset table, where the gains and losses of both Assets go to that basket">
+</div>
 
 ## 🧭 When the step appears
 

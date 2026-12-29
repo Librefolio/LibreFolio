@@ -44,11 +44,11 @@ Un **Plan disponible** porte l'un des deux badges :
   une estimation, pas une preuve. Quand une recherche plus longue peut améliorer le plan, la page demande s'il faut
   [continuer à chercher](strategy.md#keep-searching).
 
-Dans **Qualité du plan**, une coche signale un plan prouvé. Sinon le cadre, comme le badge, passe du vert au jaune : plus le plan peut être loin du meilleur, plus il est jaune, et une barre montre où il se situe. Quand cette distance n'est pas connue, le cadre est jaune.
+Dans **Qualité du plan**, une coche signale un plan prouvé. Sinon le cadre, comme le badge, passe du vert à l'ambre : plus le plan peut être loin du meilleur, plus il tire sur l'ambre, et une barre montre où il se situe. Quand cette distance n'est pas connue, le cadre est ambre.
 
 !!! example "Optimum local à 2,00 € près"
 
-    Le meilleur plan possible devrait avoir un score inférieur à celui-ci de 2,00 € au maximum. Plus le plan est grand, plus il faut d'euros pour que la couleur devienne jaune.
+    Le meilleur plan possible devrait avoir un score inférieur à celui-ci de 2,00 € au maximum. Plus le plan est grand, plus il faut d'euros pour que la couleur devienne ambre.
 
 <!-- [Screenshot Placeholder: pac-result-margin — l'en-tête d'un plan « Optimum local à … près », avec les deux cadres et la barre de couleur] -->
 

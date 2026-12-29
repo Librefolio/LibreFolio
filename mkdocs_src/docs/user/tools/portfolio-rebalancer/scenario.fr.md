@@ -30,6 +30,10 @@ Il n’y a pas ici de paramètre **Liquidités utilisables**, car chaque liquidi
 
 ## 💼 Actifs et positions {: #assets-and-positions }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="L'étape Actifs du Rééquilibreur : un Actif avec son prix et sa composition et, en dessous, le tableau Positions, avec la quantité et le prix de revient moyen de chaque position et, sur un écran large, sa valeur et sa plus-value latente ; une flèche ambre signale la quantité modifiée à la main, une icône de copie la quantité copiée">
+</div>
+
 Vous ajoutez des actifs comme dans le PAC : recherchez les actifs enregistrés dans LibreFolio, ajoutez **Vos actifs** ou ajoutez un **Actif manuel**. Les prix (**Auto** ou **Manuel**) et les compositions fonctionnent de la même manière.
 
 Ce qui change, c’est qu’un actif de LibreFolio est fourni avec **vos positions** :
@@ -40,7 +44,7 @@ Ce qui change, c’est qu’un actif de LibreFolio est fourni avec **vos positio
 Sous chaque actif, un tableau **Positions** les répertorie :
 
 - **Courtier** : le courtier chez qui vous détenez la position. Sur un compte partagé, un badge à côté du nom indique votre part.
-- **Quantité** : les unités à partir desquelles le plan démarre, c’est-à-dire votre part de ce que détient le courtier ; une icône dans le champ indique qu'elle a été copiée depuis LibreFolio. Modifiez-la pour simuler un autre portefeuille : l'icône devient une flèche jaune qui rétablit la valeur copiée, et LibreFolio n’est pas modifié. Une quantité doit être un nombre supérieur ou égal à $0$.
+- **Quantité** : les unités à partir desquelles le plan démarre, c’est-à-dire votre part de ce que détient le courtier ; une icône dans le champ indique qu'elle a été copiée depuis LibreFolio. Modifiez-la pour simuler un autre portefeuille : l'icône devient une flèche ambre qui rétablit la valeur copiée, et LibreFolio n’est pas modifié. Une quantité doit être un nombre supérieur ou égal à $0$.
 - **Prix de revient moyen** : ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation, indiquée dans le titre de la colonne. « Auto » est le chiffre de LibreFolio ; si vous saisissez le vôtre, il devient « Manuel ». Un coût enregistré dans une autre devise laisse le champ vide.
 - **Valeur** : quantité × prix, dans la devise du prix.
 - **Plus-value latente** : ce que rapporterait une vente aujourd’hui, avant frais et impôts : valeur moins prix de revient, dans la devise de valorisation. Quand elle ne peut pas être calculée, survolez « — » pour en connaître la raison.
