@@ -4423,3 +4423,7 @@ Created: [[decisions/sign-in-through-an-oidc-provider]]. Graph: update queued, n
 Updated: [[decisions/pac-rounding-against-the-plan]] (the band uses a whole unit of the tenth decimal),
 [[decisions/planner-pause-between-search-rounds]] (seven closed reasons, `server_stopping`),
 [[decisions/static-demo-recorded-answers]] (published by its own jobs in `release.yml`). Graph: update queued, not run.
+
+## [2026-12-29] file | The AI Export's shared processes
+Why a chief that forks its helpers, why one core gains nothing, why an error of one process is never an answer, and
+Python's rarer cleaning. Created: [[decisions/ai-export-shared-calculation-processes]]. Graph: update queued, not run.
