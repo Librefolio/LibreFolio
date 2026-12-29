@@ -76,7 +76,8 @@ initial ones, which is a trap for the next Tool ([[features/F-106]], implementat
   and parallel items are never summed into a latency.
 - Capacity is per API process: several ASGI workers multiply it, and the diagnostics say they describe one process.
 - Hardening after two reviews (`d5a0b5aee`): frames read incrementally against deadlines, and a process group that
-  lost its leader stays quarantined until the kernel confirms it is gone.
+  lost its leader stays quarantined until the kernel confirms it is gone. Helpers that have ended and wait to be collected
+  by process 1 count as gone: the server collects its own (it is process 1 in the container).
 - **Still open** (dossier §5, checked at `f5b3d0393`): no screen shows the memory mode; the observed mode can count
   shared pages twice and miss a spike between samples; the cgroup path has never run on a real delegated host.
 - *Since 1.5 a process can outlive one answer*: a calculation that pauses keeps its process and its place while the user

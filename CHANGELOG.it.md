@@ -412,6 +412,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Con soldi o Asset in un'altra valuta, il passo Obiettivi diceva che mancava un tasso di cambio già salvato: ora lo legge subito.
 - Allocatore PAC e Ribilanciatore di portafoglio: un elenco dei tuoi Broker che non si carica non viene più letto come «non hai nessun Broker di proprietà». Le finestre di copia, i passi Asset e FX e «Calcola piano» ora dicono che non è stato possibile caricarlo.
 - **Distribuzione copiata, «Usa come obiettivo»:** il piano ora chiede conferma anche prima di sostituire un obiettivo che hai scritto e che non è un numero leggibile. Prima lo sostituiva senza dirlo.
+- **Allocatore PAC e Ribilanciatore: potevano smettere di rispondere.** In Docker, interrompere un calcolo o chiuderne la pagina mentre cercava il piano migliore poteva lasciare occupato per sempre il suo posto sul server. Dopo due volte, i due strumenti dicevano a tutti gli utenti che il servizio non era disponibile, fino al riavvio di LibreFolio. Ora il posto si libera subito.
 
 #### 🤖 AI Export
 

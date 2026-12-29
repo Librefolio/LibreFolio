@@ -41,6 +41,7 @@ from backend.app.services.files.upload_leftovers import sweep_upload_leftovers
 from backend.app.services.financial_math.portfolio.engine import shutdown_engine_executor
 from backend.app.services.fx.registry import FXProviderRegistry
 from backend.app.services.icons.service import shutdown_icons
+from backend.app.services.platform.calculation_pool import shutdown_calculation_pool
 from backend.app.services.platform.config_audit import log_configuration_audit
 from backend.app.services.platform.database_bootstrap import ensure_database_exists, run_post_migration_fixes_at_startup
 from backend.app.services.platform.instance_backup.apply import apply_pending_restore, finish_pending_restore, hold_serving_lock
@@ -349,6 +350,8 @@ SHUTDOWN_STEPS: tuple[Step, ...] = (
     Step("providers", lambda: _shutdown_providers()),
     Step("brim-parse-pool", lambda: _shutdown_brim_parse_pool(), blocking=True),
     Step("quant-pools", lambda: shutdown_quant_worker_pools()),
+    # A shared calculation still at work is ended with all its processes
+    Step("calculation-pool", lambda: shutdown_calculation_pool()),
     # The portfolio replay's threads: a queued replay is cancelled, never waited for (MF-J45a)
     Step("portfolio-engine", lambda: shutdown_engine_executor()),
     # The icons' fetches are cancelled, and a name being resolved is not waited for (PV-I2)
@@ -357,7 +360,7 @@ SHUTDOWN_STEPS: tuple[Step, ...] = (
     Step("market-holidays", lambda: shutdown_market_holidays()),
     # Close all TTL caches (stop timer wheel threads for clean exit)
     Step("caches", lambda: close_all_caches()),
-    # Last: the child processes still alive (parse, risk, tool workers) are terminated, so none outlives the server
+    # Last: the child processes still alive (parse, risk, calculation, tool workers) are terminated, so none outlives the server
     child_processes_step(),
 )
 

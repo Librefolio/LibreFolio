@@ -451,6 +451,11 @@ def services_asset_source_refresh(verbose: bool = False, test_names: list = None
 
 
 #: X-R55's ceiling (N75) and Z-25's bulk caps (N77): one family of denial of service, one action, both files PURE.
+CALCULATION_POOL_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_calculation_pool.py",
+    "backend/test_scripts/test_services/test_calculation_shutdown.py",
+)
+
 RANGE_CEILING_TEST_PATHS = (
     "backend/test_scripts/test_services/test_range_ceiling.py",
     "backend/test_scripts/test_services/test_bulk_limits.py",
@@ -1103,6 +1108,38 @@ def services_brim_parse_pool(verbose: bool = False, test_names: list = None) -> 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_parse_pool.py", test_names)
 
     return run_command(cmd, "BRIM parse pool tests", verbose=verbose)
+
+
+def services_memory_limits(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how much memory the process may still take, and what a set of processes holds."""
+    print_section("Services: Memory Limits")
+    print_info("Testing: backend/app/services/platform/memory_limits.py")
+    print_info("Tests: the machine's free memory, cgroup v2 and v1 limits, every ancestor, files the kernel can drop, unreadable files, the processes' own share")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_memory_limits.py", test_names)
+    return run_command(cmd, "Memory limits tests", verbose=verbose)
+
+
+def services_owned_workers(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a spawned worker that its server ends at once, whole, and that leaves with its server."""
+    print_section("Services: Owned Workers")
+    print_info("Testing: SpawnWorkerPool(owns_workers=True) of backend/app/services/risk/quant/spawn_worker.py, backend/app/services/platform/worker_process.py")
+    print_info("Tests: a job cancelled, timed out or crashed, a long request to a worker that starts, the shutdown, a group that cannot be ended, a server killed")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_spawn_worker_owned.py", test_names)
+    return run_command(cmd, "Owned workers tests", verbose=verbose)
+
+
+def services_calculation_pool(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a calculation shared out among processes, with small tasks in place of the real ones."""
+    print_section("Services: Calculation Pool")
+    print_info("Testing: backend/app/services/platform/calculation_pool.py and calculation_chief.py")
+    print_info("Tests: who works and in which order, a process killed, a call cancelled, two calls, the memory, a server stopped or killed")
+
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *CALCULATION_POOL_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Calculation pool tests", verbose=verbose)
 
 
 def services_broker(verbose: bool = False, test_names: list = None) -> bool:
@@ -3599,6 +3636,15 @@ def services_tools_lifecycle(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Tool lifecycle tests", verbose=verbose)
 
 
+def services_tools_process_one(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a Tool worker ended with its helpers gives its place back on a server that runs in a container."""
+    print_section("Services: Tool Clean-up in a Container")
+    print_info("Testing: the clean-up of backend/app/services/tools/process_tree.py when the server is process 1, or another process is")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_tools_process_one.py", test_names)
+    return run_command(cmd, "Tool clean-up in a container tests", verbose=verbose)
+
+
 def services_tools_worker_startup(verbose: bool = False, test_names: list = None) -> bool:
     """Test what a Tool worker loads and builds before it answers: no database module, its own Tool only, no snapshot."""
     print_section("Services: Tool Worker Start-up")
@@ -4348,6 +4394,33 @@ Note: No backend server required.
         services_transaction_decimal_places,
         name="Transaction Decimal Places",
         desc="C-97a: quantities keep 10 decimals; over a limit (quantity 10, cash and cost basis 6, 15 significant digits) refused at /validate and /commit on its row, never rounded; balances summed exactly; held set; BRIM parse does not refuse (D2)",
+    )
+    add_test(
+        cat,
+        "memory-limits",
+        services_memory_limits,
+        name="Memory Limits",
+        desc="platform/memory_limits.py on made-up /proc and cgroup folders: MemAvailable, cgroup v2 and v1, the tightest of every ancestor, the files the kernel can drop taken off, never below zero, unknown when a file cannot be read; the memory a set of processes holds, by share",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "owned-workers",
+        services_owned_workers,
+        name="Owned Workers",
+        desc="SpawnWorkerPool(owns_workers=True): the worker stays between jobs, in a process group of its own; a job cancelled, twice too or while the worker starts with an 8 MB request, returns within a second and leaves no process; timeout, crash and the handler's error; the shutdown ends the job at work, and one in line or about to start its worker starts none, for the plain pools too; a group that cannot be ended keeps its place; a server killed takes the worker with it, idle or at work",
+        # PURE: every process is started by the test, one worker at a time; no lane port, no DB.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "calculation-pool",
+        services_calculation_pool,
+        name="Calculation Pool",
+        desc="platform/calculation_pool.py and calculation_chief.py with small tasks: who works by CPUs, caller and memory; the answers' order, more than 255 tasks; a helper or the chief killed, an error with its class; a cancelled call, the shutdown, the idle time; two calls at once share one chief in line; the ceiling half way; nothing but numbers in the log. A uvicorn server stopped or killed with a calculation at work leaves no process",
+        # PURE: every process is started by the test (four at most); its own servers on a Unix socket in a short folder
+        # under /tmp, their data and logs in tmp_path; no lane port, no DB. Whatever is left is killed by its identity.
+        isolation="pure",
     )
     add_test(cat, "broker", services_broker, name="Broker Service", desc="CRUD, initial deposits, summaries")
     add_test(cat, "user-profile", services_user_profile, name="User Profile", desc="Username/email update, validation")
@@ -6646,6 +6719,15 @@ Note: No backend server required.
         name="Tool Lifecycle",
         desc="Owned spawn workers, quotas, ready/ACK, cancellation, the signal of a server that stops (every open item answers), PID identity and full-tree cleanup",
         exclusive_because=("owns native POSIX process groups and exercises forceful teardown and executor quarantine; requires an explicitly leased lifecycle run rather than concurrent shared-backend manual review"),
+    )
+    add_test(
+        cat,
+        "tools-process-one",
+        services_tools_process_one,
+        name="Tool Clean-up in a Container",
+        desc="A worker ended before its helpers, on a server that is process 1 or runs under one that collects nobody: the clean-up ends at once and the place comes back; two Rebalancer plans interrupted, by the user and by a crash, lose no place and a third is answered; a process still running in the group is never taken for an ended one",
+        # PURE: every process is started by the test; an interpreter of its own takes the duties of process 1; no lane port, no DB.
+        isolation="pure",
     )
     add_test(
         cat,

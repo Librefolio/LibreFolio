@@ -412,6 +412,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Avec de l'argent ou des actifs dans une autre devise, l'étape Cibles disait qu'un taux de change déjà enregistré manquait : elle le lit désormais tout de suite.
 - Allocateur PAC et Rééquilibreur de portefeuille : une liste de vos courtiers qui ne se charge pas n'est plus lue comme « vous n'êtes propriétaire d'aucun courtier ». Les fenêtres de copie, les étapes Actifs et Change et « Calculer le plan » indiquent désormais qu'elle n'a pas pu être chargée.
 - **Répartition copiée, « Utiliser comme cible » :** le plan demande désormais confirmation aussi avant de remplacer une cible que vous avez saisie et qui n'est pas un nombre lisible. Auparavant, il la remplaçait sans le dire.
+- **Allocateur PAC et Rééquilibreur de portefeuille : ils pouvaient cesser de répondre.** Avec Docker, arrêter un calcul ou fermer sa page pendant la recherche du meilleur plan pouvait laisser sa place occupée pour de bon sur le serveur. Après deux fois, les deux outils indiquaient à tous les utilisateurs que le service n'était pas disponible, jusqu'au redémarrage de LibreFolio. La place est désormais libérée aussitôt.
 
 #### 🤖 Export IA
 
