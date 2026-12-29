@@ -748,8 +748,7 @@
           "averageDrawdown": "Bajo el máximo, de media",
           "extremeDaysValue": "{value}× una campana",
           "semiDeviationValue": "a la baja {down} · sobre una oscilación de {swing} en el periodo",
-          "semiDeviationValueWithRate": "por debajo de la tasa {down} · sobre una oscilación de {swing} en el periodo",
-          "semiDeviationBelowRate": "La semidesviación solo cuenta los días por debajo de la tasa libre de riesgo."
+          "semiDeviationValueWithRate": "por debajo de la tasa {down} · sobre una oscilación de {swing} en el periodo"
         },
         "lead": {
           "both": "Por cada 1 perdido en los días malos se ganaron {omega} en los buenos; la mayor subida duró {days}.",

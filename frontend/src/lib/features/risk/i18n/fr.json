@@ -748,8 +748,7 @@
           "averageDrawdown": "Sous le sommet, en moyenne",
           "extremeDaysValue": "{value}× une courbe en cloche",
           "semiDeviationValue": "à la baisse {down} · sur une oscillation de {swing} sur la période",
-          "semiDeviationValueWithRate": "sous le taux {down} · sur une oscillation de {swing} sur la période",
-          "semiDeviationBelowRate": "Le semi-écart ne compte que les jours sous le taux sans risque."
+          "semiDeviationValueWithRate": "sous le taux {down} · sur une oscillation de {swing} sur la période"
         },
         "lead": {
           "both": "Pour 1 perdu les mauvais jours, {omega} ont été gagnés les bons jours ; la plus forte hausse a duré {days}.",

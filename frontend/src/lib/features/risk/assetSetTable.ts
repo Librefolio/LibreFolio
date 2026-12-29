@@ -28,6 +28,19 @@ export function figureCell(html: string, measured: boolean, blankExplanation: ()
     return measured ? {type: 'html', html} : {type: 'html', html, tooltip: {text: blankExplanation()}};
 }
 
+/**
+ * A small line under a figure, in either table: the days it speaks of, how long it lasted.
+ *
+ * A figure's column opens as wide as its title, and the line may be longer in any language, so it wraps inside its cell,
+ * where DataTable would cut it: first between its `parts`, drawn with a middle dot between them, then inside one that is
+ * wider than the column on its own (balanced, so that a period breaks between its two days). A column wide enough keeps it
+ * on one line.
+ */
+export function figureLineHtml(testId: string, ...parts: string[]): string {
+    const drawn = parts.map((part, index) => `<span class="inline-block text-balance">${escapeHtml(part)}${index < parts.length - 1 ? ' ·' : ''}</span>`).join(' ');
+    return `<span class="block whitespace-normal text-[10px] font-normal text-lf-muted" data-testid="${testId}">${drawn}</span>`;
+}
+
 /** What the asset column reads from a row of either table. */
 export interface AssetSetTableRow {
     assetId: number;

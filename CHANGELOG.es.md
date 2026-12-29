@@ -356,7 +356,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Cuando un activo se guarda pero no se pueden actualizar sus precios, ahora un aviso lo dice, en lugar de solo «guardado».
 - **Los precios están al día después de suspender el ordenador.** Un portátil, un NAS o una máquina virtual que había estado suspendido mostraba durante un rato, al despertar, los precios de antes, porque el tiempo de suspensión no se contaba. Ahora se vuelven a leer en la primera petición.
 - **Tabla de activos.** El filtro de «Tx» ya no tapa el título «Tipo», y la etiqueta del tipo se lee entera. Las columnas que se pueden mostrar (cifras de riesgo, «Unidades/precio») también tienen sitio para su título.
-- **Página del activo.** Abierta directamente, al recargar o desde un marcador, ahora muestra la bandera de cada divisa en lugar de una bandera blanca.
+- **Activos y tipos de cambio.** Abiertas directamente, al recargar o desde un marcador, sus listas y sus páginas ahora muestran la bandera de cada divisa en lugar de una bandera blanca. En el Panel y en la página de un bróker, un importe mostrado antes de que se cargue la lista de divisas ya no se queda sin símbolo ni bandera.
 
 #### 💱 Tipos de cambio
 
@@ -390,6 +390,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El final del periodo en las medidas de riesgo**: cuando el valor de la cartera se movía después del último precio de lo que tenías (una venta, intereses, una comisión, un nuevo tipo de cambio), las medidas dejaban fuera ese movimiento y podían mostrar una rentabilidad distinta de la del Panel. Ahora lo cuentan. Si ese movimiento es la pérdida de todo el capital, muestran «—», como en cualquier pérdida de ese tipo.
 - **La comparación con un índice de referencia**: después de vender un activo, o solo con efectivo, algunos días quedaban fuera. Tu rentabilidad allí podía ser distinta de la del Panel, y una venta podía cambiar la beta y la correlación de los meses anteriores. Ahora esos días cuentan, con el índice a su último precio. Un índice en otra divisa parte del tipo de cambio del primer día del periodo.
 - Análisis de riesgos, tabla de «¿Me están pagando por este riesgo?»: las filas de la cartera y del índice de referencia ahora se iluminan bajo el puntero, como las demás.
+- Pestaña Correlación de la página Activos, «¿Cuánto dolió cada uno?» y «¿Cómo se movió cada uno?»: la línea pequeña bajo una cifra, con sus fechas y su duración, pasa a la línea siguiente dentro de su celda en lugar de cortarse.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 

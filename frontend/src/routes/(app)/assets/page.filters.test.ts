@@ -50,6 +50,8 @@ vi.mock('$lib/features/assets/AssetCard.svelte', () => ({
 }));
 vi.mock('$lib/features/risk/AssetSetRiskPanel.svelte', () => ({default: () => {}}));
 
+import {zodiosApi} from '$lib/api';
+import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {setDateRange} from '$lib/stores/dateRangeStore.svelte';
 import AssetListPage from './+page.svelte';
@@ -231,5 +233,20 @@ describe('asset list: the toolbar’s «Sync all»', () => {
         await fireEvent.click(screen.getByTestId('assets-sync-all-button'));
 
         expect(await screen.findByTestId('asset-sync-modal')).toBeInTheDocument();
+    });
+});
+
+describe('asset list: the currency filter’s badges', () => {
+    it('take the currency’s own flag when the list of currencies arrives after the page', async () => {
+        vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: [{code: 'USD', name: 'US Dollar', symbol: '$', flag_emoji: '🇺🇸', country_codes: [], country_names: []}]} as never);
+        open('/assets?currency=USD');
+        await mount();
+        const badge = screen.getByTestId('assets-currency-badge-USD');
+        expect(badge, 'premise: the list is not in yet').toHaveTextContent('🏳️ USD');
+
+        // Another language: the page's own menus have already asked for the list in English, answered empty by this file.
+        await ensureCurrenciesLoaded('it');
+
+        await waitFor(() => expect(badge).toHaveTextContent('🇺🇸 USD'));
     });
 });
