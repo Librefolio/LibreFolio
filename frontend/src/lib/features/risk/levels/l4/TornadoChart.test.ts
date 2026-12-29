@@ -52,13 +52,13 @@
  *
  * **Handles.** `data-testid` (the component's and DataTable's own `dt-header-*`), `data-row-key`,
  * `data-row-id`, `data-sign`, an icon's `src`, and a bar's declared width — read as a ratio, never
- * as a length, because jsdom lays nothing out. No class is read. A cell is found by its header's
+ * as a length, because jsdom lays nothing out. No class is read, but by the last block: the zero line
+ * (`{testId}-zero`) and its track, to compute that the one is seen on the other in both themes. A cell is found by its header's
  * position in the header row, never by a fixed index. The only sentences read are the column
  * headers, each resolved from the shipped catalogue through the same `$_`; the harness case says
  * the keys exist, so that a missing key echoed back on both sides cannot pass for a header.
  *
- * Not pinned, for want of a stable handle: the zero line (drawn, but published by nothing), and
- * column resizing and `storageKey` (DataTable's own markup and storage; this jsdom build has no
+ * Not pinned, for want of a stable handle: column resizing and `storageKey` (DataTable's own markup and storage; this jsdom build has no
  * `localStorage`, so DataTable's preferences no-op here — `DataTable.test.ts` says the same).
  *
  * Left elsewhere: which rows a payload yields and their order (`scenarioHelpers.test.ts`), the
@@ -67,6 +67,7 @@
  *
  * ⚠️ Every name, figure and icon below is invented.
  */
+import {contrastRatio, roleOf, THEMES, utilityColour} from '$test/roleContrast';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {tick} from 'svelte';
 import {get} from 'svelte/store';
@@ -652,5 +653,22 @@ describe('TornadoChart — the impact copies its whole value (DF-8h-5)', () => {
         cleanup();
         render(TornadoChart, {props: {rows, label: labelOf, testId: TEST_ID, amount: () => '€1.00'}});
         expect(screen.getByTestId(`${TEST_ID}-impact`).hasAttribute('data-copy-text')).toBe(false);
+    });
+});
+
+// =====================================================================================================================
+// The zero line is a mark: it is seen on its track
+// =====================================================================================================================
+describe('TornadoChart — the zero line on its track', () => {
+    it('keeps 3:1 against the track, in both themes', () => {
+        const root = mount(WEIGHTED);
+        const zero = root.querySelector(`[data-testid="${TEST_ID}-zero"]`)!;
+        expect(zero, 'the zero line publishes no test id').not.toBeNull();
+
+        const line = roleOf(zero, 'bg')!;
+        const track = roleOf(zero.parentElement!, 'bg')!;
+        for (const theme of THEMES) {
+            expect(contrastRatio(utilityColour(line, theme), utilityColour(track, theme)), `«${line}» on «${track}», ${theme}`).toBeGreaterThanOrEqual(3);
+        }
     });
 });
