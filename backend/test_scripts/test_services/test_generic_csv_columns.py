@@ -891,8 +891,9 @@ SCENARIOS: Dict[str, Tuple[str, Dict[str, Any]]] = {
     DATE_EMPTY: (_csv("date,type,amount,currency", ",DEPOSIT,10.00,EUR"), {"row": 2}),
     TYPE_EMPTY: (_csv("date,type,amount,currency", "2025-04-01,,10.00,EUR"), {"row": 2}),
     TYPE_UNKNOWN: (_csv("date,type,amount,currency", "2025-04-01,Zorglub,10.00,EUR"), {"row": 2, "value": "Zorglub"}),
-    # An amount that is not a finite number: the cash cannot be built, the reason is the schema's own sentence (its first error)
-    ROW_REFUSED: (_csv("date,type,amount,currency", "2025-04-01,DEPOSIT,NaN,EUR"), {"row": 2, "value": "Input should be a finite number"}),
+    # A code that is no currency: the cash cannot be built, the reason is the schema's own sentence. (Not «NaN»: since every importer
+    # reads it as no number, that row is a validation issue, «requires cash», like any other text in the amount.)
+    ROW_REFUSED: (_csv("date,type,amount,currency", "2025-04-01,DEPOSIT,10.00,ZZZ"), {"row": 2, "value": "Value error, Invalid currency code: 'ZZZ'. Must be ISO 4217 currency."}),
 }
 
 
