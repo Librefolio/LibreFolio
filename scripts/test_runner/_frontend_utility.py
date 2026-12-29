@@ -929,6 +929,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/dashboard/PerformanceChart.test.ts",
             "src/lib/features/dashboard/performanceChartRows.test.ts",
             "src/lib/features/dashboard/performanceChartLabels.test.ts",
+            "src/lib/features/dashboard/performanceChartMobileText.test.ts",
             "src/lib/features/dashboard/performanceChartTooltip.test.ts",
             "src/lib/features/dashboard/OtherPeriodEffectsTable.test.ts",
             "src/lib/features/dashboard/AllocationPanel.test.ts",

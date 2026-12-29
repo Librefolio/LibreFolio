@@ -347,6 +347,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Tableau de bord et page du courtier** : quand les données ne pouvaient pas être chargées, ils affichaient des chiffres à zéro et « Aucune donnée disponible », comme un compte vide, sans rien dire du problème. Ils affichent maintenant « Les données n'ont pas pu être chargées. », avec **Réessayer**.
 - **Tableau de bord et page du courtier, onglet Transactions** : quand la liste ne pouvait pas être lue, rien ne le disait, et après un changement de période ou de courtiers les lignes précédentes restaient affichées. L'onglet affiche maintenant « Les données n'ont pas pu être chargées. », avec **Réessayer**.
 - **Tableau de bord et page du courtier, « Actualiser »** : en cas d'échec, le message affichait les termes techniques de la requête (comme « Request failed with status code 500 »). Il affiche maintenant la raison donnée par le serveur, quand il y en a une.
+- **« Vos positions », Période, vue en barres, sur téléphone** : les noms des actifs, les mots « Ouvertes » et « Fermées » et le titre des autres effets étaient noirs dans les deux thèmes, illisibles dans le thème sombre. Ils prennent maintenant les couleurs du thème, et les montants ne passent plus sous « Ouvertes » et « Fermées ».
 
 #### 📦 Actifs : liste, recherche et modification
 
