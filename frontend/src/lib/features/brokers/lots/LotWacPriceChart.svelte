@@ -378,7 +378,7 @@
     /** Sorted, non-null market prices for at-or-before lookups (bubble opening price). */
     const priceLookupPoints = $derived.by<MarketPriceLookupPoint[]>(() => marketLine.flatMap((point) => (point.value == null ? [] : [{date: point.date, absolute: point.value, percent: null}])));
 
-    const lotBubblePoints = $derived.by(() => buildLotBubblePoints({lots, priceLookupPoints, selectedLotIds: lotSelectionSet, brokers, brokerName, isDark}));
+    const lotBubblePoints = $derived.by(() => buildLotBubblePoints({lots, priceLookupPoints, selectedLotIds: lotSelectionSet, brokers, brokerName, isDark, neutrals}));
 
     function renderableBubbles() {
         return buildRenderableLotBubbles(lotBubblePoints, displayMode, scaleUnitPrice);
