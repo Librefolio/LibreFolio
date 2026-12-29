@@ -45,7 +45,7 @@ from backend.app.utils.sql_chunks import chunks
 
 @dataclass(frozen=True, slots=True)
 class LotsAnalysisInputs:
-    """What ``LotsAnalysisService._build_inputs`` makes of the rows read once, for every replay ``_derive`` makes of it.
+    """What ``LotsAnalysisService._build_inputs`` makes of the rows read once, for ``LotsCalculation`` to work on.
 
     Nothing here depends on the matching method. ``fx_resolver`` is the one part that keeps changing: it holds the
     rates of the income and cost rows; the derive step asks it the rates of every replay's lots, loads them at once,
@@ -320,7 +320,7 @@ class LotsAnalysisLoadingMixin:
         # aware (Option B), so it needs each event's pre-converted target amount and each trade's
         # target controvalue (FEE weights, §3.5). Eligibility (D-1 open quantity, broker-scoped,
         # transfer-aware) and matching are computed inside the engine from the replayed fragments.
-        # Valuation FX is resolved after the runs (``_derive``).
+        # Valuation FX is resolved after the runs (``LotsCalculation.replays``, then the rates).
         fx_resolver = FxRateResolver(target_currency)
         needs_income_alloc = _reads_economics(normalized_analyses)
         income_events_input: list[EconomicEvent] = []
