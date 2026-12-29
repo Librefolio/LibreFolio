@@ -13,7 +13,8 @@ It loads the asset's data once, runs the [FIFO Lot Engine](../fifo_lot_engine/in
 
 ```mermaid
 flowchart LR
-  L[_load_inputs<br/>once] --> R[_replay<br/>per method]
+  D[read_lots_rows<br/>once for every asset] --> L[_build_inputs<br/>per asset]
+  L --> R[_replay<br/>per method]
   R --> F[one FX load]
   F --> C[common parts<br/>once]
   F --> M[one block<br/>per method]
@@ -25,8 +26,9 @@ flowchart LR
 
 The service keeps the orchestration and the database reads:
 
-- `get_lots_analysis_methods()`, the API's entry, with `_load_inputs()`, `_replay()`, `_derive()` and
-  `_method_analysis()` (see [Processing Pipeline](pipeline.md));
+- `get_lots_analysis_methods()`, the API's entry, and `get_assets_lots_analysis_methods()`, the same for several assets,
+  with `read_lots_rows()`, `_build_inputs()`, `_replay()`, `_derive()` and `_method_analysis()` (see
+  [Processing Pipeline](pipeline.md));
 - `get_lots_analysis()`, one method read flat, for Python callers (see [Response Shape](api.md#response-shape));
 - the response builders: lot summaries (`_build_lot_summaries()`), Gantt segments (`_build_gantt_segments()`), event
   rows (`_build_lot_event_rows()`);

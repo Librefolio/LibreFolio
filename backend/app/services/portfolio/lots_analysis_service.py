@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date as date_type
@@ -144,12 +145,48 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
     ) -> LotsAnalysisMethodsResponse:
         """The analysis of one asset's lots in a broker scope, in every matching method asked (project 69, D1b, D11).
 
-        ``_load_inputs`` reads, once, what does not depend on the order in which outflows are matched to lots;
-        ``_derive`` replays the lots once per method and answers the common parts once, each method in its own block.
+        ``read_lots_rows`` and ``_build_inputs`` read, once, what does not depend on the order in which outflows are matched
+        to lots; ``_derive`` replays the lots once per method and answers the common parts once, each method in its own block.
+        One asset is the case of ``get_assets_lots_analysis_methods`` with a single one.
 
         ``apply_ownership_share`` (78 Q, default False: every broker whole, as the lots page shows it) reads the replay at
         the share an owner counts of each broker, each piece at the share of the broker that holds it, as the positions do
         (J-43). Only the lot summary reads it: asked with another analysis that reads the replay, it is refused.
+        """
+        answers = await self.get_assets_lots_analysis_methods(
+            user_id=user_id,
+            asset_ids=[asset_id],
+            broker_ids=broker_ids,
+            date_from=date_from,
+            date_to=date_to,
+            target_currency=target_currency,
+            selected_lot_ids=selected_lot_ids,
+            requested_analyses=requested_analyses,
+            matching_methods=matching_methods,
+            reward_allocation=reward_allocation,
+            apply_ownership_share=apply_ownership_share,
+        )
+        return answers[asset_id]
+
+    async def get_assets_lots_analysis_methods(
+        self,
+        *,
+        user_id: int,
+        asset_ids: Sequence[int],
+        broker_ids: list[int] | None,
+        date_from: date_type | None,
+        date_to: date_type | None,
+        target_currency: str | None,
+        selected_lot_ids: list[int] | None,
+        requested_analyses: list[str | LotAnalysisType],
+        matching_methods: Sequence[LotMatchingMethod] = (LotMatchingMethod.FIFO,),
+        reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT,
+        apply_ownership_share: bool = False,
+    ) -> dict[int, LotsAnalysisMethodsResponse]:
+        """The analysis of each asset, in the order asked, as ``get_lots_analysis_methods`` answers it alone.
+
+        The rows of every asset are read together, one read per kind (EX-P7d of release 1.5); only the rates stay a read of
+        each asset that needs them. An asset that does not exist is refused when its turn comes.
         """
         normalized_analyses = [analysis if isinstance(analysis, LotAnalysisType) else LotAnalysisType(str(analysis)) for analysis in requested_analyses]
         if not normalized_analyses:
@@ -162,22 +199,33 @@ class LotsAnalysisService(LotsAnalysisLoadingMixin, LotsAnalysisRowsMixin):
         if apply_ownership_share and (unread := sorted(set(normalized_analyses) - _OWNERSHIP_SHARE_ANALYSES)):
             raise ValueError(f"The ownership share is read by the lot summary only, not by {', '.join(unread)}")
 
-        inputs = await self._load_inputs(
+        if not asset_ids:
+            return {}
+        rows = await self.read_lots_rows(
             user_id=user_id,
-            asset_id=asset_id,
+            asset_ids=asset_ids,
             broker_ids=broker_ids,
-            date_from=date_from,
             date_to=date_to,
             target_currency=target_currency,
-            selected_lot_ids=selected_lot_ids,
             normalized_analyses=normalized_analyses,
-            matching_methods=methods,
-            reward_allocation=RewardAllocation(reward_allocation),
             apply_ownership_share=apply_ownership_share,
         )
-        if isinstance(inputs, LotsAnalysisMethodsResponse):
-            return inputs
-        return await self._derive(inputs, methods)
+        answers: dict[int, LotsAnalysisMethodsResponse] = {}
+        for asset_id in asset_ids:
+            if answers:
+                # No read waits between two assets any more: the other requests get their turn here
+                await asyncio.sleep(0)
+            inputs = await self._build_inputs(
+                rows,
+                asset_id=asset_id,
+                date_from=date_from,
+                selected_lot_ids=selected_lot_ids,
+                normalized_analyses=normalized_analyses,
+                matching_methods=methods,
+                reward_allocation=RewardAllocation(reward_allocation),
+            )
+            answers[asset_id] = inputs if isinstance(inputs, LotsAnalysisMethodsResponse) else await self._derive(inputs, methods)
+        return answers
 
     def _replay(self, inputs: LotsAnalysisInputs, matching_method: LotMatchingMethod) -> _MethodReplay:
         """Replay the scope's lots in ``matching_method`` and derive what needs no rate: the lots, their fragments and

@@ -197,7 +197,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export: lot tables show FIFO and LIFO side by side; the AI asks which one your tax rules use.
 - AI Export: **Protection Strategies** and **Market Regime** give the portfolio's bad month and volatility twice, on today's holdings and on the portfolio's own history. Before, only today's holdings were measured. The AI decides on today's holdings; after a large purchase, sale or deposit the two can be far apart.
 - AI Export: **Portfolio Rebalancing** and **Market Regime** know that the Portfolio rebalancer can also sell. The AI points to «Invest and sell» only if you allow sales, and leaves the units and the tax estimate to the tool; the steps it gives you include the Tax step.
-- AI Export: an export is ready a little sooner, most of all **Protection Strategies** and **Market Regime**. For a portfolio or a broker the app calculates the portfolio once, no longer two to four times.
+- AI Export: an export is ready a little sooner, most of all **Protection Strategies** and **Market Regime**. For a portfolio or a broker the app calculates the portfolio once, no longer two to four times, and reads the data of the lot tables for all your assets together.
 
 #### 🖥️ Interface and accessibility
 
@@ -327,7 +327,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📊 Dashboard and Allocation
 
 - The weekend profit-and-loss candles no longer depend on an asset you do not own yet.
-- A period that starts on a weekend or another day without prices now opens with the same profit-and-loss candle a longer period shows for that day. Before, its first candle was flat.
+- A period that starts on a weekend or another day without prices now opens with the same profit-and-loss candle a longer period shows for that day. Before, its first candle was flat. The closing value does not change.
 - Dashboard › Your Positions › Map: the value and NAV weight of a broker or an asset type are now the portfolio's own totals — the weight is no longer a sum of rounded percentages, and a position with a negative value is counted.
 - On a phone, the Allocation card's title stays on one line: the «Analyze» badge moves to a row of its own under it.
 - The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
