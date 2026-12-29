@@ -104,10 +104,12 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
     return {
         /** Axes of the price charts (`getChartColors`, and the line, full price and candlestick charts). */
         priceAxis: {line: grid, label: muted, gridLine: grid},
-        /** Axis and legend text, and split lines, of the dashboard charts (`buildGridColors`, allocation, maps). */
+        /** Axis text and split lines of the dashboard charts (`buildGridColors`, allocation, maps). */
         dashboard: {text: muted, gridLine: grid},
         /** The greyed arrow of a paged legend that cannot go further: the muted text, dimmed as a disabled control is. */
         legendPageIconInactive: translucent(muted, 0.4),
+        /** The names of a legend (`legendColours`), in use and switched off: fainter, but still a text to read, since a click brings the entry back. */
+        legend: {on: primary, off: muted},
         /** A secondary axis with no signal colour to borrow. */
         secondaryAxisFallback: muted,
         /** Labels of an indicator's dashed reference levels (RSI 30 and 70, for instance). */
@@ -146,7 +148,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             hollow: translucent(card, 0),
         },
         /** The returns histogram: the bars outside the tail and the cut, the axis, and the band behind the bar under the pointer. The cut and the tail: `RETURN_HISTOGRAM_COLORS`. */
-        returnHistogram: {bar: roles.color('--lf-surface-neutral'), axis: grid, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
+        returnHistogram: {bar: input, axis: grid, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
         /** The allocation charts: the gap between slices and rings, the captions outside the outer ring, the labels on the history's areas and their halo. */
         allocation: {sliceBorder: card, caption: secondary, historyAreaLabel: primary, historyAreaLabelShadow: card},
         /**
@@ -154,7 +156,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
          * by their key, never by the order of the data; the initial on an avatar takes the text that reads best on its
          * disc (`readableText`). The slice of what is still available is a track.
          */
-        semiDonut: {label: primary, labelShadow: translucent(card, 0.8, 0.6), labelLine: input, avatarBorder: card, sliceGap: card, available: roles.color('--lf-surface-neutral')},
+        semiDonut: {label: primary, labelBackground: card, labelLine: input, avatarBorder: card, sliceGap: card, available: roles.color('--lf-surface-neutral')},
         /** World maps: the borders between countries, the labels and their background. The highlight: `GEO_MAP_COLORS`. */
         geoMap: {border: roles.color('--lf-map-border'), label: primary, labelBackground: translucent(card, 0.72, 0.55)},
         /**
@@ -192,14 +194,16 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             axisPointerShadow: translucent(muted, 0.14, 0.12),
         },
         /** The exposure treemap: the header of a group (a broker) and its background, the borders of groups and tiles. */
-        treemap: {groupLabel: secondary, groupLabelBackground: translucent(card, 0.8), groupBorder: subtle, tileBorder: subtle},
+        treemap: {groupLabel: secondary, groupLabelBackground: card, groupBorder: subtle, tileBorder: subtle},
         /** The lot charts. */
         lots: {
+            /** What a broker's line and bubbles lie on, and the text its colour moves toward until it is seen there (`lotBrokerColor`). */
+            brokerLine: {ground: roles.color('--lf-surface-panel'), ink: primary},
             /** The ring that lifts a marker off what lies under it, and the same ring on a hovered marker. */
             markerRing: card,
             markerEmphasisRing: primary,
-            /** The Gantt: the border of a selected segment, the elbow to the lot it came from, the label on a segment, the text of a selected state button. */
-            gantt: {selectedSegmentBorder: primary, lineageConnector: translucent(primary, 0.45, 0.48), segmentLabel: primary, stateChipText: roles.color('--lf-on-status')},
+            /** The Gantt: the border of a selected segment, the elbow to the lot it came from, the two texts a label on a segment picks from (its fill is a broker's) and what lies under a translucent segment, the text of a selected state button. */
+            gantt: {selectedSegmentBorder: primary, lineageConnector: translucent(primary, 0.45, 0.48), segmentLabel: primary, segmentLabelInverse: roles.color('--lf-text-on-inverse'), segmentGround: card, stateChipText: roles.color('--lf-on-status')},
             /** The zero line of the WAC chart's P&L axis. */
             wacZeroLine: input,
         },
@@ -434,10 +438,7 @@ export const TREEMAP_COLORS = {
     get noPnl() {
         return pairNow(rolePairSplit('--lf-cat-hold-on-soft', '--lf-border-input'));
     },
-    /** The name on a tile, and its shadow, the same in both themes: the white of the text on a scrim, and the scrim. */
-    get tileLabel() {
-        return roleNow('--lf-on-overlay');
-    },
+    /** The shadow under a light name on a tile: the scrim. The name is whichever text reads best on its tile (`readableText`). */
     get tileLabelShadow() {
         return roleNow('--lf-surface-overlay');
     },

@@ -60,7 +60,7 @@
                  Tab). On a phone (`ladderTight`) they are square icon buttons, so the group leaves room to the
                  ladder. `data-testid` is deliberately identical in every state — a testid that changes with the
                  width would make every E2E selector viewport-dependent. -->
-        <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
+        <div class="rounded-lg shadow-sm">
             <ButtonGroup label={$_('chart.typeGroup')}>
                 <Button label={$_('chart.typeLineShort')} icon={ChartLine} display={ladderTight ? 'icon' : 'auto'} hideWord={controlsCompact} size="sm" compact pressed={pnlSubmode === 'line'} onclick={() => selectSubmode('line')} data-testid="growth-pnl-submode-line" />
                 <Button label={$_('chart.typeCandlestickShort')} icon={ChartCandlestick} display={ladderTight ? 'icon' : 'auto'} hideWord={controlsCompact} size="sm" compact pressed={pnlSubmode === 'candles'} onclick={() => selectSubmode('candles')} data-testid="growth-pnl-submode-candles" />
@@ -88,7 +88,7 @@
              settled vocabulary. The Line submode has no selector: a line has no body
              whose width could change. -->
     <div class="absolute right-0 z-10 flex items-center gap-1.5" style="top: {plotTopPx}px; transform: translateY(-50%)">
-        <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
+        <div class="rounded-lg shadow-sm">
             <ButtonGroup label={$_('dashboard.barPeriod')} data-testid="growth-candle-width">
                 <!-- One button per drawable rung. A rung that the current geometry
                          cannot render is REMOVED, not disabled: a disabled control still

@@ -33,6 +33,7 @@ import {themed} from '$lib/theme/themePair';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 
 import {CHART_FONT_FAMILY} from './chartFont';
+import {drawnText} from './drawnText';
 import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from './chartCoreHelpers';
 import {clamp} from '$lib/utils/layout/dropdownPosition';
 
@@ -194,7 +195,7 @@ function capsuleStyle(tone: TickTone, colors: TimelineColors, width: number): {f
 
 /** The sign inside a wide capsule; a coupon the issuer paid has none. The check is a line, so no font has to hold it. */
 function capsuleSign(tone: TickTone, x: number, y: number, colors: TimelineColors): Record<string, unknown>[] {
-    const word = (text: string, fill: string) => [{type: 'text', silent: true, style: {x, y, text, fill, font: `800 12px ${CHART_FONT_FAMILY}`, align: 'center', verticalAlign: 'middle'}}];
+    const word = (text: string, fill: string) => [drawnText({x, y, text, fill, font: `800 12px ${CHART_FONT_FAMILY}`, align: 'center', verticalAlign: 'middle'}, {silent: true})];
     if (tone === 'notRecorded') return word('!', colors.capsuleSign);
     if (tone === 'unknown') return word('?', colors.coupon);
     if (tone === 'expected') return [{type: 'circle', silent: true, shape: {cx: x, cy: y, r: 2.6}, style: {fill: colors.coupon}}];
@@ -295,6 +296,8 @@ const BAND_CUT_TEXT_PX = 8;
 const BAND_END_PX = 6;
 const WHO_AIR_PX = 8;
 const SHORT_TEXT_PX = 40;
+/** The air between the line of «today» and words moved after it. */
+const TODAY_AIR_PX = 6;
 /** The rail and its coloured stretches. */
 const RAIL_PX = 3;
 const STRETCH_PX = 3.5;
@@ -349,12 +352,12 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
         const width = measure(seg.text, valueFont);
         const value = {text: seg.text, x, y, verticalAlign: 'middle', fill: dashed ? whoColour : colors.segmentText, font: valueFont};
         if (width > room) {
-            if (seg.shorten && room >= SHORT_TEXT_PX) items.push({type: 'text', silent: true, style: {...value, width: room, overflow: 'truncate', ellipsis: '…'}});
+            if (seg.shorten && room >= SHORT_TEXT_PX) items.push(drawnText({...value, width: room, overflow: 'truncate', ellipsis: '…'}, {silent: true}));
             return items;
         }
-        items.push({type: 'text', silent: true, style: value});
+        items.push(drawnText(value, {silent: true}));
         if (seg.whoName && x + width + WHO_AIR_PX + measure(seg.whoName, WHO_FONT) + WHO_AIR_PX <= end) {
-            items.push({type: 'text', silent: true, style: {text: seg.whoName, x: end - WHO_AIR_PX, y, align: 'right', verticalAlign: 'middle', fill: whoColour, font: WHO_FONT}});
+            items.push(drawnText({text: seg.whoName, x: end - WHO_AIR_PX, y, align: 'right', verticalAlign: 'middle', fill: whoColour, font: WHO_FONT}, {silent: true}));
         }
         return items;
     };
@@ -383,7 +386,12 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
             },
         ];
         if (seg.text && rect.width > 40) {
-            children.push({type: 'text', silent: true, style: {text: seg.text, x: rect.x + (rect.x > from[0] ? 8 : 14), y: yc, verticalAlign: 'middle', fill: colors.segmentText, font: `11px ${font}`, width: rect.width - 22, overflow: 'truncate', ellipsis: '…'}});
+            const start = rect.x + (rect.x > from[0] ? 8 : 14);
+            // The line of «today» is drawn over the band: words it would cut start after it, where they fit whole.
+            const afterToday = api.coord([dayMs(toDay), lane])[0] + TODAY_AIR_PX;
+            const words = measure(seg.text, TEXT_FONT);
+            const x = afterToday > start && afterToday - TODAY_AIR_PX < start + words && afterToday + words <= rect.x + rect.width - 8 ? afterToday : start;
+            children.push(drawnText({text: seg.text, x, y: yc, verticalAlign: 'middle', fill: colors.segmentText, font: TEXT_FONT, width: rect.width - 22 - (x - start), overflow: 'truncate', ellipsis: '…'}, {silent: true}));
         }
         return {type: 'group', children};
     };
@@ -444,11 +452,7 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
                   silent: true,
                   clip: false,
                   data: [[startMs, 0]],
-                  renderItem: (params: any) => ({
-                      type: 'text',
-                      silent: true,
-                      style: {x: params.coordSys.x + periodLabel.left, y: params.coordSys.y + params.coordSys.height + 12, text: periodLabel.text, fill: colors.todayLabel, font: UNDER_PLOT_FONT, align: 'left', verticalAlign: 'middle'},
-                  }),
+                  renderItem: (params: any) => drawnText({x: params.coordSys.x + periodLabel.left, y: params.coordSys.y + params.coordSys.height + 12, text: periodLabel.text, fill: colors.todayLabel, font: UNDER_PLOT_FONT, align: 'left', verticalAlign: 'middle'}, {silent: true}),
               },
           ]
         : [];
@@ -496,7 +500,7 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
             silent: true,
             children: [
                 {type: 'rect', silent: true, shape: {x: left, y, width, height: PILL_HEIGHT, r: PILL_HEIGHT / 2}, style: {fill: colors.cursor}},
-                {type: 'text', silent: true, style: {text, x: left + width / 2, y: y + PILL_HEIGHT / 2, align: 'center', verticalAlign: 'middle', fill: colors.todayPillText, font: PILL_FONT}},
+                drawnText({text, x: left + width / 2, y: y + PILL_HEIGHT / 2, align: 'center', verticalAlign: 'middle', fill: colors.todayPillText, font: PILL_FONT}, {silent: true}),
             ],
         };
     };
@@ -551,7 +555,8 @@ export function buildTimelineLanesOption(input: TimelineOptionInput) {
         yAxis: {
             type: 'category',
             inverse: true,
-            z: 3,
+            // Over the line of «today» (a mark line, 5), which would cut a name written inside the plot
+            z: layout.nameAbove ? 6 : 3,
             data: lanes.map((lane) => lane.label),
             axisLine: {show: false},
             axisTick: {show: false},

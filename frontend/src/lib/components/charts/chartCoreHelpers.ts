@@ -12,7 +12,7 @@ import type {ECharts} from 'echarts';
 import {buildBandSeries, buildBarSeries, buildSignalReferencePrimitives, COLORS} from './lineChartHelpers';
 import {toRgba} from '$lib/theme/colorAlpha';
 import {formatFixed} from '$lib/utils/core/formatFixed';
-import {formatPriceAxisTick} from './valueAxisTicks';
+import {formatPriceAxisTick, hideRawEdgeLabels} from './valueAxisTicks';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {chartNeutrals} from '$lib/theme/chartTheme';
 
@@ -199,6 +199,15 @@ function resolveSecondaryAxisScale(signals: RenderedSignal[], settings: AxisScal
     };
 }
 
+/** The room of one right-hand axis: its figures, its name under them, and the air before the next one. */
+const SECONDARY_AXIS_STEP_PX = 55;
+
+function formatSecondaryTick(value: number): string {
+    if (Math.abs(value) >= 100) return formatFixed(value, 0);
+    if (Math.abs(value) >= 1) return formatFixed(value, 2);
+    return formatFixed(value, 4, {trim: true});
+}
+
 /** Build all active non-price Y-axes from canonical axis metadata. */
 export function buildSecondaryYAxes(
     overlaySignals: RenderedSignal[],
@@ -236,6 +245,12 @@ export function buildSecondaryYAxes(
         const settingsKey = signal ? secondaryAxisSettingsKey(signal) : null;
         const scale = signal ? resolveSecondaryAxisScale(signalsByIndex.get(index) ?? [signal], settingsKey ? axisSettings[settingsKey] : undefined) : {min: 0, max: 1, scale: false};
 
+        // A bound read from the data is no round figure, and the top one stands under the chart's round buttons: blank, as on
+        // the money axes (`valueAxisTicks`). A bound the user typed keeps its label.
+        const typed = settingsKey !== null && axisSettings[settingsKey]?.mode === 'custom';
+        const bounds = {min: active ? scale.min : 0, max: active ? scale.max : 1};
+        const ticks = typed || bounds.min === bounds.max ? {bounds, formatter: formatSecondaryTick} : hideRawEdgeLabels(bounds, formatSecondaryTick);
+
         axes.push({
             type: 'value',
             gridIndex,
@@ -246,13 +261,15 @@ export function buildSecondaryYAxes(
                 color,
                 fontSize: 9,
                 fontWeight: 'bold',
-                align: 'center',
+                // Under its own figures, right of the axis: centred on it, the name fell on the last date.
+                align: 'left',
+                padding: [0, 0, 0, 4],
             },
+            nameTruncate: {maxWidth: SECONDARY_AXIS_STEP_PX - 6, ellipsis: '…'},
             show: active && showAxes,
             position: 'right' as const,
-            offset: (index - 1) * 55,
-            min: active ? scale.min : 0,
-            max: active ? scale.max : 1,
+            offset: (index - 1) * SECONDARY_AXIS_STEP_PX,
+            ...ticks.bounds,
             axisLine: {
                 show: active && showAxes,
                 lineStyle: {color},
@@ -262,11 +279,7 @@ export function buildSecondaryYAxes(
                 show: active && showAxes,
                 color,
                 fontSize: 10,
-                formatter: (value: number) => {
-                    if (Math.abs(value) >= 100) return formatFixed(value, 0);
-                    if (Math.abs(value) >= 1) return formatFixed(value, 2);
-                    return formatFixed(value, 4, {trim: true});
-                },
+                formatter: ticks.formatter,
             },
             splitLine: {show: false},
             scale: scale.scale,
@@ -498,5 +511,5 @@ export function zoomPercentOf(chart: ECharts | null | undefined): ZoomPercent {
  * Compute right margin based on how many extra y-axes are visible.
  */
 export function computeRightMargin(extraAxesCount: number): number {
-    return extraAxesCount > 0 ? 60 + (extraAxesCount - 1) * 55 : 12;
+    return extraAxesCount > 0 ? 60 + (extraAxesCount - 1) * SECONDARY_AXIS_STEP_PX : 12;
 }

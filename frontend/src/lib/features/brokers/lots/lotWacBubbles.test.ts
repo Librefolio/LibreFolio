@@ -10,12 +10,18 @@
 
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
-import {chartNeutrals} from '$lib/theme/chartTheme';
+import {chartNeutrals, LOT_WAC_COLORS} from '$lib/theme/chartTheme';
+import {mixOklab} from '$lib/theme/chartShades';
+import {contrastRatio} from '$lib/theme/contrast';
+import {chartRoles} from '$lib/theme/roleColors';
+import {themed} from '$lib/theme/themePair';
+import {deltaE00} from '$test/colorDistance';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {buildLotBubblePoints, buildLotBubbleSeries, buildLotBubbleTooltip, buildRenderableLotBubbles, type LotBubblePoint, type LotBubbleView, type RenderableLotBubble} from './lotWacBubbles';
 import type {LotSummarySchema, MarketPriceLookupPoint} from './lotWacChartData';
+import {buildLotWacSeries, type LotWacSeriesView} from './lotWacSeries';
 import {buildLotWacLabels} from './lotWacLabels';
 import {LOT_BUBBLE_MAX_RADIUS, LOT_BUBBLE_MIN_RADIUS} from './lotWacPriceChartHelpers';
 import {formatLotDate} from './lotWacTooltips';
@@ -69,6 +75,7 @@ const points = (lots: LotSummarySchema[], selected: number[] = []) =>
         brokers: [{id: 7, name: 'Seven'}],
         brokerName: (brokerId) => (brokerId == null ? 'no broker' : `Broker ${brokerId}`),
         isDark: false,
+        neutrals: chartNeutrals(false),
     });
 
 /** The chart's scale of a unit price: recognisable, so a test sees where it was applied. */
@@ -380,5 +387,36 @@ describe('buildLotBubbleTooltip', () => {
 
     it('is empty with no lot', () => {
         expect(buildLotBubbleTooltip(null as LotBubblePoint | null, view)).toBe('');
+    });
+});
+
+describe('the colour of a broker on the price chart', () => {
+    const brokers = Array.from({length: 12}, (_, index) => ({id: index + 1, name: `Broker ${index + 1}`}));
+
+    it.each([
+        ['light', false],
+        ['dark', true],
+    ])('is seen on the panel, apart from the price line, the same for its line and its bubbles, %s theme', (_name, dark) => {
+        const neutrals = chartNeutrals(dark);
+        const panel = chartRoles(dark, null).color('--lf-surface-panel');
+        const lines = buildLotWacSeries({
+            displayMode: 'absolute',
+            data: {realSeries: brokers.map(({id, name}) => ({brokerId: id, name, isCombined: false, hasAbsoluteData: true, hasPercentData: false, points: []})), combinedSeries: null, marketPricePoints: [], markerSeries: [], estimatedByDate: new Map()},
+            labels: LABELS,
+            isDark: dark,
+            neutrals,
+            brokers,
+            resolution: 'daily',
+            markerTooltip: () => '',
+            bubbleSeries: () => [],
+        } as unknown as LotWacSeriesView).slice(0, brokers.length);
+        const drawn = brokers.map(({id}, index) => ({id, line: (lines[index] as {itemStyle: {color: string}}).itemStyle.color}));
+        const bubbles = buildLotBubblePoints({lots: brokers.map(({id}) => lot({id, broker: id})), priceLookupPoints: PRICES, selectedLotIds: new Set(), brokers, brokerName: String, isDark: dark, neutrals});
+        expect(bubbles.map((bubble) => bubble.fillColor)).toEqual(drawn.map(({line}) => line));
+
+        const price = themed(LOT_WAC_COLORS.marketLine, dark);
+        expect(drawn.filter(({line}) => contrastRatio(line, panel, panel) < 3)).toEqual([]);
+        const hex = (colour: string) => mixOklab(colour, colour, 0);
+        expect(drawn.filter(({line}) => deltaE00(hex(line), hex(price)) < 12)).toEqual([]);
     });
 });

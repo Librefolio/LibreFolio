@@ -19,6 +19,8 @@
     import {_ as t} from '$lib/i18n';
     import {buildDataZoom} from '$lib/components/charts/chartCoreHelpers';
     import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import {CHART_FONT_FAMILY} from '$lib/components/charts/chartFont';
+    import {drawnText} from '$lib/components/charts/drawnText';
     import type {ECharts} from '$lib/components/charts/echarts';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
@@ -63,8 +65,8 @@
     const PIECE_MAX_PX = 30;
     const PIECE_EDGE_PX = 1.8;
     const DISC_RADIUS_PX = 7;
-    const SIGN_FONT = '800 12px sans-serif';
-    const TOTAL_FONT = '600 11px sans-serif';
+    const SIGN_FONT = `800 12px ${CHART_FONT_FAMILY}`;
+    const TOTAL_FONT = `600 11px ${CHART_FONT_FAMILY}`;
 
     let container: HTMLDivElement | undefined = $state(undefined);
     /** The window on screen, as indices of the bars; follows the user's zoom and pan. */
@@ -300,7 +302,7 @@
         const width = Math.min(PIECE_MAX_PX, Math.max(PIECE_MIN_PX, slot * PIECE_SHARE));
         const heightOf = (amount: number) => api.size([1, amount])[1];
         const stack = monthStack(bar, heightOf, width);
-        const text = (y: number, content: string, fill: string, font: string) => ({type: 'text', silent: true, style: {x: centre, y, text: content, fill, font, align: 'center', verticalAlign: 'middle'}});
+        const text = (y: number, content: string, fill: string, font: string) => drawnText({x: centre, y, text: content, fill, font, align: 'center', verticalAlign: 'middle'}, {silent: true});
         const children: object[] = [];
         for (const piece of stack.pieces) {
             const {text: signColor, ...style} = paint[piece.kind];

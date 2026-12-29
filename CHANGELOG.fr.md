@@ -377,15 +377,18 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - L'analyse des lots n'échoue plus quand un actif est acheté et transféré le même jour.
 - Analyse des lots : pour les actifs cotés pour plus d'une unité (comme les obligations cotées pour 100 de nominal), les prix d'achat, de vente et de split dans les infobulles du graphique des prix, le prix d'ouverture dans l'infobulle du graphique de conservation, le prix d'ouverture du tableau des lots et les prix d'ouverture et de clôture du détail du lot se lisent désormais sur la même échelle que le prix de marché. En mode confidentialité, le graphique de conservation montre le prix d'ouverture d'un lot, comme les autres vues des lots ; valeur et coût restent masqués.
+- **Analyse des lots, « Vie et conservation des lots », thème sombre** : le texte sur la barre d'un lot que vous détenez encore se lit désormais quelle que soit la couleur du courtier : il était blanc même sur du jaune ou du vert clair.
 - Lots : un dividende ou un intérêt versé après la vente de toute la position va aux lots détenus le dernier jour, au lieu de rester non affecté avec un avertissement, quand il est versé dans les 90 jours suivant ce jour ; les taxes et frais qui lui appartiennent le suivent.
 - Analyse des lots : les infobulles du graphique du WAC montrent les mêmes quantités et le même coût unitaire que le tableau des lots, aussi après des transferts et des splits entre plusieurs courtiers.
 - Analyse des lots : le rendement des lots sélectionnés est le même dans le tableau et dans le graphique de comparaison ; un airdrop montre son gain en argent, pas en pourcentage, et une sélection le montre à part de son rendement ; un lot au coût inconnu ne montre aucun gain, et dit pourquoi.
 - Analyse des lots : avec de nombreux achats du même actif (un plan mensuel de plusieurs années), les autres pages continuent de répondre pendant le calcul de l'analyse, au lieu d'attendre plusieurs secondes ; elle demande aussi moins de mémoire.
+- **Analyse des lots, graphique du prix** : la ligne et les bulles de chaque courtier se distinguent désormais du fond : dans le thème clair elles étaient presque aussi pâles que lui, dans le thème sombre deux courtiers étaient trop éteints.
 
 #### 📉 Analyse des risques
 
 - Graphique risque/rendement : la ligne en pointillés prend désormais son taux de départ et sa pente dans la même réponse que le point par lequel elle passe. Avec un indice de référence que vous ne détenez pas, elle peut partir d'un taux différent d'avant pendant un instant après un changement du taux sans risque.
 - Analyse des risques, « Comment chacun a-t-il bougé ? » : le ratio « Gains / pertes » et les « Jours extrêmes » utilisent désormais les séparateurs décimaux et de milliers de votre langue.
+- **Analyse des risques, « Distribution des rendements quotidiens »** : les barres des jours ordinaires se distinguent désormais du fond, dans les deux thèmes.
 - Analyse du risque : la volatilité, le ratio de Sharpe et le drawdown d'un portefeuille lisent désormais son rendement les jours où les actifs que vous déteniez **alors** étaient cotés, pas seulement ceux que vous détenez aujourd'hui. Un rendement de −100 % ou moins ne bloque plus tout l'onglet : seuls les chiffres qui en ont besoin sont indisponibles.
 - **Un actif que vous détenez encore avec un prix à zéro** ne fait plus échouer toute la page des risques, ni les indicateurs de risque sur le graphique d'un actif. Cet actif est écarté des mesures par actif, avec la raison, et tout le reste répond ; les mesures sur l'historique du portefeuille comptent encore ce jour-là. Un prix à zéro ne peut venir que de la version 1.2 ou antérieure : s'il s'agit d'une erreur, corrigez-le sur la page de l'actif et celui-ci revient.
 - **Les mesures de risque sur l'historique du portefeuille** ne perdent plus les jours d'un actif que vous détenez encore lorsqu'il est écarté des mesures par actif, par exemple parce que ses derniers prix n'ont pas de taux de change vers votre devise.
@@ -450,8 +453,17 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📈 Graphiques
 
 - Vue en pourcentage : un graphique dont la première valeur est 0 n'affiche plus de valeurs brutes sur l'axe % ; bougies et signaux laissent un trou, comme le faisait déjà la ligne des prix.
+- **Légendes** : les noms actifs sont désormais plus marqués dans tous les graphiques, et un nom que vous avez désactivé est toujours plus pâle. Dans le thème sombre, il était plus lumineux dans certains graphiques.
 - Page de l'actif : quand les prix d'une autre période ou d'une autre devise ne peuvent pas être chargés, le graphique précédent ne reste plus à l'écran comme s'il était le nouveau. La page indique que les prix n'ont pas pu être chargés et n'affiche que ce qu'elle a déjà de la période choisie.
 - Page de l'actif : la devise à côté du prix est désormais toujours celle du prix, même pendant le chargement d'une autre devise ou quand le taux de change manque.
+- Les boutons posés sur un graphique (ligne ou bougies, valeurs absolues ou pourcentage, largeur des bougies) étaient estompés et difficiles à lire, toujours sur un téléphone, qui n'a pas de pointeur à passer dessus. Ils sont désormais entièrement opaques.
+- **Thème sombre** : dans une longue légende de graphique, la flèche que vous pouvez utiliser ressort désormais par rapport à celle qui ne mène nulle part (c'était l'inverse), et le numéro de page se lit. Sur les bougies, la date et le prix aux extrémités de la croix prennent les couleurs du thème.
+- **« Vos positions », Carte, thème sombre** : les noms des actifs et des groupes se lisent désormais sur chaque case et chaque en-tête.
+- **« Partager le Courtier »** : un pourcentage du demi-anneau qui tombe sur la part voisine se lit désormais.
+- **Analyse des lots, sur téléphone** : l'étiquette « Hebdomadaire » ne cache plus le premier nom de la légende dans les graphiques du prix et de comparaison.
+- **Signaux avec leur propre axe (RSI, MACD, OBV…)** : le nom de l'axe ne couvre plus la dernière date, et le chiffre de la valeur la plus haute ou la plus basse lue dans les données ne se cache plus sous les boutons.
+- **« Vos positions », Période, vue en barres** : un montant si petit qu'il s'écrit zéro n'est plus vert ni rouge.
+- **Coupons, sur téléphone** : la ligne d'aujourd'hui ne coupe plus les noms des lignes ni le taux.
 
 #### 🗂️ Fichiers et stockage
 
@@ -464,6 +476,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Page Fichiers, téléversement de rapports de courtier** : après un téléversement interrompu, appuyer de nouveau sur « Téléverser » renvoyait les rapports déjà reçus. Un rapport reçu quitte désormais la fenêtre, les autres gardent leur courtier, et leur nouvel envoi reste dans le même lot de rapports. Pendant l'envoi, la fenêtre l'indique et ne peut être ni modifiée ni fermée.
 - **Page Fichiers, erreurs de téléversement de rapports** : une erreur autre que la limite d'espace s'écrivait sur la page, cachée derrière la fenêtre. Elle s'affiche désormais dans la fenêtre, avec la raison donnée par le serveur quand il y en a une, au lieu des termes techniques de la requête. La liste qui ne se charge pas, le téléversement d'un fichier et la suppression qui échouent affichent désormais eux aussi la raison donnée par le serveur, quand il y en a une.
 - **Page Fichiers, supprimer un fichier depuis sa carte** (**Afficher en cartes**) : il suffisait d'appuyer sur la corbeille pour supprimer le fichier définitivement. Une confirmation est désormais demandée, avec le nom du fichier, comme dans la liste.
+- **Page Fichiers, la barre d'espace** : dans le thème sombre, la partie **Base de données** et son point se voyaient à peine, et **Autres fichiers de LibreFolio** se confondait avec **Relevés des courtiers**. **Base de données** est désormais en violet et **Autres fichiers de LibreFolio** en gris, dans les deux thèmes, et le point de **Libre**, dans la liste sous la barre, a un contour.
 
 #### ⚙️ Paramètres, plugins et comptes
 

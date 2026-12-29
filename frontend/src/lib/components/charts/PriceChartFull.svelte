@@ -963,10 +963,10 @@
     <!-- Unified Chart -->
     <div class="relative">
         <div class="absolute top-2 left-12 z-10 flex flex-wrap items-center gap-1.5 pr-24">
-            <!-- 85 BTN-3: joined segments of pressed Buttons, named in the user's language; the wrapper keeps the faded look
-                 over the chart. -->
+            <!-- 85 BTN-3: joined segments of pressed Buttons, named in the user's language. Fully opaque over the chart: a
+                 faded box drops their words under 4.5:1, and a phone has no hover to bring them back. -->
             {#if !disableCandlestick}
-                <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
+                <div class="rounded-lg shadow-sm">
                     <ButtonGroup label={$t('chart.typeGroup')}>
                         <Button label={$t('chart.typeLine')} icon={ChartLine} display="icon" size="sm" pressed={chartType === 'line'} onclick={() => handleChartTypeChange('line')} data-testid="chart-type-line" />
                         <Button label={$t('chart.typeCandlestick')} icon={ChartCandlestick} display="icon" size="sm" pressed={chartType === 'candlestick'} onclick={() => handleChartTypeChange('candlestick')} data-testid="chart-type-candlestick" />
@@ -974,7 +974,7 @@
                 </div>
             {/if}
             {#if hideToolbar && !hideViewModeToggle}
-                <div class="rounded-lg shadow-sm opacity-75 hover:opacity-100 transition-opacity">
+                <div class="rounded-lg shadow-sm">
                     <ButtonGroup label={$t('chart.viewGroup')} data-testid="chart-view-mode-toggle">
                         <Button label={$t('chart.showAbsolute')} shortLabel={$t('chart.viewAbsoluteShort')} size="sm" compact pressed={viewMode === 'absolute'} onclick={() => handleViewModeChange('absolute')} data-testid="chart-view-absolute" />
                         <Button label={$t('chart.showPercentage')} shortLabel={$t('chart.viewPercentageShort')} size="sm" compact pressed={viewMode === 'percentage'} onclick={() => handleViewModeChange('percentage')} data-testid="chart-view-percentage" />
