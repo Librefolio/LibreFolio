@@ -96,6 +96,7 @@
 
 | Page | Summary | Date | Tags |
 |------|---------|------|------|
+| [[decisions/ai-export-shared-calculation-processes]] | **1.5.** One chief that forks its helpers shares out the export's indicators; one core gains nothing; an error of one process is never an answer; Python's rarer cleaning | 2026-12-29 | ai-export, multiprocessing, fork, memory, performance |
 | [[decisions/restore-in-place-with-safety-backup]] | A restore replaces the data folder by folder behind a verified safety backup, instead of renaming the live data aside: smaller peak on the disk; confirmation valid 24 h; the server restarts itself in place; exit 78 on a restore 1.3/1.4 left half way, 75 on a slow stop | 2026-12-22 | backup, restore, storage, startup, release-1.5 |
 | [[decisions/work-folder-outside-the-data-directory]] | Backups being built and restore checks live in a work folder outside the data directory, checked and private; SQLite's temporary files stay inside it because they hold data | 2026-12-22 | storage, backup, restore, sqlite, release-1.5 |
 | [[decisions/data-changed-mark-in-a-file]] | One UTC instant in a file, moved after the commit by session listeners, says when something a backup would lose last changed; triggers, file dates and `MAX(updated_at)` rejected | 2026-12-14 | backup, hosting-panel, sqlalchemy, release-1.5 |
@@ -875,6 +876,7 @@
 
 | Date | What happened | New pages |
 |------|---------------|-----------|
+| 2026-12-29 | **The export's shared processes** | [[decisions/ai-export-shared-calculation-processes]] |
 | 2026-12-24 | **Lint after the 1.5 ingest.** 4 features registered, about 40 older pages corrected where a release had made them false, 63 orphan pages linked, the path checker extended to `.claude/` and `.github/` | [[features/F-115]], [[features/F-116]], [[features/F-117]], [[features/F-118]] |
 | 2026-12-24 | **1.5 ingest — the planner.** 7 new pages: the Rebalancer sells and taxes its plan, the pause between rounds, cash as a target in the PAC, the compact request, SCIP's three false proofs, the finishing pass | [[sources/release-1.5-planner-2026-12]], [[features/F-108]], [[features/F-107]], [[features/F-106]] |
 | 2026-12-24 | **1.5 ingest — privacy, AI Export, static demo, test tools, method.** 16 new pages | [[decisions/icons-served-by-the-instance]], [[decisions/frame-protection-on-by-default]], [[decisions/update-check-asked-by-the-server]], [[decisions/download-my-data-reimportable-files]], [[decisions/guide-logos-three-addresses]], [[decisions/owner-link-never-in-a-log]], [[decisions/static-demo-recorded-answers]], [[decisions/ai-export-lots-fifo-and-lifo-side-by-side]], [[decisions/docs-stay-on-material-not-zensical]], [[decisions/agent-rules-have-one-home]], [[concepts/heavy-tests-batched-into-trains]], [[problems/lucide-barrel-slowed-every-vitest-file]], [[problems/frontend-updates-that-change-timing]], [[sources/release-1-5-privacy]], [[sources/release-1-5-ai-export]], [[sources/release-1-5-demo-tools-method]] |
