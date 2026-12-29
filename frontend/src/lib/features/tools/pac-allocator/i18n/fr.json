@@ -71,7 +71,7 @@
           "modesHelp": "Un bloc pour chaque devise dans laquelle vous achetez chez ce courtier : un actif coté dans cette devise est acheté selon ses règles.",
           "priorityHelp": "Elle ne compte qu’entre des plans qui ont le même score et le même nombre d’opérations : parmi eux, le numéro le plus bas l’emporte. 0 = préférée. Si la respecter dégrade le score, le plan ne change pas.",
           "addedFor": "Mode {currency} ajouté pour acheter {asset}, avec des valeurs de départ : vérifiez le type d’ordre, l’incrément et les frais, puis appliquez.",
-          "notYetSupported": "Pas encore pris en charge : régime fiscal, moins-values, frais de vente.",
+          "notYetSupported": "Le PAC ne fait qu’acheter : le régime fiscal, les moins-values et les frais de vente se règlent dans le Rééquilibreur de portefeuille.",
           "fixBeforeApplying": "Certains champs ne sont pas valides : corrigez ceux en rouge pour appliquer.",
           "profileSave": {
             "button": "Enregistrer dans le courtier",
@@ -946,7 +946,8 @@
         },
         "strategy": {
           "table": {
-            "leadTotal": "Les chiffres valent pour la base des cibles : {total}."
+            "leadTotal": "Les chiffres valent pour la base des cibles : {total}.",
+            "lead": "Ce que le plan peut dépenser au maximum, en frais, pour remettre cet argent en place. Si cela coûte plus, il le laisse où il est."
           }
         },
         "summary": {

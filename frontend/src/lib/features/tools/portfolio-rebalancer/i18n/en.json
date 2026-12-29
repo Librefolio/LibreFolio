@@ -182,7 +182,7 @@
             "noLoss": "No costs",
             "foreignWithholding": "Foreign withholding tax",
             "largestDeviation": "Largest gap from target",
-            "largestDeviationHelp": "How far the entry furthest from its target is, after and before the plan, in percentage points: the gap between its share and its target share. Assets and cash with a target count; the uninvested does not.",
+            "largestDeviationHelp": "How far the entry furthest from its target is, after and before the plan, in percentage points: the gap between its share and its target share. Assets and cash with a target count; «Cash with no target» does not.",
             "points": "{value} points",
             "beforePoints": "before: {value} points",
             "transfers": "{count, plural, one {# transfer} other {# transfers}}",
@@ -365,6 +365,9 @@
         },
         "busy": {
           "snapshotSelling": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Assets}} · {brokers, plural, one {# operative Broker} other {# operative Brokers}} · {routes, plural, one {# BUY route} other {# BUY routes}} · {sellRoutes, plural, one {# SELL route} other {# SELL routes}} · {pairs, plural, one {# FX pair} other {# FX pairs}}"
+        },
+        "route": {
+          "marginHelp": "Each purchase is counted at price × (1 + margin) and each sale at price × (1 − margin), to cover a price that moves before the order. Example: 0.5% on 100 → 100.50 to buy, 99.50 to sell. The difference is a reserve: it does not count as invested."
         }
       }
     }
