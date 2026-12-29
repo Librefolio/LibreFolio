@@ -7,6 +7,7 @@ library opens one thread per CPU unless the process limited it first, and a chie
 from __future__ import annotations
 
 import contextlib
+import gc
 import json
 import os
 import signal
@@ -103,4 +104,4 @@ def work(raw: bytes) -> bytes:
             _until(lambda: len(list(folder.glob("*.json"))) >= order["count"])
         else:
             _until((folder / "go").exists)
-    return json.dumps({"name": order["name"], "pid": os.getpid(), "parent": os.getppid(), "sum": int(numpy.arange(10).sum())}).encode()
+    return json.dumps({"name": order["name"], "pid": os.getpid(), "parent": os.getppid(), "sum": int(numpy.arange(10).sum()), "cleanup": gc.get_threshold()}).encode()

@@ -1,6 +1,7 @@
 """Python's cleaning of abandoned objects, made rarer once the server has started (``services/platform/memory_cleanup.py``).
 
-PURE: no database, no server. The collector belongs to the whole process: a test puts it back as it found it.
+PURE: no database, no server. The collector belongs to the whole process: a test puts it back as it found it. That the
+chief of a shared calculation cleans as rarely is in ``test_calculation_pool.py``.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import pytest
 
 from backend.app.services.platform import app_lifespan
 from backend.app.services.platform.lifecycle import run_startup_steps
-from backend.app.services.platform.memory_cleanup import CLEANUP_THRESHOLDS, make_cleanup_rarer
+from backend.app.services.platform.memory_cleanup import CLEANUP_THRESHOLDS, clean_less_often, make_cleanup_rarer
 
 #: Python's own, written out: the ones of this process may have been changed.
 FACTORY_THRESHOLDS = (2000, 10, 10)
@@ -98,3 +99,12 @@ def test_a_ring_abandoned_after_the_start_is_still_cleaned() -> None:
     assert seen() is not None, "barrier: nobody frees it by itself"
     _work(CLEANUP_THRESHOLDS[1] + 1)
     assert seen() is None
+
+
+def test_a_process_that_forks_changes_only_how_often_it_cleans() -> None:
+    before = gc.get_freeze_count()
+
+    clean_less_often()
+
+    assert gc.get_threshold() == CLEANUP_THRESHOLDS
+    assert gc.get_freeze_count() == before

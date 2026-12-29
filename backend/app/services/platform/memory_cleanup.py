@@ -5,9 +5,12 @@ Python stops the whole process and goes through the ones alive. With its own thr
 alive, and a calculation makes millions: a large part of its time goes there, in pauses every page waits for.
 
 ``make_cleanup_rarer`` is the last step of the server's start. A process the server starts is a new interpreter, with
-Python's own thresholds.
+Python's own thresholds: one that wants these asks for them (``clean_less_often``), as the chief of a shared calculation
+does (``calculation_chief.py``), and the helpers it forks have them from it.
 
 The thresholds are measured on Python 3.13. Another version may count and look in another way: measure again there.
+
+Only the standard library and the log: a worker loads this module before the numeric libraries are limited to one thread.
 """
 
 from __future__ import annotations
@@ -24,6 +27,11 @@ logger = get_logger(__name__)
 CLEANUP_THRESHOLDS = (100_000, 20, 100)
 
 
+def clean_less_often() -> None:
+    """The thresholds alone: for a process that sets its objects apart by itself, before it forks."""
+    gc.set_threshold(*CLEANUP_THRESHOLDS)
+
+
 def make_cleanup_rarer() -> None:
     """Clean once, then never look again at what the start leaves, and look less often at the rest.
 
@@ -32,5 +40,5 @@ def make_cleanup_rarer() -> None:
     started = time.perf_counter()
     gc.collect()  # first: what is abandoned now would be set apart too, and stay for ever
     gc.freeze()
-    gc.set_threshold(*CLEANUP_THRESHOLDS)
+    clean_less_often()
     logger.info("Memory cleaning made rarer", objects_set_apart=gc.get_freeze_count(), milliseconds=round((time.perf_counter() - started) * 1000))

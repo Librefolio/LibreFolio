@@ -224,6 +224,7 @@ objects, spends a large part of its time there, in pauses that every page waits 
 | Process | Its cleaning |
 |---|---|
 | The server | Rarer, from this step |
+| The chief of a shared calculation, and its helpers | The same thresholds, which the chief sets by itself (`clean_less_often()`) |
 | Risk workers, Tools and their searches, file imports, the holiday table | Python's own: none of them is a copy of the server |
 
 A process that one day forks from the server would take both the thresholds and the objects set apart. The thresholds
