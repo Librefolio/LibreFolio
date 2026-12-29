@@ -40,7 +40,7 @@ Ce qui change, c’est qu’un actif de LibreFolio est fourni avec **vos positio
 Sous chaque actif, un tableau **Positions** les répertorie :
 
 - **Courtier** : le courtier chez qui vous détenez la position. Sur un compte partagé, un badge à côté du nom indique votre part.
-- **Quantité** : les unités à partir desquelles le plan démarre, c’est-à-dire votre part de ce que détient le courtier ; une icône dans le champ indique qu'elle a été copiée depuis LibreFolio. Modifiez-la pour simuler un autre portefeuille : l'icône devient une flèche jaune qui rétablit la valeur copiée, et LibreFolio n’est pas modifié. Une quantité doit être un nombre supérieur ou égal à $0$.
+- **Quantité** : les unités à partir desquelles le plan démarre, c’est-à-dire votre part de ce que détient le courtier ; une icône dans le champ indique qu'elle a été copiée depuis LibreFolio. Modifiez-la pour simuler un autre portefeuille : l'icône devient une flèche ambre qui rétablit la valeur copiée, et LibreFolio n’est pas modifié. Une quantité doit être un nombre supérieur ou égal à $0$.
 - **Prix de revient moyen** : ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation, indiquée dans le titre de la colonne. « Auto » est le chiffre de LibreFolio ; si vous saisissez le vôtre, il devient « Manuel ». Un coût enregistré dans une autre devise laisse le champ vide.
 - **Valeur** : quantité × prix, dans la devise du prix.
 - **Plus-value latente** : ce que rapporterait une vente aujourd’hui, avant frais et impôts : valeur moins prix de revient, dans la devise de valorisation. Quand elle ne peut pas être calculée, survolez « — » pour en connaître la raison.
