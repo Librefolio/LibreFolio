@@ -4,7 +4,7 @@
 it creates the row (F.2) or extends its intra-day range (F.3). On the F.3 path the code overwrote ``close`` and stamped
 ``fetched_at = utcnow()`` at every poll, even when the quote equalled the stored close and no bound moved. ``fetched_at``
 feeds the price fingerprint ``COUNT(id) + MAX(fetched_at)`` of the portfolio engine
-(``PortfolioCalculationEngine._compute_price_fingerprint``) and of the report's L2 cache key (``portfolio_service``,
+(``compute_price_fingerprint``) and of the report's L2 cache key (``portfolio_service``,
 the same query): every poll with an unchanged price emptied both caches.
 
 The contract, pinned here:
@@ -30,7 +30,7 @@ quote is ``price_query._live_quote_item`` replaced by a double (no provider, no 
 (``price_query.date_type``) and clock (``price_query.utcnow``) are frozen and advanced by the test — no clock waits.
 
 Source files: backend/app/services/assets/price_query.py (get_current_prices_bulk, _extend_ohlc_bounds),
-backend/app/services/financial_math/portfolio/engine.py (_compute_price_fingerprint).
+backend/app/services/financial_math/portfolio/engine.py (compute_price_fingerprint).
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ from backend.app.db.models import Asset, AssetProviderAssignment, AssetType, Pri
 from backend.app.schemas.prices import FACurrentPriceItem
 from backend.app.services.assets import price_query
 from backend.app.services.assets.manager import AssetSourceManager
-from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
+from backend.app.services.financial_math.portfolio.engine import compute_price_fingerprint
 from backend.test_scripts.test_utils import print_section, print_success
 
 TODAY = date(2025, 6, 18)  # the service's today, frozen; any day would do
@@ -188,7 +188,7 @@ async def _today_row(engine: AsyncEngine, asset_id: int) -> dict:
 async def _fingerprint(engine: AsyncEngine, asset_id: int) -> str:
     """The portfolio engine's price fingerprint of ``asset_id`` up to ``TODAY`` (COUNT + MAX(fetched_at))."""
     async with AsyncSession(engine) as session:
-        return await PortfolioCalculationEngine(session)._compute_price_fingerprint({asset_id}, TODAY)
+        return await compute_price_fingerprint(session, {asset_id}, TODAY)
 
 
 # =============================================================================

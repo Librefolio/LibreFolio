@@ -42,6 +42,7 @@ from backend.app.services.financial_math.returns import (
 )
 from backend.app.services.financial_math.splits import split_linked_ids
 from backend.app.services.portfolio import engine_facts
+from backend.app.services.portfolio.data_access import one_set_of_reads
 from backend.app.utils.datetime_utils import latest_range_end
 
 
@@ -53,6 +54,7 @@ class PortfolioPositionsMixin:
 
     db: AsyncSession
 
+    @one_set_of_reads
     async def get_positions_contribution(  # noqa: C901 — TODO(P2-refactor): nested broker/asset accumulation with per-position valuation branches
         self,
         user_id: int,
@@ -495,6 +497,7 @@ class PortfolioPositionsMixin:
             gross_losses=gross_losses,
         )
 
+    @one_set_of_reads
     async def get_positions_series(self, user_id: int, query: PositionsSeriesQuery) -> PositionsSeriesResponse:
         """The daily series of the chosen positions: the Dashboard's positions chart (#48).
 
