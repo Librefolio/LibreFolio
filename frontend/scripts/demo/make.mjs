@@ -148,6 +148,6 @@ async function make() {
 
 if (options.serve) {
     if (!existsSync(path.join(SITE, 'demo/manifest.js'))) throw new Error('There is no demo to open yet: record it with ./dev.py mkdocs demo');
-    const {origin} = await serveSite(SITE, Number(process.env.LF_DEMO_PORT ?? 0));
-    console.log(`🌍 The demo is open: ${origin}\n👉 Ctrl+C to stop`);
+    const {address} = await serveSite(SITE, Number(process.env.LF_DEMO_PORT ?? 0));
+    console.log(`🌍 The demo is open: ${address}\n👉 Ctrl+C to stop`);
 }
