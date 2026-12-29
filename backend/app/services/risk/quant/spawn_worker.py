@@ -109,6 +109,8 @@ class _WorkerLane:
         self._request_queue = None
         self._response_connection = None
         self._jobs_completed = 0
+        #: Held by whoever starts or ends the worker: a job whose worker died and the pool's shutdown may both end it.
+        self._turn = threading.Lock()
 
     @property
     def process_id(self) -> int | None:
@@ -200,7 +202,9 @@ class _WorkerLane:
         queue_wait_seconds: float,
     ) -> SpawnWorkerResult:
         pickle.dumps(payload)
-        self._start()
+        with self._turn:
+            self._start()
+            process = self._process
         job_id = uuid.uuid4().hex
         cold_start = self._jobs_completed == 0
         round_trip_started = time.perf_counter()
@@ -213,8 +217,11 @@ class _WorkerLane:
                 job_id=job_id,
                 timeout_seconds=timeout_seconds,
             )
-        except Exception:
+        except Exception as exc:
+            ended_by_another = self._process is not process
             self.stop()
+            if ended_by_another and not isinstance(exc, SpawnWorkerError):  # the job was looking at a worker just closed
+                raise SpawnWorkerCrashedError(f"{self._pool_name} worker was stopped during its job") from exc
             raise
         if not response["ok"]:
             self.stop()
@@ -235,25 +242,27 @@ class _WorkerLane:
         )
 
     def stop(self) -> None:
-        process = self._process
-        if process is not None:
-            if process.is_alive():
-                try:
-                    self._request_queue.put_nowait(None)
-                except (queue.Full, ValueError, OSError):
-                    pass
-                process.join(timeout=1.0)
-            if process.is_alive():
-                process.terminate()
-                process.join(timeout=2.0)
-            if process.is_alive():
-                process.kill()
-                process.join(timeout=1.0)
-            if not process.is_alive():
-                process.close()
-        self._process = None
-        self._jobs_completed = 0
-        self._close_channels()
+        """End the worker. Whoever comes second waits for the first, and finds nothing left to end."""
+        with self._turn:
+            process = self._process
+            if process is not None:
+                if process.is_alive():
+                    try:
+                        self._request_queue.put_nowait(None)
+                    except (queue.Full, ValueError, OSError):
+                        pass
+                    process.join(timeout=1.0)
+                if process.is_alive():
+                    process.terminate()
+                    process.join(timeout=2.0)
+                if process.is_alive():
+                    process.kill()
+                    process.join(timeout=1.0)
+                self._process = None  # before it is closed: see ``run``
+                if not process.is_alive():
+                    process.close()
+            self._jobs_completed = 0
+            self._close_channels()
 
     def close(self) -> None:
         self.stop()
