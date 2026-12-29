@@ -126,8 +126,10 @@ flowchart LR
 - **The JSON is written lot by lot.** `_WrittenHistories` writes a lot's rows and drops them before the next lot's are
   made. All of them alive together take half a gigabyte, and Python's garbage collection stops every thread while it goes
   through them. The bytes are those FastAPI writes for the same response model.
-- **A closed browser cancels nothing**: the calculation goes to its end and keeps its turn. Only a server that stops
-  cancels a request: it leaves at once and gives up its turn, and its thread runs on until the process ends.
+- **A closed Lots page cancels nothing**: the calculation goes to its end and keeps its turn. A request is cancelled when
+  the server stops, or when it belongs to an [AI Export](../../../architecture/patterns/ai_export_snapshot.md) whose page
+  closed or whose 90 s are over. It then leaves at once and gives up its turn. Its thread ends the asset it is on, so for
+  that long two calculations may run together.
 - `get_lots_analysis_methods()`, the AI Export's call, runs the same way and returns the model.
 
 Tests: `test_financial/test_lots_off_the_loop.py`. A step under test waits for something only the event loop can do, so no
