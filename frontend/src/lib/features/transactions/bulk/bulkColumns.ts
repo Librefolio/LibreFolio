@@ -306,7 +306,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
             id: 'unit_price',
             header: () => $t('transactions.table.unitPrice'),
             type: 'text',
-            width: 120,
+            width: 160,
             sortable: false,
             filterable: false,
             cell: (row): CellContent => {
