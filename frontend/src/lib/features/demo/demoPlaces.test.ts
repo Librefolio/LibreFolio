@@ -5,7 +5,7 @@
 import {readdirSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, it} from 'vitest';
-import {addressOf, familyOf, NOT_PRESSED, notPressed, placeName, PLACES, VISITED_APART} from '../../../../e2e/fixtures/demoPlaces';
+import {addressOf, familyOf, NOT_PRESSED, notPressed, placeName, PLACES, toldAfter, VISITED_APART} from '../../../../e2e/fixtures/demoPlaces';
 import {CATEGORIES, NOT_IN_THE_DEMO} from '../../../../scripts/demo/parts.mjs';
 
 const ALL = Object.values(PLACES).flat();
@@ -49,6 +49,14 @@ describe('a control', () => {
             ['dashboard-allocation-tab-filters-class-ETF-switch', 'dashboard-allocation-tab-filters-class-STOCK-switch'],
         ])
             expect(familyOf(one)).not.toBe(familyOf(other));
+    });
+
+    it('is told of by the bar only where the demo answers by choice in another way', () => {
+        expect(toldAfter('dashboard-allocation-tab-results-matrix-col-Unknown')).toBe('filter');
+        expect(toldAfter('dashboard-allocation-tab-results-matrix-col-Other')).toBe('normal');
+        expect(toldAfter('toast-dismiss', 'personal-data-export-button')).toBe('download');
+        expect(toldAfter('toast-dismiss')).toBe('normal');
+        expect(toldAfter('written-tomorrow', 'dashboard-allocation-tab')).toBe('normal');
     });
 
     it('is left only for a reason, and one nobody named is pressed', () => {

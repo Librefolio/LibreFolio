@@ -85,10 +85,18 @@ export const NOT_PRESSED: Readonly<Record<string, readonly string[]>> = {
     'it goes back to another page, which has a visit': ['*-back-btn', '*-back-button'],
 };
 /** What the bar says after a press that the demo answers by choice in another way. Any other notice after one press is a hole. */
-export const TOLD: Readonly<Record<string, string>> = {
+const TOLD: Readonly<Record<string, string>> = {
     'personal-data-export-button': 'download',
+    // Of the matrix's columns the recording leaves out only this one: it is there by country alone, a press away from the sectors.
+    '*-results-matrix-col-Unknown': 'filter',
     // The other sets are cut from a recorded one: a figure may differ a little, since the days counted are those all its assets have.
     'risk-remove-asset-*': 'example',
+};
+
+/** The state of the bar after a press on `name`. What `opener` unfolded, a message above all, leaves what the bar said of the opener. */
+export const toldAfter = (name: string, opener?: string): string => {
+    const told = [name, opener].map((one) => one !== undefined && Object.entries(TOLD).find(([pattern]) => isNamed(pattern, one))?.[1]);
+    return told.find(Boolean) || 'normal';
 };
 
 /** The questions the demo refuses by choice, and what the visitor sees instead. The console says so at the level of the recorded instance. */
@@ -103,6 +111,11 @@ const ALIKE = ['*-matrix-cell-*', '*-correlation-pair-*', 'dt-sort-*', 'col-filt
 /** Controls that undo themselves: pressed again, the page is as it was. */
 const AGAIN = ['*-switch', '*-toggle', '*-matrix-cell-*', '*-matrix-col-*'];
 export const undoesItself = (name: string, {asks = {}}: Place): boolean => AGAIN.some((pattern) => isNamed(pattern, name)) || Object.entries(asks).some(([pattern, undo]) => undo === 'again' && isNamed(pattern, name));
+
+/** The window of the charts' settings shows the view chosen in the page, and the preview of a rolling return is left out by choice: it has a visit of its own. */
+const AS_OPENED = ['*-chart-settings-button'];
+/** Whether a control is pressed on the page as it opens, whatever was chosen before it. */
+export const wantsAsOpened = (name: string): boolean => AS_OPENED.some((pattern) => isNamed(pattern, name));
 
 /** An entry of a list to choose from: of each list one is chosen, which is not the one chosen already. */
 const CHOICES = ['*-select-option-*', 'pagination-size-option-*', 'risk-broker-option-*'];
