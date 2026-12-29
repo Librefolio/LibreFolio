@@ -11,6 +11,7 @@ import {echarts} from '$lib/components/charts/echarts';
 import {LOT_GANTT_COLORS, type chartNeutrals} from '$lib/theme/chartTheme';
 import {withAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
+import {drawnText} from '$lib/components/charts/drawnText';
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 import {maskableQuantity} from '$lib/utils/privacy/maskable';
@@ -256,22 +257,21 @@ export function buildSegmentSeries(themeDark: boolean, view: LotGanttRenderView)
             }
 
             if (labelFits) {
-                children.push({
-                    type: 'text',
-                    silent: true,
-                    x: rectShape.x + 14,
-                    y: startCoord[1],
-                    style: {
-                        text: label,
-                        fill: view.neutrals.lots.gantt.segmentLabel,
-                        fontSize: 11,
-                        fontWeight: pulsing ? 700 : 600,
-                        textAlign: 'left',
-                        textVerticalAlign: 'middle',
-                        overflow: 'truncate',
-                        width: Math.max(0, rectShape.width - 24),
-                    },
-                });
+                children.push(
+                    drawnText(
+                        {
+                            text: label,
+                            fill: view.neutrals.lots.gantt.segmentLabel,
+                            fontSize: 11,
+                            fontWeight: pulsing ? 700 : 600,
+                            textAlign: 'left',
+                            textVerticalAlign: 'middle',
+                            overflow: 'truncate',
+                            width: Math.max(0, rectShape.width - 24),
+                        },
+                        {silent: true, x: rectShape.x + 14, y: startCoord[1]},
+                    ),
+                );
             }
 
             return {type: 'group', children};
@@ -304,14 +304,8 @@ export function buildEventMarkerSeries(themeDark: boolean, view: LotGanttRenderV
                         : meta.kind === 'REWARD'
                           ? themed(LOT_GANTT_COLORS.events.reward, themeDark)
                           : themed(LOT_GANTT_COLORS.events.buy, themeDark);
-            return {
-                type: 'text',
-                info: {lotId: meta.lotId},
-                cursor: 'pointer',
-                x: coord[0],
-                y: coord[1],
-                silent: false,
-                style: {
+            return drawnText(
+                {
                     text: eventMarkerSymbol(meta.kind),
                     fill: color,
                     stroke: view.neutrals.lots.markerRing,
@@ -321,7 +315,8 @@ export function buildEventMarkerSeries(themeDark: boolean, view: LotGanttRenderV
                     textAlign: 'center',
                     textVerticalAlign: 'middle',
                 },
-            };
+                {info: {lotId: meta.lotId}, cursor: 'pointer', x: coord[0], y: coord[1], silent: false},
+            );
         },
     };
 }
