@@ -347,6 +347,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard and broker page**: when the data could not be loaded, they showed zero figures and «No data available», like an empty account, with nothing to say something had gone wrong. Now they say «The data could not be loaded.», with **Retry**.
 - **Dashboard and broker page, Transactions tab**: when the list could not be read, nothing said so, and after changing the period or the brokers it kept showing the previous rows. Now the tab says «The data could not be loaded.», with **Retry**.
 - **Dashboard and broker page, «Refresh»**: when it failed, the message showed the technical words of the request (such as «Request failed with status code 500»). It now shows the reason the server gives, when there is one.
+- **«Your Positions», Period, bars view, on a phone**: the asset names, the words «Open» and «Closed» and the title of the other effects were black in both themes, unreadable in the dark one. They now take the theme's colours, and the amounts no longer slip under «Open» and «Closed».
 
 #### 📦 Assets: list, search and editing
 
