@@ -16,7 +16,8 @@ import {ratioToPercent} from '$lib/utils/rangeChange';
 import type {chartNeutrals} from '$lib/theme/chartTheme';
 import {LOT_WAC_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
-import {getBrokerColor, type BrokerLike} from '$lib/utils/broker/brokerColors';
+import type {BrokerLike} from '$lib/utils/broker/brokerColors';
+import {lotBrokerColor} from './lotBrokerColor';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {lotDisplayState, lotStateColor, lotStateSymbol, type LotDisplayState} from './lotStateVisual';
@@ -74,10 +75,9 @@ export interface LotBubbleView {
     bubbleTooltip: (point: LotBubblePoint | null) => string;
 }
 
-function lotBubbleFillColor(brokerId: number | null, brokers: ReadonlyArray<BrokerLike>, isDark: boolean): string {
+function lotBubbleFillColor(brokerId: number | null, {brokers, isDark, neutrals}: LotBubbleInput): string {
     if (brokerId == null) return themed(LOT_WAC_COLORS.noBrokerBubble, isDark);
-    const colors = getBrokerColor(brokerId, brokers);
-    return isDark ? colors.vivid : colors.vividLight;
+    return lotBrokerColor(brokerId, brokers, neutrals);
 }
 
 export interface LotBubbleInput {
@@ -87,10 +87,11 @@ export interface LotBubbleInput {
     brokers: ReadonlyArray<BrokerLike>;
     brokerName: (brokerId: number | null) => string;
     isDark: boolean;
+    neutrals: ReturnType<typeof chartNeutrals>;
 }
 
 export function buildLotBubblePoints(input: LotBubbleInput): LotBubblePoint[] {
-    const {lots, priceLookupPoints, selectedLotIds: lotSelectionSet, brokers, brokerName, isDark} = input;
+    const {lots, priceLookupPoints, selectedLotIds: lotSelectionSet, brokerName} = input;
     /** Clamp a known amount at 0 for the bubble metrics; an unknown one stays `null`. */
     const nonNegativeOrNull = (value: number | null): number | null => (value == null ? null : Math.max(0, value));
     const longLots = lots.filter((lot) => lot.direction === 'LONG');
@@ -104,7 +105,7 @@ export function buildLotBubblePoints(input: LotBubbleInput): LotBubblePoint[] {
             label: formatLotDate(lot.opening_date),
             brokerId: lot.opening_broker_id,
             brokerName: brokerName(lot.opening_broker_id),
-            fillColor: lotBubbleFillColor(lot.opening_broker_id, brokers, isDark),
+            fillColor: lotBubbleFillColor(lot.opening_broker_id, input),
             priceAtOpening,
             openingUnitPrice: safeDecimal(lot.opening_unit_price),
             totalReturn: safeDecimal(lot.total_return),

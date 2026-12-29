@@ -12,7 +12,8 @@ import {aggregateLineSeries, type ChartResolution} from '$lib/components/charts/
 import type {chartNeutrals} from '$lib/theme/chartTheme';
 import {LOT_WAC_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
-import {getBrokerColor, type BrokerLike} from '$lib/utils/broker/brokerColors';
+import type {BrokerLike} from '$lib/utils/broker/brokerColors';
+import {lotBrokerColor} from './lotBrokerColor';
 import type {BrokerSeries, DisplayMode, EventMarkerDatum, LotWacChartData, MarketPriceLookupPoint, MarkerSeriesDefinition, ValueKey, ValuePoint} from './lotWacChartData';
 import {computePaddedValueBounds, resolveMarketPriceAtOrBefore, valueOnDrawnLine} from './lotWacPriceChartHelpers';
 import type {RenderableLotBubble} from './lotWacBubbles';
@@ -45,13 +46,11 @@ export interface LotWacSeriesView {
     bubbleSeries: () => echarts.SeriesOption[];
 }
 
-function getSeriesColor(series: BrokerSeries, brokers: ReadonlyArray<BrokerLike>, isDark: boolean): string {
+function getSeriesColor(series: BrokerSeries, {brokers, isDark, neutrals}: LotWacSeriesView): string {
     if (series.isCombined || series.brokerId == null) {
         return themed(LOT_WAC_COLORS.combinedSeries, isDark);
     }
-
-    const colors = getBrokerColor(series.brokerId, brokers);
-    return isDark ? colors.vivid : colors.vividLight;
+    return lotBrokerColor(series.brokerId, brokers, neutrals);
 }
 
 function aggregateValuePoints(points: ValuePoint[], valueKey: ValueKey, resolution: ChartResolution): ReturnType<typeof namedPoint>[] {
@@ -171,14 +170,14 @@ export function buildIncomeMarkerSeries(view: LotWacSeriesView): echarts.SeriesO
 /** Append the income "|" markers so vertical distribution glyphs appear on the income dates
  * (plan v3 §11). No-op when there are no income events / not in ABS mode. */
 export function buildLotWacSeries(view: LotWacSeriesView): echarts.SeriesOption[] {
-    const {displayMode, data: groupedChartData, labels, isDark, neutrals, brokers, resolution: currentResolution, markerTooltip} = view;
+    const {displayMode, data: groupedChartData, labels, isDark, neutrals, resolution: currentResolution, markerTooltip} = view;
     const valueKey: ValueKey = displayMode === 'absolute' ? 'absolute' : 'percent';
     const series: echarts.SeriesOption[] = [];
 
     for (const brokerSeries of groupedChartData.realSeries) {
         if (displayMode === 'absolute' && !brokerSeries.hasAbsoluteData) continue;
         if (displayMode === 'percentage' && !brokerSeries.hasPercentData) continue;
-        const color = getSeriesColor(brokerSeries, brokers, isDark);
+        const color = getSeriesColor(brokerSeries, view);
         series.push({
             name: `${labels.wac} — ${brokerSeries.name}`,
             type: 'line',
@@ -195,7 +194,7 @@ export function buildLotWacSeries(view: LotWacSeriesView): echarts.SeriesOption[
         const combinedSeries = groupedChartData.combinedSeries;
         const hasData = displayMode === 'absolute' ? combinedSeries.hasAbsoluteData : combinedSeries.hasPercentData;
         if (hasData) {
-            const color = getSeriesColor(combinedSeries, brokers, isDark);
+            const color = getSeriesColor(combinedSeries, view);
             series.push({
                 name: `${labels.wac} — ${combinedSeries.name}`,
                 type: 'line',

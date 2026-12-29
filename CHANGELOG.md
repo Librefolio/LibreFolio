@@ -377,15 +377,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The lots analysis no longer fails when an asset is bought and transferred out the same day.
 - Lots analysis: for assets quoted per more than one unit (such as bonds quoted per 100 nominal), the purchase, sale and split prices in the price chart's tooltips, the opening price in the custody chart's tooltip, the lots table's opening price and the lot detail's opening and closing prices now read on the same scale as the market price. In privacy mode the custody chart shows a lot's opening price, as the other lot views do; value and cost stay hidden.
+- **Lots analysis, «Lot life & custody», dark theme**: the text on the bar of a lot you still hold can now be read whatever the broker's colour: it was white even on yellow or light green.
 - Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
 - Lots analysis: the return of the selected lots is the same in the table and in the comparison chart; an airdrop shows its gain in money, not a percentage, and a selection shows it apart from its return; a lot with an unknown cost shows no gain, and says why.
 - Lots analysis: with many purchases of the same asset (a monthly plan of several years), the other pages keep answering while the analysis is computed, instead of waiting for seconds; it also needs less memory.
+- **Lots analysis, price chart**: the line and the bubbles of each broker can now be told from the background: in the light theme they were almost as pale as it, in the dark one two brokers were too dim.
 
 #### 📉 Risk Analysis
 
 - Risk and return chart: the dashed line now takes its starting rate and its slope from the same answer as the dot it runs through. With a benchmark you do not hold, it can start at a different rate than before for a moment after you change the risk-free rate.
 - Risk Analysis, «How did each one move?»: the «Gains / losses» ratio and the «Extreme days» now use the decimal and thousands separators of your language.
+- **Risk Analysis, «Distribution of daily returns»**: the bars of ordinary days can now be told from the background, in both themes.
 - Risk Analysis: the volatility, Sharpe ratio and drawdown of a portfolio now read its return on the days the assets you held **then** were quoted, not only those you hold today. A return of −100% or less no longer blocks the whole tab: only the figures that need it are unavailable.
 - **An asset you still hold with a price of zero** no longer makes the whole risk page fail, nor the risk indicators on an asset's chart. That asset is left out of the measures on single assets, with the reason, and everything else answers; the measures of the portfolio's history still count that day. A price of zero can only come from version 1.2 or earlier: if it is a mistake, correct it on the asset's page and the asset comes back.
 - **Risk measures of the portfolio's history** no longer lose the days of an asset you still hold when it is left out of the measures on single assets, for example because its latest prices have no exchange rate to your currency.

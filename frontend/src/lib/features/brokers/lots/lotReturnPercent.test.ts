@@ -10,6 +10,7 @@
 import {describe, expect, it} from 'vitest';
 import {groupReturnPoints, returnValueForLotAt, type LotComparisonView, type LotModel, type LotReturnHistoryPoint, type LotSummarySchema} from './lotComparisonData';
 import {buildReturnSeries} from './lotComparisonSeries';
+import {chartNeutrals} from '$lib/theme/chartTheme';
 import {buildLotBubblePoints, buildRenderableLotBubbles} from './lotWacBubbles';
 
 const DAY = '2026-03-02';
@@ -25,6 +26,7 @@ const bubblePoints = (over: Record<string, unknown>) =>
         brokers: [],
         brokerName: () => 'Broker',
         isDark: false,
+        neutrals: chartNeutrals(false),
     });
 
 describe('lot returns in percent', () => {

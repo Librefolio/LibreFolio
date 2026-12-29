@@ -148,7 +148,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             hollow: translucent(card, 0),
         },
         /** The returns histogram: the bars outside the tail and the cut, the axis, and the band behind the bar under the pointer. The cut and the tail: `RETURN_HISTOGRAM_COLORS`. */
-        returnHistogram: {bar: roles.color('--lf-surface-neutral'), axis: grid, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
+        returnHistogram: {bar: input, axis: grid, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
         /** The allocation charts: the gap between slices and rings, the captions outside the outer ring, the labels on the history's areas and their halo. */
         allocation: {sliceBorder: card, caption: secondary, historyAreaLabel: primary, historyAreaLabelShadow: card},
         /**
@@ -197,11 +197,13 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
         treemap: {groupLabel: secondary, groupLabelBackground: card, groupBorder: subtle, tileBorder: subtle},
         /** The lot charts. */
         lots: {
+            /** What a broker's line and bubbles lie on, and the text its colour moves toward until it is seen there (`lotBrokerColor`). */
+            brokerLine: {ground: roles.color('--lf-surface-panel'), ink: primary},
             /** The ring that lifts a marker off what lies under it, and the same ring on a hovered marker. */
             markerRing: card,
             markerEmphasisRing: primary,
-            /** The Gantt: the border of a selected segment, the elbow to the lot it came from, the label on a segment, the text of a selected state button. */
-            gantt: {selectedSegmentBorder: primary, lineageConnector: translucent(primary, 0.45, 0.48), segmentLabel: primary, stateChipText: roles.color('--lf-on-status')},
+            /** The Gantt: the border of a selected segment, the elbow to the lot it came from, the two texts a label on a segment picks from (its fill is a broker's) and what lies under a translucent segment, the text of a selected state button. */
+            gantt: {selectedSegmentBorder: primary, lineageConnector: translucent(primary, 0.45, 0.48), segmentLabel: primary, segmentLabelInverse: roles.color('--lf-text-on-inverse'), segmentGround: card, stateChipText: roles.color('--lf-on-status')},
             /** The zero line of the WAC chart's P&L axis. */
             wacZeroLine: input,
         },

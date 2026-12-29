@@ -24,7 +24,8 @@ import {readTokens, resolveColour, toHex} from '../../../scripts/theme/theme-rol
 import {deltaE00} from '$test/colorDistance';
 
 import {CATEGORY_ROLES} from './chartCategories';
-import {familyShade, mixOklab, scaleColor, shadePoles, type ShadePoles} from './chartShades';
+import {contrastRatio} from './contrast';
+import {familyShade, mixOklab, scaleColor, shadePoles, standingOut, type ShadePoles} from './chartShades';
 
 /** The ETF colour of the designer's type table (round 2), light and dark: the base of the golden shades. */
 const ETF_LIGHT = '#1D5BD8';
@@ -227,5 +228,21 @@ describe('scaleColor — a continuous scale, as ECharts visualMap draws it', () 
         const stops = ['#000000', 'var(--lf-info)'];
         expect(scaleColor(stops, 0.9, 0, 1)).toBe('var(--lf-info)');
         expect(scaleColor(stops, 0.2, 0, 1)).toBe('#000000');
+    });
+});
+
+describe('standingOut — a colour seen as a line on what it lies on', () => {
+    it('leaves a colour that is already seen as it is', () => {
+        expect(standingOut(ETF_LIGHT, '#000000', '#ffffff')).toBe(ETF_LIGHT);
+    });
+
+    it('moves a pale one toward the ink, no further than the first step at 3:1', () => {
+        const moved = standingOut('#ffff80', '#000000', '#ffffff');
+        const steps = Array.from({length: 20}, (_, step) => mixOklab('#ffff80', '#000000', step * 0.05));
+        expect(moved).toBe(steps.find((step) => contrastRatio(step, '#ffffff') >= 3));
+    });
+
+    it('ends on the ink where no step is enough', () => {
+        expect(standingOut('#777777', '#888888', '#808080')).toBe('#888888');
     });
 });
