@@ -38,11 +38,11 @@ Un **Plan disponible** lleva una de dos insignias:
   una estimación, no una prueba. Cuando otra búsqueda puede mejorar el plan, la página pregunta si quieres
   [seguir buscando](strategy.md#keep-searching).
 
-En **Calidad del plan**, una marca de verificación señala un plan demostrado. Si no, el recuadro, como la insignia, pasa del verde al amarillo: cuanto más lejos del mejor pueda estar el plan, más amarillo, y una barra muestra dónde se sitúa. Cuando esa distancia no se conoce, el recuadro es amarillo.
+En **Calidad del plan**, una marca de verificación señala un plan demostrado. Si no, el recuadro, como la insignia, pasa del verde al ámbar: cuanto más lejos del mejor pueda estar el plan, más ámbar, y una barra muestra dónde se sitúa. Cuando esa distancia no se conoce, el recuadro es ámbar.
 
 !!! example "Óptimo local con un margen de 2,00 €"
 
-    El mejor plan posible debería tener una puntuación como máximo 2,00 € inferior a la de este. Cuanto más grande es el plan, más euros hacen falta para que el color llegue al amarillo.
+    El mejor plan posible debería tener una puntuación como máximo 2,00 € inferior a la de este. Cuanto más grande es el plan, más euros hacen falta para que el color llegue al ámbar.
 
 <!-- [Screenshot Placeholder: pac-result-margin — la cabecera de un plan «Óptimo local con un margen de …», con los dos recuadros y la barra de color] -->
 

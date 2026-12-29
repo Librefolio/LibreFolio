@@ -60,7 +60,7 @@ Chaque champ conserve son propre état :
 - Modifiez un champ : il affiche **Enregistrer** et **Annuler** ; l'en-tête propose **Tout enregistrer** et **Tout annuler**
   pour tous les champs modifiés.
 - Lorsqu'une valeur enregistrée diffère de la **valeur par défaut de l'instance** (définie par votre administrateur dans les
-  [Paramètres globaux](../../admin/settings/index.md)), un bouton orange **Réinitialiser par défaut** apparaît : il
+  [Paramètres globaux](../../admin/settings/index.md)), un bouton ambre **Réinitialiser par défaut** apparaît : il
   remet la valeur par défaut dans le champ, prête à être enregistrée. **Tout réinitialiser par défaut** le fait pour chaque
   champ.
 

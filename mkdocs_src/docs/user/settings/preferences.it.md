@@ -60,7 +60,7 @@ Ogni campo mantiene il proprio stato:
 - Modifica un campo e compaiono **Salva** e **Annulla**; l'intestazione offre **Salva tutto** e **Annulla tutto**
   per ogni campo modificato.
 - Quando un valore salvato differisce dal **predefinito dell'istanza** (impostato dal tuo amministratore in
-  [Impostazioni globali](../../admin/settings/index.md)), compare un pulsante arancione **Ripristina predefinito**: rimette
+  [Impostazioni globali](../../admin/settings/index.md)), compare un pulsante color ambra **Ripristina predefinito**: rimette
   il valore predefinito nel campo, pronto per essere salvato. **Ripristina tutti ai valori predefiniti** lo fa per ogni
   campo.
 
