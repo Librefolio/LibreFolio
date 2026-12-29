@@ -58,7 +58,7 @@
  * The Dashboard's own Risk tab shots stand on this module too: galleryRiskDashboard.ts.
  */
 
-import type {APIResponse, Route} from '@playwright/test';
+import type {APIResponse, ElementHandle, Route} from '@playwright/test';
 import {expect, type Locator, type Page} from './playwright';
 import {navigateTo} from './auth-helpers';
 import {galleryOfflineGuard, type GalleryOfflineGuard, waitForStillness} from './galleryReportSets';
@@ -383,27 +383,18 @@ export async function imagesSettled(scope: Locator): Promise<void> {
 }
 
 /**
- * Scroll the list that holds `section` — its parent — so the section's top, where its header is, meets the top of
- * what the list shows, with its first entries under it. A section that fits in the list from there stops at the
- * list's end instead, where the browser clamps the scroll, and is then on show whole. Only the list scrolls; the
- * end state asserted is the header not above what the list shows.
+ * Scroll the list that holds `section` — its parent, unless `list` names it — so the section's top, where its header is,
+ * meets the top of what the list shows, with its first entries under it. `section` may be one row. What fits in the list
+ * from there stops at the list's end instead, where the browser clamps the scroll, and is then on show whole. Only the
+ * list scrolls; the end state asserted is the header not above what the list shows.
  */
-export async function revealListSection(section: Locator): Promise<void> {
-    await section.evaluate((element) => {
-        const list = element.parentElement;
-        if (!list) throw new Error('the section sits in no list');
+export async function revealListSection(section: Locator, list = section.locator('xpath=..')): Promise<void> {
+    const box = await list.elementHandle();
+    if (!box) throw new Error('the section sits in no list');
+    await section.evaluate((element, list) => {
         list.scrollTop += element.getBoundingClientRect().top - list.getBoundingClientRect().top - parseFloat(getComputedStyle(list).paddingTop);
-    });
-    await expect
-        .poll(
-            () =>
-                section.evaluate((element) => {
-                    const list = element.parentElement;
-                    return list ? Math.round(element.getBoundingClientRect().top - list.getBoundingClientRect().top) : -1;
-                }),
-            {message: "the section's header is above what its list shows"},
-        )
-        .toBeGreaterThanOrEqual(0);
+    }, box as ElementHandle<HTMLElement>);
+    await expect.poll(() => section.evaluate((element, list) => Math.round(element.getBoundingClientRect().top - list.getBoundingClientRect().top), box as ElementHandle<HTMLElement>), {message: "the section's header is above what its list shows"}).toBeGreaterThanOrEqual(0);
 }
 
 // ---------------------------------------------------------------------------

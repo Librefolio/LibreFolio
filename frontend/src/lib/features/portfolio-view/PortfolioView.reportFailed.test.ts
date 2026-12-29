@@ -6,6 +6,8 @@
  * request had failed. Now the notice stands, under the toolbar, in place of the tabs that draw the report: Overview,
  * Positions and Risk. Allocation, Transactions and Info ask their own, and stay.
  *
+ * An answer with nothing in it is not a failure: the growth chart then waits for no operation either.
+ *
  * The Transactions tab says a failed read of its own in the same words, and a failed «Refresh» over figures says why.
  *
  * The real view, the real controller, the real stores: only the Broker list, the report request, the two lists of the
@@ -19,6 +21,7 @@ import {zodiosApi} from '$lib/api';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
+import {setDateRange} from '$lib/stores/dateRangeStore.svelte';
 import {resetBrokerStore} from '$lib/stores/reference/brokerStore';
 import PortfolioView from './PortfolioView.svelte';
 
@@ -252,6 +255,40 @@ describe.each(PAGES)('a Transactions list that cannot be loaded, on $name', ({pr
         await fireEvent.click(within(screen.getByTestId(`${transactions}-load-failed`)).getByTestId(`${transactions}-load-retry`));
         await waitFor(() => expect(screen.queryByTestId(`${transactions}-load-failed`)).toBeNull(), WAIT);
         expect(screen.getByTestId(`${transactions}-list`)).toBeInTheDocument();
+    });
+});
+
+describe.each(PAGES)('a portfolio with nothing in it yet, on $name', ({props, root}) => {
+    it('the growth chart stops waiting for its operations when the report comes after them', async () => {
+        let answer!: (value: unknown) => void;
+        reportRead.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    answer = resolve;
+                }),
+        );
+        render(PortfolioView, {props});
+        const chart = await screen.findByTestId('growth-chart', undefined, WAIT);
+        await waitFor(() => expect(transactionsRead).toHaveBeenCalled(), WAIT);
+        await waitFor(() => expect(reportRead).toHaveBeenCalled(), WAIT);
+        // The operations are in, and drawn as far as they can be, before the report answers.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(chart).toHaveAttribute('data-operations', 'loading');
+
+        answer({history: []});
+        await idle(root);
+        await waitFor(() => expect(chart).toHaveAttribute('data-operations', 'drawn'));
+        expect(chart).toHaveAttribute('data-operations-marks', '0');
+    });
+
+    it('nor does it wait on «All», which no first day will ever resolve', async () => {
+        setDateRange('min', 'max');
+        reportRead.mockResolvedValue({history: []});
+        render(PortfolioView, {props});
+        const chart = await screen.findByTestId('growth-chart', undefined, WAIT);
+        await idle(root);
+        await waitFor(() => expect(chart).toHaveAttribute('data-operations', 'drawn'));
+        expect(transactionsRead, 'no question without a start').not.toHaveBeenCalled();
     });
 });
 

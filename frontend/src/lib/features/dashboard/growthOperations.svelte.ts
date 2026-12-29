@@ -56,6 +56,8 @@ export interface GrowthOperationsSources {
     read: () => GrowthOperationsRead | undefined;
     /** In Income the bars already say it (CO-D5). */
     incomeView: () => boolean;
+    /** The page has loaded and the portfolio has no line to draw. */
+    empty: () => boolean;
     /** The chart's own data is on screen, or there is none to wait for. */
     settled: () => boolean;
     chart: () => ECharts | undefined;
@@ -114,6 +116,9 @@ export function createGrowthOperations(sources: GrowthOperationsSources) {
         if (!wanted) return 'off';
         const read = sources.read();
         if (read?.failed) return 'failed';
+        // No line, no mark: nothing is awaited, whether the rows came before the page had loaded, or are never asked (no broker of
+        // one's own, «All» with no first day).
+        if (sources.empty()) return 'drawn';
         if (!read?.rows || read.loading || !sources.settled()) return 'loading';
         return on === read.rows && ready ? 'drawn' : 'loading';
     });
@@ -324,7 +329,7 @@ export function createGrowthOperations(sources: GrowthOperationsSources) {
             return status;
         },
         get count() {
-            return count;
+            return sources.empty() ? 0 : count;
         },
         toggle,
         draw,
