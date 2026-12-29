@@ -314,6 +314,7 @@
     <div class="min-w-0">
         <!-- The title on the left, the manual's icon alone on the right edge of the card (the developer). -->
         <div class="flex items-start justify-between gap-2">
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex (-1 or none: `focusStart` moves the focus here, Tab never does) -->
             <h3 bind:this={titleRef} tabindex={folds ? undefined : -1} class="rounded text-base font-semibold text-lf-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus" data-testid="{testId}-title">{title}</h3>
             {#if actions && !folds}
                 <!-- The actions and the manual's icon share the right edge; the wrapper exists

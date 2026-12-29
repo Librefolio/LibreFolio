@@ -46,6 +46,8 @@ vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => ({
 
 // The sync window: a stand-in that keeps what it was opened with, and lets a test say a sync ended
 const sync = vi.hoisted(() => ({props: null as null | {open: boolean; dateStart: string; dateEnd: string; assets: {id: number}[]; fxPairs: string[]; onsynced: (detail: {accepted: boolean}) => void}}));
+/** What the window was opened with, read now: a test that empties it first would otherwise read it as null for good. */
+const opened = () => sync.props;
 vi.mock('$lib/components/ui/modals/PageSyncModal.svelte', () => ({
     default: (_anchor: unknown, props: NonNullable<typeof sync.props>) => {
         // The bars' window exists only once opened; the header's is always mounted, closed
@@ -223,17 +225,17 @@ describe('RiskLevelsPanel — L3 over time, while a question is on its way and w
 
         await waitFor(() => expect(sync.props).not.toBeNull());
         expect(sync.props).toMatchObject({dateStart: '2022-12-22', dateEnd: '2025-12-31', fxPairs: ['EUR-USD']});
-        expect(sync.props?.assets.map((asset) => asset.id)).toEqual([7]);
+        expect(opened()?.assets.map((asset) => asset.id)).toEqual([7]);
         const before = barsAsked();
         synced = true;
-        sync.props?.onsynced({accepted: true});
+        opened()?.onsynced({accepted: true});
 
         await waitFor(() => expect(barsAsked()).toBeGreaterThan(before));
         await waitFor(() => expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-state', 'ready'));
         await waitFor(() => expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-gaps', cured ? '' : '7'));
         expect(screen.queryByTestId('risk-l3-bars-sync') === null).toBe(cured);
         // What the window was opened on stays while it is open, whatever the bars say meanwhile
-        expect(sync.props?.assets.map((asset) => asset.id)).toEqual([7]);
+        expect(opened()?.assets.map((asset) => asset.id)).toEqual([7]);
     });
 
     it('keeps the tracks and says so when the same question fails on a reload', async () => {
