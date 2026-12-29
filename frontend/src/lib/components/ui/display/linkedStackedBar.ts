@@ -7,6 +7,8 @@ export interface LinkedSegment {
     percent: number;
     /** A class that fills the segment and its legend dot: a role of the design system, or `bg-transparent`. */
     fill: string;
+    /** Classes of the legend dot alone, on top of `fill`: the edge of a part that has no fill to be seen by. */
+    dot?: string;
     /** Any further attribute of the segment in the bar (a `data-*` the caller's tests read). */
     attrs?: Record<string, string | number>;
 }
