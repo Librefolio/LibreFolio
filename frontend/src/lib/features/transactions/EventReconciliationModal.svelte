@@ -266,7 +266,7 @@
                 }),
             },
             {id: 'date', header: () => $t('common.date'), width: 120, minWidth: 96, type: 'date', filterable: false, getValue: (row) => row.date, cell: (row) => formatDay(row.date)},
-            {id: 'movement', header: () => $t('transactions.reconcile.colMovement'), width: 150, minWidth: 110, type: 'number', align: 'right', filterable: false, getValue: (row) => Number(row.amount), cell: (row) => ({type: 'html', html: movementHtml(row)})},
+            {id: 'movement', header: () => $t('transactions.reconcile.colMovement'), width: 200, minWidth: 200, type: 'number', align: 'right', filterable: false, getValue: (row) => Number(row.amount), cell: (row) => ({type: 'html', html: movementHtml(row)})},
             {
                 id: 'event',
                 header: () => $t(EVENT_HEADER[status]),

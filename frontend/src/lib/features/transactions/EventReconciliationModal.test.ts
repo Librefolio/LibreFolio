@@ -226,6 +226,17 @@ describe('EventReconciliationModal — the rows', () => {
     });
 });
 
+describe('EventReconciliationModal — the movement column', () => {
+    it('is wide enough, on a phone too, for a six-figure amount with its flag and currency: the user cannot resize it', async () => {
+        serve([item(11, 'unique')]);
+        mount();
+        await listed();
+
+        const header = screen.getByTestId('dt-header-movement');
+        expect([header.style.width, header.style.minWidth]).toEqual(['200px', '200px']);
+    });
+});
+
 describe('EventReconciliationModal — linking one row', () => {
     it('sends ONE commit with that transaction and its only candidate, removes the row, keeps the others and calls onlinked', async () => {
         serve([item(11, 'unique', [501]), item(12, 'unique', [502]), item(13, 'several')]);
