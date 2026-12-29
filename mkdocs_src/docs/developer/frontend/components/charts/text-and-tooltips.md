@@ -64,8 +64,9 @@ charts' font. The text comes out black in both themes.
   the `fill`, it adds `CHART_FONT_FAMILY`, and it turns the `color` of a `rich` table into `fill`, so one table serves a
   label and a drawn text.
 - **A legend** spreads `legendColours(neutrals, fontSize)` (`lib/components/charts/legendColours.ts`). ECharts has colours
-  of its own for the arrows and the counter of a paged legend, the same in both themes: on the dark card, the arrow that
-  goes nowhere is brighter than the one to press.
+  of its own for an entry switched off and for the arrows and the counter of a paged legend, the same in both themes: on
+  the dark card, a name switched off is brighter than one in use, and the arrow that goes nowhere than the one to press.
+  One pair for every legend: the names in use in the primary text, a name switched off in the muted one.
 - **A text over a coloured fill** takes `chartRoles(dark, element).readableText(fill)`, one colour per fill: white alone was
   unreadable on the light greens and reds of the dark theme's positions map (`treemapTileLabel`).
 - **An axis pointer** names the colour of its line, its shadow, or its cross and the labels at the ends of it.

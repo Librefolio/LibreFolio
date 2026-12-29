@@ -453,6 +453,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📈 Gráficos
 
 - Vista en porcentaje: un gráfico cuyo primer valor es 0 ya no muestra valores brutos en el eje %; velas y señales dejan un hueco, como ya hacía la línea de precios.
+- **Leyendas**: los nombres activos ahora son más marcados en todos los gráficos, y uno que has desactivado es siempre más tenue. En el tema oscuro, en algunos gráficos era más brillante.
 - Página del activo: cuando no se pueden cargar los precios de otro período o de otra divisa, el gráfico anterior ya no se queda en pantalla como si fuera el nuevo. La página avisa de que no se han podido cargar los precios y muestra solo lo que ya tiene del período elegido.
 - Página del activo: la divisa junto al precio es ahora siempre la del precio, también mientras se carga otra divisa o cuando falta el tipo de cambio.
 - Los botones dibujados sobre un gráfico (línea o velas, valores absolutos o porcentaje, ancho de las velas) se veían atenuados y eran difíciles de leer, siempre en un teléfono, que no tiene puntero para pasar por encima. Ahora son totalmente opacos.

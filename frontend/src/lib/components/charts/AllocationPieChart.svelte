@@ -493,7 +493,7 @@
         const legendBelow = legendPosition === 'bottom' || isNarrow;
 
         // Legend — always scrollable to avoid 4+ unwrapped rows
-        const legendBaseTextStyle: any = {color: neutrals.dashboard.text, fontSize: 11};
+        const legendBaseTextStyle: any = {color: neutrals.legend.on, fontSize: 11};
         const legendTextStyle = mode === 'type' ? {...legendBaseTextStyle, rich: richStyles} : legendBaseTextStyle;
 
         const legendTypeExtras =
@@ -524,8 +524,10 @@
                   left: 'center',
                   width: '95%',
                   ...legendColours(neutrals),
+                  // The square of a slice has the card's border: switched off too, or it would look larger than the others.
+                  inactiveBorderColor: neutrals.allocation.sliceBorder,
                   textStyle: legendTextStyle,
-                  pageTextStyle: {color: neutrals.dashboard.text, fontSize: 10},
+                  pageTextStyle: {color: neutrals.legend.on, fontSize: 10},
                   pageButtonGap: 4,
               }
             : {
@@ -536,6 +538,8 @@
                   top: 20,
                   bottom: 20,
                   ...legendColours(neutrals),
+                  // The square of a slice has the card's border: switched off too, or it would look larger than the others.
+                  inactiveBorderColor: neutrals.allocation.sliceBorder,
                   textStyle: legendTextStyle,
               };
 

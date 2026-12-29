@@ -453,6 +453,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📈 Charts
 
 - Percentage view: a chart whose first value is 0 no longer shows raw values on the % axis; candles and signals leave a gap, as the price line already did.
+- **Legends**: the names in use are now stronger in every chart, and one you switched off is always fainter than them. In the dark theme it was brighter in some charts.
 - Asset page: when the prices of another period or currency cannot be loaded, the previous chart no longer stays on screen as if it were the new one. The page says the prices could not be loaded, and shows only what it already has of the period you chose.
 - Asset page: the currency beside the price is now always the price's own, also while another currency is loading or when the exchange rate is missing.
 - The buttons drawn over a chart (line or candles, absolute or percentage, candle width) were faded and hard to read, always so on a phone, which has no pointer to hover with. They are now fully opaque.

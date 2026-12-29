@@ -104,12 +104,12 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
     return {
         /** Axes of the price charts (`getChartColors`, and the line, full price and candlestick charts). */
         priceAxis: {line: grid, label: muted, gridLine: grid},
-        /** Axis and legend text, and split lines, of the dashboard charts (`buildGridColors`, allocation, maps). */
+        /** Axis text and split lines of the dashboard charts (`buildGridColors`, allocation, maps). */
         dashboard: {text: muted, gridLine: grid},
         /** The greyed arrow of a paged legend that cannot go further: the muted text, dimmed as a disabled control is. */
         legendPageIconInactive: translucent(muted, 0.4),
-        /** The names of a legend (`legendColours`). `strong` where they take the primary text. */
-        legend: {on: muted, strong: {on: primary}},
+        /** The names of a legend (`legendColours`), in use and switched off: fainter, but still a text to read, since a click brings the entry back. */
+        legend: {on: primary, off: muted},
         /** A secondary axis with no signal colour to borrow. */
         secondaryAxisFallback: muted,
         /** Labels of an indicator's dashed reference levels (RSI 30 and 70, for instance). */
