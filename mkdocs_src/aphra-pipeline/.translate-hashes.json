@@ -17686,7 +17686,7 @@
     }
   },
   "admin/configuration/server.en.md": {
-    "md5": "e181a4e6b40a1a2b31feeaa98199f4b5",
+    "md5": "8ce8ed5ff0330cf2bb7c293cae5e934b",
     "langs_done": [
       "es",
       "fr",
@@ -17695,15 +17695,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-29T13:11:31.008232+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-29T13:11:31.008232+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-29T13:11:31.008232+00:00",
         "stamped_by": "translate-stamp"
       }
     }

@@ -66,10 +66,11 @@ Memory, in MB, of the image-preview cache, for each server process.
 
 ## `LIBREFOLIO_AI_EXPORT_PROCESSES` {: #librefolio-ai-export-processes }
 
-The most processes an [AI Export](../../user/ai-export/index.md) may use to compute the indicators of your assets, the server included. More processes make it faster and take more memory while it runs. `1` leaves everything to the server.
+The most processes an [AI Export](../../user/ai-export/index.md) may use to compute the indicators of your assets, the server included. More processes finish sooner, but use more memory and more CPU; `1` leaves everything to the server and uses the least CPU.
 
 **Default**: _not set_: LibreFolio chooses, from the number of assets, the CPUs and the free memory.
 
 - It is a ceiling: with a higher number LibreFolio still uses only what the machine can spare.
+- When LibreFolio sees that its CPUs belong to one processor core, even two of them, the server already works alone.
 - `2` is the server and one more process at work. From `3`, one more process shares out the work without computing: with `4` you see five of them.
 - Text, `0` or a negative number is written in the log at startup and does not count.
