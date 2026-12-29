@@ -11,7 +11,9 @@ The **Portfolio rebalancer** answers one question:
 > allow them, which sales bring my whole portfolio as close as possible to its
 > targets, and what do they cost?
 
-<!-- [Screenshot Placeholder: tools/rebalancer-result — the Portfolio rebalancer with a finished plan: header, key figures, allocation] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="A calculated Rebalancer plan: the header with the How good it is box (Proven optimal) and the Score box, the outcome badges, Edit configuration and Calculate new plan; the Key figures Worth today, Worth after, Costs and fees, Largest gap from target, Left in cash and Orders, beside the Calculation box; and the Allocation per entry table, with each Asset's share today, target share and final share">
+</div>
 
 Open **Tools** from the sidebar and click the Portfolio rebalancer card: it
 opens a guided planner. You describe a scenario step by step, press

@@ -30,6 +30,10 @@ Aquí no hay ningún ajuste de **Liquidez utilizable**, porque todas las fuentes
 
 ## 💼 Activos y posiciones {: #assets-and-positions }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="El paso Activos del Reequilibrador: un activo con su precio y su composición y, debajo, la tabla Posiciones, con la cantidad y el precio medio de compra de cada posición y, en una pantalla ancha, su valor y su plusvalía latente; una flecha ámbar señala la cantidad cambiada a mano y un icono de copia la copiada">
+</div>
+
 Añade activos como en el PAC: busca los activos registrados en LibreFolio, añade **Tus activos** o añade un **Activo manual**. Los precios (**Automático** o **Manual**) y las composiciones funcionan de la misma manera.
 
 Lo que cambia es que un activo de LibreFolio viene con **tus posiciones**:

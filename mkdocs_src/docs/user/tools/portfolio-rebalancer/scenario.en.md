@@ -62,7 +62,9 @@ Broker. Two more kinds of card can appear below the Brokers of the plan:
 
 ## 💼 Assets and positions {: #assets-and-positions }
 
-<!-- [Screenshot Placeholder: tools/rebalancer-step-assets — an Asset with its Positions table: quantity, average cost, value, unrealized gain] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="The Assets step of the Rebalancer: an Asset with its price and composition and, under it, its Positions table, with the quantity and the average cost of each position and, on a wide screen, its value and unrealized gain; an amber arrow marks the quantity changed by hand, a copy icon the copied one">
+</div>
 
 You add Assets as in the PAC: search the Assets registered in LibreFolio, add
 **Your Assets**, or add a **Manual Asset**. Prices (**Auto** or **Manual**) and

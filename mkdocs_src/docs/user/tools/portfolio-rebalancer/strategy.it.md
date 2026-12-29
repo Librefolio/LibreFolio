@@ -10,6 +10,10 @@ arrotondamento. Vedi [FX](../pac-allocator/fx.md) nell'allocatore PAC.
 
 ## 🧠 Strategia {: #strategy }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="Il passaggio Strategia con Investi e vendi scelto: sotto, le cinque scelte di Fedeltà al target, con Bilanciato scelto, e la tabella Costo massimo accettabile, con somme di soldi nel posto sbagliato, una segnata come riferimento, e quanto il piano può spendere per ciascuna a tre livelli di fedeltà">
+</div>
+
 Ci sono due strategie:
 
 - **Investi soltanto**: usa la liquidità per comprare ciò che è sotto
