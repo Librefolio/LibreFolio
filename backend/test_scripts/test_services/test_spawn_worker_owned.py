@@ -270,6 +270,57 @@ async def test_a_shutdown_that_meets_a_job_raises_nothing_and_ends_it_with_the_p
     assert _gone(worker) and pool.process_ids == ()
 
 
+@pytest.mark.asyncio
+@KINDS
+async def test_a_job_in_line_when_the_pool_closes_starts_no_worker(tmp_path: Path, owns_workers: bool) -> None:
+    pool = _pool(owns_workers=owns_workers)
+    job, worker = await _long_job(pool, tmp_path / "started")
+    in_line = asyncio.create_task(pool.submit({"action": "echo", "value": 1}))
+    await _until(lambda: pool._pending == 2, "the second job in line")
+    await pool.shutdown()
+    said = await asyncio.gather(job, in_line, return_exceptions=True)
+    assert isinstance(said[0], SpawnWorkerError) and isinstance(said[1], SpawnWorkerCancelledError), said
+    assert _gone(worker) and pool.process_ids == ()
+
+
+class _StillPreparing:
+    """A request that is being written while the pool closes: the job has its place, and no worker yet."""
+
+    def __init__(self) -> None:
+        self.asked, self.closed = threading.Event(), threading.Event()
+
+    def __reduce__(self) -> tuple[type[dict], tuple[dict[str, object]]]:
+        self.asked.set()
+        self.closed.wait(timeout=1.0)  # a shutdown that waits for the job never says so
+        return dict, ({"action": "echo", "value": 1},)
+
+
+@pytest.mark.asyncio
+@KINDS
+async def test_a_job_about_to_start_its_worker_when_the_pool_closes_starts_none(owns_workers: bool) -> None:
+    pool, request = _pool(owns_workers=owns_workers), _StillPreparing()
+    job = asyncio.create_task(pool.submit(request))
+    await _until(request.asked.is_set, "the job in its place")
+    await pool.shutdown()
+    request.closed.set()
+    with pytest.raises(SpawnWorkerCancelledError):
+        await job
+    assert pool.process_ids == ()
+
+
+@pytest.mark.asyncio
+@KINDS
+async def test_a_lane_is_closed_before_it_ends_its_job_or_its_worker(monkeypatch: pytest.MonkeyPatch, owns_workers: bool) -> None:
+    """The other way round, a job in line has a moment to start a worker."""
+    (lane,) = _pool(owns_workers=owns_workers)._lanes
+    seen: list[tuple[str, bool]] = []
+    steps = ["cancel", "stop"] if owns_workers else ["stop"]
+    for step in steps:
+        monkeypatch.setattr(lane, step, lambda step=step: seen.append((step, lane._closed)))
+    lane.close()
+    assert seen == [(step, True) for step in steps]
+
+
 def _meet(monkeypatch: pytest.MonkeyPatch, lane: spawn_worker._WorkerLane, moment: str, act: Callable[[], object]) -> tuple[threading.Thread, list[object]]:
     """Have another thread act while ``lane`` ends its worker, at a point the test chooses: as it begins to look at the
     process (``is_alive``), or once it has closed it (``close``). What the action gave, or raised, goes in the list."""
