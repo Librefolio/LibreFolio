@@ -61,6 +61,7 @@ os.chdir(PROJECT_ROOT)
 import scripts.demo_day as demo_day
 import scripts.docs_links as docs_links
 import scripts.i18n_catalog as i18n_catalog
+import scripts.pages_site as pages_site
 from scripts.cli_base import (
     Colors,
     _configured_env_value,
@@ -1152,12 +1153,11 @@ def cmd_mkdocs_clean(args):
 
 
 def cmd_mkdocs_deploy(args):
-    """Deploy MkDocs to GitHub Pages."""
+    """Build the guide and publish it on GitHub Pages; the public demo online stays."""
     print_progress("Deploying MkDocs site to GitHub Pages...")
     copy_docs_assets()
-    # --no-history: gh-pages is one commit, the site of this run. The screenshots make each deploy heavy, and the
-    # branch's past would weigh on every clone. A release's site is rebuilt from its tag, or read from its full image.
-    return _mkdocs_to_site("gh-deploy", "--force", "--no-history")
+    # Not `mkdocs gh-deploy`: it writes the whole gh-pages branch, and the public demo lives there too.
+    return _mkdocs_to_site("build") or pages_site.main(["guide"])
 
 
 def cmd_mkdocs_normalize_dashboard_fixture(args):
@@ -1278,11 +1278,11 @@ def _make_demo(args, gallery_env: dict, playwright_options: list[str]) -> int:
 
 
 def cmd_mkdocs_demo_publish(args):
-    """Publish the site `mkdocs demo` made in its own repository, or only its «Cloud» link."""
+    """Publish the demo `mkdocs demo` made beside the guide on GitHub Pages, or only its «Cloud» link."""
     from backend.app.utils.runtime.version import get_git_version  # noqa: PLC0415 — CLI-only import
 
     what = ["--links-only"] if args.links_only else ["--version", get_git_version()]
-    return subprocess.run(["node", "frontend/scripts/demo/publish.mjs", "--to", args.to, *what, *(["--cloud", args.cloud] if args.cloud else [])], cwd=PROJECT_ROOT).returncode
+    return pages_site.main(["demo", *what, *([] if args.cloud is None else ["--cloud", args.cloud])])
 
 
 def cmd_mkdocs_gallery(args):
@@ -3147,10 +3147,9 @@ Examples:
     mk_p.add_argument("--strict", action="store_true", help="Exit 1 when any part is missing, also one not asked for (CI)")
     mk_p.set_defaults(func=cmd_mkdocs_gallery, demo=True, desktop_only=True)
 
-    mk_p = mk_sub.add_parser("demo-publish", help="Publish the site made by `mkdocs demo` in its own repository, or only its «Cloud» link")
-    mk_p.add_argument("--to", required=True, metavar="REPOSITORY", help="The repository of the demo's site, as git takes it")
+    mk_p = mk_sub.add_parser("demo-publish", help="Publish the site made by `mkdocs demo` beside the guide on GitHub Pages, or only its «Cloud» link")
     mk_p.add_argument("--cloud", default=None, metavar="URL", help="The https:// address «Cloud» opens (default: no such link)")
-    mk_p.add_argument("--links-only", action="store_true", help="Change only the link of a site already published, without recording or building")
+    mk_p.add_argument("--links-only", action="store_true", help="Change only the link of the demo online, without recording or building")
     mk_p.set_defaults(func=cmd_mkdocs_demo_publish)
 
     mk_p = mk_sub.add_parser("normalize-dashboard-fixture", help="Rescale the gallery dashboard snapshot to a 50K net worth (anonymization)")

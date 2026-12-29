@@ -20,6 +20,11 @@ from backend.test_scripts import test_aiosqlite_guard as aiosqlite_guard
 _LOGIN_LIMIT_VARIABLE = "LIBREFOLIO_LOGIN_LIMIT"
 _SESSION_LOGIN_LIMIT = os.environ.setdefault(_LOGIN_LIMIT_VARIABLE, "off")
 
+# No test speaks to a remote repository: git, started by a test or by the code it runs, may use repositories on this disk
+# alone. dev.py can publish the guide (`mkdocs deploy`), and a developer's checkout has the key to do it: on 29/12/2026 a
+# test that called that command replaced the site online.
+os.environ["GIT_ALLOW_PROTOCOL"] = "file"
+
 
 # Matches PRAGMA busy_timeout=30000 in backend/app/db/session.py: this fixture
 # competes for the same write lock as the app, so it waits as long as the app.
