@@ -10,6 +10,7 @@ the chief. Four processes at most, a few tens of MB. Each test starts a chief (a
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import os
 import signal
@@ -25,6 +26,7 @@ import pytest_asyncio
 
 from backend.app.services.platform import calculation_chief, calculation_pool
 from backend.app.services.platform.calculation_pool import close_when_idle, run_tasks, shutdown_calculation_pool
+from backend.app.services.platform.memory_cleanup import CLEANUP_THRESHOLDS
 from backend.app.services.platform.worker_process import MessageReader
 from backend.app.services.risk.quant import spawn_worker
 from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError
@@ -135,6 +137,17 @@ async def test_the_caller_s_limit_counts_the_server_too(pool: None) -> None:
     assert _pids(await run_tasks(WORK, tasks, max_processes=1)) == {os.getpid()}
     assert calculation_pool._pool is None, "one process is the server alone"
     assert _pids(await run_tasks(WORK, tasks, max_processes=2)) == {_chief_pid()}, "two are the server and a chief without helpers"
+
+
+@pytest.mark.asyncio
+async def test_the_chief_and_its_helpers_clean_their_memory_as_rarely_as_the_server(pool: None, tmp_path: Path) -> None:
+    before = gc.get_threshold()
+    alone = _read(await run_tasks(WORK, [task("a")], max_processes=2))
+    shared = _read(await run_tasks(WORK, [task(name, "meet", folder=str(tmp_path), count=2) for name in "ab"], max_processes=3))
+
+    assert [answer["pid"] for answer in alone] == [_chief_pid()] and _chief_pid() not in {answer["pid"] for answer in shared}, "barrier: the chief, then two helpers"
+    assert {tuple(answer["cleanup"]) for answer in (*alone, *shared)} == {CLEANUP_THRESHOLDS}
+    assert gc.get_threshold() == before, "each process has its own: asking a chief changes nothing in the one that asks"
 
 
 @pytest.mark.asyncio

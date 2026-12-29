@@ -41,6 +41,7 @@ from multiprocessing.connection import Connection, wait
 from typing import NoReturn
 
 from backend.app.logging_config import configure_logging, get_logger
+from backend.app.services.platform.memory_cleanup import clean_less_often
 from backend.app.services.platform.memory_limits import memory_free_bytes, memory_held_bytes
 from backend.app.services.platform.worker_process import MessageReader, end_before_the_others, resolve_handler, server_gone_signal, write_message
 
@@ -103,6 +104,7 @@ def helpers_that_fit(wanted: int, free_bytes: int, *, helper_bytes: int) -> int:
 def lead(job: CalculationJob) -> CalculationResult:
     """The chief's work for one job (``SpawnWorkerPool`` calls it in the chief's process)."""
     _log_as_the_server(job.log_level)
+    clean_less_often()  # and no more: _Round sets the objects apart by itself, for as long as its helpers live
     function = resolve_handler(job.function_path)
     answers: list[bytes | None] = [None] * len(job.tasks)
     most_helpers, held, over_ceiling = 0, None, False
