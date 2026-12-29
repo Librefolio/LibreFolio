@@ -193,7 +193,8 @@ const attention = await vi.hoisted(async () => {
 });
 vi.mock('$lib/features/settings/security/securityChecks.svelte', () => ({securityChecks: attention.store}));
 
-vi.mock('$lib/stores/reference/currencyStore', () => ({
+vi.mock('$lib/stores/reference/currencyStore', async () => ({
+    currencyStoreVersion: (await import('svelte/store')).readable(0),
     ensureCurrenciesLoaded: async () => undefined,
     getAllCurrencies: () => [
         {code: 'EUR', name: 'Euro', symbol: '€'},

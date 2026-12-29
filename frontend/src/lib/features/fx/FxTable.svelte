@@ -16,7 +16,8 @@
     import type {BulkAction, ColumnDef} from '$lib/components/table/types';
     import {ArrowLeftRight, RefreshCw, RotateCw, Trash2} from 'lucide-svelte';
     import {isCardInverted, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {fxProviderBadgeHtml} from '$lib/utils/providerHelpers';
     import {currentLanguage} from '$lib/stores/app/language';
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
@@ -153,8 +154,8 @@
             const parts: string[] = [];
             for (let i = 0; i < steps.length; i++) {
                 const step = steps[i];
-                const fromFlag = getCurrencyInfo(step.from).flag_emoji;
-                const toFlag = getCurrencyInfo(step.to).flag_emoji;
+                const fromFlag = currencyFlag(step.from);
+                const toFlag = currencyFlag(step.to);
                 if (i === 0) {
                     parts.push(`<span class="emoji-flag text-[10px]">${fromFlag}</span>`);
                 }
@@ -182,8 +183,8 @@
                 cell: (row) => {
                     const db = getDisplayBase(row);
                     const dq = getDisplayQuote(row);
-                    const bFlag = getCurrencyInfo(db).flag_emoji;
-                    const qFlag = getCurrencyInfo(dq).flag_emoji;
+                    const bFlag = currencyFlag(db);
+                    const qFlag = currencyFlag(dq);
                     const manualBadge = row.manualOnly ? ' <span class="inline-flex items-center px-1 py-0.5 text-[9px] font-medium rounded bg-lf-warning-soft text-lf-warning-on-soft ml-1">✏️</span>' : '';
                     return {
                         type: 'html',

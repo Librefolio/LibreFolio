@@ -41,7 +41,7 @@
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {Button, ButtonGroup, CloseButton} from '$lib/components/ui/button';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
-    import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import AssetSetRiskPanel from '$lib/features/risk/AssetSetRiskPanel.svelte';
     import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
@@ -924,8 +924,9 @@
                             class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium
                                      bg-lf-warning-soft text-lf-warning-on-soft
                                      border border-lf-warning-line rounded-full"
+                            data-testid="assets-currency-badge-{currency}"
                         >
-                            {getCurrencyInfo(currency).flag_emoji}
+                            {currencyFlag(currency)}
                             {currency}
                             <CloseButton
                                 label={$t('common.removeTag', {values: {tag: currency}})}

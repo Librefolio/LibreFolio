@@ -61,7 +61,8 @@
     import {readsRiskFreeRate, type RenderedSignal, type SignalConfig} from '$lib/features/signals';
     import {detailModesForPrimaryView, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
     import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
-    import {currencyStoreVersion, ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {loadAssetCatalogue, loadCatalogueAsset, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {extractErrorMessage} from '$lib/utils/trySave';
@@ -614,14 +615,6 @@
         if (!assetId) return;
         untrack(() => void pageBusy.join('asset-detail-range-delta', () => loadSeriesRangeDelta(assetId, start, end, targetCurrency)));
     });
-
-    // A currency's flag. On a page opened directly the currency list arrives after the asset: reading the store's version
-    // lets every flag turn from the white placeholder into the currency's own.
-    let flagOf = $derived.by(() => {
-        void $currencyStoreVersion;
-        return (code: string) => getCurrencyInfo(code).flag_emoji;
-    });
-    let currencyFlag = $derived(assetInfo?.currency ? flagOf(assetInfo.currency) : '');
 
     let userUrl = $derived(assetInfo?.user_url || null);
     let providerExternalUrl = $derived(providerAssignment?.provider_url || null);
@@ -1587,7 +1580,18 @@
     <!-- ======================================================================= -->
     <!-- Header: asset info + back button -->
     <!-- ======================================================================= -->
-    <AssetDetailHeader assetId={data.assetId} {assetInfo} {loading} {currencyFlag} {providerIconUrl} {assetProviderName} {userUrl} {providerExternalUrl} transactionsHref={assetInfo ? buildTransactionsFiltersUrl({asset_id: assetInfo.id}) : ''} liveUpdatesState={live.updatesState} />
+    <AssetDetailHeader
+        assetId={data.assetId}
+        {assetInfo}
+        {loading}
+        currencyFlag={assetInfo?.currency ? currencyFlag(assetInfo.currency) : ''}
+        {providerIconUrl}
+        {assetProviderName}
+        {userUrl}
+        {providerExternalUrl}
+        transactionsHref={assetInfo ? buildTransactionsFiltersUrl({asset_id: assetInfo.id}) : ''}
+        liveUpdatesState={live.updatesState}
+    />
 
     <!-- Error banner (not data-quality — dismissible runtime error) -->
     {#if error}
@@ -1849,9 +1853,9 @@
                     {mainSignalInfo}
                     {viewMode}
                     displayCurrency={displayCurrency !== assetInfo?.currency ? displayCurrency : undefined}
-                    displayCurrencyFlag={displayCurrency !== assetInfo?.currency ? flagOf(displayCurrency) : undefined}
+                    displayCurrencyFlag={displayCurrency !== assetInfo?.currency ? currencyFlag(displayCurrency) : undefined}
                     mainCurrency={assetInfo?.currency ?? undefined}
-                    mainCurrencyFlag={assetInfo?.currency ? flagOf(assetInfo.currency) : undefined}
+                    mainCurrencyFlag={assetInfo?.currency ? currencyFlag(assetInfo.currency) : undefined}
                     preserveUnavailableMeasures={true}
                 />
             </div>
