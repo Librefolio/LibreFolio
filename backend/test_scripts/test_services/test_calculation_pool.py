@@ -29,7 +29,7 @@ import structlog
 from structlog.testing import capture_logs
 
 from backend.app.services.platform import calculation_chief, calculation_pool
-from backend.app.services.platform.calculation_pool import close_when_idle, run_tasks, shutdown_calculation_pool
+from backend.app.services.platform.calculation_pool import close_when_idle, get_ready, run_tasks, shutdown_calculation_pool
 from backend.app.services.platform.memory_cleanup import CLEANUP_THRESHOLDS
 from backend.app.services.platform.worker_process import MessageReader
 from backend.app.services.risk.quant import spawn_worker
@@ -213,6 +213,56 @@ async def test_a_chief_with_a_second_thread_never_forks_and_answers_the_same(poo
     await run_tasks(WORK, [task("opens-a-thread", "thread")], max_processes=2)
     answers = await run_tasks(WORK, [task(name) for name in "abcd"], max_processes=4)
     assert _names(answers) == ["a", "b", "c", "d"] and _pids(answers) == {_chief_pid()}
+
+
+# =============================================================================
+# READY BEFORE THE TASKS
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_a_chief_that_started_early_does_the_job(pool: None) -> None:
+    await get_ready(WORK, max_processes=2)
+    early = _chief_pid()
+    assert _pids(await run_tasks(WORK, [task("a")], max_processes=2)) == {early}
+    await get_ready(WORK, max_processes=2)
+    assert _chief_pid() == early, "a chief that runs already is ready"
+
+
+@pytest.mark.asyncio
+async def test_a_job_that_comes_while_the_chief_starts_waits_for_that_one(pool: None) -> None:
+    early = asyncio.create_task(get_ready(WORK, max_processes=2))
+    await _until(lambda: calculation_pool._pool is not None and bool(calculation_pool._pool.process_ids), "the chief starting")
+    starting = _chief_pid()
+    assert _pids(await run_tasks(WORK, [task("a")], max_processes=2)) == {starting}
+    assert early.done()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("max_processes", "cpus", "free_mb"), [pytest.param(1, 8, 4096, id="the-caller-s-limit"), pytest.param(4, 1, 4096, id="one-cpu"), pytest.param(4, 8, -1, id="no-memory")])
+async def test_no_chief_starts_early_for_a_job_the_server_will_do(pool: None, monkeypatch: pytest.MonkeyPatch, max_processes: int, cpus: int, free_mb: int) -> None:
+    monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: cpus)
+    monkeypatch.setattr(calculation_pool, "memory_free_bytes", lambda: free_mb * MB)
+    await get_ready(WORK, max_processes=max_processes)
+    assert calculation_pool._pool is None
+
+
+@pytest.mark.asyncio
+async def test_a_chief_that_cannot_get_ready_is_no_error_of_the_caller(pool: None) -> None:
+    await get_ready("backend.test_scripts.test_services._calculation_jobs:nothing_of_that_name", max_processes=2)
+    assert _names(await run_tasks(WORK, [task("a")], max_processes=2)) == ["a"]
+
+
+@pytest.mark.asyncio
+async def test_a_caller_who_leaves_while_the_chief_starts_leaves_no_process(pool: None) -> None:
+    early = asyncio.create_task(get_ready(WORK, max_processes=2))
+    await _until(lambda: calculation_pool._pool is not None and bool(calculation_pool._pool.process_ids), "the chief starting")
+    chief = _identity(_chief_pid())
+    left = time.monotonic()
+    early.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await early
+    assert time.monotonic() - left < CANCEL_SECONDS and not _alive(chief)
 
 
 # =============================================================================
@@ -411,7 +461,7 @@ async def test_a_call_still_in_line_when_its_time_is_up_asks_the_chief_nothing(p
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "stuck_first",
-    [pytest.param(lambda: run_tasks(WORK, [task("a")], max_processes=2), id="a-call")],
+    [pytest.param(lambda: run_tasks(WORK, [task("a")], max_processes=2), id="a-call"), pytest.param(lambda: get_ready(WORK, max_processes=2), id="an-early-start")],
 )
 async def test_two_stuck_chiefs_never_cost_a_call_twice(pool: None, monkeypatch: pytest.MonkeyPatch, stuck_first: Callable[[], Awaitable[object]]) -> None:
     """The first one is ended after 3 s, with the second call in line behind it: a chief of its own, stuck too, would take
