@@ -1,6 +1,7 @@
 /**
  * Answers recorded once and given in part: the lots of an asset, what the planners copy from the portfolio, the risk
- * laboratory's analyses of a set of assets, the bars by year beside their indexes, and the comparison with an index.
+ * laboratory's analyses of a set of assets and what it says of each one's prices, the bars by year beside their indexes, and
+ * the comparison with an index.
  *
  * The page asks them in countless combinations (the lots ticked, the assets and brokers of a draft, the assets chosen) and
  * every row of the answer belongs to one lot, one asset or one broker: the rows asked are chosen, none is computed.
@@ -256,6 +257,19 @@ export function cutSet(recorded: unknown, body: Json, assetList: unknown): unkno
     const items = answer.items.map((result) => cutResult(result, {chosen, named: new Set([...asked, ...indexes]), names}));
     const emptyMatrix = items.some(({output}) => (output as Json | null | undefined)?.asset_ids !== undefined && ((output as Json).asset_ids as number[]).length === 0);
     return emptyMatrix ? null : {...answer, items};
+}
+
+/**
+ * Whether each asset can be measured over a period, cut from the answer of a larger set. An asset's row never depends on the
+ * others. The two periods beside the rows are the set's own: another set has none, which the page takes for «no advice».
+ */
+export function cutEligibility(recorded: unknown, body: Json): unknown {
+    const answer = recorded as Json & {items: Row[]};
+    const asked = [...new Set(body.asset_ids as number[])];
+    const rows = new Map(answer.items.map((row) => [assetId(row), row]));
+    if (!asked.every((id) => rows.has(id))) return null;
+    if (asked.length === rows.size) return recorded;
+    return {...answer, items: asked.map((id) => rows.get(id)), common_range: null, suggested_range: null};
 }
 
 // ---------------------------------------------------------------------------

@@ -110,9 +110,7 @@
       "modalDescription": "Sincronice los precios de los proveedores configurados para el rango de fechas seleccionado.",
       "assetsCount": "activos",
       "confirmTitle": "¿Sincronizar {name}?",
-      "confirmMessage": "{stored, plural, one {# precio guardado} other {# precios guardados}} en este intervalo {stored, plural, one {se reemplazará} other {se reemplazarán}} con los valores del proveedor.",
-      "confirmManual": "{manual, plural, one {# se introdujo a mano y se reemplazará} other {# se introdujeron a mano y se reemplazarán}} también.",
-      "overwriteManual": "{manual, plural, one {# se introdujo a mano} other {# se introdujeron a mano}}.",
+      "confirmMessage": "En este intervalo ya hay {stored, plural, one {# precio guardado} other {# precios guardados}}. Cuando llega un precio para la misma fecha, el nuevo reemplaza al anterior.",
       "failedReason": "Error en la sincronización: {error}",
       "fxFailed": "Error en la sincronización FX: {error}"
     },

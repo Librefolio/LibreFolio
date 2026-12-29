@@ -56,7 +56,6 @@
 <!-- Card / row Sync: asks first when the range holds stored prices (X-R61) -->
 <ConfirmModal
     confirmText={$t('common.sync')}
-    description={actions.syncConfirm && actions.syncConfirm.manual > 0 ? $t('assets.sync.confirmManual', {values: {manual: actions.syncConfirm.manual}}) : undefined}
     message={actions.syncConfirm ? $t('assets.sync.confirmMessage', {values: {stored: actions.syncConfirm.stored}}) : ''}
     onCancel={actions.cancelSyncAsset}
     onConfirm={actions.confirmSyncAsset}

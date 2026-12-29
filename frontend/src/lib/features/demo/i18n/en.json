@@ -28,6 +28,10 @@
         "title": "There is no sign-in in the demo.",
         "body": "The sample portfolio is open to everyone."
       },
+      "readOnly": {
+        "title": "Nothing is saved in the demo.",
+        "body": "People, backups and settings are made up: here you can only look at them."
+      },
       "currency": {
         "title": "This currency is not in the demo.",
         "body": "You can use: {currencies}."
@@ -35,6 +39,13 @@
       "curve": {
         "title": "The curve of this comparison is not in the demo.",
         "body": "You can use: {indexes}."
+      },
+      "window": {
+        "title": "This window is not in the demo.",
+        "body": "You can use: {windows}."
+      },
+      "missing": {
+        "title": "This choice is not in the demo."
       }
     }
   }

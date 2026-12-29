@@ -949,6 +949,16 @@ async function toastsGone(page: Page, shot: string): Promise<void> {
 }
 
 /**
+ * The marks of the user's operations are on the growth chart, when the page shows one: they arrive after its line, from a request
+ * of their own, and `data-operations` says where they are. `off` is an answer too (switched off, Income); `failed` is not.
+ */
+async function growthOperationsIn(page: Page, shot: string): Promise<void> {
+    const card = page.getByTestId('growth-chart');
+    if ((await card.count()) === 0 || !(await card.isVisible())) return;
+    await expect(card, `${shot}: the operations on the growth chart`).toHaveAttribute('data-operations', /^(drawn|off)$/, {timeout: 20_000});
+}
+
+/**
  * Settle the page for the shot `shot` (`viewport/lang/theme/category/name`), in the order of this module's header: the
  * pointer parked, the requests answered, no loader, the fonts in, the animations that end ended, the images in, the charts,
  * the text and the frame still, the subject still, no toast — and, last, the looping animations pinned. Then the shot's
@@ -968,6 +978,7 @@ export async function settleShot(page: Page, shot: string, options: ShotOptions 
     await inShot(shot, () => fontsLoaded(page));
     const forced = await finishFiniteAnimations(page, shot);
     await imagesInViewComplete(page, shot);
+    await growthOperationsIn(page, shot);
     await chartsStill(page.locator('body'), shot);
     await textStill(page, shot);
     await scrollStill(page, shot);

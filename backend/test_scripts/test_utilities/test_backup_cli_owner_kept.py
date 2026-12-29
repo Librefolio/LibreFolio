@@ -98,7 +98,7 @@ def test_the_owner_outcome_printer_says_the_kept_line_and_nothing_else(capsys):
 
 def test_pending_json_of_a_kept_restore_is_the_line_of_a_restore_with_no_owner(tmp_path, monkeypatch, capsys):
     """(b) GUARD, B5-1l: ``pending --json`` of the kept restore is exactly the line of the same restore with no owner — the
-    usual keys, ``committed``, ``reason`` null, no choices, ``owner_refusal`` null — and names nothing else of the owner (no
+    usual keys, ``committed``, ``reason`` null, no choices, ``owner_refusal`` and ``owner_changed`` null — and names nothing else of the owner (no
     word ``owner`` or ``kept``, no id, no address)."""
     monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", OWNER_ADDRESS)
     baseline_root = restore_cli.instance(tmp_path / "baseline", monkeypatch)
@@ -112,6 +112,7 @@ def test_pending_json_of_a_kept_restore_is_the_line_of_a_restore_with_no_owner(t
     assert (line["state"], line["reason"], line["choices"]) == ("committed", None, []), f"committed, nothing to recover: {line}"
     assert line == baseline, f"the line of a restore with no owner: {line} / {baseline}"
     assert line.pop("owner_refusal") is None, f"a kept owner was refused nothing: {ran.out}"
+    assert line.pop("owner_changed", "<missing>") is None, f"a state without the field: not known: {ran.out}"
     both = (json.dumps(line) + ran.err).lower()
     shown = [secret for secret in ("owner", "kept", str(OWNER_ID), OWNER_ADDRESS.lower()) if secret in both]
     assert shown == [], f"pending --json holds {shown}: {ran.out}"

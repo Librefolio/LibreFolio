@@ -19,10 +19,14 @@ export type DemoNotice =
     | {kind: 'series'}
     /** The question is in a currency the demo was not recorded in: it was refused. `currencies` are those it has. */
     | {kind: 'currency'; currencies: readonly string[]}
-    /** The curve of a portfolio against an asset it was not recorded with: the figures beside it are there. `indexes` are the names of those it has. */
+    /** A curve against an asset it was not recorded with: the figures beside it are there. `indexes` are the names of those it has. */
     | {kind: 'curve'; indexes: readonly string[]}
-    /** `filter`: what the visitor left out is still counted. `example`: the answer does not follow the numbers typed. */
-    | {kind: 'filter' | 'example' | 'download' | 'signed_in'};
+    /** A rolling figure over a window written by hand: it was refused, and what is beside it is there. The bar names the ready windows `of` its own buttons: the rolling return's, or the risk's. */
+    | {kind: 'window'; of: 'return' | 'risk'}
+    /** Nobody recorded an answer, nor one close enough: it was refused, and the page shows its own error. A hole in the recording, or a choice of `LEFT_OUT` with no notice of its own. */
+    | {kind: 'missing'}
+    /** `filter`: what the visitor left out is still counted. `example`: the answer does not follow the numbers typed. `read_only`: a save of the administration, which is there to be looked at. */
+    | {kind: 'filter' | 'example' | 'download' | 'signed_in' | 'read_only'};
 
 /** Fired on the window when the notice to show changes; its `detail` is `__lfDemo.notice`. */
 export const DEMO_NOTICE_EVENT = 'lf-demo-notice';

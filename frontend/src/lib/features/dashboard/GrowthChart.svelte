@@ -13,6 +13,7 @@
   - height: CSS height (default "360px")
   - loading: Show skeleton
   - baseCurrency: Label for Y-axis in ABS mode (default "EUR")
+  - operations / onRequestOperations: the user's operations, marked on the line (`growthOperations.svelte.ts`)
 
   Pattern: Svelte 5 Runes, ECharts through the shared host (createEChartHost: the instance, its size, the theme and the
            colours).
@@ -54,11 +55,13 @@
     import {isDarkTheme} from '$lib/theme/themeMode';
     import type {AggregatedResolutionData, AggregationInputs, CandleWidth} from './growthChartData';
     import {buildGrowthFullSeries, buildGrowthUpdateSeries, growthEurLabels, growthPctSeries, growthPnlLabels, type GrowthMode, type GrowthSeriesContext, type GrowthSeriesData, type PnlSubmode} from './growthChartSeries';
-    import {buildGrowthFullOption} from './growthChartOption';
+    import {buildGrowthFullOption, growthLegendNames} from './growthChartOption';
     import type {GrowthTooltipView} from './growthChartTooltip';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import GrowthChartControls from './GrowthChartControls.svelte';
     import {createGrowthResolution, rememberGrowthView, restoredGrowthView} from './growthResolution.svelte';
+    import {createGrowthOperations, type GrowthOperationsRead} from './growthOperations.svelte';
+    import {ArrowLeftRight} from 'lucide-svelte';
     import {Button, ButtonGroup} from '$lib/components/ui/button';
 
     // =========================================================================
@@ -83,6 +86,11 @@
          *  candles submode and `pnlCandles` is not yet loaded. The caller (Dashboard)
          *  owns the actual fetch/cache; GrowthChart only signals "now I need it". */
         onRequestPnlCandles?: () => void;
+        /** CO-1 — the operations to mark on the line, as the page read them; the chart never waits for them. */
+        operations?: GrowthOperationsRead;
+        /** CO-1 — asks the page for them, while the marks are on; `retry`: the user pressed again after a failure.
+         *  Absent: no marks and no button for them. */
+        onRequestOperations?: (retry: boolean) => void;
         /** G1c — signed DIVIDEND/INTEREST history. Eager (not lazy like pnlCandles):
          *  the caller fetches it on every ordinary load, per plan §4.1's sparse-payload
          *  policy — no onRequest callback needed here. */
@@ -107,6 +115,8 @@
         brokerPnlHistory = [],
         pnlCandles = null,
         onRequestPnlCandles,
+        operations = undefined,
+        onRequestOperations = undefined,
         incomeHistory = undefined,
         costHistory = undefined,
         depositHistory = undefined,
@@ -235,6 +245,28 @@
         translate: () => $_,
         incomeOpening: restoredMode === 'pnl' && restoredSubmode === 'income',
     });
+
+    /** The marks of the user's operations (`growthOperations.svelte.ts`): theirs are the series, the legend entries and the list. */
+    const operationMarks = createGrowthOperations({
+        available: () => onRequestOperations !== undefined,
+        read: () => operations,
+        incomeView: isIncomeView,
+        settled: () => !loading && (history.length === 0 || lastRenderedMode !== null),
+        chart: () => chartInstance,
+        container: () => chartContainer,
+        entry: () => growth.activeChartData,
+        days: () => coveredDays,
+        plotTop: () => growth.plotTopPx,
+        stepped: () => growth.isStepped(growth.activeChartData),
+        tooltipView,
+        translate: () => $_,
+    });
+
+    /** On and off; after a failure the same press asks again. */
+    function pressOperations() {
+        if (operationMarks.status === 'failed') onRequestOperations?.(true);
+        else operationMarks.toggle();
+    }
 
     /**
      * Pick a candle width. This does NOT move the visible range: the window stays on the
@@ -448,11 +480,14 @@
         if (!chartInstance || history.length === 0) return;
         const next = growth.followViewport(chartInstance.getWidth());
         if (next === 'redraw') renderChart();
+        // The same points on another scale: near days part or join.
+        if (next === null) operationMarks.draw();
         if (next === null || next === 'redraw') return;
 
         const {logicalRange, activeData: entry, zoomWindow} = next;
         const isDark = isDarkTheme();
         updateChartData(entry, isDark, zoomWindow, true, logicalRange.startDate);
+        operationMarks.draw();
     }
 
     // =========================================================================
@@ -476,7 +511,9 @@
             chart.on('updateAxisPointer', onAxisPointer);
             // …and the pointer line rests on a day, never between two (Y2 FB-2).
             attachDaySnap(chart);
+            const detachOperations = operationMarks.attach(chart);
             return () => {
+                detachOperations();
                 resolutionSyncTimer.cancel();
                 chart.off('dataZoom', onDataZoom);
                 chart.off('updateAxisPointer', onAxisPointer);
@@ -512,6 +549,22 @@
         if (viewMode === 'pnl' && pnlSubmode === 'candles' && pnlCandles == null) {
             onRequestPnlCandles?.();
         }
+    });
+
+    // CO-1 — asked while the marks are on and not in Income. Tracked on purpose, as the candles' request above: the brokers
+    // becoming known, another period and a write are read inside it and wake it again.
+    $effect(() => {
+        if (operationMarks.wanted) onRequestOperations?.(false);
+    });
+
+    // The marks alone: the rows arrived, or the button was pressed. The lines are not drawn again. When it is the view that
+    // changed, the drawing below puts the new one on screen and the marks with it: here they would go on the old one first.
+    $effect(() => {
+        void operationMarks.wanted;
+        void operations?.rows;
+        tick().then(() => {
+            if (history.length === 0 || lastRenderedMode === null || lastRenderedMode === viewKey()) operationMarks.draw();
+        });
     });
 
     $effect(() => {
@@ -560,6 +613,11 @@
     // Helpers
     // =========================================================================
 
+    /** The view asked for, as `lastRenderedMode` remembers the one on screen. */
+    function viewKey(): string {
+        return viewMode === 'pnl' ? `pnl:${pnlSubmode}` : viewMode;
+    }
+
     function renderChart(forceFullXAxisRebuild = false) {
         if (!chartContainer || loading || history.length === 0) return;
         host.draw(chartContainer, (chart) => drawGrowth(chart, forceFullXAxisRebuild));
@@ -574,7 +632,7 @@
         const {logicalRange, activeData, zoomWindow} = placed;
 
         // Determine if this is a data-only update (same mode+submode, same dark) or full re-init
-        const renderedModeKey = viewMode === 'pnl' ? `pnl:${pnlSubmode}` : viewMode;
+        const renderedModeKey = viewKey();
         const masked = shouldMaskAmount();
         const seriesData = buildChartUpdateSeries(isDark, activeData, logicalRange.startDate);
         const seriesKey = seriesData.map((series) => series.name).join('\u0000');
@@ -592,6 +650,8 @@
         lastRenderedMasked = masked;
         lastRenderedSeriesKey = seriesKey;
         lastRenderedShape = shape;
+        // After the lines: the marks stand on what has just been drawn, and the chart never waits for them.
+        operationMarks.draw();
     }
 
     function applyFullOption(isDark: boolean, series: SeriesOption[], zoomWindow: {start: number; end: number}) {
@@ -644,6 +704,7 @@
         });
 
         chartInstance.setOption(option, CHART_FULL_UPDATE_OPTS);
+        operationMarks.afterFullOption(growthLegendNames(series));
         // The grid is laid out by setOption, so the plot rectangle only becomes readable
         // after it — never before.
         growth.syncPlotGeometry();
@@ -654,13 +715,35 @@
     }
 </script>
 
-<div class="bg-lf-card text-lf-primary rounded-xl border border-lf-subtle shadow-sm shadow-lf-shadow-card p-4 flex flex-col gap-3" data-testid="growth-chart">
+<div
+    class="bg-lf-card text-lf-primary rounded-xl border border-lf-subtle shadow-sm shadow-lf-shadow-card p-4 flex flex-col gap-3"
+    data-testid="growth-chart"
+    data-operations={onRequestOperations ? operationMarks.status : undefined}
+    data-operations-marks={onRequestOperations ? operationMarks.count : undefined}
+>
     <!-- Header row: title + toggle -->
     <div class="flex items-center gap-2">
         <h2 class="text-sm font-semibold text-lf-secondary">{$_('dashboard.growth')}</h2>
 
+        {#if onRequestOperations}
+            <!-- The marks of the operations (CO-1): off with its reason in Income, where the bars already say it (CO-D5). -->
+            <Button
+                icon={ArrowLeftRight}
+                display="icon"
+                size="sm"
+                compact
+                class="ml-auto shrink-0"
+                label={$_('dashboard.operations.toggle')}
+                pressed={operationMarks.shown}
+                reason={isIncomeView() ? $_('dashboard.operations.incomeReason') : undefined}
+                reasonCode="income"
+                help={operationMarks.status === 'failed' ? $_('dashboard.operations.failedHelp') : undefined}
+                onclick={pressOperations}
+                data-testid="growth-operations-toggle"
+            />
+        {/if}
         <!-- Abs / % / P&L segmented toggle -->
-        <ButtonGroup label={$_('chart.viewGroup')} class="ml-auto">
+        <ButtonGroup label={$_('chart.viewGroup')} class={onRequestOperations ? 'shrink-0' : 'ml-auto'}>
             <Button label={$_('chart.viewAbsoluteShort')} size="sm" compact pressed={viewMode === 'eur'} onclick={() => selectMode('eur')} data-testid="growth-toggle-eur" />
             <Button label={$_('chart.viewPercentageShort')} size="sm" compact pressed={viewMode === 'pct'} reason={hasPctData ? undefined : $_('common.noData')} reasonCode="no-pct-data" onclick={() => hasPctData && selectMode('pct')} data-testid="growth-toggle-pct" />
             <Button label={$_('dashboard.pnl')} size="sm" compact pressed={viewMode === 'pnl'} onclick={() => selectMode('pnl')} data-testid="growth-toggle-pnl" />

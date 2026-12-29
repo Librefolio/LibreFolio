@@ -46,7 +46,7 @@
       "requestTimedOut": "Request timed out after {seconds}s. Increase the timeout and retry.",
       "failed": "Sync failed",
       "retryFailed": "Retry {n} failed",
-      "overwriteWarning": "{existing, plural, one {# of {total} already has} other {# of {total} already have}} data stored in this range: syncing replaces it with the provider's values, manual edits included.",
+      "overwriteWarning": "{existing, plural, one {# of {total} already has} other {# of {total} already have}} data stored in this range. Where data arrives for the same date, the new one replaces the previous one.",
       "alreadyRunning": "A sync of {pairs} is already running: wait for it to finish.",
       "fetchedName": "Downloaded: {n}",
       "changedName": "Changed: {n}"

@@ -76,6 +76,7 @@ from backend.app.db.models import AssetProfileUpdate, GlobalSetting, UserOnboard
 from backend.app.schemas.settings import GLOBAL_SETTINGS_DEFAULTS
 from backend.app.services.accounts.auth_service import hash_password
 from backend.app.services.accounts.onboarding_service import ONBOARDING_FLOW_STEPS, ONBOARDING_FLOW_VERSIONS
+from backend.app.services.accounts.user_service import first_session_version
 from backend.app.services.assets.profile.catalogue import ProfileValueError, normalize_value
 from backend.app.services.brim.storage import save_uploaded_file
 from backend.app.services.files.static_uploads import SYSTEM_USER_ID, get_uploads_dir, save_upload, seed_default_avatars
@@ -283,7 +284,7 @@ def populate_short_position(session: Session, today: date) -> None:
     print("\n📉 Creating the short-selling fixture...")
     print("-" * 60)
 
-    user = User(username=SHORT_USER["username"], email=SHORT_USER["email"], hashed_password=hash_password(SHORT_USER["password"]), is_active=True, is_superuser=False)
+    user = User(username=SHORT_USER["username"], email=SHORT_USER["email"], hashed_password=hash_password(SHORT_USER["password"]), is_active=True, is_superuser=False, session_version=first_session_version())
     broker = Broker(name=SHORT_BROKER, description="Margin account with short selling allowed", allow_cash_overdraft=False, allow_asset_shorting=True)
     session.add(user)
     session.add(broker)
@@ -579,6 +580,7 @@ def populate_broker_user_access(session: Session):  # noqa: C901 — sequential 
                 hashed_password=hash_password(pwd),
                 is_active=True,
                 is_superuser=is_admin,
+                session_version=first_session_version(),
             )
             session.add(u)
             print(f"  ✅ Created user: {uname}{' (admin)' if is_admin else ''}")

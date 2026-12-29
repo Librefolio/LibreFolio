@@ -21,7 +21,7 @@
     import type {ViewsByState} from '$lib/features/signals/detailSignalViews';
     import {problemTranslator} from '$lib/features/signals/pageSignalHelpers';
     import type {ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
-    import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {currencyStoreVersion, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import type {AssetDetail} from '$lib/types';
     import type {createAssetDetailRollingReturn} from './assetDetailRollingReturn.svelte';
 
@@ -189,12 +189,14 @@
             return showsConverted ? displayCurrency : undefined;
         },
         get displayCurrencyFlag() {
+            void $currencyStoreVersion; // the currency list may arrive after the card (a page opened directly)
             return showsConverted ? getCurrencyInfo(displayCurrency).flag_emoji : undefined;
         },
         get mainCurrency() {
             return primaryMode === 'price' ? (asset?.currency ?? undefined) : undefined;
         },
         get mainCurrencyFlag() {
+            void $currencyStoreVersion;
             return primaryMode === 'price' && asset?.currency ? getCurrencyInfo(asset.currency).flag_emoji : undefined;
         },
         onDblClick: (date: string) => {

@@ -52,13 +52,13 @@
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {formatPercent} from '$lib/utils/core/formatPercent';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
+    import RiskBarsBeside from './RiskBarsBeside.svelte';
     import {formatRatio} from './riskAnalysisHelpers';
     import {assetNameColumn, figureCell} from './assetSetTable';
     import {formatPoints, formatShare} from './levels/shareFormat';
-    import {headerWidth, measureHeaderTitle, outsideParts, pointIdOf, referenceRowsFirst, riskReturnNotes, rowIdForPoint, rowIdOf, type RiskReturnCapabilities, type RiskReturnOutside, type RiskReturnRow} from './riskReturnLevel';
+    import {headerWidth, measureHeaderTitle, outsideParts, pointIdOf, referenceRowsFirst, returnText, riskReturnNotes, rowIdForPoint, rowIdOf, volatilityText, type RiskReturnCapabilities, type RiskReturnOutside, type RiskReturnRow} from './riskReturnLevel';
     import {headerFontsSettled} from './headerFonts.svelte';
     import {withRateKey} from './riskFreeRate';
     import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
@@ -96,6 +96,10 @@
         tableRef?: DataTable<T>;
         /** Whatever the page says under the table, before the chart: the lab's period. */
         afterTable?: Snippet;
+        /** The portfolio's yearly bars: beside the chart on a wide section, above it on a narrow one (`RiskBarsBeside`). */
+        bars?: Snippet;
+        /** The chart's own heading, for a page whose chart stands beside something else. */
+        chartTitle?: string;
         /** The chart over time: drawn in place of `points`, which then only say what the notes describe. */
         trajectory?: TrajectoryView;
         /** Between the chart and its notes: the time bar. */
@@ -107,7 +111,7 @@
         lineNote?: string;
     }
 
-    let {rows, points, capabilities, assetIcons, testIdPrefix, cellTestIdPrefix, storageKey, labels, riskFreeRate, height, title, outside = null, tableRef = $bindable(), afterTable, trajectory, afterChart, notesLead, notesTail, lineNote}: Props = $props();
+    let {rows, points, capabilities, assetIcons, testIdPrefix, cellTestIdPrefix, storageKey, labels, riskFreeRate, height, title, outside = null, tableRef = $bindable(), afterTable, bars, chartTitle, trajectory, afterChart, notesLead, notesTail, lineNote}: Props = $props();
 
     let cellPrefix = $derived(cellTestIdPrefix ?? testIdPrefix);
 
@@ -124,15 +128,6 @@
     let lineAnchor = $derived(capitalMarketLineAnchor(points));
     let notes = $derived(riskReturnNotes({lineAnchor, capabilities, outside}));
     let outsideShown = $derived(outsideParts(outside));
-
-    function percent(value: number): string {
-        return formatPercent(value, {scale: 100, signed: false, digits: 1});
-    }
-
-    /** A return that may be a loss, so it carries its own sign. */
-    function signedPercent(value: number): string {
-        return `${value < 0 ? '\u2212' : '+'}${formatPercent(Math.abs(value), {scale: 100, signed: false, digits: 1})}`;
-    }
 
     const VALUE_CLASS = 'tabular-nums text-lf-secondary';
 
@@ -302,14 +297,14 @@
                   ),
               ]
             : []),
-        valueColumn('volatility', (row) => row.volatility, percent),
-        valueColumn('expectedReturn', (row) => row.expectedReturn, signedPercent),
+        valueColumn('volatility', (row) => row.volatility, volatilityText),
+        valueColumn('expectedReturn', (row) => row.expectedReturn, returnText),
         ...(capabilities.ratios ? [valueColumn('sortino', (row) => row.sortino, formatRatio), valueColumn('sharpe', (row) => row.sharpe, formatRatio)] : []),
         // Beta and correlation need a benchmark, so their columns exist only where one applies.
         ...(capabilities.benchmark ? [valueColumn('beta', (row) => row.beta, formatRatio), valueColumn('correlation', (row) => row.correlation, formatRatio)] : []),
         // CF-6b: each row against that benchmark — the difference over the period in points, the tracking error and the
         // information ratio, both annualized. The lab's only (`relative`): a portfolio's holdings carry no such figures.
-        ...(capabilities.benchmark && capabilities.relative ? [valueColumn('activeReturn', (row) => row.activeReturn, formatPoints), valueColumn('trackingError', (row) => row.trackingError, percent), valueColumn('informationRatio', (row) => row.informationRatio, formatRatio)] : []),
+        ...(capabilities.benchmark && capabilities.relative ? [valueColumn('activeReturn', (row) => row.activeReturn, formatPoints), valueColumn('trackingError', (row) => row.trackingError, volatilityText), valueColumn('informationRatio', (row) => row.informationRatio, formatRatio)] : []),
     ]);
 
     let selectedRowId = $state<string | null>(null);
@@ -375,55 +370,66 @@
         {@render afterTable()}
     {/if}
 
-    {#if hasScatter}
-        <div data-testid="{testIdPrefix}-risk-return">
-            <ScatterChart points={trajectory ? undefined : points} {trajectory} {labels} {height} testId="{testIdPrefix}-scatter" emptyLabel={$t('risk.states.unavailable')} selectedId={selectedPointId} onpointclick={selectFromPoint} />
-            {@render afterChart?.()}
-            <!-- One idea per line, one under the other (developer's review of 05/10/2026: the
-                 paragraph was right but read as a wall), each said only where it applies
-                 (`riskReturnNotes`). The axis title alone cannot carry the return's line: on a
-                 very volatile asset the average return and the one actually lived through differ
-                 by tens of percentage points, and a reader seeing "-11%" beside a coin that halved
-                 will not guess that the word "average" was the warning — so the warning is the
-                 part in bold. -->
-            <ul class="mt-1 space-y-0.5 text-xs text-lf-muted" data-testid="{testIdPrefix}-scatter-note">
-                {@render notesLead?.()}
-                {#each notes as note (note)}
-                    {#if note === 'outside'}
-                        <li data-testid="{testIdPrefix}-scatter-outside">
-                            {$t('risk.levels.l3.scatter.notes.outside')}
-                            {#if outsideShown.cash}
-                                <span data-testid="{testIdPrefix}-scatter-cash"><span aria-hidden="true">💰</span> {$t('risk.levels.l3.scatter.notes.outsideCash', {values: {share: formatShare(outside?.cash, 0)}})}</span>
-                            {/if}
-                            {#if outsideShown.cash && outsideShown.unpriced}<span aria-hidden="true">·</span>{/if}
-                            {#if outsideShown.unpriced}
-                                <span data-testid="{testIdPrefix}-scatter-unpriced"><span aria-hidden="true">🏷️</span> {$t('risk.levels.l3.scatter.notes.outsideUnpriced', {values: {share: formatShare(outside?.unpriced, 0)}})}</span>
-                            {/if}
-                            {#if outsideShown.sold}
-                                {#if outsideShown.cash || outsideShown.unpriced}<span aria-hidden="true">·</span>{/if}
-                                <span data-testid="{testIdPrefix}-scatter-sold"><span aria-hidden="true">📤</span> {$t('risk.levels.l3.scatter.notes.outsideSold', {values: {share: formatShare(outside?.sold, 0)}})}</span>
-                            {/if}
-                        </li>
-                    {:else if note === 'above'}
-                        <li>{$t('risk.levels.l3.scatter.notes.above')}</li>
-                    {:else if note === 'return'}
-                        <li>{$t('risk.levels.l3.scatter.notes.expected')} <strong class="font-semibold text-lf-secondary">{$t('risk.levels.l3.scatter.notes.expectedWarning')}</strong></li>
-                    {:else if note === 'priceOnly'}
-                        <li data-testid="{testIdPrefix}-scatter-price-only">{$t('risk.levels.l3.scatter.notes.priceOnly')}</li>
-                    {:else if note === 'line'}
-                        <li class="flex items-start gap-1" data-testid="{testIdPrefix}-scatter-line" data-anchor={lineAnchor}>
-                            <span>{lineNote ?? $t(lineAnchor === 'benchmark' ? 'risk.levels.l3.scatter.notes.lineBenchmark' : 'risk.levels.l3.scatter.notes.line')}</span>
-                            <DocsLink path="financial-theory/technical-analysis/risk-metrics/benchmark-selection/#the-risk-return-line" label={$t('risk.levels.l3.scatter.notes.lineDocs')} size={12} testId="{testIdPrefix}-scatter-line-docs" />
-                        </li>
-                    {:else if note === 'size'}
-                        <li>{$t('risk.levels.l3.scatter.notes.size')}</li>
-                    {/if}
-                {/each}
-                {@render notesTail?.()}
-            </ul>
-        </div>
+    {#if bars && hasScatter}
+        <RiskBarsBeside {bars} {chart} chartHeight={height} />
+    {:else if bars}
+        <div>{@render bars()}</div>
+    {:else if hasScatter}
+        {@render chart()}
     {/if}
 </div>
+
+{#snippet chart()}
+    <div data-testid="{testIdPrefix}-risk-return">
+        {#if chartTitle}
+            <h4 class="mb-2 text-sm font-semibold text-lf-secondary" data-testid="{testIdPrefix}-chart-title">{chartTitle}</h4>
+        {/if}
+        <ScatterChart points={trajectory ? undefined : points} {trajectory} {labels} {height} testId="{testIdPrefix}-scatter" emptyLabel={$t('risk.states.unavailable')} selectedId={selectedPointId} onpointclick={selectFromPoint} />
+        {@render afterChart?.()}
+        <!-- One idea per line, one under the other (developer's review of 05/10/2026: the
+             paragraph was right but read as a wall), each said only where it applies
+             (`riskReturnNotes`). The axis title alone cannot carry the return's line: on a
+             very volatile asset the average return and the one actually lived through differ
+             by tens of percentage points, and a reader seeing "-11%" beside a coin that halved
+             will not guess that the word "average" was the warning — so the warning is the
+             part in bold. -->
+        <ul class="mt-1 space-y-0.5 text-xs text-lf-muted" data-testid="{testIdPrefix}-scatter-note">
+            {@render notesLead?.()}
+            {#each notes as note (note)}
+                {#if note === 'outside'}
+                    <li data-testid="{testIdPrefix}-scatter-outside">
+                        {$t('risk.levels.l3.scatter.notes.outside')}
+                        {#if outsideShown.cash}
+                            <span data-testid="{testIdPrefix}-scatter-cash"><span aria-hidden="true">💰</span> {$t('risk.levels.l3.scatter.notes.outsideCash', {values: {share: formatShare(outside?.cash, 0)}})}</span>
+                        {/if}
+                        {#if outsideShown.cash && outsideShown.unpriced}<span aria-hidden="true">·</span>{/if}
+                        {#if outsideShown.unpriced}
+                            <span data-testid="{testIdPrefix}-scatter-unpriced"><span aria-hidden="true">🏷️</span> {$t('risk.levels.l3.scatter.notes.outsideUnpriced', {values: {share: formatShare(outside?.unpriced, 0)}})}</span>
+                        {/if}
+                        {#if outsideShown.sold}
+                            {#if outsideShown.cash || outsideShown.unpriced}<span aria-hidden="true">·</span>{/if}
+                            <span data-testid="{testIdPrefix}-scatter-sold"><span aria-hidden="true">📤</span> {$t('risk.levels.l3.scatter.notes.outsideSold', {values: {share: formatShare(outside?.sold, 0)}})}</span>
+                        {/if}
+                    </li>
+                {:else if note === 'above'}
+                    <li>{$t('risk.levels.l3.scatter.notes.above')}</li>
+                {:else if note === 'return'}
+                    <li>{$t('risk.levels.l3.scatter.notes.expected')} <strong class="font-semibold text-lf-secondary">{$t('risk.levels.l3.scatter.notes.expectedWarning')}</strong></li>
+                {:else if note === 'priceOnly'}
+                    <li data-testid="{testIdPrefix}-scatter-price-only">{$t('risk.levels.l3.scatter.notes.priceOnly')}</li>
+                {:else if note === 'line'}
+                    <li class="flex items-start gap-1" data-testid="{testIdPrefix}-scatter-line" data-anchor={lineAnchor}>
+                        <span>{lineNote ?? $t(lineAnchor === 'benchmark' ? 'risk.levels.l3.scatter.notes.lineBenchmark' : 'risk.levels.l3.scatter.notes.line')}</span>
+                        <DocsLink path="financial-theory/technical-analysis/risk-metrics/benchmark-selection/#the-risk-return-line" label={$t('risk.levels.l3.scatter.notes.lineDocs')} size={12} testId="{testIdPrefix}-scatter-line-docs" />
+                    </li>
+                {:else if note === 'size'}
+                    <li>{$t('risk.levels.l3.scatter.notes.size')}</li>
+                {/if}
+            {/each}
+            {@render notesTail?.()}
+        </ul>
+    </div>
+{/snippet}
 
 <style>
     /*

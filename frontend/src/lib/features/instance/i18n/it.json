@@ -84,7 +84,7 @@
       "support": "Scrivi all'assistenza",
       "ownerTitle": "L'account del titolare non è pronto",
       "ownerMessage": "I dati sono stati ripristinati, ma il titolare non ha ancora il suo account: LibreFolio non ne mostra nessuno finché il tuo amministratore non lo imposta.",
-      "ownerAdminHint": "Amministratore: ferma LibreFolio, esegui ./dev.py backup pending --recover owner per impostare di nuovo l'account del titolare, poi riavvia LibreFolio.",
+      "ownerAdminHint": "Amministratore: ferma LibreFolio, esegui ./dev.py backup pending per impostare di nuovo l'account del titolare, poi riavvia LibreFolio.",
       "supportMissing": "Per riavere i tuoi dati, contatta chi ti fornisce il servizio.",
       "docs": "Come recuperare"
     },

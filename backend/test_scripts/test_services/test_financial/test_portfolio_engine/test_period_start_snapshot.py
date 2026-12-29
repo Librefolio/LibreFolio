@@ -49,8 +49,9 @@ backend/app/services/financial_math/portfolio/daily_state.py (build, _build_posi
 """
 
 import sys
+import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -74,6 +75,7 @@ from backend.app.services.financial_math.portfolio.engine import PortfolioCalcul
 from backend.app.services.financial_math.portfolio.models import PortfolioCalculationResult, ValuationSource
 from backend.app.services.portfolio import report as report_module
 from backend.app.services.portfolio import wac as wac_module
+from backend.app.utils.runtime import cache as cache_module
 from backend.test_scripts.test_utils import print_section, print_success
 
 EUR = "EUR"
@@ -341,3 +343,33 @@ class TestPeriodStartAndTheBlobCache:
         assert _snapshot(first, book) == _expected(E2), "precondition: the first run's snapshot is E2's"
         assert _snapshot(second, book) == _expected(E0)
         print_success("E2 then E0")
+
+
+class TestHowManyRunsTheBlobCacheKeeps:
+    """EX-P4 (release 1.5): each period asked leaves its own result, tens of MB for a real portfolio."""
+
+    @pytest.mark.asyncio
+    async def test_twelve_views_leave_ten_results(self, session, keep_alive):
+        """The limit bounds the memory. Which ten stay is the cache's choice: a full one tends to keep the old results."""
+        print_section("EX-P4 engine cache: twelve views, ten results")
+        book = await _ledger(session, keep_alive)
+        days = [E0 + timedelta(days=number) for number in range(12)]
+
+        for day in days:
+            await _calculate(session, book, date_from=None, period_start=day)
+
+        assert len(portfolio_engine_module._portfolio_blob_cache) == 10
+        print_success("ten results kept")
+
+    @pytest.mark.asyncio
+    async def test_a_result_nobody_asks_for_again_goes_after_two_hours(self, session, keep_alive, monkeypatch):
+        print_section("EX-P4 engine cache: two hours")
+        book = await _ledger(session, keep_alive)
+        first = await _calculate(session, book, date_from=None)
+        now = time.time()
+
+        monkeypatch.setattr(cache_module, "_wall_clock", lambda: now + 2 * 3600 - 60)
+        assert await _calculate(session, book, date_from=None) is first
+        monkeypatch.setattr(cache_module, "_wall_clock", lambda: now + 2 * 3600 + 60)
+        assert await _calculate(session, book, date_from=None) is not first
+        print_success("kept for two hours, then built again")

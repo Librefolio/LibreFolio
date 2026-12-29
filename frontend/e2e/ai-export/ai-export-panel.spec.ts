@@ -1,7 +1,7 @@
 import {expect, test} from '../fixtures/playwright';
 import {t} from '../fixtures/i18n-data';
 
-import {API_TIMEOUT, assertPanelAboveOverlay, assertPanelWithinViewport, gotoDashboard, gotoFirstAsset, isSnapshotPost, isVisibleWithin, openAiExportPanel, readClipboard, selectAiExportSelection, setupAiExportPage} from './helpers';
+import {API_TIMEOUT, assertPanelAboveOverlay, assertPanelWithinViewport, gotoDashboard, gotoFirstAsset, isSnapshotPost, isVisibleWithin, openAiExportPanel, readClipboard, selectAiExportSelection, setupAiExportPage, UI_TIMEOUT} from './helpers';
 
 test.setTimeout(120_000);
 
@@ -153,7 +153,7 @@ test.describe('AI Export panel', () => {
         await page.unroute('**/api/v1/ai-export/snapshot');
     });
 
-    test('drops an in-flight export after its panel context closes', async ({page}) => {
+    test('cancels an in-flight export when its panel closes, and copies nothing', async ({page}) => {
         const panel = await openAiExportPanel(page);
         await selectAiExportSelection(page, 'dataset', 'portfolio.overview_and_history');
         await page.getByTestId('ai-export-detail-compact').click();
@@ -174,21 +174,31 @@ test.describe('AI Export panel', () => {
             await route.continue();
         });
 
-        const responsePromise = page.waitForResponse((response) => isSnapshotPost(response.request()), {timeout: API_TIMEOUT});
+        const requestPromise = page.waitForRequest(isSnapshotPost, {timeout: UI_TIMEOUT});
         try {
             await page.getByTestId('ai-export-copy-button').click();
             await requestStarted;
+            const request = await requestPromise;
+            // The panel's closing gives the request up, so nobody computes an export that nobody wants (EX-P5). It is still
+            // held here: only the page can have ended it.
+            const cancelled = page.waitForEvent('requestfailed', {predicate: (failed) => failed === request, timeout: UI_TIMEOUT});
             await page.keyboard.press('Escape');
             await expect(panel.menu).toBeHidden({timeout: 2_000});
             await expect(panel.trigger).toBeEnabled({timeout: 2_000});
+            expect((await cancelled).failure()?.errorText).toMatch(/abort|cancel/i);
         } finally {
             releaseRequest();
         }
 
-        const response = await responsePromise;
-        expect(response.status(), response.status() === 200 ? '' : await response.text()).toBe(200);
-        await expect.poll(() => readClipboard(page), {timeout: 2_000, intervals: [100, 250, 500]}).toBe('');
-        await page.unroute('**/api/v1/ai-export/snapshot');
+        // The held request is over, and Playwright settles it by itself as its route goes away: the handler, released just
+        // now, may come second and find it settled. That is no error here.
+        await page.unrouteAll({behavior: 'ignoreErrors'});
+        // The next opening is ready to export; by then whatever the closed one had left to do is done
+        await openAiExportPanel(page);
+        await expect(page.getByTestId('ai-export-copy-button')).toBeEnabled({timeout: 2_000});
+        await expect(page.getByTestId('ai-export-copy-button')).not.toHaveAttribute('aria-busy', 'true');
+        await expect(page.getByTestId('toast-error'), 'a cancelled export is no error').toHaveCount(0);
+        expect(await readClipboard(page), 'nothing was copied').toBe('');
     });
 
     test('shows current inline help and catalog guidance', async ({page}) => {

@@ -129,9 +129,9 @@ jobs:
 
       - name: Generate Screenshots with Playwright
         id: gallery
-        # 352 tests took ~130 min on the runner at 1.4 (12/12/2026: 328 done at 120 min, all green); the gallery
-        # grows with the guide, so keep about a third of margin.
-        timeout-minutes: 180
+        # The nightly of 26/12/2026 took 172.8 min (~130 at 1.4): the gallery grows with the guide, so keep about a third
+        # of margin. The other steps of the job took about 25 min together: both fit in the six hours of a job.
+        timeout-minutes: 270
         # ubuntu-latest (public repo) runners have 4 vCPU. --workers 8 was 2x
         # oversubscribed, causing heavy CPU contention across Chromium instances
         # + backend uvicorn workers + node build processes — this was the root
@@ -317,9 +317,12 @@ jobs:
 
       # Build attestation (SLSA provenance) of the light image, signed keyless with the OIDC token of this run and
       # Sigstore: no secret to keep. It is attached to the image digest in GHCR, so it covers every tag of the
-      # variant. Verify with `gh attestation verify oci://ghcr.io/librefolio/librefolio@sha256:<digest> --owner Librefolio`
-      # (docs: admin/docker_advanced/verify_image). v4 wraps actions/attest; the storage record is
-      # off because it asks for one more permission (artifact-metadata) that nothing here uses.
+      # variant. Verify a release with `gh attestation verify oci://ghcr.io/librefolio/librefolio@sha256:<digest>
+      # --repo Librefolio/LibreFolio --signer-workflow Librefolio/LibreFolio/.github/workflows/release.yml
+      # --source-ref refs/tags/v<version>` (a nightly: refs/heads/dev). Docs: admin/docker_advanced/verify_image.
+      # This file's name and the repository's are part of what verifiers check: before renaming either, tell them.
+      # v4 wraps actions/attest; the storage record is off because it asks for one more permission
+      # (artifact-metadata) that nothing here uses.
       - name: Attest the Light Image (build provenance)
         if: steps.build-light.outputs.digest != ''
         uses: actions/attest-build-provenance@v4

@@ -226,7 +226,8 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
             ),
             target_currency=request.target_currency,
             include_summary=True,
-            include_history=True,
+            # The returns come from the portfolio's own series (held_history), so no history is asked for
+            include_history=False,
             include_allocation_history=False,
             include_breakdown=False,
             include_positions_contribution=False,
@@ -554,7 +555,7 @@ async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optio
     """
     date_end = min(request.date_range.end or request.date_range.start, latest_range_end())
     date_start = min(request.date_range.start, date_end)
-    run = await PortfolioService(db)._engine_run(user_id=user_id, broker_ids=broker_ids, date_from=date_start, date_to=date_end, target_currency=request.target_currency, apply_ownership_share=apply_ownership_share)
+    run = await PortfolioService(db)._engine_run(user_id=user_id, broker_ids=broker_ids, date_to=date_end, target_currency=request.target_currency, apply_ownership_share=apply_ownership_share)
     read_from = min(read_from or date_start, date_start)
     held_spans = {asset_id: spans for asset_id, spans in asset_held_spans(run).items() if not slice_asset_ids or asset_id in slice_asset_ids}
     held_in_range = [asset_id for asset_id, spans in held_spans.items() if any(start <= date_end and end >= read_from for start, end in spans)]

@@ -28,6 +28,10 @@
         "title": "Pas de connexion dans la démo.",
         "body": "Le portefeuille d’exemple est ouvert à tous."
       },
+      "readOnly": {
+        "title": "Rien n’est enregistré dans la démo.",
+        "body": "Les personnes, les sauvegardes et les réglages sont inventés : ici, on les regarde seulement."
+      },
       "currency": {
         "title": "Cette devise n’est pas dans la démo.",
         "body": "Vous pouvez utiliser : {currencies}."
@@ -35,6 +39,13 @@
       "curve": {
         "title": "La courbe de cette comparaison n’est pas dans la démo.",
         "body": "Vous pouvez utiliser : {indexes}."
+      },
+      "window": {
+        "title": "Cette fenêtre n’est pas dans la démo.",
+        "body": "Vous pouvez utiliser : {windows}."
+      },
+      "missing": {
+        "title": "Ce choix n’est pas dans la démo."
       }
     }
   }

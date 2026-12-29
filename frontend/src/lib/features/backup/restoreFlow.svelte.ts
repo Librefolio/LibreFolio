@@ -213,6 +213,8 @@ export class RestoreFlowController {
     #seenDown = false;
     // The one-time ticket of the restart under way (lot B5c): in memory only, never stored nor announced.
     #ticket: string | null = null;
+    /** The restore the restart was asked for: a read without the ticket names one, and it may be another. */
+    #restarted: string | null = null;
     // The secure backup waiting for its password (lot B4): the file, and its upload once sent, kept for another try.
     // `file` is null for a backup the server keeps (C9-9): nothing to send, the upload is already there.
     #envelope: {file: File | null; uploadId: string | null} | null = null;
@@ -602,6 +604,7 @@ export class RestoreFlowController {
         }
         if (this.#stale(generation)) return;
         this.#ticket = accepted.outcome_ticket ?? null;
+        this.#restarted = accepted.stage_id ?? null;
         this.#emit('backup.restore.restart.requested', {});
         this.#restartAskedAt = Date.now();
         this.#downSince = null;
@@ -776,6 +779,14 @@ export class RestoreFlowController {
             this.notStopping = false;
             this.outcome = 'still_pending';
             this.outcomeStatus = {state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false};
+            return true;
+        }
+        if (read.kind === 'status' && read.status.state === 'committed' && this.#restarted !== null && read.status.stage_id != null && read.status.stage_id !== this.#restarted) {
+            // Another restore's: this one was cancelled meanwhile, and the server names the one before it again.
+            this.slow = false;
+            this.notStopping = false;
+            this.outcome = 'still_pending';
+            this.outcomeStatus = {state: 'none', safety_backup_restored: false};
             return true;
         }
         if (read.kind === 'signed_out' || read.status.state === 'committed') {

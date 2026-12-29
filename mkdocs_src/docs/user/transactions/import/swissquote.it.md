@@ -50,6 +50,7 @@ valuta e il denaro in entrata nell'altra. Ogni gamba mantiene la propria data e 
 - **Viene importata solo una coppia pulita di gambe forex.** Una gamba forex viene esclusa e inserita nell'avviso ambra con il link per aprire una segnalazione (aggiungi quella conversione manualmente) quando:
     - manca la sua controparte (nessun'altra gamba con lo stesso **Order #**);
     - l'ordine ha più di due gambe;
+    - una delle sue due righe finisce troppo presto, come in un file tagliato a metà;
     - una gamba riporta dei **Costs** (il file non indica se il costo sia incluso o escluso dal suo **Net Amount**);
     - le due gambe sono nella stessa valuta, oppure sono entrambe in accredito o entrambe in addebito.
 - **Qualcosa non torna?** [Apri una segnalazione](../../../community/contribute.md), allegando un file di esempio anonimizzato.

@@ -33,6 +33,7 @@ from backend.app.services.financial_math.portfolio.contributions import (
     transfer_tracts_moved_in,
     window_start,
 )
+from backend.app.services.financial_math.portfolio.held_spans import positions_held_on
 from backend.app.services.financial_math.portfolio.position_series import acquisitions_from_average_costs, build_position_series
 from backend.app.services.financial_math.portfolio.short_positions import direction_of, is_open
 from backend.app.services.financial_math.returns import (
@@ -89,9 +90,8 @@ class PortfolioPositionsMixin:
             return PositionsContribution(gross_gains=Decimal("0"), gross_losses=Decimal("0"))
 
         engine_result = _precomputed_engine_result
-        # Without a shared run, or with one taken for another period start (no positions at this one's): the page's run.
-        if engine_result is None or (date_from is not None and engine_result.position_states_start_date != date_from):
-            engine_result = await self._engine_run(user_id=user_id, broker_ids=broker_ids, date_from=date_from, date_to=date_to, target_currency=base_currency, apply_ownership_share=apply_ownership_share)
+        if engine_result is None:
+            engine_result = await self._engine_run(user_id=user_id, broker_ids=broker_ids, date_to=date_to, target_currency=base_currency, apply_ownership_share=apply_ownership_share)
 
         # Quantity-affecting transactions: BUY/SELL plus in-kind ADJUSTMENT and TRANSFER,
         # mirroring _LOT_AFFECTING_TYPES / the engine's position model. Restricting this to
@@ -163,7 +163,7 @@ class PortfolioPositionsMixin:
         contributions: list[AssetPeriodContribution] = []
         # What each row is made of, by the row's index: the facts an asset summed over its brokers reads (project 74)
         contribution_facts: list[ContributionFacts] = []
-        start_states = {(ps.broker_id, ps.asset_id): ps for ps in engine_result.position_states_start} if date_from is not None else {}
+        start_states = positions_held_on(engine_result, date_from) if date_from is not None else {}
         end_states = {(ps.broker_id, ps.asset_id): ps for ps in engine_result.position_states_end}
         tract_adjustments = transfer_tract_adjustments(engine_result.internal_asset_transfers, date_from, effective_end)
         moved_out = transfer_costs_moved_out(engine_result.internal_asset_transfers, date_from, effective_end)
@@ -498,8 +498,8 @@ class PortfolioPositionsMixin:
     async def get_positions_series(self, user_id: int, query: PositionsSeriesQuery) -> PositionsSeriesResponse:
         """The daily series of the chosen positions: the Dashboard's positions chart (#48).
 
-        The page's engine run (``_engine_run``, FB-14): the same blob-cache key as the report and the Performance table of
-        that period, so the chart reads the run the report built, and a change of the selection reuses it. The series are built by ``financial_math.portfolio.position_series``
+        The page's engine run (``_engine_run``, FB-14): the same blob-cache key as the report and the Performance table up
+        to that day, so the chart reads the run the report built, and a change of the selection reuses it. The series are built by ``financial_math.portfolio.position_series``
         from that run's frames, realized sales, internal transfers and average costs, and the native cash's income and costs by
         day; only the asked positions are read. A position of a broker the user cannot read has no frame in the run, so it
         comes back empty. Period figures are those of ``get_positions_contribution`` at each day.
@@ -519,7 +519,7 @@ class PortfolioPositionsMixin:
         series_data = []
         engine_result = None
         if accesses:
-            engine_result = await self._engine_run(user_id=user_id, broker_ids=query.broker_ids, date_from=date_from, date_to=date_to, target_currency=base_currency, apply_ownership_share=query.apply_ownership_share)
+            engine_result = await self._engine_run(user_id=user_id, broker_ids=query.broker_ids, date_to=date_to, target_currency=base_currency, apply_ownership_share=query.apply_ownership_share)
         if engine_result is not None and engine_result.position_frames is not None:
             frames: dict[tuple[int, int], list] = defaultdict(list)
             for frame in engine_result.position_frames:

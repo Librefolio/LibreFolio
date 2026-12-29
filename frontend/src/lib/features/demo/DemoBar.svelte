@@ -24,7 +24,7 @@
     import {docsUrl} from '$lib/utils/docs/docsUrl';
     import {PUBLIC_PROJECT_URL} from '$lib/features/support/supportLinks';
     import {DEMO_NOTICE_EVENT, type DemoNotice, type DemoNotices} from './demoNotice';
-    import {demoBarText, type BarMessage} from './demoBarText';
+    import {demoBarText, writeMessage, type BarMessage} from './demoBarText';
 
     const LINKS_FILE = '/demo/links.json';
     const LINK = 'inline-flex items-center gap-1 whitespace-nowrap rounded-sm font-semibold text-lf-link underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus';
@@ -40,7 +40,7 @@
     // The demo's site has no guide of its own: the link goes to the public one, in the interface's language.
     const installUrl = $derived(docsUrl('/mkdocs/user/installation/', $currentLanguage).replace('/mkdocs/', PUBLIC_PROJECT_URL));
 
-    const say = (message: BarMessage) => $_(message.key, {values: message.values});
+    const say = (message: BarMessage) => writeMessage(message, $_);
 
     /** Every answer the app holds is old: at once, because a new page asks right after the notices are taken away. */
     function askAgain(): void {
@@ -153,8 +153,9 @@
         overflow-y: auto;
         align-items: safe center;
     }
-    /* The settings' category menu sticks under the header, which now sticks under the bar. */
-    :global(html.lf-demo-bar [data-testid$='-mobile-category-box']) {
+    /* The settings' category menu and the Risk tab's questions stick under the header, which now sticks under the bar. */
+    :global(html.lf-demo-bar [data-testid$='-mobile-category-box']),
+    :global(html.lf-demo-bar [data-testid='risk-level-nav']) {
         top: calc(var(--lf-demo-bar) + var(--lf-header-offset, 0px));
     }
     :global(html.lf-demo-bar [data-testid$='-category-nav']) {

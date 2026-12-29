@@ -58,6 +58,7 @@ import {
     type DailyCandle,
     type SeriesPoint,
 } from '../../features/dashboard/growthChartData';
+import {buildGrowthFullOption} from '../../features/dashboard/growthChartOption';
 import {
     ECHARTS_EMPTY_VALUE,
     PARTIAL_BUCKET_OPACITY,
@@ -3492,7 +3493,20 @@ describe('canonical overlay axis and reference helpers', () => {
             // viewMode alone — a pnlSubmode change (line -> candles) changes the series TYPE
             // (line -> candlestick) while viewMode stays 'pnl', which the partial-update path
             // cannot express, so it must also force a full rebuild.
-            expect(renderChart).toContain("const renderedModeKey = viewMode === 'pnl' ? `pnl:${pnlSubmode}` : viewMode;");
+            // Why (re-pin, CO-1): the key moved to `viewKey()`, which the marks of the operations read too. Its source is run
+            // over every view, so what is checked is the claim itself: no two views share a key.
+            expect(renderChart).toContain('const renderedModeKey = viewKey();');
+            const keyBody = source.match(/function viewKey\(\): string \{\n([\s\S]*?)\n    \}/)?.[1];
+            if (!keyBody) throw new Error('GrowthChart viewKey() not found');
+            const viewKey = new Function('viewMode', 'pnlSubmode', keyBody) as (viewMode: string, pnlSubmode: PnlSubmode) => string;
+            const views: Array<[string, PnlSubmode]> = [
+                ['eur', 'line'],
+                ['pct', 'line'],
+                ['pnl', 'line'],
+                ['pnl', 'candles'],
+                ['pnl', 'income'],
+            ];
+            expect(new Set(views.map(([mode, submode]) => viewKey(mode, submode))).size).toBe(views.length);
             const fullInitTriggers = renderChart.match(/const needsFullInit = ([^;]+);/)?.[1].split(' || ') ?? [];
             expect(fullInitTriggers).toEqual(expect.arrayContaining(['forceFullXAxisRebuild', 'lastRenderedMode !== renderedModeKey', 'lastRenderedDark !== isDark']));
             expect(renderChart).toMatch(/if \(needsFullInit\) \{\s*applyFullOption\(isDark, buildFullSeries\(isDark, seriesData\), zoomWindow\);\s*\} else \{\s*updateChartData\(activeData, isDark, zoomWindow, false, logicalRange\.startDate\);\s*\}/);
@@ -4547,7 +4561,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 }
             });
 
-            it('names the reference slot with ONE shared constant at every site — both builders, and the legend exclusion of GrowthChart.svelte, by import', () => {
+            it('names the reference slot with ONE shared constant at every site, and leaves it out of the legend the full option sends', () => {
                 // The reference series' name is a shared module-level constant, not an inline literal:
                 // three sites must agree on it (both construction sites AND applyFullOption's legend
                 // exclusion), and a magic string repeated three times is how the sentinel leaked into the
@@ -4559,8 +4573,28 @@ describe('canonical overlay axis and reference helpers', () => {
 
                 expect(PNL_REFERENCE_SERIES_NAME).toBe('__pnlReference__');
                 expect(source).toMatch(/import \{[^}]*\bPNL_REFERENCE_SERIES_NAME\b[^}]*\} from '\.\/growthChartSeries';/);
-                expect(source).toContain("data: [...new Set(series.map((s) => s.name).filter((n): n is string => typeof n === 'string' && n !== PNL_REFERENCE_SERIES_NAME))],");
                 expect(source).not.toContain("'__pnlReference__'");
+
+                // Why (CO-1): the names moved to `growthLegendNames`, so the legend is read from the option itself, no longer
+                // from its text: the two halves of the total as one entry, a broker each, no reference. The marks of the
+                // operations add their own entries after these (`growthOperations.svelte.ts`, GrowthChart.operations.test.ts).
+                const context = pnlContext('line', lineInputs);
+                const series = buildGrowthFullSeries(context, false, buildGrowthUpdateSeries(context, lineEntry, '2026-01-06'));
+                expect(series.map((entry) => entry.name)).toContain(PNL_REFERENCE_SERIES_NAME);
+                const option = buildGrowthFullOption({
+                    isDark: false,
+                    scope: undefined,
+                    viewMode: 'pnl',
+                    pnlSubmode: 'line',
+                    dates: lineDates,
+                    series,
+                    zoomWindow: {start: 0, end: 100},
+                    xAxisPolicy: null,
+                    gridRight: '4%',
+                    ladderAxis: null,
+                    tooltip: () => ({}) as never,
+                });
+                expect((option.legend as {data: string[]}).data).toEqual([PNL_LABELS.total, 'Broker A', 'Broker B']);
             });
 
             // Why (re-pin, S10, D21b): c5d1fac7f splits the Total P&L with splitBySign, which

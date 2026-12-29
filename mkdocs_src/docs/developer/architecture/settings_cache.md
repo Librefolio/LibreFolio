@@ -68,7 +68,7 @@ re-derive the list, grep `get_ttl_cache(` under `backend/app`.
 | `asset_current_fetch` | 5000 | 2 min, or the provider's `current_min_refresh_seconds` | `assets/core.py` |
 | `fx_provider_responses` | 200 | 5 min | `fx/sync.py` |
 | `fx_provider_currencies` | 32 | 24 h | `fx/catalog.py` — supported currencies per FX provider, for `GET /fx/providers` |
-| `portfolio_blob` | 30 | 24 h | `financial_math/portfolio/engine.py` |
+| `portfolio_blob` | 10 | 2 h | `financial_math/portfolio/engine.py` |
 | `portfolio_layer2` | 20 | 30 min | `portfolio/report.py` |
 | `portfolio_wac` | 200 | 1 h | `portfolio/wac.py` |
 | `enricher_read` | 2000 | 1 h | `enrichers/refresh.py` |

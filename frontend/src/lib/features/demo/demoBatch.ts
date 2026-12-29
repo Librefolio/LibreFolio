@@ -1,5 +1,5 @@
 /**
- * The routes that take a list: prices, rates, events, period changes, profiles.
+ * The routes that take a list: prices, rates, events, period changes, profiles, and the assets by their ids.
  *
  * The app puts in one request whatever it misses at that moment, so the same list hardly ever comes twice. A request is
  * therefore read entry by entry, and an entry in pieces, each with one recorded answer:
@@ -19,7 +19,6 @@
 
 import {addDays, daysBetween} from '$lib/utils/dateOnly';
 import type {DemoFrame, DemoRequest, Json} from './demoKey';
-import {SIGNAL_PREVIEW} from './demoNearest';
 
 /** A question with one recorded answer. */
 export interface BatchPiece {
@@ -28,6 +27,8 @@ export interface BatchPiece {
     keep(answer: unknown): unknown;
     /** What the entry asked of it; null when the recording does not hold it. */
     cut(kept: unknown): unknown;
+    /** For an indicator: what its place in the answer holds when the demo has none by choice, so that the rest of the list is answered. */
+    declined?(message: string): unknown;
 }
 
 export interface DemoAnswer {
@@ -64,12 +65,50 @@ const isEmpty = (value: unknown) => value === undefined || value === null || (Ar
 const rest = (entry: Json, names: readonly string[]): Json => Object.fromEntries(Object.entries(entry).filter(([name, value]) => !names.includes(name) && !(OPTIONAL.has(name) && isEmpty(value))));
 const firstItem = (answer: unknown) => (answer as {items: Json[]}).items[0];
 const inside = (day: string, {start, end}: Range) => (start === 'min' || day >= start) && (isEmpty(end) || day <= (end as string));
-/** The answers whose missing rates are counted over the days asked: only the whole history knows them. */
-const issuesHold = (issues: unknown, range: Range, recordedOn: string) => isEmpty(issues) || (range.start === 'min' && (isEmpty(range.end) || (range.end as string) >= recordedOn));
+
+interface MissingRate {
+    code: string;
+    from_currency: string;
+    last_date: string;
+}
+interface PriceDay {
+    date: string;
+    currency: string;
+}
+interface EventDay {
+    date: string;
+    value: {code: string};
+}
+/**
+ * The rates an answer says it lacks, counted over the days asked as the backend does: what had no rate stayed in its own
+ * currency, and that is so up to the last day the whole history says it of. After it, the currency is only the asset's.
+ */
+const missingRates = (issues: unknown, prices: PriceDay[], events: EventDay[]): unknown[] =>
+    ((issues ?? []) as MissingRate[]).flatMap((issue) => {
+        const values = issue.code === 'event_rate_missing' ? events.map(({date, value}) => ({date, currency: value.code})) : prices;
+        const days = [...new Set(values.filter(({date, currency}) => currency === issue.from_currency && date <= issue.last_date).map(({date}) => date))];
+        return days.length === 0 ? [] : [{...issue, first_date: days[0], last_date: days.at(-1), count: days.length}];
+    });
 
 /** One indicator, alone. Its name on the page is not part of the question. */
 const alone = (signal: Json): Json => ({...signal, instance_id: signal.signal_code, params: signal.params ?? {}});
 const named = (result: unknown, signal: Json) => ({...(result as Json), instance_id: signal.instance_id});
+
+/** An indicator without figures, as the backend writes one it could not calculate: the page shows the message in the place of the line, and does not keep the answer. */
+const failed = (signal: Json, message: string): Json => ({
+    instance_id: signal.instance_id,
+    signal_code: signal.signal_code,
+    implementation_version: null,
+    normalized_params: signal.params ?? {},
+    status: 'failed',
+    series: [],
+    availability: null,
+    warmup: null,
+    annotations: [],
+    warnings: [],
+    error: {code: 'invalid_params', message, details: {}, retryable: false},
+    data_quality: null,
+});
 
 type Reader = (entry: Json, frame: DemoFrame) => BatchPiece[];
 
@@ -83,16 +122,18 @@ const priceReader: Reader = (entry, {recordedOn}) => {
         keep: same,
         cut: (kept) => {
             const whole = firstItem(kept);
-            if (!issuesHold(whole.fx_issues, range, recordedOn)) return null;
-            const days = (rows: unknown, asked: boolean) => (asked ? (rows as Array<{date: string}>).filter((row) => inside(row.date, range)) : []);
-            // The route's own defaults: the prices unless refused, the events only when asked.
-            return {...whole, prices: days(whole.prices, entry.include_price !== false), events: days(whole.events, entry.include_events === true)};
+            const days = <T extends {date: string}>(rows: unknown) => (rows as T[]).filter((row) => inside(row.date, range));
+            const prices = days<PriceDay>(whole.prices);
+            // The route's own defaults: the prices unless refused, the events only when asked. A price is converted all the same.
+            const events = entry.include_events === true ? days<EventDay>(whole.events) : [];
+            return {...whole, prices: entry.include_price === false ? [] : prices, events, fx_issues: missingRates(whole.fx_issues, prices, events)};
         },
     };
     const signals = ((entry.signals ?? []) as Json[]).map((signal) => ({
         ask: post(PRICES, [{...base, date_range: range, include_price: false, include_events: false, signals: [alone(signal)]}]),
         keep: same,
         cut: (kept: unknown) => named((firstItem(kept).signals as unknown[])[0], signal),
+        declined: (message: string) => failed(signal, message),
     }));
     return [series, ...signals];
 };
@@ -137,6 +178,7 @@ const rateReader: Reader = (entry, {recordedOn}) => {
         // The days come with the series: here they would be written once for every indicator.
         keep: (answer: unknown) => (answer as Rates).signal_results[0],
         cut: (kept: unknown) => ({...(kept as Json), signals: [named((kept as {signals: unknown[]}).signals[0], signal)]}),
+        declined: (message: string) => ({request_index: 0, from_currency: code, to_currency: entry.to, date_range: range, signals: [failed(signal, message)]}),
     }));
     return [series, ...signals];
 };
@@ -150,9 +192,10 @@ const eventReader: Reader = (entry, {recordedOn}) => {
             keep: same,
             cut: (kept) => {
                 const whole = firstItem(kept);
-                if (!isEmpty(whole.fx_issues) || range.start < BEFORE_ANY_EVENT || (range.end ?? range.start) > last) return null;
+                if (range.start < BEFORE_ANY_EVENT || (range.end ?? range.start) > last) return null;
                 const asked = {start: range.start, end: range.end ?? range.start};
-                return {...whole, events: (whole.events as Array<{date: string}>).filter((event) => inside(event.date, asked))};
+                const events = (whole.events as EventDay[]).filter((event) => inside(event.date, asked));
+                return {...whole, events, fx_issues: missingRates(whole.fx_issues, [], events)};
             },
         },
     ];
@@ -182,6 +225,8 @@ const joinRates: Joiner = (entries) => {
 };
 
 const PROFILES = '/api/v1/assets/profile/query';
+/** The assets by their ids, which travel in the address. */
+const ASSETS = '/api/v1/assets';
 
 const ROUTES: Readonly<Record<string, {read: Reader; join: Joiner}>> = {
     [PRICES]: {read: priceReader, join: joinPrices},
@@ -195,18 +240,21 @@ const ROUTES: Readonly<Record<string, {read: Reader; join: Joiner}>> = {
     },
 };
 
-/** The indicators of a preview, each on its own. */
-function readPreview({url, body}: DemoRequest): Batch {
-    const {signals, ...rest} = body as Json & {signals: Json[]};
+/** The rows of some assets: each is written from that asset alone, so each is asked alone. An asset there is not has no row. */
+function readAssets({method, url}: DemoRequest): Batch | null {
+    const {pathname, searchParams} = new URL(url, 'http://demo.invalid');
+    const ids = searchParams.getAll('asset_ids');
+    if (method.toUpperCase() !== 'GET' || pathname !== ASSETS || ids.length === 0 || ids.length !== searchParams.size) return null;
     return {
-        pieces: signals.map((signal) => ({ask: post(url, {...rest, signals: [alone(signal)]}), keep: same, cut: (kept) => named((kept as {signals: unknown[]}).signals[0], signal)})),
-        join: (cuts) => ({status: 200, body: {signals: cuts}}),
+        pieces: ids.map((id) => ({ask: {method: 'GET', url: `${ASSETS}?asset_ids=${id}`, body: null}, keep: same, cut: same})),
+        join: (rows) => ({status: 200, body: rows.flat()}),
     };
 }
 
 /** The request read entry by entry; null when it is not a list one of these routes takes. */
 export function readBatch(request: DemoRequest, frame: DemoFrame): Batch | null {
-    if (request.method.toUpperCase() === 'POST' && request.url === SIGNAL_PREVIEW && Array.isArray((request.body as Json | null)?.signals)) return readPreview(request);
+    const assets = readAssets(request);
+    if (assets !== null) return assets;
     const route = request.method.toUpperCase() === 'POST' && Object.hasOwn(ROUTES, request.url) ? ROUTES[request.url] : undefined;
     if (!route || !Array.isArray(request.body) || request.body.length === 0) return null;
     const entries = (request.body as Json[]).map((entry) => route.read(entry, frame));

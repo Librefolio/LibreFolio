@@ -56,6 +56,48 @@ export function readHeaderHeight(): number {
     return readPx(HEADER_HEIGHT_VAR);
 }
 
+/** What stands above the header itself: a bar the page declares through its `scroll-padding-top` (the demo's); 0 without. */
+function fixedAbove(): number {
+    const value = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    return Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * Tell `report` whether a box that sticks under the header is stuck, now and at every change; returns the stop.
+ *
+ * «Stuck» is a question about where the box WOULD stand: `sentinel`, a zero-height element in the flow just above it,
+ * passed under the header. Asked against the offset the header publishes (its target, not its position mid-transition),
+ * on a scroll, a resize and every change of the offset.
+ */
+export function watchStuck(sentinel: HTMLElement, report: (stuck: boolean) => void): () => void {
+    let frame: number | null = null;
+    const measure = (): void => report(getComputedStyle(sentinel).display !== 'none' && sentinel.getBoundingClientRect().top < fixedAbove() + readHeaderOffset() - 0.5);
+    let pending = false;
+    const schedule = (): void => {
+        if (pending) return;
+        pending = true;
+        frame = requestAnimationFrame(() => {
+            pending = false;
+            measure();
+        });
+    };
+    measure();
+    window.addEventListener('scroll', schedule, {passive: true});
+    window.addEventListener('resize', schedule);
+    window.addEventListener(HEADER_OFFSET_EVENT, schedule);
+    return () => {
+        window.removeEventListener('scroll', schedule);
+        window.removeEventListener('resize', schedule);
+        window.removeEventListener(HEADER_OFFSET_EVENT, schedule);
+        if (pending && frame !== null) cancelAnimationFrame(frame);
+    };
+}
+
+/** Where a start may stand without being covered, in px from the top of the window: under the WHOLE header, shown or hidden. */
+export function clearOfHeader(): number {
+    return fixedAbove() + readHeaderHeight();
+}
+
 /**
  * Bring the start of `anchor` back under the header, when it is above the window; leave the page as it is when it already
  * shows. The stop is the header's WHOLE height plus a gap, even while the header is hidden: the scroll goes up, and a
@@ -66,9 +108,21 @@ export function scrollStartIntoView(anchor: Element | null | undefined, gap = ST
     if (!anchor || typeof window === 'undefined') return false;
     const root = document.documentElement;
     if (root.scrollHeight <= window.innerHeight) return false;
-    const stop = readHeaderHeight() + gap;
+    const stop = clearOfHeader() + gap;
     const top = anchor.getBoundingClientRect().top;
     if (top >= stop) return false;
     window.scrollTo({top: Math.max(0, window.scrollY + top - stop), behavior: prefersReducedMotion() ? 'auto' : 'smooth'});
+    return true;
+}
+
+/**
+ * Go to the start of `anchor`, up or down, at once: no glide, whatever the page's own scroll behaviour. It lands under the
+ * header's WHOLE height and `under` px more (a bar that sticks there): a jump up shows the header again, and one down
+ * leaves that room empty above the start, which is never covered.
+ */
+export function jumpToStart(anchor: Element | null | undefined, under = 0): boolean {
+    if (!anchor || typeof window === 'undefined') return false;
+    const top = window.scrollY + anchor.getBoundingClientRect().top - clearOfHeader() - under;
+    window.scrollTo({top: Math.max(0, top), behavior: 'instant'});
     return true;
 }

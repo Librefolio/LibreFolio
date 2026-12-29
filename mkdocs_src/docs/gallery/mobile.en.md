@@ -1214,6 +1214,20 @@ Corporate events appear as colored markers on the chart; hovering reveals the de
 
 ## 📉 Risk Analysis
 
+### 🧭 One Question at a Time
+
+The way among the questions of the Risk tab: a menu with the main figures of each on a phone, a bar with their names on a wide screen.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-questions" alt="🧭 One Question at a Time">
+</div>
+
+The same on the page of one asset, with its three questions.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="risk-questions" alt="🧭 One Question at a Time">
+</div>
+
 ### 📉 How Much Can It Hurt?
 
 The Risk tab of the Dashboard — what your portfolio really went through: the A bad day, A bad month and The worst fall cards, one under the other, above the start of the time spent below the peak.

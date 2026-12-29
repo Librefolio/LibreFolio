@@ -61,7 +61,8 @@ stateDiagram-v2
 ### ⏰ Valid 24 Hours {: #backup-restore-expiry }
 
 A restore still `pending` 24 hours after its confirmation (`CONFIRMATION_LIFETIME`) reads as `rolled_back`,
-`stage_expired`: applied days later, it would replace data written since.
+`stage_expired`: applied days later, it would replace data written since. One confirmed over a restore whose owner has no
+account yet gives that one back ([A Second Restore](instance-block.md#restore-owner-owed)).
 
 - **One reader decides.** `_read_state` gives that answer, so the routes, the command line and the start agree, and
   another restore can be confirmed at once. Only the next start writes it, whatever the restore waited for, a block

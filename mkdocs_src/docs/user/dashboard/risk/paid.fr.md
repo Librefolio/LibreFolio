@@ -15,7 +15,7 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 - **Bêta** — l'ampleur du mouvement d'une position lorsque l'indice de référence bouge → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Corrélation** — à quel point une position évolue avec l'indice de référence → [Corrélation](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 - **Écart**, **Tracking error** et **Ratio d'information** — avec un indice de référence, dans les trois encadrés sous **Comparé à**, chacun avec une phrase qui le lit et la période qu'il couvre : de combien votre portefeuille a fini au-dessus ou en dessous sur la période, en points de pourcentage ; à quel point les deux se sont éloignés, sur un an ; et à quel point cet écart a été régulier. Si une position a son premier prix à l'intérieur de la période, les encadrés la couvrent quand même en entier, tandis que le **Bêta** et la **Corrélation** de chaque position partent du jour où toutes ont un prix. → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
-- **Rendement par année** — les barres sous le tableau : le rendement de votre portefeuille pour chaque année civile à côté de celui des indices de référence → [Rendement par année](#by-year)
+- **Rendement par année** — les barres à côté du graphique risque/rendement : le rendement de votre portefeuille pour chaque année civile à côté de celui des indices de référence → [Rendement par année](#by-year)
 - **Comparé à** et la ligne pointillée — votre indice de référence, et la ligne entre une meilleure et une moins bonne rémunération → [Sélection de l'indice de référence](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Comment le lire**
@@ -31,7 +31,7 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 
 ## 📊 Rendement par année {: #by-year }
 
-Les barres répondent à la question « comment s'est passée chaque année ? », depuis que votre portefeuille existe. Elles **ne suivent pas la période** choisie en haut de la page.
+Les barres répondent à la question « comment s'est passée chaque année ? », depuis que votre portefeuille existe. Elles **ne suivent pas la période** choisie en haut de la page. Sur un écran large, elles sont à côté du graphique risque/rendement ; sur un écran plus étroit, elles viennent d'abord, au-dessus du graphique.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="Les barres du Rendement par année : un groupe par année civile, le portefeuille à côté des indices de référence, un badge au-dessus du graphique pour chaque série, et un astérisque sur une année qui n'est pas entière" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -40,6 +40,10 @@ Les barres répondent à la question « comment s'est passée chaque année ? »
 1. Affichez ou masquez une série avec son badge. Les indices de référence sont les actifs marqués « Référence » ; celui de **Comparé à** vient en premier, et les trois premiers sont allumés au départ.
 2. Quand toutes les années ne tiennent pas, le graphique s'ouvre sur les plus récentes : faites-le glisser, ou utilisez deux doigts sur un téléphone, pour voir les précédentes.
 3. Survolez une année pour lire les chiffres. Une année marquée \* n'est pas entière : l'infobulle indique de quand à quand.
+
+Si un indice de référence n'a pas de barre dans les années à l'écran, un bouton **Synchroniser** apparaît sous le graphique : il télécharge les prix de cet indice pour ces années, puis les barres sont redessinées. Aucun téléchargement ne démarre tout seul.
+
+Il aide si l'actif existait déjà ces années-là et que LibreFolio n'a pas ses prix. Un actif plus récent reste sans barre ces années-là.
 
 !!! example "Un portefeuille ouvert en mai 2022"
 

@@ -5,30 +5,38 @@
 import {get} from 'svelte/store';
 import {_, addMessages, init, locale} from 'svelte-i18n';
 import {beforeAll, describe, expect, it} from 'vitest';
+import appEn from '$lib/i18n/en.json';
+import appEs from '$lib/i18n/es.json';
+import appFr from '$lib/i18n/fr.json';
+import appIt from '$lib/i18n/it.json';
+import riskEn from '$lib/features/risk/i18n/en.json';
+import riskEs from '$lib/features/risk/i18n/es.json';
+import riskFr from '$lib/features/risk/i18n/fr.json';
+import riskIt from '$lib/features/risk/i18n/it.json';
 import en from './i18n/en.json';
 import es from './i18n/es.json';
 import fr from './i18n/fr.json';
 import itMessages from './i18n/it.json';
-import {demoBarText, type BarMessage} from './demoBarText';
+import {demoBarText, writeMessage} from './demoBarText';
 import type {DemoNotice} from './demoNotice';
 
 const LOCALES = {en: 'en-GB', it: 'it', fr: 'fr', es: 'es'} as const;
 type Language = keyof typeof LOCALES;
 
 beforeAll(async () => {
-    addMessages('en', en);
-    addMessages('it', itMessages);
-    addMessages('fr', fr);
-    addMessages('es', es);
+    // The ready windows wear the names the app gives their buttons.
+    addMessages('en', {datePicker: appEn.datePicker}, riskEn, en);
+    addMessages('it', {datePicker: appIt.datePicker}, riskIt, itMessages);
+    addMessages('fr', {datePicker: appFr.datePicker}, riskFr, fr);
+    addMessages('es', {datePicker: appEs.datePicker}, riskEs, es);
     // It reads the app's own English messages too: left running, it would put English back after a test has chosen its language.
     await init({fallbackLocale: 'en', initialLocale: 'en'});
 });
 
 async function written(language: Language, notice: DemoNotice | null, recordedOn: string | undefined): Promise<[string, string | null]> {
     await locale.set(language);
-    const say = (message: BarMessage) => get(_)(message.key, {values: message.values});
     const text = demoBarText(notice, recordedOn, LOCALES[language]);
-    return [say(text.title), text.body ? say(text.body) : null];
+    return [writeMessage(text.title, get(_)), text.body ? writeMessage(text.body, get(_)) : null];
 }
 
 describe('the bar at rest', () => {
@@ -105,12 +113,32 @@ it.each<[Language, string, string]>([
     expect(await written(language, {kind: 'curve', indexes: ['MSCI World Index', 'S&P 500']}, '2027-02-11')).toEqual([title, body]);
 });
 
+it.each<[Language, string, string, string]>([
+    ['it', 'Questa finestra non è nella demo.', 'Puoi usare: 1S, 1M, 3M, 1A.', 'Puoi usare: 3M, 6M, 1A, Periodo.'],
+    ['en', 'This window is not in the demo.', 'You can use: 1W, 1M, 3M, 1Y.', 'You can use: 3M, 6M, 1Y, Period.'],
+    ['fr', 'Cette fenêtre n’est pas dans la démo.', 'Vous pouvez utiliser : 1S, 1M, 3M, 1A.', 'Vous pouvez utiliser : 3M, 6M, 1A, Période.'],
+    ['es', 'Esta ventana no está en la demo.', 'Puedes usar: 1S, 1M, 3M, 1A.', 'Puedes usar: 3M, 6M, 1A, Periodo.'],
+])('%s: a window written by hand, with the ready ones as their buttons are named: the rolling return has its own, and the risk others', async (language, title, rolling, risk) => {
+    expect(await written(language, {kind: 'window', of: 'return'}, '2027-02-11')).toEqual([title, rolling]);
+    expect(await written(language, {kind: 'window', of: 'risk'}, '2027-02-11')).toEqual([title, risk]);
+});
+
+it.each<['it' | 'en' | 'fr' | 'es', string]>([
+    ['it', 'Questa scelta non è nella demo.'],
+    ['en', 'This choice is not in the demo.'],
+    ['fr', 'Ce choix n’est pas dans la démo.'],
+    ['es', 'Esta opción no está en la demo.'],
+])('%s: a choice nobody recorded, in one sentence', async (language, title) => {
+    expect(await written(language, {kind: 'missing'}, '2027-02-11')).toEqual([title, null]);
+});
+
 describe('what else the demo does not do', () => {
-    it.each<['filter' | 'example' | 'download' | 'signed_in', string, string]>([
+    it.each<['filter' | 'example' | 'download' | 'signed_in' | 'read_only', string, string]>([
         ['filter', 'Questo filtro non è nella demo.', 'Le voci escluse sono ancora contate.'],
         ['example', 'Numeri di esempio.', 'La demo non ricalcola: il risultato è registrato e non segue i valori scritti.'],
         ['download', 'Nella demo non si scarica.', 'Nell’app installata il file arriva sul tuo computer.'],
         ['signed_in', 'Nella demo non c’è un accesso.', 'Il portafoglio di esempio è aperto a tutti.'],
+        ['read_only', 'Nella demo non si salva.', 'Persone, copie e impostazioni sono inventate: qui si guardano soltanto.'],
     ])('%s', async (kind, title, body) => {
         expect(await written('it', {kind}, '2027-02-11')).toEqual([title, body]);
         for (const language of ['en', 'fr', 'es'] as const) {

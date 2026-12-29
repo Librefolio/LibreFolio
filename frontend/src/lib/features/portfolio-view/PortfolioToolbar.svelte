@@ -100,8 +100,8 @@
         }
     }
 
-    function handleAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
-        return prepareAiExport({context: aiExport.context(), options, compatibility: aiExportCompatibility, translate: (key, values) => $_(key, values ? {values} : undefined)}, {onstep});
+    function handleAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void, signal: AbortSignal): Promise<PreparedAiExport> {
+        return prepareAiExport({context: aiExport.context(), options, compatibility: aiExportCompatibility, translate: (key, values) => $_(key, values ? {values} : undefined)}, {onstep, signal});
     }
 
     function handleAiExportCopied(result: PreparedAiExport) {

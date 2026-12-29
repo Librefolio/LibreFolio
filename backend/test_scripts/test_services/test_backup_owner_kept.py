@@ -36,6 +36,10 @@ first) and must have been read for this address (``restore_stage_outdated``, as 
     another account's old cookie is refused. This is the full path of the E2E of the lot: the hosting panel's route cannot be
     driven on a real server without new infrastructure (see the report of the lot), so the real-database round stands for it.
 
+(h) The links the host issued to an owner and that were opened vouch for the owner's address
+    (``instance_owner.owner_email_confirmed``). The commit deletes the ones that came with the backup, of any account; the
+    kept owner's stay, as their password does. An owner recorded by a later start has none to vouch for them.
+
 Pure: every data directory under ``tmp_path`` (the helpers of ``test_backup_apply.py``), real databases at the head made once
 by alembic in a process of their own, real bcrypt hashes (cost 4). No lane database, no server, no network.
 """
@@ -55,7 +59,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from backend.app.services.accounts import auth_service, instance_owner, user_service
@@ -869,3 +873,111 @@ async def test_after_a_kept_restore_the_owner_sync_finds_the_same_owner_and_chan
     assert protection == user_service.PAYING_ADMINISTRATOR, f"the owner is protected as the paying administrator: {protection!r}"
     assert auth_service.verify_password(base.BACKUP_PASSWORD, base.accounts_of(what.database)["ada_admin"]["hashed_password"]), "the owner keeps the password"
     print_success("owner sync: unchanged, protected")
+
+
+# =============================================================================
+# (h) The opened links that vouch for the owner's address
+# =============================================================================
+
+OPENED_AT = "2026-10-20 10:00:00.000000"
+UNOPENED = "never opened, withdrawn"
+
+
+def plant_opened(database: Path) -> dict[str, tuple[str, int]]:
+    """Ada's address written at ``OPENED_AT``, and links around it, for ada, then for zoe: opened links of the host to an
+    owner, and others that are not (a verification of an address is of the host too, but of any account) or that nobody
+    opened. What each is and whose, by hash."""
+    kinds = {
+        "a change confirmed": "'email_change', NULL, :email, :at, :at, NULL",
+        "a restore's password link used": "'password_reset', NULL, :email, :at, :at, NULL",
+        "opened, its email not marked": "'email_change', NULL, :email, NULL, :at, NULL",
+        "asked for from the profile": "'email_change', :user, :email, NULL, :at, NULL",
+        "a forgotten password": "'password_reset', NULL, NULL, NULL, :at, NULL",
+        "a verification of an address": "'email_verification', NULL, :email, NULL, :at, NULL",
+        UNOPENED: "'email_change', NULL, :email, :at, NULL, :at",
+    }
+    planted = {}
+    with closing(sqlite3.connect(database)) as conn, conn:
+        conn.execute("UPDATE users SET email_verified_at = ? WHERE id = ?", (OPENED_AT, ADA_ID))
+        for user_id in (ADA_ID, ZOE_ID):
+            for number, (kind, values) in enumerate(kinds.items()):
+                token_hash = f"b51l-opened-{user_id}-{number}"
+                conn.execute(
+                    f"INSERT INTO account_tokens (token_hash, user_id, grants_admin, created_at, expires_at, purpose, created_by_user_id, email, sent_at, consumed_at, revoked_at) VALUES (:hash, :user, 0, :at, '2126-10-20 10:00:00.000000', {values})",
+                    {"hash": token_hash, "user": user_id, "email": KEPT_ADDRESS, "at": OPENED_AT},
+                )
+                planted[token_hash] = (kind, user_id)
+    return planted
+
+
+OF_THE_HOST = {"a change confirmed", "a restore's password link used", "opened, its email not marked"}
+
+
+def left_of(database: Path, planted: dict[str, tuple[str, int]]) -> set[tuple[str, int]]:
+    hashes = {row[0] for row in cases.rows_of(database, "SELECT token_hash FROM account_tokens")}
+    return {what for token_hash, what in planted.items() if token_hash in hashes}
+
+
+async def address_confirmed(database: Path) -> bool | None:
+    engine = create_async_engine(f"sqlite+aiosqlite:///{database}", poolclass=NullPool)
+    async with AsyncSession(engine) as session:
+        return await instance_owner.owner_email_confirmed(session)
+
+
+@pytest.mark.parametrize("via", ["cli", "admin"])
+def test_the_commit_deletes_the_opened_links_that_vouch_for_an_owner(tmp_path, databases, checked, monkeypatch, via):
+    """(h) Whatever account they are of; nothing else of the links is deleted."""
+    what = scene(tmp_path, databases, checked, monkeypatch)
+    planted = plant_opened(what.instance.copy / DATABASE_ENTRY)
+    _confirmed, state, _events = run_restore(base.apply_module(), what, via=via, owner_user_id=ADA_ID if via == "admin" else None)
+    assert (state.status, state.owner_outcome) == ("committed", None), f"precondition: not kept: {state}"
+    assert left_of(what.database, planted) == {link for link in planted.values() if link[0] not in OF_THE_HOST}
+    print_success(f"{via}: only the opened links of the host")
+
+
+@pytest.mark.asyncio
+async def test_the_commit_leaves_the_kept_owner_the_opened_links_of_theirs(tmp_path, databases, checked, monkeypatch):
+    """(h) The answer is the copy's: confirmed there, confirmed after. Nothing is sent. Another account's links go."""
+    # B5-1l: this restore leaves the owner their password and sessions, so what confirmed their address stays too
+    what = scene(tmp_path, databases, checked, monkeypatch)
+    planted = plant_opened(what.instance.copy / DATABASE_ENTRY)
+    _confirmed, state, _events = run_restore(base.apply_module(), what)
+    assert (state.status, state.owner_outcome) == ("committed", "kept"), f"precondition: kept: {state}"
+    assert left_of(what.database, planted) == {link for link in planted.values() if link[1] == ADA_ID or link[0] not in OF_THE_HOST}
+    assert await address_confirmed(what.database) is True
+    assert cases.rows_of(what.database, "SELECT id FROM account_tokens WHERE consumed_at IS NULL AND revoked_at IS NULL") == [], "no new link"
+    print_success("the kept owner's links stay")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("unopened", "answer"), [(False, None), (True, False)], ids=["only-opened-links", "one-never-opened"])
+async def test_an_owner_recorded_after_a_restore_has_no_link_that_vouches_for_them(tmp_path, databases, checked, monkeypatch, unopened, answer):
+    """(h) A copy restored on an instance that names no owner, which then becomes a managed one: a start records the
+    administrator with the owner's address. Nothing can be said of it, or that a link was never opened."""
+    what = scene(tmp_path, databases, checked, monkeypatch, profile="selfhosted", owner_email=None)
+    for token_hash, (kind, _user_id) in plant_opened(what.instance.copy / DATABASE_ENTRY).items():
+        if kind == UNOPENED and not unopened:
+            cases.execute(what.instance.copy / DATABASE_ENTRY, f"DELETE FROM account_tokens WHERE token_hash = '{token_hash}'")
+    _confirmed, state, _events = run_restore(base.apply_module(), what, via="cli")
+    assert (state.status, state.owner_user_id) == ("committed", None), f"precondition: nobody named: {state}"
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", OWNER_EMAIL)
+    monkeypatch.setattr(user_service, "_recorded_owner", user_service._recorded_owner)
+    async with AsyncSession(create_async_engine(f"sqlite+aiosqlite:///{what.database}", poolclass=NullPool)) as session:
+        assert (await instance_owner.run_owner_sync(session)).action == "healed"
+    assert await address_confirmed(what.database) is answer
+    print_success("nothing vouches")
+
+
+def test_the_commit_deletes_only_the_links_that_came_with_the_backup(tmp_path, databases, checked, monkeypatch):
+    """(h) An opened link above the watermark was issued by this start; without a watermark none was."""
+    what = scene(tmp_path, databases, checked, monkeypatch)
+    run_restore(base.apply_module(), what)
+    for watermark, left in ((1, 1), (None, 0)):
+        with closing(sqlite3.connect(what.database)) as conn, conn:
+            conn.execute("DELETE FROM account_tokens")
+            for number in (1, 2):
+                conn.execute("INSERT INTO account_tokens (id, purpose, token_hash, user_id, email, grants_admin, created_at, expires_at, consumed_at) VALUES (?, 'email_change', ?, ?, ?, 0, ?, ?, ?)", (number, f"b51l-mark-{number}", ZOE_ID, OWNER_EMAIL, *(OPENED_AT,) * 3))
+        base.apply_module()._close_the_way_in(what.instance.root, what.instance.committed_at, token_watermark=watermark)
+        assert len(cases.rows_of(what.database, "SELECT id FROM account_tokens")) == left, watermark
+    print_success("up to the watermark")

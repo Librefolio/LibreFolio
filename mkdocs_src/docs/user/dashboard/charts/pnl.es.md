@@ -10,6 +10,8 @@ Un segundo interruptor, en la esquina superior izquierda del gráfico, elige có
 | **Velas** | Una vela por periodo, de un día a un año | ¿Qué amplitud tuvo el movimiento dentro de cada periodo? |
 | **Ingresos** | Barras del efectivo que realmente se movió | ¿De dónde vino el dinero y cuánto me costó? |
 
+La **Línea** y las **Velas** llevan también las [marcas de tus transacciones](growth.md#operations).
+
 ## Línea — P&L acumulado {: #pnl-line }
 
 La brecha hasta la línea discontinua es lo que has ganado o perdido desde el borde izquierdo del gráfico.

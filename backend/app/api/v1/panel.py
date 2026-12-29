@@ -5,7 +5,7 @@ whether its customer has activated it: the state of the initial administrator's 
 ``bootstrap_admin_service.admin_setup_status``) and, while a link works, until when; and, since H-62, the instance's
 ``mode`` and its ``restore`` (state, reason, waiting, the backup's date and the stage; ``owner_assignment`` as the reason of a committed restore whose owner has no account yet, CL-6, and in ``owner_refusal`` one word that says why; ``unreadable`` with its reason
 when the state of the restore cannot be read, D7), and ``users_used`` / ``users_limit`` (H5-1, the cloud's request C5:
-how many places the users take and how many the instance may hold), and, since CL-9, the owner's chosen ``owner_language``; and, since CLD-14, ``data_changed_at``, when the data last changed (``services/platform/data_mark.py``; reading the status never moves it); and, since CLD-6, ``owner_link``: whether the link the owner must open was emailed and whether it expired, never the link. Nothing else: no email, no username. The route wants ``LIBREFOLIO_PANEL_STATUS_TOKEN`` (``services/platform/hosting_panel/access.py``):
+how many places the users take and how many the instance may hold), and, since CL-9, the owner's chosen ``owner_language``; and, since CLD-14, ``data_changed_at``, when the data last changed (``services/platform/data_mark.py``; reading the status never moves it); and, since CLD-6, ``owner_link``: whether the link the owner must open was emailed and whether it expired, never the link; and ``owner_email_confirmed``: whether the owner opened a link sent to the address the variable has now. Nothing else: no email, no username. The route wants ``LIBREFOLIO_PANEL_STATUS_TOKEN`` (``services/platform/hosting_panel/access.py``):
 unset, it answers 404. It answers on a blocked instance (``api/v1/instance_block.py``).
 """
 
@@ -56,7 +56,8 @@ async def get_panel_status(
     instance's mode, and its restore (H-62): its state and why it waits, without who confirmed it; and how many places
     its users take, with the limit (H5-1): two counts, never a name or an address; and where the change of the owner's address
     stands (A5-1b, H5-4): pending its confirmation, blocked, or none; and when the data last changed (CLD-14); and
-    whether the owner's pending link was emailed and still works (CLD-6)."""
+    whether the owner's pending link was emailed and still works (CLD-6); and whether the owner proved that they read the
+    mailbox of the address the host names now."""
     status = await admin_setup_status(session, now=utcnow())
     expires_at = status.setup_expires_at if status.state.value == AdminSetupState.PENDING.value else None
     usage = await user_usage(session)
@@ -76,6 +77,7 @@ async def get_panel_status(
         data_changed_at=await asyncio.to_thread(data_mark.read_mark),
         space_needed=await _space_needed(),
         owner_link=await _owner_link(session),
+        owner_email_confirmed=await _owner_email_confirmed(session),
     )
 
 
@@ -85,6 +87,21 @@ async def _owner_link(session: AsyncSession) -> PanelOwnerLink | None:
     if link is None:
         return None
     return PanelOwnerLink(purpose=link.purpose, sent=link.sent, expires_at=link.expires_at, expired=link.expired)
+
+
+async def _owner_email_confirmed(session: AsyncSession) -> bool | None:
+    """Whether the owner opened a link sent to the address the host names now; None when nothing can be said, as while a
+    restore is under way or still owes the owner their account: what the restored data says of its links is no proof yet.
+    The restore is read before the links: read after, a hand-over ended in between would vouch for links read before it."""
+    try:
+        state = await asyncio.to_thread(restore_apply.read_restore, get_data_dir())
+    except restore_apply.RestoreStateUnreadableError:
+        return None
+    if state is not None and state.status in _IN_PROGRESS:
+        return None
+    if await asyncio.to_thread(restore_apply.owner_assignment_problem, get_data_dir()) is not None:
+        return None
+    return await instance_owner.owner_email_confirmed(session)
 
 
 async def _space_needed() -> PanelSpaceNeeded | None:

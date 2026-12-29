@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from functools import cache
@@ -93,6 +93,7 @@ from backend.app.services.ai_export.temporal.policy import (
     EventSelectionPolicy,
     indicator_history_row_limit,
 )
+from backend.app.services.ai_export.turns import build_in_turn
 from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 from backend.app.utils.date_range_limits import BulkTooManyDaysError
 from backend.app.utils.datetime_utils import latest_range_end
@@ -788,8 +789,29 @@ class AiExportSnapshotService:
         self,
         user_id: int,
         request: AiExportSnapshotRequest,
+        *,
+        client_left: Callable[[], Awaitable[None]] | None = None,
     ) -> AiExportSnapshotResponse:
+        """Build the snapshot when no other export runs in this process (EX-P5, ``turns.py``).
+
+        A request that cannot be served is refused before any wait. ``client_left`` ends when the page that asked is
+        gone: a request still waiting then raises ``ExportClientLeftError`` and is never built.
+        """
         prepared = await self.prepare_request(user_id, request)
+        waited = False
+
+        async def release_connection() -> None:
+            nonlocal waited
+            waited = True
+            await self.db.close()  # the session opens a new connection at its next read
+
+        async def build() -> AiExportSnapshotResponse:
+            # After a wait the brokers are read again: the user's access may have changed meanwhile.
+            return await self._build_prepared(await self.prepare_request(user_id, request) if waited else prepared)
+
+        return await build_in_turn(build, before_wait=release_connection, client_left=client_left)
+
+    async def _build_prepared(self, prepared: AiExportPreparedRequest) -> AiExportSnapshotResponse:
         # The bounded request (R13-SEC7-1): the meta's period and snapshot date are the ones the components built.
         request = prepared.request
         context = BuildContext(

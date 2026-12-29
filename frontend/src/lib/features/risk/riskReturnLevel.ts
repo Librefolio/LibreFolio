@@ -13,6 +13,8 @@
  * missing column is not. So each column, and each note that depends on one, is switched by
  * a flag the caller states (agreed with the lab's owner, 06/10/2026).
  */
+import {formatPercent} from '$lib/utils/core/formatPercent';
+
 import type {AssetSetTableRow} from './assetSetTable';
 
 /**
@@ -71,6 +73,16 @@ export interface RiskReturnRow extends AssetSetTableRow {
     sortBy?: Readonly<Record<string, number | null>>;
     /** The instant the figures belong to: a figure of another instant is a jump, never a movement. */
     stamp?: string;
+}
+
+/** A volatility, a weight: a share as the table writes it, no sign. */
+export function volatilityText(value: number): string {
+    return formatPercent(value, {scale: 100, signed: false, digits: 1});
+}
+
+/** A return that may be a loss, so it carries its own sign. */
+export function returnText(value: number): string {
+    return `${value < 0 ? '\u2212' : '+'}${volatilityText(Math.abs(value))}`;
 }
 
 /** The table's id for a row: an asset's id, or `ref-portfolio` / `ref-<assetId>` for an added reference. */

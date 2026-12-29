@@ -675,7 +675,7 @@ async def test_portfolio_scope_reuses_one_report_for_weights_and_twrr(monkeypatc
         assert user_id == 7
         assert query.broker_ids is None
         assert query.include_summary is True
-        assert query.include_history is True
+        assert query.include_history is False
         return report
 
     monkeypatch.setattr(PortfolioService, "get_report", fake_get_report)

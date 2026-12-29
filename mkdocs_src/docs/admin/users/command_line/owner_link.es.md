@@ -26,6 +26,25 @@ En una instancia `managed` el propietario recibe dos enlaces solo por email: el 
 
     Un enlace creado antes de LibreFolio 1.5 no tiene constancia de su email: `sent` sigue en `false` hasta que el enlace se usa o se sustituye. Este comando lo sustituye.
 
+### 📬 ¿Ha confirmado el propietario la dirección? {: #owner-email-confirmed }
+
+En la misma respuesta, `owner_email_confirmed` dice si el propietario lee el buzón de `LIBREFOLIO_ADMIN_EMAIL`:
+
+| Valor | Significado |
+| --- | --- |
+| `true` | Abrió un enlace enviado por email a esa dirección: la confirmación de una dirección nueva, o el enlace de contraseña de una restauración |
+| `false` | La dirección se ha pedido, o ya es la suya, pero no ha abierto ningún enlace de ese tipo |
+| `null` | No se puede decir nada: la dirección nunca ha cambiado, no hay nadie registrado como propietario, o los datos restaurados todavía esperan a su propietario |
+
+- **Solo cuenta un enlace que LibreFolio envía por email para esa dirección.** Un enlace impreso en la línea de comandos, o pedido con **¿Olvidaste tu contraseña?**, no cambia la respuesta.
+- **Un valor nuevo de `LIBREFOLIO_ADMIN_EMAIL` vuelve a empezar en `false`**, aunque el propietario ya hubiera confirmado esa dirección en el pasado.
+- **Tras una restauración que devuelve la cuenta al propietario, vale `false`** hasta que abre el enlace nuevo, aunque hubiera confirmado la dirección antes de la copia de seguridad.
+- **Una restauración desde el panel de alojamiento que deja al propietario su contraseña deja también la respuesta que tenía la copia de seguridad.** No envía ningún enlace nuevo.
+
+??? info "Una dirección confirmada antes de LibreFolio 1.5"
+
+    Un enlace creado antes de LibreFolio 1.5 no tiene constancia de su email. Una dirección confirmada con uno de ellos da `null`.
+
 ## 🤖 La respuesta para un script {: #owner-link-json }
 
 El comando escribe una línea JSON en stdout. Todo lo demás, líneas de registro incluidas, va a stderr.

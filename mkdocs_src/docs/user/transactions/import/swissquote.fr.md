@@ -48,6 +48,7 @@ devise et l'argent entrant dans l'autre. Chaque jambe conserve sa propre date et
 - **Seule une paire valide de jambes Forex est importée.** Une jambe Forex est écartée et listée dans l'avertissement orange avec le lien pour ouvrir un ticket (ajoutez cette conversion de devise manuellement) lorsque :
     - son partenaire est absent (aucune autre jambe avec le même **N° d'ordre**) ;
     - l'ordre comporte plus de deux jambes ;
+    - une de ses deux lignes s'arrête trop tôt, comme dans un fichier coupé en cours de route ;
     - une jambe comporte des **Coûts** (le fichier ne précise pas si le coût est compris dans son **Montant net** ou s'il en est exclu) ;
     - les deux jambes sont dans la même devise, ou sont toutes deux des crédits ou toutes deux des débits.
 - **Quelque chose ne va pas ?** Veuillez [ouvrir un signalement](../../../community/contribute.md), avec un fichier d'exemple anonymisé.

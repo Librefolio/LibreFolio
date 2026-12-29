@@ -21,7 +21,8 @@ What is pinned:
   developer, 15/12/2026): a sale, a dividend or a deposit of money out, a buy or a fee of money in (a refund too). The row
   is left out under ``rows_not_recognized`` («<TYPE> with an unexpected sign»), with no asset of its own;
 - DIVIDEND, INTEREST received, FEE and TAX rows stay as they were, with no new row, their description still naming the costs; the
-  forex pairs are unchanged; a row left out leaves no FEE behind.
+  forex pairs are unchanged; a row left out leaves no FEE behind;
+- a forex leg that ends too early takes its partner out with it (the other short rows: ``test_brim_broken_rows.py``).
 
 RED before the code change: the version, the ``split-*`` and ``keep-*`` amounts and links (no FEE row exists yet), their
 descriptions, the sample's twelve rows with costs. Guards, green before and after: the rows that stay as they were.
@@ -222,6 +223,28 @@ class TestOwnCash:
         out = _parse(_file(tmp_path, _row("Buy", "-20.00", "0.11", quantity="0")))
 
         assert out.transactions == []
+
+
+class TestShortForexLeg:
+    @pytest.mark.parametrize("cells", range(HEADER.index("Transaction") + 1, len(HEADER)))
+    @pytest.mark.parametrize("cut", ["credit", "debit"])
+    def test_a_leg_that_ends_too_early_takes_its_partner_out_with_it(self, tmp_path: Path, cut: str, cells: int):
+        """RED before the change: the file was refused. Whole, the two legs are a pair (``test_a_forex_pair_gets_no_fee``)."""
+        legs = {
+            "credit": _row("Forex credit", "150.00", "0.00", security=False, currency="EUR", order="900000003"),
+            "debit": _row("Forex debit", "-160.00", "0.00", security=False, currency="USD", order="900000003"),
+        }
+        path = _file(tmp_path, legs["credit"], legs["debit"], _row("Buy", "-100.00", "0.00"))
+        lines = path.read_text(encoding="utf-8").splitlines()
+        line = 2 if cut == "credit" else 3
+        lines[line - 1] = ";".join(lines[line - 1].split(";")[:cells])
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+        out = _parse(path)
+
+        _assert_rows(out, [("BUY", "1", "-100.00", "CHF")])
+        assert_left_out(out, {2: "forex leg not imported: 'Forex credit'", 3: "forex leg not imported: 'Forex debit'"})
+        assert [notice.code for notice in out.warnings] == ["rows_not_recognized"]
 
 
 class TestLinkedFees:
