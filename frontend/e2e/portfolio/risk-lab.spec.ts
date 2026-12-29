@@ -2713,6 +2713,24 @@ async function figuresCut(table: Locator): Promise<string[]> {
 }
 
 /**
+ * The lines under the figures of a level table that break in two, as text; empty when each part — a period, a duration, the
+ * day of a recovery — stands whole on one line. It fails closed: a table with no such line is an offender. One read, not a
+ * retry: a caller polls it.
+ */
+async function linesBroken(table: Locator): Promise<string[]> {
+    return table.evaluate((root) => {
+        const parts = [...root.querySelectorAll<HTMLElement>('[data-testid$="-detail"] > span, [data-testid^="risk-asset-set-l1-worstFall-"] > span')];
+        if (parts.length === 0) return ['no line under a figure'];
+        const broken = parts.filter((part) => {
+            const text = document.createRange();
+            text.selectNodeContents(part);
+            return new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size > 1;
+        });
+        return [...new Set(broken.map((part) => (part.textContent ?? '').replace(/\s+/g, ' ').trim()))];
+    });
+}
+
+/**
  * The point on a column's right edge where DataTable draws its resize handle — the last 6 px of the
  * title cell — and whether the pointer there meets that handle, found by what it is to the pointer,
  * `col-resize`, not by a class. The cell is scrolled into view first: the point is read off the
@@ -5507,8 +5525,8 @@ test.describe('Asset Global risk laboratory', () => {
     });
 
     /**
-     * A figure and the small line under it read whole, in every language: each figure column opens as wide as its title,
-     * and a period with its duration is longer than most titles, so the line wraps in its cell where it was cut.
+     * A figure and the small lines under it read whole, in every language: a column with a period under its figure opens as
+     * wide as a period, which is longer than most titles, and each part stands on a line of its own.
      */
     test('the figures of the three tables and the lines under them read whole in every language', async ({page}) => {
         test.setTimeout(90_000);
@@ -5531,6 +5549,12 @@ test.describe('Asset Global risk laboratory', () => {
                 ['paid', paidTable(page)],
             ] as const) {
                 await expect.poll(() => figuresCut(table), {message: `${lang}, the ${name} table: figures cut by their cells`}).toEqual([]);
+            }
+            for (const [name, table] of [
+                ['loss', lossTable(page)],
+                ['move', move],
+            ] as const) {
+                await expect.poll(() => linesBroken(table), {message: `${lang}, the ${name} table: a line under a figure breaks in two`}).toEqual([]);
             }
         }
     });

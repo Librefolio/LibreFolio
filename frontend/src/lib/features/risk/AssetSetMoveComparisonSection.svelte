@@ -29,7 +29,7 @@
     import {signTone} from '$lib/theme/toneClasses';
 
     import {buildAssetSetMoveRows, type AssetSetMoveColumn, type AssetSetMoveRow} from './assetSetLevels';
-    import {assetNameColumn, figureCell, figureLineHtml} from './assetSetTable';
+    import {assetNameColumn, figureCell, figureLineHtml, periodColumnWidth} from './assetSetTable';
     import {headerFontsSettled} from './headerFonts.svelte';
     import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
     import {usedRiskFreeRate, withRateKey} from './riskFreeRate';
@@ -101,17 +101,18 @@
         id: MoveColumnId,
         value: (row: AssetSetMoveRow) => number | null,
         render: (row: AssetSetMoveRow, value: number) => {text: string; classes: string; detail?: string[]},
-        options: {hidden?: boolean; reason?: AssetSetMoveColumn; halves?: (row: AssetSetMoveRow) => AssetSetMoveColumn[]} = {},
+        options: {hidden?: boolean; period?: boolean; reason?: AssetSetMoveColumn; halves?: (row: AssetSetMoveRow) => AssetSetMoveColumn[]} = {},
     ): ColumnDef<AssetSetMoveRow> {
-        const width = titleWidth(id);
+        const minWidth = titleWidth(id);
         return {
             id,
             header: () => $t(`risk.assetSet.levels.move.columns.${id}`),
             headerTooltip: () => $t(RATE_COLUMNS.has(id) ? withRateKey(`risk.assetSet.levels.move.columnHelp.${id}`, usedRiskFreeRate(kpi)) : `risk.assetSet.levels.move.columnHelp.${id}`),
             type: 'number',
             align: 'right',
-            width,
-            minWidth: width,
+            // A period under the figure opens the column wide enough for one, as in the loss table.
+            width: options.period ? periodColumnWidth(minWidth) : minWidth,
+            minWidth,
             filterable: false,
             hiddenByDefault: options.hidden === true,
             getValue: value,
@@ -148,6 +149,7 @@
             'bestMonth',
             (row) => row.bestMonth?.gain ?? null,
             (row, value) => ({text: signed(value), classes: tone(value), detail: row.bestMonth ? [formatDayRange(row.bestMonth.from, row.bestMonth.to)] : []}),
+            {period: true},
         ),
         column(
             'rally',
@@ -157,6 +159,7 @@
                 classes: tone(value),
                 detail: row.rally?.from && row.rally.to ? [formatDayRange(row.rally.from, row.rally.to), ...(row.rally.days !== null ? [$t('risk.assetSet.levels.l1.lastedDays', {values: {days: row.rally.days}})] : [])] : [],
             }),
+            {period: true},
         ),
         column(
             'omega',
@@ -184,7 +187,7 @@
             'streak',
             (row) => row.streak?.days ?? null,
             (row, value) => ({text: $t('risk.assetSet.levels.move.days', {values: {days: value}}), classes: 'tabular-nums text-lf-secondary', detail: row.streak ? [formatDayRange(row.streak.from, row.streak.to)] : []}),
-            {hidden: true, reason: 'streak'},
+            {hidden: true, period: true, reason: 'streak'},
         ),
         // Below the peak on average: never a gain — a fall in the loss tone, a never-fallen asset a plain 0.
         column(
