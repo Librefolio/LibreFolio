@@ -18,6 +18,7 @@ from datetime import date
 
 import pytest
 from pydantic import BaseModel
+from structlog.testing import capture_logs
 
 from backend.app.services.ai_export import build_ahead
 from backend.app.services.ai_export.build_ahead import sections_built_ahead
@@ -51,14 +52,35 @@ class _Export:
     """The stand-in for one export: its sections, and the series other processes compute."""
 
     built: list[str] = field(default_factory=list)
-    asked_to_read: int = 0
+    start_ended_by: str | None = None
+    #: What it did before the first section: «start» the processes, «read» the rows.
+    steps: list[str] = field(default_factory=list)
     series_ended_by: str | None = None
     ready: asyncio.Event = field(default_factory=asyncio.Event)
     read_works: bool = True
     shared_out: bool = True
+    starts_early: bool = True
+    start_works: bool = True
+
+    async def start(self, _context: BuildContext) -> asyncio.Task[None] | None:
+        """The processes that start meanwhile: they take longer than any test, unless somebody ends them."""
+
+        async def _starting() -> None:
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                self.start_ended_by = "cancelled"
+                raise
+
+        self.steps.append("start")
+        if not self.start_works:
+            raise RuntimeError("the assets moved cannot be counted")
+        starting = asyncio.create_task(_starting()) if self.starts_early else None
+        await asyncio.sleep(0)
+        return starting
 
     async def read(self, _context: BuildContext) -> bool:
-        self.asked_to_read += 1
+        self.steps.append("read")
         if not self.read_works:
             raise RuntimeError("the rows cannot be read")
         return self.shared_out
@@ -104,6 +126,7 @@ def exports(monkeypatch: pytest.MonkeyPatch) -> Callable[..., _Export]:
     def _new(processes: int = 3, **changes) -> _Export:
         export = _Export(**changes)
         monkeypatch.setattr(build_ahead, "processes_for", lambda _assets: processes)
+        monkeypatch.setattr(build_ahead, "get_the_processes_ready", export.start)
         monkeypatch.setattr(build_ahead, "read_held_series", export.read)
         monkeypatch.setattr(build_ahead, "load_held_series", export.series)
         return export
@@ -223,6 +246,19 @@ async def test_rows_that_cannot_be_read_are_the_error_of_the_section_that_needs_
     assert built[0] == built[1] == ["summary", "prices"], "nothing after the section that failed"
 
 
+@pytest.mark.asyncio
+async def test_a_start_that_fails_costs_the_time_it_would_have_saved_and_nothing_else(exports):
+    sections = (_Section("prices", waits=True), _Section("summary"))
+    export = exports(start_works=False)
+    export.ready.set()
+    context, dataset = _context(_registry(export, *sections)), _dataset("one", sections)
+    with capture_logs() as said:
+        async with sections_built_ahead(context, [dataset], detail_level=DetailLevel.STANDARD):
+            assert export.steps == ["start", "read"] and export.built == ["summary"], "the rest goes on as if it had not been tried"
+            assert await _composed(context, [dataset]) == [[("portfolio.prices", "prices series"), ("portfolio.summary", "summary ")], []]
+    assert [(line["log_level"], line["error_type"]) for line in said] == [("warning", "RuntimeError")], "once, and without its text"
+
+
 # =============================================================================
 # MEANWHILE
 # =============================================================================
@@ -235,6 +271,7 @@ async def test_the_sections_that_do_not_wait_are_built_while_the_series_are_comp
     context, dataset = _context(_registry(export, *sections)), _dataset("one", sections)
     async with asyncio.timeout(GUARD_SECONDS), sections_built_ahead(context, [dataset], detail_level=DetailLevel.STANDARD):
         assert export.built == ["summary", "lots", "risk"], "in the order of the text, past the optional one that failed"
+        assert export.steps == ["start", "read"], "the processes first: they start while the rows are read"
         assert export.series_ended_by is None and context.diagnostics == []
         composing = asyncio.create_task(_composed(context, [dataset]))
         await _until(lambda: export.built[-1] == "prices")
@@ -279,7 +316,7 @@ async def test_an_export_that_ends_before_the_series_ends_them(ended_by: str, ex
         whole.cancel()
         with pytest.raises(asyncio.CancelledError):
             await whole
-    assert export.series_ended_by in ("cancelled", None) and not export.ready.is_set()
+    assert export.series_ended_by in ("cancelled", None) and export.start_ended_by == "cancelled" and not export.ready.is_set()
     assert len(asyncio.all_tasks()) == 1, "nothing of the export is left at work"
 
 
@@ -290,20 +327,31 @@ async def test_an_export_that_ends_before_the_series_ends_them(ended_by: str, ex
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "processes, waits, shared_out, detail_levels, asked_to_read",
+    "processes, waits, shared_out, detail_levels, steps",
     [
-        pytest.param(1, True, True, frozenset(DetailLevel), 0, id="the-server-alone"),
-        pytest.param(3, False, True, frozenset(DetailLevel), 0, id="nobody-reads-the-series"),
-        pytest.param(3, True, False, frozenset(DetailLevel), 1, id="too-few-assets"),
-        pytest.param(3, True, True, frozenset({DetailLevel.FULL}), 0, id="a-detail-the-composition-refuses"),
+        pytest.param(1, True, True, frozenset(DetailLevel), [], id="the-server-alone"),
+        pytest.param(3, False, True, frozenset(DetailLevel), [], id="nobody-reads-the-series"),
+        pytest.param(3, True, False, frozenset(DetailLevel), ["start", "read"], id="too-few-assets"),
+        pytest.param(3, True, True, frozenset({DetailLevel.FULL}), [], id="a-detail-the-composition-refuses"),
     ],
 )
-async def test_nothing_is_built_ahead(processes: int, waits: bool, shared_out: bool, detail_levels, asked_to_read: int, exports):
+async def test_nothing_is_built_ahead(processes: int, waits: bool, shared_out: bool, detail_levels, steps: list[str], exports):
     sections = (_Section("prices", waits=waits), _Section("summary"))
     export = exports(processes, shared_out=shared_out)
     context, dataset = _context(_registry(export, *sections)), _dataset("one", sections, detail_levels)
     async with sections_built_ahead(context, [dataset], detail_level=DetailLevel.STANDARD):
-        assert export.built == [] and export.asked_to_read == asked_to_read
+        assert export.built == [] and export.steps == steps
+        assert export.start_ended_by == ("cancelled" if steps else None), "processes that started for nothing are ended before the composition"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("read_works", [True, False])
+async def test_an_export_whose_processes_do_not_start_early_is_built_the_same(read_works: bool, exports):
+    sections = (_Section("prices", waits=True), _Section("summary"))
+    export = exports(starts_early=False, read_works=read_works)
+    context, dataset = _context(_registry(export, *sections)), _dataset("one", sections)
+    async with sections_built_ahead(context, [dataset], detail_level=DetailLevel.STANDARD):
+        assert export.built == (["summary"] if read_works else [])
 
 
 # =============================================================================

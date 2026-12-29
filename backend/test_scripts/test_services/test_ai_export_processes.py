@@ -33,7 +33,7 @@ import pytest
 import pytest_asyncio
 import structlog
 from pydantic import BaseModel
-from sqlalchemy import insert, text
+from sqlalchemy import delete, insert, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 from structlog.testing import capture_logs
@@ -41,7 +41,7 @@ from structlog.testing import capture_logs
 from backend.app.config import platform as platform_config
 from backend.app.config.platform import ai_export_processes  # the real reader: the autouse fixture replaces the module's
 from backend.app.db.base import SQLModel
-from backend.app.db.models import Asset, AssetType, PriceHistory
+from backend.app.db.models import Asset, AssetType, Broker, PriceHistory, Transaction, TransactionType
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.prices import FAPriceQueryItem, FAPriceQueryResult
 from backend.app.services.ai_export import turns
@@ -488,6 +488,86 @@ async def test_rows_that_cannot_be_read_are_said_with_the_same_error_whoever_com
         told.append((cause_type(failed.value), line["error_type"], shown, [type(cause).__name__ for cause in visible_causes(failed.value)]))
     assert told[0][:3] == (last[-1], last[-1], shown_last) and told[0][3][-len(last) :] == last, "barrier: the server alone says it all"
     assert told[1] == told[0]
+
+
+# =============================================================================
+# BEFORE THE REPORT
+# =============================================================================
+
+
+async def _moved(engine: AsyncEngine, *moves: tuple[int, int, date]) -> None:
+    """One purchase for each (broker, asset, day), in place of those of before."""
+    async with engine.begin() as connection:
+        await connection.execute(delete(Transaction))
+        await connection.execute(delete(Broker))
+        await connection.execute(insert(Broker), [{"id": number, "name": f"Processes {number}"} for number in (1, 2)])
+        await connection.execute(insert(Transaction), [{"broker_id": broker, "asset_id": asset, "type": TransactionType.BUY, "date": day, "quantity": Decimal(1), "amount": Decimal(-100), "currency": "EUR"} for broker, asset, day in moves])
+
+
+@pytest.mark.asyncio
+async def test_the_processes_start_early_when_the_export_s_brokers_moved_enough_assets(pool, engine, allow, monkeypatch):
+    asked: list[int] = []
+
+    async def _asked(_function_path: str, *, max_processes: int) -> None:
+        asked.append(max_processes)
+
+    monkeypatch.setattr(calculation_pool, "get_ready", _asked)
+    allow(None)
+    five = [(1, asset_id, END) for asset_id in IDS[:5]]
+    for moves, processes in (
+        (five, [3]),
+        (five * 2 + [(1, IDS[5], START), (1, None, START)], [3]),
+        ([(1, asset_id, FIRST_PRICE) for asset_id in IDS], [4]),
+        (five[:4], []),
+        ([*five[:4], (2, IDS[4], END)], []),
+        ([*five[:4], (1, IDS[4], END + timedelta(days=1))], []),
+    ):
+        asked.clear()
+        await _moved(engine, *moves)
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            start = await series_processes.get_the_processes_ready(_context(session))
+            if start is not None:
+                await start
+        assert asked == processes, moves
+    allow(1)
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        assert await series_processes.get_the_processes_ready(_context(session)) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("held_at_the_end", [IDS, IDS[:3]], ids=["many-held", "nearly-all-sold"])
+async def test_the_chief_starts_while_the_server_makes_the_report(held_at_the_end: tuple[int, ...], pool, engine, allow, monkeypatch):
+    """The report waits until the chief is there: without an early start, the export would never end."""
+    chiefs: list[psutil.Process] = []
+
+    async def _the_report(context: BuildContext, **_: object) -> SimpleNamespace:
+        async def _made(_session: AsyncSession) -> SimpleNamespace:
+            if platform_config.ai_export_processes() != 1:
+                await _until(_family, "the chief starting")
+                chiefs.append(_family()[0])
+            return _report(held_at_the_end)
+
+        return await context.db_resource(ResourceKey("report", SimpleNamespace), _made)
+
+    async def _prices(context: BuildContext, _dependencies) -> _Section:
+        return _Section(says=[result.model_dump_json() for result in (await load_technical_universe_bundle(context, **PORTFOLIO_TECHNICAL_UNIVERSE_KWARGS)).price_results.results])
+
+    monkeypatch.setattr(asset_universe, "load_portfolio_or_broker_report", _the_report)
+    await _moved(engine, *((1, asset_id, START) for asset_id in IDS))
+    dataset = _dataset("portfolio.overview_and_history", Domain.PORTFOLIO, ("portfolio.prices",))
+    told = []
+    for processes in (1, None):
+        allow(processes)
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            context = _context(session, registry=ComponentRegistry((_section("prices", _prices, reads_held_series=True),)))
+            async with sections_built_ahead(context, [dataset], detail_level=DetailLevel.STANDARD):
+                if chiefs and held_at_the_end != IDS:
+                    assert _gone(chiefs[0]), "nobody needs it: it is ended before the text is composed"
+                told.append((await Composer().compose_dataset(dataset, context, detail_level=DetailLevel.STANDARD)).sections)
+    assert len(chiefs) == 1, "barrier: it was there while the report was made"
+    assert told[0] == told[1] and len(told[0][0].payload["says"]) == len(held_at_the_end)
+    if held_at_the_end == IDS:
+        assert _family()[0].pid == chiefs[0].pid, "the same one computed the assets"
 
 
 # =============================================================================

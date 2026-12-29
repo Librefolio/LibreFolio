@@ -107,6 +107,8 @@ flowchart LR
   answer: each process orders a set its own way.
 - **How many.** One helper per five assets, from two to four; fewer when the machine lacks CPUs or free memory; at most
   `LIBREFOLIO_AI_EXPORT_PROCESSES`, the server included. With one CPU, or fewer than five assets, the server does it all.
+- **The processes start with the export**, while the server makes the report: starting them takes about as long. Only
+  when the brokers have moved at least 5 assets: how many are held, the report says later.
 - **The database is free meanwhile.** The rows are read first, in one turn; the calculation holds no connection.
 - **The server works meanwhile.** It builds the sections that do not wait for the indicators, in the order of the text
   (`build_ahead.py`). The composition then asks for every section as usual and finds those ready, so the text and the
