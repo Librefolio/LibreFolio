@@ -383,6 +383,18 @@ describe('BackupCleanupPanel — a refused save', () => {
         expect(saveButton(), 'the value is still unsaved: it can be sent again').toBeEnabled();
     });
 
+    it('refused by the public demo: the demo’s sentence, not «try again»', async () => {
+        await mountIdle();
+        api.save.mockRejectedValueOnce(answered(400, {detail: {code: 'demo_read_only', message: 'Nothing can be saved in the demo'}}));
+        await typeInto('backup-cleanup-max-mb', '500');
+
+        await fireEvent.click(saveButton());
+
+        await waitFor(() => expect(panel()).toHaveAttribute('data-error-code', 'demo_read_only'));
+        expect(screen.getByTestId('backup-cleanup-error')).toHaveTextContent('demoBar.notice.readOnly.title');
+        expect(screen.getByTestId('backup-cleanup-error')).not.toHaveTextContent('backup.cleanup.errors');
+    });
+
     it('managed: a 0 in the MB field is sent, the server refuses it with a 422, and the user is told it is invalid', async () => {
         instance.box.config = instance.MANAGED;
         await mountIdle();

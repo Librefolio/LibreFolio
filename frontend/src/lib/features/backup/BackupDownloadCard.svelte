@@ -26,7 +26,7 @@
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import {STORAGE_LIMIT_CODE, STORAGE_LIMIT_SETTINGS_HREF, storageLimitMessage, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
     import {formatBytes} from '$lib/utils/files/upload';
-    import {getInstanceBackupOptions, instanceBackupFileUrl, type BackupPhase, type BackupWarning} from './backupApi';
+    import {DEMO_READ_ONLY, DEMO_READ_ONLY_KEY, getInstanceBackupOptions, instanceBackupFileUrl, type BackupPhase, type BackupWarning} from './backupApi';
     import {notifyBackupListChanged} from './backupList.svelte';
     import {BackupJobController} from './backupJob.svelte';
     import ProgressBar from '$lib/components/ui/feedback/ProgressBar.svelte';
@@ -57,6 +57,7 @@
         password_too_weak: 'backup.download.errors.password_too_weak',
         backup_job_not_found: 'backup.download.errors.backup_job_not_found',
         network: 'backup.download.errors.network',
+        [DEMO_READ_ONLY]: DEMO_READ_ONLY_KEY,
         unexpected: 'backup.download.errors.unexpected',
     };
 
