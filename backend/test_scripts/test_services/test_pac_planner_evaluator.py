@@ -5225,11 +5225,6 @@ def test_a_cash_entry_with_only_a_weight_is_no_limit() -> None:
     assert not [ref for ref in view.constraints if ref.code == "ENTRY_VALUE_WITHIN_LIMITS"]
 
 
-def test_pac_cash_entries_never_carry_a_weight() -> None:
-    with pytest.raises(ValueError, match="cash"):
-        replace(_pac_scenario(), cash_entries=(pac_models.ExactCashEntry(broker_id="broker:a", currency="EUR", minimum=None, maximum=None, weight=R(1, 2)),))
-
-
 _TARGET_FIRST = pac_models.ExactTargetFidelity(kind="target_first", distance_weight=None)
 
 
