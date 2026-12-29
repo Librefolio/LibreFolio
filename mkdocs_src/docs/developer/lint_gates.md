@@ -69,7 +69,7 @@ with 12 ternaries scores 13 while being linear code. Ruff has no cognitive-compl
    same comment, for a real decomposition:
 
     ```python
-    async def _derive(  # noqa: C901 — TODO(P2-refactor): long orchestrator; extract per-analysis stage helpers
+    def derive(  # noqa: C901 — TODO(P2-refactor): long orchestrator; extract per-analysis stage helpers
     ```
 
 The preferred outcome is no exemption at all. `TransactionService.execute_batch()` is the model: an orchestrator of
