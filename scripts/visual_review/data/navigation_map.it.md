@@ -279,7 +279,7 @@ Shot PAC: dati scenario, non scritti nel DB.
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
 | media/image-edit-modal | entrambi / 4 | `/files` | File → Risorse statiche → «Carica» → scegliere un'immagine (`static/icons/transactions/buy.png`) → icona ✏️ modifica → vista ritaglio | admin | `ui/media/ImageEditModal.svelte`, `ui/media/FileUploader.svelte` |
-| media/asset-picker-modal | entrambi / 4 | `/brokers/[id]` | Prima card broker → «Modifica» → clic sull'icona del broker → selettore immagini | admin | `ui/media/AssetPickerModal.svelte`, `BrokerModal.svelte` |
+| media/asset-picker-modal | entrambi / 4 | `/brokers/[id]` | Broker → card «Charles Schwab» → «Modifica» → clic sull'icona del broker → selettore immagini | admin | `ui/media/AssetPickerModal.svelte`, `BrokerModal.svelte` |
 | media/file-uploader-empty | entrambi / 4 | `/files` | Risorse statiche → «Carica» (nessun file scelto) | admin | `FileUploader.svelte` |
 
 ## fx
