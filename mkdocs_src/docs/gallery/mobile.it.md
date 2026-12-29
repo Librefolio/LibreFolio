@@ -79,7 +79,7 @@ L'indicatore di sicurezza della connessione in fondo alla barra laterale, aperto
 
 La stessa riga per un amministratore la cui istanza ha rilevamenti di sicurezza: un punto rosso sullo scudo e, nei dettagli, il link con il numero di errori e avvisi.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Indicatore di sicurezza della connessione con avvisi di sicurezza">
 </div>
 
@@ -257,7 +257,7 @@ La dashboard con la modalità privacy attiva — il pulsante a forma di occhio n
 
 Scegli cosa esportare per il tuo assistente AI: la categoria, il dataset, il livello di dettaglio, il periodo e le note.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="AI Export">
 </div>
 
@@ -526,7 +526,7 @@ Lo stato dell'email dell'istanza e l'email di prova su mobile.
 
 Gli amministratori vedono cosa richiede attenzione e come intervenire; i controlli superati restano chiusi in fondo, e un badge su Amministrazione conta errori e avvisi.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Controlli di sicurezza (Admin)">
 </div>
 
@@ -534,7 +534,7 @@ Gli amministratori vedono cosa richiede attenzione e come intervenire; i control
 
 La scheda Backup di un amministratore: scegli In chiaro o Sicuro, poi Crea backup.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Backup: crearne uno (Admin)">
 </div>
 
@@ -542,7 +542,7 @@ La scheda Backup di un amministratore: scegli In chiaro o Sicuro, poi Crea backu
 
 Quando il backup è pronto, la scheda ne offre il download.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Backup pronto (Admin)">
 </div>
 
@@ -582,7 +582,7 @@ Un ripristino confermato che l'ultimo avvio ha lasciato in attesa: i backup che 
 
 Se un ripristino non va a buon fine, LibreFolio rimette i dati com'erano e spiega il motivo.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-rolled-back" alt="Ripristino annullato (Admin)">
 </div>
 
@@ -590,7 +590,7 @@ Se un ripristino non va a buon fine, LibreFolio rimette i dati com'erano e spieg
 
 La scheda del ripristino conserva l'esito dell'ultimo tentativo.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-last-result" alt="Esito dell'ultimo ripristino (Admin)">
 </div>
 
@@ -686,7 +686,7 @@ La ricerca scende nelle sezioni comprimibili e i chip dei risultati saltano al p
 
 Dopo un aggiornamento, una finestra mostra cosa è cambiato dalla tua ultima versione.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="whats-new-modal" alt="Novità">
 </div>
 
@@ -746,7 +746,7 @@ Navigazione visiva dei file con anteprime delle immagini su mobile.
 
 Gli amministratori vedono i backup conservati e impostano la pulizia automatica.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="backups" alt="Backup (Admin)">
 </div>
 
@@ -754,7 +754,7 @@ Gli amministratori vedono i backup conservati e impostano la pulizia automatica.
 
 Una barra mostra come si divide lo spazio fra database, file caricati, report e backup, rispetto al limite impostato.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="storage-bar" alt="Spazio occupato (Admin)">
 </div>
 
@@ -1104,7 +1104,7 @@ Una modifica per più asset in una volta, dalle righe selezionate della tabella 
 
 I risultati delle fonti premium compaiono per primi, in una sezione tutta loro.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Cerca Online — Fonti premium">
 </div>
 
@@ -1503,12 +1503,12 @@ Il catalogo Strumenti con la scheda dell'allocatore PAC, la sua coppia di versio
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Hub strumenti">
 </div>
 
-### 💶 PAC — Liquidità
+### 💶 PAC — Cassa
 
 Il passaggio Liquidità con liquidità da un broker, un nuovo versamento e la parte superiore di un conto esterno.
 
 <div class="screenshot-container mobile">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidità">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cassa">
 </div>
 
 ### 🏦 PAC — Broker

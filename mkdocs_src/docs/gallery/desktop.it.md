@@ -1485,12 +1485,12 @@ Il catalogo Strumenti con la scheda dell'allocatore PAC, la sua coppia di versio
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Hub strumenti">
 </div>
 
-### 💶 PAC — Liquidità
+### 💶 PAC — Cassa
 
 Il passaggio Liquidità con contante da un broker, un nuovo versamento e un conto esterno.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidità">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cassa">
 </div>
 
 ### 🏦 PAC — Broker
@@ -1557,12 +1557,12 @@ Le esposizioni a cui punta il piano a confronto con quelle che raggiunge: per ti
     <img class="gallery-img" data-category="tools" data-name="pac-result-exposures" alt="PAC — Esposizioni">
 </div>
 
-### 🔬 PAC — Prova e risolutore
+### 🔬 PAC — Prova e solver
 
-La prova dietro il risultato e i dettagli del risolutore.
+La prova dietro il risultato e i dettagli del solver.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prova e risolutore">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prova e solver">
 </div>
 
 ### ⚖️ Ribilanciatore — Le tue posizioni

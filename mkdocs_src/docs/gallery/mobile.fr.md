@@ -79,7 +79,7 @@ L'indicateur de sécurité de la connexion en bas de la barre latérale, ouvert 
 
 La même ligne pour un administrateur dont l'instance présente des alertes de sécurité : un point rouge sur le bouclier et, dans les détails, le lien avec le nombre d'erreurs et d'avertissements.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Indicateur de sécurité de la connexion avec avertissements de sécurité">
 </div>
 
@@ -257,7 +257,7 @@ Le tableau de bord avec le mode confidentialité activé — le bouton en forme 
 
 Choisissez ce que vous exportez pour votre assistant IA : la catégorie, le jeu de données, le niveau de détail, la période et vos notes.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="Export IA">
 </div>
 
@@ -526,7 +526,7 @@ L'état de l'e-mail de l'instance et l'e-mail de test sur mobile.
 
 Les administrateurs voient ce qui demande leur attention et comment agir ; les contrôles réussis restent repliés en bas, et un badge sur Administration compte les erreurs et les avertissements.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Contrôles de sécurité (administrateur)">
 </div>
 
@@ -534,7 +534,7 @@ Les administrateurs voient ce qui demande leur attention et comment agir ; les c
 
 L'onglet Sauvegarde d'un administrateur : choisissez En clair ou Sécurisée, puis Créer une sauvegarde.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Sauvegarde : en créer une (Admin)">
 </div>
 
@@ -542,7 +542,7 @@ L'onglet Sauvegarde d'un administrateur : choisissez En clair ou Sécurisée, pu
 
 Quand la sauvegarde est faite, la carte propose son téléchargement.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Sauvegarde prête (Admin)">
 </div>
 
@@ -582,7 +582,7 @@ Une restauration confirmée que le dernier démarrage a laissée en attente : le
 
 Si une restauration échoue, LibreFolio remet les données comme elles étaient et en explique la raison.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-rolled-back" alt="Restauration annulée (administrateur)">
 </div>
 
@@ -590,7 +590,7 @@ Si une restauration échoue, LibreFolio remet les données comme elles étaient 
 
 La carte de restauration conserve le résultat de la dernière tentative.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-last-result" alt="Résultat de la dernière restauration (administrateur)">
 </div>
 
@@ -686,7 +686,7 @@ La recherche descend dans les plis et les puces de résultat sautent à l'endroi
 
 Après une mise à jour, une fenêtre montre ce qui a changé depuis votre dernière version.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="whats-new-modal" alt="Nouveautés">
 </div>
 
@@ -746,7 +746,7 @@ Navigation visuelle des fichiers avec aperçus d'images sur mobile.
 
 Les administrateurs voient les sauvegardes conservées et règlent leur nettoyage automatique.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="backups" alt="Sauvegardes (administrateur)">
 </div>
 
@@ -754,7 +754,7 @@ Les administrateurs voient les sauvegardes conservées et règlent leur nettoyag
 
 Une barre montre comment l'espace se répartit entre la base de données, les fichiers envoyés, les rapports et les sauvegardes, par rapport à la limite fixée.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="storage-bar" alt="Espace occupé (administrateur)">
 </div>
 
@@ -1104,7 +1104,7 @@ Une modification pour plusieurs actifs à la fois, à partir des lignes cochées
 
 Les résultats des sources premium apparaissent en premier, dans une section à part.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Rechercher en Ligne — Sources premium">
 </div>
 
