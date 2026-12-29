@@ -15,6 +15,7 @@ import os
 import signal
 import sys
 import time
+import weakref
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
@@ -24,6 +25,8 @@ import pytest_asyncio
 
 from backend.app.services.platform import calculation_chief, calculation_pool
 from backend.app.services.platform.calculation_pool import close_when_idle, run_tasks, shutdown_calculation_pool
+from backend.app.services.platform.worker_process import MessageReader
+from backend.app.services.risk.quant import spawn_worker
 from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError
 from backend.test_scripts.test_services._calculation_jobs import WORK, TooMuch, task
 
@@ -212,6 +215,38 @@ async def test_an_error_of_the_calculation_keeps_its_class(pool: None) -> None:
         await run_tasks(WORK, [task("a", "text"), task("b")], max_processes=3)
     with pytest.raises(AttributeError):
         await run_tasks(f"{WORK}-missing", [task("a")], max_processes=2)
+
+
+@pytest.mark.asyncio
+async def test_an_answer_too_big_for_the_server_s_memory_is_let_go_before_the_server_computes_it(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The answers of a whole job arrive together, the server's own one at a time: it may have room for these alone. What it
+    held of the first ones must be gone by then, and Python alone would keep it (the error and its caller hold each other)."""
+
+    class Half(bytearray):
+        """A bytearray that can be watched."""
+
+    held: list[weakref.ref[Half]] = []
+
+    def no_room(_: MessageReader) -> None:
+        part = Half(1024)
+        held.append(weakref.ref(part))
+        raise MemoryError
+
+    left: list[bool] = []
+    computes = calculation_pool._compute_here
+
+    def compute_here(function_path: str, one: bytes) -> bytes:
+        left.append(held[0]() is not None)
+        return computes(function_path, one)
+
+    monkeypatch.setattr(calculation_pool, "_compute_here", compute_here)
+    with monkeypatch.context() as short:
+        short.setattr(spawn_worker.MessageReader, "read_part", no_room)
+        answers = await run_tasks(WORK, [task(name) for name in "abc"], max_processes=3)
+
+    assert _names(answers) == ["a", "b", "c"] and _pids(answers) == {os.getpid()}
+    assert len(held) == 1 and left == [False] * 3
+    assert _pids(await run_tasks(WORK, [task("next")], max_processes=2)) == {_chief_pid()}, "the next call has a new chief"
 
 
 # =============================================================================
