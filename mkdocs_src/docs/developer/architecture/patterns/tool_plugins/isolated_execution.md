@@ -101,6 +101,7 @@ Plugin-created processes and threads are allowed only within the job's lifetime.
 - **One process per item.** Every item that reaches execution gets a distinct non-daemon spawn process, even for identical inputs. There is no coalescing or cross-user cache.
 - **Queue deadlines** use the batch's shared admission time, effective operation limits, and the request deadline. The job's own deadlines are in [From when the budgets count](#budget-start).
 - **Capacity returns after cleanup.** `_job_finished` returns a lane and its admission credit only after confirmed cleanup. An unconfirmed outcome quarantines the job instead of silently recycling capacity.
+- **Helpers that outlive their worker** become children of process 1, which in the container is the server itself. The cleanup collects them. When process 1 is something else that never does, processes that have all ended count as gone: they run nothing and hold no memory.
 
 Each item task has an `_ItemTicket` and a registered done callback:
 
