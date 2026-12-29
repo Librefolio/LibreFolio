@@ -2,7 +2,8 @@
 
 ``run_tasks`` takes the path of a function and one bytes per task, and gives the answers in the order of the tasks. How
 many processes work is decided at each call: the fewest of what the caller allows, a fixed limit, the memory free at that
-moment, and one helper per CPU, since the server mostly waits. With one CPU the server is alone.
+moment, and one helper per CPU, since the server mostly waits. With one CPU, or the threads of one core only, the server
+is alone: more processes there take much more CPU for about the same time.
 
 | Processes | Who works |
 |---|---|
@@ -47,7 +48,7 @@ from backend.app.services.platform.calculation_chief import CalculationJob, Calc
 from backend.app.services.platform.memory_limits import memory_free_bytes
 from backend.app.services.platform.worker_process import resolve_handler
 from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError, SpawnWorkerError, SpawnWorkerPool, SpawnWorkerRemoteError
-from backend.app.services.tools.cpus import cpu_count_usable
+from backend.app.services.tools.cpus import cpu_count_usable, one_core_only
 
 logger = get_logger(__name__)
 
@@ -106,7 +107,7 @@ def _chief_runs() -> bool:
 
 def can_share_out() -> bool:
     """Whether another process could ever help here. The memory free at the moment is ``run_tasks``'s own question."""
-    return sys.platform == "linux" and cpu_count_usable() > 1
+    return sys.platform == "linux" and cpu_count_usable() > 1 and not one_core_only()
 
 
 def _processes_now(allowed: int, tasks: int) -> int:

@@ -110,6 +110,7 @@ async def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterat
 async def pool(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
     """A pool of this test alone, on a machine with eight CPUs and room for everybody; its processes are ended after it."""
     monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: 8)
+    monkeypatch.setattr(calculation_pool, "one_core_only", lambda: False)
     monkeypatch.setattr(calculation_pool, "memory_free_bytes", lambda: 64 * 1024 * MB)
     monkeypatch.setattr(calculation_pool, "RESERVE_BYTES", 0)
     monkeypatch.setattr(calculation_pool, "_pool", None)
@@ -417,8 +418,12 @@ async def test_a_value_that_does_not_count_is_said_once_at_startup(raw: str, war
 )
 def test_how_many_processes_an_export_uses(asked: int | None, assets: int, processes: int, allow, monkeypatch):
     monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: 8)
+    monkeypatch.setattr(calculation_pool, "one_core_only", lambda: False)
     allow(asked)
     assert series_processes.processes_for(assets) == processes
+    monkeypatch.setattr(calculation_pool, "one_core_only", lambda: True)
+    assert series_processes.processes_for(assets) == 1, "with the threads of one core the server alone, whatever was asked"
+    monkeypatch.setattr(calculation_pool, "one_core_only", lambda: False)
     monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: 1)
     assert series_processes.processes_for(assets) == 1, "with one CPU the server alone, as it always did"
 

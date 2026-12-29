@@ -34,6 +34,7 @@ from backend.app.services.platform.memory_cleanup import CLEANUP_THRESHOLDS
 from backend.app.services.platform.worker_process import MessageReader
 from backend.app.services.risk.quant import spawn_worker
 from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError
+from backend.app.services.tools.cpus import one_core_only
 from backend.test_scripts.test_services._calculation_jobs import STAYS, WORK, TooMuch, task
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the calculation is shared out on Linux only")
@@ -49,6 +50,7 @@ CANCEL_SECONDS = 1.0
 async def pool(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
     """Eight CPUs and room for everybody, until a test says otherwise; the chief ended at the end."""
     monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: 8)
+    monkeypatch.setattr(calculation_pool, "one_core_only", lambda: False)
     monkeypatch.setattr(calculation_pool, "memory_free_bytes", lambda: 4096 * MB)
     monkeypatch.setattr(calculation_pool, "RESERVE_BYTES", 0)
     monkeypatch.setattr(calculation_pool, "CHIEF_BYTES", 0)
@@ -124,11 +126,12 @@ async def test_with_eight_cpus_several_processes_work_at_the_same_time(pool: Non
 
 
 @pytest.mark.asyncio
-async def test_with_one_cpu_no_process_starts_and_the_answers_are_the_same(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("reading", "says"), [pytest.param("cpu_count_usable", 1, id="one-cpu"), pytest.param("one_core_only", True, id="the-threads-of-one-core")])
+async def test_with_one_core_no_process_starts_and_the_answers_are_the_same(pool: None, monkeypatch: pytest.MonkeyPatch, reading: str, says: int | bool) -> None:
     tasks = [task(name) for name in "abcd"]
     shared = await run_tasks(WORK, tasks, max_processes=4)
     await shutdown_calculation_pool()
-    monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: 1)
+    monkeypatch.setattr(calculation_pool, reading, lambda: says)
 
     alone = await run_tasks(WORK, tasks, max_processes=4)
 
@@ -647,13 +650,38 @@ def test_how_many_processes_work(monkeypatch: pytest.MonkeyPatch, free_mb: int |
         monkeypatch.setattr(calculation_pool, name, size * MB)
     monkeypatch.setattr(calculation_pool, "PROCESS_LIMIT", 8)
     monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: cpus)
+    monkeypatch.setattr(calculation_pool, "one_core_only", lambda: False)
     monkeypatch.setattr(calculation_pool, "memory_free_bytes", lambda: None if free_mb is None else free_mb * MB)
     monkeypatch.setattr(calculation_pool, "_chief_runs", lambda: chief_runs)
     assert calculation_pool._processes_now(allowed, 50) == processes
 
 
+@pytest.mark.parametrize(
+    ("usable", "siblings", "one_core"),
+    [
+        pytest.param({0, 1}, {0: "0-1\n", 1: "0-1\n"}, True, id="two-threads-of-one-core"),
+        pytest.param({8, 0}, {0: "0,8\n", 8: "0,8\n"}, True, id="numbered-far-apart"),
+        pytest.param({2, 3}, {0: "0-3\n", 2: "0-3\n", 3: "0-3\n"}, True, id="two-of-its-four-threads"),
+        pytest.param({0, 2}, {0: "0-1\n", 2: "2-3\n"}, False, id="two-cores-one-thread-each"),
+        pytest.param({0, 1, 2, 3}, {0: "0-1\n", 1: "0-1\n", 2: "2-3\n", 3: "2-3\n"}, False, id="two-whole-cores"),
+        pytest.param({0, 1}, {0: "0\n", 1: "1\n"}, False, id="cores-of-one-thread"),
+        pytest.param({0, 1}, {}, False, id="the-machine-does-not-say"),
+        pytest.param({0, 1}, {0: "\n"}, False, id="empty"),
+        pytest.param({0, 1}, {0: "0-1:2\n"}, False, id="not-a-list-of-cpus"),
+        pytest.param({0, 1}, {0: "0-\n"}, False, id="cut-short"),
+        pytest.param({0, 1}, {0: "4-5\n"}, False, id="another-core-s"),
+    ],
+)
+def test_the_usable_cpus_are_one_core_only_when_the_machine_says_so(tmp_path: Path, usable: set[int], siblings: dict[int, str], one_core: bool) -> None:
+    for cpu, text in siblings.items():
+        (tmp_path / f"cpu{cpu}" / "topology").mkdir(parents=True)
+        (tmp_path / f"cpu{cpu}" / "topology" / "thread_siblings_list").write_text(text)
+    assert one_core_only(affinity=usable, cpu_root=tmp_path) is one_core
+
+
 def test_never_more_helpers_than_tasks(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: 8)
+    monkeypatch.setattr(calculation_pool, "one_core_only", lambda: False)
     monkeypatch.setattr(calculation_pool, "PROCESS_LIMIT", 8)
     monkeypatch.setattr(calculation_pool, "memory_free_bytes", lambda: 64 * 1024 * MB)
     assert [calculation_pool._processes_now(8, tasks) for tasks in (1, 2, 3, 50)] == [2, 3, 4, 8]
