@@ -356,7 +356,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Cuando un activo se guarda pero no se pueden actualizar sus precios, ahora un aviso lo dice, en lugar de solo «guardado».
 - **Los precios están al día después de suspender el ordenador.** Un portátil, un NAS o una máquina virtual que había estado suspendido mostraba durante un rato, al despertar, los precios de antes, porque el tiempo de suspensión no se contaba. Ahora se vuelven a leer en la primera petición.
 - **Tabla de activos.** El filtro de «Tx» ya no tapa el título «Tipo», y la etiqueta del tipo se lee entera. Las columnas que se pueden mostrar (cifras de riesgo, «Unidades/precio») también tienen sitio para su título.
-- **Activos y tipos de cambio.** Abiertas directamente, al recargar o desde un marcador, sus listas y sus páginas ahora muestran la bandera de cada divisa en lugar de una bandera blanca.
+- **Activos y tipos de cambio.** Abiertas directamente, al recargar o desde un marcador, sus listas y sus páginas ahora muestran la bandera de cada divisa en lugar de una bandera blanca. En el Panel y en la página de un bróker, un importe mostrado antes de que se cargue la lista de divisas ya no se queda sin símbolo ni bandera.
 
 #### 💱 Tipos de cambio
 
