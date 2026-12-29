@@ -425,6 +425,18 @@ async def test_with_the_memory_running_out_half_way_the_chief_does_the_rest_alon
 
 
 @pytest.mark.asyncio
+async def test_without_a_measure_of_what_they_hold_no_helper_starts_and_the_log_says_so(pool: None, tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    """An old system does not give the figure the ceiling is checked with: helpers would have no ceiling at all."""
+    (tmp_path / "memory_held_bytes").write_text("")
+    await run_tasks(WORK, [task("chief", "read-from", folder=str(tmp_path), reading="memory_held_bytes")], max_processes=2)
+
+    answers = await run_tasks(WORK, [task(name) for name in "abcd"], max_processes=4)
+
+    assert _names(answers) == ["a", "b", "c", "d"] and _pids(answers) == {_chief_pid()}
+    assert capfd.readouterr().out.count("Calculation not shared out: the memory it holds cannot be measured") == 1
+
+
+@pytest.mark.asyncio
 async def test_the_system_ends_the_helpers_first_then_the_chief_and_the_server_last(pool: None, tmp_path: Path) -> None:
     """``oom_score_adj``: what Linux adds to a process's size when it must end one for lack of memory; 1000 comes first."""
 
