@@ -14,7 +14,10 @@ A `ComponentSpec` is the smallest declarative runtime unit. It defines:
 - strict Pydantic `output_model`;
 - sync or async builder;
 - required component dependencies;
-- period behavior and optional temporal aggregator metadata.
+- period behavior and optional temporal aggregator metadata;
+- `reads_held_series`, true when the builder reads the prices or indicators of every held asset
+  (`load_technical_universe_bundle()`): the server builds the others while
+  [other processes compute them](../ai_export_snapshot.md#processes). A test compares it with what each builder asks.
 
 The version is the implementation's:
 

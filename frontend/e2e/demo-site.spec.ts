@@ -119,14 +119,21 @@ const missing = async (page: Page, from = 0) => [
 ];
 
 /** An administrator is told what is not in order beside the entries of the menu, and a visitor that a page is not for them: the demo has neither. */
-const ONLY_FOR_ADMINISTRATORS = /\bonly (?:an )?administrators?\b|admin access required/i;
+const ONLY_FOR_ADMINISTRATORS = /\bonly (?:an )?administrators?\b|admin access required to modify global settings/i;
 const asksAttention = async (page: Page) => {
-    const {dots, count, text} = await page.evaluate(() => ({
+    const {dots, count, isReadOnly, text} = await page.evaluate(() => ({
         dots: [...document.querySelectorAll<HTMLElement>('[data-testid$="-attention-dot"], [data-testid="mobile-menu-security-dot"]')].map((one) => one.dataset.testid),
         count: document.querySelector<HTMLElement>('[data-testid="connection-security"]')?.dataset.securityAttention ?? '0',
+        // The heading of these settings says to everyone who may change them: the sign beside it is for who may not.
+        isReadOnly: document.querySelector('[data-testid="settings-readonly-indicator"]') !== null,
         text: document.querySelector<HTMLElement>('main')?.innerText ?? '',
     }));
-    return [...dots.map((dot) => `the page shows ${dot}`), ...(count === '0' ? [] : [`${count} things to look at beside the connection`]), ...(ONLY_FOR_ADMINISTRATORS.test(text) ? [`the page says «${ONLY_FOR_ADMINISTRATORS.exec(text)![0]}»`] : [])];
+    return [
+        ...(isReadOnly ? ['the settings are shown as not for this user'] : []),
+        ...dots.map((dot) => `the page shows ${dot}`),
+        ...(count === '0' ? [] : [`${count} things to look at beside the connection`]),
+        ...(ONLY_FOR_ADMINISTRATORS.test(text) ? [`the page says «${ONLY_FOR_ADMINISTRATORS.exec(text)![0]}»`] : []),
+    ];
 };
 
 /** The recorder's own steps, taken on the site: after each one, what went wrong is added to the list. */
@@ -1072,10 +1079,13 @@ test('a file is not deleted, and the page says why in the words of the demo', as
     const wrong = await visit(page, 40);
     const walk = walkOn(page, wrong);
     await walk.go('files', '/files', 'files-page');
+    // The page opens as a list: the bins are on the cards.
+    await walk.press('view-mode-grid');
     const bins = page.getByTestId(/^file-grid-delete-/);
     const files = await bins.count();
     expect(files, 'the drawings «Demo» uploaded may be deleted').toBeGreaterThan(0);
     await bins.first().click();
+    await page.getByTestId('confirm-modal-confirm').click();
     await expect(page.getByTestId('info-banner-error')).toContainText(refusalText('save', 'en'));
     await expect(bins).toHaveCount(files);
     expect(wrong.filter((line) => !line.startsWith('console: [API] 403 DELETE /api/v1/uploads/'))).toEqual([]);

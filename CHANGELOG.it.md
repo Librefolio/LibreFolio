@@ -67,7 +67,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Allocatore PAC: la cassa di un Broker può avere un obiettivo**, come un ETF: «tieni il 10 % in cassa» è ora uno dei pesi del piano. Un obiettivo di cassa che il piano non può riempire è rifiutato, e il passo dice perché.
 - **Continua a cercare, o tieni il piano** (Allocatore PAC e Ribilanciatore). Quando il tempo finisce su un piano non dimostrato il migliore, il piano si vede subito, con «Continua a cercare» e «Va bene così». Il piano che vedi non si perde mai; senza risposta entro 2 minuti, resta quello. Se il server si sta fermando, o il collegamento cade, il piano resta e la riga sopra lo dice.
 - **Il risultato dice quanto è buono il piano** (Allocatore PAC e Ribilanciatore). Sopra le etichette, «Quanto è buono» dice se il piano è dimostrato il migliore o di quanto al massimo potrebbe fare meglio il migliore, con un colore dal verde al giallo, e «Punteggio» mostra il punteggio con un suggerimento che lo spiega. Durante la ricerca, la barra di attesa conta i secondi sul limite di tempo della ricerca.
-- **Ribilanciatore: il campo della quantità dice da dove viene il valore.** Un'icona segna una quantità copiata da LibreFolio; se la cambi, una freccia gialla riporta il valore copiato. La valuta del prezzo medio di carico è nel titolo della colonna.
+- **Ribilanciatore: il campo della quantità dice da dove viene il valore.** Un'icona segna una quantità copiata da LibreFolio; se la cambi, una freccia ambra riporta il valore copiato. La valuta del prezzo medio di carico è nel titolo della colonna.
 - **Ricerche a turno:** su un server con meno di tre processori utilizzabili, il pannello d'attesa dice a quale turno sono le ricerche.
 - **Tutta la cassa** (Allocatore PAC e Ribilanciatore): nel passo «Obiettivi», «Aggiungi una cassa» propone «Tutta la cassa»: un solo obiettivo, un minimo e un massimo per la cassa che non ha una riga sua, su qualsiasi Broker e in qualsiasi valuta.
 
@@ -138,6 +138,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Revolut: le criptovalute mostrano ora il loro nome nel passo **Risolvi Asset** («BTC (Crypto)»), come in Bitvavo e Crypto.com; un asset nuovo creato dall'importazione parte da quel nome.
 - **Caricare un report grande è più veloce e leggero.** Per capire da quale broker arriva un report, l'app ne legge solo l'inizio: un Excel lungo non occupa più molte volte la sua dimensione nella memoria del server.
 - L'importazione CSV generico toglie l'apostrofo scritto davanti a un testo che comincia con `=`, `+`, `-` o `@`.
+- **Il controllo dei duplicati di un report lungo è molto più veloce.** L'app legge insieme le transazioni salvate di tutti i suoi giorni, invece di chiederle riga per riga: con migliaia di righe non aspetti più molti secondi.
 
 #### 🧾 Transazioni e spese collegate
 
@@ -197,7 +198,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - AI Export: le tabelle dei lotti mostrano FIFO e LIFO affiancati; l'IA chiede quale dei due usano le tue regole fiscali.
 - AI Export: **Strategie di protezione** e **Regime di mercato** danno due volte il mese negativo e la volatilità del portafoglio, sulle posizioni di oggi e sulla storia del portafoglio. Prima erano misurate solo le posizioni di oggi. L'IA decide sulle posizioni di oggi; dopo un acquisto, una vendita o un versamento importante le due cifre possono essere molto diverse.
 - AI Export: **Ribilanciamento portafoglio** e **Regime di mercato** sanno che il Ribilanciatore può anche vendere. L'IA indica «Investi e vendi» solo se consenti le vendite, e lascia allo strumento il numero di quote e la stima delle tasse; i passi che ti dà comprendono il passo Fisco.
-- AI Export: un export è pronto un po' prima, soprattutto **Strategie di protezione** e **Regime di mercato**. Per un portafoglio o un broker l'app calcola il portafoglio una volta sola, e non più da due a quattro.
+- AI Export: un export è pronto prima, soprattutto **Strategie di protezione** e **Regime di mercato**. Gli indicatori di cinque o più asset sono calcolati su più core del processore insieme, quando il server ne ha di liberi. Per un portafoglio o un broker l'app calcola inoltre il portafoglio una volta sola, e non più da due a quattro, e legge i dati delle tabelle dei lotti per tutti i tuoi asset insieme.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -215,6 +216,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le righe e le opzioni selezionate hanno uno sfondo più leggero. Un'operazione riuscita ora ha un verde tutto suo, vicino al verde acqua, diverso dal verde di un guadagno. Nel tema scuro i guadagni hanno un verde più morbido, e il rosso dei pulsanti che confermano un'eliminazione ora è lo stesso nei due temi.
 - **Moduli e tabelle usano i colori dei grafici**: una coppia da scollegare, una misura e la linea di anteprima dei prezzi o dei tassi che stai modificando hanno tutte lo stesso viola; nella finestra che unisce due transazioni la seconda è granata; le fasi di «Come si distribuisce il tempo» hanno nuovi colori. Tutti si leggono bene nei due temi. Quando colleghi un evento, dividendi e interessi hanno il colore che hanno nei grafici.
 - Un nome troppo lungo per il suo spazio, in una tabella o in una card, ora finisce con i puntini di sospensione (…) invece di essere tagliato a metà di una lettera. Continua a scorrere da solo per mostrarsi per intero, a meno che il sistema non chieda di ridurre il movimento.
+- L'app si ferma meno mentre calcola: ripulisce la memoria più di rado, quindi le pause sono meno e più brevi, e i calcoli lunghi finiscono prima.
 
 #### 📈 Grafici
 
@@ -327,7 +329,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📊 Dashboard e Allocazione
 
 - Le candele del profitto e perdita del fine settimana non dipendono più da un asset che non possiedi ancora.
-- Un periodo che inizia nel fine settimana o in un altro giorno senza prezzi ora si apre con la stessa candela del profitto e perdita che un periodo più lungo mostra per quel giorno. Prima, la prima candela era piatta.
+- Un periodo che inizia nel fine settimana o in un altro giorno senza prezzi ora si apre con la stessa candela del profitto e perdita che un periodo più lungo mostra per quel giorno. Prima, la prima candela era piatta. Il valore di chiusura non cambia.
 - Dashboard › Le tue posizioni › Mappa: il valore e il peso sul NAV di un broker o di un tipo di asset sono ora i totali del portafoglio — il peso non è più una somma di percentuali arrotondate, e una posizione con valore negativo è contata.
 - Sul telefono il titolo della scheda Allocazione resta su una riga: il pulsante «Analizza» passa su una riga sua, sotto il titolo.
 - La tabella dell'Allocazione ora si usa da tastiera: Tab raggiunge una riga, Invio o Spazio apre una fetta.
@@ -356,7 +358,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
 - **I prezzi sono aggiornati dopo il sonno del computer.** Un portatile, un NAS o una macchina virtuale rimasti sospesi mostravano per un po', al risveglio, i prezzi di prima, perché il tempo di sospensione non veniva contato. Ora si rileggono alla prima richiesta.
 - **Tabella degli asset.** Il filtro di «Mov.» non copre più il titolo «Tipo», e l'etichetta del tipo si legge per intero. Anche le colonne che si possono accendere (dati di rischio, «Unità/prezzo») hanno spazio per il loro titolo.
-- **Pagina dell'asset.** Aperta direttamente, ricaricando o da un segnalibro, ora mostra la bandiera di ogni valuta invece di una bandiera bianca.
+- **Asset e tassi di cambio.** Aperti direttamente, ricaricando o da un segnalibro, i loro elenchi e le loro pagine ora mostrano la bandiera di ogni valuta invece di una bandiera bianca. Nella Dashboard e nella pagina di un broker, un importo mostrato prima che l'elenco delle valute sia caricato non resta più senza simbolo e bandiera.
 
 #### 💱 Tassi di cambio
 
@@ -375,6 +377,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Lotti: un dividendo o un interesse pagato dopo aver venduto l'intera posizione va ai lotti che avevi nell'ultimo giorno, invece di restare non assegnato con un avviso, quando è pagato entro 90 giorni da quel giorno; le tasse e le commissioni che gli appartengono lo seguono.
 - Analisi dei lotti: i tooltip del grafico del WAC mostrano le stesse quantità e lo stesso costo unitario della tabella dei lotti, anche dopo trasferimenti e split fra più broker.
 - Analisi dei lotti: il rendimento dei lotti selezionati è lo stesso nella tabella e nel grafico di confronto; un airdrop mostra il suo guadagno in denaro, non in percentuale, e una selezione lo mostra a parte dal suo rendimento; un lotto con un costo sconosciuto non mostra alcun guadagno, e dice perché.
+- Analisi dei lotti: con molti acquisti dello stesso asset (un piano mensile di diversi anni), le altre pagine continuano a rispondere mentre l'analisi viene calcolata, invece di aspettare per secondi; serve anche meno memoria.
 
 #### 📉 Analisi del rischio
 
@@ -390,6 +393,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **La fine del periodo nelle misure di rischio**: quando il valore del portafoglio si muoveva dopo l'ultimo prezzo di quello che possedevi (una vendita, un interesse, una commissione, un nuovo tasso di cambio), le misure lasciavano fuori quel movimento e potevano mostrare un rendimento diverso dalla Dashboard. Ora lo contano. Se quel movimento è la perdita di tutto il capitale mostrano «—», come per ogni perdita di questo tipo.
 - **Il confronto con un benchmark**: dopo la vendita di un asset, o con sola liquidità, alcuni giorni restavano fuori. Il tuo rendimento lì poteva essere diverso dalla Dashboard, e una vendita poteva cambiare beta e correlazione dei mesi precedenti. Ora quei giorni contano, con il benchmark al suo ultimo prezzo. Un benchmark in un'altra valuta parte dal tasso di cambio del primo giorno del periodo.
 - Analisi del rischio, tabella di «Sto venendo pagato per questo rischio?»: le righe del portafoglio e del benchmark ora si illuminano sotto il mouse, come le altre.
+- Scheda Correlazione della pagina Asset, «Quanto ha fatto male ciascuno?» e «Come si è mosso ciascuno?»: la riga piccola sotto una cifra, con le date e la durata, va a capo nella sua cella invece di essere tagliata.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -412,6 +416,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Con soldi o Asset in un'altra valuta, il passo Obiettivi diceva che mancava un tasso di cambio già salvato: ora lo legge subito.
 - Allocatore PAC e Ribilanciatore di portafoglio: un elenco dei tuoi Broker che non si carica non viene più letto come «non hai nessun Broker di proprietà». Le finestre di copia, i passi Asset e FX e «Calcola piano» ora dicono che non è stato possibile caricarlo.
 - **Distribuzione copiata, «Usa come obiettivo»:** il piano ora chiede conferma anche prima di sostituire un obiettivo che hai scritto e che non è un numero leggibile. Prima lo sostituiva senza dirlo.
+- **Allocatore PAC e Ribilanciatore: potevano smettere di rispondere.** In Docker, interrompere un calcolo o chiuderne la pagina mentre cercava il piano migliore poteva lasciare occupato per sempre il suo posto sul server. Dopo due volte, i due strumenti dicevano a tutti gli utenti che il servizio non era disponibile, fino al riavvio di LibreFolio. Ora il posto si libera subito.
 
 #### 🤖 AI Export
 
@@ -455,6 +460,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina File, caricamento dei file**: quando un caricamento si interrompeva per un errore, i file non inviati sparivano dall'area di caricamento e quelli già ricevuti non comparivano nell'elenco. Ora quelli non inviati restano, così «Carica» invia solo loro; quelli ricevuti escono dall'area e compaiono nell'elenco. Dopo un cambio di scheda, «Chiudi» non chiede più conferma per file che non sono in elenco.
 - **Pagina File, caricamento dei report dei broker**: dopo un caricamento interrotto, premendo di nuovo «Carica» si inviavano un'altra volta i report già ricevuti. Ora un report ricevuto esce dalla finestra, gli altri tengono il loro broker, e inviandoli di nuovo restano nello stesso set di report. Durante l'invio la finestra lo mostra e non si può modificare né chiudere.
 - **Pagina File, errori nel caricamento dei report**: un errore diverso dal limite di spazio veniva scritto sulla pagina, nascosto dietro la finestra. Ora compare dentro la finestra, con il motivo dato dal server quando c'è, invece delle parole tecniche della richiesta. Anche l'elenco che non si carica, il caricamento di un file e l'eliminazione che falliscono mostrano ora il motivo dato dal server, quando c'è.
+- **Pagina File, eliminare un file dalla sua scheda** (**Mostra come schede**): bastava premere il cestino e il file era eliminato per sempre. Ora chiede prima conferma e dice quale file, come nell'elenco.
 
 #### ⚙️ Impostazioni, plugin e account
 

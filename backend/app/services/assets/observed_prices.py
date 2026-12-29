@@ -20,12 +20,14 @@ the point the dense series has on that day. It is dense per day and converted pe
 row, conversion) for every calendar day of its range, not one for every observation, and a conversion is shared by the days
 of its stretch. Observations are the days a row is stored on (``observation_dates``); nothing here is sparse.
 
-Pure but for the one read it asks (``unit_rate_steps``): no signal, no request model.
+Pure but for the one read it asks (``unit_rate_steps``): no signal, no request model. The read and the resolution are
+apart (EX-P7b): ``resolve_picked`` is a plain function, and ``observe_native``, the series with no conversion, asks no read.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import asyncio
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
 from decimal import Decimal
@@ -35,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import PriceHistory
 from backend.app.schemas import FAPricePoint
 from backend.app.schemas.prices import AssetBackwardFillInfo
+from backend.app.services.assets.price_rows import PriceRows
 from backend.app.services.financial_math.fx_rates import at_unit_rate, fx_days_back
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx.stretch_conversion import rate_not_found_error
@@ -146,14 +149,9 @@ class _Resolved:
     conversion: object
 
 
-async def resolve_days(session: AsyncSession, rows: Sequence[PriceHistory], days: Sequence[date_type], target: str | None) -> tuple[list[_Resolved], list[str]]:  # noqa: C901 — one pass over the days: pick the row, plan the conversions, number the errors in the order of the points
-    """Each of ``days`` (ascending) with its last row on or before it (``rows``, ascending; a day before the first row
-    has none and is left out) and the row's conversion into ``target``; with the conversion errors, as the day-by-day
-    pass wrote them.
-
-    The rate row of a day is the one ``unit_rate_steps`` gives (the same usable rows ``convert_bulk`` reads), so two days
-    with the same stored row and the same rate row are converted once, on the first of them.
-    """
+def pick_rows(rows: Sequence[PriceHistory], days: Sequence[date_type]) -> list[tuple[date_type, PriceHistory]]:
+    """Each of ``days`` (ascending) with its last row on or before it (``rows``, ascending); a day before the first row has
+    none and is left out."""
     row_dates = [row.date for row in rows]
     picked: list[tuple[date_type, PriceHistory]] = []
     cursor = -1
@@ -162,11 +160,28 @@ async def resolve_days(session: AsyncSession, rows: Sequence[PriceHistory], days
             cursor += 1
         if cursor >= 0:
             picked.append((day, rows[cursor]))
+    return picked
+
+
+async def resolve_days(session: AsyncSession, rows: Sequence[PriceHistory], days: Sequence[date_type], target: str | None) -> tuple[list[_Resolved], list[str]]:
+    """``resolve_picked`` of the days of ``rows``, with the rate steps it needs read from the database: none without a
+    target, or when every row is already in it."""
+    picked = pick_rows(rows, days)
+    sources = sorted({row.currency for _day, row in picked if row.currency != target}) if target else []
+    steps = await fx_conversion.unit_rate_steps(session, {(source, target): [(picked[0][0], picked[-1][0])] for source in sources}) if sources else {}
+    return resolve_picked(picked, target, steps)
+
+
+def resolve_picked(picked: list[tuple[date_type, PriceHistory]], target: str | None, steps: Mapping) -> tuple[list[_Resolved], list[str]]:
+    """Each picked day (``pick_rows``) with its row's conversion into ``target``; with the conversion errors, as the
+    day-by-day pass wrote them.
+
+    The rate row of a day is the one ``steps`` gives (``unit_rate_steps``: the same usable rows ``convert_bulk`` reads),
+    so two days with the same stored row and the same rate row are converted once, on the first of them. Without a target
+    there is nothing to convert.
+    """
     if not target or not picked:
         return [_Resolved(day, row, None) for day, row in picked], []
-
-    sources = sorted({row.currency for _day, row in picked if row.currency != target})
-    steps = await fx_conversion.unit_rate_steps(session, {(source, target): [(picked[0][0], picked[-1][0])] for source in sources}) if sources else {}
 
     # Which (row, rate row) pairs are asked, on the first day each was met
     asked: dict[tuple[date_type, date_type], tuple[PriceHistory, date_type, Decimal]] = {}
@@ -267,25 +282,69 @@ class ObservedPrices:
         return [point_of(item.day, item.row, item.conversion, self.target_currency) for item in self._days]
 
 
-async def observe(session: AsyncSession, asset_id: int, rows: Sequence[PriceHistory], seed: PriceHistory | None, start: date_type, end: date_type, target: str | None) -> ObservedPrices:
-    """The series of an asset over ``start`` … ``end``: ``rows`` its stored rows inside the range (any order), ``seed`` the
-    last row before ``start`` (None for none). It begins on ``start`` with a seed, on the first row inside the range
-    without one (X-R55: nothing is emitted before the first known price)."""
+def first_point_day(rows: Sequence[PriceHistory], seed: PriceHistory | None, start: date_type) -> date_type | None:
+    """The first day a series read from ``start`` has a point (X-R55): ``start`` with a row before it, else the day of the first of
+    ``rows`` (inside the range, oldest first); None for none."""
+    if seed is not None:
+        return start
+    return rows[0].date if rows else None
+
+
+def _window(rows: Sequence[PriceHistory], seed: PriceHistory | None, start: date_type, end: date_type) -> tuple[date_type | None, list[PriceHistory], list[PriceHistory]]:
+    """The first day the series of ``start`` … ``end`` has a point (None for none), the rows inside the range in order, and
+    the rows it stands on, the seed in front."""
     inside = sorted((row for row in rows if start <= row.date <= end), key=lambda row: row.date)
     ordered = [seed, *inside] if seed is not None else inside
-    first = start if seed is not None else (inside[0].date if inside else None)
-    if first is None or first > end:
-        return ObservedPrices(asset_id=asset_id, start=start, end=end, target_currency=target, first_point_date=None, observation_dates=(), native_currency=None, errors=(), _days=())
-    days = days_through(first, end)
-    resolved, errors = await resolve_days(session, ordered, days, target)
+    first = first_point_day(inside, seed, start)
+    return (None if first is None or first > end else first), inside, ordered
+
+
+def _observed(asset_id: int, start: date_type, end: date_type, target: str | None, first: date_type | None, inside: Sequence[PriceHistory], resolved: list[_Resolved], errors: list[str]) -> ObservedPrices:
     return ObservedPrices(
         asset_id=asset_id,
         start=start,
         end=end,
         target_currency=target,
         first_point_date=first,
-        observation_dates=tuple(row.date for row in inside),
+        observation_dates=tuple(row.date for row in inside) if first is not None else (),
         native_currency=resolved[0].row.currency if resolved else None,
         errors=tuple(errors),
         _days=tuple(resolved),
     )
+
+
+async def observe(session: AsyncSession, asset_id: int, rows: Sequence[PriceHistory], seed: PriceHistory | None, start: date_type, end: date_type, target: str | None) -> ObservedPrices:
+    """The series of an asset over ``start`` … ``end``: ``rows`` its stored rows inside the range (any order), ``seed`` the
+    last row before ``start`` (None for none). It begins on ``start`` with a seed, on the first row inside the range
+    without one (X-R55: nothing is emitted before the first known price)."""
+    first, inside, ordered = _window(rows, seed, start, end)
+    resolved, errors = await resolve_days(session, ordered, days_through(first, end), target) if first is not None else ([], [])
+    return _observed(asset_id, start, end, target, first, inside, resolved, errors)
+
+
+async def observe_together(session: AsyncSession, asset_rows: Mapping[int, PriceRows], start: date_type, end: date_type, target: str | None) -> dict[int, ObservedPrices]:
+    """``observe`` of many assets over one range, by asset. The rates are read once for them all (EX-P7d): each currency on one
+    window, from the first day one of its assets has a point, and on a day of its own an asset meets the same rate row as alone."""
+    windows = {asset_id: _window(read.rows, read.seed, start, end) for asset_id, read in asset_rows.items()}
+    first_days: dict[str, date_type] = {}
+    for first, _inside, ordered in windows.values():
+        for source in {row.currency for row in ordered if target and row.currency != target}:
+            first_days[source] = min(first, first_days.get(source, first))
+    steps = await fx_conversion.unit_rate_steps(session, {(source, target): [(first, end)] for source, first in sorted(first_days.items())}) if first_days else {}
+
+    def resolved() -> dict[int, ObservedPrices]:
+        series = {}
+        for asset_id, (first, inside, ordered) in windows.items():
+            days, errors = resolve_picked(pick_rows(ordered, days_through(first, end)), target, steps) if first is not None else ([], [])
+            series[asset_id] = _observed(asset_id, start, end, target, first, inside, days, errors)
+        return series
+
+    # Every day of every asset, plain values only: off the event loop
+    return await asyncio.to_thread(resolved)
+
+
+def observe_native(asset_id: int, rows: Sequence[PriceHistory], seed: PriceHistory | None, start: date_type, end: date_type) -> ObservedPrices:
+    """``observe`` with no target currency, as a plain function: nothing is converted, so nothing is read."""
+    first, inside, ordered = _window(rows, seed, start, end)
+    resolved, errors = resolve_picked(pick_rows(ordered, days_through(first, end)), None, {}) if first is not None else ([], [])
+    return _observed(asset_id, start, end, None, first, inside, resolved, errors)

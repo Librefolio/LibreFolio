@@ -877,9 +877,10 @@ class TestTestLaneRunsOnTheInstanceDefaults:
     @staticmethod
     def lane_exports(lane) -> dict[str, str]:
         """What ``configure_test_runtime`` itself sets, among the names these tests look at: the planner's seeds are the
-        lane's own, the test server's (lot SEEDS of project 67), whatever the shell or the dotenv file holds."""
+        lane's own, the test server's (lot SEEDS of project 67), and an AI Export of the lane starts no process, whatever
+        the shell or the dotenv file holds."""
         seeds = ",".join(str(seed) for seed in test_server_helper_module.TEST_SERVER_PLANNER_SEEDS)
-        return {"TEST_PORT": str(lane.port), "LIBREFOLIO_TEST_DATA_DIR": str(lane.data_dir.resolve()), "LIBREFOLIO_TEST_MODE": "1", "LIBREFOLIO_PLANNER_SEEDS": seeds}
+        return {"TEST_PORT": str(lane.port), "LIBREFOLIO_TEST_DATA_DIR": str(lane.data_dir.resolve()), "LIBREFOLIO_TEST_MODE": "1", "LIBREFOLIO_PLANNER_SEEDS": seeds, "LIBREFOLIO_AI_EXPORT_PROCESSES": "1"}
 
     @staticmethod
     def present(names) -> dict[str, str]:

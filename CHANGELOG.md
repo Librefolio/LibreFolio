@@ -67,7 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PAC allocator: a Broker's cash can have a target**, like an ETF: «keep 10 % in cash» is now one of the plan's weights. A cash target the plan cannot fill is refused, and the step says why.
 - **Keep searching, or keep the plan** (PAC allocator and Portfolio rebalancer). When the time runs out on a plan that is not proven the best, the plan is shown at once, with «Keep searching» and «This is fine». The plan you see is never lost; with no answer within 2 minutes, it stays. If the server is stopping, or the connection with it drops, the plan stays and the line above it says so.
 - **The result says how good the plan is** (PAC allocator and Portfolio rebalancer). Above the badges, «How good it is» tells whether the plan is proven the best or how much better the best one could be at most, with a colour from green to yellow, and «Score» shows the score with a tooltip that explains it. While the search runs, the waiting bar counts the seconds against the search's time limit.
-- **Portfolio rebalancer: the quantity field says where its value comes from.** An icon marks a quantity copied from LibreFolio; once you change it, a yellow arrow brings the copied value back. The currency of the average cost is in the column's title.
+- **Portfolio rebalancer: the quantity field says where its value comes from.** An icon marks a quantity copied from LibreFolio; once you change it, an amber arrow brings the copied value back. The currency of the average cost is in the column's title.
 - **Searches in turns:** on a server with fewer than three usable processors, the waiting panel says which turn the searches are on.
 - **All the cash** (PAC allocator and Portfolio rebalancer): on the «Targets» step, «Add a cash entry» offers «All the cash»: one target, one minimum and one maximum for the cash with no row of its own, on any Broker and in any currency.
 
@@ -138,6 +138,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Revolut: crypto coins now show their name in the **Resolve Assets** step («BTC (Crypto)»), as in Bitvavo and Crypto.com; a new asset created from the import starts with that name.
 - **Uploading a large report is faster and lighter.** To tell which broker a report comes from, the app reads only its beginning: a long Excel file no longer takes many times its size in the server's memory.
 - The Generic CSV import takes away the apostrophe written before a text that starts with `=`, `+`, `-` or `@`.
+- **Checking a long report for duplicates is much faster.** The app reads the saved transactions of all its days together, instead of asking for them row by row: with thousands of rows you no longer wait many seconds.
 
 #### 🧾 Transactions and linked charges
 
@@ -197,7 +198,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export: lot tables show FIFO and LIFO side by side; the AI asks which one your tax rules use.
 - AI Export: **Protection Strategies** and **Market Regime** give the portfolio's bad month and volatility twice, on today's holdings and on the portfolio's own history. Before, only today's holdings were measured. The AI decides on today's holdings; after a large purchase, sale or deposit the two can be far apart.
 - AI Export: **Portfolio Rebalancing** and **Market Regime** know that the Portfolio rebalancer can also sell. The AI points to «Invest and sell» only if you allow sales, and leaves the units and the tax estimate to the tool; the steps it gives you include the Tax step.
-- AI Export: an export is ready a little sooner, most of all **Protection Strategies** and **Market Regime**. For a portfolio or a broker the app calculates the portfolio once, no longer two to four times.
+- AI Export: an export is ready sooner, most of all **Protection Strategies** and **Market Regime**. The indicators of five or more assets are calculated on several processor cores at once, when the server has them to spare. For a portfolio or a broker the app also calculates the portfolio once, no longer two to four times, and reads the data of the lot tables for all your assets together.
 
 #### 🖥️ Interface and accessibility
 
@@ -215,6 +216,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Selected rows and options have a lighter background. A successful operation now has a green of its own, closer to teal, different from the green of a gain. In the dark theme gains have a softer green, and the red of the buttons that confirm a deletion is now the same in both themes.
 - **Forms and tables use the colours of the charts**: a pair being split, a measurement and the preview line of the prices or rates you are editing all have the same violet; in the window that merges two transactions the second one is garnet; the steps of «Where the time went» have new colours. All of them are easy to read in both themes. When you link an event, dividends and interest have the colour they have in the charts.
 - A name too long for its space, in a table or on a card, now ends with an ellipsis (…) instead of being cut mid-letter. It still scrolls by itself to show the whole of it, unless your system asks for reduced motion.
+- The app pauses less while it calculates: it cleans up its memory less often, so the pauses are fewer and shorter, and long calculations finish sooner.
 
 #### 📈 Charts
 
@@ -327,7 +329,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📊 Dashboard and Allocation
 
 - The weekend profit-and-loss candles no longer depend on an asset you do not own yet.
-- A period that starts on a weekend or another day without prices now opens with the same profit-and-loss candle a longer period shows for that day. Before, its first candle was flat.
+- A period that starts on a weekend or another day without prices now opens with the same profit-and-loss candle a longer period shows for that day. Before, its first candle was flat. The closing value does not change.
 - Dashboard › Your Positions › Map: the value and NAV weight of a broker or an asset type are now the portfolio's own totals — the weight is no longer a sum of rounded percentages, and a position with a negative value is counted.
 - On a phone, the Allocation card's title stays on one line: the «Analyze» badge moves to a row of its own under it.
 - The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
@@ -356,7 +358,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When an asset is saved but its prices cannot be updated, a warning now says so instead of only «saved».
 - **Prices are up to date after the computer sleeps.** A laptop, a NAS or a virtual machine that was suspended showed the prices of before the sleep for a while after waking, because the time asleep was not counted. They are now read again at the first request.
 - **Assets table.** The «Tx» filter no longer covers the «Type» title, and the type badge is shown whole. The columns you can switch on (risk figures, «Units/quote») have room for their titles too.
-- **Asset page.** Opened directly, by a reload or a saved link, it now shows the flag of each currency instead of a white one.
+- **Assets and exchange rates.** Opened directly, by a reload or a saved link, their lists and pages now show the flag of each currency instead of a white one. On the Dashboard and a broker's page, an amount drawn before the list of currencies has loaded no longer stays without its symbol and flag.
 
 #### 💱 Exchange rates
 
@@ -375,6 +377,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
 - Lots analysis: the return of the selected lots is the same in the table and in the comparison chart; an airdrop shows its gain in money, not a percentage, and a selection shows it apart from its return; a lot with an unknown cost shows no gain, and says why.
+- Lots analysis: with many purchases of the same asset (a monthly plan of several years), the other pages keep answering while the analysis is computed, instead of waiting for seconds; it also needs less memory.
 
 #### 📉 Risk Analysis
 
@@ -390,6 +393,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The end of the period in the risk measures**: when the portfolio's value moved after the last price of what you held (a sale, interest, a fee, a new exchange rate), the measures left that move out and could show a different return from the Dashboard. They now count it. If that move is a loss of the whole capital, they show «—», as they do for any such loss.
 - **The comparison with a benchmark**: after you sold an asset, or with cash alone, some days were left out, so your return there could differ from the Dashboard, and a sale could change the beta and correlation of the months before it. Those days now count, with the benchmark at its last price. A benchmark in another currency starts from the exchange rate of the period's first day.
 - Risk Analysis, table of «Am I being paid for this risk?»: the rows of the portfolio and of the benchmark now light up under the pointer, like the others.
+- Correlation tab of the Assets page, «How much did each of these hurt?» and «How did each one move?»: the small line under a figure, with its dates and its duration, wraps in its cell instead of being cut.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -412,6 +416,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With money or assets in another currency, the Targets step said an exchange rate already saved was missing: it now reads it at once.
 - PAC allocator and Portfolio rebalancer: a list of your Brokers that cannot be loaded is no longer read as «you own no Broker». The copy windows, the Assets and FX steps and «Calculate plan» now say that it could not be loaded.
 - **Copied distribution, «Use as target»:** the plan now also asks before replacing a target you typed that is not a readable number. Before, it replaced it without a word.
+- **PAC allocator and Portfolio rebalancer: they could stop answering.** In Docker, stopping a calculation or closing its page while it was looking for the best plan could leave its place on the server taken for good. After two of them, both tools said that the service was not available, to every user, until LibreFolio was restarted. The place is now free again at once.
 
 #### 🤖 AI Export
 
@@ -455,6 +460,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Files page, uploading files**: when an upload failed half way, the files not sent disappeared from the upload area and those already received did not show in the list. The files not sent now stay, so «Upload» sends only them; those received leave the area and appear in the list. After a change of tab, «Close» no longer asks about files that are not listed.
 - **Files page, uploading broker reports**: after an upload that failed half way, pressing «Upload» again sent once more the reports already received. A report received now leaves the window, the others keep their broker, and sending them again keeps them in the same report set. While they are being sent, the window shows it and cannot be changed or closed.
 - **Files page, broker report upload errors**: an error other than the space limit was written on the page, hidden behind the window. It is now shown inside the window, with the reason the server gives when there is one, instead of the technical words of the request. A list that cannot be loaded, a file upload and a deletion that fail now show the reason the server gives too, when there is one.
+- **Files page, deleting a file from its card** (**Show as cards**): one press on the bin deleted the file for good. It now asks first and names the file, as the list does.
 
 #### ⚙️ Settings, plugins and accounts
 

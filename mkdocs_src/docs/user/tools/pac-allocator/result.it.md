@@ -39,11 +39,11 @@ Un **Piano disponibile** porta uno di due badge:
   una stima, non una dimostrazione. Quando un'altra ricerca può migliorare il piano, la pagina chiede se
   [continuare a cercare](strategy.md#keep-searching).
 
-In **Quanto è buono**, una spunta segna un piano dimostrato. Altrimenti il riquadro, come il badge, va dal verde al giallo: più il piano può essere lontano dal migliore, più è giallo, e una barra mostra a che punto è. Quando quella distanza non è nota, il riquadro è giallo.
+In **Quanto è buono**, una spunta segna un piano dimostrato. Altrimenti il riquadro, come il badge, va dal verde all'ambra: più il piano può essere lontano dal migliore, più tende all'ambra, e una barra mostra a che punto è. Quando quella distanza non è nota, il riquadro è color ambra.
 
 !!! example "Ottimo locale entro 2,00 €"
 
-    Il miglior piano possibile dovrebbe avere un punteggio inferiore a questo di 2,00 € al massimo. Più il piano è grande, più euro servono perché il colore diventi giallo.
+    Il miglior piano possibile dovrebbe avere un punteggio inferiore a questo di 2,00 € al massimo. Più il piano è grande, più euro servono perché il colore diventi ambra.
 
 <!-- [Screenshot Placeholder: pac-result-margin — l'intestazione di un piano «Ottimo locale entro …», con i due riquadri e la barra di colore] -->
 

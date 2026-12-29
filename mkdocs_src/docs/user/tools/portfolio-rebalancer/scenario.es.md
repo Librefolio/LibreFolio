@@ -30,6 +30,10 @@ Aquí no hay ningún ajuste de **Liquidez utilizable**, porque todas las fuentes
 
 ## 💼 Activos y posiciones {: #assets-and-positions }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="El paso Activos del Reequilibrador: un activo con su precio y su composición y, debajo, la tabla Posiciones, con la cantidad y el precio medio de compra de cada posición y, en una pantalla ancha, su valor y su plusvalía latente; una flecha ámbar señala la cantidad cambiada a mano y un icono de copia la copiada">
+</div>
+
 Añade activos como en el PAC: busca los activos registrados en LibreFolio, añade **Tus activos** o añade un **Activo manual**. Los precios (**Automático** o **Manual**) y las composiciones funcionan de la misma manera.
 
 Lo que cambia es que un activo de LibreFolio viene con **tus posiciones**:
@@ -40,7 +44,7 @@ Lo que cambia es que un activo de LibreFolio viene con **tus posiciones**:
 Debajo de cada activo, una tabla **Posiciones** las lista:
 
 - **Bróker**: dónde tienes la posición. En una cuenta compartida, una insignia junto al nombre muestra tu parte de ella.
-- **Cantidad**: las unidades desde las que parte el plan, es decir, tu parte de lo que mantiene el bróker; un icono en el campo indica que se copió de LibreFolio. Cámbiala para simular una cartera diferente: el icono se convierte en una flecha amarilla que recupera el valor copiado, y LibreFolio no se modifica. Una cantidad debe ser un número a partir de $0$.
+- **Cantidad**: las unidades desde las que parte el plan, es decir, tu parte de lo que mantiene el bróker; un icono en el campo indica que se copió de LibreFolio. Cámbiala para simular una cartera diferente: el icono se convierte en una flecha ámbar que recupera el valor copiado, y LibreFolio no se modifica. Una cantidad debe ser un número a partir de $0$.
 - **Precio medio de compra**: lo que te costó de media cada unidad, en la divisa de valoración, indicada en el título de la columna. «Auto» es el dato de LibreFolio; si escribes el tuyo, pasa a «Manual». Un coste registrado en otra divisa deja el campo vacío.
 - **Valor**: cantidad × precio, en la divisa del precio.
 - **Plusvalía latente**: lo que ganarías vendiendo hoy, antes de comisiones e impuestos: valor menos precio de compra, en la divisa de valoración. Cuando no se puede calcular, pasa el puntero sobre «—» para ver el motivo.

@@ -144,6 +144,9 @@ request, in this order.
 33. `restart-requests`: looks every two seconds for the restart that `dev.py backup restore` asks for
     (`restart_request.start_watching()`; [The Command Line's Request](../security/backup-restore.md#backup-restore-request)).
     Never skipped.
+34. `memory-cleanup`: makes Python look for abandoned objects less often (`make_cleanup_rarer()`, in
+    `backend/app/services/platform/memory_cleanup.py`), and logs how long it took. Always the last step, and never
+    skipped — see [Rarer memory cleaning](#memory-cleanup).
 
 ---
 
@@ -207,6 +210,26 @@ forkserver is preloaded with the BRIM module and its plugins, so the first parse
 - A failed warm-up is logged and never stops the startup: the first parse starts the forkserver, as with the warm-up
   off.
 
+### ♻️ Rarer memory cleaning {: #memory-cleanup }
+
+Python frees an object as soon as nobody uses it. Only objects that hold each other need a search, which stops the
+whole process while it goes through the ones alive. With Python's own thresholds a calculation, which makes millions of
+objects, spends a large part of its time there, in pauses that every page waits for. The step does three things:
+
+1. It cleans once (`gc.collect()`).
+2. It sets apart what the start leaves (`gc.freeze()`): modules, schemas and catalogues live as long as the process, and
+   are never looked at again. That is why the step is the last one.
+3. It raises the thresholds (`CLEANUP_THRESHOLDS`). Abandoned objects are still found, later.
+
+| Process | Its cleaning |
+|---|---|
+| The server | Rarer, from this step |
+| The chief of a shared calculation, and its helpers | The same thresholds, which the chief sets by itself (`clean_less_often()`) |
+| Risk workers, Tools and their searches, file imports, the holiday table | Python's own: none of them is a copy of the server |
+
+A process that one day forks from the server would take both the thresholds and the objects set apart. The thresholds
+are measured on Python 3.13: measure them again before moving to another version, whose search may work in another way.
+
 ---
 
 ## 🛑 Shutdown {: #shutdown }
@@ -223,11 +246,12 @@ forkserver is preloaded with the BRIM module and its plugins, so the first parse
 | `providers` | The asset, FX and BRIM providers |
 | `brim-parse-pool` | The BRIM parse pool (`blocking=True`) |
 | `quant-pools` | The quant worker pools |
+| `calculation-pool` | A calculation shared out among processes: the one at work is ended with all of them (`services/platform/calculation_pool.py`) |
 | `portfolio-engine` | The portfolio replay's threads: a queued replay is cancelled, never waited for |
 | `icons` | The fetches of icons, cancelled; a name being resolved is not waited for ([Icons Served by the Instance](../security/icons.md)) |
 | `market-holidays` | Any holiday build, ended at once |
 | `caches` | The TTL caches |
-| `child-processes` | The child processes still alive (parse, risk, Tool workers), so none outlives the server; only where the watchdog is installed |
+| `child-processes` | The child processes still alive (parse, risk, calculation, Tool workers), so none outlives the server; only where the watchdog is installed |
 
 When the shutdown budget runs out, the watchdog logs `Shutdown budget exhausted: ending the process`, ends the child
 processes and exits with status 75, whatever still holds the server.
@@ -253,6 +277,7 @@ else uses it: whoever supervises the server tells a slow stop from a crash. The 
 
 - One line at its place in `STARTUP_STEPS`, `SHUTDOWN_STEPS` or `FINALLY_STEPS`:
   `Step("my-step", lambda: my_function())`.
+- A startup step goes before `memory-cleanup`, which stays the last: it sets apart what the others leave in memory.
 - `run` returns `None` or an awaitable (a coroutine, a `Task`), which the runner awaits. A blocking startup call goes
   through `asyncio.to_thread()`, as `post-migration-fixes` does.
 - The lambda finds `my_function` in `app_lifespan` when the step runs, so a test replaces it with

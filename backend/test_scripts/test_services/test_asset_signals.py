@@ -44,6 +44,7 @@ from backend.app.schemas.signals.vocabulary import (  # noqa: E402
     SignalStatus,
     SignalWarningCode,
 )
+from backend.app.services.assets import asset_series as asset_series_module  # noqa: E402
 from backend.app.services.assets import market_calendar  # noqa: E402
 from backend.app.services.assets import price_query as price_query_module  # noqa: E402
 from backend.app.services.assets.manager import AssetSourceManager  # noqa: E402
@@ -1608,13 +1609,13 @@ async def test_one_bulk_call_awaits_the_holiday_table_once_and_hands_it_to_both_
     primary prepared set and for the primary-with-comparison set."""
     served_market_holidays.table = frozenset({date(1899, 12, 31)})  # a date nothing here is quoted near
     prepared_with: list[object] = []
-    real_prepare = price_query_module.prepare_asset_series_set
+    real_prepare = asset_series_module.prepare_asset_series_set
 
     def prepare_spy(*args, **kwargs):
         prepared_with.append(kwargs.get("market_holidays", NOT_PASSED))
         return real_prepare(*args, **kwargs)
 
-    monkeypatch.setattr(price_query_module, "prepare_asset_series_set", prepare_spy)
+    monkeypatch.setattr(asset_series_module, "prepare_asset_series_set", prepare_spy)
     primary_id, comparison_id = asset_signal_data["asset_ids"][:2]
     async with AsyncSession(
         get_async_engine(),
@@ -1673,15 +1674,22 @@ async def test_a_bulk_call_without_signals_never_awaits_the_holiday_table(
 
 
 def spy_load_starts(monkeypatch) -> list[date]:
-    """Record the first calendar day of every price series the adapter reads (X-Q1: ``observe``, the one reading)."""
+    """Record the first calendar day of every price series the adapter reads (X-Q1: ``observe``; EX-P7b: the task
+    ``compute_asset_series`` computes an item from)."""
     starts: list[date] = []
     real = price_query_module.observe
+    real_compute = price_query_module.compute_asset_series
 
     async def spy(session, asset_id, rows, seed, start, end, target):
         starts.append(start)
         return await real(session, asset_id, rows, seed, start, end, target)
 
+    def compute_spy(task):
+        starts.append(task.load_start)
+        return real_compute(task)
+
     monkeypatch.setattr(price_query_module, "observe", spy)
+    monkeypatch.setattr(price_query_module, "compute_asset_series", compute_spy)
     return starts
 
 

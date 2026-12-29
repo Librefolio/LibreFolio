@@ -15,7 +15,7 @@ flowchart LR
   B --> S[history_steps]
 ```
 
-`_derive()` computes them once, after the two valuation maps, and hands them to every builder as its `history_dates`:
+`LotsCalculation.derive()` computes them once, after the two valuation maps, and hands them to every builder as its `history_dates`:
 
 ```python
 event_dates: set[date_type] = set()

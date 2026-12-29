@@ -21,6 +21,7 @@ import {joinComparisons, splitComparisons} from '$lib/features/demo/demoParts';
 import {asAdministrator, basketOf} from '../../scripts/demo/adminAnswers.mjs';
 import {withoutAssets} from '../../scripts/demo/assets.mjs';
 import {differences} from '../../scripts/demo/compare.mjs';
+import {withoutFiles} from '../../scripts/demo/icons.mjs';
 import {packRisk, unpackRisk} from '../../scripts/demo/vary.mjs';
 import {OFFLINE_FX_PROVIDERS} from './galleryOfflineData';
 
@@ -80,7 +81,7 @@ const NOBODY: DemoAdministration = {
 const indexOf = (body: Json): number => (body.analytics as Array<{parameters: {comparison_asset_id: number}}>)[0].parameters.comparison_asset_id;
 const pathOf = (url: string) => new URL(url, 'http://demo.invalid').pathname;
 /** What the demo shows of a live answer, before anything reads it. */
-const shownOf = (path: string, answer: unknown, hidden: ReadonlySet<number>): unknown => asAdministrator(path, withoutAssets(path, answer, hidden));
+const shownOf = (path: string, answer: unknown, hidden: ReadonlySet<number>): unknown => asAdministrator(path, withoutFiles(path, withoutAssets(path, answer, hidden)));
 /** An icon of the instance is an image: one it does not have is refused with data, and the demo asks for none. */
 const ICONS = '/api/v1/icons/';
 const isRead = ({method, url}: DemoRequest) => (method === 'GET' && !pathOf(url).startsWith(ICONS)) || (method === 'POST' && (READS_BY_POST.has(pathOf(url)) || pathOf(url) === `${COMPUTE}/stream`));
@@ -362,6 +363,17 @@ export class DemoRecorder {
             answers.push(answer.body);
         }
         return {status: 200, body: joinComparisons(answers)};
+    }
+
+    /**
+     * Asks one question now, for whoever must judge its answer before it is recorded: `keep` records that very answer, and
+     * without it nothing of the question stays.
+     */
+    async askFirst(request: DemoRequest): Promise<{answer: unknown; keep: () => void}> {
+        const [piece] = readQuestion(request, this.frame).pieces;
+        const {status, body} = await this.askWhole({...piece.ask, body: this.whole(piece.ask)});
+        if (status !== 200) throw new Error(`${request.method} ${pathOf(request.url)} → ${status}${reasonOf(body)}`);
+        return {answer: body, keep: () => this.section.keep(piece, piece.keep(body), 'backend')};
     }
 
     /** Asks what is on the list, several at once, and writes the answers in the order of the list. */

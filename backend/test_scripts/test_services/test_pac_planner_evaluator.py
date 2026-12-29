@@ -5225,9 +5225,12 @@ def test_a_cash_entry_with_only_a_weight_is_no_limit() -> None:
     assert not [ref for ref in view.constraints if ref.code == "ENTRY_VALUE_WITHIN_LIMITS"]
 
 
-def test_pac_cash_entries_never_carry_a_weight() -> None:
-    with pytest.raises(ValueError, match="cash"):
-        replace(_pac_scenario(), cash_entries=(pac_models.ExactCashEntry(broker_id="broker:a", currency="EUR", minimum=None, maximum=None, weight=R(1, 2)),))
+def test_the_weights_of_assets_and_cash_cells_total_exactly_one() -> None:
+    """The model's own guard, under the normalizer's: the weight of a cash cell counts in the total."""
+    scenario = _t4_with_cash_target()  # A 50 %, B 48 %, cash 2 %
+    (cash,) = scenario.cash_entries
+    with pytest.raises(ValueError, match="must total exactly one"):
+        replace(scenario, cash_entries=(replace(cash, weight=R(1, 10)),))
 
 
 _TARGET_FIRST = pac_models.ExactTargetFidelity(kind="target_first", distance_weight=None)

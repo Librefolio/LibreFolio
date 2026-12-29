@@ -8,6 +8,7 @@ import {computeStartDate} from '$lib/components/ui/date/datePresets';
 import {buildRiskAnalyticRequest, buildRiskQueryRequest} from '$lib/features/risk/riskRequest';
 import {DemoRecorder, DemoVisit} from '../../../../e2e/fixtures/demoRecorder';
 import {requestProblem} from '../../../../scripts/demo/checks.mjs';
+import {SAMPLE_ICONS} from '../../../../scripts/demo/icons.mjs';
 import {PERIODS} from '../../../../scripts/demo/parts.mjs';
 import {PENDING_START, periodQuestions} from '../../../../scripts/demo/vary.mjs';
 import {weightQuestions} from '../../../../scripts/demo/weights.mjs';
@@ -98,10 +99,13 @@ describe('the questions of the recording', () => {
     });
 });
 
-describe('an asset the demo does not show', () => {
-    const URL_OF = '/api/v1/assets/query';
-    const all = [{id: 1}, {id: 2}];
-
+const file = (id: string) => ({id, url: `/api/v1/uploads/file/${id}`});
+const DRAWING = file(SAMPLE_ICONS.find(({asset}) => asset === 'Apple Inc.')!.id);
+describe.each([
+    {what: 'an asset', URL_OF: '/api/v1/assets/query', all: [{id: 1}, {id: 2}], left: [{id: 1}]},
+    // Its preview would be recorded without a picture, and the app refuses one.
+    {what: 'a file', URL_OF: '/api/v1/uploads', all: {items: [DRAWING, file('d0000000-0000-5000-8000-000000000000')]}, left: {items: [DRAWING]}},
+])('$what the demo does not show', ({URL_OF, all, left}) => {
     it('is not in the recorded list', async () => {
         const kept: unknown[] = [];
         const backend = {fetch: async () => ({status: () => 200, text: async () => JSON.stringify(all)})};
@@ -109,7 +113,7 @@ describe('an asset the demo does not show', () => {
         recorder.section = {has: () => false, keep: (_piece, answer) => void kept.push(answer), refuse: () => {}, recorded: () => ({answers: {}}), close: () => ({answers: 0, refusals: 0})};
         recorder.add({method: 'GET', url: URL_OF, body: null});
         await recorder.flush();
-        expect(kept).toEqual([[{id: 1}]]);
+        expect(kept).toEqual([left]);
     });
 
     it('is not in the list the visited page receives, so nothing is asked about it', async () => {
@@ -121,8 +125,8 @@ describe('an asset the demo does not show', () => {
         const request = {method: () => 'GET', url: () => `http://demo.invalid${URL_OF}`, postData: () => null};
         const answer = {status: () => 200, ok: () => true, headers: () => ({'content-type': 'application/json'}), text: async () => JSON.stringify(all)};
         await answered!({request: () => request, fetch: async () => answer, abort: async () => {}, fulfill: async (what: {json?: unknown}) => void given.push(what)});
-        expect(given).toEqual([{response: answer, json: [{id: 1}]}]);
-        expect(visit.seen.map((one) => one.answer)).toEqual([[{id: 1}]]);
+        expect(given).toEqual([{response: answer, json: left}]);
+        expect(visit.seen.map((one) => one.answer)).toEqual([left]);
     });
 });
 

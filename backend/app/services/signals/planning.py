@@ -19,6 +19,7 @@ from backend.app.services.signals.base import SignalPlugin
 from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.services.signals.series import SESSION_WARMUP_DAY_MULTIPLIER
 from backend.app.services.signals.validation import exception_details
+from backend.app.utils.runtime.process_errors import let_process_error_leave
 
 _ANNOTATION_REQUEST_ADAPTER = TypeAdapter(SignalAnnotationRequest)
 
@@ -182,6 +183,7 @@ def prepare_signal_plan(  # noqa: C901 — per-request validation/dedup loop, br
         try:
             requirement = SignalWarmupRequirement.model_validate(plugin_class.warmup_requirement(params, context))
         except Exception as exc:
+            let_process_error_leave(exc)
             preflight_results[request.instance_id] = preflight_failure(
                 request=request,
                 implementation_version=plugin_class.implementation_version,

@@ -79,7 +79,7 @@ L'indicateur de sécurité de la connexion en bas de la barre latérale, ouvert 
 
 La même ligne pour un administrateur dont l'instance présente des alertes de sécurité : un point rouge sur le bouclier et, dans les détails, le lien avec le nombre d'erreurs et d'avertissements.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Indicateur de sécurité de la connexion avec avertissements de sécurité">
 </div>
 
@@ -127,7 +127,7 @@ P&L période, rendements et valeur nette — la première chose que vous voyez e
 
 ### 📈 Croissance du portefeuille
 
-Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou en pourcentage, ou en P&L : la ligne Total P&L, les chandeliers synthétiques et les barres de revenus mensuels.
+Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou en pourcentage, ou en P&L : la ligne Total P&L, les chandeliers synthétiques et les barres de revenus mensuels. Des repères sur le graphique indiquent les achats, les ventes, les dividendes, les intérêts, les récompenses, les dépôts et les retraits ; **Transactions sur le graphique** les masque ou les affiche.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-mobile-9" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absolu" alt="Graphique de croissance — Absolu">
@@ -135,6 +135,7 @@ Suivez la croissance de votre portefeuille dans le temps, en termes absolus ou e
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 Ligne P&L" alt="Graphique de croissance — Ligne P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ Chandeliers P&L" alt="Graphique de croissance — Chandeliers P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Revenus" alt="Graphique de croissance — Revenus">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transactions sur le graphique" alt="Graphique de croissance — Transactions sur le graphique">
 </div>
 
 ### 📊 Allocation des actifs
@@ -256,7 +257,7 @@ Le tableau de bord avec le mode confidentialité activé — le bouton en forme 
 
 Choisissez ce que vous exportez pour votre assistant IA : la catégorie, le jeu de données, le niveau de détail, la période et vos notes.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="Export IA">
 </div>
 
@@ -525,7 +526,7 @@ L'état de l'e-mail de l'instance et l'e-mail de test sur mobile.
 
 Les administrateurs voient ce qui demande leur attention et comment agir ; les contrôles réussis restent repliés en bas, et un badge sur Administration compte les erreurs et les avertissements.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Contrôles de sécurité (administrateur)">
 </div>
 
@@ -533,7 +534,7 @@ Les administrateurs voient ce qui demande leur attention et comment agir ; les c
 
 L'onglet Sauvegarde d'un administrateur : choisissez En clair ou Sécurisée, puis Créer une sauvegarde.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Sauvegarde : en créer une (Admin)">
 </div>
 
@@ -541,7 +542,7 @@ L'onglet Sauvegarde d'un administrateur : choisissez En clair ou Sécurisée, pu
 
 Quand la sauvegarde est faite, la carte propose son téléchargement.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Sauvegarde prête (Admin)">
 </div>
 
@@ -581,7 +582,7 @@ Une restauration confirmée que le dernier démarrage a laissée en attente : le
 
 Si une restauration échoue, LibreFolio remet les données comme elles étaient et en explique la raison.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-rolled-back" alt="Restauration annulée (administrateur)">
 </div>
 
@@ -589,7 +590,7 @@ Si une restauration échoue, LibreFolio remet les données comme elles étaient 
 
 La carte de restauration conserve le résultat de la dernière tentative.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-last-result" alt="Résultat de la dernière restauration (administrateur)">
 </div>
 
@@ -685,7 +686,7 @@ La recherche descend dans les plis et les puces de résultat sautent à l'endroi
 
 Après une mise à jour, une fenêtre montre ce qui a changé depuis votre dernière version.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="whats-new-modal" alt="Nouveautés">
 </div>
 
@@ -745,7 +746,7 @@ Navigation visuelle des fichiers avec aperçus d'images sur mobile.
 
 Les administrateurs voient les sauvegardes conservées et règlent leur nettoyage automatique.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="backups" alt="Sauvegardes (administrateur)">
 </div>
 
@@ -753,7 +754,7 @@ Les administrateurs voient les sauvegardes conservées et règlent leur nettoyag
 
 Une barre montre comment l'espace se répartit entre la base de données, les fichiers envoyés, les rapports et les sauvegardes, par rapport à la limite fixée.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="storage-bar" alt="Espace occupé (administrateur)">
 </div>
 
@@ -1103,7 +1104,7 @@ Une modification pour plusieurs actifs à la fois, à partir des lignes cochées
 
 Les résultats des sources premium apparaissent en premier, dans une section à part.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Rechercher en Ligne — Sources premium">
 </div>
 
@@ -1502,12 +1503,12 @@ Le catalogue d'outils avec la carte de l'allocateur PAC, sa paire de versions et
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Hub des outils">
 </div>
 
-### 💶 PAC — Liquidité
+### 💶 PAC — Liquidités
 
-L'étape Liquidité avec de la trésorerie provenant d'un courtier, un nouveau versement et le haut d'un compte externe.
+L'étape Liquidités avec de la trésorerie provenant d'un courtier, un nouveau versement et le haut d'un compte externe.
 
 <div class="screenshot-container mobile">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidité">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidités">
 </div>
 
 ### 🏦 PAC — Courtiers
@@ -1580,4 +1581,60 @@ La preuve derrière le résultat : ses badges et les premières valeurs objectiv
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Preuve et solveur">
+</div>
+
+### ⚖️ Rééquilibreur — Vos positions
+
+Chaque actif avec ce que vous détenez : quantité, prix moyen payé, valeur et plus-value latente.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Rééquilibreur — Vos positions">
+</div>
+
+### ⚖️ Rééquilibreur — Cibles
+
+La répartition d'aujourd'hui à côté des cibles, avec une limite sur un actif.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Rééquilibreur — Cibles">
+</div>
+
+### ⚖️ Rééquilibreur — Stratégie
+
+« Investir seulement » ou « Investir et vendre », et le coût maximal que vous acceptez.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Rééquilibreur — Stratégie">
+</div>
+
+### ⚖️ Rééquilibreur — Fiscalité
+
+Les règles fiscales du calcul : un préréglage et le panier de chaque actif.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Rééquilibreur — Fiscalité">
+</div>
+
+### ⚖️ Rééquilibreur — Résultat
+
+Le résultat, les chiffres principaux et l'allocation après le plan.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Rééquilibreur — Résultat">
+</div>
+
+### ⚖️ Rééquilibreur — Plan opérationnel
+
+Les étapes numérotées : d'abord les ventes, puis les achats.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Rééquilibreur — Plan opérationnel">
+</div>
+
+### ⚖️ Rééquilibreur — Impôts du plan
+
+Ce que les ventes coûtent en impôts et ce qu'il faut mettre de côté.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Rééquilibreur — Impôts du plan">
 </div>

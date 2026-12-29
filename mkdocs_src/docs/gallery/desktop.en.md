@@ -124,7 +124,7 @@ Period P&L, returns, and net worth — the first thing you see when you land on 
 
 ### 📈 Portfolio Growth
 
-Track your portfolio's growth over time, in absolute or percentage terms, or as P&L: the Total P&L line, synthetic candles, and monthly income bars.
+Track your portfolio's growth over time, in absolute or percentage terms, or as P&L: the Total P&L line, synthetic candles, and monthly income bars. Marks on the chart show purchases, sales, dividends, interest, rewards, deposits and withdrawals; **Transactions on the chart** hides or shows them.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-desktop-11" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absolute" alt="Growth Chart — Absolute">
@@ -132,6 +132,7 @@ Track your portfolio's growth over time, in absolute or percentage terms, or as 
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 P&L Line" alt="Growth Chart — P&L Line">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ P&L Candles" alt="Growth Chart — P&L Candles">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Income" alt="Growth Chart — Income">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transactions on the Chart" alt="Growth Chart — Transactions on the Chart">
 </div>
 
 ### 📊 Asset Allocation
@@ -1490,12 +1491,12 @@ The Tools catalogue with the PAC allocator card, its version pair and the Docume
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Tools Hub">
 </div>
 
-### 💶 PAC — Liquidity
+### 💶 PAC — Cash
 
-The Liquidity step with cash from a broker, a new contribution and an external account.
+The Cash step with money from a broker, a new contribution and an external account.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidity">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cash">
 </div>
 
 ### 🏦 PAC — Brokers

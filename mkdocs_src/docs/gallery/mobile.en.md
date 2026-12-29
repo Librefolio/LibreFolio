@@ -80,7 +80,7 @@ The connection security indicator at the bottom of the sidebar, open on Connecti
 
 The same line for an administrator whose instance has security findings: a red dot on the shield and, in the details, the link with the count of errors and warnings.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Connection Indicator with Security Warnings">
 </div>
 
@@ -128,7 +128,7 @@ Period P&L, returns, and net worth — the first thing you see when you land on 
 
 ### 📈 Portfolio Growth
 
-Track your portfolio's growth over time, in absolute or percentage terms, or as P&L: the Total P&L line, synthetic candles, and monthly income bars.
+Track your portfolio's growth over time, in absolute or percentage terms, or as P&L: the Total P&L line, synthetic candles, and monthly income bars. Marks on the chart show purchases, sales, dividends, interest, rewards, deposits and withdrawals; **Transactions on the chart** hides or shows them.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-mobile-9" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Absolute" alt="Growth Chart — Absolute">
@@ -136,6 +136,7 @@ Track your portfolio's growth over time, in absolute or percentage terms, or as 
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 P&L Line" alt="Growth Chart — P&L Line">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ P&L Candles" alt="Growth Chart — P&L Candles">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Income" alt="Growth Chart — Income">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transactions on the Chart" alt="Growth Chart — Transactions on the Chart">
 </div>
 
 ### 📊 Asset Allocation
@@ -258,7 +259,7 @@ The dashboard with privacy mode on — the eye button in the header and every am
 
 Choose what to export for your AI assistant: the category, the dataset, the detail level, the period and your notes.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="AI Export">
 </div>
 
@@ -528,7 +529,7 @@ The instance's email status and the test email on mobile.
 
 Administrators see what needs attention and how to act on it; the passed checks stay folded below, and a badge on Administration counts the errors and warnings.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Security Checks (Admin)">
 </div>
 
@@ -536,7 +537,7 @@ Administrators see what needs attention and how to act on it; the passed checks 
 
 The Backup tab of an administrator: choose Clear or Secure, then Create backup.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Backup: Make One (Admin)">
 </div>
 
@@ -544,7 +545,7 @@ The Backup tab of an administrator: choose Clear or Secure, then Create backup.
 
 When the backup is made, the card offers its download.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Backup Ready (Admin)">
 </div>
 
@@ -584,7 +585,7 @@ A confirmed restore the last start left waiting: the backups it may delete to ma
 
 If a restore fails, LibreFolio puts the data back as it was and says why.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-rolled-back" alt="Restore Rolled Back (Admin)">
 </div>
 
@@ -592,7 +593,7 @@ If a restore fails, LibreFolio puts the data back as it was and says why.
 
 The restore card keeps the result of the last attempt.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-last-result" alt="Last Restore Result (Admin)">
 </div>
 
@@ -690,7 +691,7 @@ Searching descends into the folds and the result chips jump to the exact spot.
 
 After an update, a window shows what changed since your last version.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="whats-new-modal" alt="What's New">
 </div>
 
@@ -750,7 +751,7 @@ Visual file browsing with image previews on mobile.
 
 Administrators see the kept backups and set their automatic clean-up.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="backups" alt="Backups (Admin)">
 </div>
 
@@ -758,7 +759,7 @@ Administrators see the kept backups and set their automatic clean-up.
 
 A bar shows how the space is shared among the database, uploaded files, reports and backups, against the limit you set.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="storage-bar" alt="Space Used (Admin)">
 </div>
 
@@ -1109,7 +1110,7 @@ One change for several assets at once, from the ticked rows of the Assets table.
 
 Results from premium sources come first, in a section of their own.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Search Online — Premium Sources">
 </div>
 
@@ -1508,12 +1509,12 @@ The Tools catalogue with the PAC allocator card, its version pair and the Docume
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Tools Hub">
 </div>
 
-### 💶 PAC — Liquidity
+### 💶 PAC — Cash
 
-The Liquidity step with cash from a broker, a new contribution and the top of an external account.
+The Cash step with money from a broker, a new contribution and the top of an external account.
 
 <div class="screenshot-container mobile">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidity">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cash">
 </div>
 
 ### 🏦 PAC — Brokers
@@ -1592,7 +1593,7 @@ The proof behind the outcome: its badges and the first exact objective values.
 
 Each asset with what you hold: quantity, average price paid, value and unrealised gain.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Rebalancer — Your positions">
 </div>
 
@@ -1600,7 +1601,7 @@ Each asset with what you hold: quantity, average price paid, value and unrealise
 
 Today's split beside the targets, with a limit on one asset.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Rebalancer — Targets">
 </div>
 
@@ -1608,7 +1609,7 @@ Today's split beside the targets, with a limit on one asset.
 
 Invest only or invest and sell, and the most you accept to pay for it.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Rebalancer — Strategy">
 </div>
 
@@ -1616,7 +1617,7 @@ Invest only or invest and sell, and the most you accept to pay for it.
 
 The tax rules of the calculation: a preset and the basket of each asset.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Rebalancer — Taxes">
 </div>
 
@@ -1624,7 +1625,7 @@ The tax rules of the calculation: a preset and the basket of each asset.
 
 The outcome, the main figures and the allocation after the plan.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Rebalancer — Result">
 </div>
 
@@ -1632,7 +1633,7 @@ The outcome, the main figures and the allocation after the plan.
 
 The numbered steps: sales first, then purchases.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Rebalancer — Operational plan">
 </div>
 
@@ -1640,6 +1641,6 @@ The numbered steps: sales first, then purchases.
 
 What the sales cost in tax and what to set aside.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Rebalancer — Taxes of the plan">
 </div>

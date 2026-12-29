@@ -42,7 +42,8 @@ flowchart LR
 
     A calculation reads its own data from the database only at named points:
 
-    - the portfolio engine (`portfolio/engine.py`), with `load_configured_fx_pair_sets()` in
+    - the portfolio engine (`portfolio/engine.py`), with [the reads of one request](portfolio_engine.md#one-set-of-reads)
+      (`portfolio/scope_reads.py`) and `load_configured_fx_pair_sets()` in
       `portfolio/data_quality.py` for the configured FX routes;
     - the Yield on Cost loaders (`yield_on_cost.py`);
     - the [ledger control totals](ledger_totals.md#ledger-totals) (`compute_control_totals()`, through the session it

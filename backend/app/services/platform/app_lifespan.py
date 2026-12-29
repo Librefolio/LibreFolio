@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config import ensure_data_dirs, get_data_dir, get_settings, is_test_mode
 from backend.app.config.brim import BrimConfigError, brim_prewarm_enabled
-from backend.app.config.platform import awaiting_restore
+from backend.app.config.platform import ai_export_processes_unusable, awaiting_restore
 from backend.app.config.work_dir import ensure_cache_dir, ensure_work_dir, prepare_sqlite_tmp_dir
 from backend.app.db.session import get_async_engine
 from backend.app.logging_config import get_logger
@@ -41,6 +41,7 @@ from backend.app.services.files.upload_leftovers import sweep_upload_leftovers
 from backend.app.services.financial_math.portfolio.engine import shutdown_engine_executor
 from backend.app.services.fx.registry import FXProviderRegistry
 from backend.app.services.icons.service import shutdown_icons
+from backend.app.services.platform.calculation_pool import shutdown_calculation_pool
 from backend.app.services.platform.config_audit import log_configuration_audit
 from backend.app.services.platform.database_bootstrap import ensure_database_exists, run_post_migration_fixes_at_startup
 from backend.app.services.platform.instance_backup.apply import apply_pending_restore, finish_pending_restore, hold_serving_lock
@@ -50,6 +51,7 @@ from backend.app.services.platform.instance_backup.owner import assign_restored_
 from backend.app.services.platform.instance_backup.restart_request import start_watching, stop_watching
 from backend.app.services.platform.instance_key_check import run_instance_key_check_at_start
 from backend.app.services.platform.lifecycle import Step, run_shutdown_steps, run_startup_steps
+from backend.app.services.platform.memory_cleanup import make_cleanup_rarer
 from backend.app.services.platform.plugin_secrets_check import log_plugin_secrets_check
 from backend.app.services.platform.restore_guard import probe_owner_assignment, probe_restore_state, restore_interrupted
 from backend.app.services.platform.scheduler import get_shutdown_event, scheduler_loop
@@ -103,6 +105,8 @@ def _announce() -> None:
 async def _check_configuration() -> None:
     # A configured secret that cannot be read stops the start; settings that weaken the instance are logged
     await asyncio.to_thread(log_configuration_audit)
+    if ai_export_processes_unusable():
+        logger.warning("Setting ignored: not a whole number from 1", variable="LIBREFOLIO_AI_EXPORT_PROCESSES")
 
 
 def _load_signal_plugins() -> None:
@@ -337,6 +341,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     Step("idle-monitor", lambda: start_idle_monitor()),
     # The restart «dev.py backup restore» asks for, to apply its restore at once: also on an instance that serves no data
     Step("restart-requests", lambda: start_watching()),
+    # Last: what the start leaves in memory is set apart from Python's cleaning, which would stop every page to look at it
+    Step("memory-cleanup", lambda: make_cleanup_rarer()),
 )
 
 #: Run in the lifespan's ``finally``: also when serving ended with an error.
@@ -349,6 +355,8 @@ SHUTDOWN_STEPS: tuple[Step, ...] = (
     Step("providers", lambda: _shutdown_providers()),
     Step("brim-parse-pool", lambda: _shutdown_brim_parse_pool(), blocking=True),
     Step("quant-pools", lambda: shutdown_quant_worker_pools()),
+    # A shared calculation still at work is ended with all its processes
+    Step("calculation-pool", lambda: shutdown_calculation_pool()),
     # The portfolio replay's threads: a queued replay is cancelled, never waited for (MF-J45a)
     Step("portfolio-engine", lambda: shutdown_engine_executor()),
     # The icons' fetches are cancelled, and a name being resolved is not waited for (PV-I2)
@@ -357,7 +365,7 @@ SHUTDOWN_STEPS: tuple[Step, ...] = (
     Step("market-holidays", lambda: shutdown_market_holidays()),
     # Close all TTL caches (stop timer wheel threads for clean exit)
     Step("caches", lambda: close_all_caches()),
-    # Last: the child processes still alive (parse, risk, tool workers) are terminated, so none outlives the server
+    # Last: the child processes still alive (parse, risk, calculation, tool workers) are terminated, so none outlives the server
     child_processes_step(),
 )
 

@@ -14,6 +14,10 @@ stesso un minimo nella colonna **Limiti** del passo **Obiettivi** (vedi
 
 ## ⚖️ Obiettivi {: #targets }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="Il passaggio Obiettivi del Ribilanciatore: la nota su cosa scrivere nella colonna Limiti; per ogni Asset il peso di oggi, la percentuale obiettivo e i campi min e max, con un massimo di 9000 su Apple; e la riga Totale al 100%, con il massimo dei limiti">
+</div>
+
 Qui gli obiettivi suddividono il **totale che entra nel piano**; il passo lo denomina
 nella prima riga: le posizioni al prezzo odierno, più la liquidità e i
 contributi che hai scelto. Chiamiamolo $F$. Un obiettivo $w_i$ per riga, in percentuale,

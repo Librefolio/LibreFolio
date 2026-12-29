@@ -227,6 +227,44 @@ async function scrollTableToEnd(element: Locator): Promise<void> {
     });
 }
 
+/**
+ * Desktop, Targets: at 1280 px the table is a little wider than its card, and scrolled to its end it loses the names. The
+ * distribution bars step aside for this shot, as they do by default on a phone («Columns» brings them back), and the table
+ * fits: names, «Now», targets and limits whole. The choice is kept for the next theme and language, so ask before clicking.
+ */
+async function hideDistributionColumn(page: Page, step: Locator, targets: Locator): Promise<void> {
+    await expect(targets.getByTestId('dt-header-asset')).toBeVisible();
+    const header = targets.getByTestId('dt-header-bar');
+    if ((await header.count()) === 0) return;
+    await step.getByTestId(`${PREFIX}-targets-columns`).getByTestId('column-visibility-toggle').click();
+    const dropdown = page.getByTestId('column-visibility-dropdown');
+    await dropdown.getByTestId('column-visibility-item-bar').click();
+    await expect(header, 'the distribution column is still shown').toHaveCount(0);
+    // Closed by a click outside, which goes no further; then no control keeps the focus in the shot.
+    await page.mouse.click(2, 2);
+    await expect(dropdown, 'the column selector is still open').toBeHidden();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
+/**
+ * The Targets table from its first column and whole in its card. A sideways scroll slides the names under the pinned
+ * selection column, which `toBeInViewport` does not see: the two boxes are compared.
+ */
+async function expectNamesColumnWhole(targets: Locator): Promise<void> {
+    await expect
+        .poll(
+            async () => {
+                const pinned = await targets.getByTestId('dt-select-header').boundingBox();
+                const names = await targets.getByTestId('dt-header-asset').boundingBox();
+                return pinned && names ? Math.round(names.x - (pinned.x + pinned.width)) : Number.NaN;
+            },
+            {message: 'the names column is under the pinned selection column: the table is scrolled sideways'},
+        )
+        .toBeGreaterThanOrEqual(-1);
+    const scroller = targets.getByTestId('dt-scroll');
+    await expect.poll(() => scroller.evaluate((box) => ({left: box.scrollLeft, hidden: box.scrollWidth - box.clientWidth})), {message: 'the Targets table does not fit its card'}).toEqual({left: 0, hidden: 0});
+}
+
 /** The blocks a 720 px desktop screen cuts: their shots take a taller one (galleryTallShots.ts). */
 export function rebalancerTallBlocks(draft: RebalancerDraft): {strategy: Locator; tax: Locator; result: Locator} {
     return {
@@ -266,9 +304,13 @@ export async function frameRebalancerAssets(page: Page, draft: RebalancerDraft):
 export async function frameRebalancerTargets(page: Page, draft: RebalancerDraft): Promise<Locator> {
     const step = await goToRebalancerStep(page, draft.planner, 'targets');
     const targets = step.getByTestId(`${PREFIX}-targets`);
+    const phone = await isPhone(page);
+    if (!phone) await hideDistributionColumn(page, step, targets);
     await framePacBlock(page, {first: step, last: targets, fallback: targets}, PREFIX);
     const maximum = targets.locator(`[data-testid="${PREFIX}-limit"][data-asset-key="${draft.keys.apple}"]`).getByTestId(`${PREFIX}-limit-maximum`);
-    await scrollTableToEnd(maximum);
+    // A phone's table cannot hold both ends: it shows the limits. The desktop's is shown from its names.
+    if (phone) await scrollTableToEnd(maximum);
+    else await expectNamesColumnWhole(targets);
     await expect(maximum, 'the limit is cut away').toBeInViewport({ratio: 1});
     await expect(targets.locator(`[data-testid="${PREFIX}-target-input"]`).first()).toBeInViewport();
     return step;

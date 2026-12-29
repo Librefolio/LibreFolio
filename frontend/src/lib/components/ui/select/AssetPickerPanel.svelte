@@ -45,7 +45,8 @@
     import {pressable, type PressableOptions} from '$lib/components/ui/button/pressable.svelte';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {currencyStoreVersion, ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {assetTypeBadgeClass, assetTypeBadgeDotClass, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
@@ -167,12 +168,6 @@
 
     const listboxId = `asset-picker-listbox-${Math.random().toString(36).substring(2, 9)}`;
 
-    /** A currency's flag, read from the cache: the rows redraw once it has loaded. */
-    let flagOf = $derived.by(() => {
-        void $currencyStoreVersion;
-        return (code: string): string => getCurrencyInfo(code).flag_emoji;
-    });
-
     let filtersActive = $derived(filters.types.length > 0 || filters.currencies.length > 0);
 
     function verdictOf(assetId: number): PickerVerdict | undefined {
@@ -232,11 +227,10 @@
     });
 
     let currencyItems = $derived.by((): CheckMenuItem[] => {
-        void $currencyStoreVersion;
         // A missing currency (empty, blank, undefined) is not a value to filter by: it adds no entry.
         const counts = countBy((asset) => asset.currency?.trim() ?? '');
         const values = [...new Set(assets.map((asset) => asset.currency?.trim() ?? ''))].filter(Boolean).sort();
-        return values.map((item) => ({value: item, label: item, glyph: getCurrencyInfo(item).flag_emoji, count: counts.get(item) ?? 0}));
+        return values.map((item) => ({value: item, label: item, glyph: currencyFlag(item), count: counts.get(item) ?? 0}));
     });
 
     /** The currency menu shows flags, which live in the currency cache. */
@@ -544,7 +538,7 @@
 {#snippet currencyCell(asset: PickerAsset)}
     {@const code = asset.currency?.trim() ?? ''}
     <span class="min-w-[3.25rem] shrink-0 whitespace-nowrap text-right font-mono text-[10px] text-lf-muted" data-testid="{testId}-currency-{asset.id}">
-        {#if code}<span class="emoji-flag" aria-hidden="true">{flagOf(code)}</span> {code}{/if}
+        {#if code}<span class="emoji-flag" aria-hidden="true">{currencyFlag(code)}</span> {code}{/if}
     </span>
 {/snippet}
 

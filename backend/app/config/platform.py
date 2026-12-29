@@ -38,6 +38,22 @@ def scheduler_disabled() -> bool:
     return bool(os.environ.get("LIBREFOLIO_NO_SCHEDULER"))
 
 
+def ai_export_processes() -> int | None:
+    """``LIBREFOLIO_AI_EXPORT_PROCESSES``: the most processes an AI Export may use, the server included. 1 is the server
+    alone. None when the variable is empty, or cannot be used (``ai_export_processes_unusable``): the server decides.
+    """
+    try:
+        processes = int(os.environ.get("LIBREFOLIO_AI_EXPORT_PROCESSES", ""))
+    except ValueError:
+        return None
+    return processes if processes >= 1 else None
+
+
+def ai_export_processes_unusable() -> bool:
+    """Whether ``LIBREFOLIO_AI_EXPORT_PROCESSES`` holds something that is not a whole number from 1: it does not count."""
+    return bool(os.environ.get("LIBREFOLIO_AI_EXPORT_PROCESSES", "").strip()) and ai_export_processes() is None
+
+
 def configured_jwt_secret() -> str | None:
     """``JWT_SECRET``, the key that signs session tokens, or else the content of the file named by ``JWT_SECRET_FILE``.
 

@@ -920,13 +920,13 @@ async def _build_broker_market_context(context: BuildContext, dependencies: Mapp
 
 
 PORTFOLIO_TECHNICAL_CONTEXT_COMPONENTS: tuple[ComponentSpec, ...] = (
-    ComponentSpec("portfolio.technical_coverage", 2, frozenset({Domain.PORTFOLIO}), TechnicalUniverseCoveragePayload, _build_portfolio_coverage, period_behavior=PeriodBehavior.WINDOWED),
-    ComponentSpec("portfolio.asset_market_context", 2, frozenset({Domain.PORTFOLIO}), TechnicalMarketContextPayload, _build_portfolio_market_context, period_behavior=PeriodBehavior.WINDOWED),
+    ComponentSpec("portfolio.technical_coverage", 2, frozenset({Domain.PORTFOLIO}), TechnicalUniverseCoveragePayload, _build_portfolio_coverage, period_behavior=PeriodBehavior.WINDOWED, reads_held_series=True),
+    ComponentSpec("portfolio.asset_market_context", 2, frozenset({Domain.PORTFOLIO}), TechnicalMarketContextPayload, _build_portfolio_market_context, period_behavior=PeriodBehavior.WINDOWED, reads_held_series=True),
 )
 
 BROKER_TECHNICAL_CONTEXT_COMPONENTS: tuple[ComponentSpec, ...] = (
-    ComponentSpec("broker.technical_coverage", 2, frozenset({Domain.BROKER}), TechnicalUniverseCoveragePayload, _build_broker_coverage, period_behavior=PeriodBehavior.WINDOWED),
-    ComponentSpec("broker.asset_market_context", 2, frozenset({Domain.BROKER}), TechnicalMarketContextPayload, _build_broker_market_context, period_behavior=PeriodBehavior.WINDOWED),
+    ComponentSpec("broker.technical_coverage", 2, frozenset({Domain.BROKER}), TechnicalUniverseCoveragePayload, _build_broker_coverage, period_behavior=PeriodBehavior.WINDOWED, reads_held_series=True),
+    ComponentSpec("broker.asset_market_context", 2, frozenset({Domain.BROKER}), TechnicalMarketContextPayload, _build_broker_market_context, period_behavior=PeriodBehavior.WINDOWED, reads_held_series=True),
 )
 
 ASSET_TECHNICAL_CONTEXT_COMPONENTS: tuple[ComponentSpec, ...] = (

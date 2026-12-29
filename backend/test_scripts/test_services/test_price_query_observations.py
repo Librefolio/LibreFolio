@@ -16,7 +16,7 @@ The contract pinned here (``ObservedPrices`` is the object J agreed for R1, 23/1
 2. **The count.** The conversions handed to ``convert_bulk`` are one for each stretch of days on which the price row and
    the usable rate row are both the same (a day without a usable rate asks none: the error it would have given is
    written from the plan). Red before the cure: one for every day.
-3. **The object.** ``PriceQueryOperations.observed_prices(request, session)`` gives, for one item, an ``ObservedPrices``:
+3. **The object.** ``observe_together`` (on the rows of ``read_price_rows``) gives, for each asset, an ``ObservedPrices``:
    ``first_point_date`` (the first day the series has a point, None for an empty one), ``observation_dates`` (the days a
    stored row of the series is on, in the item's range) and ``point_on(day)``: **exactly** the point the public series has
    on that day — the last row on or before it, converted at the rate of that day, with the same ``backward_fill_info`` —
@@ -53,6 +53,7 @@ from backend.app.schemas.common import Currency, DateRangeModel
 from backend.app.schemas.prices import AssetBackwardFillInfo, FAPricePoint, FAPriceQueryItem
 from backend.app.services.assets import observed_prices, price_query
 from backend.app.services.assets.price_query import FULL_HISTORY_LOAD_START, RISK_WARMUP_DAY_MULTIPLIER, PriceQueryOperations
+from backend.app.services.assets.price_rows import read_price_rows
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx.conversion import convert_bulk as head_convert_bulk
 from backend.app.services.fx.conversion_issues import day_issue, group_fx_issues
@@ -464,16 +465,11 @@ async def test_oq04_the_conversions_asked_are_the_stretches_of_unchanged_price_a
 # =============================================================================
 
 
-def _observed():
-    found = getattr(PriceQueryOperations, "observed_prices", None)
-    if found is None:
-        pytest.fail("X-Q1: PriceQueryOperations.observed_prices(request, session) is missing — ObservedPrices: first_point_date, observation_dates, point_on(day)")
-    return found
-
-
-async def _observed_of(world: _World, item: FAPriceQueryItem):
+async def _observed_of(world: _World, item: FAPriceQueryItem) -> observed_prices.ObservedPrices:
+    start, end = item.date_range.start, item.date_range.end or item.date_range.start
     async with AsyncSession(world.engine, expire_on_commit=False) as session:
-        return await _observed()(item, session)
+        asset_rows = await read_price_rows(session, {item.asset_id: (start, end)})
+        return (await observed_prices.observe_together(session, asset_rows, start, end, item.target_currency))[item.asset_id]
 
 
 @pytest.mark.asyncio
@@ -482,8 +478,6 @@ async def test_oq05_point_on_is_the_point_the_public_series_has_on_that_day(worl
     """OQ-05: ``point_on(day)`` is, for every day of the item's range, the point of the public series — to the digit, with
     its ``backward_fill_info`` — and ``first_point_date`` is the date of the series' first point; ``observation_dates`` are
     the days a stored row of the series is on, in the item's range.
-
-    Red before the cure: ``observed_prices`` does not exist.
     """
     item = world.item(asset, window, target)
     observed = await _observed_of(world, item)
@@ -502,8 +496,6 @@ async def test_oq05_point_on_before_the_first_point_is_none_and_after_the_range_
     """OQ-05: J asks a day outside the item's range. The range's end is the last day read: a later day raises ``ValueError``
     (nothing is known of it); a day before the first point is None; the base day — the one before the start, with a row
     before it — is the seed's point at that day's rate: what the series of an item that starts a day earlier has there.
-
-    Red before the cure: ``observed_prices`` does not exist.
     """
     item = world.item("usd", "mid", "EUR")
     observed = await _observed_of(world, item)

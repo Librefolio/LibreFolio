@@ -14,6 +14,7 @@ from backend.app.schemas.signals.outputs import SignalAreaSeries, SignalBandSeri
 from backend.app.schemas.signals.result import SignalResult, SignalWarning
 from backend.app.schemas.signals.vocabulary import SignalAnnotationDirection, SignalAnnotationSampling, SignalCadence, SignalStatus, SignalThresholdDirection, SignalWarningCode
 from backend.app.services.signals.validation import rebuilt
+from backend.app.utils.runtime.process_errors import let_process_error_leave
 
 logger = get_logger(__name__)
 
@@ -439,6 +440,7 @@ def attach_annotations(
             context,
         )
     except Exception as exc:
+        let_process_error_leave(exc)
         logger.exception(
             "Signal annotation batch failed",
             error_type=type(exc).__name__,

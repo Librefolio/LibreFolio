@@ -14,7 +14,7 @@ module elsewhere calls an accessor of the package instead of reading ``os.enviro
     ``from os import getenv``, ``from os import *``), every use of the imported name counting as well. ``os`` is any
     name an import binds to the module: ``import os``, ``import os as alias``, ``import os.path``. The only WRITES are
     ``os.environ["X"] = "1"`` and ``del os.environ["X"]``: they read nothing and the rule allows them anywhere
-    (``services/risk/quant/spawn_worker.py`` pins the native thread pools that way). An augmented assignment,
+    (``services/platform/worker_process.py`` pins the native thread pools that way). An augmented assignment,
     ``setdefault`` or ``pop`` reads the item before writing it, so it counts as a read.
 (b) The guard. No module under ``backend/app/`` outside ``config/`` reads the environment, except the files declared in
     ``ENVIRONMENT_READ_EXCEPTIONS``: keyed by basename, so an entry survives its module moving between packages, with
@@ -90,7 +90,7 @@ application reads itself, and those are written ``os.environ`` and ``os.getenv``
 Pure: the sources are parsed with ``ast``, never imported, and the accessors run against variables set through
 ``monkeypatch`` (the one secret file in ``tmp_path``) — no database, no server, no network, no file written in the
 repository. The guard asserts an absence, so the detector first proves it sees a presence: it flags every read shape of a
-synthetic source and nothing allowed, and the scan must reach known modules, find the writes of ``spawn_worker.py``
+synthetic source and nothing allowed, and the scan must reach known modules, find the writes of ``worker_process.py``
 without calling them reads, and find the reads of the config package itself (an empty parametrization would be skipped,
 never red). The ratchet, with no entry to check today, proves on synthetic modules that it flags an entry excusing
 nothing; it is one test over the whole dictionary, so an empty one passes instead of adding a skip. The log of
@@ -145,8 +145,8 @@ ENVIRONMENT_READ_EXCEPTIONS: dict[str, str] = {}
 
 # Presence barrier: modules the scan must reach, relative to backend/app/. The writer sets environment variables for
 # its spawned children and reads none.
-KNOWN_MODULES = ("main.py", "api/v1/system/health.py", "services/risk/quant/spawn_worker.py")
-ENVIRONMENT_WRITER = "services/risk/quant/spawn_worker.py"
+KNOWN_MODULES = ("main.py", "api/v1/system/health.py", "services/platform/worker_process.py")
+ENVIRONMENT_WRITER = "services/platform/worker_process.py"
 
 # One parametrized case per file, so a failure names the file.
 SCANNED_MODULES = sorted(path.relative_to(APP_ROOT).as_posix() for path in APP_ROOT.rglob("*.py") if CONFIG_ROOT not in path.parents)

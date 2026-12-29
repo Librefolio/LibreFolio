@@ -387,6 +387,8 @@ def configure_test_runtime(
     # The Rebalancer's three run seeds, fixed for every test process and the test server (lot SEEDS of project 67): a
     # test compares two runs of one request. Always these three: the drop above removed any value of the shell or .env.
     os.environ["LIBREFOLIO_PLANNER_SEEDS"] = "11,22,33"
+    # No process of an AI Export beside a lane's own: the machine is shared by several lanes, and by their browsers.
+    os.environ["LIBREFOLIO_AI_EXPORT_PROCESSES"] = "1"
     os.environ["PIPENV_DONT_LOAD_ENV"] = "1"
     _default_lane_tmpdir(resolved_port)
 

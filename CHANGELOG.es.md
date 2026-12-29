@@ -67,7 +67,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Asignador PAC: la liquidez de un bróker puede tener un objetivo**, como un ETF: «mantener un 10 % en liquidez» es ahora uno de los pesos del plan. Un objetivo de liquidez que el plan no puede cubrir se rechaza, y el paso dice por qué.
 - **Seguir buscando, o quedarse con el plan** (Asignador PAC y Reequilibrador de cartera). Cuando se acaba el tiempo con un plan que no está demostrado como el mejor, el plan se muestra enseguida, con «Seguir buscando» y «Está bien así». El plan que ves nunca se pierde; sin respuesta en 2 minutos, se queda. Si el servidor se está deteniendo o se pierde la conexión, el plan se queda y la línea de encima lo dice.
 - **El resultado dice la calidad del plan** (Reequilibrador de cartera y Asignador PAC). Encima de las insignias, «Calidad del plan» indica si el plan está probado como el mejor o cuánto como máximo podría mejorarlo el mejor, con un color del verde al amarillo, y «Puntuación» muestra la puntuación con una ayuda emergente que la explica. Durante la búsqueda, la barra de espera cuenta los segundos frente al límite de tiempo de la búsqueda.
-- **Reequilibrador de cartera: el campo de la cantidad dice de dónde viene el valor.** Un icono marca una cantidad copiada de LibreFolio; si la cambias, una flecha amarilla recupera el valor copiado. La divisa del precio medio de compra está en el título de la columna.
+- **Reequilibrador de cartera: el campo de la cantidad dice de dónde viene el valor.** Un icono marca una cantidad copiada de LibreFolio; si la cambias, una flecha ámbar recupera el valor copiado. La divisa del precio medio de compra está en el título de la columna.
 - **Búsquedas por turnos:** en un servidor con menos de tres procesadores utilizables, el panel de espera dice en qué turno están las búsquedas.
 - **Toda la liquidez** (Asignador PAC y Reequilibrador de cartera): en el paso «Objetivos», «Añadir liquidez» ofrece «Toda la liquidez»: un solo objetivo, un mínimo y un máximo para la liquidez que no tiene fila propia, en cualquier bróker y en cualquier divisa.
 
@@ -138,6 +138,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Revolut: las criptomonedas muestran ahora su nombre en el paso **Resolver Activos** («BTC (Crypto)»), como en Bitvavo y Crypto.com; un activo nuevo creado desde la importación parte de ese nombre.
 - **Subir un informe grande es más rápido y ligero.** Para saber de qué bróker viene un informe, la aplicación lee solo el principio: un Excel largo ya no ocupa varias veces su tamaño en la memoria del servidor.
 - La importación CSV genérico quita el apóstrofo escrito delante de un texto que empieza por `=`, `+`, `-` o `@`.
+- **Buscar duplicados en un informe largo es mucho más rápido.** La aplicación lee juntas las transacciones guardadas de todos sus días, en vez de pedirlas fila por fila: con miles de filas ya no esperas muchos segundos.
 
 #### 🧾 Transacciones y gastos vinculados
 
@@ -197,7 +198,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Exportación IA: las tablas de lotes muestran FIFO y LIFO en paralelo; la IA pregunta cuál usan tus normas fiscales.
 - AI Export: **Estrategias de protección** y **Régimen de mercado** dan dos veces el mal mes y la volatilidad de la cartera, sobre las posiciones actuales y sobre el historial de la cartera. Antes solo se medían las posiciones actuales. La IA decide según las posiciones actuales; tras una compra, una venta o un depósito importante, las dos cifras pueden ser muy distintas.
 - AI Export: **Reequilibrio de la cartera** y **Régimen de mercado** saben que la herramienta de reequilibrio también puede vender. La IA indica «Invertir y vender» solo si permites las ventas, y deja a la herramienta el número de participaciones y la estimación de los impuestos; los pasos que te da incluyen el paso Fiscalidad.
-- Exportación IA: una exportación está lista un poco antes, sobre todo **Estrategias de protección** y **Régimen de mercado**. Para una cartera o un bróker, la aplicación calcula la cartera una sola vez, y ya no de dos a cuatro.
+- Exportación IA: una exportación está lista antes, sobre todo **Estrategias de protección** y **Régimen de mercado**. Los indicadores de cinco o más activos se calculan en varios núcleos de procesador a la vez, cuando el servidor los tiene libres. Para una cartera o un bróker, la aplicación también calcula la cartera una sola vez, y ya no de dos a cuatro, y lee los datos de las tablas de lotes de todos tus activos a la vez.
 
 #### 🖥️ Interfaz y accesibilidad
 
@@ -215,6 +216,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las filas y las opciones seleccionadas tienen un fondo más ligero. Una operación realizada con éxito tiene ahora un verde propio, cercano al verde azulado, distinto del verde de una ganancia. En el tema oscuro, las ganancias tienen un verde más suave, y el rojo de los botones que confirman una eliminación es ahora el mismo en los dos temas.
 - **Los formularios y las tablas usan los colores de los gráficos**: un par que vas a separar, una medida y la línea de vista previa de los precios o tipos que estás editando tienen todos el mismo violeta; en la ventana que une dos transacciones, la segunda es granate; las fases de «Reparto del tiempo» tienen nuevos colores. Todos se leen bien en los dos temas. Cuando enlazas un evento, los dividendos y los intereses tienen el color que tienen en los gráficos.
 - Un nombre demasiado largo para su sitio, en una tabla o en una tarjeta, ahora termina con puntos suspensivos (…) en lugar de quedar cortado a media letra. Sigue desplazándose solo para mostrarse entero, salvo que tu sistema pida reducir el movimiento.
+- La aplicación se detiene menos mientras calcula: limpia su memoria con menos frecuencia, así que las pausas son menos y más cortas, y los cálculos largos terminan antes.
 
 #### 📈 Gráficos
 
@@ -327,7 +329,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📊 Panel y Asignación
 
 - Las velas de pérdidas y ganancias del fin de semana ya no dependen de un activo que todavía no posees.
-- Un periodo que empieza en fin de semana o en otro día sin precios ahora se abre con la misma vela de pérdidas y ganancias que un periodo más largo muestra para ese día. Antes, su primera vela era plana.
+- Un periodo que empieza en fin de semana o en otro día sin precios ahora se abre con la misma vela de pérdidas y ganancias que un periodo más largo muestra para ese día. Antes, su primera vela era plana. El valor de cierre no cambia.
 - Panel › Tus posiciones › Mapa: el valor y el peso en el NAV de un bróker o de un tipo de activo son ahora los totales de la cartera — el peso ya no es una suma de porcentajes redondeados, y se cuenta una posición con valor negativo.
 - En el teléfono, el título de la tarjeta Asignación queda en una línea: el botón «Analizar» pasa a su propia línea, debajo del título.
 - La tabla de Asignación ahora se puede usar con el teclado: Tab llega a una fila, Intro o Espacio abre una porción.
@@ -356,7 +358,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Cuando un activo se guarda pero no se pueden actualizar sus precios, ahora un aviso lo dice, en lugar de solo «guardado».
 - **Los precios están al día después de suspender el ordenador.** Un portátil, un NAS o una máquina virtual que había estado suspendido mostraba durante un rato, al despertar, los precios de antes, porque el tiempo de suspensión no se contaba. Ahora se vuelven a leer en la primera petición.
 - **Tabla de activos.** El filtro de «Tx» ya no tapa el título «Tipo», y la etiqueta del tipo se lee entera. Las columnas que se pueden mostrar (cifras de riesgo, «Unidades/precio») también tienen sitio para su título.
-- **Página del activo.** Abierta directamente, al recargar o desde un marcador, ahora muestra la bandera de cada divisa en lugar de una bandera blanca.
+- **Activos y tipos de cambio.** Abiertas directamente, al recargar o desde un marcador, sus listas y sus páginas ahora muestran la bandera de cada divisa en lugar de una bandera blanca. En el Panel y en la página de un bróker, un importe mostrado antes de que se cargue la lista de divisas ya no se queda sin símbolo ni bandera.
 
 #### 💱 Tipos de cambio
 
@@ -375,6 +377,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Lotes: un dividendo o interés pagado después de vender toda la posición va a los lotes que tenías el último día, en lugar de quedar sin asignar con un aviso, cuando se paga en los 90 días siguientes a ese día; los impuestos y comisiones que le pertenecen lo siguen.
 - Análisis de lotes: los tooltips del gráfico del WAC muestran las mismas cantidades y el mismo coste unitario que la tabla de lotes, también tras transferencias y splits entre varios brókeres.
 - Análisis de lotes: el rendimiento de los lotes seleccionados es el mismo en la tabla y en el gráfico de comparación; un airdrop muestra su ganancia en dinero, no en porcentaje, y una selección la muestra aparte de su rendimiento; un lote con un coste desconocido no muestra ninguna ganancia, y dice por qué.
+- Análisis de lotes: con muchas compras del mismo activo (un plan mensual de varios años), las demás páginas siguen respondiendo mientras se calcula el análisis, en lugar de esperar varios segundos; también necesita menos memoria.
 
 #### 📉 Análisis de riesgos
 
@@ -390,6 +393,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El final del periodo en las medidas de riesgo**: cuando el valor de la cartera se movía después del último precio de lo que tenías (una venta, intereses, una comisión, un nuevo tipo de cambio), las medidas dejaban fuera ese movimiento y podían mostrar una rentabilidad distinta de la del Panel. Ahora lo cuentan. Si ese movimiento es la pérdida de todo el capital, muestran «—», como en cualquier pérdida de ese tipo.
 - **La comparación con un índice de referencia**: después de vender un activo, o solo con efectivo, algunos días quedaban fuera. Tu rentabilidad allí podía ser distinta de la del Panel, y una venta podía cambiar la beta y la correlación de los meses anteriores. Ahora esos días cuentan, con el índice a su último precio. Un índice en otra divisa parte del tipo de cambio del primer día del periodo.
 - Análisis de riesgos, tabla de «¿Me están pagando por este riesgo?»: las filas de la cartera y del índice de referencia ahora se iluminan bajo el puntero, como las demás.
+- Pestaña Correlación de la página Activos, «¿Cuánto dolió cada uno?» y «¿Cómo se movió cada uno?»: la línea pequeña bajo una cifra, con sus fechas y su duración, pasa a la línea siguiente dentro de su celda en lugar de cortarse.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -412,6 +416,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Con dinero o activos en otra divisa, el paso Objetivos decía que faltaba un tipo de cambio ya guardado: ahora lo lee de inmediato.
 - Asignador PAC y Reequilibrador de cartera: una lista de tus brókeres que no se carga ya no se lee como «no eres propietario de ningún bróker». Las ventanas de copia, los pasos Activos y Cambio y «Calcular plan» ahora dicen que no se ha podido cargar.
 - **Distribución copiada, «Usar como objetivo»:** el plan ahora pide confirmación también antes de reemplazar un objetivo que has escrito y que no es un número legible. Antes lo reemplazaba sin avisar.
+- **Asignador PAC y Reequilibrador de cartera: podían dejar de responder.** En Docker, detener un cálculo o cerrar su página mientras buscaba el mejor plan podía dejar ocupado para siempre su lugar en el servidor. Tras dos veces, las dos herramientas decían a todos los usuarios que el servicio no estaba disponible, hasta reiniciar LibreFolio. Ahora el lugar queda libre enseguida.
 
 #### 🤖 Exportación IA
 
@@ -455,6 +460,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página Archivos, subida de archivos**: cuando una subida fallaba a medias, los archivos sin enviar desaparecían del área de subida y los ya recibidos no aparecían en la lista. Ahora los que no se enviaron se quedan, y «Subir» envía solo esos; los recibidos salen del área y aparecen en la lista. Después de cambiar de pestaña, «Cerrar» ya no pide confirmación por archivos que no aparecen en la lista.
 - **Página Archivos, subida de informes de bróker**: tras una subida interrumpida, al pulsar «Subir» otra vez se volvían a enviar los informes ya recibidos. Ahora un informe recibido sale de la ventana, los demás conservan su bróker, y al enviarlos de nuevo siguen en el mismo conjunto de informes. Mientras se envían, la ventana lo indica y no se puede modificar ni cerrar.
 - **Página Archivos, errores al subir informes**: un error distinto del límite de espacio se escribía en la página, oculto detrás de la ventana. Ahora aparece dentro de la ventana, con el motivo que da el servidor cuando lo hay, en lugar de las palabras técnicas de la petición. La lista que no se puede cargar, la subida de un archivo y la eliminación que fallan muestran ahora también el motivo que da el servidor, cuando lo hay.
+- **Página Archivos, eliminar un archivo desde su tarjeta** (**Mostrar como tarjetas**): bastaba con pulsar la papelera para eliminar el archivo para siempre. Ahora pide confirmación antes y dice qué archivo es, como en la lista.
 
 #### ⚙️ Ajustes, plugins y cuentas
 

@@ -20,6 +20,7 @@
  */
 
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+import {currencyFlag} from './currencyFlag.svelte';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {maskable, shouldMaskAmount, type AmountSensitivity} from '$lib/utils/privacy/maskable';
 import {decimalDigitCounts} from '$lib/utils/core/parseDecimalInput';
@@ -80,15 +81,8 @@ export function formatCurrencyAmountPlain(amount: number, code: string, opts: Cu
 
 /** A number already written (and masked) followed by its currency as plain text: `1,000.00 $ 🇺🇸 USD`. */
 function plainWithCurrency(formatted: string, code: string): string {
-    const info = getCurrencyInfo(code);
-    const symbol = info.symbol ?? '';
-    const hasRealSymbol = symbol !== '' && symbol !== code;
-    const flag = info.flag_emoji && info.flag_emoji !== '🏳️' ? info.flag_emoji : '';
-    const parts = [formatted];
-    if (hasRealSymbol) parts.push(symbol);
-    if (flag) parts.push(flag);
-    parts.push(code);
-    return parts.join(' ');
+    const {symbol, flag} = currencyParts(code);
+    return [formatted, ...[symbol, flag].filter(Boolean), code].join(' ');
 }
 
 /**
@@ -226,13 +220,11 @@ export function formatCompactCurrencyAmountPlain(text: string, code: string, opt
  * "valuta" representation without an associated amount.
  */
 export function formatCurrencyCodeHtml(code: string): string {
-    const info = getCurrencyInfo(code);
-    const symbol = info.symbol ?? '';
-    const hasRealSymbol = symbol !== '' && symbol !== code;
-    const flagHtml = info.flag_emoji && info.flag_emoji !== '🏳️' ? `<span class="emoji-flag">${info.flag_emoji}</span>` : '';
+    const {symbol, flag} = currencyParts(code);
+    const flagHtml = flag ? `<span class="emoji-flag">${flag}</span>` : '';
     const codeHtml = `<span class="currency-code">${escapeHtml(code)}</span>`;
     // One space between the parts that are there: a currency with no flag (or no symbol) leaves no doubled space.
-    return [hasRealSymbol ? `<span class="currency-symbol">${escapeHtml(symbol)}</span>` : '', flagHtml, codeHtml].filter(Boolean).join(' ');
+    return [symbol ? `<span class="currency-symbol">${escapeHtml(symbol)}</span>` : '', flagHtml, codeHtml].filter(Boolean).join(' ');
 }
 
 /**
@@ -284,9 +276,12 @@ function slugCodes(slug: string): [string, string] | null {
     return from && to && parts.length === 2 ? [from, to] : null;
 }
 
-/** The symbol (none when it is the code itself) and the flag (none for the white flag) of a currency. */
+/**
+ * The symbol (none when it is the code itself) and the flag (none for the white flag) of a currency. `currencyFlag` asks
+ * again when the list of currencies arrives, so what is written from here follows it, the symbol too.
+ */
 export function currencyParts(code: string): {symbol: string; flag: string} {
-    const info = getCurrencyInfo(code);
-    const symbol = info.symbol ?? '';
-    return {symbol: symbol !== '' && symbol !== code ? symbol : '', flag: info.flag_emoji && info.flag_emoji !== '🏳️' ? info.flag_emoji : ''};
+    const flag = currencyFlag(code);
+    const symbol = getCurrencyInfo(code).symbol ?? '';
+    return {symbol: symbol !== code ? symbol : '', flag: flag !== '🏳️' ? flag : ''};
 }

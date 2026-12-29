@@ -79,7 +79,7 @@ L'indicatore di sicurezza della connessione in fondo alla barra laterale, aperto
 
 La stessa riga per un amministratore la cui istanza ha rilevamenti di sicurezza: un punto rosso sullo scudo e, nei dettagli, il link con il numero di errori e avvisi.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Indicatore di sicurezza della connessione con avvisi di sicurezza">
 </div>
 
@@ -127,7 +127,7 @@ P&L periodo, rendimenti e patrimonio netto — la prima cosa che vedi quando arr
 
 ### 📈 Crescita del portafoglio
 
-Monitora la crescita del tuo portafoglio nel tempo, in termini assoluti o percentuali, o come P&L: la linea del P&L totale, le candele sintetiche e le barre delle entrate mensili.
+Monitora la crescita del tuo portafoglio nel tempo, in termini assoluti o percentuali, o come P&L: la linea del P&L totale, le candele sintetiche e le barre delle entrate mensili. I segni sul grafico indicano acquisti, vendite, dividendi, interessi, premi, depositi e prelievi; **Transazioni sul grafico** li nasconde o li mostra.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-mobile-9" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Assoluto" alt="Grafico di crescita — Assoluto">
@@ -135,6 +135,7 @@ Monitora la crescita del tuo portafoglio nel tempo, in termini assoluti o percen
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-line" data-title="💹 Linea P&L" alt="Grafico di crescita — Linea P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-candles" data-title="🕯️ Candele P&L" alt="Grafico di crescita — Candele P&L">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-pnl-income" data-title="🧾 Reddito" alt="Grafico di crescita — Reddito">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="growth-operations" data-title="🔎 Transazioni sul grafico" alt="Grafico di crescita — Transazioni sul grafico">
 </div>
 
 ### 📊 Allocazione degli asset
@@ -256,7 +257,7 @@ La dashboard con la modalità privacy attiva — il pulsante a forma di occhio n
 
 Scegli cosa esportare per il tuo assistente AI: la categoria, il dataset, il livello di dettaglio, il periodo e le note.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="AI Export">
 </div>
 
@@ -525,7 +526,7 @@ Lo stato dell'email dell'istanza e l'email di prova su mobile.
 
 Gli amministratori vedono cosa richiede attenzione e come intervenire; i controlli superati restano chiusi in fondo, e un badge su Amministrazione conta errori e avvisi.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Controlli di sicurezza (Admin)">
 </div>
 
@@ -533,7 +534,7 @@ Gli amministratori vedono cosa richiede attenzione e come intervenire; i control
 
 La scheda Backup di un amministratore: scegli In chiaro o Sicuro, poi Crea backup.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Backup: crearne uno (Admin)">
 </div>
 
@@ -541,7 +542,7 @@ La scheda Backup di un amministratore: scegli In chiaro o Sicuro, poi Crea backu
 
 Quando il backup è pronto, la scheda ne offre il download.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Backup pronto (Admin)">
 </div>
 
@@ -581,7 +582,7 @@ Un ripristino confermato che l'ultimo avvio ha lasciato in attesa: i backup che 
 
 Se un ripristino non va a buon fine, LibreFolio rimette i dati com'erano e spiega il motivo.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-rolled-back" alt="Ripristino annullato (Admin)">
 </div>
 
@@ -589,7 +590,7 @@ Se un ripristino non va a buon fine, LibreFolio rimette i dati com'erano e spieg
 
 La scheda del ripristino conserva l'esito dell'ultimo tentativo.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-last-result" alt="Esito dell'ultimo ripristino (Admin)">
 </div>
 
@@ -685,7 +686,7 @@ La ricerca scende nelle sezioni comprimibili e i chip dei risultati saltano al p
 
 Dopo un aggiornamento, una finestra mostra cosa è cambiato dalla tua ultima versione.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="whats-new-modal" alt="Novità">
 </div>
 
@@ -745,7 +746,7 @@ Navigazione visiva dei file con anteprime delle immagini su mobile.
 
 Gli amministratori vedono i backup conservati e impostano la pulizia automatica.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="backups" alt="Backup (Admin)">
 </div>
 
@@ -753,7 +754,7 @@ Gli amministratori vedono i backup conservati e impostano la pulizia automatica.
 
 Una barra mostra come si divide lo spazio fra database, file caricati, report e backup, rispetto al limite impostato.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="storage-bar" alt="Spazio occupato (Admin)">
 </div>
 
@@ -1103,7 +1104,7 @@ Una modifica per più asset in una volta, dalle righe selezionate della tabella 
 
 I risultati delle fonti premium compaiono per primi, in una sezione tutta loro.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Cerca Online — Fonti premium">
 </div>
 
@@ -1502,12 +1503,12 @@ Il catalogo Strumenti con la scheda dell'allocatore PAC, la sua coppia di versio
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Hub strumenti">
 </div>
 
-### 💶 PAC — Liquidità
+### 💶 PAC — Cassa
 
-Il passaggio Liquidità con liquidità da un broker, un nuovo versamento e la parte superiore di un conto esterno.
+Il passaggio Cassa con liquidità da un broker, un nuovo versamento e la parte superiore di un conto esterno.
 
 <div class="screenshot-container mobile">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidità">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cassa">
 </div>
 
 ### 🏦 PAC — Broker
@@ -1580,4 +1581,60 @@ La prova alla base del risultato: i suoi badge e i primi valori esatti dell'obie
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prova e solver">
+</div>
+
+### ⚖️ Ribilanciatore — Le tue posizioni
+
+Ogni asset con ciò che possiedi: quantità, prezzo medio pagato, valore e plus latente.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="⚖️ Ribilanciatore — Le tue posizioni">
+</div>
+
+### ⚖️ Ribilanciatore — Obiettivi
+
+La ripartizione di oggi accanto agli obiettivi, con un limite su un asset.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="⚖️ Ribilanciatore — Obiettivi">
+</div>
+
+### ⚖️ Ribilanciatore — Strategia
+
+«Investi soltanto» o «Investi e vendi», e il costo massimo che accetti.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="⚖️ Ribilanciatore — Strategia">
+</div>
+
+### ⚖️ Ribilanciatore — Fisco
+
+Le regole fiscali del calcolo: un preset e il paniere di ogni asset.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-tax" alt="⚖️ Ribilanciatore — Fisco">
+</div>
+
+### ⚖️ Ribilanciatore — Risultato
+
+L'esito, i numeri principali e l'allocazione dopo il piano.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="⚖️ Ribilanciatore — Risultato">
+</div>
+
+### ⚖️ Ribilanciatore — Piano operativo
+
+I passi numerati: prima le vendite, poi gli acquisti.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="⚖️ Ribilanciatore — Piano operativo">
+</div>
+
+### ⚖️ Ribilanciatore — Tasse del piano
+
+Quanto costano in tasse le vendite e quanto mettere da parte.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="⚖️ Ribilanciatore — Tasse del piano">
 </div>

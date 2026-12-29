@@ -13,24 +13,24 @@ from typing import Any, Optional
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.db.models import Asset, AssetProviderAssignment, BrokerUserAccess, PriceHistory
+from backend.app.db.models import Asset, AssetProviderAssignment, PriceHistory
 from backend.app.logging_config import get_logger
 from backend.app.schemas.common import DateRangeModel, MinStartDateRangeModel, OpenDateRangeModel
 from backend.app.schemas.portfolio.data_quality import DataQualityExclusionReason, DataQualityReport
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
-from backend.app.schemas.prices import FAPriceQueryItem
 from backend.app.schemas.risk.results import RiskExcludedAsset, RiskWarning
 from backend.app.schemas.risk.scope import AssetRiskScope, AssetSetRiskScope, PortfolioRiskScope, RiskQueryRequest
 from backend.app.schemas.risk.series import PreparedAssetSeries, PreparedAssetSeriesSet
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode
 from backend.app.services.assets import price_query
 from backend.app.services.assets.market_calendar import ensure_market_holidays
-from backend.app.services.assets.observed_prices import ObservedPrices
-from backend.app.services.assets.price_query import PriceQueryOperations
+from backend.app.services.assets.observed_prices import ObservedPrices, first_point_day, observe_together
+from backend.app.services.assets.price_rows import read_price_rows
 from backend.app.services.assets.profile.freshness import voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, profile_today, read_steps
 from backend.app.services.financial_math.portfolio.held_spans import asset_held_spans
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterStep, perimeter_returns
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.financial_math.portfolio.short_positions import is_short
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.market_series import days_before_the_joint_calendar, prepare_asset_series_set, prepare_asset_series_set_from_readings, series_from_the_beginning
@@ -173,6 +173,7 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
     *,
     user_id: int,
     request: RiskQueryRequest,
+    reads: PortfolioReads | None = None,
 ) -> ScopeInputs:
     scope = request.scope
     if isinstance(scope, AssetRiskScope):
@@ -201,7 +202,8 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
     if not isinstance(scope, PortfolioRiskScope):  # pragma: no cover - discriminated Pydantic union prevents this
         raise TypeError(f"Unsupported risk scope: {type(scope).__name__}")
 
-    accessible_broker_ids = await load_accessible_broker_ids(db, user_id)
+    reads = reads or PortfolioReads(db)
+    accessible_broker_ids = await load_accessible_broker_ids(reads, user_id)
     requested_broker_ids = tuple(scope.broker_ids or ())
     if requested_broker_ids:
         inaccessible_broker_ids = tuple(sorted(set(requested_broker_ids) - set(accessible_broker_ids)))
@@ -216,7 +218,7 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
 
     # R13-SEC7-1: the report (and the composition date) end by latest_range_end(); a start after that end moves to it
     date_end = min(request.date_range.end or request.date_range.start, latest_range_end())
-    report = await PortfolioService(db).get_report(
+    report = await PortfolioService(db, reads).get_report(
         user_id=user_id,
         query=PortfolioReportQuery(
             broker_ids=report_broker_ids,
@@ -320,6 +322,7 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
             request=request,
             held_at_end=requested_asset_ids,
             slice_asset_ids=tuple(scope.asset_ids or ()),
+            reads=reads,
         )
 
     return ScopeInputs(
@@ -339,9 +342,8 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
     )
 
 
-async def load_accessible_broker_ids(db: AsyncSession, user_id: int) -> tuple[int, ...]:
-    result = await db.execute(select(BrokerUserAccess.broker_id).where(BrokerUserAccess.user_id == user_id))
-    return tuple(sorted(set(result.scalars().all())))
+async def load_accessible_broker_ids(reads: PortfolioReads, user_id: int) -> tuple[int, ...]:
+    return tuple(right.broker_id for right in await reads.rights(user_id))
 
 
 async def load_existing_asset_ids(db: AsyncSession, asset_ids: set[int]) -> set[int]:
@@ -494,34 +496,34 @@ async def prepare_from_the_beginning(db: AsyncSession, prepared: PreparedAssetSe
 
 
 async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], date_range: DateRangeModel, target_currency: str) -> list[ObservedPrices]:
-    """Each asset's prices from the day before ``date_range`` to its end, refused past the price-day budget."""
+    """Each asset's prices from the day before ``date_range`` to its end, refused past the price-day budget.
+
+    The last price on or before each day at that day's rate, and the days the asset is quoted. All of them are read together
+    (EX-P7d): the rows in two statements and the rates in one, whatever the number of assets."""
     date_end = date_range.end or date_range.start
     load_start = date_range.start
     if load_start > date.min:
         load_start -= timedelta(days=1)
     # R1: the series are read by observation (``ObservedPrices``), and the preparation builds points only on the days it uses.
     # The per-day budget (J-50) is the one the price query keeps, counted as it counted: one point a day from the first one.
-    readings: list[ObservedPrices] = []
+    asset_rows = await read_price_rows(db, dict.fromkeys(asset_ids, (load_start, date_end)))
     item_days = 0
     for asset_id in asset_ids:
-        reading = await PriceQueryOperations.observed_prices(
-            FAPriceQueryItem(asset_id=asset_id, date_range=DateRangeModel(start=load_start, end=date_end), target_currency=target_currency),
-            db,
-        )
-        if reading.first_point_date is not None:
-            item_days += (date_end - reading.first_point_date).days + 1
+        first_day = first_point_day(asset_rows[asset_id].rows, asset_rows[asset_id].seed, load_start)
+        if first_day is not None:
+            item_days += (date_end - first_day).days + 1
         if item_days > price_query.MAX_BULK_ITEM_DAYS:
             # J-50: these assets over this period are more per-day points than one request may build (Z-25): a size limit, refused
             # as every other one is (D379), with the settings that bring it back within reach. Counted up to the asset that
-            # crossed the budget: the later ones are not read.
+            # crossed the budget, before any day is built.
             raise resource_limit_error(
                 f"The prices of {len(asset_ids)} asset(s) over this period would build {item_days} per-day points, more than {price_query.MAX_BULK_ITEM_DAYS}",
                 metric="price_item_days",
                 actual=item_days,
                 limit=price_query.MAX_BULK_ITEM_DAYS,
             )
-        readings.append(reading)
-    return readings
+    readings = await observe_together(db, asset_rows, load_start, date_end, target_currency)
+    return [readings[asset_id] for asset_id in asset_ids]
 
 
 async def last_prices_on(db: AsyncSession, *, asset_id: int, days: Collection[date], target_currency: str) -> dict[date, LastPrice]:
@@ -542,7 +544,9 @@ async def last_prices_on(db: AsyncSession, *, asset_id: int, days: Collection[da
     return prices
 
 
-async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optional[list[int]], apply_ownership_share: bool, request: RiskQueryRequest, held_at_end: tuple[int, ...], slice_asset_ids: tuple[int, ...] = (), read_from: Optional[date] = None) -> HeldHistory:
+async def load_held_history(
+    db: AsyncSession, *, user_id: int, broker_ids: Optional[list[int]], apply_ownership_share: bool, request: RiskQueryRequest, held_at_end: tuple[int, ...], slice_asset_ids: tuple[int, ...] = (), read_from: Optional[date] = None, reads: PortfolioReads | None = None
+) -> HeldHistory:
     """When the portfolio held each asset, and the quote days, inside the request's range, of those held on some day of
     it and sold since (``held_at_end``: the others). With them, the portfolio's own daily returns (``perimeter_returns``).
 
@@ -555,7 +559,7 @@ async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optio
     """
     date_end = min(request.date_range.end or request.date_range.start, latest_range_end())
     date_start = min(request.date_range.start, date_end)
-    run = await PortfolioService(db)._engine_run(user_id=user_id, broker_ids=broker_ids, date_to=date_end, target_currency=request.target_currency, apply_ownership_share=apply_ownership_share)
+    run = await PortfolioService(db, reads)._engine_run(user_id=user_id, broker_ids=broker_ids, date_to=date_end, target_currency=request.target_currency, apply_ownership_share=apply_ownership_share)
     read_from = min(read_from or date_start, date_start)
     held_spans = {asset_id: spans for asset_id, spans in asset_held_spans(run).items() if not slice_asset_ids or asset_id in slice_asset_ids}
     held_in_range = [asset_id for asset_id, spans in held_spans.items() if any(start <= date_end and end >= read_from for start, end in spans)]

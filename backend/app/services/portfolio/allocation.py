@@ -17,12 +17,14 @@ from backend.app.services.financial_math.portfolio.allocation_view import (
 )
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
 from backend.app.services.financial_math.portfolio.short_positions import unvalued_shorts
+from backend.app.services.portfolio.data_access import one_set_of_reads
 from backend.app.utils.datetime_utils import latest_range_end
 
 
 class PortfolioAllocationMixin:
     """The «Allocazione» tab's view. Mixed into ``PortfolioService``, which provides ``db`` and the data helpers."""
 
+    @one_set_of_reads
     async def get_allocation(self, user_id: int, query: PortfolioAllocationQuery) -> PortfolioAllocationResponse:
         """The view of the period's last day, from the page's engine run.
 

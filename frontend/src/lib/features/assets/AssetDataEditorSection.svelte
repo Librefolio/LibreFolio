@@ -27,7 +27,7 @@
     import EventDataImportModal from './EventDataImportModal.svelte';
     import DataExportModal from '$lib/components/ui/data-editor/DataExportModal.svelte';
     import {downloadAssetBackup} from '$lib/api/backupDownload';
-    import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {eventSaveErrorMessage} from '$lib/features/transactions/events/eventSaveError';
     import {rejectedMessage, saveErrorText, type Rejection} from '$lib/api/writeRefusal';
     import {logLocalError} from '$lib/api/apiErrorConsole';
@@ -74,7 +74,7 @@
     const REFUSAL_TOAST_MS = 20000;
 
     // Currency flag emoji for tab labels (I-bis #3). Empty when currency missing.
-    let currencyFlag = $derived(currency ? getCurrencyInfo(currency).flag_emoji : '');
+    let flag = $derived(currency ? currencyFlag(currency) : '');
 
     // =========================================================================
     // Column definitions
@@ -581,7 +581,7 @@
                 {:else}
                     {$t('assetDetail.eventsInCurrency', {values: {currency}})}
                 {/if}
-                <span class="emoji-flag">{currencyFlag}</span>
+                <span class="emoji-flag">{flag}</span>
             </div>
         {/if}
         <!-- One icon for the whole editor, prices and events (RN-13, B1): its title and ✕ belong to the page. -->

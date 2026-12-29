@@ -44,6 +44,7 @@ from backend.app.services.ai_export.components.types import BuildScope, Resource
 from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.assets.profile.freshness import VoiceFreshness, holding_now, voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, first_read_days, profile_today, read_steps
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -231,7 +232,7 @@ def market_snapshot_from_price_result(result: FAPriceQueryResult | None, scope: 
     )
 
 
-def load_asset_report(scope: BuildScope):
+def load_asset_report(scope: BuildScope, reads: PortfolioReads | None = None):
     """Builds the `db_resource` loader for `ASSET_REPORT_RESOURCE`.
 
     Runs `PortfolioService.get_report` exactly once per request (memoized by
@@ -257,7 +258,7 @@ def load_asset_report(scope: BuildScope):
             include_breakdown=False,
             include_positions_contribution=True,
         )
-        return await PortfolioService(session).get_report(user_id=scope.user_id, query=query)
+        return await PortfolioService(session, reads).get_report(user_id=scope.user_id, query=query)
 
     return _load
 

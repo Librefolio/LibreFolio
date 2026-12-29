@@ -451,6 +451,11 @@ def services_asset_source_refresh(verbose: bool = False, test_names: list = None
 
 
 #: X-R55's ceiling (N75) and Z-25's bulk caps (N77): one family of denial of service, one action, both files PURE.
+CALCULATION_POOL_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_calculation_pool.py",
+    "backend/test_scripts/test_services/test_calculation_shutdown.py",
+)
+
 RANGE_CEILING_TEST_PATHS = (
     "backend/test_scripts/test_services/test_range_ceiling.py",
     "backend/test_scripts/test_services/test_bulk_limits.py",
@@ -486,12 +491,21 @@ def services_price_query_sampling(verbose: bool = False, test_names: list = None
 def services_price_query_observations(verbose: bool = False, test_names: list = None) -> bool:
     """X-Q1/Q2/S1 («formule veloci»): the price query reads a series by observation and converts once for each stretch of unchanged price row and rate row."""
     print_section("Services: Price Query Observations (X-Q1, X-Q2)")
-    print_info("Testing: observed_prices (observe, series_points, ObservedPrices), PriceQueryOperations.observed_prices, get_prices_bulk")
+    print_info("Testing: observed_prices (observe, observe_together, series_points, ObservedPrices), get_prices_bulk")
     print_info("Parity: the public points and conversion errors equal the 14bb7d59e pipeline's (a copy in the test), on 18 asset/target/window cases and 7 signal cases (EMA, calendar rolling return, drawdown)")
     print_info("Count: convert_bulk is handed one conversion for each stretch of unchanged price row and rate row, not one for each day")
     print_info("Object: first_point_date, observation_dates and point_on(day), the point the public series has on that day (J's R1)")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_price_query_observations.py", test_names)
     return run_command(cmd, "Price query observation tests", verbose=verbose)
+
+
+def services_price_asset_series(verbose: bool = False, test_names: list = None) -> bool:
+    """EX-P7b: the price rows of a call are read at once, and one asset's series is computed by a plain function."""
+    print_section("Services: Price Asset Series (EX-P7b)")
+    print_info("Testing: price_rows (read_price_rows), asset_series (compute_asset_series), PriceQueryOperations.get_prices_bulk")
+    print_info("Reads: two statements for any number of assets. Parity: the series computed from pickled values equals the road of before; no cache, source plugin or engine loaded with it; built off the serving thread")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_price_asset_series.py", test_names)
+    return run_command(cmd, "Price asset series tests", verbose=verbose)
 
 
 def services_price_point_fx_rate_parity(verbose: bool = False, test_names: list = None) -> bool:
@@ -1103,6 +1117,48 @@ def services_brim_parse_pool(verbose: bool = False, test_names: list = None) -> 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_parse_pool.py", test_names)
 
     return run_command(cmd, "BRIM parse pool tests", verbose=verbose)
+
+
+def services_memory_limits(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how much memory the process may still take, and what a set of processes holds."""
+    print_section("Services: Memory Limits")
+    print_info("Testing: backend/app/services/platform/memory_limits.py")
+    print_info("Tests: the machine's free memory, cgroup v2 and v1 limits, every ancestor, files the kernel can drop, unreadable files, the processes' own share")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_memory_limits.py", test_names)
+    return run_command(cmd, "Memory limits tests", verbose=verbose)
+
+
+def services_memory_cleanup(verbose: bool = False, test_names: list = None) -> bool:
+    """Test Python's cleaning of abandoned objects, made rarer once the server has started."""
+    print_section("Services: Memory Cleanup")
+    print_info("Testing: backend/app/services/platform/memory_cleanup.py")
+    print_info("Tests: the last step of the start, what it sets apart, called twice, a ring of abandoned objects still cleaned")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_memory_cleanup.py", test_names)
+    return run_command(cmd, "Memory cleanup tests", verbose=verbose)
+
+
+def services_owned_workers(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a spawned worker that its server ends at once, whole, and that leaves with its server."""
+    print_section("Services: Owned Workers")
+    print_info("Testing: SpawnWorkerPool(owns_workers=True) of backend/app/services/risk/quant/spawn_worker.py, backend/app/services/platform/worker_process.py")
+    print_info("Tests: a job cancelled, timed out or crashed, a long request to a worker that starts, the shutdown, a group that cannot be ended, a server killed")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_spawn_worker_owned.py", test_names)
+    return run_command(cmd, "Owned workers tests", verbose=verbose)
+
+
+def services_calculation_pool(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a calculation shared out among processes, with small tasks in place of the real ones."""
+    print_section("Services: Calculation Pool")
+    print_info("Testing: backend/app/services/platform/calculation_pool.py and calculation_chief.py")
+    print_info("Tests: who works and in which order, a process killed, a call cancelled, two calls, the memory, a server stopped or killed")
+
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *CALCULATION_POOL_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Calculation pool tests", verbose=verbose)
 
 
 def services_broker(verbose: bool = False, test_names: list = None) -> bool:
@@ -2209,7 +2265,7 @@ def services_reward_values(verbose: bool = False, test_names: list = None) -> bo
 def services_current_price_fetched_at(verbose: bool = False, test_names: list = None) -> bool:
     """MF-FA: today's price row keeps fetched_at = the time of its last change (private SQLite, no server, no network)."""
     print_section("Services: Current Price fetched_at (MF-FA)")
-    print_info("Testing: services/assets/price_query.py (get_current_prices_bulk F.2/F.3), financial_math/portfolio/engine.py (_compute_price_fingerprint)")
+    print_info("Testing: services/assets/price_query.py (get_current_prices_bulk F.2/F.3), financial_math/portfolio/engine.py (compute_price_fingerprint)")
     print_info(
         "Tests: the same quote again keeps close, fetched_at and the price fingerprint; a numerically equal quote (102.50 after 102.5, 15 digits) is no change; a quote above the high, below the low or inside the bounds moves the row and stamps it; F.2 creates and stamps; a missing bound is filled and stamped; a db:last_known fallback on today's row writes nothing"
     )
@@ -3524,9 +3580,27 @@ def services_ai_export_one_at_a_time(verbose: bool = False, test_names: list = N
     """Run the AI Export queue (EX-P5): one export at a time per process (own temporary database, no network)."""
     print_section("Services: AI Export One at a Time (EX-P5)")
     print_info("Testing: backend/app/services/ai_export/turns.py, runtime_service.py (build_snapshot), api/v1/ai_export.py")
-    print_info("Tests: order, failure, cancel, closed page, no database connection while waiting, the two 90 s limits, 499 and 504")
+    print_info("Tests: order, failure, cancel, a page that closes while waiting or building, no database connection while waiting, the two 90 s limits, 499 and 504")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_ai_export_one_at_a_time.py", test_names)
     return run_command(cmd, "AI Export queue tests", verbose=verbose)
+
+
+def services_ai_export_processes(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the AI Export's processes (EX-P7c): the indicators of many assets shared out (own temporary database, no network)."""
+    print_section("Services: AI Export Processes (EX-P7c)")
+    print_info("Testing: technical_shared/series_processes.py, assets/asset_series_job.py, config/platform.py (LIBREFOLIO_AI_EXPORT_PROCESSES)")
+    print_info("Tests: same bytes with 1, 2, 3 and 4 processes; how many for so many assets; the database free meanwhile; a closed page, a time limit, a failure and a killed chief")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_ai_export_processes.py", test_names)
+    return run_command(cmd, "AI Export process tests", verbose=verbose)
+
+
+def services_ai_export_build_ahead(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the sections the AI Export builds while its processes compute (EX-P7c): no DB, no process, no network."""
+    print_section("Services: AI Export Sections Built Ahead (EX-P7c)")
+    print_info("Testing: backend/app/services/ai_export/build_ahead.py, dependencies.py (built)")
+    print_info("Tests: the answer, the error and the diagnostics of an export built in one row, whatever fails; what is built meanwhile; the series ended with the export")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_ai_export_build_ahead.py", test_names)
+    return run_command(cmd, "AI Export sections built ahead tests", verbose=verbose)
 
 
 def services_provider_errors(verbose: bool = False, test_names: list = None) -> bool:
@@ -3597,6 +3671,15 @@ def services_tools_lifecycle(verbose: bool = False, test_names: list = None) -> 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_tools_executor.py", test_names)
     return run_command(cmd, "Tool lifecycle tests", verbose=verbose)
+
+
+def services_tools_process_one(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a Tool worker ended with its helpers gives its place back on a server that runs in a container."""
+    print_section("Services: Tool Clean-up in a Container")
+    print_info("Testing: the clean-up of backend/app/services/tools/process_tree.py when the server is process 1, or another process is")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_tools_process_one.py", test_names)
+    return run_command(cmd, "Tool clean-up in a container tests", verbose=verbose)
 
 
 def services_tools_worker_startup(verbose: bool = False, test_names: list = None) -> bool:
@@ -3985,6 +4068,15 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "price-asset-series",
+        services_price_asset_series,
+        name="Price Asset Series",
+        desc="EX-P7b: read_price_rows reads the rows and seeds of any number of assets in two statements; compute_asset_series, on pickled task and answer, gives the series and signals of the road of before (ten shapes of price rows), in a worker thread, loading no cache, source plugin or database engine; items of both roads answer in order in one request",
+        # PURE: a private SQLite file under tmp_path built with create_all; the market holiday table replaced by monkeypatch; one subprocess that imports modules only; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "price-point-fx-rate-parity",
         services_price_point_fx_rate_parity,
         name="Price Point FX Rate Parity",
@@ -4348,6 +4440,42 @@ Note: No backend server required.
         services_transaction_decimal_places,
         name="Transaction Decimal Places",
         desc="C-97a: quantities keep 10 decimals; over a limit (quantity 10, cash and cost basis 6, 15 significant digits) refused at /validate and /commit on its row, never rounded; balances summed exactly; held set; BRIM parse does not refuse (D2)",
+    )
+    add_test(
+        cat,
+        "memory-limits",
+        services_memory_limits,
+        name="Memory Limits",
+        desc="platform/memory_limits.py on made-up /proc and cgroup folders: MemAvailable, cgroup v2 and v1, the tightest of every ancestor, the files the kernel can drop taken off, never below zero, unknown when a file cannot be read; the memory a set of processes holds, by share",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "memory-cleanup",
+        services_memory_cleanup,
+        name="Memory Cleanup",
+        desc="platform/memory_cleanup.py: the last startup step, never skipped, sets the thresholds and what the start leaves apart; nothing abandoned is kept; called twice it changes nothing more; a ring abandoned later is still cleaned, young or old",
+        # PURE: the collector of the pytest process, put back as it was after each test.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "owned-workers",
+        services_owned_workers,
+        name="Owned Workers",
+        desc="SpawnWorkerPool(owns_workers=True): the worker stays between jobs, in a process group of its own; a job cancelled, twice too or while the worker starts with an 8 MB request, returns within a second and leaves no process; timeout, crash and the handler's error; the shutdown ends the job at work, and one in line or about to start its worker starts none, for the plain pools too; a group that cannot be ended keeps its place; a server killed takes the worker with it, idle or at work",
+        # PURE: every process is started by the test, one worker at a time; no lane port, no DB.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "calculation-pool",
+        services_calculation_pool,
+        name="Calculation Pool",
+        desc="platform/calculation_pool.py and calculation_chief.py with small tasks: who works by CPUs, caller and memory; the answers' order, more than 255 tasks; a helper or the chief killed, an error with its class; a cancelled call, the shutdown, the idle time; two calls at once share one chief in line; the ceiling half way; nothing but numbers in the log. A uvicorn server stopped or killed with a calculation at work leaves no process",
+        # PURE: every process is started by the test (four at most); its own servers on a Unix socket in a short folder
+        # under /tmp, their data and logs in tmp_path; no lane port, no DB. Whatever is left is killed by its identity.
+        isolation="pure",
     )
     add_test(cat, "broker", services_broker, name="Broker Service", desc="CRUD, initial deposits, summaries")
     add_test(cat, "user-profile", services_user_profile, name="User Profile", desc="Username/email update, validation")
@@ -6590,7 +6718,23 @@ Note: No backend server required.
         "ai-export-one-at-a-time",
         services_ai_export_one_at_a_time,
         name="AI Export One at a Time",
-        desc="EX-P5: one export at a time per process, first come first served; a failed, cancelled or stuck export lets the next one start, a waiting one holds no database connection and leaves when its page closes (own temporary database)",
+        desc="EX-P5: one export at a time per process, first come first served; a failed, cancelled or stuck export lets the next one start, a waiting one holds no database connection, and either stops when its page closes (own temporary database)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "ai-export-processes",
+        services_ai_export_processes,
+        name="AI Export Processes",
+        desc="EX-P7c: the indicators of five assets or more shared out among processes, with the bytes of the server alone; how many, LIBREFOLIO_AI_EXPORT_PROCESSES, the database free meanwhile, and an export that stops ends its processes (own temporary database)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "ai-export-build-ahead",
+        services_ai_export_build_ahead,
+        name="AI Export Sections Built Ahead",
+        desc="EX-P7c: while other processes compute the held assets' indicators the server builds the other sections; the same sections, error and diagnostics as an export built in one row, for every mix of required, optional and failing sections",
         isolation="pure",
     )
     add_test(
@@ -6646,6 +6790,15 @@ Note: No backend server required.
         name="Tool Lifecycle",
         desc="Owned spawn workers, quotas, ready/ACK, cancellation, the signal of a server that stops (every open item answers), PID identity and full-tree cleanup",
         exclusive_because=("owns native POSIX process groups and exercises forceful teardown and executor quarantine; requires an explicitly leased lifecycle run rather than concurrent shared-backend manual review"),
+    )
+    add_test(
+        cat,
+        "tools-process-one",
+        services_tools_process_one,
+        name="Tool Clean-up in a Container",
+        desc="A worker ended before its helpers, on a server that is process 1 or runs under one that collects nobody: the clean-up ends at once and the place comes back; two Rebalancer plans interrupted, by the user and by a crash, lose no place and a third is answered; a process still running in the group is never taken for an ended one",
+        # PURE: every process is started by the test; an interpreter of its own takes the duties of process 1; no lane port, no DB.
+        isolation="pure",
     )
     add_test(
         cat,

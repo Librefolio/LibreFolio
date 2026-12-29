@@ -8,8 +8,8 @@ Everything here is pure arithmetic on the exact scenario and answers with the en
 
 * ``resolve_scenario_limits`` turns every limit into an amount against a reference;
 * ``check_minimum_above_maximum``, ``check_minimums_exceed_reference`` and ``check_maximum_below_current`` are the three checks
-  of M1, each returning ``LimitProblem`` rows that say which entries are the cause (T12). The public issue codes and the
-  request fields come with contract 2.0.0 (A4): the ``code`` strings here are the names that A4 will publish;
+  of M1, each returning ``LimitProblem`` rows that say which entries are the cause (T12). The public issue code of
+  each is ``allocation.<code>``, published by ``check_limits``;
 * ``limited_entries`` lists every entry that carries a limit, for the planner's «no solution» rule after the calculation (M20).
 
 The three checks live here because ``pa/normalize`` already had more than a thousand lines when they were written;

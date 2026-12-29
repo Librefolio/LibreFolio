@@ -13,7 +13,7 @@
     import DataImportModal from '$lib/components/ui/data-editor/DataImportModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
-    import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {_ as t} from '$lib/i18n';
 
     // =========================================================================
@@ -30,8 +30,7 @@
 
     let {open = $bindable(false), currency, onimport, onclose}: Props = $props();
 
-    let currencyFlag = $derived(currency ? getCurrencyInfo(currency).flag_emoji : '');
-    let currencyLabel = $derived(currency ? `${currency} ${currencyFlag}`.trim() : '');
+    let currencyLabel = $derived(currency ? `${currency} ${currencyFlag(currency)}`.trim() : '');
 
     // =========================================================================
     // Column definitions for asset prices
