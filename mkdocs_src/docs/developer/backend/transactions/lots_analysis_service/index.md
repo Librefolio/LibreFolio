@@ -27,7 +27,7 @@ flowchart LR
 The service keeps the orchestration and the database reads:
 
 - `get_lots_analysis_methods()`, the API's entry, and `get_assets_lots_analysis_methods()`, the same for several assets,
-  with `read_lots_rows()`, `_build_inputs()`, `_replay()`, `_derive()` and `_method_analysis()` (see
+  with `read_lots_rows()`, `_build_inputs()`, `_answer()` and `LotsCalculation` (`replays()`, `derive()`) (see
   [Processing Pipeline](pipeline.md));
 - `get_lots_analysis()`, one method read flat, for Python callers (see [Response Shape](api.md#response-shape));
 - the response builders: lot summaries (`_build_lot_summaries()`), Gantt segments (`_build_gantt_segments()`), event
