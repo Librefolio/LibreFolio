@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import multiprocessing
 import os
 import signal
 import subprocess
@@ -69,6 +70,19 @@ def _gone(process: psutil.Process) -> bool:
         return not process.is_running() or process.status() == psutil.STATUS_ZOMBIE
     except psutil.NoSuchProcess:
         return True
+
+
+@pytest.fixture(autouse=True)
+def _every_worker_ended() -> Iterator[None]:
+    """End the workers a failed test leaves alive. Nobody else would: ``multiprocessing`` ends them when the interpreter
+    exits, and a pytest run here leaves with ``os._exit`` (``conftest.py``)."""
+    yield
+    started = {process.pid for process in multiprocessing.active_children()}
+    left = [child for child in psutil.Process().children() if child.pid in started and not _gone(child)]
+    for worker in left:
+        worker.kill()
+    psutil.wait_procs(left, timeout=PATIENCE_SECONDS)
+    assert not left, f"the test left its workers alive, ended now: {[worker.pid for worker in left]}"
 
 
 async def _long_job(pool: SpawnWorkerPool, marker: Path) -> tuple[asyncio.Task, psutil.Process]:
