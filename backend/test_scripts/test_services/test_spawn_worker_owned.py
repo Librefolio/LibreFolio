@@ -3,6 +3,8 @@
 What the option changes, and what a caller without it keeps, is in ``test_risk_spawn_worker.py``. The jobs are its own
 (``worker_handlers.py``), and the ones that need helpers are in ``test_calculation_pool.py``.
 
+The last tests are for both kinds of worker: a shutdown that meets a job, or the end of a worker, ends in order.
+
 PURE: no database, no server, no port; every process is started here. One worker at a time, about 1 s to start.
 """
 
@@ -15,6 +17,7 @@ import signal
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -26,6 +29,7 @@ from backend.app.services.risk.quant import spawn_worker
 from backend.app.services.risk.quant.spawn_worker import (
     SpawnWorkerCancelledError,
     SpawnWorkerCrashedError,
+    SpawnWorkerError,
     SpawnWorkerPool,
     SpawnWorkerRemoteError,
     SpawnWorkerTimeoutError,
@@ -248,3 +252,118 @@ async def test_a_worker_leaves_when_its_server_is_killed(tmp_path: Path, at_work
         await _until(lambda: _gone(worker), "the worker gone after its server")
     finally:
         _end(server, worker)
+
+
+KINDS = pytest.mark.parametrize("owns_workers", [pytest.param(False, id="plain"), pytest.param(True, id="owned")])
+
+
+@pytest.mark.asyncio
+@KINDS
+@pytest.mark.parametrize("dies", [pytest.param(True, id="its-worker-dies"), pytest.param(False, id="at-work")])
+async def test_a_shutdown_that_meets_a_job_raises_nothing_and_ends_it_with_the_pool_s_own_error(tmp_path: Path, owns_workers: bool, dies: bool) -> None:
+    pool = _pool(owns_workers=owns_workers)
+    job, worker = await _long_job(pool, tmp_path / "started")
+    if dies:
+        worker.kill()
+    ended, of_the_job = await asyncio.gather(pool.shutdown(), job, return_exceptions=True)
+    assert ended is None and isinstance(of_the_job, SpawnWorkerError)
+    assert _gone(worker) and pool.process_ids == ()
+
+
+def _meet(monkeypatch: pytest.MonkeyPatch, lane: spawn_worker._WorkerLane, moment: str, act: Callable[[], object]) -> tuple[threading.Thread, list[object]]:
+    """Have another thread act while ``lane`` ends its worker, at a point the test chooses: as it begins to look at the
+    process (``is_alive``), or once it has closed it (``close``). What the action gave, or raised, goes in the list."""
+    said: list[object] = []
+
+    def other() -> None:
+        try:
+            said.append(act())
+        except Exception as exc:  # whatever it is, it is what the caller would get
+            said.append(exc)
+
+    thread, real = threading.Thread(target=other), getattr(lane._process, moment)
+
+    def meet() -> object:
+        answer = real() if moment == "close" else None
+        if thread.ident is None:
+            thread.start()
+            thread.join(timeout=2.0)  # an action that does not wait for the end of the worker is over well within this
+        return answer if moment == "close" else real()
+
+    monkeypatch.setattr(lane._process, moment, meet)
+    return thread, said
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("moment", ["is_alive", "close"])
+async def test_a_second_stop_waits_for_the_first_and_finds_nothing_left_to_end(monkeypatch: pytest.MonkeyPatch, moment: str) -> None:
+    pool = _pool(owns_workers=False)
+    await pool.submit({"action": "echo", "value": 1})
+    (lane,) = pool._lanes
+    worker = psutil.Process(lane.process_id)
+    second, said = _meet(monkeypatch, lane, moment, lambda: (lane.stop(), _gone(worker)))
+    await asyncio.to_thread(lane.stop)
+    await asyncio.to_thread(second.join, PATIENCE_SECONDS)
+    assert said == [(None, True)] and lane.process_id is None
+
+
+@pytest.mark.asyncio
+async def test_a_job_that_starts_while_the_worker_before_ends_gets_one_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    pool = _pool(owns_workers=False)
+    try:
+        before = await pool.submit({"action": "echo", "value": 1})
+        (lane,) = pool._lanes
+        job, said = _meet(monkeypatch, lane, "close", lambda: lane.run({"action": "echo", "value": 2}, timeout_seconds=PATIENCE_SECONDS, queue_wait_seconds=0.0).payload)
+        await asyncio.to_thread(lane.stop)
+        await asyncio.to_thread(job.join, PATIENCE_SECONDS)
+        assert said == [{"value": 2, "pid": lane.process_id}] and lane.process_id != before.worker_pid
+    finally:
+        await pool.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_a_job_that_looks_at_its_worker_just_closed_ends_with_the_pool_s_own_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The shutdown closes the process, and goes on only when the job has looked at it."""
+    pool = _pool(owns_workers=False)
+    try:
+        job, worker = await _long_job(pool, tmp_path / "started")
+        (lane,) = pool._lanes
+        process, stop, closed, looked = lane._process, lane.stop, threading.Event(), threading.Event()
+        look, close, shutdown = process.is_alive, process.close, threading.Thread(target=stop)
+
+        def look_once_it_is_closed() -> bool:
+            if threading.current_thread() is not shutdown:
+                if shutdown.ident is None:
+                    shutdown.start()
+                closed.wait(PATIENCE_SECONDS)
+            return look()
+
+        def close_and_wait() -> None:
+            close()
+            closed.set()
+            looked.wait(PATIENCE_SECONDS)
+
+        monkeypatch.setattr(process, "is_alive", look_once_it_is_closed)
+        monkeypatch.setattr(process, "close", close_and_wait)
+        monkeypatch.setattr(lane, "stop", lambda: (looked.set(), stop()))  # called by the job once it has its error
+        with pytest.raises(SpawnWorkerCrashedError):
+            await job
+        await asyncio.to_thread(shutdown.join, PATIENCE_SECONDS)
+        assert closed.is_set() and _gone(worker)
+    finally:
+        await pool.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_an_error_nobody_s_stop_caused_keeps_its_class(monkeypatch: pytest.MonkeyPatch) -> None:
+    pool = _pool(owns_workers=False)
+
+    def refuse(*_: object, **__: object) -> None:
+        raise LookupError("not a worker's error")
+
+    monkeypatch.setattr(pool._lanes[0], "_send_request", refuse)
+    try:
+        with pytest.raises(LookupError):
+            await pool.submit({"action": "echo", "value": 1})
+    finally:
+        await pool.shutdown()
