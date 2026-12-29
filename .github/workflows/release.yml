@@ -13,9 +13,9 @@ on:
 
 
 
-# For release-pipeline: the two jobs of the public demo have their own, read only.
+# For release-pipeline: the two jobs of the public demo have their own.
 permissions:
-  contents: write     # Required to push to the gh-pages branch with mkdocs gh-deploy
+  contents: write     # Required to push the guide to the gh-pages branch
   packages: write     # Required to push images to GHCR
   id-token: write     # Required to sign the build attestation of the images (keyless: GitHub OIDC + Sigstore)
   attestations: write # Required to store the build attestation of the images
@@ -404,7 +404,8 @@ jobs:
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
       # The public docs site follows stable releases only (and manual runs from main):
-      # a GitHub prerelease never deploys it.
+      # a GitHub prerelease never deploys it. The branch also holds the public demo: this
+      # replaces the guide and keeps the demo online (scripts/pages_site.py).
       - name: Deploy to gh-pages branch
         if: github.ref_name == 'main' || (github.event_name == 'release' && !github.event.release.prerelease)
         run: pipenv run ./dev.py mkdocs deploy
@@ -549,26 +550,22 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
-  # A stable release only, like the docs, and after them: a release that stops publishes no demo. The one job that sees the
-  # key, and only in its last step. It installs nothing: publishing needs node and git, and no package runs beside the key.
+  # A stable release only, like the docs, and after them: a release that stops publishes no demo. The guide and the demo live
+  # on one branch, gh-pages: this job replaces the demo and keeps the guide. It is the one job of the demo that may write,
+  # and it installs nothing: publishing needs git and the runner's own python3, and no package runs beside its token.
   publish-demo:
     name: Publish the Public Demo
     needs: [release-pipeline, public-demo]
     if: github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # A checkout, the demo, and the site online: about 415 MB of guide to download, as the guide's job has just left it.
+    timeout-minutes: 25
     permissions:
-      contents: read
+      contents: write
     steps:
+      # It leaves its token in the folder, for the push.
       - name: Checkout repository
         uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: '24'
 
       - name: Download the public demo
         uses: actions/download-artifact@v7
@@ -576,29 +573,18 @@ jobs:
           name: public-demo
           path: frontend/demo-site/
 
-      # The demo is published as one commit.
+      # The site is published as one commit.
       - name: Setup Git User
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
-      # publish.mjs refuses a demo with parts missing, or recorded by another version than the images'.
-      # DEMO_REPOSITORY (owner/name) and DEMO_CLOUD_URL (optional) are repository variables, DEMO_DEPLOY_KEY is a
-      # deploy key of that repository with write access. If only this job fails, it can be run again, or the site of
-      # «Archive the public demo» published from a computer: ./dev.py mkdocs demo-publish.
+      # It refuses a demo with parts missing, or recorded by another version than the images', and stops before the site
+      # weighs more than GitHub Pages takes. DEMO_CLOUD_URL is a repository variable, optional: the address «Cloud» opens.
+      # If only this job fails, it can be run again, or the site of «Archive the public demo» published from a computer:
+      # ./dev.py mkdocs demo-publish.
       - name: Publish the public demo
         env:
-          DEMO_DEPLOY_KEY: ${{ secrets.DEMO_DEPLOY_KEY }}
-          DEMO_REPOSITORY: ${{ vars.DEMO_REPOSITORY }}
           DEMO_CLOUD_URL: ${{ vars.DEMO_CLOUD_URL }}
           DEMO_VERSION: ${{ needs.release-pipeline.outputs.version }}
-        run: |
-          if [ -z "$DEMO_DEPLOY_KEY" ] || [ -z "$DEMO_REPOSITORY" ]; then
-            echo "::notice title=Public demo::Demo not configured: recorded and checked, not published"
-            exit 0
-          fi
-          key="$RUNNER_TEMP/demo_deploy_key"
-          trap 'rm -f "$key"' EXIT
-          (umask 077 && printf '%s\n' "$DEMO_DEPLOY_KEY" > "$key")
-          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-          node frontend/scripts/demo/publish.mjs --to "git@github.com:$DEMO_REPOSITORY.git" --version "$DEMO_VERSION" ${DEMO_CLOUD_URL:+--cloud "$DEMO_CLOUD_URL"}
+        run: python3 scripts/pages_site.py demo --version "$DEMO_VERSION" ${DEMO_CLOUD_URL:+--cloud "$DEMO_CLOUD_URL"}
