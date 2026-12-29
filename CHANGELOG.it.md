@@ -146,6 +146,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Le tabelle mostrano i numeri compatti**: 2 decimali, o le prime 2 cifre significative di un numero più piccolo (0,026 per 0,02600996), con il valore intero in «Copia cella» e «Copia righe»; i decimali di una colonna si allineano sulla pagina visibile. Dettagli, tooltip, avvisi dell'importazione (anche le commissioni in cripto) e campi di modifica mostrano ogni cifra, mai un esponente, e il valore di un evento programmato si salva esattamente come scritto. Nei grafici dei lotti il prezzo unitario è compatto, il rapporto di split esatto.
 - Anteprima del costo medio: i giorni senza tasso di cambio sono scritti come intervalli (3 – 5 mar 2026) invece di una data ciascuno.
 - Editor in blocco: gli eventi di interesse e scadenza mostrano le stesse icone del resto dell'app.
+- **Il prezzo unitario si legge intero**: nell'elenco delle transazioni e nell'editor in blocco la colonna «Prezzo unitario» è larga quanto l'importo accanto, e «Movimento» è più larga in «Ricollega eventi». Se in una di queste due tabelle avevi già ridimensionato una colonna, tiene le vecchie larghezze finché non ne ripristini la disposizione.
 
 #### 🪙 Premi in natura (staking, airdrop)
 

@@ -146,6 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tables show numbers compact**: 2 decimals, or the first 2 significant digits of a smaller number (0.026 for 0.02600996), with the whole value in «Copy cell» and «Copy rows»; the decimals of a column line up on the visible page. Details, tooltips, import notices (crypto fees too) and edit fields show every digit, never an exponent, and a scheduled event's value is saved exactly as typed. In the lots charts the unit price is compact, the split ratio exact.
 - Average cost preview: the days without an exchange rate are written as ranges (3 – 5 Mar 2026) instead of one date each.
 - Bulk editor: interest and maturity events show the same icons as the rest of the app.
+- **The unit price reads whole**: in the transactions list and in the Bulk editor the «Unit price» column is as wide as the amount beside it, and «Movement» is wider in «Relink events». If you had resized a column of one of these two tables before, it keeps its old widths until you reset its layout.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 

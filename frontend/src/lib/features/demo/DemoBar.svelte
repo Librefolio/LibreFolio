@@ -41,6 +41,8 @@
     const installUrl = $derived(docsUrl('/mkdocs/user/installation/', $currentLanguage).replace('/mkdocs/', PUBLIC_PROJECT_URL));
 
     const say = (message: BarMessage) => writeMessage(message, $_);
+    // At rest the sentence the sidebar already says follows: not advice. A notice may be one sentence only: no line under it.
+    const sentence = $derived([text.body ? say(text.body) : '', notice ? '' : $_('legal.disclaimerShort')].join(' ').trim());
 
     /** Every answer the app holds is old: at once, because a new page asks right after the notices are taken away. */
     function askAgain(): void {
@@ -107,8 +109,9 @@
     <!-- On a phone the bold sentence and the links share the first line, and the second sentence goes under both. -->
     <div class="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-wrap sm:items-baseline sm:gap-x-2.5">
         <strong class="min-w-0 flex-1 text-[13px] sm:flex-none sm:text-sm" data-testid="demo-bar-title">{say(text.title)}</strong>
-        <!-- At rest the sentence the sidebar already says follows: not advice. -->
-        <span class="order-2 basis-full sm:basis-auto" data-testid="demo-bar-body">{[text.body ? say(text.body) : '', notice ? '' : $_('legal.disclaimerShort')].join(' ').trim()}</span>
+        {#if sentence}
+            <span class="order-2 basis-full sm:basis-auto" data-testid="demo-bar-body">{sentence}</span>
+        {/if}
     </div>
     <div class="flex shrink-0 gap-3.5">
         <a class={LINK} href={installUrl} target="_blank" rel="noopener noreferrer" data-testid="demo-bar-install">

@@ -89,7 +89,7 @@ describe('the language the app is read in', () => {
         const preferred = async () => ((await (await fetch(PREFERENCES)).json()) as {language: string}).language;
         return {storage, refused, preferred};
     }
-    const WORDS: Record<string, string> = {en: 'Nothing is saved in the demo', it: 'Nella demo non si salva', fr: 'Rien n’est enregistré dans la démo', es: 'En la demo no se guarda nada'};
+    const WORDS: Record<string, string> = {en: 'Nothing can be saved in the demo', it: 'Nella demo non è possibile salvare', fr: 'Dans la démo, il n’est pas possible d’enregistrer', es: 'En la demo no es posible guardar'};
 
     it.each([
         ['nothing kept, a browser in Italian', null, 'it-IT', 'it'],
