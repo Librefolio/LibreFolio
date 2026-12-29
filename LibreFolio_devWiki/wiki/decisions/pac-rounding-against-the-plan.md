@@ -88,8 +88,10 @@ unverified plan is the one outcome this package exists to prevent", `planner.py`
 Rates were stored with ten decimals (`FxRate.rate`, `RealDecimal(24, 10)`), so three coherent rates can miss their
 triangle by storage error. `normalize.validate_fx_coherence` refuses a BUY conversion c→q whose value through the
 valuation currency V beats the direct rate beyond that error:
-`rate(c→q)·(1−s)·rate(q→V) > rate(c→V)·(1+β)`, with **β = h·(1/R₁ + 1/R₂ + 1/R₃)** over the three stored values and
-**h = 5·10⁻¹¹** (half a unit of the tenth decimal) → issue **`allocation.fx_rate_inconsistent`**. Inside the band
+`rate(c→q)·(1−s)·rate(q→V) > rate(c→V)·(1+β)`, with **β = h·(1/R₁ + 1/R₂ + 1/R₃) + 3·u** over the three stored
+values, **h = 10⁻¹⁰** (one whole unit of the tenth decimal) and u = 10⁻¹⁴ → issue **`allocation.fx_rate_inconsistent`**.
+The units are whole because a stored rate is cut, never rounded: an old row can be almost one unit of the tenth decimal
+low, and read the other way round too high by as much (`_FX_STORED_RATE_UNIT`, `5a4a640ef4`). Inside the band
 the cross rate is accepted and the conversion is **planned at the triangle**:
 `calculate_planning_fx_rate()` (`numeric.py`) returns **min(spot·(1−s), val(origin)/val(destination))**, so even an
 accepted cross rate creates no value; the published spot stays the user's, and `spread_loss` is 0 at the triangle.
