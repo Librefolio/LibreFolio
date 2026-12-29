@@ -48,6 +48,11 @@ ne choisit pas quelle limite assouplir.
    les transferts et les changes de devises, dans l'ordre indiqué, puis les achats,
    un tableau par courtier, avec l'en-tête **Achats sur** suivi du nom du courtier. Le
    détail d'un ordre fonctionne comme dans le PAC.
+
+    <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+        <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="Le Plan opérationnel en étapes numérotées : un versement chez le courtier, puis le tableau Ventes sur Interactive Brokers, avec la vente de 6 titres Apple, son prix, sa plus-value et son impôt, puis Achats sur Interactive Brokers, avec l'achat de 5 titres Microsoft">
+    </div>
+
 4. **Expositions – aujourd'hui, après le plan, objectif** : comment l'ensemble du portefeuille,
    liquidités comprises, se répartit selon le type d'actif, le secteur et le pays, aujourd'hui, après le
    plan et au niveau de votre cible. Les liquidités constituent la dernière ligne de chaque graphique. Les graphiques ne

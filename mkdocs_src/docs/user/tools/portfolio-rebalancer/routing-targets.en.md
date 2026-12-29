@@ -21,7 +21,9 @@ itself a minimum in the **Limits** column of the **Targets** step (see
 
 ## ⚖️ Targets {: #targets }
 
-<!-- [Screenshot Placeholder: tools/rebalancer-step-targets — the Now column, the targets and a limit] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="The Targets step of the Rebalancer: the note on what to write in the Limits column; for each Asset its weight today, its target percentage and its min and max fields, with a maximum of 9000 on Apple; and the Total row at 100%, with the maximum of the limits">
+</div>
 
 Here the targets split the **total that enters the plan**, which the step names
 in its first line: the positions at today's price, plus the cash and the

@@ -15,6 +15,10 @@ compra allí. Para que el plan alcance un valor determinado de un activo, asigna
 
 ## ⚖️ Objetivos {: #targets }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-targets" alt="El paso Objetivos del Reequilibrador: la nota sobre qué escribir en la columna Límites; para cada activo su peso de hoy, su porcentaje objetivo y sus campos min y max, con un máximo de 9000 en Apple; y la fila Total al 100 %, con el máximo de los límites">
+</div>
+
 Aquí los objetivos reparten el **total que entra en el plan**, que el paso nombra
 en su primera línea: las posiciones al precio de hoy, más el efectivo y las
 aportaciones que hayas elegido. Llamémoslo $F$. Un objetivo $w_i$ por fila, en porcentaje,

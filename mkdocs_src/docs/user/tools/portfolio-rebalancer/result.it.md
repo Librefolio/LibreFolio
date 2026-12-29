@@ -47,6 +47,11 @@ non sceglie quale limite allentare.
    i trasferimenti e i cambi valuta, nell'ordine mostrato, poi gli acquisti,
    una tabella per broker (**Acquisti su** seguito dal nome del broker). Il
    dettaglio di un ordine funziona come nel PAC.
+
+    <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+        <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="Il Piano operativo a passaggi numerati: un versamento sul Broker, poi la tabella Vendite su Interactive Brokers, con la vendita di 6 quote di Apple, con prezzo, plusvalenza e tassa, poi Acquisti su Interactive Brokers, con l'acquisto di 5 quote di Microsoft">
+    </div>
+
 4. **Esposizioni – oggi, dopo il piano, obiettivo**: come l'intero portafoglio,
    liquidità inclusa, si distribuisce per tipo di asset, settore e paese, oggi, dopo il
    piano e rispetto al tuo obiettivo. La liquidità è l'ultima riga di ogni grafico. I grafici non

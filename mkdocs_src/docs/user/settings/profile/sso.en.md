@@ -31,7 +31,7 @@ From then on you sign in with either. When LibreFolio can send emails, it tells 
 
 An account created **from** the provider is linked from the start.
 
-!!! warning "A yellow notice in this row: act before you leave"
+!!! warning "An amber notice in this row: act before you leave"
 
     Your administrator may let only the provider in, or your account may have no way in left. You are still inside, but
     when this session ends you stay out. Link your account now or, if the notice says so, ask an administrator for a link

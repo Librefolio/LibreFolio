@@ -60,7 +60,7 @@ Cada campo mantiene su propio estado:
 - Al cambiar un campo, aparecen **Guardar** y **Deshacer**; la cabecera ofrece **Guardar todo** y **Deshacer todo**
   para todos los campos modificados.
 - Cuando un valor guardado difiere del **valor predeterminado de la instancia** (establecido por tu administrador en
-  [Configuración global](../../admin/settings/index.md)), aparece un botón naranja **Restablecer al valor predeterminado**: devuelve
+  [Configuración global](../../admin/settings/index.md)), aparece un botón ámbar **Restablecer al valor predeterminado**: devuelve
   el valor predeterminado al campo, listo para guardar. **Restablecer todo a los valores predeterminados** lo hace para todos
   los campos.
 

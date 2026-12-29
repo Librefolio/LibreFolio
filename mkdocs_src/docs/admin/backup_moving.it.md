@@ -210,6 +210,8 @@ Per aprirne uno, con `--identity-file`: il comando non cambia nulla e termina co
 | LibreFolio non si avvia e il suo log contiene `The data could not be put back from the safety backup` | Anche il ripristino dei dati precedenti è fallito, per esempio per un errore del disco o dei permessi, oppure un backup di sicurezza è cambiato sul disco | Correggi la causa indicata dal log: ogni avvio riprova |
 | `Failed to apply database migrations` dopo una decompressione a mano | Un archivio da un LibreFolio più recente, o una migrazione che fallisce: il log contiene l'errore | Per un archivio più recente, `docker compose down`, poi usa la versione che l'ha creato o una più recente ([Mai all'indietro](#never-backwards)) |
 
+Su un'istanza gestita, un ripristino riportato allo stato precedente può lasciare l'istanza chiusa, se nei dati di adesso il titolare non ha un account. [`backup pending`](cli_backup/pending.md#backup-pending) dice cosa fare.
+
 Finché lo stato del ripristino non si può leggere, nessuna copia controllata viene rimossa.
 
 ### 🖱️ Cosa dice Impostazioni › Amministrazione › Backup {: #restore-settings-problems }
