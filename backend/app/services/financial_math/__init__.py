@@ -9,8 +9,8 @@ A calculation here owns its whole problem. It takes the plain data of the proble
 FX service for conversions, the base currency from the settings service, the shared
 data-quality thresholds, the cache — instead of receiving values prepared by its caller.
 Where a calculation needs its own data from the database, it reads it at named points:
-the portfolio engine, with the configured FX pairs its data-quality report names, the
-Yield on Cost loaders, the ledger totals and the split links.
+the portfolio engine, with the reads its request shares (``portfolio/scope_reads.py``) and the
+configured FX pairs its data-quality report names, the Yield on Cost loaders, the ledger totals and the split links.
 
 Engines, services and API handlers call this layer; it does not depend on them. It never
 imports orchestration services (``portfolio_service``, ``broker_service``,
