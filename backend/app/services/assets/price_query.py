@@ -23,11 +23,6 @@ from backend.app.db.models import (
 from backend.app.db.precision import storable_price
 from backend.app.schemas import (
     FAPricePoint,
-    SignalCadence,
-    SignalDomain,
-    SignalEventPoint,
-    SignalExecutionContext,
-    SignalPricePoint,
     SignalSourceCapability,
     SignalVolumeKind,
 )
@@ -44,17 +39,18 @@ from backend.app.schemas.provider import (
     FAVolumeKind,
 )
 from backend.app.services.assets import bulk_current, core
+from backend.app.services.assets.asset_series import AssetSeriesTask, compute_asset_series, cut_to_request, prepared_series_bundle, series_target, signal_context, signal_inputs
 from backend.app.services.assets.base import ASSET_HISTORY_MIN_FALLBACK, AssetRateLimitedError, AssetSourceProvider
 from backend.app.services.assets.first_prices import first_price_days
 from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.assets.observed_prices import ObservedPrices, fill_point, observe, series_points
+from backend.app.services.assets.price_rows import PriceRow, read_price_rows
 from backend.app.services.assets.price_sampling import SampleResolution, choose_resolution, resolve_sample_references, sample_dates
 from backend.app.services.assets.price_store import storable_current_value
 from backend.app.services.assets.registry import AssetProviderRegistry
 from backend.app.services.financial_math.fx_rates import fx_days_back
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.fx.conversion_issues import day_issue, group_fx_issues, split_fx_issues
-from backend.app.services.market_series import mark_market_closed_carries, prepare_asset_series_set
 from backend.app.services.plugin_settings import runtime
 from backend.app.services.signals.execution import SignalPreparedSeriesBundle
 from backend.app.services.signals.sampling import sample_signal_result
@@ -258,11 +254,8 @@ class PriceQueryOperations:
 
         For the risk, which asks the last price on or before a day at that day's rate, and the days another asset quotes."""
         start, end = request.date_range.start, request.date_range.end
-        rows = list((await session.execute(select(PriceHistory).where(and_(PriceHistory.asset_id == request.asset_id, PriceHistory.date >= start, PriceHistory.date <= end)).order_by(PriceHistory.date))).scalars().all())
-        seed = None
-        if not rows or rows[0].date > start:
-            seed = (await session.execute(select(PriceHistory).where(and_(PriceHistory.asset_id == request.asset_id, PriceHistory.date < start)).order_by(PriceHistory.date.desc()).limit(1))).scalars().first()
-        return await observe(session, request.asset_id, rows, seed, start, end, request.target_currency)
+        read = (await read_price_rows(session, {request.asset_id: (start, end or start)}))[request.asset_id]
+        return await observe(session, request.asset_id, read.rows, read.seed, start, end, request.target_currency)
 
     @staticmethod
     def _sampled_points(known: list[PriceHistory], plan: _SamplePlan) -> tuple[list[PriceHistory], list[date_type], bool]:
@@ -379,8 +372,8 @@ class PriceQueryOperations:
         requests: list,
         plans: dict[int, _SamplePlan],
         session: AsyncSession,
-        price_maps: dict[int, dict[date_type, PriceHistory]],
-        seed_prices: dict[int, PriceHistory],
+        price_maps: dict[int, dict[date_type, PriceRow]],
+        seed_prices: dict[int, PriceRow],
         asset_ranges: dict[int, tuple[date_type, date_type]],
     ) -> dict[int, tuple[list[PriceHistory], list[date_type], bool]]:
         """Z-29: the rows and dates of each planned item's points once the day budget has passed them, and whether its first
@@ -460,7 +453,12 @@ class PriceQueryOperations:
         dates that source never actually reported, so counting them would let
         a stale source's capability leak onto data it didn't produce.
         """
-        observed_keys = {point.source_plugin_key for point in prices if point.backward_fill_info is None and point.source_plugin_key}
+        return PriceQueryOperations._capability_of({point.source_plugin_key for point in prices if point.backward_fill_info is None and point.source_plugin_key})
+
+    @staticmethod
+    def _capability_of(observed_keys: set[str]) -> SignalSourceCapability:
+        """The volume capability of the sources that observed a series (``derive_signal_source_capability``, which says when
+        it is unknown). Deciding needs the source plugins: a series computed apart from the server is given the answer."""
         if not observed_keys:
             return SignalSourceCapability()
 
@@ -485,14 +483,20 @@ class PriceQueryOperations:
         )
 
     @staticmethod
+    def _computed_apart(index: int, request: object, plan: object, sampled: set[int], event_assets: set[int]) -> bool:
+        """Whether ``compute_asset_series`` builds this item's series (EX-P7b): no conversion, no event (none for the item's
+        asset in the whole call, whose events the signals would be handed), no comparison asset and no sampling."""
+        return request.target_currency is None and request.asset_id not in event_assets and not plan.comparison_asset_ids and index not in sampled
+
+    @staticmethod
     async def get_prices_bulk(  # noqa: C901 — TODO(P2-refactor): multi-pass query/FX/signal pipeline, extract passes
         requests: list,
         session: AsyncSession,
     ) -> list:
-        """Bulk query prices for multiple assets with a single DB read.
+        """Bulk query prices for multiple assets, their rows read at once (``read_price_rows``).
 
-        Fetches all prices in one query and partitions the result by asset_id.
-        Each asset then gets its own backward-filled series.
+        Each asset then gets its own backward-filled series: an item with no conversion, event, comparison or sampling in a
+        worker thread, from plain values (``compute_asset_series``); the others here, through the same steps.
 
         This method reads ONLY from DB — it does not delegate to providers.
         Provider fetch is a separate operation (POST /assets/prices/sync).
@@ -550,22 +554,13 @@ class PriceQueryOperations:
 
         signal_service = SignalService()
         signal_plans = []
-        request_ranges: list[tuple[date_type, date_type]] = []
         load_ranges: list[tuple[date_type, date_type]] = []
         asset_ranges: dict[int, tuple[date_type, date_type]] = {}
         for index, req in enumerate(requests):
             end = req.date_range.end or req.date_range.start
-            requested_range = (req.date_range.start, end)
-            context = SignalExecutionContext(
-                domain=SignalDomain.ASSET,
-                requested_range=req.date_range,
-                cadence=SignalCadence.DAILY,
-                source_reference=f"asset:{req.asset_id}",
-                target_currency=req.target_currency,
-            )
             plan = signal_service.prepare_plan(
                 req.signals,
-                context,
+                signal_context(req),
                 req.annotation_requests,
             )
             # Point-derived warm-up, for every signal of the plan.
@@ -587,7 +582,6 @@ class PriceQueryOperations:
                 req.date_range.start - timedelta(days=warmup_days),
                 end,
             )
-            request_ranges.append(requested_range)
             load_ranges.append(load_range)
             signal_plans.append(plan)
             if index in sample_plans or index in placeholders:
@@ -602,53 +596,14 @@ class PriceQueryOperations:
                     max(existing[1], load_range[1]) if existing else load_range[1],
                 )
 
-        asset_ids = list(asset_ranges.keys())
-
         # Compute global min/max date for single query (none when every item is sampled, Z-29)
         global_start = min((r[0] for r in asset_ranges.values()), default=date_type.max)
         global_end = max((r[1] for r in asset_ranges.values()), default=date_type.min)
 
-        # Single DB query for ALL assets in the date range
-        stmt = (
-            select(PriceHistory)
-            .where(
-                and_(
-                    PriceHistory.asset_id.in_(asset_ids),
-                    PriceHistory.date >= global_start,
-                    PriceHistory.date <= global_end,
-                )
-            )
-            .order_by(PriceHistory.asset_id, PriceHistory.date)
-        )
-        all_prices = (await session.execute(stmt)).scalars().all() if asset_ids else []
-
-        # Partition by asset_id
-        price_maps: dict[int, dict[date_type, PriceHistory]] = {aid: {} for aid in asset_ids}
-        for p in all_prices:
-            if p.asset_id in price_maps:
-                price_maps[p.asset_id][p.date] = p
-
-        # Query seed prices for assets that may need backward-fill from before the range.
-        # For each asset, find the most recent price BEFORE global_start to use as seed.
-        seed_prices: dict[int, PriceHistory] = {}
-        assets_needing_seed = [aid for aid in asset_ids if not price_maps[aid].get(asset_ranges[aid][0])]
-        if assets_needing_seed:
-            for aid in assets_needing_seed:
-                seed_stmt = (
-                    select(PriceHistory)
-                    .where(
-                        and_(
-                            PriceHistory.asset_id == aid,
-                            PriceHistory.date < asset_ranges[aid][0],
-                        )
-                    )
-                    .order_by(PriceHistory.date.desc())
-                    .limit(1)
-                )
-                seed_result = await session.execute(seed_stmt)
-                seed_row = seed_result.scalars().first()
-                if seed_row:
-                    seed_prices[aid] = seed_row
+        # The rows of every asset and the last one before each range, in two statements
+        price_rows = await read_price_rows(session, asset_ranges)
+        price_maps: dict[int, dict[date_type, PriceRow]] = {aid: {row.date: row for row in read.rows} for aid, read in price_rows.items()}
+        seed_prices: dict[int, PriceRow] = {aid: read.seed for aid, read in price_rows.items() if read.seed is not None}
 
         # Z-25: the per-day points the fills will build, comparison series included, against the request's budget. The
         # count follows the fill, not the request: a full-history signal loads from FULL_HISTORY_LOAD_START at the latest (Z-30), and
@@ -716,6 +671,13 @@ class PriceQueryOperations:
                     )
                 )
 
+        # One table for the whole call, and only when something is computed from the prices: the
+        # signals read it to tell a stored weekend or holiday repeat from a quote.
+        market_holidays = await ensure_market_holidays() if any(req.signals for req in requests) else frozenset()
+
+        sampled_items = placeholders | sample_plans.keys() | signal_samples.keys()
+        computed_apart = {index for index, (req, plan) in enumerate(zip(requests, signal_plans, strict=True)) if PriceQueryOperations._computed_apart(index, req, plan, sampled_items, event_requests)}
+
         for index, (req, (start, end)) in enumerate(zip(requests, load_ranges, strict=True)):
             aid = req.asset_id
             if index in sampled:
@@ -731,6 +693,12 @@ class PriceQueryOperations:
                 default=None,
             )
             seed = in_memory_seed or seed_prices.get(aid)
+            if index in computed_apart:
+                rows = tuple(row for point_date, row in price_map.items() if start <= point_date <= end)
+                capability = PriceQueryOperations._capability_of({row.source_plugin_key for row in rows if row.source_plugin_key}) if req.signals else SignalSourceCapability()
+                task = AssetSeriesTask(request=req, load_start=start, load_end=end, rows=rows, seed=seed, market_holidays=market_holidays, source_capability=capability)
+                results.append(await asyncio.to_thread(compute_asset_series, task))
+                continue
             observed = await observe(session, aid, list(price_map.values()), seed, start, end, req.target_currency)
             events = [event for event in event_maps.get(aid, []) if start <= event.date <= end] if aid in event_requests else []
             plain_errors, fx_issues = split_fx_issues(observed.errors)
@@ -755,12 +723,9 @@ class PriceQueryOperations:
                 strict=True,
             )
         ):
-            if not plan.requires_prepared_asset_series:
+            if not plan.requires_prepared_asset_series or request_index in computed_apart:
                 continue
-            target = req.target_currency or next(
-                (point.currency for point in result.prices if point.currency is not None),
-                None,
-            )
+            target = series_target(req, result)
             if target is not None:
                 effective_risk_targets[request_index] = target
             for comparison_asset_id in plan.comparison_asset_ids:
@@ -797,15 +762,12 @@ class PriceQueryOperations:
             first = result.prices.pop(0) if first_apart and result.prices else (result.prices[0] if result.prices else None)
             result.sample_bounds = FAPriceSampleBounds(first=first, last=result.prices[-1]) if first is not None and result.prices else None
 
-        # One table for the whole call, and only when something is computed from the prices: the
-        # signals read it to tell a stored weekend or holiday repeat from a quote.
-        market_holidays = await ensure_market_holidays() if any(req.signals for req in requests) else frozenset()
         prepared_series_bundles: list[Optional[SignalPreparedSeriesBundle]] = []
         for request_index, (
             req,
             result,
             plan,
-            (start, end),
+            load_range,
         ) in enumerate(
             zip(
                 requests,
@@ -819,32 +781,8 @@ class PriceQueryOperations:
             if not plan.requires_prepared_asset_series or target is None:
                 prepared_series_bundles.append(None)
                 continue
-
-            prepared_range = DateRangeModel(start=start, end=end)
-            primary_set = prepare_asset_series_set(
-                [result],
-                requested_range=prepared_range,
-                target_currency=target,
-                market_holidays=market_holidays,
-            )
-            series_sets = {None: primary_set}
-            for comparison_asset_id in plan.comparison_asset_ids:
-                if comparison_asset_id == req.asset_id:
-                    series_sets[comparison_asset_id] = primary_set
-                    continue
-                dependency_result = dependency_results[(request_index, comparison_asset_id)]
-                series_sets[comparison_asset_id] = prepare_asset_series_set(
-                    [result, dependency_result],
-                    requested_range=prepared_range,
-                    target_currency=target,
-                    market_holidays=market_holidays,
-                )
-            prepared_series_bundles.append(
-                SignalPreparedSeriesBundle(
-                    primary_asset_id=req.asset_id,
-                    series_sets=series_sets,
-                )
-            )
+            comparisons = {asset_id: dependency_results[(request_index, asset_id)] for asset_id in plan.comparison_asset_ids if asset_id != req.asset_id}
+            prepared_series_bundles.append(prepared_series_bundle(req, result, comparisons, plan, load_range, target, market_holidays))
 
         # ── Event conversion pass (E.8) ───────────────────────────────────
         # Mirror of the price conversion above, applied to ``result.events``
@@ -898,76 +836,20 @@ class PriceQueryOperations:
             result.fx_issues = group_fx_issues([*result.fx_issues, *event_issues])
 
         # ── Signal computation and response slicing ────────────────────────
-        for (
-            req,
-            result,
-            plan,
-            requested_range,
-            prepared_series_bundle,
-        ) in zip(
-            requests,
-            results,
-            signal_plans,
-            request_ranges,
-            prepared_series_bundles,
-            strict=True,
-        ):
+        for index, (req, result, plan, bundle) in enumerate(zip(requests, results, signal_plans, prepared_series_bundles, strict=True)):
+            if index in computed_apart:
+                continue
             if req.signals:
-                target = req.target_currency
-                price_currencies = {point.currency for point in result.prices if point.currency}
-                currency_coherent = len(price_currencies) <= 1 and (not target or not price_currencies or price_currencies == {target})
-                event_conversion_complete = not target or all(event.value.code == target for event in result.events)
-                if not currency_coherent:
-                    currencies = ", ".join(sorted(price_currencies))
-                    result.errors.append("Technical signal computation excluded unconverted price dates because the series contains mixed currencies: " f"{currencies}")
-                signal_price_points = result.prices if currency_coherent else [point for point in result.prices if target and point.currency == target]
-                # A stored weekend or holiday row repeating the close before it is a carry, not a quote: marked as
-                # carried, it leaves the sessions the indicators compute on, exactly as it leaves the risk series.
-                signal_price_points = list(mark_market_closed_carries({point.date: point for point in signal_price_points}, market_holidays).values())
-                neutral_prices = [
-                    SignalPricePoint(
-                        date=point.date,
-                        open=point.open,
-                        high=point.high,
-                        low=point.low,
-                        close=point.close,
-                        volume=point.volume,
-                        backward_fill_info=point.backward_fill_info,
-                    )
-                    for point in signal_price_points
-                ]
-                neutral_events = (
-                    [
-                        SignalEventPoint(
-                            date=event.date,
-                            type=event.type,
-                            value=event.value.amount,
-                            metadata={
-                                "currency": event.value.code,
-                                "notes": event.notes,
-                                "id": event.id,
-                                "is_auto": event.is_auto,
-                            },
-                        )
-                        for event in result.events
-                    ]
-                    if event_conversion_complete
-                    else []
-                )
+                neutral_prices, neutral_events, events_loaded = signal_inputs(req, result, plan, market_holidays)
                 result.signals = await signal_service.execute(
                     plan,
                     neutral_prices,
                     neutral_events,
-                    events_loaded=(plan.requires_events and event_conversion_complete),
-                    prepared_series_bundle=prepared_series_bundle,
+                    events_loaded=events_loaded,
+                    prepared_series_bundle=bundle,
                     source_capability=PriceQueryOperations.derive_signal_source_capability(result.prices),
                 )
-
-            requested_start, requested_end = requested_range
-            result.prices = [point for point in result.prices if requested_start <= point.date <= requested_end] if req.include_price else []
-            if not req.include_price:
-                result.sample_bounds = None
-            result.events = [event for event in result.events if requested_start <= event.date <= requested_end] if req.include_events else []
+            cut_to_request(req, result)
 
         # Z-29s: an item with signals sampled weekly or monthly, read and computed day by day, reduced to its plan's dates
         for index, plan in signal_samples.items():
