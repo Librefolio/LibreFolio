@@ -1938,7 +1938,7 @@ def test_buy_routes_without_schedule_share_one_implicit_zero_instance_per_capabi
     assert next(row for row in schedules if row.fee_schedule_id == implicit_id) == _zero_fee_instance(implicit_id, ALPHA_CAPABILITY_ID, "EUR")
     routes = _route_fee_schedule_ids(scenario)
     assert (routes["route-a-alpha-buy"], routes["route-b-alpha-buy"]) == (implicit_id, implicit_id)
-    # The SELL schedule stays on the Broker; no route uses it until C1 (project 67) lets a sale route in.
+    # The SELL schedule stays on the Broker: this request has no sale route that would use it.
     assert routes["route-d-alpha-buy"] == "fee-alpha-eur-buy"
 
 

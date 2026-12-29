@@ -951,7 +951,7 @@ def test_every_raise_of_a_listed_class_carries_no_amount(name: str):
     [
         pytest.param(ExactReplayRejectedError("the exact replay left broker:1/EUR short beyond its rounded postings"), id="replay-rejected"),
         pytest.param(SolverStageError("SCIP failed inside stage 'fixed_l2' before holding any plan"), id="stage-error"),
-        pytest.param(SeededRunsFailedError("no run of the Rebalancer could be published (failed)"), id="seeded-runs"),
+        pytest.param(SeededRunsFailedError("no run of the planner could be published (failed)"), id="seeded-runs"),
     ],
 )
 def test_pac_engine_failure_log_gives_the_reason_of_a_listed_class(error: Exception):
