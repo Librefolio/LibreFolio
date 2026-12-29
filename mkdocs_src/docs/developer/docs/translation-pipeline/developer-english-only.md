@@ -9,7 +9,7 @@ times: three more copies of its HTML and three more canonical addresses for the 
 ## 🔁 What the hook does
 
 After the build, the hook `mkdocs_src/hooks/developer_english_only.py` (listed under `hooks:`, `event_priority(-150)`,
-for `build` and `gh-deploy`) does three things for `it`, `fr` and `es`:
+for every `build`) does three things for `it`, `fr` and `es`:
 
 - **A copy becomes a redirect page** of about half a kilobyte: `<meta http-equiv="refresh">`, a script that keeps the
   query and the `#anchor`, `noindex` and the English page as `canonical`. An old address (`/it/developer/…`, a bookmark,
