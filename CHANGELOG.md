@@ -382,6 +382,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
 - Lots analysis: the return of the selected lots is the same in the table and in the comparison chart; an airdrop shows its gain in money, not a percentage, and a selection shows it apart from its return; a lot with an unknown cost shows no gain, and says why.
 - Lots analysis: with many purchases of the same asset (a monthly plan of several years), the other pages keep answering while the analysis is computed, instead of waiting for seconds; it also needs less memory.
+- **Lots analysis, price chart**: the line and the bubbles of each broker can now be told from the background: in the light theme they were almost as pale as it, in the dark one two brokers were too dim.
 
 #### 📉 Risk Analysis
 

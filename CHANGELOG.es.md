@@ -382,6 +382,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Análisis de lotes: los tooltips del gráfico del WAC muestran las mismas cantidades y el mismo coste unitario que la tabla de lotes, también tras transferencias y splits entre varios brókeres.
 - Análisis de lotes: el rendimiento de los lotes seleccionados es el mismo en la tabla y en el gráfico de comparación; un airdrop muestra su ganancia en dinero, no en porcentaje, y una selección la muestra aparte de su rendimiento; un lote con un coste desconocido no muestra ninguna ganancia, y dice por qué.
 - Análisis de lotes: con muchas compras del mismo activo (un plan mensual de varios años), las demás páginas siguen respondiendo mientras se calcula el análisis, en lugar de esperar varios segundos; también necesita menos memoria.
+- **Análisis de lotes, gráfico del precio**: la línea y las burbujas de cada bróker ahora se distinguen del fondo: en el tema claro eran casi tan pálidas como él, en el oscuro dos brókeres estaban demasiado apagados.
 
 #### 📉 Análisis de riesgos
 

@@ -197,6 +197,8 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
         treemap: {groupLabel: secondary, groupLabelBackground: card, groupBorder: subtle, tileBorder: subtle},
         /** The lot charts. */
         lots: {
+            /** What a broker's line and bubbles lie on, and the text its colour moves toward until it is seen there (`lotBrokerColor`). */
+            brokerLine: {ground: roles.color('--lf-surface-panel'), ink: primary},
             /** The ring that lifts a marker off what lies under it, and the same ring on a hovered marker. */
             markerRing: card,
             markerEmphasisRing: primary,

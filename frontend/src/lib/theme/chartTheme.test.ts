@@ -348,6 +348,8 @@ const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
     'treemap.groupLabelBackground': '--lf-surface-card',
     'treemap.groupBorder': '--lf-border-subtle',
     'treemap.tileBorder': '--lf-border-subtle',
+    'lots.brokerLine.ground': '--lf-surface-panel',
+    'lots.brokerLine.ink': '--lf-text-primary',
     'lots.markerRing': '--lf-surface-card',
     'lots.markerEmphasisRing': '--lf-text-primary',
     'lots.gantt.selectedSegmentBorder': '--lf-text-primary',
