@@ -897,8 +897,7 @@ Il Tool resta atomico: riceve sempre uno snapshot completo e non legge impostazi
 
 ### Persistenza da valutare
 
-- **Profilo operativo del broker**, per utente×broker (valute, modo FX, frazioni, step, min/max, fee, regime, minus pregresse):
-  solo come precompilazione modificabile, mai come lookup del worker. I broker manuali restano per scenario.
+- **Nel profilo del broker mancano** i minimi e massimi d'ordine e le minus pregresse: oggi si scrivono in ogni scenario.
 - **Aliquota plusvalenze sull'asset**: un campo configurabile e versionabile, con origine e data visibili e override per calcolo.
   Default, permessi e migrazione vanno definiti prima della colonna.
 
@@ -907,7 +906,9 @@ Il Tool resta atomico: riceve sempre uno snapshot completo e non legge impostazi
 - Distribuzione proporzionale degli acquisti fra broker (oggi: target globali per asset e priorità delle route) e vendita
   proporzionale fra custodie.
 - Chiusura di un broker e consolidamento verso uno o più broker.
-- Minimizzazione delle plusvalenze, compensazione delle minus, tax-loss harvesting, bucket di minus per categoria e scadenza.
+- Scadenza delle minus; vendere in perdita apposta per compensare (tax-loss harvesting).
+- Regole fiscali già pronte per Paese; la situazione fiscale dell'utente salvata una volta sola; tre piani affiancati da confrontare.
+- Il server che aspetta la fine di un calcolo prima di fermarsi (oggi si ferma e la pagina lo dice).
 - Fee, limiti e tempi di settlement dei trasferimenti; persistenza facoltativa delle fonti manuali.
 
 ### PAC `min_fragmentation` — differita (21/09/2026)
@@ -1075,7 +1076,7 @@ serializzabili. Se il processo cade si perde solo la cache. Alternativa: `diskca
 `ToolExecutor`): la sua coda, i suoi posti, la sua regola «un piano alla volta» per utente. Con un processo solo, come
 nell'immagine Docker, va tutto bene. Con più processi (`dev.py server --workers N`) no:
 
-- **«Continua» può arrivare al processo sbagliato.** Con «pausa e riprendi» (lotti PAUSA, non cominciati il 25/11) un
+- **«Continua» può arrivare al processo sbagliato.** Con «pausa e riprendi», che c'è dalla 1.5, un
   piano resta in pausa dentro il processo che lo ha calcolato. La risposta dell'utente è una seconda richiesta, e il
   sistema operativo sceglie a quale processo darla.
 - **I conti sono per processo.** Con tre processi i posti sono tre volte tanti, e «un piano alla volta» vale solo
@@ -1128,7 +1129,7 @@ supervisore esce dal server e diventa un processo.
 - **Il crash del gestore:** si perdono i calcoli in corso di tutti gli utenti. Oggi si perdono solo quelli di un
   processo.
 - **Le righe d'avanzamento:** ogni processo del server deve fare da tramite fra il gestore e la pagina.
-- **Tocca gli stessi file** che il lotto PAUSA-2 riscrive.
+- **Tocca gli stessi file** di «pausa e riprendi».
 - **A chi serve:** solo a chi avvia più processi. L'immagine Docker ne avvia uno.
 - **Nessuna stima.**
 
@@ -1143,11 +1144,11 @@ lì si perde la cache, qui i calcoli in corso. Non sono un disegno solo: il cach
 acceso, il gestore parte quando serve e si spegne. Conviene guardarle insieme, almeno per scegliere un modo solo di
 avviare e trovare un servizio locale.
 
-**Prerequisiti** (del consulente): «pausa e riprendi» costruita, così il gestore si disegna sul protocollo
+**Prerequisiti** (del consulente): «pausa e riprendi» costruita (c'è dalla 1.5), così il gestore si disegna sul protocollo
 definitivo; e un bisogno reale di più processi.
 
 **Dove sta il dettaglio**: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
-§3 punto 2 (le risposte del developer) e lotto PAUSA-2.
+§3 punto 2 (le risposte del developer) e la parte sulla pausa.
 
 ## ⚡ Migrazione a ORJSONResponse per performance JSON
 

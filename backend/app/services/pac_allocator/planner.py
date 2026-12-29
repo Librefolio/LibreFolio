@@ -248,8 +248,8 @@ def plan_exact_scenario(
 ) -> PlanReport:
     """Plan an already normalized scenario: search, replay, publish, and say which limits a «no solution» concerns.
 
-    ``plan_pac_allocation`` is this after normalization. It is also the way in for a scenario the request cannot yet build
-    (entry limits, until contract 2.0.0). Whether the limits are the cause of an infeasible model is known without searching
+    ``plan_pac_allocation`` is this after normalization. It is also the way in for a scenario built directly, without a
+    request. Whether the limits are the cause of an infeasible model is known without searching
     again, because without limits doing nothing is always a valid plan (M20), and the
     ``SolverInfeasibilityContradictedError`` guard keeps that honest.
 
@@ -472,7 +472,7 @@ def _merged_outcome(runs, scenario: ExactPlannerScenario) -> _RunOutcome:
         downgrade=verdict.downgrade,
     )
     if verdict.index is None:
-        raise SeededRunsFailedError(f"no run of the Rebalancer could be published ({verdict.state})")
+        raise SeededRunsFailedError(f"no run of the planner could be published ({verdict.state})")
     outcome = runs[verdict.index].result
     chosen = outcome.report
     if not verdict.downgrade and margin is None:

@@ -67,7 +67,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Allocateur PAC : les liquidités d'un courtier peuvent avoir une cible**, comme un ETF : « garder 10 % en liquidités » est désormais l'un des poids du plan. Une cible de liquidités que le plan ne peut pas remplir est refusée, et l'étape dit pourquoi.
 - **Continuer à chercher, ou garder le plan** (Allocateur PAC et Rééquilibreur de portefeuille). Quand le temps s'épuise sur un plan qui n'est pas prouvé le meilleur, le plan s'affiche aussitôt, avec « Continuer à chercher » et « C'est bon ainsi ». Le plan affiché n'est jamais perdu ; sans réponse sous 2 minutes, il reste. Si le serveur s'arrête ou si la connexion est interrompue, le plan reste et la ligne du dessus le dit.
 - **Le résultat dit la qualité du plan** (Rééquilibreur de portefeuille et Allocateur PAC). Au-dessus des badges, « Qualité du plan » indique si le plan est prouvé le meilleur ou de combien au plus le meilleur pourrait faire mieux, avec une couleur du vert au jaune, et « Score » montre le score avec une infobulle qui l'explique. Pendant la recherche, la barre d'attente compte les secondes par rapport à la limite de temps de la recherche.
-- **Rééquilibreur de portefeuille : le champ de la quantité dit d'où vient la valeur.** Une icône marque une quantité copiée depuis LibreFolio ; si vous la modifiez, une flèche jaune rétablit la valeur copiée. La devise du prix de revient moyen est dans le titre de la colonne.
+- **Rééquilibreur de portefeuille : le champ de la quantité dit d'où vient la valeur.** Une icône marque une quantité copiée depuis LibreFolio ; si vous la modifiez, une flèche ambre rétablit la valeur copiée. La devise du prix de revient moyen est dans le titre de la colonne.
 - **Recherches à tour de rôle :** sur un serveur avec moins de trois processeurs utilisables, le panneau d'attente indique à quel relais en sont les recherches.
 - **Toutes les liquidités** (Allocateur PAC et Rééquilibreur de portefeuille) : à l'étape « Cibles », « Ajouter des liquidités » propose « Toutes les liquidités » : une seule cible, un minimum et un maximum pour les liquidités qui n'ont pas leur propre ligne, chez n'importe quel courtier et dans n'importe quelle devise.
 
@@ -138,6 +138,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Revolut : les cryptomonnaies affichent désormais leur nom à l'étape **Résoudre les actifs** (« BTC (Crypto) »), comme dans Bitvavo et Crypto.com ; un nouvel actif créé depuis l'import reprend ce nom.
 - **L'envoi d'un gros rapport est plus rapide et plus léger.** Pour savoir de quel courtier vient un rapport, l'application n'en lit que le début : un long fichier Excel n'occupe plus plusieurs fois sa taille dans la mémoire du serveur.
 - L'importation CSV générique enlève l'apostrophe écrite devant un texte qui commence par `=`, `+`, `-` ou `@`.
+- **La recherche de doublons dans un long rapport est bien plus rapide.** L'application lit ensemble les transactions enregistrées de tous ses jours, au lieu de les demander ligne par ligne : avec des milliers de lignes, vous n'attendez plus de longues secondes.
 
 #### 🧾 Transactions et frais liés
 
@@ -197,7 +198,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Export IA : les tableaux de lots montrent FIFO et LIFO côte à côte ; l'IA demande lequel vos règles fiscales utilisent.
 - AI Export : **Stratégies de protection** et **Régime de marché** donnent deux fois le mauvais mois et la volatilité du portefeuille, sur les positions actuelles et sur l'historique du portefeuille. Auparavant, seules les positions actuelles étaient mesurées. L'IA décide d'après les positions actuelles ; après un achat, une vente ou un dépôt important, les deux chiffres peuvent être très différents.
 - AI Export : **Rééquilibrage du portefeuille** et **Régime de marché** savent que l'outil de rééquilibrage peut aussi vendre. L'IA indique « Investir et vendre » seulement si vous autorisez les ventes, et laisse à l'outil le nombre de parts et l'estimation des impôts ; les étapes qu'elle vous donne comprennent l'étape Fiscalité.
-- Export IA : un export est prêt un peu plus tôt, surtout **Stratégies de protection** et **Régime de marché**. Pour un portefeuille ou un courtier, l'application calcule le portefeuille une seule fois, et non plus de deux à quatre.
+- Export IA : un export est prêt plus tôt, surtout **Stratégies de protection** et **Régime de marché**. Les indicateurs de cinq actifs ou plus sont calculés sur plusieurs cœurs de processeur à la fois, quand le serveur en a de disponibles. Pour un portefeuille ou un courtier, l'application calcule aussi le portefeuille une seule fois, et non plus de deux à quatre, et lit les données des tableaux de lots pour tous vos actifs ensemble.
 
 #### 🖥️ Interface et accessibilité
 
@@ -215,6 +216,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les lignes et les options sélectionnées ont un fond plus léger. Une opération réussie a désormais un vert à elle, proche du bleu-vert, différent du vert d'un gain. Dans le thème sombre, les gains ont un vert plus doux, et le rouge des boutons qui confirment une suppression est désormais le même dans les deux thèmes.
 - **Les formulaires et les tableaux utilisent les couleurs des graphiques** : une paire à dissocier, une mesure et la ligne d'aperçu des prix ou des taux que vous modifiez ont toutes le même violet ; dans la fenêtre qui fusionne deux transactions, la seconde est grenat ; les étapes de « Répartition du temps » ont de nouvelles couleurs. Toutes se lisent bien dans les deux thèmes. Quand vous liez un événement, les dividendes et les intérêts ont la couleur qu'ils ont dans les graphiques.
 - Un nom trop long pour sa place, dans un tableau ou sur une carte, se termine désormais par des points de suspension (…) au lieu d'être coupé au milieu d'une lettre. Il continue de défiler seul pour se montrer en entier, sauf si votre système demande de réduire les animations.
+- L'application s'interrompt moins pendant ses calculs : elle nettoie sa mémoire moins souvent, les pauses sont donc plus rares et plus courtes, et les longs calculs se terminent plus tôt.
 
 #### 📈 Graphiques
 
@@ -327,7 +329,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📊 Tableau de bord et Allocation
 
 - Les bougies de profits et pertes du week-end ne dépendent plus d'un actif que vous ne possédez pas encore.
-- Une période qui commence un week-end ou un autre jour sans prix s'ouvre désormais avec la même bougie de profits et pertes qu'une période plus longue montre pour ce jour. Auparavant, sa première bougie était plate.
+- Une période qui commence un week-end ou un autre jour sans prix s'ouvre désormais avec la même bougie de profits et pertes qu'une période plus longue montre pour ce jour. Auparavant, sa première bougie était plate. La valeur de clôture ne change pas.
 - Tableau de bord › Vos positions › Carte : la valeur et le poids dans la VNI d'un courtier ou d'un type d'actif sont désormais les totaux du portefeuille — le poids n'est plus une somme de pourcentages arrondis, et une position de valeur négative est comptée.
 - Sur téléphone, le titre de la carte Allocation tient sur une ligne : le bouton «Analyser» passe sur sa propre ligne, sous le titre.
 - Le tableau de l'Allocation s'utilise désormais au clavier : Tab atteint une ligne, Entrée ou Espace ouvre une part.
@@ -356,7 +358,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Quand un actif est enregistré mais que ses prix ne peuvent pas être mis à jour, un avertissement le signale désormais, au lieu du seul « enregistré ».
 - **Les prix sont à jour après la mise en veille de l'ordinateur.** Un ordinateur portable, un NAS ou une machine virtuelle mis en veille affichait pendant un moment, au réveil, les prix d'avant, car le temps de veille n'était pas compté. Ils sont maintenant relus à la première demande.
 - **Tableau des actifs.** Le filtre de «Tx» ne recouvre plus le titre «Type», et l'étiquette du type s'affiche en entier. Les colonnes que l'on peut afficher (mesures de risque, «Unités/cotation») ont aussi la place pour leur titre.
-- **Page de l'actif.** Ouverte directement, par rechargement ou depuis un favori, elle affiche désormais le drapeau de chaque devise au lieu d'un drapeau blanc.
+- **Actifs et taux de change.** Ouvertes directement, par rechargement ou depuis un favori, leurs listes et leurs pages affichent désormais le drapeau de chaque devise au lieu d'un drapeau blanc. Sur le Tableau de bord et la page d'un courtier, un montant affiché avant le chargement de la liste des devises ne reste plus sans symbole ni drapeau.
 
 #### 💱 Taux de change
 
@@ -375,6 +377,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Lots : un dividende ou un intérêt versé après la vente de toute la position va aux lots détenus le dernier jour, au lieu de rester non affecté avec un avertissement, quand il est versé dans les 90 jours suivant ce jour ; les taxes et frais qui lui appartiennent le suivent.
 - Analyse des lots : les infobulles du graphique du WAC montrent les mêmes quantités et le même coût unitaire que le tableau des lots, aussi après des transferts et des splits entre plusieurs courtiers.
 - Analyse des lots : le rendement des lots sélectionnés est le même dans le tableau et dans le graphique de comparaison ; un airdrop montre son gain en argent, pas en pourcentage, et une sélection le montre à part de son rendement ; un lot au coût inconnu ne montre aucun gain, et dit pourquoi.
+- Analyse des lots : avec de nombreux achats du même actif (un plan mensuel de plusieurs années), les autres pages continuent de répondre pendant le calcul de l'analyse, au lieu d'attendre plusieurs secondes ; elle demande aussi moins de mémoire.
 
 #### 📉 Analyse des risques
 
@@ -390,6 +393,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **La fin de la période dans les mesures de risque** : quand la valeur du portefeuille bougeait après le dernier prix de ce que vous déteniez (une vente, des intérêts, des frais, un nouveau taux de change), les mesures laissaient ce mouvement de côté et pouvaient afficher un rendement différent de celui du tableau de bord. Elles le comptent désormais. Si ce mouvement est la perte de tout le capital, elles affichent « — », comme pour toute perte de ce type.
 - **La comparaison avec un indice de référence** : après la vente d'un actif, ou avec des liquidités seules, certains jours étaient laissés de côté. Votre rendement pouvait y différer de celui du tableau de bord, et une vente pouvait changer le bêta et la corrélation des mois précédents. Ces jours comptent désormais, avec l'indice à son dernier prix. Un indice dans une autre devise part du taux de change du premier jour de la période.
 - Analyse des risques, tableau de « Suis-je payé pour ce risque ? » : les lignes du portefeuille et de l'indice de référence s'éclairent désormais sous le pointeur, comme les autres.
+- Onglet Corrélation de la page Actifs, « Combien chacun a-t-il fait mal ? » et « Comment chacun a-t-il bougé ? » : la petite ligne sous un chiffre, avec ses dates et sa durée, passe à la ligne dans sa cellule au lieu d'être coupée.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -412,6 +416,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Avec de l'argent ou des actifs dans une autre devise, l'étape Cibles disait qu'un taux de change déjà enregistré manquait : elle le lit désormais tout de suite.
 - Allocateur PAC et Rééquilibreur de portefeuille : une liste de vos courtiers qui ne se charge pas n'est plus lue comme « vous n'êtes propriétaire d'aucun courtier ». Les fenêtres de copie, les étapes Actifs et Change et « Calculer le plan » indiquent désormais qu'elle n'a pas pu être chargée.
 - **Répartition copiée, « Utiliser comme cible » :** le plan demande désormais confirmation aussi avant de remplacer une cible que vous avez saisie et qui n'est pas un nombre lisible. Auparavant, il la remplaçait sans le dire.
+- **Allocateur PAC et Rééquilibreur de portefeuille : ils pouvaient cesser de répondre.** Avec Docker, arrêter un calcul ou fermer sa page pendant la recherche du meilleur plan pouvait laisser sa place occupée pour de bon sur le serveur. Après deux fois, les deux outils indiquaient à tous les utilisateurs que le service n'était pas disponible, jusqu'au redémarrage de LibreFolio. La place est désormais libérée aussitôt.
 
 #### 🤖 Export IA
 
@@ -455,6 +460,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Page Fichiers, téléversement de fichiers** : quand un téléversement échouait en cours de route, les fichiers non envoyés disparaissaient de la zone de téléversement et ceux déjà reçus ne s'affichaient pas dans la liste. Les fichiers non envoyés restent désormais, et « Téléverser » n'envoie qu'eux ; ceux reçus quittent la zone et apparaissent dans la liste. Après un changement d'onglet, « Fermer » ne demande plus confirmation pour des fichiers qui ne sont pas affichés.
 - **Page Fichiers, téléversement de rapports de courtier** : après un téléversement interrompu, appuyer de nouveau sur « Téléverser » renvoyait les rapports déjà reçus. Un rapport reçu quitte désormais la fenêtre, les autres gardent leur courtier, et leur nouvel envoi reste dans le même lot de rapports. Pendant l'envoi, la fenêtre l'indique et ne peut être ni modifiée ni fermée.
 - **Page Fichiers, erreurs de téléversement de rapports** : une erreur autre que la limite d'espace s'écrivait sur la page, cachée derrière la fenêtre. Elle s'affiche désormais dans la fenêtre, avec la raison donnée par le serveur quand il y en a une, au lieu des termes techniques de la requête. La liste qui ne se charge pas, le téléversement d'un fichier et la suppression qui échouent affichent désormais eux aussi la raison donnée par le serveur, quand il y en a une.
+- **Page Fichiers, supprimer un fichier depuis sa carte** (**Afficher en cartes**) : il suffisait d'appuyer sur la corbeille pour supprimer le fichier définitivement. Une confirmation est désormais demandée, avec le nom du fichier, comme dans la liste.
 
 #### ⚙️ Paramètres, plugins et comptes
 

@@ -392,7 +392,7 @@ async def _load_risk_evidence(context: BuildContext, scope: BuildScope) -> RiskQ
                 RiskAnalyticRequest(instance_id=_CORRELATION_INSTANCE_ID, analytic_code="correlation"),
             ],
         )
-        return await RiskService(session).execute(user_id=scope.user_id, request=request)
+        return await RiskService(session, context.portfolio_reads).execute(user_id=scope.user_id, request=request)
 
     return await _memoized_risk(context, _RISK_EVIDENCE_RESOURCE, _loader, subject="today's holdings")
 
@@ -415,7 +415,7 @@ async def _load_portfolio_history(context: BuildContext, scope: BuildScope) -> R
                 RiskAnalyticRequest(instance_id=_HISTORY_VOLATILITY_INSTANCE_ID, analytic_code="historical_kpi"),
             ],
         )
-        return await RiskService(session).execute(user_id=scope.user_id, request=request)
+        return await RiskService(session, context.portfolio_reads).execute(user_id=scope.user_id, request=request)
 
     return await _memoized_risk(context, _PORTFOLIO_HISTORY_RESOURCE, _loader, subject="portfolio history")
 

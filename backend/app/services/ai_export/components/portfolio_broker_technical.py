@@ -144,6 +144,7 @@ PORTFOLIO_TECHNICAL_PRICES_SPEC = ComponentSpec(
     builder=_build_portfolio_technical_prices,
     period_behavior=PeriodBehavior.AGGREGATED,
     aggregator=OHLC_BUCKET_AGGREGATOR,
+    reads_held_series=True,
 )
 
 
@@ -155,6 +156,7 @@ BROKER_TECHNICAL_PRICES_SPEC = ComponentSpec(
     builder=_build_broker_technical_prices,
     period_behavior=PeriodBehavior.AGGREGATED,
     aggregator=OHLC_BUCKET_AGGREGATOR,
+    reads_held_series=True,
 )
 
 
@@ -241,6 +243,7 @@ PORTFOLIO_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
     dependencies=("portfolio.technical_prices",),
     period_behavior=PeriodBehavior.AGGREGATED,
     aggregator=SIGNAL_PROFILE_BUCKET_AGGREGATOR,
+    reads_held_series=True,
 )
 
 BROKER_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
@@ -253,6 +256,7 @@ BROKER_TECHNICAL_INDICATORS_SPEC = ComponentSpec(
     dependencies=("broker.technical_prices",),
     period_behavior=PeriodBehavior.AGGREGATED,
     aggregator=SIGNAL_PROFILE_BUCKET_AGGREGATOR,
+    reads_held_series=True,
 )
 
 
@@ -278,6 +282,7 @@ PORTFOLIO_TECHNICAL_BREADTH_SPEC = ComponentSpec(
     output_model=UniverseBreadthPayload,
     builder=_build_portfolio_technical_breadth,
     period_behavior=PeriodBehavior.WINDOWED,
+    reads_held_series=True,
 )
 
 BROKER_TECHNICAL_BREADTH_SPEC = ComponentSpec(
@@ -287,6 +292,7 @@ BROKER_TECHNICAL_BREADTH_SPEC = ComponentSpec(
     output_model=UniverseBreadthPayload,
     builder=_build_broker_technical_breadth,
     period_behavior=PeriodBehavior.WINDOWED,
+    reads_held_series=True,
 )
 
 
@@ -332,6 +338,7 @@ PORTFOLIO_TECHNICAL_EVENTS_SPEC = ComponentSpec(
     output_model=TechnicalEventsPayload,
     builder=_build_portfolio_technical_events,
     period_behavior=PeriodBehavior.WINDOWED,
+    reads_held_series=True,
 )
 
 BROKER_TECHNICAL_EVENTS_SPEC = ComponentSpec(
@@ -342,6 +349,7 @@ BROKER_TECHNICAL_EVENTS_SPEC = ComponentSpec(
     output_model=TechnicalEventsPayload,
     builder=_build_broker_technical_events,
     period_behavior=PeriodBehavior.WINDOWED,
+    reads_held_series=True,
 )
 
 

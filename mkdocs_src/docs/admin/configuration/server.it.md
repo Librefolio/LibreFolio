@@ -63,3 +63,13 @@ Con `DEBUG` o `TRACE`, l'app web scrive nella console del browser anche ogni chi
 Memoria, in MB, della cache delle anteprime delle immagini, per ciascun processo del server.
 
 **Predefinito**: `50`.
+
+## `LIBREFOLIO_AI_EXPORT_PROCESSES` {: #librefolio-ai-export-processes }
+
+Il numero massimo di processi che un [AI Export](../../user/ai-export/index.md) può usare per calcolare gli indicatori dei tuoi asset, compreso il server. Con più processi è più veloce, e mentre lavora occupa più memoria. `1` lascia tutto al server.
+
+**Predefinito**: _non impostato_: decide LibreFolio, secondo il numero di asset, le CPU e la memoria libera.
+
+- È un tetto: con un numero più alto LibreFolio usa comunque solo ciò che la macchina può dare.
+- `2` è il server più un altro processo al lavoro. Da `3` in su, un processo in più distribuisce il lavoro senza calcolare: con `4` ne vedi cinque.
+- Un testo, `0` o un numero negativo viene scritto nel log all'avvio e non conta.

@@ -33,6 +33,7 @@ from backend.app.schemas.risk.results import RiskWarning
 from backend.app.schemas.risk.scope import RiskQueryRequest
 from backend.app.schemas.risk.series import RiskFreeReference
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskReturnBasis, RiskTrajectoryAbsenceReason
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.market_series import AssetPriceReading, UnionAssetSeries, prepare_union_calendar_series
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.risk.base import RiskComputation, RiskExecutionContext, RiskUnavailableError
@@ -232,8 +233,9 @@ class TrajectoryContexts:
     period starts where every asset has a price, and its warnings about a late start are not true here.
     """
 
-    def __init__(self, db: AsyncSession, *, user_id: int, request: RiskQueryRequest, scope_inputs: ScopeInputs, context: RiskExecutionContext, market_holidays: AbstractSet[date]) -> None:
+    def __init__(self, db: AsyncSession, *, user_id: int, request: RiskQueryRequest, scope_inputs: ScopeInputs, context: RiskExecutionContext, market_holidays: AbstractSet[date], reads: PortfolioReads | None = None) -> None:
         self._db = db
+        self._reads = reads
         self._user_id = user_id
         self._request = request
         self._scope_inputs = scope_inputs
@@ -275,6 +277,7 @@ class TrajectoryContexts:
                 read_from=trajectory.instants[0] - timedelta(days=trajectory.window_days - 1),
                 instants=trajectory.instants,
                 quote_dates={asset_id: track.series.prepared.quote_dates for asset_id, track in trajectory.tracks.items()},
+                reads=self._reads,
             )
             self._portfolios[trajectory.window_days] = await asyncio.to_thread(build_portfolio_track, reading, trajectory.instants, trajectory.window_days)
         excluded = tuple(item for item in answer.excluded_assets if item.asset_id == comparison_asset_id)

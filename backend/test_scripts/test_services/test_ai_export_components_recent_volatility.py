@@ -151,7 +151,7 @@ class _FakeRiskService:
     calls: list[tuple[str, object]] = []
     users: list[int] = []
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, reads: object = None) -> None:
         self.session = session
 
     async def execute(self, *, user_id: int, request):

@@ -60,7 +60,7 @@ class _FakeRiskService:
     captured: list[dict] = []
     response_factory = None  # set per test
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, reads: object) -> None:
         self.session = session
 
     async def execute(self, *, user_id: int, request) -> RiskQueryResponse:

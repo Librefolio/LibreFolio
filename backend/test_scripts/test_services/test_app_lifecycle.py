@@ -771,6 +771,12 @@ def test_the_portfolio_engine_is_shut_down_after_the_quant_pools_and_before_the_
     print_success("✓ quant-pools, portfolio-engine, caches")
 
 
+def test_the_calculation_pool_is_shut_down_after_the_quant_pools_and_before_the_child_processes_are_ended() -> None:
+    print_section("EX-P7a: the calculation-pool shutdown step, after quant-pools and before child-processes")
+    assert_in_relative_order(app_lifespan.SHUTDOWN_STEPS, ("quant-pools", "calculation-pool", "child-processes"), "SHUTDOWN_STEPS")
+    print_success("✓ quant-pools, calculation-pool, child-processes")
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("test_mode", "in_test_mode", "setting"),

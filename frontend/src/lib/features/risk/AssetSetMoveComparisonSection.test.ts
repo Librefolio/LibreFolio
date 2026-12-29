@@ -15,7 +15,8 @@
  *  - **a blank says why**: the backend's warning that names the asset (no gaining day, no losing day, no day below
  *    the target) on that cell; the table's blank note on any other dash;
  *  - **the states** (loading, failed, discarded, empty) under their own test ids, the twin's;
- *  - **the sizes** the twin's rule gives: every visible value column opens exactly as wide as its title, per locale.
+ *  - **the sizes** the twin's rule gives, per locale: every visible value column opens exactly as wide as its title, and one
+ *    with a period under its figure wide enough for the period (`periodColumnWidth`).
  *
  * ⚠️ Every figure below is invented while writing this file, shaped to satisfy the zod schemas the builder parses with
  * (`assetSetLevels.ts`): nothing was read off a running backend.
@@ -34,6 +35,7 @@ import es from '$lib/i18n/es.json';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import {formatDay, formatDayRange} from '$lib/utils/core/formatAxisDate';
 import {ASSET_SET_MONTHLY_VAR_INSTANCE, ASSET_SET_MOVE_KPI_INSTANCE} from './riskAnalysisHelpers';
+import {periodColumnWidth} from './assetSetTable';
 import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
 import AssetSetMoveComparisonSection from './AssetSetMoveComparisonSection.svelte';
 
@@ -188,8 +190,9 @@ function figureText(cell: HTMLElement): string {
     return normalize(copy.textContent);
 }
 
-function detailText(cell: HTMLElement): string {
-    return normalize(cell.querySelector('[data-testid$="-detail"]')?.textContent);
+/** The lines under a cell's figure, one entry per part: each part stands on its own, with no sign between them. */
+function detailLines(cell: HTMLElement): string[] {
+    return [...(cell.querySelector('[data-testid$="-detail"]')?.children ?? [])].map((part) => normalize(part.textContent));
 }
 
 /** The project's Tooltip around a dash: a `role="button"` trigger between the figure and its own `td`, never beyond. */
@@ -257,14 +260,14 @@ describe('AssetSetMoveComparisonSection — each figure from the answer that mea
         mount();
 
         const t = get(_);
-        const drawn = Object.fromEntries(VISIBLE_COLUMNS.map((column) => [column, {figure: figureText(cellOf(RISER, column)), detail: detailText(cellOf(RISER, column))}]));
+        const drawn = Object.fromEntries(VISIBLE_COLUMNS.map((column) => [column, {figure: figureText(cellOf(RISER, column)), detail: detailLines(cellOf(RISER, column))}]));
         expect(drawn).toEqual({
-            bestDay: {figure: '+5.2%', detail: normalize(formatDay('2024-05-12'))},
-            bestMonth: {figure: '+18.3%', detail: normalize(formatDayRange('2024-04-21', '2024-05-20'))},
-            rally: {figure: '+38.4%', detail: normalize(`${formatDayRange('2024-04-21', '2024-09-02')} · ${t('risk.assetSet.levels.l1.lastedDays', {values: {days: 134}})}`)},
-            omega: {figure: normalize(t('risk.assetSet.levels.move.times', {values: {value: '1.22'}})), detail: ''},
-            positiveShare: {figure: '53.0%', detail: ''},
-            downsideDeviation: {figure: '19.6%', detail: ''},
+            bestDay: {figure: '+5.2%', detail: [normalize(formatDay('2024-05-12'))]},
+            bestMonth: {figure: '+18.3%', detail: [normalize(formatDayRange('2024-04-21', '2024-05-20'))]},
+            rally: {figure: '+38.4%', detail: [normalize(formatDayRange('2024-04-21', '2024-09-02')), normalize(t('risk.assetSet.levels.l1.lastedDays', {values: {days: 134}}))]},
+            omega: {figure: normalize(t('risk.assetSet.levels.move.times', {values: {value: '1.22'}})), detail: []},
+            positiveShare: {figure: '53.0%', detail: []},
+            downsideDeviation: {figure: '19.6%', detail: []},
         });
         for (const column of VISIBLE_COLUMNS) expect(cellOf(RISER, column), column).toHaveAttribute('data-measured', 'true');
     });
@@ -296,12 +299,12 @@ describe('AssetSetMoveComparisonSection — the four hidden columns, once the re
 
         const t = get(_);
         expect(headerOrder()).toEqual(['name', ...VISIBLE_COLUMNS, ...HIDDEN_COLUMNS]);
-        const drawn = Object.fromEntries(HIDDEN_COLUMNS.map((column) => [column, {figure: figureText(cellOf(RISER, column)), detail: detailText(cellOf(RISER, column))}]));
+        const drawn = Object.fromEntries(HIDDEN_COLUMNS.map((column) => [column, {figure: figureText(cellOf(RISER, column)), detail: detailLines(cellOf(RISER, column))}]));
         expect(drawn).toEqual({
-            meanUpDown: {figure: '+1.3% · \u22121.2%', detail: ''},
-            streak: {figure: normalize(t('risk.assetSet.levels.move.days', {values: {days: 8}})), detail: normalize(formatDayRange('2024-03-04', '2024-03-13'))},
-            averageDrawdown: {figure: '\u22123.1%', detail: ''},
-            extremeDays: {figure: normalize(t('risk.assetSet.levels.move.times', {values: {value: '2.4'}})), detail: ''},
+            meanUpDown: {figure: '+1.3% · \u22121.2%', detail: []},
+            streak: {figure: normalize(t('risk.assetSet.levels.move.days', {values: {days: 8}})), detail: [normalize(formatDayRange('2024-03-04', '2024-03-13'))]},
+            averageDrawdown: {figure: '\u22123.1%', detail: []},
+            extremeDays: {figure: normalize(t('risk.assetSet.levels.move.times', {values: {value: '2.4'}})), detail: []},
         });
         // The faller has no drawdown in the answer: its average below the peak is a dash, not a zero.
         expect(cellOf(FALLER, 'averageDrawdown')).toHaveAttribute('data-measured', 'false');
@@ -327,7 +330,7 @@ describe('AssetSetMoveComparisonSection — the four hidden columns, once the re
         for (const column of ['rally', 'averageDrawdown'] as const) {
             const cell = cellOf(RISER, column);
             expect(cell, `${column}: a zero is measured`).toHaveAttribute('data-measured', 'true');
-            expect({figure: figureText(cell), detail: detailText(cell)}, `${column}: a zero has no sign and no dates`).toEqual({figure: '0.0%', detail: ''});
+            expect({figure: figureText(cell), detail: detailLines(cell)}, `${column}: a zero has no sign and no dates`).toEqual({figure: '0.0%', detail: []});
         }
     });
 
@@ -437,7 +440,7 @@ describe.each([...SUPPORTED_LOCALES])('AssetSetMoveComparisonSection — in %s',
     });
     afterEach(() => consoleWarn.mockRestore());
 
-    it('opens every visible value column exactly as wide as its own title', () => {
+    it('opens every visible value column exactly as wide as its own title, or as a period where one stands under the figure', () => {
         mount();
 
         const expected: Record<string, string> = {};
@@ -447,7 +450,9 @@ describe.each([...SUPPORTED_LOCALES])('AssetSetMoveComparisonSection — in %s',
             const title = get(_)(key);
             expect(title, `premise: ${key} is ${locale}.json's own message`).toBe(at(CATALOGUES[locale], key));
             const width = headerWidth(title, measureHeaderTitle);
-            expected[column] = `${width}px/${width}px`;
+            // The two columns with a period: wide enough for one, and still no narrower than the title when dragged.
+            const opens = column === 'bestMonth' || column === 'rally' ? periodColumnWidth(width) : width;
+            expected[column] = `${opens}px/${width}px`;
             const header = screen.getByTestId(`dt-header-${column}`);
             drawn[column] = `${header.style.width}/${header.style.minWidth}`;
         }

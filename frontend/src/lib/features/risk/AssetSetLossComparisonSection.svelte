@@ -51,7 +51,7 @@
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
 
     import {buildAssetSetHurtRows, type AssetSetHurtRow} from './assetSetLevels';
-    import {assetNameColumn, figureCell} from './assetSetTable';
+    import {assetNameColumn, figureCell, figureLineHtml, periodColumnWidth} from './assetSetTable';
     import {headerFontsSettled} from './headerFonts.svelte';
     import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
 
@@ -133,7 +133,8 @@
     /**
      * A value column's width: its title's, measured in the reader's language — L3°'s rule
      * (`headerWidth` in `riskReturnLevel`), shared rather than copied, so the two tables open
-     * the same way. Used as the width and as the minimum: the table is laid out `fixed`
+     * the same way. Used as the width and as the minimum (a column with a period under its
+     * figure opens wider, `periodColumnWidth`): the table is laid out `fixed`
      * (the developer's review, 06/10: under `auto` a dragged width did not hold), so a column
      * keeps the width the reader drags, and no drag narrows it below its title. DataTable
      * draws its titles upper-case on one line; a width sized for Italian once let a French
@@ -154,24 +155,25 @@
 
     /**
      * A figure's column; `detail` is a second line under the figure, as small as the worst fall's duration (F-6: the worst
-     * month this asset really went through, with its days, beside the average of the worst 5 % the column is).
+     * month this asset really went through, with its days, beside the average of the worst 5 % the column is). It names a
+     * period, so the column opens wide enough for one (`periodColumnWidth`).
      */
-    function lossColumn(id: 'badDay' | 'badMonth' | 'currentFall', figure: (row: AssetSetHurtRow) => number | null, detail?: (row: AssetSetHurtRow) => string): ColumnDef<AssetSetHurtRow> {
-        const width = titleWidth(id);
+    function lossColumn(id: 'badDay' | 'badMonth' | 'currentFall', figure: (row: AssetSetHurtRow) => number | null, detail?: (row: AssetSetHurtRow) => string[]): ColumnDef<AssetSetHurtRow> {
+        const minWidth = titleWidth(id);
         return {
             id,
             header: () => $t(`risk.assetSet.levels.l1.columns.${id}`),
             headerTooltip: () => $t(`risk.assetSet.levels.l1.columnHelp.${id}`),
             type: 'number',
             align: 'right',
-            width,
-            minWidth: width,
+            width: detail ? periodColumnWidth(minWidth) : minWidth,
+            minWidth,
             filterable: false,
             getValue: (row) => drawnLoss(figure(row)),
             cell: (row) => {
                 const value = figure(row);
-                const line = value !== null && detail ? detail(row) : '';
-                const detailHtml = line ? `<span class="block text-[10px] font-normal text-lf-muted" data-testid="risk-asset-set-l1-${id}-detail">${escapeHtml(line)}</span>` : '';
+                const line = value !== null && detail ? detail(row) : [];
+                const detailHtml = line.length > 0 ? figureLineHtml(`risk-asset-set-l1-${id}-detail`, ...line) : '';
                 return figureCell(cellHtml(id, value !== null, `${value === null ? '\u2014' : fall(value)}${detailHtml}`, LOSS_CLASS), value !== null, blankExplanation);
             },
         };
@@ -199,7 +201,7 @@
         lossColumn(
             'badMonth',
             (row) => row.badMonth,
-            (row) => (row.worstMonth ? `${fall(row.worstMonth.loss)} · ${formatDayRange(row.worstMonth.from, row.worstMonth.to)}` : ''),
+            (row) => (row.worstMonth ? [fall(row.worstMonth.loss), formatDayRange(row.worstMonth.from, row.worstMonth.to)] : []),
         ),
         {
             id: 'worstFall',
@@ -207,7 +209,7 @@
             headerTooltip: () => $t('risk.assetSet.levels.l1.columnHelp.worstFall'),
             type: 'number',
             align: 'right',
-            width: titleWidth('worstFall'),
+            width: periodColumnWidth(titleWidth('worstFall')),
             minWidth: titleWidth('worstFall'),
             filterable: false,
             getValue: (row) => drawnLoss(row.worstFall),
@@ -215,13 +217,11 @@
             // figure rather than standing as one more risk, exactly as the portfolio's
             // L1 keeps its acquired measures as sub-rows instead of promoting them to cards.
             cell: (row) => {
-                const lastedHtml =
-                    row.worstFall !== null && row.worstFallDays !== null ? `<span class="block text-[10px] font-normal text-lf-muted" data-testid="risk-asset-set-l1-worstFall-days">${escapeHtml($t('risk.assetSet.levels.l1.lastedDays', {values: {days: row.worstFallDays}}))}</span>` : '';
+                const lastedHtml = row.worstFall !== null && row.worstFallDays !== null ? figureLineHtml('risk-asset-set-l1-worstFall-days', $t('risk.assetSet.levels.l1.lastedDays', {values: {days: row.worstFallDays}})) : '';
                 // From the peak it fell from to the trough it reached (F-6).
-                const periodHtml = row.worstFall !== null && row.worstFallPeriod ? `<span class="block text-[10px] font-normal text-lf-muted" data-testid="risk-asset-set-l1-worstFall-period">${escapeHtml(formatDayRange(row.worstFallPeriod.from, row.worstFallPeriod.to))}</span>` : '';
+                const periodHtml = row.worstFall !== null && row.worstFallPeriod ? figureLineHtml('risk-asset-set-l1-worstFall-period', formatDayRange(row.worstFallPeriod.from, row.worstFallPeriod.to)) : '';
                 // CF-6b: the day it got back to its peak, when it did; no line while the fall is still open.
-                const recoveredHtml =
-                    row.worstFall !== null && row.recoveryDate ? `<span class="block text-[10px] font-normal text-lf-muted" data-testid="risk-asset-set-l1-worstFall-recovered">${escapeHtml($t('risk.assetSet.levels.l1.recoveredOn', {values: {day: formatDay(row.recoveryDate)}}))}</span>` : '';
+                const recoveredHtml = row.worstFall !== null && row.recoveryDate ? figureLineHtml('risk-asset-set-l1-worstFall-recovered', $t('risk.assetSet.levels.l1.recoveredOn', {values: {day: formatDay(row.recoveryDate)}})) : '';
                 const text = row.worstFall === null ? '\u2014' : fall(row.worstFall);
                 return figureCell(cellHtml('worstFall', row.worstFall !== null, `${text}${periodHtml}${lastedHtml}${recoveredHtml}`, LOSS_CLASS, ` data-recovery="${escapeHtml(row.recovery ?? '')}"`), row.worstFall !== null, blankExplanation);
             },

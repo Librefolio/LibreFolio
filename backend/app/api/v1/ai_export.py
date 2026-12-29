@@ -65,7 +65,7 @@ def get_ai_export_snapshot_service(
 
 
 async def _build_while_awaited(service: AiExportSnapshotService, user_id: int, body: AiExportSnapshotRequest, request: Request) -> AiExportSnapshotResponse | Response:
-    """The snapshot, built in its turn (EX-P5): a page that closes while it waits gives its place back at once."""
+    """The snapshot, built in its turn (EX-P5): a page that closes gives its place back at once, and its export stops."""
 
     async def client_left() -> None:
         while (await request.receive())["type"] != "http.disconnect":

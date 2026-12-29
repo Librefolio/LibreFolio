@@ -7,15 +7,19 @@ shares its CPUs among a group's processes whatever their priority, so the affini
 Two readers, one count: the Tool platform, which picks an operation's limits by the CPUs of the machine when it builds
 its executor (TURNI), and the planner engine of both Tools, which never runs more searches at once than it can use
 (``seed_runs``).
+
+``one_core_only`` says one thing more, to the calculation pool alone: whether those CPUs are the threads of one core.
+Counting is not enough for work that keeps a CPU busy: a second thread of the same core adds almost nothing to it.
 A leaf: only the standard library.
 """
 
 from __future__ import annotations
 
 import os
+from collections.abc import Collection
 from pathlib import Path
 
-__all__ = ["cpu_count_usable"]
+__all__ = ["cpu_count_usable", "one_core_only"]
 
 
 def _read(path: Path) -> str | None:
@@ -70,3 +74,26 @@ def cpu_count_usable(*, proc_cgroup: Path = Path("/proc/self/cgroup"), cgroup_ro
         affinity = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
     quota = _quota_cpus(proc_cgroup, cgroup_root)
     return max(1, min(affinity, quota) if quota is not None else affinity)
+
+
+def _cpu_list(text: str) -> set[int]:
+    """The CPUs of a kernel list: «0-1», «0,8». ``ValueError`` for anything else."""
+    cpus: set[int] = set()
+    for part in text.split(","):
+        first, dash, last = part.partition("-")
+        cpus.update(range(int(first), int(last if dash else first) + 1))
+    return cpus
+
+
+def one_core_only(*, affinity: Collection[int] | None = None, cpu_root: Path = Path("/sys/devices/system/cpu")) -> bool:
+    """Whether every CPU this process may run on is a thread of one and the same core. False when the machine does not say:
+    some virtual ones hide it. A quota does not count: it says for how long, never on which CPUs."""
+    if affinity is None:
+        affinity = os.sched_getaffinity(0) if hasattr(os, "sched_getaffinity") else ()
+    if not affinity:
+        return False
+    try:
+        core = _cpu_list(_read(cpu_root / f"cpu{min(affinity)}" / "topology" / "thread_siblings_list") or "")
+    except ValueError:
+        return False
+    return core.issuperset(affinity)

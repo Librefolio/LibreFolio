@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * What the Files page says when a request of its own fails: the list, a static upload, a deletion of one file and of the
- * selected ones. It says the server's words, and without any it says a sentence of the interface's language, never the
+ * selected ones. The bin of a card in the grid asks before it deletes, as the list does. It says the server's words, and without any it says a sentence of the interface's language, never the
  * library's «Request failed…» nor an English sentence of its own. A refusal of the space limit keeps its own notice.
  *
  * How it is tested: the real page. Stand-ins are the API client (every alias answers `undefined` unless a case says
@@ -12,7 +12,7 @@
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
-import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 
 type TableProps = {
     type: 'static' | 'brim';
@@ -183,6 +183,42 @@ describe('Files page — a static upload that failed', () => {
 
         await waitFor(() => expect(screen.getByTestId('storage-limit-refusal')).toBeInTheDocument());
         expect(screen.queryByTestId('info-banner-error')).toBeNull();
+    });
+});
+
+describe('Files page — the bin of a card, in the grid', () => {
+    /** The page on its static tab, as cards, and the window that asks. */
+    async function askToDelete() {
+        await mountWithFile();
+        await fireEvent.click(screen.getByTestId('view-mode-grid'));
+        await fireEvent.click(await screen.findByTestId(`file-grid-delete-${FILE.id}`));
+        await screen.findByTestId('files-delete-confirm');
+    }
+
+    it('asks first, in the words of the list, and names the file', async () => {
+        await askToDelete();
+
+        expect(screen.getByTestId('confirm-modal-message')).toHaveTextContent(sentence('uploads.deleteConfirm'));
+        expect(within(screen.getByRole('dialog')).getByText(FILE.original_name)).toBeInTheDocument();
+        expect(api(DELETE_STATIC), 'nothing is deleted by the first press').not.toHaveBeenCalled();
+    });
+
+    it('a «no» deletes nothing', async () => {
+        await askToDelete();
+        await fireEvent.click(screen.getByTestId('confirm-modal-cancel'));
+
+        await waitFor(() => expect(screen.queryByTestId('files-delete-confirm')).toBeNull());
+        expect(api(DELETE_STATIC)).not.toHaveBeenCalled();
+        expect(screen.getByTestId(`file-grid-delete-${FILE.id}`)).toBeInTheDocument();
+    });
+
+    it('a «yes» deletes that file, once', async () => {
+        await askToDelete();
+        await fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
+
+        await waitFor(() => expect(api(DELETE_STATIC)).toHaveBeenCalledTimes(1));
+        expect(api(DELETE_STATIC)).toHaveBeenCalledWith(undefined, {params: {file_id: FILE.id}});
+        await waitFor(() => expect(screen.queryByTestId('files-delete-confirm')).toBeNull());
     });
 });
 

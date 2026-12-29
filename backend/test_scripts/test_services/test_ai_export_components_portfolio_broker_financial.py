@@ -397,15 +397,15 @@ def _patch_lots(
     asset_ids: set[int] | None = None,
     lifo_by_asset: dict[int, LotsAnalysisResponse] | None = None,
 ) -> list[int]:
-    """Monkeypatches asset discovery + `LotsAnalysisService.get_lots_analysis_methods`; returns a call counter for the
-    latter. Each asset reads `responses_by_asset` in FIFO, and in LIFO its `lifo_by_asset` response when given, else
+    """Monkeypatches asset discovery + `LotsAnalysisService.get_assets_lots_analysis_methods`; returns a call
+    counter for the latter: one call for every asset (EX-P7d). Each asset reads `responses_by_asset` in FIFO, and in LIFO its `lifo_by_asset` response when given, else
     the same one (`both_methods`)."""
     calls: list[int] = []
     lifo_by_asset = lifo_by_asset or {}
 
     async def _fake_get_lots_analysis(self, **kwargs):  # noqa: ARG001
         calls.append(1)
-        return both_methods(responses_by_asset[kwargs["asset_id"]], lifo_by_asset.get(kwargs["asset_id"]))
+        return {asset_id: both_methods(responses_by_asset[asset_id], lifo_by_asset.get(asset_id)) for asset_id in kwargs["asset_ids"]}
 
     async def _fake_discover(session, scope):  # noqa: ARG001
         return set(asset_ids if asset_ids is not None else responses_by_asset)
@@ -413,7 +413,7 @@ def _patch_lots(
     async def _fake_resolve_accessible_broker_ids(session, user_id):  # noqa: ARG001
         return []
 
-    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _fake_get_lots_analysis)
+    monkeypatch.setattr(LotsAnalysisService, "get_assets_lots_analysis_methods", _fake_get_lots_analysis)
     # `discover_transacted_asset_ids`/`resolve_accessible_broker_ids` are called
     # as module-globals from within `load_lots_results`'s closure, which is
     # defined in `shared_payloads` itself - patching them there (not on
@@ -2414,7 +2414,7 @@ class TestSourceFailurePropagation:
         async def _boom(self, **kwargs):  # noqa: ARG001
             raise RuntimeError("lots engine unavailable")
 
-        monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _boom)
+        monkeypatch.setattr(LotsAnalysisService, "get_assets_lots_analysis_methods", _boom)
 
         async def _fake_discover(session, scope):  # noqa: ARG001
             return {1}

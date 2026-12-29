@@ -20,32 +20,51 @@ async def get_lots_analysis_methods(
 ) -> LotsAnalysisMethodsResponse:
 ```
 
-It works in two steps: `_load_inputs()` reads once what no matching method changes and returns `LotsAnalysisInputs`;
-`_derive()` replays the lots once per method and builds the answer.
+It is the case of one asset of `get_assets_lots_analysis_methods()`, which takes `asset_ids` and answers a dictionary by
+asset, in the order asked. The AI Export's lot tables ask every asset at once. The panel's endpoint calls
+`get_lots_analysis_json()`, the same answer already written (see [Where it runs](#where-it-runs)). It works in three steps:
+
+- `read_lots_rows()` reads the rows of every asset: `LotsRows`;
+- `_build_inputs()` makes of them, for one asset, what no matching method changes: `LotsAnalysisInputs`;
+- `_answer()` has `LotsCalculation` replay the asset's lots once per method and build the answer.
 
 ---
 
-## 📥 Load: `_load_inputs()` {: #load-inputs }
+## 🗃️ Read: `read_lots_rows()` {: #read-rows }
 
-1. **Scope.** The report currency (the user's base by default), `actual_to` (see
-   [Estimated-at-Cost Fallback](estimated-at-cost.md)), the asset, and the brokers in scope (`_get_scope_broker_ids()`).
-   No broker or no transaction answers at once with the empty response, one empty block per method.
-2. **Rows.** The scope's transactions up to `actual_to`, the split ratios, the broker shorting flags, and the
-   `price_history` rows (`_load_prices()`) from the first transaction's date.
-3. **Price series.** One series, `build_asset_price_series()`, from the price rows and the loaded transactions (see
+One read per kind of row, whatever the number of assets: the assets, the brokers in scope, the movements, the split
+links, the short-selling flags, the prices (`_load_prices()`), the transfer partners, the late legs, the income, the
+costs, the linked parents, the shares with `apply_ownership_share` (see [At the owner's share](#owner-share)). The report
+currency (the user's base by default) and `actual_to` (see [Estimated-at-Cost Fallback](estimated-at-cost.md)) are set
+here too. A long list of ids or price windows is split into a few statements. Only the rates stay a read of each asset
+that converts something.
+
+- **An asset sees its own rows only.** `_build_inputs()` takes from the common rows those of its asset, so asked together
+  or alone an asset answers the same.
+- **Nothing outlives the call.** The next request reads the user's brokers again, so a right taken away counts at once.
+- **Three empty cases stay apart.** A missing asset raises `ValueError` when its turn comes; no visible broker and no
+  movement each answer with the empty response.
+
+---
+
+## 📥 Build: `_build_inputs()` {: #load-inputs }
+
+1. **Rows.** The asset's own among those read: its transactions in the scope up to `actual_to`, its split ratios, its
+   prices from the first transaction's date and the last close before it. No broker or no transaction answers at once
+   with the empty response, one empty block per method.
+2. **Price series.** One series, `build_asset_price_series()`, from the price rows and the loaded transactions (see
    [Unified Price Resolver](prices.md)). It comes before the engine, which reads it for reference prices.
-4. **Edges.** The transfer legs that cross the scope's edge (`_read_at_scope_boundary()`); every later step reads the
-   list it returns. Then the partners of legs still in transit after `actual_to` (`_load_late_transfer_legs()`; see
+3. **Edges.** The transfer legs that cross the scope's edge (`read_transfers_at_scope_boundary()`); every later step
+   reads the list it returns. Then the partners of legs still in transit after `actual_to` (see
    [Transfers](transfers.md)).
-5. **Income and costs.** The income and FEE / TAX rows. In `OWN_LOT`, the scope's `REWARD` rows join the income as
+4. **Income and costs.** The asset's income and FEE / TAX rows. In `OWN_LOT`, the scope's `REWARD` rows join the income as
    income in kind. `reference_price_lookup()` is built over the series (see [Reference Price](prices.md#reference-price)).
-6. **Economic inputs**, when an analysis reads income, fees or taxes (`LOT_SUMMARY`, `VALUE_HISTORY`,
+5. **Economic inputs**, when an analysis reads income, fees or taxes (`LOT_SUMMARY`, `VALUE_HISTORY`,
    `RETURN_HISTORY`, `INCOME_EVENTS`). The rates of the income, the costs and the `BUY` / `SELL` amounts that weight
    the FEE / TAX split are loaded once. Then `build_income_economic_events()`, `build_cost_economic_events()` (with
    the linked parents) and `build_engine_transactions()`.
-7. **Average-cost lines**, when a WAC analysis is requested: one `compute_average_costs()` call (see
+6. **Average-cost lines**, when a WAC analysis is requested: one `compute_average_costs()` call (see
    [WAC Lines](histories.md#wac-lines)).
-8. **Shares**, with `apply_ownership_share` (see [At the owner's share](#owner-share)).
 
 **Broker scope.** Every broker the user can access, in any role, intersected with `broker_ids` when that list is not
 empty. By default no owner share applies: quantities, values and P&L are each broker's full figures, unlike the
@@ -57,24 +76,64 @@ split-linked, and the WAC lines still treat it as a split. The engine skips it: 
 
 ---
 
-## 🔁 Derive: `_derive()` {: #derive }
+## 🔁 Derive: `LotsCalculation` {: #derive }
+
+Two pure steps: `replays()` (1–3) and `derive()` (from 4). `LotsAnalysisService` inherits both and never runs them on
+itself: `_answer()` makes a `LotsCalculation`, which has no session. The one read between them, and the one after, are the
+service's.
 
 1. **Days valued at cost.** `at_cost_until = last_day_without_observation(price_series, calendar)`, before any replay
    (see [Estimated-at-Cost Fallback](estimated-at-cost.md)).
 2. **Replays.** `_replay()` per method: `run_fifo_lot_engine(...)`, the owner's share, the selected lots, the withheld
    economics and the economic outputs (`extract_income_outputs()`, `extract_cost_outputs()`).
    The allocation itself happens inside the engine.
-3. **One rate load.** Each replay registers its needs (`_collect_fx_needs()`: `collect_fx_needs()`), then
-   **one** `FxRateResolver.load()` reads them all.
+3. **One rate load.** Each replay registers its needs (`_collect_fx_needs()`: `collect_fx_needs()`), then the service
+   reads them all with **one** `FxRateResolver.load()`.
 4. **Candidate days.** The event dates of every replay, unioned, and `price_candidate_days()` (see
    [Change Days](change-days.md)).
 5. **Valuation maps.** The marks of the candidate days converted into `market_prices` and `estimated_market_prices`,
    once, on the base resolver. A `LOT_SUMMARY` without a daily history reads the last day only.
 6. **Change days.** `lot_change_days()`: the days a daily series can change on.
 7. **Common parts.** The market price and WAC histories through `history_steps()`, and `stale_fx_pairs`.
-8. **Blocks.** `_method_analysis()` builds each method's sections through its read-only copy of the resolver. Then
-   `_report_gaps()` adds the WAC lines' gaps and every conversion the copy could not make to its `data_quality`. The
+8. **Blocks.** `_method_analysis()` builds each method's sections through its read-only copy of the resolver, the value
+   and return histories lot by lot. Then the service's `_report_gaps()` adds the WAC lines' gaps and every conversion the copy could not make to its `data_quality`. The
    configured FX pairs it classifies them with are read at most once per request (`_ConfiguredFxPairs`).
+
+---
+
+## 🧵 Where it runs {: #where-it-runs }
+
+A monthly plan of eight years is 99 lots, two hundred thousand history rows and seconds of calculation. Python answers
+every request on one thread, the event loop, so the long parts leave it:
+
+```mermaid
+flowchart LR
+  subgraph loop[Event loop: the session]
+    A[read_lots_rows<br/>_build_inputs] ~~~ C[FxRateResolver.load] ~~~ E[_report_gaps]
+  end
+  subgraph thread[Worker thread: no session]
+    B[replays] ~~~ D[derive] ~~~ F[JSON]
+  end
+  A --> B --> C --> D --> E --> F
+```
+
+- **Nothing in the thread may read the database.** The rows arrive loaded; a new read belongs to `_build_inputs()` or
+  between the two steps.
+- **One answer at a time.** From `derive()` to the JSON a request holds `_calculation_turn()`: two calculations together
+  end no earlier, and the other pages would wait for both.
+- **Short turns.** During the calculation Python's threads change every half millisecond instead of five
+  (`_SHORT_TURNS_S`): a page takes tens of turns, and at five it waited a quarter of a second.
+- **The JSON is written lot by lot.** `_WrittenHistories` writes a lot's rows and drops them before the next lot's are
+  made. All of them alive together take half a gigabyte, and Python's garbage collection stops every thread while it goes
+  through them. The bytes are those FastAPI writes for the same response model.
+- **A closed Lots page cancels nothing**: the calculation goes to its end and keeps its turn. A request is cancelled when
+  the server stops, or when it belongs to an [AI Export](../../../architecture/patterns/ai_export_snapshot.md) whose page
+  closed or whose 90 s are over. It then leaves at once and gives up its turn. Its thread ends the asset it is on, so for
+  that long two calculations may run together.
+- `get_lots_analysis_methods()`, the AI Export's call, runs the same way and returns the model.
+
+Tests: `test_financial/test_lots_off_the_loop.py`. A step under test waits for something only the event loop can do, so no
+clock decides.
 
 ---
 
@@ -84,7 +143,7 @@ One request, and the backend never runs the same query twice for the second meth
 
 ```mermaid
 flowchart LR
-  L[_load_inputs<br/>once] --> R1[_replay FIFO]
+  L[_build_inputs<br/>once] --> R1[_replay FIFO]
   L --> R2[_replay LIFO]
   R1 & R2 --> N[needs of both<br/>on one resolver]
   N --> O[one load]

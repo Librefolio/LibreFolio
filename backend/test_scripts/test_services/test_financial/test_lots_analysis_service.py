@@ -470,7 +470,10 @@ async def test_service_uses_constant_query_count(session, test_user, asset, brok
     finally:
         event.remove(engine.sync_engine, "before_cursor_execute", before_cursor_execute)
 
-    assert len(statements) <= 6
+    # One read each, whatever the number of rows: the asset, the scope, the movements, the short-sale flags, the prices,
+    # the charges and the income. There were six while the asset, added by this very session, was taken from its memory:
+    # a request has a session of its own, and read it then as now.
+    assert len(statements) <= 7, statements
     assert result.broker_wac_history is not None
     assert result.cumulative_wac_history is not None
     assert result.broker_wac_history[-1].wac == Decimal("100")
@@ -3157,17 +3160,15 @@ async def test_the_event_dates_are_the_same_in_both_methods(session, test_user, 
     and a dividend, the event dates of the two replays are one set, though their closures differ."""
     book = await _two_method_book(session, test_user, asset, broker)
     service = LotsAnalysisService(session)
-    inputs = await service._load_inputs(
+    rows = await service.read_lots_rows(
         user_id=test_user.id,
-        asset_id=asset.id,
+        asset_ids=[asset.id],
         broker_ids=[book.broker_a.id, book.broker_b.id],
-        date_from=None,
         date_to=_L3_END,
         target_currency="EUR",
-        selected_lot_ids=None,
         normalized_analyses=_ALL_ANALYSES,
-        matching_methods=[FIFO, LIFO],
     )
+    inputs = await service._build_inputs(rows, asset_id=asset.id, date_from=None, selected_lot_ids=None, normalized_analyses=_ALL_ANALYSES, matching_methods=[FIFO, LIFO])
     assert set(inputs.split_ratios_by_tx_id) == book.split_adjustment_ids, f"precondition: both adjustments are the split: {inputs.split_ratios_by_tx_id}"
     assert book.dividend_id in {tx.id for tx in inputs.income_transactions}, "precondition: the dividend is read"
     fifo, lifo = service._replay(inputs, FIFO), service._replay(inputs, LIFO)

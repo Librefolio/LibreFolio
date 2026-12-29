@@ -14,6 +14,7 @@ requests however parallel the client is. So each layer runs its work off the eve
 | **Sidecar writes** | Every write of a broker's sidecars holds that broker's lock ([below](#the-broker-metadata-lock)) |
 | **File reads** | The preview and download routes (`get_brim_file_preview`, `download_file` in `backend/app/api/v1/brokers/files.py`) resolve the path in a worker thread, `await asyncio.to_thread(storage.get_file_path, file_id)`: `get_file_path` (`backend/app/services/brim/storage.py`) finds and reads the sidecar |
 | **Candidate search** | `search_asset_candidates_bulk` ([below](#the-bulk-candidate-search)) |
+| **Duplicate search** | `detect_tx_duplicates` (`backend/app/services/brim/duplicates.py`) reads the broker's saved transactions of all the file's days together, 500 days per query, then compares them in `asyncio.to_thread` |
 | **Frontend** | `lib/features/transactions/import/requestConcurrency.ts`: `mapWithConcurrency` bounds the upload and parse loops instead of awaiting one file at a time ([limit](#the-browser-connection-limit)) |
 
 `./dev.py test utils gate-event-loop-io` fails on any direct call of a synchronous function of

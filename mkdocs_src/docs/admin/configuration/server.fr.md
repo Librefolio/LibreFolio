@@ -63,3 +63,13 @@ Ce que le serveur écrit dans les journaux : `TRACE`, `DEBUG`, `INFO`, `WARNING`
 Mémoire, en Mo, du cache d'aperçus d'images, pour chaque processus serveur.
 
 **Valeur par défaut**: `50`.
+
+## `LIBREFOLIO_AI_EXPORT_PROCESSES` {: #librefolio-ai-export-processes }
+
+Le nombre maximal de processus qu'un [Export IA](../../user/ai-export/index.md) peut utiliser pour calculer les indicateurs de vos actifs, serveur compris. Avec plus de processus il est plus rapide, et occupe plus de mémoire pendant qu'il travaille. `1` laisse tout au serveur.
+
+**Valeur par défaut**: _non définie_ : LibreFolio choisit, selon le nombre d'actifs, les CPU et la mémoire libre.
+
+- C'est un plafond : avec un nombre plus élevé, LibreFolio n'utilise toujours que ce que la machine peut donner.
+- `2`, c'est le serveur et un autre processus au travail. À partir de `3`, un processus de plus distribue le travail sans calculer : avec `4`, vous en voyez cinq.
+- Un texte, `0` ou un nombre négatif est écrit dans le journal au démarrage et ne compte pas.

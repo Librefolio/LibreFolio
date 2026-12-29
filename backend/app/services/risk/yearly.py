@@ -24,6 +24,7 @@ from backend.app.schemas.risk.scope import RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskReturnBasis, RiskTrajectoryAbsenceReason
 from backend.app.services.financial_math.portfolio.data_quality import build_data_quality_report
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterState
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.financial_math.returns import float_price_return
 from backend.app.services.portfolio.engine_facts import _engine_missing_fx_pairs
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -239,13 +240,14 @@ async def yearly_context(
     benchmark_asset_ids: tuple[int, ...],
     include_portfolio: bool,
     market_holidays: AbstractSet[date] = frozenset(),
+    reads: PortfolioReads | None = None,
 ) -> RiskExecutionContext:
     """The context of the yearly returns: nothing in it depends on where the request's period starts.
 
     Without ``include_portfolio`` only the stretches with a value are read, since they cut the benchmarks: the answer of a
     benchmark is the same either way.
     """
-    run = await load_portfolio_run(db, user_id=user_id, request=request, scope_inputs=scope_inputs)
+    run = await load_portfolio_run(db, user_id=user_id, request=request, scope_inputs=scope_inputs, reads=reads)
     chain = await asyncio.to_thread(level_chain, run.read, run.first_day) if run.first_day is not None else LevelChain([], [])
     if all(stretch.state is PerimeterState.EMPTY for stretch in chain.stretches):
         raise RiskUnavailableError("The portfolio was never worth anything", code=RiskErrorCode.INSUFFICIENT_HISTORY, details={"observations": 0, "required": 1})
@@ -253,7 +255,7 @@ async def yearly_context(
     spans: tuple[ReturnSpan, ...] = ()
     unknown_years = years_of_unknown_value(chain)
     if include_portfolio:
-        reading = await load_portfolio_reading(db, user_id=user_id, request=request, scope_inputs=scope_inputs, quote_dates={}, run=run)
+        reading = await load_portfolio_reading(db, user_id=user_id, request=request, scope_inputs=scope_inputs, quote_dates={}, run=run, reads=reads)
         spans = await asyncio.to_thread(portfolio_spans, chain, read=run.read, observation_days=reading.observation_days, held_quote_days=reading.held_quote_days)
 
     stretches: list[tuple[date, date]] = []

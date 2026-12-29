@@ -13,7 +13,7 @@ export interface Place {
     search?: string;
     ready: string;
     tab?: string;
-    /** The folds that hold some of the `asks`, pressed first. */
+    /** The folds, or the view, that hold some of the `asks`, pressed first. */
     opens?: readonly string[];
     /** The controls whose question no page asks as it opens. */
     asks?: Readonly<Record<string, Undo>>;
@@ -66,7 +66,8 @@ export const PLACES: Readonly<Record<string, readonly Place[]>> = {
         {route: '/brokers', ready: 'brokers-page'},
         {route: '/transactions', ready: 'transactions-page', asks: {'tx-reconcile-events-button': 'close'}},
         {route: '/fx', ready: 'fx-page'},
-        {route: '/files', ready: 'files-page', asks: {'file-grid-preview-*': 'close'}},
+        // It opens as a list, where a preview is in the menu of a row: the cards show it beside each file.
+        {route: '/files', ready: 'files-page', opens: ['view-mode-grid'], asks: {'file-grid-preview-*': 'close'}},
         {route: '/settings/[...path]', search: 'profile', ready: 'settings-page', asks: {'delete-account-button': 'close'}},
     ],
     rates: [{route: '/fx/[pair]', ready: 'fx-detail-page'}],
@@ -82,7 +83,6 @@ export const NOT_PRESSED: Readonly<Record<string, readonly string[]>> = {
     'it opens the guide in another tab': ['*-docs', '*-docs-*'],
     'it chooses the period: every ready one has a visit': ['date-preset-*', 'date-range-*'],
     'it goes back to another page, which has a visit': ['*-back-btn', '*-back-button'],
-    'it deletes at once, without a window that asks: a save, which the demo refuses in its own words and a visit of its own reads': ['file-grid-delete-*'],
 };
 /** What the bar says after a press that the demo answers by choice in another way. Any other notice after one press is a hole. */
 export const TOLD: Readonly<Record<string, string>> = {

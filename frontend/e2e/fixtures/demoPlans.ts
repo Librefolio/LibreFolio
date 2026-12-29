@@ -22,6 +22,8 @@ export interface PlanDraft {
     prefix: string;
     /** By asset name, in percent: together 100. */
     targets: Record<string, string>;
+    /** In this order, when the proof of the plan is not confirmed that day (`plans.mjs`, `firstProven`). */
+    spareTargets?: ReadonlyArray<Record<string, string>>;
     sells: boolean;
 }
 
@@ -39,6 +41,10 @@ export const PLAN_DRAFTS: PlanDraft[] = [
         prefix: 'rebalancer-planner',
         // The semiconductors weigh more than this today: some are sold.
         targets: {'Amundi Core MSCI World UCITS ETF Acc': '65', 'Amundi MSCI Semiconductors UCITS ETF Acc': '10', 'Apple Inc.': '12', 'Microsoft Corporation': '13'},
+        spareTargets: [
+            {'Amundi Core MSCI World UCITS ETF Acc': '66', 'Amundi MSCI Semiconductors UCITS ETF Acc': '10', 'Apple Inc.': '12', 'Microsoft Corporation': '12'},
+            {'Amundi Core MSCI World UCITS ETF Acc': '64', 'Amundi MSCI Semiconductors UCITS ETF Acc': '10', 'Apple Inc.': '13', 'Microsoft Corporation': '13'},
+        ],
         sells: true,
     },
 ];

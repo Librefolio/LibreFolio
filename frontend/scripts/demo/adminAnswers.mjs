@@ -35,9 +35,10 @@ export const WRITTEN = [
     'email/status',
     'settings/global',
     'settings/scheduler/log',
+    'settings/scheduler/state',
 ].map((path) => `${API}/${path}`);
 
-export const ASKED_AS_ADMIN = ['settings/scheduler/state', 'settings/global/password-login', 'settings/cache/status', 'settings/plugins'].map((path) => `${API}/${path}`);
+export const ASKED_AS_ADMIN = ['settings/global/password-login', 'settings/cache/status', 'settings/plugins'].map((path) => `${API}/${path}`);
 
 export const QUIET = ['backup/restore/status', 'backup/restore/stages'].map((path) => `${API}/${path}`);
 
@@ -186,6 +187,27 @@ export function writtenAnswers({recordedOn, visitorId, versions}) {
     const rate = {pair: 'EUR/USD', status: 'ok', base: 'EUR', quote: 'USD', errors: null, provider: 'Simulated', points_changed: 1, deferred: false, retry_after: null};
     const [apple, microsoft, world] = ['Apple Inc.', 'Microsoft Corporation', 'Amundi Core MSCI World UCITS ETF Acc'];
 
+    /** The newest first, as the backend gives them. */
+    const runs = [
+        {ts: at(1, 9), job: 'current_price', duration_s: 2, status: 'ok', summary: {ok: 3, err: 0, deferred: 0}, retry_at: null, items: [apple, microsoft, world].map(priced)},
+        {
+            ts: at(1, 6),
+            job: 'history_sync',
+            duration_s: 5,
+            status: 'partial',
+            summary: {assets_ok: 2, assets_err: 1, fx_ok: 1, fx_err: 0, assets_deferred: 0, fx_deferred: 0},
+            retry_at: null,
+            assets: [synced(apple), synced(microsoft), synced(world, 'The source did not answer in time')],
+            fx: [rate],
+        },
+        {ts: at(2, 23), job: 'history_sync', duration_s: 4, status: 'ok', summary: {assets_ok: 3, assets_err: 0, fx_ok: 1, fx_err: 0, assets_deferred: 0, fx_deferred: 0}, retry_at: null, assets: [apple, microsoft, world].map((name) => synced(name)), fx: [rate]},
+    ];
+    /** When a job last ran, as its newest run says: the page shows both. */
+    const lastOf = (/** @type {string} */ job) => {
+        const last = runs.find((run) => run.job === job);
+        return {last_run_at: last?.ts ?? null, last_status: last?.status ?? null, retry_at: null, consecutive_failures: 0, next_attempt_at: null};
+    };
+
     const link = {purpose: 'invite', username: null, grants_admin: false, used_at: null, used_by_username: null, revoked_at: null};
     /** @type {Record<string, any>} */
     const answers = {
@@ -252,21 +274,14 @@ export function writtenAnswers({recordedOn, visitorId, versions}) {
         'backup/instance/options': {password_rules: passwordRules(12)},
         'email/status': {state: 'off', problem: null, variable: null, checks: CHECKS.filter(({check_id}) => check_id.startsWith('email.')), budget: null, links: {ready: false, base: null, problem: null}},
         'settings/global': {items: Object.entries(SETTINGS).map(([key, [value, value_type]]) => ({key, value, value_type, description: null, updated_at: null}))},
-        'settings/scheduler/log': {
-            entries: [
-                {ts: at(1, 9), job: 'current_price', duration_s: 2, status: 'ok', summary: {ok: 3, err: 0, deferred: 0}, retry_at: null, items: [apple, microsoft, world].map(priced)},
-                {
-                    ts: at(1, 6),
-                    job: 'history_sync',
-                    duration_s: 5,
-                    status: 'partial',
-                    summary: {assets_ok: 2, assets_err: 1, fx_ok: 1, fx_err: 0, assets_deferred: 0, fx_deferred: 0},
-                    retry_at: null,
-                    assets: [synced(apple), synced(microsoft), synced(world, 'The source did not answer in time')],
-                    fx: [rate],
-                },
-                {ts: at(2, 23), job: 'history_sync', duration_s: 4, status: 'ok', summary: {assets_ok: 3, assets_err: 0, fx_ok: 1, fx_err: 0, assets_deferred: 0, fx_deferred: 0}, retry_at: null, assets: [apple, microsoft, world].map((name) => synced(name)), fx: [rate]},
-            ],
+        'settings/scheduler/log': {entries: runs},
+        'settings/scheduler/state': {
+            current_price: lastOf('current_price'),
+            history_sync: lastOf('history_sync'),
+            profile_read: lastOf('profile_read'),
+            server_tz: 'UTC',
+            server_now_utc: '09:05',
+            scheduler_timezone: SETTINGS.scheduler_timezone[0],
         },
         ...Object.fromEntries(people.filter(({username}) => username in DELETIONS).map(({id, username}) => [`users/${id}/deletion-preview`, {username, ...DELETIONS[username]}])),
     };

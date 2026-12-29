@@ -10,7 +10,9 @@ rule. See [FX](../pac-allocator/fx.md) in the PAC allocator.
 
 ## 🧠 Strategy {: #strategy }
 
-<!-- [Screenshot Placeholder: tools/rebalancer-step-strategy — the two strategies and the Maximum acceptable cost table] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="The Strategy step with Invest and sell chosen: below it, the five choices of Target fidelity, Balanced chosen, and the table Maximum acceptable cost, with sums of money in the wrong place, one marked as the reference, and what the plan may spend on each at three levels of fidelity">
+</div>
 
 There are two strategies:
 

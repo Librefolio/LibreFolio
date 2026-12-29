@@ -3492,7 +3492,8 @@ class TestPortfolioServiceGetReport:
         assert observed_keys[0] == observed_keys[1]
         assert observed_keys[0][_L2_KEY_FX_FP] == "shared-fx-identity-a"
         assert observed_keys[0][_L2_KEY_YOC_FP] == "no_yoc"
-        assert len(identity_calls) == 3
+        # One for each report: the engine reads its report's own (PortfolioReads, EX-P7d)
+        assert len(identity_calls) == 2
         assert all(call[0] is session for call in identity_calls)
         assert all(call[1:] == ({broker.id}, "EUR", report_date) for call in identity_calls)
 

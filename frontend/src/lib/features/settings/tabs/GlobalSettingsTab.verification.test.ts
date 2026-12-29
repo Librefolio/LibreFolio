@@ -100,7 +100,8 @@ vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
         load: instance.load,
     },
 }));
-vi.mock('$lib/stores/reference/currencyStore', () => ({
+vi.mock('$lib/stores/reference/currencyStore', async () => ({
+    currencyStoreVersion: (await import('svelte/store')).readable(0),
     ensureCurrenciesLoaded: async () => undefined,
     getAllCurrencies: () => [{code: 'EUR', name: 'Euro', symbol: '€'}],
     currencyStore: {subscribe: (run: (v: unknown) => void) => (run({items: [], loaded: true}), () => undefined)},

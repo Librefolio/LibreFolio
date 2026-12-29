@@ -16,6 +16,7 @@ from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, Risk
 from backend.app.schemas.risk.scope import RiskAssetEligibility, RiskEligibilityRequest, RiskEligibilityResponse, RiskMissingFx, RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligibilityReason, RiskErrorCode, RiskResultStatus, RiskScopeKind
 from backend.app.services.assets.market_calendar import ensure_market_holidays
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.services.market_series import starts_inside_the_range
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
 from backend.app.services.risk.base import RiskExecutionContext, RiskUnavailableError
@@ -44,8 +45,10 @@ logger = get_logger(__name__)
 class RiskService:
     """Resolve one scope and execute multiple DB-free analytics in isolation."""
 
-    def __init__(self, db: AsyncSession) -> None:
+    def __init__(self, db: AsyncSession, reads: PortfolioReads | None = None) -> None:
+        """``reads``: what the caller's request has read already; without it each question reads anew (EX-P7d)."""
         self.db = db
+        self.reads = reads
 
     @staticmethod
     def catalog():
@@ -101,10 +104,12 @@ class RiskService:
                 params=params,
             )
 
+        reads = self.reads or PortfolioReads(self.db)
         scope_inputs = await load_scope_inputs(
             self.db,
             user_id=user_id,
             request=request,
+            reads=reads,
         )
         comparison_dependency_asset_ids = {int(comparison_asset_id) for plan in plans.values() if (comparison_asset_id := getattr(plan.params, "comparison_asset_id", None)) is not None}
         replay_proxy_asset_ids = {int(proxy.proxy_asset_id) for plan in plans.values() if is_historical_replay_plan(plan) for proxy in getattr(plan.params, "proxy_assets", ())}
@@ -167,7 +172,7 @@ class RiskService:
                 geography_groups=(geography_group_members() if any(is_geography_hypothetical_plan(plan) for plan in plans.values()) else {}),
             )
 
-        trajectories = TrajectoryContexts(self.db, user_id=user_id, request=request, scope_inputs=scope_inputs, context=context, market_holidays=market_holidays)
+        trajectories = TrajectoryContexts(self.db, user_id=user_id, request=request, scope_inputs=scope_inputs, context=context, market_holidays=market_holidays, reads=reads)
         for index, plan in plans.items():
             if index in results:
                 continue
@@ -217,6 +222,7 @@ class RiskService:
                             benchmark_asset_ids=tuple(plan.params.benchmark_asset_ids),
                             include_portfolio=plan.params.include_portfolio,
                             market_holidays=market_holidays,
+                            reads=reads,
                         )
                     elif is_simulation_plan(plan):
                         plan_context = await prepare_simulation_context(

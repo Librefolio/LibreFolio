@@ -60,6 +60,15 @@ def utils_pydantic_errors(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "Pydantic errors tests", verbose=verbose)
 
 
+def utils_process_errors(verbose: bool = False, test_names: list = None) -> bool:
+    """Test which errors speak of the process, and that no calculation done in another process keeps one."""
+    print_section("Utils: Process Errors")
+    print_info("Testing: backend/app/utils/runtime/process_errors.py; the except clauses of the code that computes an asset's series, read with ast")
+    print_info("Tests: no memory, file, thread or process left leaves only inside process_errors_leave(); an error of the data never does")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_process_errors.py", test_names)
+    return run_command(cmd, "Process errors tests", verbose=verbose)
+
+
 def utils_day_count(verbose: bool = False, test_names: list = None) -> bool:
     """Test day count conventions."""
     print_section("Utils: Day Count Conventions")
@@ -840,6 +849,15 @@ Tests for utility modules and helper functions:
         desc="W-B77/W-B70: backend/app/utils/pydantic_errors.py, one copy for the batch and BRIM parses: PLAIN_PARAM_TYPES exactly str/int/float/bool/None; loc_to_field (indices skipped, a leading resolved_fields dropped, None when empty); error_params (a copy of a plain ctx, loc never read so a field error keeps it, None for a ctx missing, empty or not plain, a packed sub-error alike); the two call sites keep no copy and import it",
         # PURE: functions over values, pydantic models of the test's own, two app sources read with ast. No DB, no
         # server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "process-errors",
+        utils_process_errors,
+        name="Process Errors",
+        desc="backend/app/utils/runtime/process_errors.py: no memory (numpy's and TA-Lib's too), no file, no thread, no process left, also under another error, are raised again inside process_errors_leave() and nowhere else; errors of the data never are; every broad except of the code that computes an asset's series asks first",
+        # PURE: functions over values, app sources read with ast. No DB, no server, no network, no writes.
         isolation="pure",
     )
     add_test(cat, "day-count", utils_day_count, name="Day Count Conventions", desc="ACT/365, ACT/360, ACT/ACT, 30/360")

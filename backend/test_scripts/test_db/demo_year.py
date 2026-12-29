@@ -64,6 +64,8 @@ def _order_mode(currency: str, capability: dict, rate: str, minimum: str, maximu
 
 
 #: The brokers of «Demo». Two say how they work: the planner copies their order mode, fees, exchange and tax regime.
+#: The savings one withholds the tax and takes orders in steps of 50 EUR: with a declared tax and steps of 1 EUR, the example of
+#: the public demo ran out of its time before it was proven the best.
 DEMO_BROKERS: list[dict] = [
     {
         "name": "Harbourlane Savings",
@@ -73,8 +75,8 @@ DEMO_BROKERS: list[dict] = [
         "allow_asset_shorting": False,
         "operating_profile": _profile(
             "manual",
-            "declarative",
-            _order_mode("EUR", {"kind": "monetary_amount", "order_amount_step": {"amount": "1", "currency": "EUR"}}, rate="0.0015", minimum="1", maximum="9"),
+            "administered",
+            _order_mode("EUR", {"kind": "monetary_amount", "order_amount_step": {"amount": "50", "currency": "EUR"}}, rate="0.0015", minimum="1", maximum="9"),
             _order_mode("USD", {"kind": "whole_quantity", "quantity_unit": "asset_unit", "quantity_step": "1"}, rate="0.001", minimum="1", maximum="12"),
         ),
     },

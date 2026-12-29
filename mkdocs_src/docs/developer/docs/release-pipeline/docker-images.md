@@ -70,6 +70,10 @@ slower.
   arm64)» run `docker buildx imagetools inspect` on every pushed tag. They fail the job if a manifest lacks
   `linux/amd64` or `linux/arm64`. Each runs only when its metadata step yielded tags.
 
+!!! warning "Renaming the repository or `release.yml` breaks the verification"
+
+    Whoever verifies the signature of an image relies on both names, the repository's and the workflow file's.
+
 ---
 
 ## 🏷️ Tags per run

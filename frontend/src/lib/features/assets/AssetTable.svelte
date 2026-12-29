@@ -15,7 +15,8 @@
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
     import {Merge, Pencil, RefreshCw, RotateCw, Trash2} from 'lucide-svelte';
-    import {ensureCurrenciesLoaded, getCurrencyInfo, currencyStoreVersion} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded, currencyStoreVersion} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {currentLanguage} from '$lib/stores/app/language';
     import {assetProviderBadgeHtml, assetProvidersVersion, ensureAssetProvidersCached} from '$lib/utils/providerHelpers';
     import {assetTypeBadgeHtml, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
@@ -286,8 +287,7 @@
                 id: 'currency',
                 header: () => $t('common.currency'),
                 cell: (row) => {
-                    const info = getCurrencyInfo(row.currency);
-                    return {type: 'html', html: `<span class="emoji-flag">${info.flag_emoji}</span> ${escapeHtml(row.currency)}`};
+                    return {type: 'html', html: `<span class="emoji-flag">${escapeHtml(currencyFlag(row.currency))}</span> ${escapeHtml(row.currency)}`};
                 },
                 type: 'text',
                 getValue: (row) => row.currency,

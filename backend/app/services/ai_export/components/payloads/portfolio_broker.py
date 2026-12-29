@@ -42,7 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import Asset, Broker, BrokerUserAccess, Transaction
 from backend.app.schemas.common import Currency, OpenDateRangeModel, SafeDecimal, StrictModel
 from backend.app.schemas.portfolio.history import PortfolioHistoryPoint
-from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisMethodsResponse, LotSummarySchema
+from backend.app.schemas.portfolio.lots import LotAnalysisType, LotSummarySchema
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
 from backend.app.schemas.portfolio.summary import AllocationItem, AssetPeriodContribution, OtherPeriodEffect, OtherPeriodEffectCode, PortfolioHolding, PositionDirection, UnallocatedContribution
 from backend.app.schemas.risk.scope import PortfolioRiskScope
@@ -1240,7 +1240,7 @@ async def load_portfolio_report(
             include_positions_contribution=True,
             apply_ownership_share=counts_ownership_share(scope) if apply_ownership_share is None else apply_ownership_share,
         )
-        return await PortfolioService(session).get_report(scope.user_id, query)
+        return await PortfolioService(session, context.portfolio_reads).get_report(scope.user_id, query)
 
     return await context.db_resource(resource_key, _loader)
 
@@ -1267,22 +1267,21 @@ async def load_lots_results(
         broker_ids = scope_broker_ids(scope, reader="portfolio lots")
         asset_ids = await discover_transacted_asset_ids(session, scope)
         service = LotsAnalysisService(session)
-        results: dict[int, LotsAnalysisMethodsResponse] = {}
-        for asset_id in sorted(asset_ids):
-            results[asset_id] = await service.get_lots_analysis_methods(
-                user_id=scope.user_id,
-                asset_id=asset_id,
-                broker_ids=broker_ids,
-                date_from=None,
-                date_to=scope.snapshot_as_of,
-                target_currency=scope.target_currency,
-                selected_lot_ids=None,
-                requested_analyses=[LotAnalysisType.LOT_SUMMARY],
-                # EX-B1 (J-10): every lot table gives FIFO and LIFO side by side; one replay request answers both.
-                matching_methods=LOT_MATCHING_METHODS,
-                # 78 Q: the lots at the owner's share, as the positions; the broker page reads its broker whole (R11)
-                apply_ownership_share=counts_ownership_share(scope),
-            )
+        # EX-P7d: the rows of every asset in one read per kind, not one asset at a time
+        results = await service.get_assets_lots_analysis_methods(
+            user_id=scope.user_id,
+            asset_ids=sorted(asset_ids),
+            broker_ids=broker_ids,
+            date_from=None,
+            date_to=scope.snapshot_as_of,
+            target_currency=scope.target_currency,
+            selected_lot_ids=None,
+            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            # EX-B1 (J-10): every lot table gives FIFO and LIFO side by side; one replay request answers both.
+            matching_methods=LOT_MATCHING_METHODS,
+            # 78 Q: the lots at the owner's share, as the positions; the broker page reads its broker whole (R11)
+            apply_ownership_share=counts_ownership_share(scope),
+        )
         return LotsResultsResource.from_mapping(results)
 
     return await context.db_resource(resource_key, _loader)

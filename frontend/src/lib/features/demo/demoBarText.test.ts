@@ -138,7 +138,7 @@ describe('what else the demo does not do', () => {
         ['example', 'Numeri di esempio.', 'La demo non ricalcola: il risultato è registrato e non segue i valori scritti.'],
         ['download', 'Nella demo non si scarica.', 'Nell’app installata il file arriva sul tuo computer.'],
         ['signed_in', 'Nella demo non c’è un accesso.', 'Il portafoglio di esempio è aperto a tutti.'],
-        ['read_only', 'Nella demo non si salva.', 'Persone, copie e impostazioni sono inventate: qui si guardano soltanto.'],
+        ['read_only', 'Nella demo non si salva.', 'Persone, backup e impostazioni sono inventati: qui si guardano soltanto.'],
     ])('%s', async (kind, title, body) => {
         expect(await written('it', {kind}, '2027-02-11')).toEqual([title, body]);
         for (const language of ['en', 'fr', 'es'] as const) {

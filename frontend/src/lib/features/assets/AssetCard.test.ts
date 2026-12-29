@@ -40,18 +40,21 @@ const charts = vi.hoisted(() => {
 vi.mock('$lib/components/charts/PriceChartCompact.svelte', () => ({default: charts.PriceChartCompactStandIn}));
 const navigation = vi.hoisted(() => ({goto: vi.fn()}));
 vi.mock('$app/navigation', () => navigation);
-vi.mock('$lib/stores/reference/currencyStore', () => ({
+const currencies = vi.hoisted(() => ({flag: '🏳️'}));
+vi.mock('$lib/stores/reference/currencyStore', async () => ({
     ensureCurrenciesLoaded: vi.fn(),
-    getCurrencyInfo: (code: string) => ({code, flag_emoji: '🏳️'}),
+    getCurrencyInfo: (code: string) => ({code, flag_emoji: currencies.flag}),
+    currencyStoreVersion: (await import('svelte/store')).writable(0),
 }));
 
 import type {ComponentProps} from 'svelte';
-import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {get} from 'svelte/store';
 import {_ as t} from '$lib/i18n';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import type {RenderedSignal} from '$lib/features/signals';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
+import {currencyStoreVersion} from '$lib/stores/reference/currencyStore';
 import {DEFAULT_CHART_SETTINGS, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
 import {SIGN_TEXT} from '$lib/theme/toneClasses';
 import AssetCard from './AssetCard.svelte';
@@ -96,6 +99,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+    currencies.flag = '🏳️';
     charts.mounts.length = 0;
     navigation.goto.mockClear();
 });
@@ -361,5 +365,17 @@ describe('AssetCard — the arrow says the direction, the figure has no sign (FM
         const {card} = mount({primaryView: 'absolute', ...tiny});
         expect(deltaOf(card)).toEqual({text: '▼ 0.0012 EUR', direction: 'down'});
         expect(within(card).getByTestId('asset-range-delta')).toHaveClass(SIGN_TEXT.market.loss);
+    });
+});
+
+describe('AssetCard — the flag beside the currency', () => {
+    it('is the currency’s own once the list of currencies arrives after the card', async () => {
+        const {card} = mount({primaryView: 'percentage'});
+        expect(card, 'premise: the list is not in yet').toHaveTextContent('🏳️');
+
+        currencies.flag = '🇪🇺';
+        currencyStoreVersion.update((version) => version + 1);
+
+        await waitFor(() => expect(card).toHaveTextContent('🇪🇺'));
     });
 });

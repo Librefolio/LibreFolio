@@ -23,7 +23,7 @@ import {todayIso} from '$lib/utils/dateOnly';
 import {ASKED_AS_ADMIN, writtenAnswers} from '../scripts/demo/adminAnswers.mjs';
 import {hiddenAssets} from '../scripts/demo/assets.mjs';
 import {requestProblem, schemaProblems} from '../scripts/demo/checks.mjs';
-import {checkPlans, toolFingerprints} from '../scripts/demo/plans.mjs';
+import {checkPlans, firstProven, toolFingerprints} from '../scripts/demo/plans.mjs';
 import {isBetweenShown} from '../scripts/demo/pairs.mjs';
 import {CATEGORIES, CURRENCIES, groupsIn, HOME, partFolder, PARTS, PERIODS as READY} from '../scripts/demo/parts.mjs';
 import {apiFingerprint, isRecorded, openSection} from '../scripts/demo/recording.mjs';
@@ -32,7 +32,7 @@ import {asksWeights, weightQuestions} from '../scripts/demo/weights.mjs';
 import {pressAsking} from './fixtures/demoClicks';
 import {PLACES, placeName} from './fixtures/demoPlaces';
 import {asksWindow, convertAsset, isConverted, visitAsset, visitBroker, visitDashboard, visitLab, visitLists, visitLots, visitPair, visitSettings} from './fixtures/demoPages';
-import {calculateExample, COMPUTE, openHeldAssets, PLAN_BROKER, PLAN_DRAFTS, readySets} from './fixtures/demoPlans';
+import {calculateExample, COMPUTE, openHeldAssets, PLAN_BROKER, PLAN_DRAFTS, readySets, type PlanDraft} from './fixtures/demoPlans';
 import {plannerToolCode} from './fixtures/plannerSeed';
 import {DemoRecorder, DemoVisit, openAs, type DemoAdministration, type Seen} from './fixtures/demoRecorder';
 import {expect, test, type Browser} from './fixtures/playwright';
@@ -246,23 +246,39 @@ const dashboardOf = ({held, visit}: Session, benchmark: number, currency: string
 /** An example plan, alone, in minutes, when its Tool's contract changes: a plan of another contract is refused by the app. */
 const planOf =
     (code: string) =>
-    async ({brokers, brokerIds, assets, recorder, visit, end}: Session) => {
+    async ({brokers, brokerIds, assets, recorder, visit, say, end}: Session) => {
         const draft = PLAN_DRAFTS.find(({tool}) => tool === code);
         const broker = brokers.find(({name}) => name === PLAN_BROKER);
         if (!draft || !broker) throw new Error(`No draft for ${code}, or «Demo» has no broker ${PLAN_BROKER}: check backend/test_scripts/test_db/demo_year.py`);
         const ids = {broker: broker.id, assets: new Map(assets.map(({id, display_name}) => [display_name, id]))};
-        let example: DemoRequest[] = [];
-        const page = await visit(draft.component, {}, async (one) => {
-            await one.go('tools', '/tools', /^tool-card-/);
-            example = await calculateExample(one, draft, ids);
+        const contract = toolFingerprints(readFileSync(path.join(FRONTEND, 'src/lib/api/tool-contracts.openapi.json'), 'utf8'))[code];
+        // The page calculates, and so does the recorder, and the two may end apart: the plan that is judged is the one that is recorded.
+        const {made}: {made: {page: DemoVisit; preview: DemoRequest; keep: () => void}} = await firstProven({
+            tool: code,
+            fingerprint: contract,
+            drafts: [draft.targets, ...(draft.spareTargets ?? [])],
+            say,
+            calculate: async (targets: PlanDraft['targets']) => {
+                let example: DemoRequest[] = [];
+                const page = await visit(draft.component, {}, async (one) => {
+                    await one.go('tools', '/tools', /^tool-card-/);
+                    example = await calculateExample(one, {...draft, targets}, ids);
+                });
+                if (example.length === 0) throw new Error(`${code}: the page did not reach its plan`);
+                const [plan, preview] = example;
+                const {answer, keep} = await recorder.askFirst(plan);
+                return {answer, made: {page, preview, keep}};
+            },
         });
+        const {page, preview} = made;
+        made.keep();
         // Apart from the example: whatever happens here, its plan is there to be judged.
         let sets: number[][] = [];
         await visit('ready sets', {}, async (one) => {
             await one.go(draft.component, `/tools/${await plannerToolCode(one.page, draft.component)}`, draft.prefix);
             sets = await readySets(await openHeldAssets(one, draft, broker.id), draft, {broker: broker.id, brokers: brokerIds});
         });
-        for (const request of example) recorder.add(request);
+        recorder.add(preview);
         const seen = page.seen.filter(({request}) => !request.url.startsWith(COMPUTE));
         for (const {request} of seen) {
             recorder.add(request);
@@ -274,7 +290,7 @@ const planOf =
             if (asksWeights(request.body)) for (const one of weightQuestions(request, {sets: [asset_ids, ...sets], groups: groupsOf(brokerIds), currencies: CURRENCIES})) recorder.add(one);
         }
         await recorder.flush();
-        checkPlans(recorder.section.recorded(), {[code]: toolFingerprints(readFileSync(path.join(FRONTEND, 'src/lib/api/tool-contracts.openapi.json'), 'utf8'))[code]});
+        checkPlans(recorder.section.recorded(), {[code]: contract});
         await end(seen);
     };
 

@@ -182,8 +182,11 @@ async def get_lots_analysis(
     body: LotsAnalysisQuery,
     session: AsyncSession = Depends(get_session_generator),
     current_user: User = Depends(get_current_user),
-) -> LotsAnalysisMethodsResponse:
-    """Return a bulk lots analysis: the common parts once, one block per matching method asked."""
+) -> Response:
+    """Return a bulk lots analysis: the common parts once, one block per matching method asked.
+
+    The service writes the JSON itself, off the event loop: FastAPI sends the bytes as they are.
+    """
     from backend.app.services.platform.date_sentinel import resolve_date_sentinels  # noqa: PLC0415
 
     # Resolve min/max sentinels before passing to service
@@ -195,7 +198,7 @@ async def get_lots_analysis(
 
     service = LotsAnalysisService(session)
     try:
-        return await service.get_lots_analysis_methods(
+        written = await service.get_lots_analysis_json(
             user_id=current_user.id,
             asset_id=body.asset_id,
             broker_ids=body.broker_ids,
@@ -209,3 +212,4 @@ async def get_lots_analysis(
         )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+    return Response(content=written, media_type="application/json")

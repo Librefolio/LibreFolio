@@ -31,7 +31,7 @@ reads the leg as the scope sees it, as the broker-scope Dashboard does:
 - **When.** Only when the partner (`related_transaction_id`) exists, sits at a broker outside the scope and pairs back:
   a `TRANSFER` linked to the leg, of the same asset, of the opposite sign and the same absolute quantity — the engine's
   own pairing checks. A pair really missing or broken is left as it is, and the engine still fails it.
-- **What is read of the partner.** Its pairing columns only (`_read_at_scope_boundary()` selects id, broker, asset, type,
+- **What is read of the partner.** Its pairing columns only (`_load_transfer_partners()` selects id, broker, asset, type,
   quantity and link), never an amount or a cost. Nothing of a broker outside the scope reaches the figures.
 - **Detached copies.** Each read leg is a `FifoInputTransaction` (type `ADJUSTMENT`, no link, amount 0) in the leg's
   place; the ORM rows never change. The split ratios and the price series come from the rows as loaded, before the

@@ -135,6 +135,20 @@ describe('the answers written by hand', () => {
         expect(items.find(({key}: {key: string}) => key === 'registration_mode').value).toBe('invite');
     });
 
+    it('the scheduler last ran when its log says, job by job', () => {
+        const {entries} = answers['/api/v1/settings/scheduler/log'] as {entries: {ts: string; job: string; status: string}[]};
+        const state = answers['/api/v1/settings/scheduler/state'];
+        const jobs = [...new Set(entries.map(({job}) => job))];
+        expect(jobs.sort(), 'the page says when these two last ran').toEqual(['current_price', 'history_sync']);
+        for (const job of jobs) {
+            const [newest] = entries.filter((one) => one.job === job).sort((a, b) => b.ts.localeCompare(a.ts));
+            expect(state[job], job).toMatchObject({last_run_at: newest.ts, last_status: newest.status, consecutive_failures: 0, retry_at: null, next_attempt_at: null});
+        }
+        expect(state.profile_read, 'no run of it in the log').toMatchObject({last_run_at: null, last_status: null, consecutive_failures: 0});
+        const {items} = answers['/api/v1/settings/global'] as {items: {key: string; value: string}[]};
+        expect(state.scheduler_timezone).toBe(items.find(({key}) => key === 'scheduler_timezone')?.value);
+    });
+
     it('every check has its sentence, and none asks for attention', () => {
         const sentence = (key: string) => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], english);
         const {items, notices} = answers['/api/v1/security/checks'];

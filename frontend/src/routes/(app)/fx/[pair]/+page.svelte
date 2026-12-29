@@ -45,7 +45,7 @@
     import {DEFAULT_AXIS_SCALE, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
     import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-    import {currencyFlag} from '$lib/utils/currency/currencyFlag';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag.svelte';
     import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {currentLanguage} from '$lib/stores/app/language';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
@@ -435,16 +435,8 @@
         })),
     ]);
 
-    // Trigger flag re-evaluation when currencies finish loading
-    let flagVersion = $state(0);
-    let baseFlag = $derived.by(() => {
-        void flagVersion;
-        return currencyFlag(displayBase);
-    });
-    let quoteFlag = $derived.by(() => {
-        void flagVersion;
-        return currencyFlag(displayQuote);
-    });
+    let baseFlag = $derived(currencyFlag(displayBase));
+    let quoteFlag = $derived(currencyFlag(displayQuote));
 
     // Signal label info for MeasurePanel and PriceChartFull tooltip
     let mainSignalInfo: SignalLabelInfo = $derived({
@@ -536,7 +528,6 @@
             await Promise.all([ensureCurrenciesLoaded(get(currentLanguage)), initialChartLoad, loadProviders(), loadAssetList()]);
             if (!current()) return;
             assetListReady = true;
-            flagVersion++;
             await maybeLoadComparison();
             await loadSignalFxPairs();
             await rollingReturn.loadCalendarReturn();

@@ -97,6 +97,7 @@ from backend.app.services.ai_export.components.resources import (
     PORTFOLIO_PRICE_RESULTS_RESOURCE,
     PORTFOLIO_REPORT_RESOURCE,
 )
+from backend.app.services.ai_export.components.technical_shared import asset_universe
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain, PeriodBehavior, ResourceKey, TemporalAggregatorSpec
 from backend.app.services.ai_export.composer import Composer
 from backend.app.services.ai_export.datasets.catalog import EXPECTED_DATASET_COUNT
@@ -394,7 +395,7 @@ def _patch_lots(monkeypatch: pytest.MonkeyPatch, responses_by_asset: dict[int, L
 
     async def _fake_get_lots_analysis(self, **kwargs):  # noqa: ARG001
         calls.append(1)
-        return both_methods(responses_by_asset[kwargs["asset_id"]])
+        return {asset_id: both_methods(responses_by_asset[asset_id]) for asset_id in kwargs["asset_ids"]}
 
     async def _fake_discover(session, scope):  # noqa: ARG001
         return set(asset_ids if asset_ids is not None else responses_by_asset)
@@ -402,7 +403,7 @@ def _patch_lots(monkeypatch: pytest.MonkeyPatch, responses_by_asset: dict[int, L
     async def _fake_resolve_accessible_broker_ids(session, user_id):  # noqa: ARG001
         return []
 
-    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _fake_get_lots_analysis)
+    monkeypatch.setattr(LotsAnalysisService, "get_assets_lots_analysis_methods", _fake_get_lots_analysis)
     monkeypatch.setattr(shared_payloads, "discover_transacted_asset_ids", _fake_discover)
     monkeypatch.setattr(shared_payloads, "resolve_accessible_broker_ids", _fake_resolve_accessible_broker_ids)
     return calls
@@ -547,7 +548,7 @@ def _patch_drawdown(monkeypatch: pytest.MonkeyPatch) -> None:
         return OpenDateRangeModel(start=None, end=date_range.end)  # a user without transactions: drawdown starts at the period start
 
     class _FakeRiskService:
-        def __init__(self, session):  # noqa: ARG002
+        def __init__(self, session, reads):  # noqa: ARG002
             pass
 
         async def execute(self, *, user_id, request):  # noqa: ARG002
@@ -568,7 +569,7 @@ def _patch_risk_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
     """
 
     class _FakeRiskService:
-        def __init__(self, session):  # noqa: ARG002
+        def __init__(self, session, reads):  # noqa: ARG002
             pass
 
         async def execute(self, *, user_id, request):  # noqa: ARG002
@@ -980,6 +981,30 @@ class TestResourceSharingAcrossFinancialAndTechnical:
         assert len(price_calls) == 1
 
     @pytest.mark.asyncio
+    async def test_the_components_that_wait_for_the_held_series_are_the_ones_that_say_so(self, monkeypatch):
+        """While other processes compute the held assets' series the export builds the components that do not wait for
+        them (`build_ahead.py`), by what each one declares: every component is built here alone, and what it asks is seen."""
+        asked: list[str] = []
+
+        async def _asked(_context, key, _items):
+            asked.append(key.name)
+            raise RuntimeError("the test stops here")
+
+        monkeypatch.setattr(asset_universe, "load_price_results", _asked)
+        registry = _full_registry()
+        waiting: set[str] = set()
+        for component_ids, scope, setup in ((PORTFOLIO_REAL_COMPONENT_IDS, _portfolio_scope(), _setup_portfolio_scenario), (BROKER_REAL_COMPONENT_IDS, _broker_scope(), _setup_broker_scenario)):
+            setup(monkeypatch, scope)
+            for component_id in component_ids:
+                asked.clear()
+                built = await _make_context(scope, registry, _make_async_session()).built(component_id)
+                assert built != bool(asked), f"{component_id}: built without the series, or stopped by them"
+                waiting.update([component_id] if asked else [])
+
+        assert len(waiting) > 10, "barrier: the scenario reaches the series"
+        assert {component_id for component_id in registry.canonical_order if registry.waits_for_held_series(component_id)} == waiting
+
+    @pytest.mark.asyncio
     async def test_fifo_lots_resource_loads_once_across_summary_and_lots(self, monkeypatch):
         scope = _portfolio_scope()
         _patch_report(monkeypatch, _portfolio_report_full(scope))
@@ -990,7 +1015,7 @@ class TestResourceSharingAcrossFinancialAndTechnical:
         await context.resolve("portfolio.fifo_summary", required=True)
         await context.resolve("portfolio.fifo_lots", required=True)
 
-        assert len(lots_calls) == len(_HELD_ASSET_IDS)  # one get_lots_analysis call per asset, not doubled across fifo_summary/fifo_lots
+        assert len(lots_calls) == 1  # one call for every asset (EX-P7d), not doubled across fifo_summary/fifo_lots
 
     def test_portfolio_and_broker_report_resource_keys_are_distinct(self):
         assert PORTFOLIO_REPORT_RESOURCE.name != BROKER_REPORT_RESOURCE.name
@@ -1260,7 +1285,7 @@ class TestOptionalDatasetSemantics:
         async def _boom_lots(self, **kwargs):  # noqa: ARG001
             raise RuntimeError("fifo engine unavailable")
 
-        monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _boom_lots)
+        monkeypatch.setattr(LotsAnalysisService, "get_assets_lots_analysis_methods", _boom_lots)
 
         dataset_registry = build_portfolio_broker_dataset_registry()
         analysis_registry = build_portfolio_broker_analysis_registry(dataset_registry)

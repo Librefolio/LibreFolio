@@ -25,6 +25,18 @@ export function siteIcon(address) {
     return SITE_ICONS.has(address) ? address : (ON_THE_SITE.get(address) ?? null);
 }
 
+/**
+ * The list of the uploaded files with the ones the site has: the others have no picture to show, nor a file to open.
+ * Any other answer is given back as it is.
+ * @param {string} path
+ * @param {any} answer
+ * @returns {any}
+ */
+export function withoutFiles(path, answer) {
+    if (path !== '/api/v1/uploads' || !Array.isArray(answer?.items)) return answer;
+    return {...answer, items: answer.items.filter((/** @type {{url: unknown}} */ {url}) => siteIcon(url) !== null)};
+}
+
 /** Puts the drawings in the site; one that is not there stops it. */
 export function copyIcons(/** @type {string} */ site, from = DRAWINGS) {
     const folder = path.join(site, 'demo/icons');
