@@ -12752,7 +12752,7 @@
     }
   },
   "admin/backup_moving.en.md": {
-    "md5": "e4eaca8508f129103b3500177257840f",
+    "md5": "d68380af99c8a8ccc36562b34c27aaef",
     "langs_done": [
       "es",
       "fr",
@@ -12772,7 +12772,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1405.9,
-        "stamped_at": "2026-12-24T11:22:19.436960+00:00",
+        "stamped_at": "2026-12-29T00:27:20.996962+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12785,7 +12785,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1129.9,
-        "stamped_at": "2026-12-24T11:22:19.436960+00:00",
+        "stamped_at": "2026-12-29T00:27:20.996962+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12798,7 +12798,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1337.9,
-        "stamped_at": "2026-12-24T11:22:19.436960+00:00",
+        "stamped_at": "2026-12-29T00:27:20.996962+00:00",
         "stamped_by": "translate-stamp"
       }
     }
