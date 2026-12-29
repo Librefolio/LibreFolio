@@ -1491,12 +1491,12 @@ The Tools catalogue with the PAC allocator card, its version pair and the Docume
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Tools Hub">
 </div>
 
-### 💶 PAC — Liquidity
+### 💶 PAC — Cash
 
-The Liquidity step with cash from a broker, a new contribution and an external account.
+The Cash step with money from a broker, a new contribution and an external account.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidity">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cash">
 </div>
 
 ### 🏦 PAC — Brokers
