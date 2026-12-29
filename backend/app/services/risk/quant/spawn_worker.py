@@ -51,7 +51,7 @@ class SpawnWorkerCrashedError(SpawnWorkerError):
 
 
 class SpawnWorkerCancelledError(SpawnWorkerError):
-    """The job was ended before its answer: its caller left, or the pool is closing. Only with ``owns_workers``."""
+    """The job was ended before its answer: its caller left (with ``owns_workers`` alone), or the pool closed before its worker started."""
 
 
 class SpawnWorkerRemoteError(SpawnWorkerError):
@@ -110,6 +110,7 @@ class _WorkerLane:
         self._jobs_completed = 0
         #: Held by whoever starts or ends the worker: a job whose worker died and the pool's shutdown may both end it.
         self._turn = threading.Lock()
+        self._closed = False
 
     @property
     def process_id(self) -> int | None:
@@ -202,6 +203,8 @@ class _WorkerLane:
     ) -> SpawnWorkerResult:
         pickle.dumps(payload)
         with self._turn:
+            if self._closed:
+                raise SpawnWorkerCancelledError(f"{self._pool_name} pool is closed")
             self._start()
             process = self._process
         job_id = uuid.uuid4().hex
@@ -264,6 +267,8 @@ class _WorkerLane:
             self._close_channels()
 
     def close(self) -> None:
+        """End the worker for good: a job in line, or one that was about to start its worker, starts none."""
+        self._closed = True
         self.stop()
 
     def _close_channels(self) -> None:
@@ -319,6 +324,7 @@ class _OwnedLane(_WorkerLane):
             return super().run(payload, timeout_seconds=timeout_seconds, queue_wait_seconds=queue_wait_seconds)
 
     def close(self) -> None:
+        self._closed = True
         self.cancel()
         with self._busy:
             self.stop()
@@ -522,8 +528,6 @@ class SpawnWorkerPool:
             lane_index = await self._available.get()
             queue_wait_seconds = time.perf_counter() - queued_at
             if self.owns_workers:
-                if self._closed:
-                    raise SpawnWorkerCancelledError(f"{self.name} pool is closed")
                 self._lanes[lane_index].expect_job()
             worker_task = asyncio.create_task(
                 asyncio.to_thread(

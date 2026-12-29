@@ -4399,7 +4399,7 @@ Note: No backend server required.
         "owned-workers",
         services_owned_workers,
         name="Owned Workers",
-        desc="SpawnWorkerPool(owns_workers=True): the worker stays between jobs, in a process group of its own; a job cancelled, twice too or while the worker starts with an 8 MB request, returns within a second and leaves no process; timeout, crash and the handler's error; the shutdown ends the job at work and the ones in line; a group that cannot be ended keeps its place; a server killed takes the worker with it, idle or at work",
+        desc="SpawnWorkerPool(owns_workers=True): the worker stays between jobs, in a process group of its own; a job cancelled, twice too or while the worker starts with an 8 MB request, returns within a second and leaves no process; timeout, crash and the handler's error; the shutdown ends the job at work, and one in line or about to start its worker starts none, for the plain pools too; a group that cannot be ended keeps its place; a server killed takes the worker with it, idle or at work",
         # PURE: every process is started by the test, one worker at a time; no lane port, no DB.
         isolation="pure",
     )
