@@ -11,7 +11,9 @@ Il **Ribilanciatore di portafoglio** risponde a una domanda:
 > portano l'intero portafoglio il più vicino possibile ai suoi obiettivi, e
 > quanto costano?
 
-<!-- [Screenshot Placeholder: tools/rebalancer-result — the Portfolio rebalancer with a finished plan] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-result" alt="Un piano calcolato dal Ribilanciatore: l'intestazione con il riquadro Quanto è buono (Ottimo dimostrato) e il riquadro Punteggio, i badge di esito, Modifica configurazione e Calcola nuovo piano; le Cifre chiave Vale oggi, Varrà dopo, Costi e commissioni, Distanza massima dall'obiettivo, Rimasto in cassa e Ordini, accanto al riquadro Calcolo; e la tabella Allocazione per voce, con la quota oggi, la quota obiettivo e la quota finale di ogni Asset">
+</div>
 
 Apri **Strumenti** dalla barra laterale e fai clic sulla scheda del Ribilanciatore di portafoglio: si apre un pianificatore guidato. Descrivi uno scenario passo per passo, premi **Calcola piano** e ottieni un piano da valutare. È una simulazione: non viene acquistato nulla e nessun ordine viene inviato a un broker.
 

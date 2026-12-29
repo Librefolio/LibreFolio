@@ -51,7 +51,9 @@ does not choose which limit to relax.
    on** or **Sales on** followed by its name). An order's detail works as in the
    PAC.
 
-    <!-- [Screenshot Placeholder: tools/rebalancer-result-plan — the numbered plan, with the sales before the purchases] -->
+    <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+        <img class="gallery-img" data-category="tools" data-name="rebalancer-result-plan" alt="The Operational plan in numbered steps: a deposit to the Broker, then the table Sales on Interactive Brokers, selling 6 units of Apple, with its price, gain and tax, then Purchases on Interactive Brokers, buying 5 units of Microsoft">
+    </div>
 
     - Without sales, the purchases come after the other steps. With sales,
       follow the numbers: each sale comes before what it pays for.
@@ -71,7 +73,9 @@ does not choose which limit to relax.
     Below, the gains and losses by Asset type, and **To set aside**, per Broker
     and currency. See [Taxes on sales](tax.md).
 
-    <!-- [Screenshot Placeholder: tools/rebalancer-result-taxes — the Taxes of the plan section] -->
+    <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+        <img class="gallery-img" data-category="tools" data-name="rebalancer-result-taxes" alt="The Taxes of the plan section: the tax withheld by the Broker, the tax reserved by you and the foreign withholding tax; the table by place and basket, with gains, losses, taxable amount and tax; the gains and losses by Asset type; and To set aside, per Broker and currency">
+    </div>
 
 5. **Exposures – today, after the plan, target**: how the whole portfolio,
    cash included, spreads by Asset type, sector, and country, today, after the

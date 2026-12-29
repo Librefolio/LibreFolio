@@ -30,6 +30,10 @@ Qui non c'è l'impostazione **Cassa utilizzabile**, perché ogni liquidità può
 
 ## 💼 Asset e posizioni {: #assets-and-positions }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-assets" alt="Il passaggio Asset del Ribilanciatore: un Asset con il suo prezzo e la sua composizione e, sotto, la tabella Posizioni, con la quantità e il prezzo medio di carico di ogni posizione e, su uno schermo largo, il valore e la plus latente; una freccia ambra segna la quantità cambiata a mano, l'icona di copia quella copiata">
+</div>
+
 Aggiungi gli asset come nel PAC: cerca gli asset registrati in LibreFolio, aggiungi **I tuoi asset** o aggiungi un **Asset manuale**. I prezzi (**Auto** o **Manuale**) e le composizioni funzionano allo stesso modo.
 
 Ciò che cambia è che un asset di LibreFolio arriva con **le tue posizioni**:

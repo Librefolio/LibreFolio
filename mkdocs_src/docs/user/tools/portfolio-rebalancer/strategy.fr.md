@@ -10,6 +10,10 @@ d'arrondi. Voir [Change](../pac-allocator/fx.md) dans l'allocateur PAC.
 
 ## 🧠 Stratégie {: #strategy }
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="rebalancer-step-strategy" alt="L'étape Stratégie avec Investir et vendre choisi : en dessous, les cinq choix de Fidélité à la cible, avec Équilibré choisi, et le tableau Coût maximal acceptable, avec des sommes d'argent au mauvais endroit, dont une marquée comme référence, et ce que le plan peut dépenser pour chacune à trois niveaux de fidélité">
+</div>
+
 Il y a deux stratégies :
 
 - **Investir seulement** : cette stratégie utilise les liquidités pour acheter ce qui est sous la cible. Elle ne vend rien.
