@@ -358,6 +358,14 @@ def utils_release_image_contract(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "Release image contract tests", verbose=verbose)
 
 
+def utils_pages_site(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the one program that writes gh-pages, on repositories made on disk (SD-21)."""
+    print_section("Utils: the guide and the demo on gh-pages")
+    print_info("Testing: scripts/pages_site.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_pages_site.py", test_names)
+    return run_command(cmd, "gh-pages publishing tests", verbose=verbose)
+
+
 def utils_dev_cli_image(verbose: bool = False, test_names: list = None) -> bool:
     """Test dev.py inside the image's file set (no backend/test_scripts) and the image's HEALTHCHECK port."""
     print_section("Utils: dev.py in the Docker image")
@@ -1044,9 +1052,18 @@ Tests for utility modules and helper functions:
         "release-image-contract",
         utils_release_image_contract,
         name="Release Image Contract",
-        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), the public demo is recorded in a job of its own that only reads, and published by another that alone sees its key, after the images and on a stable release; cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy is one gh-deploy --force --no-history of mkdocs_src/mkdocs.yml with its exit code returned (gh-pages holds only the latest site)",
+        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), the public demo is recorded in a job of its own that only reads, and published by another that alone may write, after the images and on a stable release; cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy (after its build) and mkdocs demo-publish hand gh-pages to scripts/pages_site.py and return its exit code",
         # Reads .github/workflows/release.yml, .github/actions/setup and Dockerfile, mutates copies in
         # memory: no DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pages-site",
+        utils_pages_site,
+        name="The guide and the demo on gh-pages",
+        desc="scripts/pages_site.py replaces the guide or the demo and keeps the other, in one commit with .nojekyll at its root; pushes gh-pages alone and leaves the checkout as it was; starts over when somebody else published meanwhile, three times at most; changes the «Cloud» link without downloading the site; refuses a part that is not whole (a guide without the pictures its pages show), a demo of another version, an address that is not https and a site over 1 GB; the demo's address is site_url plus its folder",
+        # Every repository is made under tmp_path, and git may use the file protocol alone: no DB, no server, no network.
         isolation="pure",
     )
     add_test(
