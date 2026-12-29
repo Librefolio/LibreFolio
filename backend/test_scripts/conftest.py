@@ -140,6 +140,18 @@ def single_planner_run():
 
 
 @pytest.fixture(autouse=True)
+def exports_in_this_process():
+    """An AI Export of a test starts no process, as in the test server (``LIBREFOLIO_AI_EXPORT_PROCESSES=1`` in
+    ``cli_base.configure_test_runtime``): dozens of tests replace the price query the server calls. A test about the
+    processes sets the reader itself (``test_ai_export_processes.py``)."""
+    from backend.app.config import platform as platform_config  # noqa: PLC0415 — read as the tests start
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(platform_config, "ai_export_processes", lambda: 1)
+        yield
+
+
+@pytest.fixture(autouse=True)
 def restore_login_limit():
     """Put the session's ``LIBREFOLIO_LOGIN_LIMIT`` back for a test that starts without it, and remove it at teardown.
 
