@@ -1,7 +1,8 @@
 /**
  * The comparison of two answers to one question, field by field: what the demo would hand out against what the page
  * received live. Only what is written here may differ: the time of the computation, what an indicator read before the
- * period, and the days between the points of a series that the page received by the week or by the month.
+ * period, the days between the points of a series that the page received by the week or by the month, and the order in which
+ * a report names its brokers.
  */
 
 /** The field that says when an answer was computed, whatever the question. */
@@ -48,6 +49,14 @@ const MISSING_RATE_COUNTS = /^\.fx_issues\.\d+\.(?:first_date|count)$/;
  */
 const YEARLY_ROUTE = 'POST /api/v1/risk/query';
 const isYearlyStatus = (/** @type {any} */ a, /** @type {any} */ b) => a?.analytic_code === 'yearly_returns' && a.status === 'partial' && b?.status === 'ok';
+
+/**
+ * The brokers a report says it is of. The backend keeps one answer for the same brokers in any order, and it names them as
+ * whoever asked first did: the page by name, the calculation of the risk by number. The same brokers, all of them.
+ */
+const REPORT_ROUTE = 'POST /api/v1/portfolio/report';
+const REPORT_BROKERS = '.metadata.broker_ids';
+const inOrder = (/** @type {number[]} */ ids) => [...ids].sort((a, b) => a - b);
 
 /**
  * A number in its shortest writing, exact: `10.000000` and `1E+1` are `1e1`. Null when the value is not a number.
@@ -137,6 +146,7 @@ export function differences(a, b, {limit = 5, route = '', asNumbers = false} = {
     const found = [];
     /** @type {(a: any, b: any, at: string) => void} */
     const look = (a, b, at) => {
+        if (route === REPORT_ROUTE && at === REPORT_BROKERS && Array.isArray(a) && Array.isArray(b)) [a, b] = [inOrder(a), inOrder(b)];
         if (found.length >= limit || Object.is(a, b)) return;
         if (asNumbers && exactNumber(a) !== null && exactNumber(a) === exactNumber(b)) return;
         if (route === RATES_ROUTE && typeof a === typeof b && MISSING_RATE_COUNTS.test(at)) return;

@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 /** The presses of the recording and of the visit of the site (`e2e/fixtures/demoClicks.ts`), on a page made here. */
 import type {Page} from '@playwright/test';
-import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {pressAsking, pressEverything} from '../../../../e2e/fixtures/demoClicks';
 import type {Walk} from '../../../../e2e/fixtures/demoPages';
 import type {Place} from '../../../../e2e/fixtures/demoPlaces';
 
 /** A page of the browser that is this document: `press` clicks here, and what is asked is counted. */
-function fakeWalk(draw: () => void) {
+function fakeWalk(draw: () => void, url = 'about:blank') {
     const pressed: string[] = [];
     const find = (name: string) => document.querySelector<HTMLElement>(`[data-testid="${name}"]`);
     const page = {
         evaluate: async (run: (given: unknown) => unknown, given: unknown) => run(given),
-        url: () => 'about:blank',
+        url: () => url,
         keyboard: {press: async () => document.querySelectorAll('[role="dialog"], [data-testid*="-option-"]').forEach((one) => one.remove())},
     } as unknown as Page;
     const walk: Walk = {
@@ -61,6 +61,27 @@ describe('the presses', () => {
         document.addEventListener = listen;
         document.body.replaceChildren();
         Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility');
+        vi.unstubAllGlobals();
+    });
+
+    it('leave nothing for the page opened next, not even a choice that the app saves as it leaves', async () => {
+        const kept = new Map<string, string>();
+        for (const name of ['localStorage', 'sessionStorage']) vi.stubGlobal(name, {clear: () => kept.clear()});
+        const found: (string | undefined)[] = [];
+        let isPending = false;
+        const leave = () => {
+            if (isPending) kept.set('view', 'chosen');
+            isPending = false;
+        };
+        window.addEventListener('pagehide', leave, {signal: stop.signal});
+        const {walk} = fakeWalk(() => {
+            window.dispatchEvent(new Event('pagehide'));
+            found.push(kept.get('view'));
+            document.body.replaceChildren();
+            for (const name of ['edit', 'edit-more']) button(name, () => (isPending = true));
+        }, 'http://localhost/x');
+        await pressAsking(walk, {route: '/x', ready: 'x', asks: {'edit*': 'reopen'}});
+        expect(found).toEqual([undefined, undefined]);
     });
 
     it('of the recording are those that ask, each from the page as it opens, the ones in a fold too', async () => {
@@ -124,6 +145,32 @@ describe('the presses', () => {
         });
         await pressEverything(walk, place, undefined, {asked: async () => asked.length, after: async () => true, lost: () => {}});
         expect(asked).toEqual(['history', 'filter on now', 'filter on now']);
+    });
+
+    it('open the settings of the charts on the page as it opens: another view would ask them for its own preview', async () => {
+        const asked: string[] = [];
+        let view = '';
+        const {walk} = fakeWalk(() => {
+            document.body.replaceChildren();
+            view = 'prices';
+            button('fx-global-view-calendar-return', () => asked.push((view = 'rolling')));
+            button('fx-chart-settings-button', () => asked.push(`settings on ${view}`));
+        });
+        await pressEverything(walk, place, undefined, {asked: async () => asked.length, after: async () => true, lost: () => {}});
+        expect(asked).toEqual(['rolling', 'settings on prices']);
+    });
+
+    it('name what unfolded a control: the bar still says what it said of that one', async () => {
+        const {walk} = fakeWalk(() => {
+            document.body.replaceChildren();
+            button('export', () => button('toast-dismiss'));
+        });
+        const after: Array<[string, string | undefined]> = [];
+        await pressEverything(walk, place, undefined, {asked: async () => 0, after: async (name, opener) => (after.push([name, opener]), name !== 'export'), lost: () => {}});
+        expect(after).toEqual([
+            ['export', undefined],
+            ['toast-dismiss', 'export'],
+        ]);
     });
 
     it('leave what needs two other presses, and say it', async () => {
