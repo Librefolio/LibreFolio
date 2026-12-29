@@ -309,7 +309,7 @@ async def _load_exposure_report(context: BuildContext) -> PortfolioReportRespons
             include_breakdown=True,
             include_positions_contribution=False,
         )
-        return await PortfolioService(session).get_report(scope.user_id, query)
+        return await PortfolioService(session, context.portfolio_reads).get_report(scope.user_id, query)
 
     return await context.db_resource(_FX_EXPOSURE_REPORT_RESOURCE, _loader)
 

@@ -22,11 +22,12 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import delete, event
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from backend.app.db.base import SQLModel  # imports every model, and backend.app.db.session with its PRAGMA listener
-from backend.app.db.models import Asset, AssetType, PriceHistory
+from backend.app.db.models import Asset, AssetType, BrokerUserAccess, PriceHistory
 from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.schemas.risk.results import RiskAnalyticResult, RiskWarning
 from backend.app.schemas.risk.scope import RiskQueryRequest
@@ -402,7 +403,7 @@ def own_books(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     empty_the_caches()
 
 
-async def ask_book(stored: _Stored, analytics: dict[str, tuple[str, dict]], first: int, last: int = LAST_DAY, **scope) -> dict[str, RiskAnalyticResult]:
+async def ask_book(stored: _Stored, analytics: dict[str, tuple[str, dict]], first: int, last: int = LAST_DAY, *, service: RiskService | None = None, **scope) -> dict[str, RiskAnalyticResult]:
     """The portfolio of a book from day ``first`` to day ``last``: the result of each ``instance: (code, parameters)``."""
     request = RiskQueryRequest.model_validate(
         {
@@ -413,7 +414,7 @@ async def ask_book(stored: _Stored, analytics: dict[str, tuple[str, dict]], firs
             "analytics": [{"instance_id": instance, "analytic_code": code, "parameters": parameters} for instance, (code, parameters) in analytics.items()],
         }
     )
-    response = await RiskService(stored.db).execute(user_id=stored.user_id, request=request)
+    response = await (service or RiskService(stored.db)).execute(user_id=stored.user_id, request=request)
     return {item.instance_id: item for item in response.items}
 
 
@@ -579,6 +580,40 @@ async def test_four_layers_share_one_preparation_and_one_engine_run(tmp_path, ow
         assert answered(four[code]).model_dump_json(exclude=NOT_THE_CLOCK) == three[code].model_dump_json(exclude=NOT_THE_CLOCK)
     assert answered(four[PORTFOLIO]).model_dump_json(exclude=NOT_THE_CLOCK) == answered(alone).model_dump_json(exclude=NOT_THE_CLOCK)
     assert len({(output.window_days, output.step_weeks, output.calendar_id, tuple(output.instants)) for output in (result.output for result in four.values())}) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_question_reads_the_rights_and_the_movements_once(tmp_path, own_books):
+    """EX-P7d (release 1.5): the scope's report, the past of the holdings, the portfolio's own track (its run and what it held)
+    and its yearly returns (the same two) share the reads of the question."""
+    counted: Counter[str] = Counter()
+
+    def one(_connection, _cursor, statement, _parameters, _context, _many) -> None:
+        text = " ".join(statement.split())
+        if "FROM broker_user_access" in text and "share_percentage" in text:
+            counted["rights"] += 1
+        elif "FROM transactions" in text and "transactions.updated_at" in text and "transactions.asset_id IN" not in text:
+            counted["movements"] += 1
+
+    async with _stored(tmp_path, TWO_BROKERS) as stored:
+        event.listen(stored.db.bind.sync_engine, "before_cursor_execute", one)
+        answers = await ask_book(stored, {"historical_kpi": ("historical_kpi", {}), PORTFOLIO: (PORTFOLIO, RATES), "yearly_returns": ("yearly_returns", {})}, 60)
+    assert all(answered(result).output is not None for result in answers.values())
+    assert dict(counted) == {"rights": 1, "movements": 1}
+
+
+@pytest.mark.asyncio
+async def test_a_service_kept_across_a_right_taken_away_sees_it(tmp_path, own_books):
+    """The reads end with the question: the next one, on the same service, no longer counts the broker."""
+    asked = {PORTFOLIO: (PORTFOLIO, RATES)}
+    async with _stored(tmp_path, TWO_BROKERS) as stored:
+        service = RiskService(stored.db)
+        before = answered((await ask_book(stored, asked, 60, service=service))[PORTFOLIO])
+        await stored.db.execute(delete(BrokerUserAccess).where(BrokerUserAccess.user_id == stored.user_id, BrokerUserAccess.broker_id == stored.brokers["other"]))
+        after = answered((await ask_book(stored, asked, 60, service=service))[PORTFOLIO])
+        alone = answered((await ask_book(stored, asked, 60))[PORTFOLIO])
+    assert after.model_dump_json(exclude=NOT_THE_CLOCK) == alone.model_dump_json(exclude=NOT_THE_CLOCK)
+    assert after.output != before.output
 
 
 @pytest.mark.asyncio

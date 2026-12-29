@@ -24,9 +24,6 @@ from backend.app.services.assets.coupons import COUPON_KEYS
 from backend.app.services.financial_math.native_cash import broker_shares
 from backend.app.services.financial_math.portfolio.engine import CLASSIFICATION_VOICES
 from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
-from backend.app.services.financial_math.yield_on_cost import (
-    compute_yield_on_cost_dependency_identity,
-)
 from backend.app.services.portfolio import engine_facts
 from backend.app.services.portfolio.coupon_calendar import build_coupon_calendar, linked_event_days
 from backend.app.services.portfolio.data_access import one_set_of_reads
@@ -96,12 +93,7 @@ class PortfolioReportMixin:
             held_ids = {tx.asset_id for tx in all_txs_for_fp if tx.asset_id and tx.quantity and tx.quantity != 0}
             price_fp = await self.reads.price_print(held_ids, effective_date_to)
             fx_fp = await self.reads.fx_print(scope_broker_ids, base_currency, effective_date_to)
-            yield_on_cost_fp = await compute_yield_on_cost_dependency_identity(
-                self.db,
-                user_id=user_id,
-                scope_transactions=all_txs_for_fp,
-                as_of_date=effective_date_to,
-            )
+            yield_on_cost_fp = await self.reads.yield_on_cost_print(user_id, all_txs_for_fp, effective_date_to)
             # The report shows each asset's name, icon, type and currency, and splits it by the countries and sectors
             # of its profile, day by day (plan 68, D2): an edit of those changes no transaction, price or rate, so they
             # have fingerprints of their own. The profile's are every row of the two voices, not only the period's: the

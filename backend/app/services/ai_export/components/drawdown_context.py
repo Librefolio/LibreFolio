@@ -340,7 +340,7 @@ async def _execute_drawdown(
             mode=RiskMode.HISTORICAL,
             analytics=[RiskAnalyticRequest(instance_id=_DRAWDOWN_INSTANCE_ID, analytic_code=_DRAWDOWN_ANALYTIC_CODE)],
         )
-        response = await RiskService(session).execute(user_id=scope.user_id, request=request)
+        response = await RiskService(session, context.portfolio_reads).execute(user_id=scope.user_id, request=request)
         if not response.items:
             raise DrawdownContextScopeError("Risk drawdown_summary returned no analytic result")
         return response.items[0]

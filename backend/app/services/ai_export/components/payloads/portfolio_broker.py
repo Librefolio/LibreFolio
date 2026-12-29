@@ -1240,7 +1240,7 @@ async def load_portfolio_report(
             include_positions_contribution=True,
             apply_ownership_share=counts_ownership_share(scope) if apply_ownership_share is None else apply_ownership_share,
         )
-        return await PortfolioService(session).get_report(scope.user_id, query)
+        return await PortfolioService(session, context.portfolio_reads).get_report(scope.user_id, query)
 
     return await context.db_resource(resource_key, _loader)
 

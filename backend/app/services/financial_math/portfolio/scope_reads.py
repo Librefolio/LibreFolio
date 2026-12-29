@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Collection, Hashable
+from collections.abc import Awaitable, Callable, Collection, Hashable, Iterable
 from datetime import date as date_type
 from typing import Any
 
@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from backend.app.db.models import BrokerUserAccess, Transaction
 from backend.app.services.assets.profile.store import rows_fingerprint
+from backend.app.services.financial_math.yield_on_cost import compute_yield_on_cost_dependency_identity
 
 
 class PortfolioReads:
@@ -68,6 +69,11 @@ class PortfolioReads:
         """``rows_fingerprint`` of the assets' profile, for the given voices."""
         assets = frozenset(asset_ids)
         return await self._once(("profile", assets, voices), lambda: rows_fingerprint(self._db, assets, voices))
+
+    async def yield_on_cost_print(self, user_id: int, transactions: Iterable[Transaction], as_of_date: date_type) -> str:
+        """``compute_yield_on_cost_dependency_identity`` of the transactions' assets, on every broker of the user up to a day."""
+        assets = {transaction.asset_id: transaction for transaction in transactions if transaction.asset_id is not None}
+        return await self._once(("yield on cost", user_id, frozenset(assets), as_of_date), lambda: compute_yield_on_cost_dependency_identity(self._db, user_id=user_id, scope_transactions=list(assets.values()), as_of_date=as_of_date))
 
     async def _once(self, key: Hashable, read: Callable[[], Awaitable[Any]]) -> Any:
         if key not in self._prints:

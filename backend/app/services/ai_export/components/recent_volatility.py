@@ -318,7 +318,7 @@ async def portfolio_history_recent_volatility_result(context: BuildContext, scop
             mode=RiskMode.HISTORICAL,
             analytics=[RiskAnalyticRequest(instance_id=_HISTORY_RECENT_INSTANCE_ID, analytic_code="historical_kpi")],
         )
-        return await RiskService(session).execute(user_id=scope.user_id, request=request)
+        return await RiskService(session, context.portfolio_reads).execute(user_id=scope.user_id, request=request)
 
     return _first(await _memoized(context, _HISTORY_RECENT_RESOURCE, _loader, subject="portfolio history recent"), _HISTORY_RECENT_INSTANCE_ID)
 
@@ -397,7 +397,7 @@ async def _todays_holdings_recent_result(context: BuildContext, scope: BuildScop
             composition_policy=RiskCompositionPolicy.CURRENT_BUY_AND_HOLD,
             analytics=[RiskAnalyticRequest(instance_id=_PORTFOLIO_RECENT_INSTANCE_ID, analytic_code="risk_contribution")],
         )
-        return await RiskService(session).execute(user_id=scope.user_id, request=request)
+        return await RiskService(session, context.portfolio_reads).execute(user_id=scope.user_id, request=request)
 
     return _first(await _memoized(context, _PORTFOLIO_RECENT_RESOURCE, _loader, subject="portfolio recent"), _PORTFOLIO_RECENT_INSTANCE_ID)
 
@@ -453,7 +453,7 @@ async def _build_recent_volatility(context: BuildContext, dependencies: Mapping[
                 mode=RiskMode.HISTORICAL,
                 analytics=[RiskAnalyticRequest(instance_id=_HOLDINGS_INSTANCE_ID, analytic_code="asset_set_kpi")],
             )
-            return await RiskService(session).execute(user_id=scope.user_id, request=request)
+            return await RiskService(session, context.portfolio_reads).execute(user_id=scope.user_id, request=request)
 
         return _loader
 

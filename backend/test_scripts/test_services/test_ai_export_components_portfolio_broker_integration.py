@@ -547,7 +547,7 @@ def _patch_drawdown(monkeypatch: pytest.MonkeyPatch) -> None:
         return OpenDateRangeModel(start=None, end=date_range.end)  # a user without transactions: drawdown starts at the period start
 
     class _FakeRiskService:
-        def __init__(self, session):  # noqa: ARG002
+        def __init__(self, session, reads):  # noqa: ARG002
             pass
 
         async def execute(self, *, user_id, request):  # noqa: ARG002
@@ -568,7 +568,7 @@ def _patch_risk_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
     """
 
     class _FakeRiskService:
-        def __init__(self, session):  # noqa: ARG002
+        def __init__(self, session, reads):  # noqa: ARG002
             pass
 
         async def execute(self, *, user_id, request):  # noqa: ARG002
