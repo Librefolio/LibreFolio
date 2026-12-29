@@ -1129,7 +1129,7 @@ supervisore esce dal server e diventa un processo.
 - **Il crash del gestore:** si perdono i calcoli in corso di tutti gli utenti. Oggi si perdono solo quelli di un
   processo.
 - **Le righe d'avanzamento:** ogni processo del server deve fare da tramite fra il gestore e la pagina.
-- **Tocca gli stessi file** che il lotto PAUSA-2 riscrive.
+- **Tocca gli stessi file** di «pausa e riprendi».
 - **A chi serve:** solo a chi avvia più processi. L'immagine Docker ne avvia uno.
 - **Nessuna stima.**
 
@@ -1144,11 +1144,11 @@ lì si perde la cache, qui i calcoli in corso. Non sono un disegno solo: il cach
 acceso, il gestore parte quando serve e si spegne. Conviene guardarle insieme, almeno per scegliere un modo solo di
 avviare e trovare un servizio locale.
 
-**Prerequisiti** (del consulente): «pausa e riprendi» costruita, così il gestore si disegna sul protocollo
+**Prerequisiti** (del consulente): «pausa e riprendi» costruita (c'è dalla 1.5), così il gestore si disegna sul protocollo
 definitivo; e un bisogno reale di più processi.
 
 **Dove sta il dettaglio**: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
-§3 punto 2 (le risposte del developer) e lotto PAUSA-2.
+§3 punto 2 (le risposte del developer) e la parte sulla pausa.
 
 ## ⚡ Migrazione a ORJSONResponse per performance JSON
 
