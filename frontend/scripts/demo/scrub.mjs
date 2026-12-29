@@ -11,6 +11,9 @@ const ICONS = new Set(['icon_url', 'portal_url', 'avatar_url']);
  */
 const INSTANCE = '/api/';
 const UPLOADS = '/api/v1/uploads';
+/** The preview of a file has its address in three forms: to see, to download and in small. On the site they are one. */
+const FILE_PREVIEW = /^\/api\/v1\/uploads\/[^/]+\/preview$/;
+const FORM = /\?(?:download=true|img_preview=\w+)$/;
 const CACHES = '/api/v1/settings/cache/status';
 /** `justetf_chart`: a supplier keeps what it read in caches named after itself. */
 const OF_A_SUPPLIER = new RegExp(`^(?:${[...SUPPLIERS].join('|')})_`);
@@ -25,7 +28,7 @@ const OF_A_SUPPLIER = new RegExp(`^(?:${[...SUPPLIERS].join('|')})_`);
 export function scrub(path, value) {
     /** @type {(node: any) => any} */
     const clean = (node) => {
-        if (typeof node === 'string') return siteIcon(node) ?? (node.startsWith(INSTANCE) ? null : node);
+        if (typeof node === 'string') return siteIcon(FILE_PREVIEW.test(path) ? node.replace(FORM, '') : node) ?? (node.startsWith(INSTANCE) ? null : node);
         if (Array.isArray(node)) return node.map(clean);
         if (node === null || typeof node !== 'object') return node;
         return Object.fromEntries(Object.entries(node).map(([name, entry]) => [name, ICONS.has(name) ? siteIcon(entry) : clean(entry)]));
