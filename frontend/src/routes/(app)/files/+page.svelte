@@ -691,6 +691,15 @@
         }
     }
 
+    // A file is gone for good, so the bin of a card asks first, in the words of the list (81 U21).
+    let deleteConfirmFile = $state.raw<UploadedFile | null>(null);
+
+    function confirmDelete() {
+        const file = deleteConfirmFile;
+        deleteConfirmFile = null;
+        if (file) void deleteFile(file.id, false);
+    }
+
     function openStaticPreview(file: UploadedFile) {
         return preview.openPreview(file.id, {source: 'static'});
     }
@@ -792,7 +801,7 @@
                     cardSize="full"
                     showSearch={true}
                     showActions={true}
-                    ondelete={(e) => deleteFile(e.id, false)}
+                    ondelete={(e) => (deleteConfirmFile = staticFiles.find((file) => file.id === e.id) ?? null)}
                     onpreview={(e) => openStaticPreview(e.file)}
                     onscopechange={(e) => requestScopeChange(e.file, e.scope)}
                 />
@@ -863,6 +872,9 @@
 
 <!-- Confirm making a file personal: the other users lose it, also where it shows as an icon or a photo -->
 <ConfirmModal open={scopeConfirmFile !== null} testId="files-scope-confirm" warning title={$t('uploads.scope.makePersonal')} message={$t('uploads.scope.makePersonalConfirm')} confirmText={$t('uploads.scope.makePersonal')} onConfirm={confirmMakePersonal} onCancel={() => (scopeConfirmFile = null)} />
+
+<!-- Confirm the deletion of one file from its card -->
+<ConfirmModal open={deleteConfirmFile !== null} testId="files-delete-confirm" danger title={$t('common.confirm')} message={$t('uploads.deleteConfirm')} items={deleteConfirmFile ? [deleteConfirmFile.original_name] : []} onConfirm={confirmDelete} onCancel={() => (deleteConfirmFile = null)} />
 
 <!-- Confirm close uploader modal -->
 <ConfirmModal
