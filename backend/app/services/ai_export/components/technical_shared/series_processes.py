@@ -89,7 +89,7 @@ async def load_price_results(context: BuildContext, key: ResourceKey[PriceResult
             return packed
 
         answers = await calculation_pool.run_tasks(SERIES_JOB, await asyncio.to_thread(_pack), max_processes=processes)
-        return PriceResultsResource.from_results(await asyncio.to_thread(lambda: [pickle.loads(answer) for answer in answers]))
+        return PriceResultsResource.from_results(answers)
 
     if processes == 1:
         return await context.db_resource(key, _in_the_server)

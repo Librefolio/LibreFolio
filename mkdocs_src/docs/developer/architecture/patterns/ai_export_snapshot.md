@@ -112,7 +112,7 @@ flowchart LR
   (`build_ahead.py`). The composition then asks for every section as usual and finds those ready, so the text and the
   section an error names do not change. Which sections wait is a field of
   [`ComponentSpec`](ai_export_composition/index.md), `reads_held_series`.
-- **A fault costs time, never the export.** What a process does not deliver, because it died, was too slow or ran out of
+- **A fault costs time, never a figure.** What a process does not deliver, because it died, was too slow or ran out of
   memory, the server computes (`services/platform/calculation_pool.py`).
 - **An error of one process is never an answer.** An indicator that fails is reported in its answer, but «no memory left
   here» says nothing about the data: that asset goes back to the server. So code that catches every error of a

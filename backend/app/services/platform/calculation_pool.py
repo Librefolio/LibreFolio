@@ -1,8 +1,8 @@
 """Share a calculation out among processes, or do it in the server: the same answers either way.
 
-``run_tasks`` takes the path of a function (bytes in, bytes out) and one bytes per task, and gives the answers in the
-order of the tasks. How many processes work is decided at each call: the fewest of what the caller allows, a fixed limit,
-the memory free at that moment, and one helper per CPU, since the server mostly waits. With one CPU the server is alone.
+``run_tasks`` takes the path of a function and one bytes per task, and gives the answers in the order of the tasks. How
+many processes work is decided at each call: the fewest of what the caller allows, a fixed limit, the memory free at that
+moment, and one helper per CPU, since the server mostly waits. With one CPU the server is alone.
 
 | Processes | Who works |
 |---|---|
@@ -15,6 +15,8 @@ the memory free at that moment, and one helper per CPU, since the server mostly 
   The same when it takes long: after ``HAND_BACK_SECONDS`` the chief gives back what is done, and the server does the rest.
 - **An error that only one process has never reaches an answer:** no memory, no file or no thread left there. A function
   that catches its own errors lets those leave (``utils/runtime/process_errors.py``).
+- **Only what travels is packed.** The answer of another process comes packed and is opened here; one the server computed is
+  kept as it is, so a calculation it does alone costs what it costs without this module.
 - **The server writes the log**, the lines of a task done elsewhere too, for the request that asked, each one once.
 - **One calculation at a time.** A second call waits for the chief, in line: never a second chief, never twice the memory.
   With the line full, it is computed in the server.
@@ -30,13 +32,15 @@ from __future__ import annotations
 import asyncio
 import gc
 import logging
+import pickle
 import sys
 import threading
 import time
 from collections.abc import Sequence
+from typing import Any
 
 from backend.app.logging_config import ChildLine, get_logger, write_child_line
-from backend.app.services.platform.calculation_chief import CalculationJob, CalculationResult, compute, helpers_that_fit
+from backend.app.services.platform.calculation_chief import CalculationJob, CalculationResult, helpers_that_fit
 from backend.app.services.platform.memory_limits import memory_free_bytes
 from backend.app.services.platform.worker_process import resolve_handler
 from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError, SpawnWorkerError, SpawnWorkerPool
@@ -115,8 +119,8 @@ def _processes_now(allowed: int, tasks: int) -> int:
     return 1 + max(1, helpers_that_fit(min(wanted - 1, tasks), room, helper_bytes=HELPER_BYTES))
 
 
-def _compute_here(function_path: str, task: bytes) -> bytes:
-    return compute(resolve_handler(function_path), task)
+def _compute_here(function_path: str, task: bytes) -> Any:
+    return resolve_handler(function_path)(task)
 
 
 def _write_lines(lines: list[ChildLine]) -> None:
@@ -172,7 +176,7 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
     return result.answers
 
 
-async def run_tasks(function_path: str, tasks: Sequence[bytes], *, max_processes: int) -> list[bytes]:
+async def run_tasks(function_path: str, tasks: Sequence[bytes], *, max_processes: int) -> list[Any]:
     """The answers of ``function_path`` («module:function») to each task, in order.
 
     The function must depend on its task alone: it runs in any process, after any other task. Two things differ from one
@@ -184,6 +188,8 @@ async def run_tasks(function_path: str, tasks: Sequence[bytes], *, max_processes
 
     A caller's tests compute its real task in interpreters with another order, as ``test_price_asset_series.py`` does.
 
+    An answer may be anything that ``pickle`` can carry; what it cannot is computed here every time, with a warning.
+
     ``max_processes`` counts the server too: 1 keeps everything here. An error of the function is raised as it is; the
     tasks after it are not computed here.
     """
@@ -192,12 +198,12 @@ async def run_tasks(function_path: str, tasks: Sequence[bytes], *, max_processes
     waiting = list(tasks)
     if not waiting:
         return []
-    answers: list[bytes | None] = [None] * len(waiting)
+    packed: list[bytes | None] = [None] * len(waiting)
     processes = await asyncio.to_thread(_processes_now, max_processes, len(waiting))
     if processes > 1:
-        answers = await _ask_the_chief(function_path, waiting, processes)
+        packed = await _ask_the_chief(function_path, waiting, processes)
     # One thread per task: a cancelled call leaves at most the task in progress behind
-    return [answer if answer is not None else await asyncio.to_thread(_compute_here, function_path, task) for task, answer in zip(waiting, answers, strict=True)]
+    return [await asyncio.to_thread(_compute_here, function_path, task) if answer is None else await asyncio.to_thread(pickle.loads, answer) for task, answer in zip(waiting, packed, strict=True)]
 
 
 def close_when_idle(seconds: float) -> None:

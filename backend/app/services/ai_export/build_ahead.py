@@ -4,7 +4,8 @@
 of the text, as it always does, and finds most of them ready. So the text, and the section an error names, are those of an
 export built in one row.
 
-- Without other processes nothing is built ahead: the sections are built as the text asks for them.
+- Where the export may use no other process, nothing is built ahead: the sections are built as the text asks for them.
+  Where it may, but the memory for one is not free, they are built ahead all the same while the server computes.
 - What is built ahead stops at the first section the export cannot do without that fails, as the composition would.
 - An optional dataset is left to the composition, which may skip it.
 """

@@ -15,6 +15,7 @@ import signal
 import stat
 import threading
 import time
+from dataclasses import dataclass
 from fcntl import F_GETFL, fcntl
 from pathlib import Path
 
@@ -28,10 +29,24 @@ WORK = f"{__name__}:work"
 #: No task waits longer, whatever became of its test.
 PATIENCE_SECONDS = 25.0
 _parked = threading.Event()
+#: An answer nothing can pack.
+STAYS = threading.Lock()
 
 
 class TooMuch(ValueError):
     """An error of the calculation, with a class of its own."""
+
+
+@dataclass(frozen=True)
+class Told:
+    """An answer that knows whether it was packed, to come from another process."""
+
+    name: str
+    pid: int
+    packed: bool = False
+
+    def __reduce__(self) -> tuple[type[Told], tuple[str, int, bool]]:
+        return Told, (self.name, self.pid, True)
 
 
 def task(name: str, action: str = "tell", **details: object) -> bytes:
@@ -89,11 +104,17 @@ def _write(name: str, *, fail: bool) -> None:
         raise MemoryError(name)
 
 
-def work(raw: bytes) -> bytes:
+def _answer(order: dict) -> object:
+    if order["action"] == "stay":
+        return STAYS
+    if order.get("whole"):
+        return Told(order["name"], os.getpid())
+    return json.dumps({"name": order["name"], "pid": os.getpid(), "parent": os.getppid(), "sum": int(numpy.arange(10).sum()), "cleanup": gc.get_threshold()}).encode()
+
+
+def work(raw: bytes) -> object:
     order = json.loads(raw)
     action, away = order["action"], os.getpid() != order["server"]
-    if action == "text":
-        return "not bytes"  # type: ignore[return-value]
     if action == "fail":
         raise TooMuch(order["name"])
     if action in ("write", "write-and-fail"):
@@ -114,4 +135,4 @@ def work(raw: bytes) -> bytes:
             _until(lambda: len(list(folder.glob("*.json"))) >= order["count"])
         else:
             _until((folder / "go").exists)
-    return json.dumps({"name": order["name"], "pid": os.getpid(), "parent": os.getppid(), "sum": int(numpy.arange(10).sum()), "cleanup": gc.get_threshold()}).encode()
+    return _answer(order)
