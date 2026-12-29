@@ -1,8 +1,8 @@
 """Share a calculation out among processes, or do it in the server: the same answers either way.
 
 ``run_tasks`` takes the path of a function (bytes in, bytes out) and one bytes per task, and gives the answers in the
-order of the tasks. How many processes work is decided at each call: the fewest of what the caller allows, the CPUs this
-server can use, a fixed limit, and the memory free at that moment.
+order of the tasks. How many processes work is decided at each call: the fewest of what the caller allows, a fixed limit,
+the memory free at that moment, and one helper per CPU, since the server mostly waits. With one CPU the server is alone.
 
 | Processes | Who works |
 |---|---|
@@ -12,9 +12,11 @@ server can use, a fixed limit, and the memory free at that moment.
 
 - **It never fails because of a process.** What a helper or the chief does not deliver, or the server has no memory to
   receive, the server computes. So an error of the calculation itself is always raised by the server, with its own class.
+  The same when it takes long: after ``HAND_BACK_SECONDS`` the chief gives back what is done, and the server does the rest.
 - **One calculation at a time.** A second call waits for the chief, in line: never a second chief, never twice the memory.
   With the line full, it is computed in the server.
 - **A cancelled call returns at once**, and its processes are ended before the next call gets the chief.
+- **It gives way.** The chief and its helpers have a lower CPU priority than the server: pages and imports go first.
 - **Only on Linux.** Elsewhere, and where the machine does not say how much memory is free, the server does everything.
 
 The chief stays ready after a job, for ``close_when_idle``. Tasks and answers travel in pipes only, never on disk.
@@ -41,21 +43,26 @@ logger = get_logger(__name__)
 
 _MB = 1024 * 1024
 
-# Provisional, and prudent: the measures of the export (EX-P7) decide them.
+# Measured on the AI Export, the one caller so far (EX-P7c).
 #: The memory left to the rest of the server: never counted as free. Under half of it, a job at work hands out no more.
+#: The server grows by up to 170 MB in its first export.
 RESERVE_BYTES = 512 * _MB
-#: The chief with its libraries, until it runs: then it is already part of the memory in use.
-CHIEF_BYTES = 250 * _MB
-#: What one helper adds to the chief it is a copy of.
-HELPER_BYTES = 100 * _MB
-#: The chief and its helpers together: over it, no more tasks are handed out.
-CEILING_BYTES = 800 * _MB
-#: The processes of a job, the server included, whatever the caller allows.
-PROCESS_LIMIT = 8
-#: A job that takes longer, the chief's start included, is done again by the server.
-JOB_SECONDS = 120.0
-#: How long the chief stays ready, until ``close_when_idle`` says otherwise.
-IDLE_SECONDS = 60.0
+#: The chief with its libraries, until it runs: then it is already part of the memory in use. 128 MB at work alone.
+CHIEF_BYTES = 150 * _MB
+#: What one helper adds to the chief it is a copy of: 48 MB at most.
+HELPER_BYTES = 60 * _MB
+#: The chief and its helpers together: over it, no more tasks are handed out. 290 MB with four helpers.
+CEILING_BYTES = 500 * _MB
+#: The processes of a job, the server included, whatever the caller allows: a fifth helper gains nothing.
+PROCESS_LIMIT = 5
+#: How long after a call, its wait in line included, the chief gives back what is done: the server does the rest.
+HAND_BACK_SECONDS = 30.0
+#: A chief that has still not answered so long after its turn began, its start included, is stuck: it is ended, and the
+#: server does everything.
+JOB_SECONDS = 40.0
+#: How long the chief stays ready, until ``close_when_idle`` says otherwise. Starting it again costs 2 s of CPU and 1 s of
+#: wait; keeping it, 105 MB.
+IDLE_SECONDS = 15.0
 #: The calls that may wait for the chief.
 LINE = 32
 
@@ -84,10 +91,15 @@ def _chief_runs() -> bool:
     return _pool is not None and bool(_pool.process_ids)
 
 
+def can_share_out() -> bool:
+    """Whether another process could ever help here. The memory free at the moment is ``run_tasks``'s own question."""
+    return sys.platform == "linux" and cpu_count_usable() > 1
+
+
 def _processes_now(allowed: int, tasks: int) -> int:
     """How many processes may work on this call, the server included. Reads the machine's files: off the event loop."""
-    wanted = min(allowed, cpu_count_usable(), PROCESS_LIMIT)
-    if wanted < 2 or sys.platform != "linux":
+    wanted = min(allowed, cpu_count_usable() + 1, PROCESS_LIMIT)
+    if wanted < 2 or not can_share_out():
         return 1
     free = memory_free_bytes()
     if free is None:
@@ -110,6 +122,7 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         reserve_bytes=RESERVE_BYTES,
         helper_bytes=HELPER_BYTES,
         ceiling_bytes=CEILING_BYTES,
+        hand_back_at=time.monotonic() + HAND_BACK_SECONDS,
         log_level=get_settings().LOG_LEVEL,
     )
     started = time.monotonic()
@@ -138,6 +151,7 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         held_mb=None if result.held_bytes is None else result.held_bytes // _MB,
         over_ceiling=result.over_ceiling,
         memory_short=result.memory_short,
+        out_of_time=result.out_of_time,
     )
     return result.answers
 

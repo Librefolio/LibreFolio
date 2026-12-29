@@ -19,6 +19,7 @@ process, and why:
   the error keeps its class.
 - **Over the memory ceiling it hands out nothing more:** each helper ends the task it holds, and the chief does the rest
   alone. The same when somebody else takes the memory, and less than half of the reserve is left free.
+- **When its time is up** it hands out nothing more either: each helper ends the task it holds, and the rest has no answer.
 - **If the memory ends all the same**, the system ends a helper first, then the chief, and the server last.
 - **No helper outlives the server.** While the server lives, it ends them with the chief, as one process group; when it is
   gone, the chief does. A helper whose chief was killed cannot deliver its next answer, so it leaves.
@@ -71,7 +72,12 @@ class CalculationJob:
     reserve_bytes: int
     helper_bytes: int
     ceiling_bytes: int
+    #: On ``time.monotonic()``, one clock for every process of the machine: from this moment no task is begun.
+    hand_back_at: float
     log_level: str
+
+    def time_is_up(self) -> bool:
+        return time.monotonic() >= self.hand_back_at
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +92,8 @@ class CalculationResult:
     over_ceiling: bool
     #: Or because too little was left free.
     memory_short: bool
+    #: The time was up before the last task: those left are the server's.
+    out_of_time: bool
 
 
 def compute(function: Calculation, task: bytes) -> bytes:
@@ -110,6 +118,8 @@ def lead(job: CalculationJob) -> CalculationResult:
     most_helpers, held, over_ceiling = 0, None, False
     memory_short = False
     for start in range(0, len(job.tasks), ROUND_TASKS):
+        if job.time_is_up():
+            break
         places = range(start, min(start + ROUND_TASKS, len(job.tasks)))
         helpers = 0 if over_ceiling else _helpers_now(job, len(places))
         if helpers:
@@ -120,8 +130,9 @@ def lead(job: CalculationJob) -> CalculationResult:
             over_ceiling = crew.over_ceiling
             memory_short = memory_short or crew.memory_short
             places = crew.left
-        _work_alone(function, job.tasks, places, answers)
-    return CalculationResult(answers=answers, helpers=most_helpers, held_bytes=held, over_ceiling=over_ceiling, memory_short=memory_short)
+        _work_alone(function, job, places, answers)
+    out_of_time = None in answers and job.time_is_up()
+    return CalculationResult(answers=answers, helpers=most_helpers, held_bytes=held, over_ceiling=over_ceiling, memory_short=memory_short, out_of_time=out_of_time)
 
 
 def _log_as_the_server(log_level: str) -> None:
@@ -152,13 +163,15 @@ def _helpers_now(job: CalculationJob, tasks: int) -> int:
     return 0 if free is None else helpers_that_fit(wanted, free - job.reserve_bytes, helper_bytes=job.helper_bytes)
 
 
-def _work_alone(function: Calculation, tasks: list[bytes], places: range | list[int], answers: list[bytes | None]) -> None:
+def _work_alone(function: Calculation, job: CalculationJob, places: range | list[int], answers: list[bytes | None]) -> None:
     gone = server_gone_signal()
     for place in places:
         if wait([gone], 0):
             os._exit(1)
+        if job.time_is_up():
+            return
         with contextlib.suppress(Exception):
-            answers[place] = compute(function, tasks[place])
+            answers[place] = compute(function, job.tasks[place])
 
 
 class _Round:
@@ -176,7 +189,7 @@ class _Round:
         self.held_bytes: int | None = None
         self.over_ceiling = False
         self.memory_short = False
-        #: The places nobody was given: the chief's own work.
+        #: The places nobody was given: the chief's own work, if there is time.
         self.left: list[int] = []
 
     def run(self, helpers: int) -> None:
@@ -227,6 +240,7 @@ class _Round:
 
     def _gather(self, turns: int) -> None:
         gone = server_gone_signal()
+        in_time = True
         while self._crew:
             ready = wait([*self._crew, gone], _MEMORY_LOOK_SECONDS)
             if gone in ready:
@@ -235,7 +249,10 @@ class _Round:
                 os._exit(1)
             for receiver in ready:
                 self._receive(receiver)
-            if not (self.over_ceiling or self.memory_short) and time.monotonic() >= self._look_at:
+            if in_time and self._job.time_is_up():
+                in_time = False
+                self._take_back(turns)
+            if in_time and not (self.over_ceiling or self.memory_short) and time.monotonic() >= self._look_at:
                 self._look_at = time.monotonic() + _MEMORY_LOOK_SECONDS
                 self._look_at_the_memory(turns)
 
@@ -262,7 +279,7 @@ class _Round:
             self._take_back(turns)
 
     def _take_back(self, turns: int) -> None:
-        """Empty the pipe of the turns: what no helper has taken yet is the chief's."""
+        """Empty the pipe of the turns: no helper finds another one, and what is left is the chief's."""
         while taken := os.read(turns, ROUND_TASKS):
             self.left += (self._places[turn] for turn in taken)
 

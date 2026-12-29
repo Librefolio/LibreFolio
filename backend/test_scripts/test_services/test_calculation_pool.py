@@ -50,6 +50,7 @@ async def pool(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
     monkeypatch.setattr(calculation_pool, "CHIEF_BYTES", 0)
     monkeypatch.setattr(calculation_pool, "HELPER_BYTES", MB)
     monkeypatch.setattr(calculation_pool, "CEILING_BYTES", 64 * 1024 * MB)
+    monkeypatch.setattr(calculation_pool, "PROCESS_LIMIT", 8)
     monkeypatch.setattr(calculation_pool, "_idle_seconds", calculation_pool.IDLE_SECONDS)
     yield
     await shutdown_calculation_pool()
@@ -150,6 +151,37 @@ async def test_the_chief_and_its_helpers_clean_their_memory_as_rarely_as_the_ser
     assert gc.get_threshold() == before, "each process has its own: asking a chief changes nothing in the one that asks"
 
 
+def _nice(pid: int) -> int:
+    return os.getpriority(os.PRIO_PROCESS, pid)
+
+
+def _autogroup(pid: int) -> int | None:
+    """The number Linux gives a whole session, where it shares the CPU among the sessions first; None where it does not."""
+    file = Path(f"/proc/{pid}/autogroup")
+    return int(file.read_text().split()[-1]) if file.exists() else None
+
+
+@pytest.mark.asyncio
+async def test_the_chief_and_its_helpers_give_way_to_whoever_wants_the_cpu(pool: None, tmp_path: Path) -> None:
+    before, group_before = _nice(os.getpid()), _autogroup(os.getpid())
+    lowered = min(19, before + 10)
+    for attempt in range(5):  # Linux takes one autogroup number every 0.1 s, from the whole machine: another run may have taken the turn
+        folder = tmp_path / str(attempt)
+        folder.mkdir()
+        job = asyncio.create_task(run_tasks(WORK, [task(name, "hold", folder=str(folder)) for name in "ab"], max_processes=3))
+        *helpers, chief = await _working(folder, 2)
+        nice = [_nice(process["pid"]) for process in (*helpers, chief)]
+        group = _autogroup(chief["pid"])
+        (folder / "go").touch()
+        await job
+        assert nice == [lowered] * 3, "relative to the server's, never a fixed number: a test lane runs at a low priority already"
+        if group in (None, lowered):
+            break
+        await shutdown_calculation_pool()
+    assert group == (None if group_before is None else lowered)
+    assert (_nice(os.getpid()), _autogroup(os.getpid())) == (before, group_before), "the server keeps its own"
+
+
 @pytest.mark.asyncio
 async def test_no_task_starts_nothing(pool: None) -> None:
     assert await run_tasks(WORK, [], max_processes=4) == []
@@ -219,6 +251,19 @@ async def test_a_chief_killed_leaves_every_task_to_the_server_and_no_process(poo
 
 
 @pytest.mark.asyncio
+async def test_a_chief_killed_while_it_waits_for_work_is_replaced_at_the_next_call(pool: None) -> None:
+    await run_tasks(WORK, [task("a")], max_processes=2)
+    killed = _identity(_chief_pid())
+    os.kill(killed["pid"], signal.SIGKILL)
+    await _until(lambda: not _alive(killed), "the idle chief gone")
+
+    answers = await run_tasks(WORK, [task(name) for name in "bcd"], max_processes=3)
+
+    assert _names(answers) == ["b", "c", "d"] and os.getpid() not in _pids(answers)
+    assert {told["parent"] for told in _read(answers)} == {_chief_pid()} != {killed["pid"]}
+
+
+@pytest.mark.asyncio
 async def test_an_error_of_the_calculation_keeps_its_class(pool: None) -> None:
     with pytest.raises(TooMuch, match="wrong"):
         await run_tasks(WORK, [task("a"), task("wrong", "fail"), task("c")], max_processes=3)
@@ -260,6 +305,49 @@ async def test_an_answer_too_big_for_the_server_s_memory_is_let_go_before_the_se
     assert _names(answers) == ["a", "b", "c"] and _pids(answers) == {os.getpid()}
     assert len(held) == 1 and left == [False] * 3
     assert _pids(await run_tasks(WORK, [task("next")], max_processes=2)) == {_chief_pid()}, "the next call has a new chief"
+
+
+# =============================================================================
+# THE TIME
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_when_its_time_is_up_a_job_gives_back_what_is_done_and_the_server_does_the_rest(pool: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Each helper ends the task it holds: nothing is computed twice."""
+    monkeypatch.setattr(calculation_pool, "HAND_BACK_SECONDS", 3.0)
+    asked = time.monotonic()
+    names = [f"task-{place}" for place in range(8)]
+    job = asyncio.create_task(run_tasks(WORK, [task(name, "hold" if place < 2 else "tell", folder=str(tmp_path)) for place, name in enumerate(names)], max_processes=3))
+    *helpers, _chief = await _working(tmp_path, 2)
+    assert time.monotonic() - asked < 3, "barrier: the helpers had begun before the time was up"
+    await asyncio.sleep(asked + 4.5 - time.monotonic())
+    (tmp_path / "go").touch()
+    answers = _read(await job)
+
+    assert [answer["name"] for answer in answers] == names
+    assert {answer["pid"] for answer in answers[:2]} == {helper["pid"] for helper in helpers}, "the two in hand are not lost"
+    assert {answer["pid"] for answer in answers[2:]} == {os.getpid()}, "nobody took another one, nor did the chief"
+
+
+@pytest.mark.asyncio
+async def test_a_chief_that_works_alone_keeps_to_the_time_too(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    await run_tasks(WORK, [task("the chief is ready")], max_processes=2)
+    monkeypatch.setattr(calculation_pool, "HAND_BACK_SECONDS", 1.0)
+    answers = _read(await run_tasks(WORK, [task(name, "sleep", seconds=0.4) for name in "abcdef"], max_processes=2))
+    by_chief = [answer["name"] for answer in answers if answer["pid"] == _chief_pid()]
+    assert [answer["name"] for answer in answers] == list("abcdef")
+    assert by_chief and by_chief == list("abc")[: len(by_chief)], "the first ones, and no more once the second had passed"
+    assert {answer["pid"] for answer in answers} == {_chief_pid(), os.getpid()}
+
+
+@pytest.mark.asyncio
+async def test_a_job_whose_time_was_up_before_its_turn_is_all_the_server_s(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(calculation_pool, "HAND_BACK_SECONDS", 0.0)
+    for allowed in (2, 3):
+        answers = await run_tasks(WORK, [task(name) for name in "abc"], max_processes=allowed)
+        assert _names(answers) == ["a", "b", "c"] and _pids(answers) == {os.getpid()}
+    assert calculation_pool._pool is not None and calculation_pool._pool.process_ids, "barrier: a chief was asked, and is still there"
 
 
 # =============================================================================
@@ -400,7 +488,8 @@ async def test_with_the_line_full_the_server_computes_the_call(pool: None, tmp_p
         pytest.param(0, 8, 8, True, 1, id="nothing-left"),
         pytest.param(None, 8, 8, False, 1, id="unknown"),
         pytest.param(5000, 1, 8, False, 1, id="one-cpu"),
-        pytest.param(5000, 3, 8, False, 3, id="three-cpus"),
+        pytest.param(5000, 2, 8, False, 3, id="two-cpus-two-helpers-the-server-mostly-waits"),
+        pytest.param(5000, 3, 8, False, 4, id="three-cpus"),
         pytest.param(5000, 64, 64, False, 8, id="never-more-than-the-limit"),
         pytest.param(5000, 8, 2, False, 2, id="the-caller-allows-two"),
     ],
@@ -417,6 +506,7 @@ def test_how_many_processes_work(monkeypatch: pytest.MonkeyPatch, free_mb: int |
 
 def test_never_more_helpers_than_tasks(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(calculation_pool, "cpu_count_usable", lambda: 8)
+    monkeypatch.setattr(calculation_pool, "PROCESS_LIMIT", 8)
     monkeypatch.setattr(calculation_pool, "memory_free_bytes", lambda: 64 * 1024 * MB)
     assert [calculation_pool._processes_now(8, tasks) for tasks in (1, 2, 3, 50)] == [2, 3, 4, 8]
 
