@@ -4,11 +4,11 @@
 > `41a14959b`: one table per gallery category, first column = shot ids (`category/name`; a row may list several,
 > abbreviating the next ones as `, -suffix`). Consumed by `scripts/visual_review/navmap.py`. Shots added to the
 > gallery later are still published, with «?» as navigation, until this file is updated (by hand, or by asking an
-> agent to re-derive it from the spec). Keep every category heading as a single word: `## <category>`.
+> agent to re-derive it from the spec). Rows added and names refreshed on 2026-12-29 (spec at `53c8dfaecf`). Every category heading is the gallery folder name alone: `## <category>`.
 
 ## Fatti generali
 
-- **Totale:** 177 shot `category/name` distinti. È più dei ~132 che ti aspettavi; il conteggio per categoria è in fondo. Ogni shot è salvato come `<viewport>/<lang>/<theme>/<category>/<name>.png` sotto `mkdocs_src/docs/gallery/`.
+- **Totale:** 256 shot `category/name` distinti; il conteggio per categoria è in fondo. Ogni shot è salvato come `<viewport>/<lang>/<theme>/<category>/<name>.png` sotto `mkdocs_src/docs/gallery/`.
 - **Viewport** (`frontend/playwright.config.ts` 123-142):
   - `desktop`: Desktop Chrome, 1280×720.
   - `mobile`: iPhone 14 Pro Max (430×932, con touch, motore Chromium).
@@ -27,10 +27,10 @@
     - le favicon sono riscritte con una query string.
 - **Utenti:**
   - Se la riga non dice altro, l'utente è **e2e_test_admin** (`TEST_ADMIN`).
-  - Usano **Demo** (`TEST_DEMO`, i dati di `demo_year.py`) quasi tutta la Dashboard, quasi tutti i Broker, `transactions/list` e `risk/whatif-simulation`.
+  - Usano **Demo** (`TEST_DEMO`, i dati di `demo_year.py`) quasi tutta la Dashboard, quasi tutti i Broker, `transactions/list`, `risk/whatif-simulation`, gli shot `ai-export/` e `assets/risk-questions`.
   - Usano **e2e_test_user** solo la scheda «Plugin» delle Impostazioni e il popup «Novità».
   - `dashboard/empty-state` usa **e2e_test_empty**.
-  - Onboarding e Danske Bank usano **account usa-e-getta** registrati via API, poi cancellati.
+  - Onboarding, Danske Bank, le spese collegate e «Ricollega eventi» usano **account usa-e-getta** registrati via API, poi cancellati.
   - **MOCK** = dati finti o replay, non riproducibili tali e quali con il DB di test normale.
   - **Replay `dashboard-report.json`** = la risposta di `/api/v1/portfolio/report` sostituita dal file `frontend/e2e/dashboard-report.json`, con le date spostate a oggi.
 - **Prerequisito:** `./dev.py db populate --force`.
@@ -46,6 +46,8 @@
 | auth/02-register-empty | entrambi / 4 | `/` | Login → link «Registrati» → modale di registrazione vuota | nessuno | `lib/features/auth/RegisterCard.svelte` |
 | auth/03-register-filled | entrambi / 4 | `/` | Come sopra, poi compilare utente `demo_user`, email `demo@example.com`, password `MyStr0ng!Pass`. Mostra il misuratore di robustezza | nessuno (solo input) | `lib/features/auth/RegisterCard.svelte` |
 | auth/update-available-modal | entrambi / 4 | `/dashboard` (dopo il login) | Accedere da admin: si apre da solo il popup «Aggiornamento disponibile v99.9.0» | admin. **MOCK**: release finta in localStorage e `container-image-status` intercettato | `lib/features/update-check/UpdateAvailableModal.svelte` |
+| auth/login-sso | entrambi / 4 | `/` | Login di un'istanza con un provider di accesso: sotto «Accedi» c'è «Accedi con Family ID» (non si preme) | nessuno. **MOCK** (provider servito da `gallerySignInProvider.ts`) | `lib/features/auth/LoginCard.svelte` |
+| auth/login-verify-email | entrambi / 4 | `/` | Accedere con un account che aspetta la verifica dell'email: avviso «non ancora verificato» con «Rispedisci il link» | nessuno (nome utente digitato). **MOCK** (risposta 403 simulata) | `lib/features/auth/LoginCard.svelte`, `lib/features/email/VerificationNotice.svelte` |
 
 ## onboarding
 
@@ -57,7 +59,7 @@
 
 ## dashboard
 
-Quasi tutti gli shot usano l'utente **Demo** con i suoi dati LIVE (preset 1A selezionato); fanno eccezione i lotti FIFO e la qualità dati (admin) e la Dashboard vuota (e2e_test_empty). Dove indicato, il rapporto viene dal **REPLAY** `dashboard-report.json`.
+Quasi tutti gli shot usano l'utente **Demo** con i suoi dati LIVE (preset 1A selezionato); fanno eccezione i lotti FIFO, la qualità dati, le cedole e l'effetto cambio sulla liquidità (admin) e la Dashboard vuota (e2e_test_empty). Dove indicato, il rapporto viene dal **REPLAY** `dashboard-report.json`.
 
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
@@ -91,20 +93,32 @@ Quasi tutti gli shot usano l'utente **Demo** con i suoi dati LIVE (preset 1A sel
 | dashboard/empty-state | entrambi / 4 | `/dashboard` | Accedere con un account senza dati → Dashboard vuota | **e2e_test_empty** | `dashboard/+page.svelte` |
 | dashboard/data-quality-banner | entrambi / 4 | `/dashboard` | Banner «Qualità dati» in alto → espanderlo: prezzi vecchi (Apple, Microsoft) e coppia FX USD-CHF mancante | admin. **MOCK** (issues iniettate nel REPLAY) | `ui/feedback/DataQualityBanner.svelte` |
 | dashboard/data-quality-sync-rates | entrambi / 4 | `/dashboard` | Banner espanso → problema «Tassi di cambio mancanti» (EUR-GBP, EUR-USD) con pulsante «Sincronizza tassi» | admin. **MOCK** (issues iniettate nel REPLAY) | `DataQualityBanner.svelte` |
-| dashboard/risk-hurt | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → blocco 1 «Quanto può far male?» (card, sott'acqua, istogramma) | **Demo** (`TEST_DEMO`), dati LIVE (benchmark azzerato in localStorage) | `risk/levels/RiskLevelsPanel.svelte` |
-| dashboard/risk-diversification | entrambi / 4 | `/dashboard` | Rischio → blocco 2 «Sono diversificato quanto credo?» | **Demo** (`TEST_DEMO`), dati LIVE (benchmark azzerato in localStorage) | `RiskLevelsPanel.svelte` |
-| dashboard/risk-paid | entrambi / 4 | `/dashboard` | Rischio → blocco 3 «Sono pagato per questo rischio?» con benchmark «MSCI World Index» | **Demo** (`TEST_DEMO`), dati LIVE (benchmark preimpostato in localStorage: sceglierlo a mano) | `RiskLevelsPanel.svelte` |
-| dashboard/risk-whatif | entrambi / 4 | `/dashboard` | Rischio → blocco 4 «E se…?» → aprirlo → «+ Replay storico» → preset «Crisi finanziaria globale» → «Esegui» | **Demo** (`TEST_DEMO`). **MOCK** (finestra della crisi iniettata via route sulla query di rischio) | `risk/levels/l4/L4Replay.svelte`, `RiskLevelsPanel.svelte` |
+| dashboard/risk-hurt | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «Perdite»: «Quanto può fare male?» (card, sott'acqua, istogramma) | **Demo** (`TEST_DEMO`), dati LIVE (benchmark azzerato in localStorage) | `risk/levels/RiskLevelsPanel.svelte` |
+| dashboard/risk-diversification | entrambi / 4 | `/dashboard` | Rischio → «Diversificazione»: «Sono diversificato come credo?» | **Demo** (`TEST_DEMO`), dati LIVE (benchmark azzerato in localStorage) | `RiskLevelsPanel.svelte` |
+| dashboard/risk-paid | entrambi / 4 | `/dashboard` | Rischio → «Rendimento»: «Sto venendo pagato per questo rischio?» con benchmark «MSCI World Index» | **Demo** (`TEST_DEMO`), dati LIVE (benchmark preimpostato in localStorage: sceglierlo a mano) | `RiskLevelsPanel.svelte` |
+| dashboard/risk-whatif | entrambi / 4 | `/dashboard` | Rischio → «Scenari»: «Cosa succede se…?» → aprirlo → «+ Replay storico» → preset «Crisi finanziaria globale» → «Esegui» | **Demo** (`TEST_DEMO`). **MOCK** (finestra della crisi iniettata via route sulla query di rischio) | `risk/levels/l4/L4Replay.svelte`, `RiskLevelsPanel.svelte` |
+| dashboard/coupons-months, -bonds | entrambi / 4 | `/dashboard` | Periodo 1A → card «Calendario delle cedole» → «Per mese» / «Per obbligazione» | admin. **MOCK**: REPLAY con una sezione cedole inventata | `lib/features/coupon-calendar/PortfolioCouponsCard.svelte`, `CouponCalendar.svelte` |
+| dashboard/allocation-tab | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Allocazione»: riquadri della base, filtri, grafico e tabella («Dove sono esposto?») | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/portfolio-view/PortfolioAllocationTab.svelte`, `lib/features/allocation/AllocationResults.svelte` |
+| dashboard/allocation-filters | entrambi / 4 | `/dashboard` | Scheda «Allocazione» → colonna dei filtri (classi e asset compresi). Su telefono si apre dal pulsante «Filtri» | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/allocation/AllocationFilterPanel.svelte` |
+| dashboard/allocation-matrix | entrambi / 4 | `/dashboard` | Scheda «Allocazione» → in fondo, la griglia «Classe × Settore» | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/allocation/AllocationMatrix.svelte` |
+| dashboard/positions-yoc | entrambi / 4 | `/dashboard` | Scheda «Posizioni» → «Portafoglio» → «Tabella» → dal selettore delle colonne (occhio) lasciare Asset, YoC e, su desktop, Valore | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/dashboard/ExposureTable.svelte` |
+| dashboard/positions-return-chart | entrambi / 4 | `/dashboard` | Posizioni → «Portafoglio» → «Tabella» → spuntare Apple Inc. e Microsoft → grafico «Rendimento delle posizioni» sotto la tabella | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/dashboard/PositionsReturnChart.svelte` |
+| dashboard/positions-fx-on-cash | entrambi / 4 | `/dashboard` | Posizioni → «Periodo» → «Tabella» → tabella «Altri effetti del periodo», riga «Effetto cambio sulla liquidità» | admin. **MOCK**: REPLAY con un effetto cambio inventato | `lib/features/dashboard/OtherPeriodEffectsTable.svelte` |
+| dashboard/risk-questions | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → barra delle domande → «Diversificazione». Su telefono: toccare il nome della domanda, resta aperto il menu | **Demo** (`TEST_DEMO`), dati LIVE, senza benchmark | `lib/features/risk/levels/RiskLevelNav.svelte` |
+| dashboard/risk-move | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «Movimenti»: il blocco «Come si muove?» | **Demo** (`TEST_DEMO`), dati LIVE, senza benchmark | `lib/features/risk/levels/RiskLevelsPanel.svelte` |
+| dashboard/risk-paid-time | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «Rendimento» con benchmark «MSCI World Index» → grafico «Rischio e rendimento, nel tempo», con il cursore del tempo | **Demo** (`TEST_DEMO`), dati LIVE (benchmark preimpostato: sceglierlo a mano) | `lib/features/risk/levels/RiskLevelsPanel.svelte` |
+| dashboard/risk-paid-bars | entrambi / 4 | `/dashboard` | Come sopra → «Rendimento per anno: il portafoglio e i benchmark» | come sopra | `lib/features/risk/levels/L3BenchmarkBars.svelte` |
 
 ## security
 
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
 | security/connection-indicator | entrambi / 4 | `http://lf-e2e.lan:<porta>/dashboard` | Aprire l'app da un nome di rete locale (non localhost) → periodo 1A → (mobile: ☰) → clic sull'indicatore di sicurezza della connessione → dettagli aperti, col puntatore sopra | admin + REPLAY. Serve un hostname LAN (regola di risoluzione del browser) | `layout/ConnectionSecurityIndicator.svelte`, `layout/Header.svelte`, `layout/Sidebar.svelte` |
+| security/connection-indicator-attention | entrambi / 4 | `http://lf-e2e.lan:<porta>/dashboard` | Come `connection-indicator`, ma l'istanza ha controlli di sicurezza da guardare: punto rosso sullo scudo e riga «avvisi di sicurezza» nei dettagli | admin + REPLAY. **MOCK** (risultati dei controlli serviti da fixture). Serve un hostname LAN | `layout/ConnectionSecurityIndicator.svelte` |
 
 ## settings
 
-Tutti con l'utente admin, su `/settings`, entrambi i viewport e 4 lingue.
+Entrambi i viewport e 4 lingue, di norma con l'utente admin su `/settings`; le eccezioni sono scritte nella riga.
 
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
@@ -121,6 +135,30 @@ Tutti con l'utente admin, su `/settings`, entrambi i viewport e 4 lingue.
 | settings/about-plugin-diagnostics | entrambi / 4 | `/settings` | Informazioni → espandere «Diagnostica plugin» (alto su desktop) | admin | `AboutTab.svelte` |
 | settings/about-tool-diagnostics | entrambi / 4 | `/settings` | Informazioni → «Diagnostica plugin» → sezione strumenti → espandere «Diagnostica strumenti», scorrere in fondo | admin | `AboutTab.svelte` (pannello tool) |
 | settings/onboarding-replay | entrambi / 4 | `/settings?tab=preferences` | Preferenze → categoria «Onboarding» (mobile: menu a tendina delle categorie) | admin | `features/onboarding/components/OnboardingReplaySection.svelte` |
+| settings/profile-email-pending | entrambi / 4 | `/settings` | Profilo con un cambio di email da confermare: riquadro «In attesa di conferma» con «Invia di nuovo» e «Annulla la richiesta» | admin. **MOCK** (cambio in sospeso) | `lib/features/settings/PendingEmailChangeBox.svelte` |
+| settings/profile-sso | entrambi / 4 | `/settings` | Profilo → «Sicurezza» → riga «Account SSO» collegata, con «Scollega» | admin. **MOCK** (account collegato) | `lib/features/settings/SsoAccountRow.svelte` |
+| settings/delete-account-modal | entrambi / 4 | `/settings` | Profilo → «Elimina Account»: finestra con i broker che spariscono e quelli che restano. Non si conferma | admin. **MOCK** (anteprima della cancellazione) | `lib/features/settings/AccountDeletionDialog.svelte` |
+| settings/plugins | entrambi / 4 | `/settings?tab=plugins` | Impostazioni → scheda «Plugin» (alto su desktop) | **e2e_test_user** | `lib/features/plugin-settings/PluginSettingsTab.svelte` |
+| settings/plugin-group-coingecko | entrambi / 4 | `/settings/plugins?family=group` | Plugin → impostazioni condivise → card «CoinGecko» ancora da configurare (la foto è la sola card) | admin | `lib/features/plugin-settings/PluginSettingsTab.svelte` |
+| settings/plugin-configure-from-asset | entrambi / 4 | `/assets` | «Aggiungi Asset» → provider «Borsa Italiana» → «Configura»: la finestra delle impostazioni del plugin | admin | `lib/features/plugin-settings/PluginSettingsModal.svelte` |
+| settings/password-login | entrambi / 4 | `/settings` | Impostazioni → «Amministrazione» → «Impostazioni Globali» → sbloccare → categoria «Sicurezza» → «Accesso con password», elenco aperto | admin. **MOCK** (istanza con provider di accesso) | `lib/features/settings/tabs/GlobalSettingsTab.svelte` |
+| settings/email | entrambi / 4 | `/settings?tab=email` | Impostazioni → «Amministrazione» → «Email» | admin. **MOCK** (stato del server di posta) | `lib/features/email/EmailSettingsTab.svelte` |
+| settings/security | entrambi / 4 | `/settings?tab=security` | Impostazioni → «Amministrazione» → «Sicurezza»: «Controlli di sicurezza» con gli avvisi e quelli superati | admin. **MOCK** (risultati dei controlli) | `lib/features/settings/security/SecurityTab.svelte` |
+| settings/users | entrambi / 4 | `/settings?tab=users` | Impostazioni → «Amministrazione» → «Utenti» → aprire la riga di `marco`: account, azioni e link aperti (alto su desktop) | admin. **MOCK** (account e link da fixture) | `lib/features/settings/tabs/UsersTab.svelte` |
+| settings/users-registration | entrambi / 4 | `/settings?tab=users` | Utenti → «Chi può iscriversi», elenco aperto | admin. **MOCK** (account e link da fixture) | `lib/features/settings/tabs/UsersTab.svelte` |
+| settings/users-waiting | entrambi / 4 | `/settings?tab=users` | Utenti con un account in attesa di verifica dell'email e l'amministratore in attesa del setup | admin. **MOCK** (account e link da fixture) | `lib/features/settings/tabs/UsersTab.svelte` |
+| settings/users-invite-link | entrambi / 4 | `/settings?tab=users` | Utenti → «Invita» → email `luca@example.com` → creare: finestra con il link da copiare | admin. **MOCK** (creazione dell'invito) | `lib/features/settings/users/InviteDialog.svelte` |
+| settings/users-reset-link | entrambi / 4 | `/settings?tab=users` | Utenti → riga `marco` → «Link per reimpostare la password» → creare: finestra con il link | admin. **MOCK** (account e link da fixture) | `lib/features/settings/users/ResetLinkDialog.svelte` |
+| settings/users-delete-dialog | entrambi / 4 | `/settings?tab=users` | Utenti → riga `marco` → «Elimina»: finestra con «Disattivare invece?». Non si conferma | admin. **MOCK** (account e link da fixture) | `lib/features/settings/AccountDeletionDialog.svelte` |
+| settings/backup-create | entrambi / 4 | `/settings?tab=backup` | Impostazioni → «Amministrazione» → «Backup»: card «Backup dell'istanza» a riposo, con la scelta in chiaro / sicuro | admin. **MOCK** (lista dei backup) | `lib/features/backup/BackupDownloadCard.svelte` |
+| settings/backup-ready | entrambi / 4 | `/settings?tab=backup` | Backup appena creato: «Backup pronto» con «Scarica» | admin. **MOCK** (job e lista dei backup) | `lib/features/backup/BackupDownloadCard.svelte` |
+| settings/restore-card | entrambi / 4 | `/settings?tab=backup` | Backup → card «Ripristina un archivio» a riposo | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestoreCard.svelte` |
+| settings/restore-report | entrambi / 4 | `/settings?tab=backup` | «Scegli un archivio…» → finestra «Cosa farebbe questo ripristino», con la parola da scrivere per confermare | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestoreReportModal.svelte` |
+| settings/restore-allow | entrambi / 4 | `/settings?tab=backup` | Come sopra, quando per fare posto servono cancellazioni: riquadro dei backup che potrebbero essere eliminati | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/BackupsToRemoveBox.svelte` |
+| settings/restore-waiting | entrambi / 4 | `/settings?tab=backup` | Un ripristino confermato che attende il prossimo avvio, con la spunta per i backup da eliminare | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestoreCard.svelte`, `BackupsToRemoveBox.svelte` |
+| settings/restore-rolled-back | entrambi / 4 | `/settings?tab=backup` | Dopo il riavvio, ripristino non riuscito: finestra «Il ripristino non è riuscito» con «Torna al backup» | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestartOverlay.svelte` |
+| settings/restore-last-result | entrambi / 4 | `/settings?tab=backup` | «Torna al backup» → la card di ripristino dice che l'ultimo è stato annullato | admin. **MOCK** (ripristino e lista dei backup da fixture) | `lib/features/backup/RestoreCard.svelte` |
+| settings/whats-new-modal | entrambi / 4 | `/dashboard` | Primo accesso dopo un aggiornamento: popup «Novità di LibreFolio» | **e2e_test_user**. **MOCK** (versione e capitolo serviti) | `lib/features/changelog/WhatsNewModal.svelte` |
 
 ## tools
 
@@ -135,11 +173,11 @@ Shot PAC: dati scenario, non scritti nel DB.
 | Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
 |---|---|---|---|---|---|
 | tools/hub | entrambi / 4 | `/tools` | Menu → Strumenti | admin | `features/tools/ToolsHub.svelte` |
-| tools/pac-step-liquidity | entrambi / 4 | `/tools/pac_allocator` | Strumenti → card «PAC Allocator» → compilare lo scenario → passo «Liquidità» | admin + bozza digitata | `pac-allocator/planner/PacPlannerTool.svelte`, `shell/StepNav.svelte`, `shell/SummaryPanel.svelte` |
+| tools/pac-step-liquidity | entrambi / 4 | `/tools/pac_allocator` | Strumenti → card «PAC Allocator» → compilare lo scenario → passo «Cassa» | admin + bozza digitata | `pac-allocator/planner/PacPlannerTool.svelte`, `shell/StepNav.svelte`, `shell/SummaryPanel.svelte` |
 | tools/pac-step-brokers | entrambi / 4 | idem | Passo Broker → editor del broker aperto | idem | `PacPlannerTool.svelte` |
 | tools/pac-step-assets | entrambi / 4 | idem | Passo «Asset» | idem | `steps/AssetsStep.svelte` |
-| tools/pac-step-routing | entrambi / 4 | idem | Passo «Instradamento» | idem | `PacPlannerTool.svelte` |
-| tools/pac-step-review | entrambi / 4 | idem | Target del bond lasciati incompleti → passo «Revisione» (mostra gli avvisi) | idem | `PacPlannerTool.svelte` |
+| tools/pac-step-routing | entrambi / 4 | idem | Passo «Route» | idem | `PacPlannerTool.svelte` |
+| tools/pac-step-review | entrambi / 4 | idem | Target del bond lasciati incompleti → passo «Riepilogo» (mostra gli avvisi) | idem | `PacPlannerTool.svelte` |
 | tools/pac-step-targets | entrambi / 4 | idem | Passo «Obiettivi» | idem | `PacPlannerTool.svelte` |
 | tools/pac-result | entrambi / 4 | idem | Bozza completa → «Calcola» → sezione allocazione del risultato | idem (solver locale) | `PacPlannerTool.svelte` |
 | tools/pac-result-plan | entrambi / 4 | idem | Risultato → «Piano operativo» | idem | idem |
@@ -147,10 +185,18 @@ Shot PAC: dati scenario, non scritti nel DB.
 | tools/rebalancer-step-assets | entrambi / 4 | `/tools/portfolio_rebalancer` | Strumenti → card «Ribilanciatore» → compilare lo scenario → passo «Asset», posizioni di Microsoft | admin + bozza digitata | `pac-allocator/planner/steps/AssetsStep.svelte` |
 | tools/rebalancer-step-targets | entrambi / 4 | idem | Passo «Obiettivi» | idem | `pac-allocator/planner/steps/TargetsStep.svelte` |
 | tools/rebalancer-step-strategy | entrambi / 4 | idem | Passo «Strategia», «Investi e vendi» | idem | `pac-allocator/planner/steps/RebalancerStrategyStep.svelte` |
-| tools/rebalancer-step-tax | entrambi / 4 | idem | Passo «Tasse», preset «Personalizzato» | idem | `pac-allocator/planner/steps/TaxStep.svelte` |
+| tools/rebalancer-step-tax | entrambi / 4 | idem | Passo «Fisco», preset «Personalizzata» | idem | `pac-allocator/planner/steps/TaxStep.svelte` |
 | tools/rebalancer-result | entrambi / 4 | idem | Bozza completa → «Calcola» → sezione allocazione del risultato | idem (solver locale) | `pac-allocator/planner/result/ResultView.svelte` |
 | tools/rebalancer-result-plan | entrambi / 4 | idem | Risultato → «Piano operativo» | idem (solver locale) | `pac-allocator/planner/result/OperationalPlan.svelte` |
 | tools/rebalancer-result-taxes | entrambi / 4 | idem | Risultato → «Tasse del piano» | idem (solver locale) | `pac-allocator/planner/result/TaxSummary.svelte` |
+| tools/pac-result-exposures | entrambi / 4 | `/tools/pac_allocator` | Risultato → «Esposizioni – ideale vs reale»: barre per tipo e settore e due mappe | idem (solver locale) | `pac-allocator/planner/result/ExposureSection.svelte`, `ExposureMaps.svelte` |
+
+## ai-export
+
+| Shot | Viewport/lingue | Route | Come arrivarci (IT) | Utente / dati | Componenti |
+|---|---|---|---|---|---|
+| ai-export/dialog-dataset | entrambi / 4 | `/dashboard` | Periodo 1A → «AI Export» → «Esporta dati» → «Portafoglio e andamento» | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/ai-export/AiExportOptionsPanel.svelte` |
+| ai-export/acceptance-notice | entrambi / 4 | `/dashboard` | «AI Export» → «Richiedi analisi» → una delle analisi (nella prova: il regime di mercato) → «Copia AI Export»: avviso «Attenzione» da accettare. Si annulla | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/ai-export/AiExportMenu.svelte` |
 
 ## support
 
@@ -172,6 +218,8 @@ Shot PAC: dati scenario, non scritti nel DB.
 | files/preview-modal-markdown | entrambi / 4 | `…filename=preview_markdown_sample.md` | Statiche → quel file → anteprima | admin | `FilePreviewModal.svelte` |
 | files/preview-modal-text | entrambi / 4 | `…filename=preview_notes_sample.txt` | Statiche → quel file → anteprima | admin | `FilePreviewModal.svelte` |
 | files/brim-report-sets | entrambi / 4 | `/files?tab=brim` | Report broker → badge dei set → filtro colonna «Caricato da» aperto | **account usa-e-getta** con broker «Danske Bank» e 7 file caricati via API | `FilesTable.svelte` |
+| files/backups | entrambi / 4 | `/files?tab=backup` | File → scheda «Backup»: spazio occupato, backup sul server e pulizia automatica (alto su desktop) | admin. **MOCK** (lista dei backup e spazio) | `routes/(app)/files/+page.svelte`, `lib/features/files/StorageBar.svelte` |
+| files/storage-bar | entrambi / 4 | `/files?tab=static` | File → «Risorse Statiche»: la barra «Spazio occupato» in cima alla pagina | admin. **MOCK** (spazio) | `lib/features/files/StorageBar.svelte` |
 
 ## transactions
 
@@ -186,6 +234,14 @@ Shot PAC: dati scenario, non scritti nel DB.
 | transactions/promote-merge-modal | entrambi / 4 | `/transactions?types=WITHDRAWAL,DEPOSIT&page_size=50` | Selezionare 2 righe (prelievo + deposito) → toolbar «Promuovi» → modale unione (o conferma) | admin; le righe dipendono dai dati | `modals/PromoteMergeModal.svelte` |
 | transactions/bulk-delete-pair-modal | entrambi / 4 | `/transactions` | Riga che contiene «delete-safe» ed «ETH» → ⋮ → «Elimina» → editor con la coppia collegata | admin (riga di seed «delete-safe») | `TransactionBulkModal.svelte` |
 | transactions/bulk-todo-banner | entrambi / 4 | `/transactions` | Importa → seleziona l'estratto conto «Demo Bank» → analizza → revisione → «Importa» → nell'editor espandere il banner «da fare» → clic sull'ultima voce (riga evidenziata) | account usa-e-getta. **MOCK**: le voci «da fare» sono iniettate nella risposta del parse | `TransactionBulkModal.svelte` |
+| transactions/form-modal-reward | entrambi / 4 | `/transactions` | «+ Aggiungi Transazione» → Tipo «Premio» (alto su desktop) | admin | `TransactionFormModal.svelte` |
+| transactions/form-unit-price | entrambi / 4 | `/transactions` | Nuovo acquisto di Apple su Interactive Brokers → quantità 12 → «Prezzo unitario» 83,4: sotto si legge il totale | admin. Non si salva | `lib/features/transactions/form/TxEntryModeToggle.svelte` |
+| transactions/form-validate-now | entrambi / 4 | `/transactions` | Nuovo acquisto → importo 1000, data `abc`, quantità vuota → «Verifica ora»: due campi segnati in rosso | admin. Non si salva | `lib/features/transactions/form/TxFormFooter.svelte` |
+| transactions/list-charges-open | entrambi / 4 | `/transactions` | Riga di un acquisto con spese → badge «2 spese»: commissione e imposta si aprono sotto | account usa-e-getta con un broker «Example Broker» e righe seminate | `lib/features/transactions/cells/TxTypeIconCell.svelte` |
+| transactions/form-modal-charges | entrambi / 4 | `/transactions` | Selezionare l'acquisto → modifica: nel form, sezione «Spese collegate» con «+ Commissione», «+ Imposta» e totale | account usa-e-getta con un broker «Example Broker» e righe seminate | `lib/features/transactions/form/TxFormChargesSection.svelte` |
+| transactions/charges-link-modal | entrambi / 4 | `/transactions` | Selezionare un acquisto e una commissione libera → «Collega»: finestra «Collega le spese», prima e dopo | account usa-e-getta con un broker «Example Broker» e righe seminate | `lib/features/transactions/TxChargesActionModal.svelte` |
+| transactions/charges-delete-modal | entrambi / 4 | `/transactions` | Acquisto con spese → ⋮ → «Elimina»: «Tieni le spese» oppure «Elimina tutto» | account usa-e-getta con un broker «Example Broker» e righe seminate | `lib/features/transactions/TxChargesActionModal.svelte` |
+| transactions/relink-events-modal | entrambi / 4 | `/transactions` | Pulsante «Ricollega eventi»: transazioni con un evento, senza evento e con più eventi | account usa-e-getta con un asset e i suoi eventi seminati | `lib/features/transactions/EventReconciliationModal.svelte` |
 
 ## brokers
 
@@ -216,6 +272,7 @@ Shot PAC: dati scenario, non scritti nel DB.
 | brokers/import-report-set-missing | entrambi / 4 | idem | Set con il solo custody → card che segnala l'export cash mancante | idem | `ReportSetCard.svelte` |
 | brokers/import-report-set-pairing | entrambi / 4 | idem | Set «gap» (2 custody + cash) → Analizza → riga del set ⋮ → «Vedi dettaglio» → sezione abbinamento | idem | `modals/ParseDetailModal.svelte` |
 | brokers/import-wizard-gapfix-step | entrambi / 4 | idem | Revisione → tenere solo le righe di cassa → «Importa» → passo «Allinea con la banca» | idem | `import/GapFixStep.svelte` |
+| brokers/positions-yoc | entrambi / 4 | `/brokers/[id]` (Harbourlane Savings) | Harbourlane Savings → periodo 1A → «Posizioni» → «Tabella» con le sole colonne Asset, YoC e, su desktop, Valore | **Demo** (`signInAsDemo`), dati LIVE | `lib/features/dashboard/ExposureTable.svelte` |
 
 ## media
 
@@ -274,6 +331,22 @@ Asset predefinito: ricerca «Apple» → prima card (Apple Inc.), route `/assets
 | assets/distribution-editor-sector | entrambi / 4 | `/assets/[id]` (Tesla) | Cercare «Tesla» → card → «Modifica» → «Altre info» → editor settori | admin | `ui/input/DistributionEditor.svelte`, `AssetModal.svelte` |
 | assets/distribution-editor-geographic | entrambi / 4 | idem | Scorrere all'editor geografico | admin | idem |
 | assets/create-wizard-modal | entrambi / 4 | `/transactions` | Importa → Avanti → `generic_simple.csv` → Analizza → Continua → passo 4: selettore asset → «Crea nuovo» | admin | `AssetModal.svelte`, `ImportWizardModal.svelte` |
+| assets/coingecko-search | entrambi / 4 | `/assets` | «+ Aggiungi Asset» → Cerca online `bitcoin`: risultati di CoinGecko (alto su desktop) | admin. **MOCK** (risposta della ricerca) | `lib/features/assets/AssetSearchAutocomplete.svelte` |
+| assets/search-premium | entrambi / 4 | `/assets` | «+ Aggiungi Asset» → Cerca online `sample world equity`: sezione «Premium» sopra le altre fonti | admin. **MOCK** (risultati inventati) | `lib/features/assets/AssetSearchAutocomplete.svelte` |
+| assets/provider-borsa-italiana | entrambi / 4 | `/assets` | «+ Aggiungi Asset» → nome «Enel S.p.A.» → provider «Borsa Italiana», ISIN IT0003128367: compaiono i suoi campi | admin | `lib/features/assets/AssetModal.svelte` |
+| assets/provider-scheduled-investment | entrambi / 4 | `/assets/[id]` | «BTP Italia 2028» → «Modifica» → assegnazione provider: calcolatore a piano, con i periodi | admin | `lib/features/assets/ScheduledInvestmentEditor.svelte` |
+| assets/edit-modal | entrambi / 4 | `/assets/[id]` | Apple Inc. → «Modifica» (alto su desktop) | admin | `lib/features/assets/AssetModal.svelte` |
+| assets/enrichers-window | entrambi / 4 | `/assets/[id]` | «iShares Core MSCI World UCITS ETF USD (Acc)» → «Modifica» → «Arricchitori» → cercare `iShares Core MSCI World` | admin. **MOCK** (catalogo e risposte degli arricchitori) | `lib/features/assets/AssetModalDetails.svelte` |
+| assets/bulk-edit-modal | entrambi / 4 | `/assets` | Vista a tabella → spuntare Apple, Microsoft e Tesla → modifica in blocco. Non si salva | admin | `lib/features/assets/bulk/AssetBulkEditModal.svelte` |
+| assets/detail-chart-synthetic-benchmark | entrambi / 4 | `/assets/[id]` | Apple → Segnali → aggiungere «Crescita Composta» come riferimento | admin | `routes/(app)/assets/[id]/+page.svelte` |
+| assets/detail-signals-obv | entrambi / 4 | `/assets/[id]` | Apple → Segnali → gruppo Volume → «OBV» | admin | `routes/(app)/assets/[id]/+page.svelte` |
+| assets/detail-classification-timeline | entrambi / 4 | `/assets/[id]` | Apple → scheda «Profilo» → freccia «Versione precedente» → «Versioni nel tempo» | admin | `lib/features/assets/profile/ProfileClassification.svelte` |
+| assets/detail-profile-changes | entrambi / 4 | `/assets/[id]` | «Amundi Core MSCI World UCITS ETF Acc» → «Profilo» → aprire «Ultime variazioni» | admin. Catalogo arricchitori da fixture | `lib/features/assets/profile/ProfileChangesPanel.svelte` |
+| assets/detail-profile-history | entrambi / 4 | `/assets/[id]` | «Profilo» → card «Costo annuo (TER)» → orologio della storia | come sopra | `lib/features/assets/profile/ProfileHistoryModal.svelte` |
+| assets/detail-profile-history-map | entrambi / 4 | `/assets/[id]` | «Profilo» → «Distribuzione geografica» → orologio della storia: barre di cosa è cambiato | admin. **MOCK** (storia dei paesi) | `lib/features/assets/profile/ProfileHistoryModal.svelte`, `ProfileMapBars.svelte` |
+| assets/realign-window | entrambi / 4 | `/assets/[id]` | «Amundi Core MSCI World UCITS ETF Acc» → «Profilo» → «Riallinea»: finestra con gli arricchitori da rileggere | admin. Catalogo arricchitori da fixture | `lib/features/assets/profile/ProfileRealignModal.svelte` |
+| assets/detail-profile-coupons, -floating | entrambi / 4 | `/assets/[id]` | «BTP Più Sc Fb33 EUR» → «Profilo» → card «Cedole», cedola fissa / variabile | admin. **MOCK** (piano cedolare inventato) | `lib/features/assets/profile/ProfileCoupons.svelte` |
+| assets/risk-questions | entrambi / 4 | `/assets/[id]?tab=risk` | Apple → «Rischio e scenari» → «Movimenti». Su telefono: toccare il nome della domanda, resta aperto il menu | **Demo** (`TEST_DEMO`), dati LIVE | `lib/features/risk/levels/RiskLevelNav.svelte` |
 
 ## risk
 
@@ -292,11 +365,12 @@ Laboratorio di rischio:
 | risk/lab-benchmark-picker | entrambi / 4 | idem | Sezione rischio/rendimento → selettore benchmark aperto (elenco non utilizzabili visibile) | admin | idem |
 | risk/lab-notice | entrambi / 4 | idem | Senza benchmark → avviso di risultati parziali (prezzo vecchio su RE Loan Roma) | admin. **MOCK** (prezzo vecchio iniettato) | idem |
 | risk/lab-replay | entrambi / 4 | idem | Sezione «Replay storico» → aprire → «Esegui» → riquadro asset esclusi + tornado | admin. **MOCK** (RE Loan Roma escluso, iniettato) | idem |
-| risk/whatif-simulation | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «E se…?» → «+ Simulazione» → percorsi 2048, seed 123456 → «Esegui» | **Demo** (`signInAsDemo`), dati LIVE | `risk/levels/l4/L4Simulation.svelte`, `RiskLevelsPanel.svelte` |
+| risk/whatif-simulation | entrambi / 4 | `/dashboard` | Periodo 1A → scheda «Rischio» → «Cosa succede se…?» → «+ Simulazione» → percorsi 2048, seed 123456 → «Esegui» | **Demo** (`signInAsDemo`), dati LIVE | `risk/levels/l4/L4Simulation.svelte`, `RiskLevelsPanel.svelte` |
+| risk/lab-move-table | entrambi / 4 | `/assets?tab=correlation` | Sezione «Come si è mosso ciascuno?» | admin | `lib/features/risk/AssetSetMoveComparisonSection.svelte` |
 
 ---
 
-**Conteggio per categoria:** auth 4, onboarding 3, dashboard 33, security 1, settings 13, tools 10, support 2, files 9, transactions 19, brokers 34, media 3, fx 13, assets 25, risk 8 = **177**.
+**Conteggio per categoria:** auth 6, onboarding 3, dashboard 46, security 2, settings 37, tools 18, ai-export 2, support 2, files 11, transactions 27, brokers 35, media 3, fx 13, assets 42, risk 9 = **256**.
 
 Su ogni riga resta un "?" dove non ho verificato:
 - **Etichette dei pulsanti:** le etichette italiane esatte (es. «Analizza lotti», «Dividi», «Promuovi») sono dedotte dai `data-testid`, non lette dai file di lingua.
