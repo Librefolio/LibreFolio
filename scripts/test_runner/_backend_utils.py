@@ -241,6 +241,15 @@ def utils_gate_docs_links(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "Docs link discovery tests", verbose=verbose)
 
 
+def utils_docs_build_whole(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a build of the guide counts only if it finished."""
+    print_section("Utils: Docs Build Whole")
+    print_info("Testing: scripts/cli_base.py (docs_build_reason, docs_site_is_whole), dev.py server, mkdocs build/deploy/clean, docker build")
+    print_info("Tests: killed, failed and hand-made builds built again; server --build-only ends with the failed build's exit code; a plain server starts and says it")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_build_whole.py", test_names)
+    return run_command(cmd, "Docs build tests", verbose=verbose)
+
+
 def utils_pwa_assets(verbose: bool = False, test_names: list = None) -> bool:
     """Test the committed PWA icons, manifest, apple-touch link and service-worker stamp."""
     print_section("Utils: PWA Assets")
@@ -1424,6 +1433,16 @@ Tests for utility modules and helper functions:
         # registration, and the site configuration MkDocs loads (plugins and hooks) to render one
         # page in memory (Page.render, no build) and to dispatch on_nav on navigations built in
         # the test. No DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-build-whole",
+        utils_docs_build_whole,
+        name="Docs Build Whole",
+        desc="A build of the guide counts only if it finished: one killed with SIGKILL while MkDocs empties the folder or writes the pages, one that failed (over a good one too) and a site written by something else are built again by the next dev.py server, a finished one only when a page is newer; a page that goes away during the comparison is skipped, any other error is printed and builds; mkdocs build and deploy leave the same proof, mkdocs clean removes it, and it stays out of the site and of Git; server --build-only ends with the failed build's exit code, the command to retry and no success line, a plain server starts and warns after the addresses; docker build builds half a site again, and stops when that fails",
+        # dev.py in-process with PROJECT_ROOT under tmp_path and mkdocs stood in for; the killed builds are one real child
+        # each, which kills itself; one git check-ignore, read only. No DB, no server, no network.
         isolation="pure",
     )
     add_test(
