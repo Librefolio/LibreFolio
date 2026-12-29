@@ -452,6 +452,13 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Vista en porcentaje: un gráfico cuyo primer valor es 0 ya no muestra valores brutos en el eje %; velas y señales dejan un hueco, como ya hacía la línea de precios.
 - Página del activo: cuando no se pueden cargar los precios de otro período o de otra divisa, el gráfico anterior ya no se queda en pantalla como si fuera el nuevo. La página avisa de que no se han podido cargar los precios y muestra solo lo que ya tiene del período elegido.
 - Página del activo: la divisa junto al precio es ahora siempre la del precio, también mientras se carga otra divisa o cuando falta el tipo de cambio.
+- **Tema oscuro**: en la leyenda larga de un gráfico, la flecha que puedes pulsar ahora destaca sobre la que no lleva a ningún sitio (antes era al revés), y el número de página se lee. En las velas, la fecha y el precio en los extremos de la cruz toman los colores del tema.
+- **«Tus posiciones», Mapa, tema oscuro**: los nombres de los activos y de los grupos ahora se leen en cada recuadro y en cada encabezado.
+- **«Compartir Bróker»**: un porcentaje del medio anillo que cae sobre la porción vecina ahora se lee.
+- **Análisis de lotes, en el teléfono**: la etiqueta «Semanal» ya no tapa el primer nombre de la leyenda en los gráficos del precio y de comparación.
+- **Señales con un eje propio (RSI, MACD, OBV…)**: el nombre del eje ya no tapa la última fecha, y la cifra del valor más alto o más bajo leído de los datos ya no queda bajo los botones.
+- **«Tus posiciones», Periodo, vista de barras**: un importe tan pequeño que se escribe como cero ya no es verde ni rojo.
+- **Cupones, en el teléfono**: la línea de hoy ya no corta los nombres de las filas ni el tipo.
 
 #### 🗂️ Archivos y almacenamiento
 

@@ -452,6 +452,13 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Vue en pourcentage : un graphique dont la première valeur est 0 n'affiche plus de valeurs brutes sur l'axe % ; bougies et signaux laissent un trou, comme le faisait déjà la ligne des prix.
 - Page de l'actif : quand les prix d'une autre période ou d'une autre devise ne peuvent pas être chargés, le graphique précédent ne reste plus à l'écran comme s'il était le nouveau. La page indique que les prix n'ont pas pu être chargés et n'affiche que ce qu'elle a déjà de la période choisie.
 - Page de l'actif : la devise à côté du prix est désormais toujours celle du prix, même pendant le chargement d'une autre devise ou quand le taux de change manque.
+- **Thème sombre** : dans une longue légende de graphique, la flèche que vous pouvez utiliser ressort désormais par rapport à celle qui ne mène nulle part (c'était l'inverse), et le numéro de page se lit. Sur les bougies, la date et le prix aux extrémités de la croix prennent les couleurs du thème.
+- **« Vos positions », Carte, thème sombre** : les noms des actifs et des groupes se lisent désormais sur chaque case et chaque en-tête.
+- **« Partager le Courtier »** : un pourcentage du demi-anneau qui tombe sur la part voisine se lit désormais.
+- **Analyse des lots, sur téléphone** : l'étiquette « Hebdomadaire » ne cache plus le premier nom de la légende dans les graphiques du prix et de comparaison.
+- **Signaux avec leur propre axe (RSI, MACD, OBV…)** : le nom de l'axe ne couvre plus la dernière date, et le chiffre de la valeur la plus haute ou la plus basse lue dans les données ne se cache plus sous les boutons.
+- **« Vos positions », Période, vue en barres** : un montant si petit qu'il s'écrit zéro n'est plus vert ni rouge.
+- **Coupons, sur téléphone** : la ligne d'aujourd'hui ne coupe plus les noms des lignes ni le taux.
 
 #### 🗂️ Fichiers et stockage
 
