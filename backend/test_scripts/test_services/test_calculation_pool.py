@@ -352,6 +352,22 @@ async def test_a_job_whose_time_was_up_before_its_turn_is_all_the_server_s(pool:
     assert calculation_pool._pool is not None and calculation_pool._pool.process_ids, "barrier: a chief was asked, and is still there"
 
 
+@pytest.mark.asyncio
+async def test_a_helper_that_never_ends_loses_only_its_task(pool: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(calculation_pool, "HAND_BACK_SECONDS", 3.0)
+    monkeypatch.setattr(calculation_pool, "LET_GO_SECONDS", 1.0)
+    names = [f"task-{place}" for place in range(8)]
+    asked = time.monotonic()
+    job = asyncio.create_task(run_tasks(WORK, [task(name, "tell" if place else "hold", folder=str(tmp_path)) for place, name in enumerate(names)], max_processes=3))
+    stuck, chief = await _working(tmp_path, 1)
+    answers = _read(await job)
+
+    assert [answer["name"] for answer in answers] == names
+    assert [answer["name"] for answer in answers if answer["pid"] == os.getpid()] == names[:1], "the seven that were done came back"
+    assert not _alive(stuck) and _alive(chief)
+    assert 3.5 < time.monotonic() - asked < 10, "after the time to end what it held, and long before the chief's own limit"
+
+
 # =============================================================================
 # WHO LEAVES
 # =============================================================================

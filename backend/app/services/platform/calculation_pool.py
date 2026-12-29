@@ -60,6 +60,8 @@ CEILING_BYTES = 500 * _MB
 PROCESS_LIMIT = 5
 #: How long after a call, its wait in line included, the chief gives back what is done: the server does the rest.
 HAND_BACK_SECONDS = 30.0
+#: How long after that a helper may go on with the task in its hands: then it is ended, and what the others did goes back.
+LET_GO_SECONDS = 5.0
 #: A chief that has still not answered so long after its turn began, its start included, is stuck: it is ended, and the
 #: server does everything.
 JOB_SECONDS = 40.0
@@ -123,6 +125,7 @@ def _write_lines(lines: list[ChildLine]) -> None:
 
 
 async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int) -> list[bytes | None]:
+    hand_back_at = time.monotonic() + HAND_BACK_SECONDS
     job = CalculationJob(
         function_path=function_path,
         tasks=tasks,
@@ -130,7 +133,8 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         reserve_bytes=RESERVE_BYTES,
         helper_bytes=HELPER_BYTES,
         ceiling_bytes=CEILING_BYTES,
-        hand_back_at=time.monotonic() + HAND_BACK_SECONDS,
+        hand_back_at=hand_back_at,
+        let_go_at=hand_back_at + LET_GO_SECONDS,
         log_level=logging.getLogger().getEffectiveLevel(),
     )
     started = time.monotonic()
