@@ -356,7 +356,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
 - **I prezzi sono aggiornati dopo il sonno del computer.** Un portatile, un NAS o una macchina virtuale rimasti sospesi mostravano per un po', al risveglio, i prezzi di prima, perché il tempo di sospensione non veniva contato. Ora si rileggono alla prima richiesta.
 - **Tabella degli asset.** Il filtro di «Mov.» non copre più il titolo «Tipo», e l'etichetta del tipo si legge per intero. Anche le colonne che si possono accendere (dati di rischio, «Unità/prezzo») hanno spazio per il loro titolo.
-- **Asset e tassi di cambio.** Aperti direttamente, ricaricando o da un segnalibro, i loro elenchi e le loro pagine ora mostrano la bandiera di ogni valuta invece di una bandiera bianca.
+- **Asset e tassi di cambio.** Aperti direttamente, ricaricando o da un segnalibro, i loro elenchi e le loro pagine ora mostrano la bandiera di ogni valuta invece di una bandiera bianca. Nella Dashboard e nella pagina di un broker, un importo mostrato prima che l'elenco delle valute sia caricato non resta più senza simbolo e bandiera.
 
 #### 💱 Tassi di cambio
 

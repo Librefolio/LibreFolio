@@ -356,7 +356,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Quand un actif est enregistré mais que ses prix ne peuvent pas être mis à jour, un avertissement le signale désormais, au lieu du seul « enregistré ».
 - **Les prix sont à jour après la mise en veille de l'ordinateur.** Un ordinateur portable, un NAS ou une machine virtuelle mis en veille affichait pendant un moment, au réveil, les prix d'avant, car le temps de veille n'était pas compté. Ils sont maintenant relus à la première demande.
 - **Tableau des actifs.** Le filtre de «Tx» ne recouvre plus le titre «Type», et l'étiquette du type s'affiche en entier. Les colonnes que l'on peut afficher (mesures de risque, «Unités/cotation») ont aussi la place pour leur titre.
-- **Actifs et taux de change.** Ouvertes directement, par rechargement ou depuis un favori, leurs listes et leurs pages affichent désormais le drapeau de chaque devise au lieu d'un drapeau blanc.
+- **Actifs et taux de change.** Ouvertes directement, par rechargement ou depuis un favori, leurs listes et leurs pages affichent désormais le drapeau de chaque devise au lieu d'un drapeau blanc. Sur le Tableau de bord et la page d'un courtier, un montant affiché avant le chargement de la liste des devises ne reste plus sans symbole ni drapeau.
 
 #### 💱 Taux de change
 
