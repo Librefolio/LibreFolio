@@ -66,10 +66,11 @@ Memoria, en MB, de la caché de vistas previas de imágenes, para cada proceso d
 
 ## `LIBREFOLIO_AI_EXPORT_PROCESSES` {: #librefolio-ai-export-processes }
 
-El número máximo de procesos que una [Exportación IA](../../user/ai-export/index.md) puede usar para calcular los indicadores de tus activos, incluido el servidor. Con más procesos es más rápida, y mientras trabaja ocupa más memoria. `1` lo deja todo al servidor.
+El número máximo de procesos que una [Exportación IA](../../user/ai-export/index.md) puede usar para calcular los indicadores de tus activos, incluido el servidor. Con más procesos termina antes, pero usa más memoria y más CPU; `1` lo deja todo al servidor y es lo que menos CPU usa.
 
 **Valor predeterminado**: _sin definir_: decide LibreFolio, según el número de activos, las CPU y la memoria libre.
 
 - Es un tope: con un número más alto, LibreFolio sigue usando solo lo que la máquina puede dar.
+- Cuando LibreFolio ve que sus CPU pertenecen a un solo núcleo de procesador, aunque sean dos, el servidor ya trabaja solo.
 - `2` es el servidor y otro proceso trabajando. A partir de `3`, un proceso más reparte el trabajo sin calcular: con `4` ves cinco.
 - Un texto, `0` o un número negativo se escribe en el registro al arrancar y no cuenta.
