@@ -146,6 +146,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Las tablas muestran los números compactos**: 2 decimales, o las 2 primeras cifras significativas de un número menor (0,026 para 0,02600996), con el valor entero en «Copiar celda» y «Copiar filas»; los decimales de una columna se alinean en la página visible. Los detalles, tooltips, avisos de importación (también las comisiones en cripto) y campos de edición muestran cada cifra, nunca un exponente, y el valor de un evento programado se guarda exactamente como se escribió. En los gráficos de lotes el precio unitario es compacto y la proporción de split exacta.
 - Vista previa del coste medio: los días sin tipo de cambio se escriben como rangos (3 – 5 mar 2026) en lugar de una fecha cada uno.
 - Editor masivo: los eventos de interés y vencimiento muestran los mismos iconos que el resto de la aplicación.
+- **El precio unitario se lee entero**: en la lista de transacciones y en el editor masivo la columna «Precio unitario» es tan ancha como el importe de al lado, y «Movimiento» es más ancha en «Reenlazar eventos». Si ya habías cambiado el ancho de una columna en una de estas dos tablas, conserva los anchos anteriores hasta que restablezcas su disposición.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
