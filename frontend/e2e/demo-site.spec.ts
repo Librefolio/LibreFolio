@@ -2,15 +2,17 @@
  * The static demo, visited as anyone would: no backend, no network, on the day of the recording and months later
  * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
  */
-import {expect, test, type BrowserContext, type Locator, type Page, type Request} from '@playwright/test';
+import {expect, type BrowserContext, type Locator, type Page, type Request} from '@playwright/test';
 import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
 import {ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
+import {DEMO_PREFIX} from '../scripts/demo/build.mjs';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
 import {pressEverything} from './fixtures/demoClicks';
 import {ADMIN_TABS, convertAsset, type Walk} from './fixtures/demoPages';
 import {placeName, PLACES, REFUSED, toldAfter, type Place} from './fixtures/demoPlaces';
 import {addHeldAssets, fillExample, openHeldAssets, openWeights, PLAN_BROKER, PLAN_DRAFTS, readySets, type PlanDraft} from './fixtures/demoPlans';
+import {isOnSite, lostLinks, readRecordingNotes, test} from './fixtures/demoSite';
 import {showRiskQuestion} from './fixtures/riskQuestion';
 
 /** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
@@ -56,7 +58,7 @@ const READS = new WeakMap<Page, {open: Set<Request>; begun: number}>();
 /** The demo open on a day, cut off from everything that is not its own site. What went wrong comes back in the list. */
 async function visit(page: Page, daysLater: number): Promise<string[]> {
     const wrong: string[] = [];
-    const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+    const {recordedOn} = await readRecordingNotes(page);
     const today = new Date(`${recordedOn}T10:00:00`);
     today.setDate(today.getDate() + daysLater);
     await page.clock.install({time: today});
@@ -76,7 +78,15 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
     });
     for (const end of ['requestfinished', 'requestfailed'] as const) page.on(end as 'requestfinished', (request) => reads.open.delete(request));
     page.on('request', (request) => {
-        if (new URL(request.url()).pathname.startsWith('/api/')) wrong.push(`backend: ${request.method()} ${request.url()}`);
+        const {origin: from, pathname} = new URL(request.url());
+        if (pathname.startsWith('/api/')) wrong.push(`backend: ${request.method()} ${request.url()}`);
+        // The guide answers there, so the page would find something: not what it asked for.
+        else if (from === origin && !pathname.startsWith(`${DEMO_PREFIX}/`)) wrong.push(`outside the demo's folder: ${request.url()}`);
+    });
+    // A page the app opens without loading it counts too: read again, or sent to somebody, its address must have its file.
+    page.on('framenavigated', (frame) => {
+        const {pathname, protocol} = new URL(frame.url());
+        if (frame === page.mainFrame() && protocol.startsWith('http') && !isOnSite(pathname)) wrong.push(`no file for the page ${pathname}`);
     });
     page.on('response', (answer) => {
         if (answer.status() >= 400 && answer.url().startsWith(origin)) wrong.push(`${answer.status()}: ${answer.url()}`);
@@ -138,6 +148,7 @@ const missing = async (page: Page, from = 0) => [
         .filter(({outcome}) => outcome === 'unknown')
         .map(({method, url}) => `not recorded: ${method} ${url}`),
     ...(await failures(page)),
+    ...(await lostLinks(page)),
 ];
 
 /** An administrator is told what is not in order beside the entries of the menu, and a visitor that a page is not for them: the demo has neither. */
@@ -211,7 +222,7 @@ const listed = (page: Page) =>
     });
 /** The currencies this site has, of one part or of all: a nightly records the euro alone and visits it; a release with a part missing is red before this (`--strict`). */
 async function currenciesOf(page: Page, part = ''): Promise<string[]> {
-    const {missing: unrecorded} = (await (await page.request.get('/demo/recording.json')).json()) as {missing: string[]};
+    const {missing: unrecorded} = await readRecordingNotes(page);
     return CURRENCIES.filter((code: string) => !unrecorded.some((name) => name.startsWith(part) && name.endsWith(` ${code}`)));
 }
 
@@ -244,6 +255,62 @@ for (const daysLater of DAYS_LATER) {
         expect(wrong).toEqual([]);
     });
 }
+
+test("the demo stays in its folder of the guide's site: to move, read a page again, go back, choose a period, open the guide", async ({page, context}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same addresses on a phone, with the menu in the way');
+    const wrong = await visit(page, 40);
+    const isAt = (address: RegExp, where: string) => expect.poll(() => page.evaluate(() => location.pathname + location.search), {message: where}).toMatch(new RegExp(`^${DEMO_PREFIX}${address.source}`));
+    const shows = async (ready: string, where: string) => {
+        await expect(page.getByTestId(ready).first(), where).toBeVisible();
+        await still(page);
+        wrong.push(...(await missing(page)).map((line) => `${where}: ${line}`));
+    };
+    await page.goto('/');
+    await shows('dashboard-page', 'the first page');
+    await isAt(/\/dashboard/, 'the first page');
+    await page.getByTestId('nav-assets').click();
+    await shows('assets-page', 'the assets');
+    // The entry of the page that is open has a line at its side: the menu compares its links with the address.
+    await expect(page.getByTestId('nav-assets'), 'the menu knows where it is').toHaveCSS('border-left-width', '4px');
+    await expect(page.getByTestId('nav-dashboard'), 'the menu knows where it is not').toHaveCSS('border-left-width', '0px');
+    await page.locator('[data-testid^="asset-card-"][role="button"]').first().click();
+    await shows('asset-detail-page', 'an asset');
+    await isAt(/\/assets\/\d+/, 'an asset');
+    const asset = new URL(page.url()).pathname;
+    await page.reload();
+    await shows('asset-detail-page', 'read again');
+    // This page keeps its days in the address.
+    await page.getByTestId('date-range-picker-root').first().getByTestId('date-preset-1y').click();
+    await still(page);
+    await isAt(/\/assets\/\d+\?.*start=/, 'the period chosen');
+    await page.reload();
+    await shows('asset-detail-page', 'the period read again');
+    await isAt(/\/assets\/\d+\?.*start=/, 'the period read again');
+    await page.goBack();
+    await shows('assets-page', 'back');
+    // As some write an address, and as a host may answer with the folder's page.
+    for (const [address, ready] of [
+        [new URL(page.url()).pathname, 'assets-page'],
+        [asset, 'asset-detail-page'],
+    ]) {
+        const other = await context.newPage();
+        await other.goto(`${address}/`);
+        await expect(other.getByTestId(ready).first(), `${address}/`).toBeVisible();
+        await other.reload();
+        await expect(other.getByTestId(ready).first(), `${address}/ read again`).toBeVisible();
+        await other.close();
+    }
+    await page.goBack();
+    await shows('dashboard-page', 'back again');
+    await page.getByTestId('help-menu-button').click();
+    const opened = context.waitForEvent('page');
+    await page
+        .locator(`a[href^="${DEMO_PREFIX.replace(/\/demo$/, '/')}"][target="_blank"]:visible`)
+        .first()
+        .click();
+    await expect((await opened).getByTestId('the-guide')).toBeVisible();
+    expect(wrong).toEqual([]);
+});
 
 test('each asset, broker and pair opens, and asks nothing that is not recorded', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
@@ -845,7 +912,7 @@ test('the brokers wear their own drawings, and each file listed shows its pictur
     await page.goto('/brokers');
     await still(page);
     for (const name of ['harbourlane', 'blockvale', 'brickvale']) {
-        const icon = page.locator(`img[src="/demo/icons/${name}.png"]:visible`);
+        const icon = page.locator(`img[src="${DEMO_PREFIX}/demo/icons/${name}.png"]:visible`);
         await expect(icon.first(), `${name}: its drawing`).toBeVisible();
         await expect.poll(() => loaded(icon), {message: `${name}: the drawing loads`}).not.toContain(false);
     }
@@ -1148,7 +1215,7 @@ test.describe('a first visit with a browser in Italian', () => {
 
 test('on free days a line follows them, and no change of another period stands beside it', async ({page}) => {
     const wrong = await visit(page, 40);
-    const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+    const {recordedOn} = await readRecordingNotes(page);
     const day = (before: number) => new Date(Date.parse(recordedOn) - before * 86_400_000).toISOString().slice(0, 10);
     // The period chosen on the Dashboard is the one of the lists opened next.
     await page.goto(`/dashboard?start=${day(135)}&end=${day(51)}`);
@@ -1180,7 +1247,7 @@ test('a notice goes and comes back with the choice it is about, and no page asks
         await expect(bar, 'a recorded period').toHaveAttribute('data-state', 'normal');
     };
     const freeDays = async () => {
-        const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+        const {recordedOn} = await readRecordingNotes(page);
         const start = picker.getByTestId('date-range-input-start');
         await start.fill(new Date(Date.parse(recordedOn) - 200 * 86_400_000).toISOString().slice(0, 10));
         await start.press('Enter');
