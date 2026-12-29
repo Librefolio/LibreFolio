@@ -284,4 +284,16 @@ describe('the entries with an answer of their own', () => {
         expect(await ask(post(url, [entry(1), entry(4)]))).toHaveProperty('missing');
         expect(await ask(post(url, [{...entry(1), range_start: addDays(MONTH.start, 1)}]))).toHaveProperty('missing');
     });
+
+    it('a profile read for its changes alone keeps asking for no voice: an empty list is not a list left out', async () => {
+        const url = '/api/v1/assets/profile/query';
+        const day = {asset_id: 1, date_range: {start: RECORDED_ON}};
+        const changesOnly = post(url, [{...day, keys: [], changes: {key: 'ter', page: 0}}]);
+        const {ask, kept} = record(changesOnly, post(url, [day]));
+        expect(await ask(changesOnly)).toEqual({status: 200, body: live(changesOnly)});
+        expect(await ask(post(url, [{...day, keys: null, changes: null}])), 'nothing said is every voice').toEqual({status: 200, body: live(post(url, [day]))});
+        expect(kept.size).toBe(2);
+        const {ask: onlyWhole} = record(post(url, [day]));
+        expect(await onlyWhole(post(url, [{...day, keys: []}])), 'no voice is not every voice').toHaveProperty('missing');
+    });
 });

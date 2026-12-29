@@ -53,7 +53,7 @@ export const RATES = '/api/v1/fx/currencies/convert';
 
 /** Names of an entry, given by the page to find its answer or to have it drawn: not part of the question. */
 const LABELS = ['key', 'max_points', 'sample_like'];
-/** Fields that say nothing when they are empty. */
+/** Fields that say nothing when they are empty (`saysNothing` has the one exception). */
 const OPTIONAL = new Set(['target_currency', 'signals', 'annotation_requests', 'resolution', 'keys', 'changes', 'range_start', ...LABELS]);
 /** The events route takes no «from the first day»: this is before any of them, and the end is after any announced one. */
 const BEFORE_ANY_EVENT = '1900-01-01';
@@ -61,8 +61,10 @@ const EVENTS_AHEAD_DAYS = 3650;
 
 const post = (url: string, body: unknown): DemoRequest => ({method: 'POST', url, body});
 const isEmpty = (value: unknown) => value === undefined || value === null || (Array.isArray(value) && value.length === 0);
+/** No `keys` is every voice of a profile, and an empty list is none: read for its changes alone. */
+const saysNothing = (name: string, value: unknown) => OPTIONAL.has(name) && isEmpty(value) && !(name === 'keys' && Array.isArray(value));
 /** The entry without `names` and without what says nothing. What is left, a field written tomorrow too, stays in the question. */
-const rest = (entry: Json, names: readonly string[]): Json => Object.fromEntries(Object.entries(entry).filter(([name, value]) => !names.includes(name) && !(OPTIONAL.has(name) && isEmpty(value))));
+const rest = (entry: Json, names: readonly string[]): Json => Object.fromEntries(Object.entries(entry).filter(([name, value]) => !names.includes(name) && !saysNothing(name, value)));
 const firstItem = (answer: unknown) => (answer as {items: Json[]}).items[0];
 const inside = (day: string, {start, end}: Range) => (start === 'min' || day >= start) && (isEmpty(end) || day <= (end as string));
 
