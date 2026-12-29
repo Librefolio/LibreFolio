@@ -29,8 +29,7 @@
         "body": "The sample portfolio is open to everyone."
       },
       "readOnly": {
-        "title": "Nothing is saved in the demo.",
-        "body": "People, backups and settings are made up: here you can only look at them."
+        "title": "Nothing can be saved in the demo."
       },
       "currency": {
         "title": "This currency is not in the demo.",

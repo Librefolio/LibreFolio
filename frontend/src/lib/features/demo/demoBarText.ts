@@ -50,7 +50,7 @@ const KINDS = {
     download: {title: {key: 'demoBar.notice.download.title'}, body: {key: 'demoBar.notice.download.body'}},
     missing: {title: {key: 'demoBar.notice.missing.title'}, body: null},
     signed_in: {title: {key: 'demoBar.notice.signedIn.title'}, body: {key: 'demoBar.notice.signedIn.body'}},
-    read_only: {title: {key: 'demoBar.notice.readOnly.title'}, body: {key: 'demoBar.notice.readOnly.body'}},
+    read_only: {title: {key: 'demoBar.notice.readOnly.title'}, body: null},
 } as const satisfies Record<Exclude<DemoNotice['kind'], 'period' | 'currency' | 'curve' | 'window'>, BarText>;
 
 function periodBody(start: string, end: string, locale: string): BarMessage {

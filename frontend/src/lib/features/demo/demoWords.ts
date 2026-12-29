@@ -9,10 +9,10 @@
 export type DemoRefusal = 'save' | 'missing' | 'download' | 'sign_out';
 
 const WORDS: Readonly<Record<string, Readonly<Record<DemoRefusal, string>>>> = {
-    en: {save: 'Nothing is saved in the demo', missing: 'Not available in the demo', download: 'Nothing can be downloaded in the demo', sign_out: 'The demo has no sign-in: you stay inside'},
-    it: {save: 'Nella demo non si salva', missing: 'Non disponibile nella demo', download: 'Nella demo non si scarica', sign_out: 'La demo non ha accesso: resti dentro'},
-    fr: {save: 'Rien n’est enregistré dans la démo', missing: 'Indisponible dans la démo', download: 'Aucun téléchargement dans la démo', sign_out: 'La démo n’a pas de connexion : vous restez à l’intérieur'},
-    es: {save: 'En la demo no se guarda nada', missing: 'No disponible en la demo', download: 'En la demo no se puede descargar', sign_out: 'La demo no tiene inicio de sesión: sigues dentro'},
+    en: {save: 'Nothing can be saved in the demo', missing: 'Not available in the demo', download: 'Nothing can be downloaded in the demo', sign_out: 'The demo has no sign-in: you stay inside'},
+    it: {save: 'Nella demo non è possibile salvare', missing: 'Non disponibile nella demo', download: 'Nella demo non si scarica', sign_out: 'La demo non ha accesso: resti dentro'},
+    fr: {save: 'Dans la démo, il n’est pas possible d’enregistrer', missing: 'Indisponible dans la démo', download: 'Aucun téléchargement dans la démo', sign_out: 'La démo n’a pas de connexion : vous restez à l’intérieur'},
+    es: {save: 'En la demo no es posible guardar', missing: 'No disponible en la demo', download: 'En la demo no se puede descargar', sign_out: 'La demo no tiene inicio de sesión: sigues dentro'},
 };
 
 /** Whether the app is written in that language: the four codes, `it`. */
