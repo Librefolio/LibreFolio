@@ -164,7 +164,7 @@ describe.each(WIDTHS)('a timeline without coupons, $width px wide', ({width, nar
             axisLabel: {color: 'axisLabel', fontSize: 11, hideOverlap: true},
         });
         expect(option.xAxis.axisLabel.formatter(dayMs('2026-03-01'))).toBe('Mar');
-        expect(option.yAxis).toMatchObject({type: 'category', inverse: true, z: 3, data: ['Plan', 'Cut'], axisLine: {show: false}, axisTick: {show: false}});
+        expect(option.yAxis).toMatchObject({type: 'category', inverse: true, z: narrow ? 6 : 3, data: ['Plan', 'Cut'], axisLine: {show: false}, axisTick: {show: false}});
         expect(option.yAxis.axisLabel).toEqual(
             narrow ? {inside: true, align: 'left', verticalAlign: 'bottom', margin: 0, padding: [1, 5, 1, 0], lineHeight: 14, backgroundColor: 'laneLabelBackground', color: 'laneLabel', fontSize: 11} : {color: 'laneLabel', fontSize: 12, width: 82, overflow: 'truncate'},
         );
@@ -215,6 +215,22 @@ describe.each(WIDTHS)('a timeline without coupons, $width px wide', ({width, nar
                     style: {text: on ? 'after' : 'before', x: expect.closeTo(left + 14, 6), y: built.y(0), verticalAlign: 'middle', fill: 'segmentText', font: `11px ${CHART_FONT_FAMILY}`, width: expect.closeTo(length - 22, 6), overflow: 'truncate', ellipsis: '…'},
                 });
             }
+        });
+
+        it('starts its text after the line of «today» when the line would cut it, and only where it fits whole', () => {
+            // The line falls three days into the band: under its first letters
+            const built = build(PLAN, 900, {today: '2026-02-13'});
+            const text = drawSegment(built, 1).children[1];
+            expect(text.style.x).toBeGreaterThan(built.x('2026-02-13'));
+            expect(text.style.x + text.style.width).toBeCloseTo(drawSegment(build(PLAN, 900), 1).children[1].style.x + drawSegment(build(PLAN, 900), 1).children[1].style.width, 6);
+            // Too long for what is left of the band: where it always was
+            const long = build([{...PLAN[0], segments: [{...PLAN[0].segments![1], text: 'x'.repeat(90)}]}], 900, {today: '2026-02-13'});
+            expect(drawSegment(long, 0).children[1].style.x).toBeCloseTo(long.x('2026-02-10') + 14, 6);
+        });
+
+        it('has the name of its lane over the line of «today» where the names are inside the plot', () => {
+            const lineZ = 5; // ECharts' own for a mark line
+            expect(build(PLAN, 375).option.yAxis.z).toBeGreaterThan(lineZ);
         });
 
         it('is cut at the edge of the plot when it starts before the window, its text a little closer to it', () => {

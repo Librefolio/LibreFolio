@@ -2,6 +2,7 @@
     import {onMount, tick} from 'svelte';
     import type * as echarts from 'echarts';
     import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import {legendColours} from '$lib/components/charts/legendColours';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
@@ -474,14 +475,7 @@
                 itemWidth: 10,
                 itemHeight: 10,
                 itemGap: 12,
-                pageIconColor: gridColors.textColor,
-                pageTextStyle: {
-                    color: gridColors.textColor,
-                },
-                textStyle: {
-                    color: gridColors.textColor,
-                    fontSize: 11,
-                },
+                ...legendColours(neutrals, 11),
             },
             tooltip: {
                 trigger: 'axis',
@@ -672,7 +666,8 @@
     </div>
 
     <div class="relative h-72 w-full">
-        <div class="absolute left-2 top-2 z-10 pointer-events-none">
+        <!-- Between the row of the legend and the plot (which starts at 62 px): over the legend it hid the first name on a phone. -->
+        <div class="absolute left-2 top-8 z-10 pointer-events-none">
             <ResolutionBadge resolution={currentResolution} />
         </div>
 

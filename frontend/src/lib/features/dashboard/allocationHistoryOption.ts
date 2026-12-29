@@ -13,6 +13,7 @@
 import {translateOr} from '$lib/utils/core/translateOr';
 import type * as echarts from 'echarts';
 import {buildAllocationHierarchy} from '$lib/components/charts/allocationHierarchy';
+import {legendColours} from '$lib/components/charts/legendColours';
 import {CHART_ANIMATION_CONFIG, namedPoint} from '$lib/components/charts/echartsAnimationConfig';
 import {buildRemainderRow, buildTooltipByThreshold, buildTooltipHeader, buildTooltipRow, buildTooltipTheme, tooltipPositionSide, type TooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
 import {sumOf} from '$lib/utils/core/sumOf';
@@ -395,14 +396,11 @@ export function buildAllocationOption(dataset: AggregatedAllocationDataset, view
         legend: {
             bottom: 0,
             left: 'center',
-            textStyle: {color: textColor, fontSize: 14},
+            ...legendColours(neutrals, 14),
             itemWidth: 12,
             itemHeight: 8,
             type: 'scroll',
             width: '90%',
-            pageTextStyle: {color: textColor},
-            pageIconColor: textColor,
-            pageIconInactiveColor: neutrals.legendPageIconInactive,
             // Every series, in order: a hatched area has a swatch of its area, since the usual line and dot cannot show it.
             data: styling.map(({id}) => (isMissing(view, id) ? {name: displayName(view, id), icon: 'roundRect', itemStyle: {color: noDataFill(isDark, scope)}} : {name: displayName(view, id)})),
         },

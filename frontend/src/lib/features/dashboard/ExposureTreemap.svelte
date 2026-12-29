@@ -34,8 +34,9 @@
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {themed} from '$lib/theme/themePair';
-    import {CHART_GAIN_LOSS, chartNeutrals, TREEMAP_COLORS} from '$lib/theme/chartTheme';
-    import {treemapPnlColor} from '$lib/theme/chartColorScales';
+    import {CHART_GAIN_LOSS, chartNeutrals} from '$lib/theme/chartTheme';
+    import {treemapPnlColor, treemapTileLabel} from '$lib/theme/chartColorScales';
+    import {chartRoles} from '$lib/theme/roleColors';
 
     interface Holding {
         asset_id: number;
@@ -345,7 +346,7 @@
         return Math.min(12, Math.max(2, Math.sqrt(total / min / 6)));
     }
 
-    function buildTreeData(): any[] {
+    function buildTreeData(roles: ReturnType<typeof chartRoles>): any[] {
         // Group: Broker → AssetType → Asset
         const brokerMap = new Map<
             string,
@@ -405,11 +406,13 @@
             const glPct = safeDecimal(h.gain_loss_percent);
             const gl = safeDecimal(h.gain_loss);
             const weight = safeDecimal(h.nav_weight_percent);
+            const tile = pnlColor(glPct);
 
             typeNode.assets.push({
                 name: h.asset_name,
                 value: val,
-                itemStyle: {color: pnlColor(glPct)},
+                itemStyle: {color: tile},
+                label: treemapTileLabel(tile, roles),
                 _meta: {
                     level: 'asset' as TreeNodeLevel,
                     assetId: h.asset_id,
@@ -548,7 +551,7 @@
         const isDark = host.dark;
         const neutrals = chartNeutrals(isDark, chartContainer);
         const theme = buildTooltipTheme(isDark, chartContainer);
-        const data = buildTreeData();
+        const data = buildTreeData(chartRoles(isDark, chartContainer));
         const upperLabelRich = buildUpperLabelRich(data);
 
         if (data.length === 0) {
@@ -649,9 +652,7 @@
                             show: true,
                             formatter: '{b}',
                             fontSize: 10,
-                            color: TREEMAP_COLORS.tileLabel,
-                            textShadowColor: TREEMAP_COLORS.tileLabelShadow,
-                            textShadowBlur: 2,
+                            // The colour is each tile's own (`treemapTileLabel`).
                         },
                         levels: [{itemStyle: {borderWidth: 2, borderColor: neutrals.treemap.groupBorder, gapWidth: 2}}, {itemStyle: {borderWidth: 1, borderColor: neutrals.treemap.tileBorder, gapWidth: 1}}, {itemStyle: {borderWidth: 0, gapWidth: 1}}],
                     },

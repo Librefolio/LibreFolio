@@ -34,7 +34,7 @@
     import {ensureAssetsLoaded} from '$lib/stores/reference/assetStore';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {growthBrokerColor} from '$lib/theme/chartPalettes';
-    import {RISK_RETURN_COLORS} from '$lib/theme/chartTheme';
+    import {chartNeutrals, RISK_RETURN_COLORS} from '$lib/theme/chartTheme';
     import {themed} from '$lib/theme/themePair';
     import {benchmarkBarsId, openingYears, PORTFOLIO_BARS_ID, yearWindow, type BarsSyncGap, type YearBarsModel} from './benchmarkBars';
     import type {BarsBadgeState, YearlyBarsState} from './l3YearlyBarsState.svelte';
@@ -132,6 +132,7 @@
     function option(drawn: YearBarsModel, window: {first: number; last: number}, isDark: boolean): echarts.EChartsOption {
         const grid = buildGridColors(isDark, container ?? null);
         const box = buildTooltipTheme(isDark, container ?? null);
+        const neutrals = chartNeutrals(isDark, container ?? null);
         const percent = (value: number) => formatPercent(value, {scale: 100, digits: 1});
         return {
             animationDuration: 250,
@@ -139,7 +140,7 @@
             tooltip: {
                 trigger: 'axis',
                 confine: true,
-                axisPointer: {type: 'shadow'},
+                axisPointer: {type: 'shadow', shadowStyle: {color: neutrals.axisPointer.shadow}},
                 backgroundColor: box.bg,
                 borderColor: box.border,
                 textStyle: {color: box.textColor, fontSize: 12},

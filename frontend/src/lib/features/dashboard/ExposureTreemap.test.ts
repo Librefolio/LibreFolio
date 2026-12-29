@@ -100,6 +100,8 @@ import {cleanup, render, setupI18n, waitFor} from '$test/component';
 import type {PortfolioSummary} from '$lib/stores/portfolio/portfolioStore.svelte';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {parseRgba} from '$lib/theme/colorAlpha';
+import {contrastRatio} from '$lib/theme/contrast';
 import ExposureTreemap from './ExposureTreemap.svelte';
 
 const HOSTILE = '<img src=x onerror="window.__k13=1">';
@@ -523,5 +525,29 @@ describe('ExposureTreemap — a theme switch draws it again (FS-C5)', () => {
         document.documentElement.classList.add('dark');
         await waitFor(() => expect(chart.setOptionCalls.length, 'a new option after the switch to dark').toBeGreaterThan(before), {timeout: 5_000});
         expect(chartInstances.at(-1), 'the same instance: a theme switch does not make a new chart').toBe(chart);
+    });
+});
+
+describe('ExposureTreemap — every name reads on its tile, and every header on its band', () => {
+    afterEach(() => {
+        document.documentElement.classList.remove('dark');
+    });
+
+    it.each([
+        ['light', false],
+        ['dark', true],
+    ])('%s theme', async (_name, dark) => {
+        document.documentElement.classList.toggle('dark', dark);
+        await drawTreemap();
+        const option = chartInstances.at(-1)!.setOptionCalls.at(-1)!.option;
+        const [series] = option.series as Array<{data: TreeNode[]; upperLabel: {color: string; backgroundColor: string}}>;
+        type Tile = TreeNode & {itemStyle?: {color: string}; label?: {color: string}};
+        const tiles = (nodes: Tile[]): Tile[] => nodes.flatMap((node) => (node.children?.length ? tiles(node.children) : [node]));
+        const drawn = tiles(series.data);
+        expect(drawn.length, 'the map has tiles').toBeGreaterThan(0);
+        for (const tile of drawn) expect(contrastRatio(String(tile.label?.color), String(tile.itemStyle?.color)), tile.name).toBeGreaterThanOrEqual(4.5);
+        // ECharts paints the band on a white of its own: a translucent one turned grey under grey words.
+        expect(parseRgba(series.upperLabel.backgroundColor)?.alpha, 'the band is opaque').toBe(1);
+        expect(contrastRatio(series.upperLabel.color, series.upperLabel.backgroundColor)).toBeGreaterThanOrEqual(4.5);
     });
 });

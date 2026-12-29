@@ -595,7 +595,12 @@
             yAxis: yAxes,
             tooltip: {
                 trigger: 'axis' as const,
-                axisPointer: {type: 'cross' as const, crossStyle: {color: neutrals.tooltip.candlestickBox.crosshair}},
+                axisPointer: {
+                    type: 'cross' as const,
+                    crossStyle: {color: neutrals.tooltip.candlestickBox.crosshair},
+                    // The date and the price written at the ends of the cross: a tooltip box, not ECharts' fixed blue.
+                    label: {color: neutrals.tooltip.candlestickBox.text, backgroundColor: neutrals.tooltip.box.background, borderColor: neutrals.tooltip.candlestickBox.border, borderWidth: 1},
+                },
                 appendToBody: true,
                 confine: true,
                 position: tooltipPositionSide,

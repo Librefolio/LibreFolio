@@ -108,6 +108,8 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
         dashboard: {text: muted, gridLine: grid},
         /** The greyed arrow of a paged legend that cannot go further: the muted text, dimmed as a disabled control is. */
         legendPageIconInactive: translucent(muted, 0.4),
+        /** The names of a legend (`legendColours`). `strong` where they take the primary text. */
+        legend: {on: muted, strong: {on: primary}},
         /** A secondary axis with no signal colour to borrow. */
         secondaryAxisFallback: muted,
         /** Labels of an indicator's dashed reference levels (RSI 30 and 70, for instance). */
@@ -154,7 +156,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
          * by their key, never by the order of the data; the initial on an avatar takes the text that reads best on its
          * disc (`readableText`). The slice of what is still available is a track.
          */
-        semiDonut: {label: primary, labelShadow: translucent(card, 0.8, 0.6), labelLine: input, avatarBorder: card, sliceGap: card, available: roles.color('--lf-surface-neutral')},
+        semiDonut: {label: primary, labelBackground: card, labelLine: input, avatarBorder: card, sliceGap: card, available: roles.color('--lf-surface-neutral')},
         /** World maps: the borders between countries, the labels and their background. The highlight: `GEO_MAP_COLORS`. */
         geoMap: {border: roles.color('--lf-map-border'), label: primary, labelBackground: translucent(card, 0.72, 0.55)},
         /**
@@ -192,7 +194,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             axisPointerShadow: translucent(muted, 0.14, 0.12),
         },
         /** The exposure treemap: the header of a group (a broker) and its background, the borders of groups and tiles. */
-        treemap: {groupLabel: secondary, groupLabelBackground: translucent(card, 0.8), groupBorder: subtle, tileBorder: subtle},
+        treemap: {groupLabel: secondary, groupLabelBackground: card, groupBorder: subtle, tileBorder: subtle},
         /** The lot charts. */
         lots: {
             /** The ring that lifts a marker off what lies under it, and the same ring on a hovered marker. */
@@ -434,10 +436,7 @@ export const TREEMAP_COLORS = {
     get noPnl() {
         return pairNow(rolePairSplit('--lf-cat-hold-on-soft', '--lf-border-input'));
     },
-    /** The name on a tile, and its shadow, the same in both themes: the white of the text on a scrim, and the scrim. */
-    get tileLabel() {
-        return roleNow('--lf-on-overlay');
-    },
+    /** The shadow under a light name on a tile: the scrim. The name is whichever text reads best on its tile (`readableText`). */
     get tileLabelShadow() {
         return roleNow('--lf-surface-overlay');
     },
