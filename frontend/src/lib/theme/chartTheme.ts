@@ -148,7 +148,7 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             hollow: translucent(card, 0),
         },
         /** The returns histogram: the bars outside the tail and the cut, the axis, and the band behind the bar under the pointer. The cut and the tail: `RETURN_HISTOGRAM_COLORS`. */
-        returnHistogram: {bar: roles.color('--lf-surface-neutral'), axis: grid, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
+        returnHistogram: {bar: input, axis: grid, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
         /** The allocation charts: the gap between slices and rings, the captions outside the outer ring, the labels on the history's areas and their halo. */
         allocation: {sliceBorder: card, caption: secondary, historyAreaLabel: primary, historyAreaLabelShadow: card},
         /**
