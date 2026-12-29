@@ -48,9 +48,12 @@
  * markers reads nothing for them when a zoom settles, and a resize re-aims the arrows once it settles, not on each
  * callback. Their docblocks say how.
  *
- * Y-N65 (the last describe, on the line and on the candles): in measure mode the chart owns its cursor through zrender —
+ * Y-N65 (on the line and on the candles): in measure mode the chart owns its cursor through zrender —
  * crosshair, or not-allowed over the measure's start, which the measuring ruler refuses as a second point — and its
  * container says which (`data-measure-hover`). Its docblock says how.
+ *
+ * The buttons over the plot (the last describe): line/candles and absolute/percentage keep 4.5:1 at rest, in both themes,
+ * computed from the roles they wear and the opacity of their boxes.
  *
  * How it is tested: the real component, with ECharts replaced by a recorder (the `GrowthChart.test.ts`
  * pattern: jsdom has no canvas, and pixels are not the subject). A tooltip is the formatter the component handed
@@ -68,6 +71,7 @@
  * Registered in `front_component_unit` (`scripts/test_runner/_frontend_utility.py`, action `component-unit`).
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {fadedContrast, restingOpacity, roleOf, THEMES, utilityColour} from '$test/roleContrast';
 
 /**
  * The ECharts stand-in — a recorder, not a renderer — answering every call the chart and its helpers make on
@@ -93,7 +97,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest
  * computed and written back as on a screen. `resize` counts its calls (`resizeCount`): the first-render stability pass
  * resizes.
  *
- * For Y-N65 (the last describe) `getZr()` answers one zr stand-in per chart, the same object on every call, as ECharts
+ * For Y-N65 `getZr()` answers one zr stand-in per chart, the same object on every call, as ECharts
  * answers its own: it keeps the handlers the chart gives `on` and `emit` calls them, as zrender does on a pointer event
  * (`handlerCount` says how many listen), and records every `setCursorStyle` call in order (`cursorStyles`). `pointerIndex`
  * lands the pointer on a data index: `containPixel` then says it is inside the grid and `convertFromPixel` answers the
@@ -2039,5 +2043,23 @@ describe('PriceChartFull — the finger on a chart whose box is pinned (J-5)', (
         finger(canvas, 'touchend');
         vi.advanceTimersByTime(3000);
         expect(hides()).toBe(before + 1);
+    });
+});
+
+describe('PriceChartFull — the buttons over its plot are readable without a hover', () => {
+    it('line, candles, absolute and percentage, chosen or not, keep 4.5:1 between their words and their fill, in both themes', () => {
+        mountPriceChart({hideToolbar: true});
+
+        for (const testId of ['chart-type-line', 'chart-type-candlestick', 'chart-view-absolute', 'chart-view-percentage']) {
+            const button = screen.getByTestId(testId);
+            const text = roleOf(button, 'text');
+            const fill = roleOf(button, 'bg');
+            expect(text, `${testId}: no text role`).toBeDefined();
+            expect(fill, `${testId}: no fill role`).toBeDefined();
+            for (const theme of THEMES) {
+                const ratio = fadedContrast(utilityColour(text!, theme), utilityColour(fill!, theme), utilityColour('card', theme), restingOpacity(button));
+                expect(ratio, `${testId}, ${theme}`).toBeGreaterThanOrEqual(4.5);
+            }
+        }
     });
 });
