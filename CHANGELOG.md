@@ -146,6 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tables show numbers compact**: 2 decimals, or the first 2 significant digits of a smaller number (0.026 for 0.02600996), with the whole value in «Copy cell» and «Copy rows»; the decimals of a column line up on the visible page. Details, tooltips, import notices (crypto fees too) and edit fields show every digit, never an exponent, and a scheduled event's value is saved exactly as typed. In the lots charts the unit price is compact, the split ratio exact.
 - Average cost preview: the days without an exchange rate are written as ranges (3 – 5 Mar 2026) instead of one date each.
 - Bulk editor: interest and maturity events show the same icons as the rest of the app.
+- **The unit price reads whole**: in the transactions list and in the Bulk editor the «Unit price» column is as wide as the amount beside it, and «Movement» is wider in «Relink events». If you had resized a column of one of these two tables before, it keeps its old widths until you reset its layout.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
@@ -191,6 +192,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the PAC allocator and the Portfolio rebalancer, holding an arrow in most number fields now changes the value faster and faster. In the Portfolio rebalancer, the «Custom» amount of the Strategy step takes the arrows too, and each position shows its broker on one line.
 - **PAC allocator**: when there is no solution, the page says how much of the selected cash the plan cannot reach, and how to use it.
 - PAC allocator and Portfolio rebalancer: the total under the cash table now reads «Left available at the end of the plan, in total». In the Portfolio rebalancer, the help of «Left in cash» says that the taxes you set aside are not counted there.
+- **The bars of the Targets step** (PAC allocator and Portfolio rebalancer) now stand between «Target %» and «Limits». When the table has no room for them they are hidden, so the names are no longer covered; «Columns» brings them back.
 
 #### 🤖 AI Export
 
@@ -345,6 +347,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dashboard and broker page**: when the data could not be loaded, they showed zero figures and «No data available», like an empty account, with nothing to say something had gone wrong. Now they say «The data could not be loaded.», with **Retry**.
 - **Dashboard and broker page, Transactions tab**: when the list could not be read, nothing said so, and after changing the period or the brokers it kept showing the previous rows. Now the tab says «The data could not be loaded.», with **Retry**.
 - **Dashboard and broker page, «Refresh»**: when it failed, the message showed the technical words of the request (such as «Request failed with status code 500»). It now shows the reason the server gives, when there is one.
+- **«Your Positions», Period, bars view, on a phone**: the asset names, the words «Open» and «Closed» and the title of the other effects were black in both themes, unreadable in the dark one. They now take the theme's colours, and the amounts no longer slip under «Open» and «Closed».
 
 #### 📦 Assets: list, search and editing
 

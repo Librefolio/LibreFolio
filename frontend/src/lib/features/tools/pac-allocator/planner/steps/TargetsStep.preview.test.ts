@@ -265,11 +265,11 @@ describe('the Targets step and the preview', () => {
             expect(screen.getByTestId('rebalancer-planner-target-bar-now').getAttribute('data-known')).toBe('false');
         });
 
-        it('the columns: Entry, Distribution, Now, Target %, Limits — «Now» beside the target', () => {
+        it('the columns: Entry, Now, Target %, Distribution, Limits — «Now» beside the target, the bars after it', () => {
             const {draft, brokerKey} = scenario(REBALANCER_PLANNER_PROFILE);
             mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
             const order = screen.getAllByTestId(/^dt-header-/).map((header) => header.getAttribute('data-testid')!.replace('dt-header-', ''));
-            expect(order.filter((id) => ['asset', 'bar', 'now', 'target', 'limits'].includes(id))).toEqual(['asset', 'bar', 'now', 'target', 'limits']);
+            expect(order.filter((id) => ['asset', 'bar', 'now', 'target', 'limits'].includes(id))).toEqual(['asset', 'now', 'target', 'bar', 'limits']);
         });
 
         it('the PAC keeps one bar and its columns: no «Now»', () => {
@@ -278,7 +278,7 @@ describe('the Targets step and the preview', () => {
             expect(screen.queryAllByTestId('pac-planner-target-bar-now')).toHaveLength(0);
             expect(bars('pac-planner-target-bar')).toEqual({'asset:probe': '100.00%'});
             const order = screen.getAllByTestId(/^dt-header-/).map((header) => header.getAttribute('data-testid')!.replace('dt-header-', ''));
-            expect(order.filter((id) => ['asset', 'bar', 'now', 'target', 'limits'].includes(id))).toEqual(['asset', 'bar', 'target', 'limits']);
+            expect(order.filter((id) => ['asset', 'bar', 'now', 'target', 'limits'].includes(id))).toEqual(['asset', 'target', 'bar', 'limits']);
         });
     });
 

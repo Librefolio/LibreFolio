@@ -138,7 +138,7 @@ The rest of the category, by subject. `./dev.py test utils --help` gives each ac
 | Other gates | `gate-docs-links`, `gate-aiosqlite-leak` |
 | Test runner and coverage | `test-runner-cli`, `test-server-preparation`, `coverage-js-adapter`, `coverage-combine`, `coverage-quotable` |
 | `dev.py` | `dev-cli-image`, `dev-cli-node-heap`, `dev-cli-build-typecheck`, `dev-cli-docker`, `dev-cli-db-path`, `dev-port-check`, `dev-server-interrupt`, `dev-designer-lab-banner`, `js-cache-fail-loud` |
-| Documentation hooks | `docs-minify-html`, `docs-developer-english-only`, `docs-shared-nav`, `docs-absolute-hreflang`, `docs-mermaid-colours`, `docs-theme-tokens`, `docs-flags-font`, `docs-fr-typography`, `docs-search-split`, `docs-admin-references` |
+| Documentation hooks | `docs-minify-html`, `docs-developer-english-only`, `docs-shared-nav`, `docs-absolute-hreflang`, `docs-mermaid-colours`, `docs-theme-tokens`, `docs-flags-font`, `docs-fr-typography`, `docs-build-whole`, `docs-search-split`, `docs-admin-references` |
 | Translation pipeline | `translation-equivalence`, `translation-code-blocks`, `translation-cache`, `translation-validator` |
 | Build and release | `check-frontend-build`, `gallery-webp`, `png-to-webp`, `pwa-assets`, `release-image-contract`, `container-registry`, `version`, `normalize-dashboard-fixture` |
 | Serving and security | `origins`, `served-content-types`, `nosniff-content-types`, `confined-path`, `static-route-confinement`, `jwt-secret-blank`, `pydantic-errors`, `tools-wire` |

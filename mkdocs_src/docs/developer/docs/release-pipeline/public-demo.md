@@ -1,7 +1,8 @@
 # 🎬 The Public Demo
 
 The public demo is the app itself on recorded answers: a static site, with no server behind it. Two jobs of
-`release.yml` record it and publish it, beside `release-pipeline`.
+`release.yml` record it and publish it, beside `release-pipeline`. It opens at
+<https://librefolio.github.io/LibreFolio/demo/>, inside the site of the guide.
 
 ```mermaid
 flowchart LR
@@ -55,18 +56,56 @@ The limits are in `scripts/demo_day.py`:
 
 ## 📤 Publishing: `publish-demo`
 
-It waits for the other two jobs, and runs on a stable release only. It downloads `public-demo` and pushes it as one commit
-to the demo's own repository, with `frontend/scripts/demo/publish.mjs`.
+It waits for the other two jobs, and runs on a stable release only. It downloads `public-demo` and publishes it with
+`scripts/pages_site.py`.
 
-| Setting of the repository | What it is |
-|---------------------------|------------|
-| `DEMO_REPOSITORY`, variable | The demo's repository, as `owner/name` |
-| `DEMO_DEPLOY_KEY`, secret | A deploy key of that repository, with write access |
-| `DEMO_CLOUD_URL`, variable | Optional: the `https://` address of the «Cloud» link |
+- **`DEMO_CLOUD_URL`**, a repository variable, optional: the `https://` address the «Cloud» link opens.
+- **Of the two jobs of the demo, only this one may write** the repository. It installs no package.
 
-- **Without the repository or the key**, the job writes a notice, publishes nothing and stays green.
-- **It is the only job that sees the key**, in its last step, and it installs no package.
-- **It refuses** a site with missing parts, or recorded by another version than the images'.
+### 🌿 One branch, two parts {: #one-branch }
+
+The guide and the demo share `gh-pages`. Each command replaces its own part and keeps the other as it is online:
+
+| Command of `dev.py` | Replaces | Keeps |
+|---------------------|----------|-------|
+| `mkdocs deploy` | The guide, at the root of the site | The demo, in `demo/` |
+| `mkdocs demo-publish` | The demo, in `demo/` | The guide |
+| `mkdocs demo-publish --links-only` | The «Cloud» link, one file | Everything else |
+
+- **Every publication leaves the branch as one commit** with no parent.
+- **Two publications at once**: the later push is refused, and it starts over from what is online, three times at most.
+
+### 🚫 What the demo's publication refuses
+
+Nothing online changes when:
+
+- the demo's site is not whole, or parts of the recording are missing;
+- it was recorded by another version than the images';
+- the «Cloud» address is not `https://`;
+- the branch has no guide yet: publish the guide first;
+- guide and demo together would weigh more than 1,000 MB, what GitHub Pages takes. Above 900 MB it warns.
+
+---
+
+## 🔗 The «Cloud» link, by hand {: #cloud-link }
+
+Run in a host terminal at the project root, with push access to the repository. It records and builds nothing, and the
+demo must already be online.
+
+```bash
+./dev.py mkdocs demo-publish --links-only --cloud https://example.com
+```
+
+Without `--cloud`, it removes the link:
+
+```bash
+./dev.py mkdocs demo-publish --links-only
+```
+
+!!! warning "The next stable release sets the link again"
+
+    It takes it from `DEMO_CLOUD_URL`, and removes it when the variable is empty. To keep a link set by hand, change the
+    variable too.
 
 ---
 
@@ -77,7 +116,7 @@ to the demo's own repository, with `frontend/scripts/demo/publish.mjs`.
   of the `public-demo` artifact, kept 7 days, in `frontend/demo-site/`, then run, in a host terminal at the project root:
 
 ```bash
-./dev.py mkdocs demo-publish --to git@github.com:owner/name.git --cloud https://example.com   # --cloud: only with a «Cloud» link
+./dev.py mkdocs demo-publish --cloud https://example.com   # without --cloud, the demo has no «Cloud» link
 ```
 
 ---

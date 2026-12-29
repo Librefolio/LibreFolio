@@ -611,6 +611,18 @@ class TestConfigureTestRuntime:
         assert os.environ["TEST_PORT"] == str(port)
         assert os.environ["LIBREFOLIO_TEST_MODE"] == "1"
 
+    @pytest.mark.parametrize("before", [None, "https:ssh"], ids=["not-set", "set-otherwise"])
+    def test_no_category_reaches_a_remote_repository_with_git(self, runtime_env, before):
+        """conftest.py says so to pytest alone: Vitest, Playwright and the test server have only the lane."""
+        if before is None:
+            runtime_env.delenv("GIT_ALLOW_PROTOCOL", raising=False)
+        else:
+            runtime_env.setenv("GIT_ALLOW_PROTOCOL", before)
+
+        cli_base.configure_test_runtime(port=6123)
+
+        assert os.environ["GIT_ALLOW_PROTOCOL"] == "file"
+
     @pytest.mark.parametrize("port", [0, 65536])
     def test_invalid_port_boundaries_are_rejected_without_mutation(self, runtime_env, port):
         before = runtime_state()

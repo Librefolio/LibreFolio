@@ -251,6 +251,7 @@
         available: () => onRequestOperations !== undefined,
         read: () => operations,
         incomeView: isIncomeView,
+        empty: () => !loading && history.length === 0,
         settled: () => !loading && (history.length === 0 || lastRenderedMode !== null),
         chart: () => chartInstance,
         container: () => chartContainer,

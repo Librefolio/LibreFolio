@@ -468,6 +468,19 @@ describe('BackupList — the actions of a row', () => {
         expect(events('backup.deleted')).toEqual([]);
         expect(rowIds()).toContain(jobId(1));
     });
+
+    it('delete, refused by the public demo: the toast says the demo’s sentence, not a key that does not exist', async () => {
+        await mountReady([entry(1)]);
+        api.remove.mockRejectedValueOnce(refusal(400, 'demo_read_only'));
+        const menu = await openRowMenu(jobId(1));
+        await fireEvent.click(within(menu).getByTestId('context-menu-action-delete'));
+
+        await fireEvent.click(await screen.findByTestId('confirm-modal-confirm'));
+
+        await waitFor(() => expect(events('backup.delete.failed')).toHaveLength(1));
+        expect(events('backup.delete.failed')[0].toast).toEqual({variant: 'error', message: 'demoBar.notice.readOnly.title'});
+        expect(rowIds()).toContain(jobId(1));
+    });
 });
 
 // =====================================================================================================================

@@ -447,13 +447,13 @@ describe('a curve of the risk against an index the demo does not have, or over a
 
 describe('a refusal', () => {
     it.each([
-        ['it', 'Nella demo non si salva', 'Non disponibile nella demo'],
-        ['it-IT', 'Nella demo non si salva', 'Non disponibile nella demo'],
-        ['en', 'Nothing is saved in the demo', 'Not available in the demo'],
-        ['fr', 'Rien n’est enregistré dans la démo', 'Indisponible dans la démo'],
-        ['es', 'En la demo no se guarda nada', 'No disponible en la demo'],
-        ['de', 'Nothing is saved in the demo', 'Not available in the demo'],
-        ['constructor', 'Nothing is saved in the demo', 'Not available in the demo'],
+        ['it', 'Nella demo non è possibile salvare', 'Non disponibile nella demo'],
+        ['it-IT', 'Nella demo non è possibile salvare', 'Non disponibile nella demo'],
+        ['en', 'Nothing can be saved in the demo', 'Not available in the demo'],
+        ['fr', 'Dans la démo, il n’est pas possible d’enregistrer', 'Indisponible dans la démo'],
+        ['es', 'En la demo no es posible guardar', 'No disponible en la demo'],
+        ['de', 'Nothing can be saved in the demo', 'Not available in the demo'],
+        ['constructor', 'Nothing can be saved in the demo', 'Not available in the demo'],
     ])('speaks the language of the visitor: %s', async (language, save, missing) => {
         const {fetch} = demo({language});
         const message = async (response: Response) => ((await response.json()) as {detail: {message: string}}).detail.message;
@@ -543,20 +543,34 @@ describe('a write', () => {
     });
 
     it.each([
-        ['PATCH', '/api/v1/settings/global/bulk'],
         ['POST', '/api/v1/settings/cache/clear-all'],
         ['PUT', '/api/v1/settings/plugins/yfinance'],
         ['POST', '/api/v1/users/invites'],
         ['PATCH', '/api/v1/users/2'],
         ['POST', '/api/v1/users/1/onboarding/reset'],
-        ['POST', '/api/v1/backup/instance'],
-        ['DELETE', '/api/v1/backup/instance/jobs/one'],
     ])("of the administration, %s %s, is refused in the demo's words, and the bar says it", async (method, url) => {
         const {fetch, log, board} = demo({language: 'it'});
         const response = await fetch(url, sent(method, {name: 'invented'}));
         // Not 403, nor a code: the app would say that only an administrator can, or show the code.
         expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({detail: 'Nella demo non si salva'});
+        expect(await response.json()).toEqual({detail: 'Nella demo non è possibile salvare'});
+        expect(board.notice).toEqual({kind: 'read_only'});
+        expect(log).toEqual([{outcome: 'refused', method, url}]);
+    });
+
+    // The Backup tab reads a code, never a text: the backup routes and the global settings (its two rules and the space
+    // limit are saved there) name it, and keep the sentence for whoever reads the message.
+    it.each([
+        ['PATCH', '/api/v1/settings/global/bulk'],
+        ['POST', '/api/v1/backup/instance'],
+        ['DELETE', '/api/v1/backup/instance/jobs/one'],
+        ['PUT', '/api/v1/backup/restore/upload'],
+        ['POST', '/api/v1/backup/restore/upload/from-backup'],
+    ])('of %s %s is refused with the code the Backup tab reads, and the sentence', async (method, url) => {
+        const {fetch, log, board} = demo({language: 'it'});
+        const response = await fetch(url, sent(method, {name: 'invented'}));
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({detail: {code: 'demo_read_only', message: 'Nella demo non è possibile salvare'}});
         expect(board.notice).toEqual({kind: 'read_only'});
         expect(log).toEqual([{outcome: 'refused', method, url}]);
     });

@@ -3,7 +3,7 @@
  * question of their own, and by the visit of the finished site all those a page shows.
  */
 import type {Page} from '@playwright/test';
-import {addressOf, familyOf, isChoice, isNamed, notPressed, placeName, undoesItself, type Place} from './demoPlaces';
+import {addressOf, familyOf, isChoice, isNamed, notPressed, placeName, undoesItself, wantsAsOpened, type Place} from './demoPlaces';
 import type {Walk} from './demoPages';
 
 /** What can be pressed. A field to write in cannot, and a link opens a page that has its own visit. */
@@ -26,6 +26,8 @@ const dialogs = (page: Page) => page.evaluate((dialog) => [...document.querySele
 export async function openPlace(walk: Walk, place: Place, id?: string | number): Promise<void> {
     if (walk.page.url().startsWith('http')) {
         await walk.page.evaluate(() => {
+            // What the app would still save as the page goes away is saved now: after this it would be found by the page opened next.
+            window.dispatchEvent(new Event('pagehide'));
             localStorage.clear();
             sessionStorage.clear();
         });
@@ -84,10 +86,10 @@ interface Counted {
  * that every page has, a view or a dimension, stay as they are pressed; a filter is undone, a
  * window or a list is closed, and after a press that chose from a list, went elsewhere or was told of by the bar the place is
  * opened again. `asked` says how many
- * questions there were until now, `after` whether the press left all as it should be, and `lost` hears of a control that cannot
+ * questions there were until now, `after` whether the press left all as it should be (it is told what unfolded the control, if anything did), and `lost` hears of a control that cannot
  * be found again.
  */
-export async function pressEverything(walk: Walk, place: Place, id: string | number | undefined, {asked, after, lost}: {asked: () => Promise<number>; after: (name: string) => Promise<boolean>; lost: (name: string) => void}): Promise<Counted> {
+export async function pressEverything(walk: Walk, place: Place, id: string | number | undefined, {asked, after, lost}: {asked: () => Promise<number>; after: (name: string, opener?: string) => Promise<boolean>; lost: (name: string) => void}): Promise<Counted> {
     const {page} = walk;
     const found = new Map<string, {name: string; opener?: string}>();
     const left: Record<string, string[]> = {};
@@ -135,7 +137,7 @@ export async function pressEverything(walk: Walk, place: Place, id: string | num
     // The map grows while it is read: what a press unfolds comes after what was there.
     for (const [family, {name, opener}] of found) {
         const isUndone = undoesItself(name, place);
-        if (isUndone && !isAsOpened) {
+        if ((isUndone || wantsAsOpened(name)) && !isAsOpened) {
             await reopen();
             if (opener !== undefined) await press(opener);
         }
@@ -154,7 +156,7 @@ export async function pressEverything(walk: Walk, place: Place, id: string | num
                 continue;
             }
         }
-        const isWell = await after(name);
+        const isWell = await after(name, opener);
         const hasAsked = (await asked()) > before;
         const isElsewhere = where() !== here;
         const isCovered = (await dialogs(page)) > 0;

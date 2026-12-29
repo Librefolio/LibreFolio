@@ -8850,8 +8850,11 @@ test.describe('Gallery Screenshots', () => {
                     await expect(row).toHaveAttribute('data-level', 'ineligible');
                     await expect(row, `asset ${assetId} is listed apart without a reason`).toHaveAttribute('data-reasons', /\S/);
                 }
-                // The list scrolls inside the panel: the ticked rows and the start of the read-only part share its view.
-                await expect(add.getByTestId(`risk-asset-add-option-${ids.tesla}`)).toBeInViewport();
+                // The list scrolls inside the panel, and the sample assets are more than it shows at once: scrolled to the first
+                // ticked row, as a reader would, the ticked rows and the start of the read-only part share its view.
+                const list = blocked.locator('xpath=..');
+                await revealListSection(add.getByTestId(`risk-asset-add-option-${ids.microsoft}`), list);
+                for (const assetId of [ids.microsoft, ids.tesla]) await expect(add.getByTestId(`risk-asset-add-option-${assetId}`), `the ticked asset ${assetId} is on screen`).toBeInViewport({ratio: 0.9});
                 await expect(blocked.getByTestId(/^risk-asset-add-option-\d+$/).first()).toBeInViewport();
                 await waitForStillness(add, 'the + panel');
                 await settleShot(page, card, 'the selection card');

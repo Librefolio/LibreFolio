@@ -49,6 +49,8 @@
     const T = 'tools.portfolioRebalancer.planner.strategy.table';
     /** The line under the title names the total the figures stand on: the PAC's is R, the base of the targets (TL-7c of project 67). */
     const LEAD_TOTAL = profile.text === 'rebalancer' ? `${T}.leadTotal` : 'tools.pacAllocator.planner.strategy.table.leadTotal';
+    /** The PAC never sells, so its maximum is fees alone, never taxes. */
+    const LEAD = profile.text === 'rebalancer' ? `${T}.lead` : 'tools.pacAllocator.planner.strategy.table.lead';
     /** On a phone (the table's own 768 px breakpoint) the headers are short and the cells drop «up to» (mockup screen 6). */
     const phone = new MediaQuery('max-width: 768px');
 
@@ -186,7 +188,7 @@
         {#if table}<TableColumns table={tableRef} testid={testId('fidelity-columns', profile)} />{/if}
     </div>
     <p class="text-sm text-lf-secondary">
-        {$t(`${T}.lead`)}
+        {$t(LEAD)}
         {#if totalText !== null}<span data-testid={testId('fidelity-total', profile)}>{$t(LEAD_TOTAL, {values: {total: totalText}})}</span>{/if}
     </p>
     {#if table}

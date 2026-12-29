@@ -182,7 +182,7 @@
             "noLoss": "Sin costes",
             "foreignWithholding": "Retención extranjera",
             "largestDeviation": "Distancia máxima al objetivo",
-            "largestDeviationHelp": "Lo lejos que está de su objetivo la partida más alejada, después y antes del plan, en puntos porcentuales: la diferencia entre su parte y su parte objetivo. Cuentan los Activos y la liquidez con un objetivo; lo no invertido no.",
+            "largestDeviationHelp": "Lo lejos que está de su objetivo la partida más alejada, después y antes del plan, en puntos porcentuales: la diferencia entre su parte y su parte objetivo. Cuentan los Activos y la liquidez con un objetivo; la «Liquidez sin objetivo» no.",
             "points": "{value} puntos",
             "beforePoints": "antes: {value} puntos",
             "transfers": "{count, plural, one {# transferencia} other {# transferencias}}",
@@ -365,6 +365,9 @@
         },
         "busy": {
           "snapshotSelling": "Instantánea rev. {revision} · {assets, plural, one {# activo} other {# activos}} · {brokers, plural, one {# bróker operativo} other {# brókeres operativos}} · {routes, plural, one {# ruta BUY} other {# rutas BUY}} · {sellRoutes, plural, one {# ruta SELL} other {# rutas SELL}} · {pairs, plural, one {# par de cambio} other {# pares de cambio}}"
+        },
+        "route": {
+          "marginHelp": "Cada compra se calcula a precio × (1 + margen) y cada venta a precio × (1 − margen), para cubrir un precio que cambia antes de la orden. Ejemplo: 0,5 % sobre 100 → 100,50 para comprar, 99,50 para vender. La diferencia es una reserva: no cuenta como invertida."
         }
       }
     }

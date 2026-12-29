@@ -436,6 +436,15 @@ describe('BackupDownloadCard — failures', () => {
         expect(events()).toEqual([{name: 'backup.failed', detail: {code: 'backup_quota_exceeded', what: 'start', job_id: null}, toast: {variant: 'error', message: 'backup.download.errors.unexpected'}}]);
     });
 
+    it('a start the public demo refuses: the demo’s sentence, on the card and in the toast, never the server’s error', async () => {
+        await refusedStart(() => refusal(400, 'demo_read_only'))();
+
+        expect(card()).toHaveAttribute('data-state', 'failed');
+        expect(card()).toHaveAttribute('data-error-code', 'demo_read_only');
+        expect(screen.getByTestId('backup-error-message')).toHaveTextContent(exactly('demoBar.notice.readOnly.title'));
+        expect(events()).toEqual([{name: 'backup.failed', detail: {code: 'demo_read_only', what: 'start', job_id: null}, toast: {variant: 'error', message: 'demoBar.notice.readOnly.title'}}]);
+    });
+
     it.each<[string, string, () => Promise<void>]>([
         ['network, the job known: its reads failed', 'network', readsFailWhileRunning(noAnswer)],
         ['unexpected, the job known: its reads failed', 'unexpected', readsFailWhileRunning(codelessAnswer)],

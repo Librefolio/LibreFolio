@@ -135,7 +135,7 @@ export function buildTxColumns({t, locale, mainRows, brokers, isExpanded, charge
             type: 'custom',
             sortable: false,
             filterable: false,
-            width: 120,
+            width: 160,
             align: 'right',
             cell: (d) => {
                 watch.currency();

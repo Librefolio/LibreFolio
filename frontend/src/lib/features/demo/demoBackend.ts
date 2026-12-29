@@ -92,6 +92,9 @@ const COMPUTE_STREAM = `${COMPUTE}/stream`;
 /** An indicator tried in the chart settings, on points the page makes up: not recorded, by choice (`LEFT_OUT` of `scripts/demo/parts.mjs`). */
 const SIGNAL_PREVIEW = '/api/v1/signals/preview';
 const SIGN_OUT = '/api/v1/auth/logout';
+/** The administration writes whose pages read a code, never a text: the Backup tab, and the global settings, with which
+ * it saves its two clean-up rules and the space limit. */
+const READS_A_CODE = /^\/api\/v1\/(?:backup|settings\/global)\//;
 /** The files the app asks for with a request, not a link: exports and backups. */
 const DOWNLOADS = /^\/api\/v1\/backup\/(?:asset|fx)\//;
 
@@ -232,7 +235,8 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             if (isSignOut) board.tell({kind: 'signed_in'});
             if (isAdminSave(method, path)) {
                 board.tell({kind: 'read_only'});
-                // The app's pages show the text of a 400 as it comes; for a 403, and for a code they do not know, they have words of their own.
+                if (READS_A_CODE.test(path)) return refusal(400, 'demo_read_only', 'save');
+                // The other pages show the text of a 400 as it comes; for a 403, and for a code they do not know, they have words of their own.
                 return json(400, {detail: refusalText('save', language())});
             }
             return refusal(403, 'demo_read_only', isSignOut ? 'sign_out' : 'save');

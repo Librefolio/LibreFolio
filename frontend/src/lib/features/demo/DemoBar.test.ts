@@ -87,6 +87,17 @@ describe('the notice it shows', () => {
         expect(bar().getAttribute('data-state')).toBe('normal');
     });
 
+    it('draws no second line under a notice of one sentence', async () => {
+        await mount();
+        for (const kind of ['missing', 'read_only'] as const) {
+            await announce({kind});
+            expect(bar().getAttribute('data-state')).toBe(kind);
+            expect(screen.queryByTestId('demo-bar-body'), kind).toBeNull();
+        }
+        await announce(null);
+        expect(screen.getByTestId('demo-bar-body').textContent).toContain('legal.disclaimerShort');
+    });
+
     it('works without the first script: no notice, no day, nothing thrown', async () => {
         delete demo.__lfDemo;
         delete demo.__LF_DEMO_MANIFEST__;
