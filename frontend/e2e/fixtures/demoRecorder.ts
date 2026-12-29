@@ -364,6 +364,17 @@ export class DemoRecorder {
         return {status: 200, body: joinComparisons(answers)};
     }
 
+    /**
+     * Asks one question now, for whoever must judge its answer before it is recorded: `keep` records that very answer, and
+     * without it nothing of the question stays.
+     */
+    async askFirst(request: DemoRequest): Promise<{answer: unknown; keep: () => void}> {
+        const [piece] = readQuestion(request, this.frame).pieces;
+        const {status, body} = await this.askWhole({...piece.ask, body: this.whole(piece.ask)});
+        if (status !== 200) throw new Error(`${request.method} ${pathOf(request.url)} → ${status}${reasonOf(body)}`);
+        return {answer: body, keep: () => this.section.keep(piece, piece.keep(body), 'backend')};
+    }
+
     /** Asks what is on the list, several at once, and writes the answers in the order of the list. */
     async flush(): Promise<void> {
         const pieces = [...this.waiting.values()];
