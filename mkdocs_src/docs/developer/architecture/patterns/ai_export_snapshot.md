@@ -73,7 +73,7 @@ overlapping datasets do not repeat work.
 
 ### 🚦 One Export at a Time
 
-An export takes about 14 s of CPU on a small server, and several at once share that CPU and all end late. So
+An export takes several seconds of CPU on a small server, and several at once share that CPU and all end late. So
 `build_snapshot()` builds in turn (`services/ai_export/turns.py`): one per process, first come first served.
 
 1. The request is checked first (brokers, versions, applicability): a refusal never waits.
