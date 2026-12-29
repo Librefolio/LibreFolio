@@ -126,7 +126,7 @@ export function buildGrowthFullOption(view: GrowthOptionView): echarts.EChartsOp
             type: 'scroll',
             bottom: 0,
             left: 'center',
-            ...legendColours(neutrals, 14, true),
+            ...legendColours(neutrals, 14),
             itemWidth: 14,
             itemHeight: GROWTH_LEGEND_ITEM_HEIGHT,
             data: growthLegendNames(series),

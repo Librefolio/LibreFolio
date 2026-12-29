@@ -179,6 +179,7 @@ import {currentLanguage} from '$lib/stores/app/language';
 import {getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
 import {categoryColor, LINE_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
+import {chartNeutrals} from '$lib/theme/chartTheme';
 import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
 import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -725,6 +726,26 @@ describe('AllocationPieChart — the sector pie: each sector in its own colour, 
         const byValue = [...SECTORS_AND_BUCKETS].sort((left, right) => right.value - left.value);
         expect(fills(drawn.inner)).toEqual(byValue.map(({name}) => `slice ${name} ${categoryColor('sector', name, dark)}`));
         expect(callsWithAColourList(), 'an option handing ECharts a palette to paint a slice by its index').toEqual([]);
+    });
+});
+
+describe('AllocationPieChart — the colours of its legend', () => {
+    it.each(THEMES)('$theme theme: names in use and page number in the text of every legend, a switched-off square as large as the others', async ({dark}) => {
+        document.documentElement.classList.toggle('dark', dark);
+        const {legend, allocation} = chartNeutrals(dark);
+        for (const mode of ['type', 'sector']) {
+            for (const legendPosition of ['bottom', 'right'] as const) {
+                render(AllocationPieChart, {props: {data: SINGLETONS, mode, legendPosition, currency: 'EUR'} as unknown as ComponentProps<PieComponent>});
+                const chart = await waitFor(() => {
+                    const last = chartInstances.at(-1);
+                    if (!last?.setOptionCalls.some(({option}) => option.legend !== undefined)) throw new Error('no legend drawn yet');
+                    return last;
+                });
+                const drawn = chart.setOptionCalls.findLast(({option}) => option.legend !== undefined)!.option.legend as Record<string, any>;
+                expect({on: drawn.textStyle.color, page: drawn.pageTextStyle.color, off: drawn.inactiveColor, square: drawn.inactiveBorderColor}, `${mode}, ${legendPosition}`).toEqual({on: legend.on, page: legend.on, off: legend.off, square: allocation.sliceBorder});
+                cleanup();
+            }
+        }
     });
 });
 

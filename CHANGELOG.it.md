@@ -453,6 +453,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📈 Grafici
 
 - Vista in percentuale: un grafico il cui primo valore è 0 non mostra più i valori grezzi sull'asse %; candele e segnali lasciano un buco, come già faceva la linea dei prezzi.
+- **Legende**: i nomi accesi ora sono più marcati in tutti i grafici, e un nome che hai spento è sempre più tenue. Nel tema scuro in alcuni grafici era più luminoso.
 - Pagina dell'asset: quando i prezzi di un altro periodo o di un'altra valuta non si possono caricare, il grafico precedente non resta più a schermo come se fosse quello nuovo. La pagina dice che i prezzi non si sono caricati e mostra solo quello che ha già del periodo scelto.
 - Pagina dell'asset: la valuta accanto al prezzo è ora sempre quella del prezzo, anche mentre si carica un'altra valuta o quando manca il tasso di cambio.
 - **Tema scuro**: nella legenda lunga di un grafico, la freccia che puoi premere ora risalta su quella che non porta da nessuna parte (prima era il contrario), e il numero di pagina si legge. Sulle candele, la data e il prezzo alle estremità della croce prendono i colori del tema.
