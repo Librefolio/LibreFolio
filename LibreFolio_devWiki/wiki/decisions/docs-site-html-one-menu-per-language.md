@@ -50,8 +50,8 @@ in the Docker image, the GitHub Pages deploy and the build time.
 
 ## Decision
 
-Three post-build hooks, in this order (`mkdocs_src/mkdocs.yml`, `hooks:`), all running for `build` and `gh-deploy`,
-never for `serve`:
+Three post-build hooks, in this order (`mkdocs_src/mkdocs.yml`, `hooks:`), all running for `build`, never
+for `serve`:
 
 1. **`developer_english_only.py`** (84-E). For each of it/fr/es, a developer page that **no `<name>.<lang>.md`
    translates** is replaced by a ~0.5 KB redirect page (`meta refresh`, `location.replace` keeping query and `#anchor`,
