@@ -192,6 +192,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the PAC allocator and the Portfolio rebalancer, holding an arrow in most number fields now changes the value faster and faster. In the Portfolio rebalancer, the «Custom» amount of the Strategy step takes the arrows too, and each position shows its broker on one line.
 - **PAC allocator**: when there is no solution, the page says how much of the selected cash the plan cannot reach, and how to use it.
 - PAC allocator and Portfolio rebalancer: the total under the cash table now reads «Left available at the end of the plan, in total». In the Portfolio rebalancer, the help of «Left in cash» says that the taxes you set aside are not counted there.
+- **The bars of the Targets step** (PAC allocator and Portfolio rebalancer) now stand between «Target %» and «Limits». When the table has no room for them they are hidden, so the names are no longer covered; «Columns» brings them back.
 
 #### 🤖 AI Export
 
