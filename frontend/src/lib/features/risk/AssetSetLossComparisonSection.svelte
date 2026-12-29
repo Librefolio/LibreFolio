@@ -51,7 +51,7 @@
     import {SIGN_TEXT} from '$lib/theme/toneClasses';
 
     import {buildAssetSetHurtRows, type AssetSetHurtRow} from './assetSetLevels';
-    import {assetNameColumn, figureCell, figureLineHtml} from './assetSetTable';
+    import {assetNameColumn, figureCell, figureLineHtml, periodColumnWidth} from './assetSetTable';
     import {headerFontsSettled} from './headerFonts.svelte';
     import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
 
@@ -133,7 +133,8 @@
     /**
      * A value column's width: its title's, measured in the reader's language — L3°'s rule
      * (`headerWidth` in `riskReturnLevel`), shared rather than copied, so the two tables open
-     * the same way. Used as the width and as the minimum: the table is laid out `fixed`
+     * the same way. Used as the width and as the minimum (a column with a period under its
+     * figure opens wider, `periodColumnWidth`): the table is laid out `fixed`
      * (the developer's review, 06/10: under `auto` a dragged width did not hold), so a column
      * keeps the width the reader drags, and no drag narrows it below its title. DataTable
      * draws its titles upper-case on one line; a width sized for Italian once let a French
@@ -154,18 +155,19 @@
 
     /**
      * A figure's column; `detail` is a second line under the figure, as small as the worst fall's duration (F-6: the worst
-     * month this asset really went through, with its days, beside the average of the worst 5 % the column is).
+     * month this asset really went through, with its days, beside the average of the worst 5 % the column is). It names a
+     * period, so the column opens wide enough for one (`periodColumnWidth`).
      */
     function lossColumn(id: 'badDay' | 'badMonth' | 'currentFall', figure: (row: AssetSetHurtRow) => number | null, detail?: (row: AssetSetHurtRow) => string[]): ColumnDef<AssetSetHurtRow> {
-        const width = titleWidth(id);
+        const minWidth = titleWidth(id);
         return {
             id,
             header: () => $t(`risk.assetSet.levels.l1.columns.${id}`),
             headerTooltip: () => $t(`risk.assetSet.levels.l1.columnHelp.${id}`),
             type: 'number',
             align: 'right',
-            width,
-            minWidth: width,
+            width: detail ? periodColumnWidth(minWidth) : minWidth,
+            minWidth,
             filterable: false,
             getValue: (row) => drawnLoss(figure(row)),
             cell: (row) => {
@@ -207,7 +209,7 @@
             headerTooltip: () => $t('risk.assetSet.levels.l1.columnHelp.worstFall'),
             type: 'number',
             align: 'right',
-            width: titleWidth('worstFall'),
+            width: periodColumnWidth(titleWidth('worstFall')),
             minWidth: titleWidth('worstFall'),
             filterable: false,
             getValue: (row) => drawnLoss(row.worstFall),
