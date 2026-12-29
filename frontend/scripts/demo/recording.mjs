@@ -148,9 +148,9 @@ export function isRecorded(/** @type {string} */ folder, /** @type {Pick<Head, '
 
 /**
  * The pages of the brokers ask the Dashboard's questions in their own way (`asDashboard` of `demoQuestion.ts`), and the backend
- * may write one number in two ways. Any other two sections receive the same text.
+ * may write one number in two ways: every section of theirs, `brokers-…`. Any other two sections receive the same text.
  */
-const BROKER_PAGES = 'brokers-pages';
+const BROKER_PAGES = 'brokers-';
 const OF_THE_PORTFOLIO = /^\/api\/v1\/(?:portfolio\/|risk\/query$)/;
 
 /** What two sections must agree on, in the words for one that does not. @type {[(one: Head) => string, (one: Head) => string][]} */
@@ -199,7 +199,7 @@ export function readRecording(folders, current) {
             if (path.basename(before) === name) continue;
             const [route, url] = key.split(' ');
             const names = [before, file].map((each) => path.basename(path.dirname(each)));
-            const asNumbers = names.includes(BROKER_PAGES) && OF_THE_PORTFOLIO.test(url);
+            const asNumbers = names.some((name) => name.startsWith(BROKER_PAGES)) && OF_THE_PORTFOLIO.test(url);
             const found = differences(open(before), open(file), {route: `${route} ${url}`, asNumbers});
             if (found.length > 0) throw new Error(`${names.join(' and ')} answer the same question differently: ${key.slice(0, 200)}\n  ${found.join('\n  ')}`);
         }
