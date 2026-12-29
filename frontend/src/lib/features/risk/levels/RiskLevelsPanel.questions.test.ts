@@ -46,7 +46,9 @@ vi.mock('$lib/components/charts/echarts', async (importOriginal) => ({
     },
 }));
 
+import {get} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {_ as t} from '$lib/i18n';
 import {DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE} from '$lib/features/risk/riskAnalysisHelpers';
 import type {RiskScope} from '$lib/features/risk/riskRequest';
 import type {TrajectoryTracks} from '$lib/features/risk/trajectoryLayers';
@@ -195,6 +197,15 @@ describe('RiskLevelsPanel — a wide tab, or one not measured yet', () => {
         expect(screen.getByTestId('risk-level-nav-go-l1')).toHaveAttribute('aria-current', 'false');
     });
 
+    it('the name of a question whose section has an error carries a dot that says so, and only it', async () => {
+        queryRisk.mockImplementation(async (request: {mode: string}) => ({items: request.mode === 'historical' ? [DRAWDOWN, FAILED_VAR] : []}));
+        await mount(PORTFOLIO, 1200);
+        await waitFor(() => expect(screen.getByTestId('risk-level-nav-problem-l1')).toHaveAttribute('data-problem', 'error'));
+        expect(screen.getByTestId('risk-level-nav-problem-l1')).toHaveTextContent(get(t)('risk.levels.nav.error'));
+        expect(screen.getByTestId('risk-level-nav-go-l1')).toContainElement(screen.getByTestId('risk-level-nav-problem-l1'));
+        expect(screen.queryByTestId('risk-level-nav-problem-move')).toBeNull();
+    });
+
     it('«Scenarios» opens «What if…?», asks its data once, and never folds it', async () => {
         await mount(PORTFOLIO, 1200);
         await fireEvent.click(screen.getByTestId('risk-level-nav-go-l4'));
@@ -332,7 +343,7 @@ describe('RiskLevelsPanel — a narrow tab', () => {
         await openMenu();
         await waitFor(() => expect(screen.getByTestId('risk-level-nav-problem-l1')).toHaveAttribute('data-problem', 'error'));
         expect(screen.queryByTestId('risk-level-nav-problem-move')).toBeNull();
-        expect(screen.getByTestId('risk-level-nav-option-l1')).toHaveAccessibleName(/.+/);
+        expect(screen.getByTestId('risk-level-nav-option-l1')).toHaveAccessibleName(new RegExp(get(t)('risk.levels.nav.error')));
     });
 
     it('the partial-data notice stays in view with every question', async () => {
