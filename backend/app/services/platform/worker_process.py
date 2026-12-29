@@ -26,6 +26,8 @@ from typing import Any, Protocol
 _THREAD_LIMITS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
 #: What the system adds to the size of a worker its server owns, when it must end a process for lack of memory (0 … 1000).
 _OWNED_WORKER_SCORE = 900
+#: How much lower the CPU priority of such a worker is than its server's (``nice``, 0 … 19).
+_OWNED_WORKER_NICE = 10
 #: A message in a pipe: its length in this many bytes, then the message, never empty.
 MESSAGE_HEADER_BYTES = 8
 #: What a pipe holds at most: asking for more takes memory, and gives no more.
@@ -108,6 +110,17 @@ def end_before_the_others(score: int) -> None:
         own.write_text(str(max(score, int(own.read_text()))))
 
 
+def give_way_to_the_others() -> None:
+    """Take the CPU only when nobody else on the machine wants it; what this process starts later does the same.
+
+    Twice, because Linux may share the CPU among the sessions first (``man 7 sched``, autogroup), and only then inside each
+    one: there ``nice`` says nothing against a server of another session, and the session has a number of its own. So it
+    is only for a process that has just opened its session: before that, it would slow its server down."""
+    lowered = os.nice(_OWNED_WORKER_NICE)
+    with contextlib.suppress(OSError):  # no such file, or somebody else wrote one a moment ago
+        Path("/proc/self/autogroup").write_text(str(lowered))
+
+
 def limit_numeric_threads() -> None:
     """One thread for the numeric libraries; only for those imported after this call."""
     for name in _THREAD_LIMITS:
@@ -179,9 +192,10 @@ def serve(handler_path: str, requests: Requests, response_connection: Connection
 
 def owned_worker_main(handler_path: str, request_connection: Connection, response_connection: Connection) -> None:
     """The first function of a worker its server owns (``SpawnWorkerPool(owns_workers=True)``): a session, so a process
-    group, of its own, which the server ends whole; it leaves when the server is gone, and the system ends it before the
-    server."""
+    group, of its own, which the server ends whole; it leaves when the server is gone, the system ends it before the
+    server, and it gives way to whoever wants the CPU."""
     os.setsid()
+    give_way_to_the_others()
     end_before_the_others(_OWNED_WORKER_SCORE)
     serve(handler_path, PipeRequests(request_connection), response_connection)
 
@@ -191,6 +205,7 @@ __all__ = [
     "MessageReader",
     "PipeRequests",
     "end_before_the_others",
+    "give_way_to_the_others",
     "limit_numeric_threads",
     "owned_worker_main",
     "peak_rss_bytes",
