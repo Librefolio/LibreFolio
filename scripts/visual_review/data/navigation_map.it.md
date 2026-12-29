@@ -254,7 +254,7 @@ Shot PAC: dati scenario, non scritti nel DB.
 | brokers/info-tab | entrambi / 4 | `/brokers/[id]` | Card «Coinbase» → scheda «Info» | admin | `brokers/[id]/+page.svelte` |
 | brokers/positions-holdings-table / -holdings-map / -performance-table / -performance-map | entrambi / 4 | `/brokers/[id]` (Harbourlane Savings) | Harbourlane Savings → periodo 1A → scheda «Posizioni» → Detenute/Performance × Tabella/Mappa | **Demo** (`signInAsDemo`), dati LIVE | `dashboard/PositionsPanel.svelte`, `ExposureTable.svelte`, `ExposureTreemap.svelte`, `ContributionTable.svelte` |
 | brokers/fifo-lots-panel, -wac-chart, -gantt-chart, -table, -comparison-chart, -comparison-chart-return, -custody-modal | entrambi / 4 | `/brokers/[id]` (Harbourlane Savings) | Harbourlane Savings → periodo Max → Posizioni → Detenute/Tabella → riga «Semiconductors» → menu ⋮ → «Analizza lotti» → stessi passi della dashboard | **Demo** (`signInAsDemo`), dati LIVE | `lots/LotsAnalysisPanel.svelte` + grafici dei lotti |
-| brokers/transactions-tab | entrambi / 4 | `/brokers/[id]` | Prima card broker → scheda «Transazioni» | admin | `brokers/[id]/+page.svelte` |
+| brokers/transactions-tab | entrambi / 4 | `/brokers/[id]` | Broker → card «Charles Schwab» → scheda «Transazioni» | admin | `brokers/[id]/+page.svelte` |
 | brokers/import-modal | entrambi / 4 | `/brokers/[id]` | Scheda Transazioni → «Storico importazioni» | admin | `brokers/BrokerImportFilesModal.svelte` |
 | brokers/import-wizard-step1 | entrambi / 4 | `/transactions` | Transazioni → «Importa» → passo 1 | admin | `modals/ImportWizardModal.svelte` |
 | brokers/import-wizard-step2 | entrambi / 4 | `/transactions` | Importa → «Avanti» → passo 2 (scelta file) | admin | `ImportWizardModal.svelte` |
