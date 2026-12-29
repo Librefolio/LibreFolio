@@ -29,7 +29,7 @@
     import {signTone} from '$lib/theme/toneClasses';
 
     import {buildAssetSetMoveRows, type AssetSetMoveColumn, type AssetSetMoveRow} from './assetSetLevels';
-    import {assetNameColumn, figureCell} from './assetSetTable';
+    import {assetNameColumn, figureCell, figureLineHtml} from './assetSetTable';
     import {headerFontsSettled} from './headerFonts.svelte';
     import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
     import {usedRiskFreeRate, withRateKey} from './riskFreeRate';
@@ -83,10 +83,6 @@
         return `<span class="${classes}" data-testid="risk-asset-set-move-${column}" data-measured="${measured}">${text}</span>`;
     }
 
-    function detailHtml(column: string, line: string): string {
-        return line ? `<span class="block text-[10px] font-normal text-lf-muted" data-testid="risk-asset-set-move-${column}-detail">${escapeHtml(line)}</span>` : '';
-    }
-
     /** What a dash means: the backend's reasons for this asset and these columns when it named them, the table's note otherwise. */
     function blankFor(row: AssetSetMoveRow, columns: readonly AssetSetMoveColumn[] = []): () => string {
         const reasons = [...new Set(columns.map((column) => row.reasons[column]).filter((key): key is string => key !== undefined))];
@@ -104,7 +100,7 @@
     function column(
         id: MoveColumnId,
         value: (row: AssetSetMoveRow) => number | null,
-        render: (row: AssetSetMoveRow, value: number) => {text: string; classes: string; detail?: string},
+        render: (row: AssetSetMoveRow, value: number) => {text: string; classes: string; detail?: string[]},
         options: {hidden?: boolean; reason?: AssetSetMoveColumn; halves?: (row: AssetSetMoveRow) => AssetSetMoveColumn[]} = {},
     ): ColumnDef<AssetSetMoveRow> {
         const width = titleWidth(id);
@@ -124,7 +120,7 @@
                 const blankHalvesOfRow = options.halves?.(row) ?? [];
                 if (figure === null) return figureCell(cellHtml(id, false, '—', 'tabular-nums text-lf-muted'), false, blankFor(row, options.halves ? blankHalvesOfRow : options.reason ? [options.reason] : []));
                 const drawn = render(row, figure);
-                const html = cellHtml(id, true, `${escapeHtml(drawn.text)}${detailHtml(id, drawn.detail ?? '')}`, drawn.classes);
+                const html = cellHtml(id, true, `${escapeHtml(drawn.text)}${drawn.detail?.length ? figureLineHtml(`risk-asset-set-move-${id}-detail`, ...drawn.detail) : ''}`, drawn.classes);
                 // A figure with a half dash in it explains that dash, as a whole dash would (Q20).
                 return figureCell(html, blankHalvesOfRow.length === 0, blankFor(row, blankHalvesOfRow));
             },
@@ -145,13 +141,13 @@
         column(
             'bestDay',
             (row) => row.bestDay,
-            (row, value) => ({text: signed(value), classes: tone(value), detail: row.bestDayDate ? formatDay(row.bestDayDate) : ''}),
+            (row, value) => ({text: signed(value), classes: tone(value), detail: row.bestDayDate ? [formatDay(row.bestDayDate)] : []}),
             {reason: 'bestDay'},
         ),
         column(
             'bestMonth',
             (row) => row.bestMonth?.gain ?? null,
-            (row, value) => ({text: signed(value), classes: tone(value), detail: row.bestMonth ? formatDayRange(row.bestMonth.from, row.bestMonth.to) : ''}),
+            (row, value) => ({text: signed(value), classes: tone(value), detail: row.bestMonth ? [formatDayRange(row.bestMonth.from, row.bestMonth.to)] : []}),
         ),
         column(
             'rally',
@@ -159,7 +155,7 @@
             (row, value) => ({
                 text: signed(value),
                 classes: tone(value),
-                detail: row.rally?.from && row.rally.to ? `${formatDayRange(row.rally.from, row.rally.to)}${row.rally.days !== null ? ` · ${$t('risk.assetSet.levels.l1.lastedDays', {values: {days: row.rally.days}})}` : ''}` : '',
+                detail: row.rally?.from && row.rally.to ? [formatDayRange(row.rally.from, row.rally.to), ...(row.rally.days !== null ? [$t('risk.assetSet.levels.l1.lastedDays', {values: {days: row.rally.days}})] : [])] : [],
             }),
         ),
         column(
@@ -187,7 +183,7 @@
         column(
             'streak',
             (row) => row.streak?.days ?? null,
-            (row, value) => ({text: $t('risk.assetSet.levels.move.days', {values: {days: value}}), classes: 'tabular-nums text-lf-secondary', detail: row.streak ? formatDayRange(row.streak.from, row.streak.to) : ''}),
+            (row, value) => ({text: $t('risk.assetSet.levels.move.days', {values: {days: value}}), classes: 'tabular-nums text-lf-secondary', detail: row.streak ? [formatDayRange(row.streak.from, row.streak.to)] : []}),
             {hidden: true, reason: 'streak'},
         ),
         // Below the peak on average: never a gain — a fall in the loss tone, a never-fallen asset a plain 0.
