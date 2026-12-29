@@ -1,9 +1,11 @@
 """The memory this process may still take, and what a set of processes really holds: the twin of ``tools/cpus.py``.
 
 - ``memory_free_bytes``: the smaller of what the machine has left (``MemAvailable`` of ``/proc/meminfo``) and, for every
-  cgroup limit above the process (v2 ``memory.max``, v1 ``memory.limit_in_bytes``; each ancestor counts), the limit less
-  the memory in use. The files the kernel can drop at once (``inactive_file``) are taken off the use: a container that
-  has read many files would otherwise always look full. A file that cannot be read is no limit.
+  cgroup limit above the process (v2 ``memory.max`` and ``memory.high``, v1 ``memory.limit_in_bytes``; each ancestor
+  counts), the limit less the memory in use. Over ``memory.high`` nobody is ended, but the system slows the whole group
+  down until it gives memory back: a limit all the same. The files the kernel can drop at once (``inactive_file``) are
+  taken off the use: a container that has read many files would otherwise always look full. A file that cannot be read is
+  no limit.
 - ``memory_held_bytes``: the processes' proportional share (``Pss``), where a page shared by a process and its forks
   counts once. The resident size would count it once for each of them.
 
@@ -46,13 +48,15 @@ def _kilobytes(text: str, name: str) -> int | None:
     return None if value is None else value * 1024
 
 
-def _left_under(limit: Path, used: Path, statistics: Path, inactive_name: str) -> int | None:
-    """What one cgroup level leaves; None without a limit, or when the limit or the use cannot be read («max» included)."""
-    limit_bytes, used_bytes = _number(_read(limit).strip()), _number(_read(used).strip())
-    if limit_bytes is None or used_bytes is None:
+def _left_under(limits: tuple[Path, ...], used: Path, statistics: Path, inactive_name: str) -> int | None:
+    """What one cgroup level leaves under the smallest of its ``limits``; None without one, or when the use cannot be read.
+    A limit that reads «max», or cannot be read, is none."""
+    known = [limit for path in limits if (limit := _number(_read(path).strip())) is not None]
+    used_bytes = _number(_read(used).strip())
+    if not known or used_bytes is None:
         return None
     inactive = _field(_read(statistics), inactive_name) or 0
-    return max(0, limit_bytes - max(0, used_bytes - inactive))
+    return max(0, min(known) - max(0, used_bytes - inactive))
 
 
 def _left_under_the_limits(proc_cgroup: Path, cgroup_root: Path) -> Iterator[int]:
@@ -66,10 +70,10 @@ def _left_under_the_limits(proc_cgroup: Path, cgroup_root: Path) -> Iterator[int
             left = None
             if controllers == "":  # cgroup v2: one tree for every controller
                 level = cgroup_root / directory
-                left = _left_under(level / "memory.max", level / "memory.current", level / "memory.stat", "inactive_file")
+                left = _left_under((level / "memory.max", level / "memory.high"), level / "memory.current", level / "memory.stat", "inactive_file")
             elif "memory" in controllers.split(","):  # cgroup v1: the controller, mounted under its controllers' names
                 level = cgroup_root / controllers / directory
-                left = _left_under(level / "memory.limit_in_bytes", level / "memory.usage_in_bytes", level / "memory.stat", "total_inactive_file")
+                left = _left_under((level / "memory.limit_in_bytes",), level / "memory.usage_in_bytes", level / "memory.stat", "total_inactive_file")
             if left is not None:
                 yield left
 
