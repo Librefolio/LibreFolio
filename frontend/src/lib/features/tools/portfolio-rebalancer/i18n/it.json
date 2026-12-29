@@ -182,7 +182,7 @@
             "noLoss": "Nessun costo",
             "foreignWithholding": "Ritenuta estera",
             "largestDeviation": "Distanza massima dall’obiettivo",
-            "largestDeviationHelp": "Quanto è lontana dal suo obiettivo la voce più lontana, dopo e prima del piano, in punti percentuali: lo scarto fra la sua quota e la quota obiettivo. Contano gli Asset e le casse con un obiettivo; il non investito no.",
+            "largestDeviationHelp": "Quanto è lontana dal suo obiettivo la voce più lontana, dopo e prima del piano, in punti percentuali: lo scarto fra la sua quota e la quota obiettivo. Contano gli Asset e le casse con un obiettivo; la «Cassa senza obiettivo» no.",
             "points": "{value} punti",
             "beforePoints": "prima: {value} punti",
             "transfers": "{count, plural, one {# trasferimento} other {# trasferimenti}}",
@@ -365,6 +365,9 @@
         },
         "busy": {
           "snapshotSelling": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Asset}} · {brokers, plural, one {# Broker operativo} other {# Broker operativi}} · {routes, plural, one {# route BUY} other {# route BUY}} · {sellRoutes, plural, one {# route SELL} other {# route SELL}} · {pairs, plural, one {# coppia FX} other {# coppie FX}}"
+        },
+        "route": {
+          "marginHelp": "Ogni acquisto è calcolato a prezzo × (1 + margine) e ogni vendita a prezzo × (1 − margine), per coprire un prezzo che cambia prima dell’ordine. Esempio: 0,5% su 100 → 100,50 per comprare, 99,50 per vendere. La differenza è una riserva: non conta come investita."
         }
       }
     }

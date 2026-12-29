@@ -306,9 +306,14 @@
                                             <label for="{ids}-{route.wireId}-margin">{$t('tools.pacAllocator.planner.route.margin', {default: 'Price margin'})}</label>
                                             <HelpTip
                                                 label={$t('tools.pacAllocator.planner.route.margin', {default: 'Price margin'})}
-                                                help={$t('tools.pacAllocator.planner.route.marginHelp', {
-                                                    default: 'Each purchase is counted at price × (1 + margin), to cover a price that rises before the order. Example: 0.5% on 100 → 100.50. The difference is a reserve for the rise: it does not count as invested.',
-                                                })}
+                                                help={profile.text === 'rebalancer'
+                                                    ? $t('tools.portfolioRebalancer.planner.route.marginHelp', {
+                                                          default:
+                                                              'Each purchase is counted at price × (1 + margin) and each sale at price × (1 − margin), to cover a price that moves before the order. Example: 0.5% on 100 → 100.50 to buy, 99.50 to sell. The difference is a reserve: it does not count as invested.',
+                                                      })
+                                                    : $t('tools.pacAllocator.planner.route.marginHelp', {
+                                                          default: 'Each purchase is counted at price × (1 + margin), to cover a price that rises before the order. Example: 0.5% on 100 → 100.50. The difference is a reserve for the rise: it does not count as invested.',
+                                                      })}
                                             />
                                         </div>
                                         <div class="relative">
