@@ -452,6 +452,13 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Vista in percentuale: un grafico il cui primo valore è 0 non mostra più i valori grezzi sull'asse %; candele e segnali lasciano un buco, come già faceva la linea dei prezzi.
 - Pagina dell'asset: quando i prezzi di un altro periodo o di un'altra valuta non si possono caricare, il grafico precedente non resta più a schermo come se fosse quello nuovo. La pagina dice che i prezzi non si sono caricati e mostra solo quello che ha già del periodo scelto.
 - Pagina dell'asset: la valuta accanto al prezzo è ora sempre quella del prezzo, anche mentre si carica un'altra valuta o quando manca il tasso di cambio.
+- **Tema scuro**: nella legenda lunga di un grafico, la freccia che puoi premere ora risalta su quella che non porta da nessuna parte (prima era il contrario), e il numero di pagina si legge. Sulle candele, la data e il prezzo alle estremità della croce prendono i colori del tema.
+- **«Le tue posizioni», Mappa, tema scuro**: i nomi degli asset e dei gruppi ora si leggono su ogni riquadro e su ogni intestazione.
+- **«Condividi Broker»**: una percentuale del mezzo anello che cade sulla fetta vicina ora si legge.
+- **Analisi dei lotti, sul telefono**: l'etichetta «Settimanale» non copre più il primo nome della legenda nei grafici del prezzo e del confronto.
+- **Segnali con un asse proprio (RSI, MACD, OBV…)**: il nome dell'asse non copre più l'ultima data, e la cifra del valore più alto o più basso letto dai dati non finisce più sotto i pulsanti.
+- **«Le tue posizioni», Periodo, vista a barre**: un importo così piccolo da essere scritto come zero non è più verde o rosso.
+- **Cedole, sul telefono**: la linea di oggi non taglia più i nomi delle righe e il tasso.
 
 #### 🗂️ File e spazio di archiviazione
 
