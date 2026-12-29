@@ -79,7 +79,7 @@ El indicador de seguridad de la conexión en la parte inferior de la barra later
 
 La misma línea para un administrador cuya instancia tiene hallazgos de seguridad: un punto rojo sobre el escudo y, en los detalles, el enlace con el número de errores y advertencias.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Indicador de conexión con advertencias de seguridad">
 </div>
 
@@ -257,7 +257,7 @@ El panel con el modo privacidad activado: el botón del ojo en la cabecera y cad
 
 Elige qué exportar para tu asistente de IA: la categoría, el conjunto de datos, el nivel de detalle, el período y tus notas.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="Exportación IA">
 </div>
 
@@ -526,7 +526,7 @@ El estado del correo de la instancia y el correo de prueba en móvil.
 
 Los administradores ven qué requiere atención y cómo actuar; las comprobaciones superadas quedan plegadas abajo, y una insignia en Administración cuenta los errores y las advertencias.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Comprobaciones de seguridad (Administrador)">
 </div>
 
@@ -534,7 +534,7 @@ Los administradores ven qué requiere atención y cómo actuar; las comprobacion
 
 La pestaña Copia de seguridad de un administrador: elige Sin cifrar o Segura y luego Crear copia de seguridad.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Copia de seguridad: crear una (Admin)">
 </div>
 
@@ -542,7 +542,7 @@ La pestaña Copia de seguridad de un administrador: elige Sin cifrar o Segura y 
 
 Cuando la copia de seguridad está hecha, la tarjeta ofrece su descarga.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Copia de seguridad lista (Admin)">
 </div>
 
@@ -582,7 +582,7 @@ Una restauración confirmada que el último arranque dejó en espera: las copias
 
 Si una restauración falla, LibreFolio deja los datos como estaban y explica el motivo.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-rolled-back" alt="Restauración deshecha (Administrador)">
 </div>
 
@@ -590,7 +590,7 @@ Si una restauración falla, LibreFolio deja los datos como estaban y explica el 
 
 La tarjeta de restauración conserva el resultado del último intento.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-last-result" alt="Resultado de la última restauración (Administrador)">
 </div>
 
@@ -686,7 +686,7 @@ La búsqueda desciende en los pliegues y los chips de resultado saltan al punto 
 
 Tras una actualización, una ventana muestra qué ha cambiado desde tu última versión.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="whats-new-modal" alt="Novedades">
 </div>
 
@@ -746,7 +746,7 @@ Navegación visual de archivos con vistas previas de imágenes en móvil.
 
 Los administradores ven las copias conservadas y configuran su limpieza automática.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="backups" alt="Copias de seguridad (Administrador)">
 </div>
 
@@ -754,7 +754,7 @@ Los administradores ven las copias conservadas y configuran su limpieza automát
 
 Una barra muestra cómo se reparte el espacio entre la base de datos, los archivos subidos, los informes y las copias, respecto al límite fijado.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="storage-bar" alt="Espacio ocupado (Administrador)">
 </div>
 
@@ -1104,7 +1104,7 @@ Un cambio para varios activos a la vez, desde las filas marcadas de la tabla Act
 
 Los resultados de las fuentes premium aparecen primero, en una sección propia.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Buscar en Línea — Fuentes premium">
 </div>
 

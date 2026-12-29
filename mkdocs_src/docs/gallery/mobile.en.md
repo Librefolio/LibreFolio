@@ -80,7 +80,7 @@ The connection security indicator at the bottom of the sidebar, open on Connecti
 
 The same line for an administrator whose instance has security findings: a red dot on the shield and, in the details, the link with the count of errors and warnings.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Connection Indicator with Security Warnings">
 </div>
 
@@ -259,7 +259,7 @@ The dashboard with privacy mode on — the eye button in the header and every am
 
 Choose what to export for your AI assistant: the category, the dataset, the detail level, the period and your notes.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="AI Export">
 </div>
 
@@ -529,7 +529,7 @@ The instance's email status and the test email on mobile.
 
 Administrators see what needs attention and how to act on it; the passed checks stay folded below, and a badge on Administration counts the errors and warnings.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Security Checks (Admin)">
 </div>
 
@@ -537,7 +537,7 @@ Administrators see what needs attention and how to act on it; the passed checks 
 
 The Backup tab of an administrator: choose Clear or Secure, then Create backup.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Backup: Make One (Admin)">
 </div>
 
@@ -545,7 +545,7 @@ The Backup tab of an administrator: choose Clear or Secure, then Create backup.
 
 When the backup is made, the card offers its download.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Backup Ready (Admin)">
 </div>
 
@@ -585,7 +585,7 @@ A confirmed restore the last start left waiting: the backups it may delete to ma
 
 If a restore fails, LibreFolio puts the data back as it was and says why.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-rolled-back" alt="Restore Rolled Back (Admin)">
 </div>
 
@@ -593,7 +593,7 @@ If a restore fails, LibreFolio puts the data back as it was and says why.
 
 The restore card keeps the result of the last attempt.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="restore-last-result" alt="Last Restore Result (Admin)">
 </div>
 
@@ -691,7 +691,7 @@ Searching descends into the folds and the result chips jump to the exact spot.
 
 After an update, a window shows what changed since your last version.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="whats-new-modal" alt="What's New">
 </div>
 
@@ -751,7 +751,7 @@ Visual file browsing with image previews on mobile.
 
 Administrators see the kept backups and set their automatic clean-up.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="backups" alt="Backups (Admin)">
 </div>
 
@@ -759,7 +759,7 @@ Administrators see the kept backups and set their automatic clean-up.
 
 A bar shows how the space is shared among the database, uploaded files, reports and backups, against the limit you set.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="files" data-name="storage-bar" alt="Space Used (Admin)">
 </div>
 
@@ -1110,7 +1110,7 @@ One change for several assets at once, from the ticked rows of the Assets table.
 
 Results from premium sources come first, in a section of their own.
 
-<div class="screenshot-container">
+<div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Search Online — Premium Sources">
 </div>
 
