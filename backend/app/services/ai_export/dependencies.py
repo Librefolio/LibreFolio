@@ -88,6 +88,7 @@ from backend.app.services.ai_export.components.registry import ComponentRegistry
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, ResourceKey
 from backend.app.services.ai_export.temporal.plan import BucketPlan
 from backend.app.services.ai_export.temporal.policy import BucketDetailLevel, BucketingPolicy
+from backend.app.services.financial_math.portfolio.scope_reads import PortfolioReads
 from backend.app.utils.runtime.errors import reason_code_of, root_cause, shown_error, traceback_reported, traceback_reporting_request
 
 T = TypeVar("T")
@@ -332,6 +333,8 @@ class BuildContext:
         self.scope = scope
         self.bucket_plan = bucket_plan
         self._session = session
+        # What this request has read already of the portfolio: every portfolio and risk service it creates takes it
+        self.portfolio_reads = PortfolioReads(session) if session is not None else None
 
         # Request-scoped DB serialization lock: see the module docstring's
         # "Concurrency invariant" - every `db_resource` call is serialized

@@ -12,7 +12,8 @@ history, allocation, performance) is derived:
 4. ``engine`` — ``PortfolioCalculationEngine`` loads the data of a scope, calls 1-3, and caches
    the result.
 
-``models`` holds the data shared by these steps; ``data_quality`` holds the FX pair slug, the
+``scope_reads`` reads once what one request asks again and again (rights, movements, the prints of
+the caches); ``models`` holds the data shared by these steps; ``data_quality`` holds the FX pair slug, the
 configured pair sets, and the data-quality report.
 
 This package re-exports nothing: import a name from the module that defines it.

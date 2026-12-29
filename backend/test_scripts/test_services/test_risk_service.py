@@ -899,7 +899,7 @@ def install_held_history(monkeypatch, series: tuple[PerimeterStep, ...] = (), sl
     """
     calls: list[dict[str, object]] = []
 
-    async def fake_load_held_history(_db, *, request, **asked):
+    async def fake_load_held_history(_db, *, request, reads, **asked):  # noqa: ARG001
         calls.append(asked)
         period = (request.date_range.start, request.date_range.end)
         held = asked["held_at_end"]

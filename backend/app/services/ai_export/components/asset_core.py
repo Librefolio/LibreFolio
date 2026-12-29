@@ -294,7 +294,7 @@ async def _build_position_scope(context: BuildContext, dependencies: Mapping[str
     await _require_asset_metadata(context)
     scope = context.scope
     assert scope is not None
-    report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope))
+    report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope, context.portfolio_reads))
     holdings = scoped_holdings(report, scope.asset_id)  # type: ignore[arg-type]
 
     with_direction = holds_short(holdings)
@@ -427,7 +427,7 @@ async def _build_positions_by_broker(context: BuildContext, dependencies: Mappin
     await _require_asset_metadata(context)
     scope = context.scope
     assert scope is not None
-    report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope))
+    report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope, context.portfolio_reads))
     holdings = scoped_holdings(report, scope.asset_id)  # type: ignore[arg-type]
 
     with_direction = holds_short(holdings)
@@ -465,7 +465,7 @@ async def _build_cost_value_pl(context: BuildContext, dependencies: Mapping[str,
     await _require_asset_metadata(context)
     scope = context.scope
     assert scope is not None
-    report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope))
+    report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope, context.portfolio_reads))
     holdings = scoped_holdings(report, scope.asset_id)  # type: ignore[arg-type]
 
     with_direction = holds_short(holdings)
@@ -531,7 +531,7 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
     await _require_asset_metadata(context)
     scope = context.scope
     assert scope is not None
-    report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope))
+    report = await context.db_resource(ASSET_REPORT_RESOURCE, load_asset_report(scope, context.portfolio_reads))
     contributions = scoped_contributions(report, scope.asset_id)  # type: ignore[arg-type]
 
     with_direction = holds_short(contributions)
