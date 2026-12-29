@@ -32,6 +32,7 @@ server, no network; the market holiday table is an empty one (built for real, it
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import AsyncIterator, Callable
 from datetime import date, timedelta
 from decimal import Decimal
@@ -39,6 +40,7 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -51,9 +53,11 @@ from backend.app.schemas.risk.scope import RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskResultStatus
 from backend.app.services.assets import price_query
 from backend.app.services.assets.manager import AssetSourceManager
+from backend.app.services.assets.observed_prices import ObservedPrices
 from backend.app.services.market_series import prepare_asset_series_set
 from backend.app.services.risk import service as risk_service_module
-from backend.app.services.risk.scope import prepare_asset_series
+from backend.app.services.risk.base import RiskUnavailableError
+from backend.app.services.risk.scope import prepare_asset_series, read_observed_prices
 from backend.app.services.risk.service import RiskService
 from backend.app.utils.date_range_limits import BulkTooManyDaysError
 
@@ -313,3 +317,83 @@ async def test_r1_the_prepared_series_from_observations_are_those_from_the_dense
 
     assert observed.model_dump(mode="json") == dense.model_dump(mode="json")
     assert dense.n_observations > 0 or start == end, "precondition: the window has returns to compare"
+
+
+# --------------------------------------------------------------------------- #
+# The prices of every asset, read together (EX-P7d of release 1.5)
+# --------------------------------------------------------------------------- #
+
+FEBRUARY = DateRangeModel(start=date(2024, 2, 1), end=date(2024, 3, 15))
+
+
+async def _asset(engine: AsyncEngine, name: str, closes: dict[date, str], currency: str) -> int:
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        asset = Asset(display_name=name, currency=currency, asset_type=AssetType.STOCK)
+        session.add(asset)
+        await session.flush()
+        session.add_all(PriceHistory(asset_id=asset.id, date=day, close=Decimal(close), currency=currency, source_plugin_key="MANUAL") for day, close in closes.items())
+        await session.commit()
+        return asset.id
+
+
+async def _read(engine: AsyncEngine, asset_ids: list[int], window: DateRangeModel = FEBRUARY) -> list[ObservedPrices]:
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        return await read_observed_prices(session, asset_ids=tuple(asset_ids), date_range=window, target_currency="EUR")
+
+
+@pytest.mark.asyncio
+async def test_ten_assets_are_read_with_as_many_statements_as_two(private_db):
+    """One statement for the rows, one for the last row before the range, one for the rates of the currencies met."""
+    asset_ids = await _three_assets_with_a_rate(private_db)
+    asset_ids += [await _asset(private_db, f"more {n}", {date(2024, 1, 10): "10", date(2024, 2, 5): f"{11 + n}"}, "USD") for n in range(7)]
+    statements: list[str] = []
+    event.listen(private_db.sync_engine, "before_cursor_execute", lambda _connection, _cursor, statement, *_rest: statements.append(statement))
+
+    counted = []
+    for asked in (asset_ids[:2], asset_ids):
+        statements.clear()
+        assert len(await _read(private_db, asked)) == len(asked)
+        counted.append(Counter(table for statement in statements for table in ("price_history", "fx_rates") if table in statement))
+
+    assert counted == [{"price_history": 2, "fx_rates": 1}] * 2
+
+
+@pytest.mark.asyncio
+async def test_every_asset_is_read_as_it_is_alone(private_db):
+    """In one reading: a quote in the target, one converted, one that starts inside the range, one with no rate, one with no price
+    at all, one quoted only before the range, and one only after it — in the order asked."""
+    eur, usd, weekly = await _three_assets_with_a_rate(private_db)
+    late = await _asset(private_db, "late", {date(2024, 2, 20): "7", date(2024, 3, 1): "8"}, "USD")
+    no_rate = await _asset(private_db, "no rate", {date(2024, 1, 5): "20", date(2024, 2, 6): "21"}, "KPW")
+    silent = await _asset(private_db, "never priced", {}, "EUR")
+    before = await _asset(private_db, "only before", {date(2024, 1, 3): "5"}, "USD")
+    after = await _asset(private_db, "only after", {date(2024, 3, 20): "5"}, "EUR")
+    later = await _asset(private_db, "later", {date(2024, 3, 4): "9"}, "USD")
+    # The dollars' rates serve the assets that start late, asked first and last, and those that start on the first day
+    asked = [late, usd, silent, eur, no_rate, after, weekly, before, later]
+
+    together = await _read(private_db, asked)
+
+    assert [reading.asset_id for reading in together] == asked
+    assert together == [(await _read(private_db, [asset_id]))[0] for asset_id in asked]
+    first_points = {reading.asset_id: reading.first_point_date for reading in together}
+    assert first_points == {asset_id: date(2024, 1, 31) for asset_id in (usd, eur, no_rate, weekly, before)} | {late: date(2024, 2, 20), later: date(2024, 3, 4), silent: None, after: None}
+    assert [reading.asset_id for reading in together if reading.errors] == [no_rate], "premise: one asset alone has no rate"
+
+
+@pytest.mark.asyncio
+async def test_the_budget_is_counted_up_to_the_asset_that_crosses_it(private_db, lower_budget):
+    """In the order asked, each from its first day with a price, and the refusal names the days counted so far: not those of the
+    assets after it."""
+    late = await _asset(private_db, "late", {date(2024, 2, 20): "7"}, "EUR")
+    asset_ids = [late, *(await _three_assets_with_a_rate(private_db))]
+    window = DateRangeModel(start=date(2024, 2, 10), end=date(2024, 2, 29))
+    late_days, days = 10, 21  # 20 … 29 February, and 9 … 29 February
+    lower_budget(late_days + 2 * days - 1)
+
+    with pytest.raises(RiskUnavailableError) as refusal:
+        await _read(private_db, asset_ids, window)
+    assert (refusal.value.code, refusal.value.details) == (RESOURCE_LIMIT, _refused_for_size(late_days + 2 * days, late_days + 2 * days - 1))
+
+    lower_budget(late_days + 3 * days)
+    assert len(await _read(private_db, asset_ids, window)) == 4
