@@ -84,7 +84,8 @@
  *
  * «stessi errori in risk lab»: L1° takes L3°'s rule. The table is laid out `fixed`, so a dragged width
  * holds; every value column opens exactly as wide as its own title in the reader's language
- * (`headerWidth`, `width` = `minWidth`); the asset column is pinned on no side, and its name is no
+ * (`headerWidth`, `width` = `minWidth`; the two with a period under the figure open as wide as a
+ * period, `periodColumnWidth`, with the same minimum); the asset column is pinned on no side, and its name is no
  * longer capped. The cases at the end of the file read what jsdom can see of that — the sizes and the
  * sides DataTable writes inline on each cell — and say why; the layout itself is `risk-lab.spec.ts`'s.
  */
@@ -105,6 +106,7 @@ import es from '$lib/i18n/es.json';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import AssetSetLossComparisonSection from './AssetSetLossComparisonSection.svelte';
 import {formatDay, formatDayRange} from '$lib/utils/core/formatAxisDate';
+import {periodColumnWidth} from './assetSetTable';
 import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
 
 type VarCvarOutput = z.infer<typeof schemas.RiskAssetSetVarCvarOutput>;
@@ -852,7 +854,9 @@ describe('AssetSetLossComparisonSection — which stretch the figure is about (F
         const period = within(within(open).getByTestId('risk-asset-set-l1-worstFall')).getByTestId('risk-asset-set-l1-worstFall-period');
         expect(period.textContent).toBe(formatDayRange('2023-10-20', '2024-04-19'));
         // The days as the language writes a stretch, not as the ISO dates come.
-        expect(within(open).getByTestId('risk-asset-set-l1-badMonth-detail').textContent).toContain(formatDayRange('2025-03-03', '2025-04-01'));
+        // Each part on a line of its own, with no sign between them.
+        const lines = [...within(open).getByTestId('risk-asset-set-l1-badMonth-detail').children].map((part) => part.textContent);
+        expect(lines).toEqual(['\u221221.3%', formatDayRange('2025-03-03', '2025-04-01')]);
         // The figure itself is the average, untouched by the detail beside it.
         expect(figureText(within(open).getByTestId('risk-asset-set-l1-badMonth'))).toBe('\u221217.1%');
     });
@@ -1028,7 +1032,8 @@ describe('AssetSetLossComparisonSection — a dash explains itself', () => {
  * The fix is L3°'s rule, one for both tables. The table is laid out `fixed`, DataTable's default, and
  * every value column opens as wide as its own title in the reader's language, and no narrower:
  * `width` and `minWidth` both `headerWidth(title, measureHeaderTitle)`, the two helpers
- * `riskReturnLevel.ts` exports. That is what `auto` was there for — DataTable draws its titles
+ * `riskReturnLevel.ts` exports. The two columns with a period under the figure open wide enough for
+ * the period (`periodColumnWidth`, 29/12/2026), their minimum still the title's. That is what `auto` was there for — DataTable draws its titles
  * upper-case on one line, and a fixed 110 px once let a French title spill out of its column. And the
  * asset column is not pinned — `assetNameColumn` itself loses `pinned`, for both tables — nor its
  * content capped, the column being as wide as the reader makes it.
@@ -1072,10 +1077,10 @@ function nameColumnCell(assetId: number): HTMLElement {
     return cell as HTMLElement;
 }
 
-describe.each([...SUPPORTED_LOCALES])('AssetSetLossComparisonSection — every value column opens as wide as its own title, in %s', (locale) => {
+describe.each([...SUPPORTED_LOCALES])('AssetSetLossComparisonSection — every value column opens as wide as its own title, or as the period under its figure, in %s', (locale) => {
     dataTableHarness(locale);
 
-    it('writes width and min-width both at headerWidth(title), the title in the language of the mount', () => {
+    it('writes min-width at headerWidth(title), the title in the language of the mount, and width there too, or at a period', () => {
         mount();
 
         const expected: Partial<Record<ValueColumn, {width: string; minWidth: string}>> = {};
@@ -1085,11 +1090,12 @@ describe.each([...SUPPORTED_LOCALES])('AssetSetLossComparisonSection — every v
             expect(title, `premise: ${titleKey(column)} is not ${locale}.json's own message — the width would be measured on the wrong text`).toBe(at(CATALOGUES[locale], titleKey(column)));
             const width = headerWidth(title, measureHeaderTitle);
             expect(Number.isFinite(width) && width > 0, `premise: headerWidth gave ${width} px for ${JSON.stringify(title)}`).toBe(true);
-            expected[column] = {width: `${width}px`, minWidth: `${width}px`};
+            const opens = column === 'badMonth' || column === 'worstFall' ? periodColumnWidth(width) : width;
+            expected[column] = {width: `${opens}px`, minWidth: `${width}px`};
             drawn[column] = inlineSize(screen.getByTestId(`dt-header-${column}`));
         }
 
-        expect(drawn, `${locale}: a value column does not open exactly as wide as its own title — width and min-width must both be headerWidth(title, measureHeaderTitle)`).toEqual(expected);
+        expect(drawn, `${locale}: a value column does not open as wide as its own title (headerWidth(title, measureHeaderTitle), its minimum too), or as the period under its figure (periodColumnWidth)`).toEqual(expected);
     });
 });
 
