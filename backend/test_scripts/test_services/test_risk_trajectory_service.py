@@ -33,7 +33,6 @@ from backend.app.schemas.risk.results import RiskAnalyticResult, RiskWarning
 from backend.app.schemas.risk.scope import RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskResultStatus, RiskReturnBasis, RiskScopeKind
 from backend.app.services.assets import price_query
-from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
 from backend.app.services.financial_math.portfolio.perimeter_returns import perimeter_returns
@@ -84,13 +83,13 @@ def no_market_holidays(monkeypatch: pytest.MonkeyPatch) -> None:
 def price_reads(monkeypatch: pytest.MonkeyPatch) -> Counter[tuple[int, date]]:
     """How many times each asset's prices are read, by the day the reading starts from."""
     reads: Counter[tuple[int, date]] = Counter()
-    observed_prices = PriceQueryOperations.observed_prices
+    read_price_rows = risk_scope_module.read_price_rows
 
-    async def counted(request, session):
-        reads[request.asset_id, request.date_range.start] += 1
-        return await observed_prices(request, session)
+    async def counted(session, ranges):
+        reads.update((asset_id, first) for asset_id, (first, _last) in ranges.items())
+        return await read_price_rows(session, ranges)
 
-    monkeypatch.setattr(PriceQueryOperations, "observed_prices", staticmethod(counted))
+    monkeypatch.setattr(risk_scope_module, "read_price_rows", counted)
     return reads
 
 
@@ -962,13 +961,13 @@ async def test_a_benchmark_first_quoted_inside_starts_the_comparison(tmp_path, o
 def ranges_read(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, date, date]]:
     """Each reading of an asset's prices: the asset, the first day and the last."""
     reads: list[tuple[int, date, date]] = []
-    observed_prices = PriceQueryOperations.observed_prices
+    read_price_rows = risk_scope_module.read_price_rows
 
-    async def noted(request, session):
-        reads.append((request.asset_id, request.date_range.start, request.date_range.end))
-        return await observed_prices(request, session)
+    async def noted(session, ranges):
+        reads.extend((asset_id, first, last) for asset_id, (first, last) in ranges.items())
+        return await read_price_rows(session, ranges)
 
-    monkeypatch.setattr(PriceQueryOperations, "observed_prices", staticmethod(noted))
+    monkeypatch.setattr(risk_scope_module, "read_price_rows", noted)
     return reads
 
 

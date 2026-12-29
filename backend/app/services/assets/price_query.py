@@ -34,7 +34,7 @@ from backend.app.schemas.common import (
     FxConversionIssue,
     MinStartDateRangeModel,
 )
-from backend.app.schemas.prices import FACurrentPriceItem, FACurrentValue, FAPriceQueryItem, FAPriceQueryResult, FAPriceSampleBounds
+from backend.app.schemas.prices import FACurrentPriceItem, FACurrentValue, FAPriceQueryResult, FAPriceSampleBounds
 from backend.app.schemas.provider import (
     FAVolumeKind,
 )
@@ -43,7 +43,7 @@ from backend.app.services.assets.asset_series import AssetSeriesTask, compute_as
 from backend.app.services.assets.base import ASSET_HISTORY_MIN_FALLBACK, AssetRateLimitedError, AssetSourceProvider
 from backend.app.services.assets.first_prices import first_price_days
 from backend.app.services.assets.market_calendar import ensure_market_holidays
-from backend.app.services.assets.observed_prices import ObservedPrices, fill_point, observe, series_points
+from backend.app.services.assets.observed_prices import fill_point, observe, series_points
 from backend.app.services.assets.price_rows import PriceRow, read_price_rows
 from backend.app.services.assets.price_sampling import SampleResolution, choose_resolution, resolve_sample_references, sample_dates
 from backend.app.services.assets.price_store import storable_current_value
@@ -246,16 +246,6 @@ class PriceQueryOperations:
                 req = req.model_copy(update={"date_range": DateRangeModel(start=first if first is not None and first <= end else end, end=end)})
             resolved.append(req)
         return resolved
-
-    @staticmethod
-    async def observed_prices(request: FAPriceQueryItem, session: AsyncSession) -> ObservedPrices:
-        """The series of ``request`` read by observation (X-Q1): ``first_point_date``, ``observation_dates`` and ``point_on(day)``,
-        the point the public series has on that day (no signal, no sampling; the request's range and ``target_currency``).
-
-        For the risk, which asks the last price on or before a day at that day's rate, and the days another asset quotes."""
-        start, end = request.date_range.start, request.date_range.end
-        read = (await read_price_rows(session, {request.asset_id: (start, end or start)}))[request.asset_id]
-        return await observe(session, request.asset_id, read.rows, read.seed, start, end, request.target_currency)
 
     @staticmethod
     def _sampled_points(known: list[PriceHistory], plan: _SamplePlan) -> tuple[list[PriceHistory], list[date_type], bool]:
