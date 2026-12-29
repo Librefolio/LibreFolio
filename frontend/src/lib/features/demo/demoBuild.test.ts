@@ -2,7 +2,7 @@
  * The demo's build (`scripts/demo/`): the switch, the guard that keeps the demo out of any other build, and the pages. The
  * guard is tried on a planted trace: today no page imports the demo, so a guard that saw nothing would pass unnoticed.
  */
-import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -57,6 +57,17 @@ describe('no trace of the demo in another build', () => {
     it("every word looked for is in the demo's code", async () => {
         const code = await bundleBoot();
         for (const marker of DEMO_MARKERS) expect(code, marker).toContain(marker);
+    });
+
+    it("no word looked for is in the app's own code, which every build holds", () => {
+        const src = path.join(FRONTEND, 'src');
+        const own = readdirSync(src, {recursive: true, encoding: 'utf8'}).filter((file) => /\.(ts|js|svelte)$/.test(file) && !/\.test\.ts$/.test(file) && !file.replaceAll('\\', '/').startsWith('lib/features/demo/'));
+        expect(own.length).toBeGreaterThan(1000);
+        const held = own.flatMap((file) => {
+            const code = readFileSync(path.join(src, file), 'utf8');
+            return DEMO_MARKERS.filter((marker) => code.includes(marker)).map((marker) => `${marker} in ${file}`);
+        });
+        expect(held).toEqual([]);
     });
 });
 
