@@ -200,8 +200,8 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
             /** The ring that lifts a marker off what lies under it, and the same ring on a hovered marker. */
             markerRing: card,
             markerEmphasisRing: primary,
-            /** The Gantt: the border of a selected segment, the elbow to the lot it came from, the label on a segment, the text of a selected state button. */
-            gantt: {selectedSegmentBorder: primary, lineageConnector: translucent(primary, 0.45, 0.48), segmentLabel: primary, stateChipText: roles.color('--lf-on-status')},
+            /** The Gantt: the border of a selected segment, the elbow to the lot it came from, the two texts a label on a segment picks from (its fill is a broker's) and what lies under a translucent segment, the text of a selected state button. */
+            gantt: {selectedSegmentBorder: primary, lineageConnector: translucent(primary, 0.45, 0.48), segmentLabel: primary, segmentLabelInverse: roles.color('--lf-text-on-inverse'), segmentGround: card, stateChipText: roles.color('--lf-on-status')},
             /** The zero line of the WAC chart's P&L axis. */
             wacZeroLine: input,
         },
