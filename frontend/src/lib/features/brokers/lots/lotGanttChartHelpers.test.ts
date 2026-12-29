@@ -34,7 +34,11 @@ import {currentLanguage} from '$lib/stores/app/language';
 import {getBrokerColor} from '$lib/utils/broker/brokerColors';
 import {buildTooltipDivider, buildTooltipRow} from '$lib/components/charts/echartsTooltipHelpers';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {chartNeutrals} from '$lib/theme/chartTheme';
+import {contrastRatio} from '$lib/theme/contrast';
+import {chartRoles} from '$lib/theme/roleColors';
 import {rolePair} from '$lib/theme/seriesRoles';
+import {buildSegmentSeries, type LotGanttRenderView} from './lotGanttSeries';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {maskableQuantity, PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {
@@ -426,7 +430,7 @@ describe('segmentOpacity', () => {
     });
 
     it('is strong while open (no end date)', () => {
-        expect(segmentOpacity({custodyType: 'BROKER', endDate: null})).toBe(0.9);
+        expect(segmentOpacity({custodyType: 'BROKER', endDate: null})).toBe(0.85);
     });
 
     it('is faint once closed', () => {
@@ -1375,5 +1379,35 @@ describe('Q-G29-1 — markerTooltipHtml: the tooltip HTML', () => {
     it('one block has no divider, and neither does text that merely looks like one', () => {
         expect(dividerCount(markerTooltipHtml([BUY_BLOCK], THEME))).toBe(0);
         expect(dividerCount(markerTooltipHtml([{title: 'Buy', rows: [{label: 'Broker', value: '<hr>'}]}], THEME)), 'an escaped <hr> is not a divider').toBe(0);
+    });
+});
+
+describe('the label on a segment', () => {
+    const brokers = Array.from({length: 15}, (_, index) => ({id: index + 1, name: `Broker ${index + 1}`}));
+
+    /** The bar and the label `buildSegmentSeries` draws for a lot of `brokerId`. */
+    function drawn(dark: boolean, brokerId: number, state: {custodyType: 'BROKER' | 'IN_TRANSIT'; endDate: string | null}) {
+        const meta = {lotId: 1, brokerId, sourceBrokerId: brokerId, destinationBrokerId: brokerId, laneIndex: 0, startMs: 0, endMs: 100, thickness: 20, quantity: 1, branchDepth: 0, isFirstInLane: true, parentLaneIndex: null, isOpen: state.endDate === null, startDate: '2026-01-01', ...state};
+        const view = {t: (key: string) => key, brokers, brokerName: String, highlights: [], markers: [], segments: [{value: [], meta}], isSelected: () => false, isPulsing: () => false, neutrals: chartNeutrals(dark)} as unknown as LotGanttRenderView;
+        const group = buildSegmentSeries(dark, view).renderItem({dataIndex: 0, coordSys: {x: 0, y: 0, width: 400, height: 40}}, {coord: ([ms]: [number, number]) => [ms * 4, 20]});
+        const [bar] = group.children.filter((child: {type: string}) => child.type === 'rect');
+        const [label] = group.children.filter((child: {type: string}) => child.type === 'text');
+        return {bar: bar.style.fill as string, label: label.style.fill as string};
+    }
+
+    describe.each([
+        ['light', false],
+        ['dark', true],
+    ])('%s theme', (_name, dark) => {
+        const card = chartRoles(dark, null).color('--lf-surface-card');
+
+        it.each([
+            ['open', {custodyType: 'BROKER', endDate: null}],
+            ['closed', {custodyType: 'BROKER', endDate: '2026-02-01'}],
+            ['in transit', {custodyType: 'IN_TRANSIT', endDate: null}],
+        ] as const)('can be read on the bar of each of the first fifteen brokers, %s', (_state, state) => {
+            const hard = brokers.map(({id}) => ({id, ...drawn(dark, id, state)})).filter(({bar, label}) => contrastRatio(label, bar, card) < 4.5);
+            expect(hard).toEqual([]);
+        });
     });
 });

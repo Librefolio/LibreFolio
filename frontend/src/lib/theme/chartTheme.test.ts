@@ -353,6 +353,8 @@ const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
     'lots.gantt.selectedSegmentBorder': '--lf-text-primary',
     'lots.gantt.lineageConnector': translucent('--lf-text-primary', 0.45, 0.48),
     'lots.gantt.segmentLabel': '--lf-text-primary',
+    'lots.gantt.segmentLabelInverse': '--lf-text-on-inverse',
+    'lots.gantt.segmentGround': '--lf-surface-card',
     'lots.gantt.stateChipText': '--lf-on-status',
     'lots.wacZeroLine': '--lf-border-input',
     'timeline.axisLine': '--lf-chart-grid',
