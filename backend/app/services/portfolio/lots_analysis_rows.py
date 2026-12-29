@@ -1,7 +1,7 @@
 """The rows of a lots analysis built from one replay: lot summaries, Gantt segments, the timeline events, the
 data-quality report.
 
-A mixin of :class:`~backend.app.services.portfolio.lots_analysis_service.LotsAnalysisService` (lane K8 of 1.5 cut it out
+A mixin of :class:`~backend.app.services.portfolio.lots_analysis_service.LotsCalculation` (lane K8 of 1.5 cut it out
 of that module, bodies unchanged).
 """
 

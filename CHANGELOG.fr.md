@@ -376,6 +376,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Lots : un dividende ou un intérêt versé après la vente de toute la position va aux lots détenus le dernier jour, au lieu de rester non affecté avec un avertissement, quand il est versé dans les 90 jours suivant ce jour ; les taxes et frais qui lui appartiennent le suivent.
 - Analyse des lots : les infobulles du graphique du WAC montrent les mêmes quantités et le même coût unitaire que le tableau des lots, aussi après des transferts et des splits entre plusieurs courtiers.
 - Analyse des lots : le rendement des lots sélectionnés est le même dans le tableau et dans le graphique de comparaison ; un airdrop montre son gain en argent, pas en pourcentage, et une sélection le montre à part de son rendement ; un lot au coût inconnu ne montre aucun gain, et dit pourquoi.
+- Analyse des lots : avec de nombreux achats du même actif (un plan mensuel de plusieurs années), les autres pages continuent de répondre pendant le calcul de l'analyse, au lieu d'attendre plusieurs secondes ; elle demande aussi moins de mémoire.
 
 #### 📉 Analyse des risques
 

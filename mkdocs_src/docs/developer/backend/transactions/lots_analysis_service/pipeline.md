@@ -21,11 +21,12 @@ async def get_lots_analysis_methods(
 ```
 
 It is the case of one asset of `get_assets_lots_analysis_methods()`, which takes `asset_ids` and answers a dictionary by
-asset, in the order asked. The AI Export's lot tables ask every asset at once. It works in three steps:
+asset, in the order asked. The AI Export's lot tables ask every asset at once. The panel's endpoint calls
+`get_lots_analysis_json()`, the same answer already written (see [Where it runs](#where-it-runs)). It works in three steps:
 
 - `read_lots_rows()` reads the rows of every asset: `LotsRows`;
 - `_build_inputs()` makes of them, for one asset, what no matching method changes: `LotsAnalysisInputs`;
-- `_derive()` replays the asset's lots once per method and builds the answer.
+- `_answer()` has `LotsCalculation` replay the asset's lots once per method and build the answer.
 
 ---
 
@@ -75,24 +76,62 @@ split-linked, and the WAC lines still treat it as a split. The engine skips it: 
 
 ---
 
-## 🔁 Derive: `_derive()` {: #derive }
+## 🔁 Derive: `LotsCalculation` {: #derive }
+
+Two pure steps: `replays()` (1–3) and `derive()` (from 4). `LotsAnalysisService` inherits both and never runs them on
+itself: `_answer()` makes a `LotsCalculation`, which has no session. The one read between them, and the one after, are the
+service's.
 
 1. **Days valued at cost.** `at_cost_until = last_day_without_observation(price_series, calendar)`, before any replay
    (see [Estimated-at-Cost Fallback](estimated-at-cost.md)).
 2. **Replays.** `_replay()` per method: `run_fifo_lot_engine(...)`, the owner's share, the selected lots, the withheld
    economics and the economic outputs (`extract_income_outputs()`, `extract_cost_outputs()`).
    The allocation itself happens inside the engine.
-3. **One rate load.** Each replay registers its needs (`_collect_fx_needs()`: `collect_fx_needs()`), then
-   **one** `FxRateResolver.load()` reads them all.
+3. **One rate load.** Each replay registers its needs (`_collect_fx_needs()`: `collect_fx_needs()`), then the service
+   reads them all with **one** `FxRateResolver.load()`.
 4. **Candidate days.** The event dates of every replay, unioned, and `price_candidate_days()` (see
    [Change Days](change-days.md)).
 5. **Valuation maps.** The marks of the candidate days converted into `market_prices` and `estimated_market_prices`,
    once, on the base resolver. A `LOT_SUMMARY` without a daily history reads the last day only.
 6. **Change days.** `lot_change_days()`: the days a daily series can change on.
 7. **Common parts.** The market price and WAC histories through `history_steps()`, and `stale_fx_pairs`.
-8. **Blocks.** `_method_analysis()` builds each method's sections through its read-only copy of the resolver. Then
-   `_report_gaps()` adds the WAC lines' gaps and every conversion the copy could not make to its `data_quality`. The
+8. **Blocks.** `_method_analysis()` builds each method's sections through its read-only copy of the resolver, the value
+   and return histories lot by lot. Then the service's `_report_gaps()` adds the WAC lines' gaps and every conversion the copy could not make to its `data_quality`. The
    configured FX pairs it classifies them with are read at most once per request (`_ConfiguredFxPairs`).
+
+---
+
+## 🧵 Where it runs {: #where-it-runs }
+
+A monthly plan of eight years is 99 lots, two hundred thousand history rows and seconds of calculation. Python answers
+every request on one thread, the event loop, so the long parts leave it:
+
+```mermaid
+flowchart LR
+  subgraph loop[Event loop: the session]
+    A[read_lots_rows<br/>_build_inputs] ~~~ C[FxRateResolver.load] ~~~ E[_report_gaps]
+  end
+  subgraph thread[Worker thread: no session]
+    B[replays] ~~~ D[derive] ~~~ F[JSON]
+  end
+  A --> B --> C --> D --> E --> F
+```
+
+- **Nothing in the thread may read the database.** The rows arrive loaded; a new read belongs to `_build_inputs()` or
+  between the two steps.
+- **One answer at a time.** From `derive()` to the JSON a request holds `_calculation_turn()`: two calculations together
+  end no earlier, and the other pages would wait for both.
+- **Short turns.** During the calculation Python's threads change every half millisecond instead of five
+  (`_SHORT_TURNS_S`): a page takes tens of turns, and at five it waited a quarter of a second.
+- **The JSON is written lot by lot.** `_WrittenHistories` writes a lot's rows and drops them before the next lot's are
+  made. All of them alive together take half a gigabyte, and Python's garbage collection stops every thread while it goes
+  through them. The bytes are those FastAPI writes for the same response model.
+- **A closed browser cancels nothing**: the calculation goes to its end and keeps its turn. Only a server that stops
+  cancels a request: it leaves at once and gives up its turn, and its thread runs on until the process ends.
+- `get_lots_analysis_methods()`, the AI Export's call, runs the same way and returns the model.
+
+Tests: `test_financial/test_lots_off_the_loop.py`. A step under test waits for something only the event loop can do, so no
+clock decides.
 
 ---
 
