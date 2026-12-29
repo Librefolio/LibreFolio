@@ -25,7 +25,8 @@ The workflow runs no test suite. Apart from the builds themselves, its gates are
 [release tag guard](release-tags.md#tag-guard), the documentation checks and the gallery. The tests have their own
 manual workflow, `.github/workflows/manual-test-run.yml`.
 
-The two jobs of the demo only read the repository (`contents: read`). `release-pipeline` has:
+`public-demo` only reads the repository (`contents: read`). `publish-demo` has `contents: write`, for the `gh-pages`
+push. `release-pipeline` has:
 
 | Permission | Used for |
 |------------|----------|
@@ -101,7 +102,8 @@ reads the workflow and fails when one of these rules breaks:
 |------|------|
 | The `RUNNER_IMAGE_OS` cache keys | [Setup](setup.md) |
 | One shared setup action for the two jobs that build, in the form GitHub accepts | [Setup](setup.md#shared-setup) |
-| The demo recorded in a job of its own that only reads, within that job's six hours; published after the images, on a stable release, by the one job that sees the key (its script runs in bash with a stand-in `node`) | [The Public Demo](public-demo.md) |
+| The demo recorded in a job of its own that only reads, within that job's six hours; published after the images, on a stable release, by a job that installs no package (its script runs in bash with a stand-in `python3`) | [The Public Demo](public-demo.md) |
+| One program writes `gh-pages`: no workflow step pushes by itself, and `dev.py mkdocs deploy` and `demo-publish` go through `scripts/pages_site.py` (its own tests: `./dev.py test utils pages-site`) | [The Public Demo](public-demo.md#one-branch) |
 | `npm ci` at the root in `dev.py install` | [Setup](setup.md) |
 | A production frontend build and a docs build between the gallery and both image builds | [Documentation Checks and Gallery](docs-and-gallery.md) |
 | The gallery's release gate and its failure-report upload | [Documentation Checks and Gallery](docs-and-gallery.md#release-gate-and-nightly-tolerance), [Artifacts](publish.md#artifacts) |
