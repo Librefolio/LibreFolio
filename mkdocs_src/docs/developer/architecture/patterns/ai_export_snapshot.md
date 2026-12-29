@@ -106,7 +106,8 @@ flowchart LR
   export is the same with one process or five. A new indicator must sort any `set` of texts before it reaches its
   answer: each process orders a set its own way.
 - **How many.** One helper per five assets, from two to four; fewer when the machine lacks CPUs or free memory; at most
-  `LIBREFOLIO_AI_EXPORT_PROCESSES`, the server included. With one CPU, or fewer than five assets, the server does it all.
+  `LIBREFOLIO_AI_EXPORT_PROCESSES`, the server included. The server does it all with fewer than five assets, with one
+  CPU, or when its CPUs are the threads of one core.
 - **The processes start with the export**, while the server makes the report: starting them takes about as long. Only
   when the brokers have moved at least 5 assets: how many are held, the report says later.
 - **The database is free meanwhile.** The rows are read first, in one turn; the calculation holds no connection.

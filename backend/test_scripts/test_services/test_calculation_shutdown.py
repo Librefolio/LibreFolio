@@ -175,7 +175,7 @@ import psutil
 from backend.app.services.platform import calculation_pool as shared
 from backend.test_scripts.test_services._calculation_jobs import WORK, task
 
-shared.cpu_count_usable = lambda: 4
+shared.cpu_count_usable, shared.one_core_only = lambda: 4, lambda: False
 shared.memory_free_bytes = lambda: 1 << 34
 shared.RESERVE_BYTES, shared.CHIEF_BYTES, shared.HELPER_BYTES = 0, 0, 1 << 20
 

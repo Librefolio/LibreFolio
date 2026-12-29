@@ -24,7 +24,7 @@ configure_logging("INFO", enable_file_logging=False)
 # Whoever started the tests may ignore them: the readings must not depend on it
 signal.signal(signal.SIGTERM, signal.SIG_DFL)
 
-calculation_pool.cpu_count_usable = lambda: 4
+calculation_pool.cpu_count_usable, calculation_pool.one_core_only = lambda: 4, lambda: False
 calculation_pool.memory_free_bytes = lambda: 1 << 34
 calculation_pool.RESERVE_BYTES, calculation_pool.CHIEF_BYTES, calculation_pool.HELPER_BYTES = 0, 0, 1 << 20
 
