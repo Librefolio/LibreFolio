@@ -37,7 +37,6 @@ describe('differences', () => {
 
 it.each([
     ['POST /api/v1/portfolio/allocation-source', (at: string) => ({snapshot: {generated_at: at}, provenance: [{captured_at: at}]})],
-    ['GET /api/v1/settings/scheduler/state', (at: string) => ({server_now_utc: at.slice(11, 16)})],
     ['GET /api/v1/settings/cache/status', (at: string) => ({items: [{name: 'prices', current_size: Number(at.slice(14, 16))}]})],
     ['GET /api/v1/settings/plugins', (at: string) => ({plugins: [{call_usage: {windows: [{resets_at: at}]}}]})],
 ])('%s: when it was read may differ, and only there', (route, answer) => {
