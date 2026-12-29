@@ -1,8 +1,8 @@
 # 🔤 Chart text and tooltips {: #chart-text-and-tooltips }
 
 ECharts reads none of the app's CSS: it draws legends, labels and axes on a canvas, and writes its tooltip as HTML with
-an inline `font`. Three rules follow: the font of that text, the pixel density of the canvas, and the escaping of the
-tooltip's HTML.
+an inline `font`. Four rules follow: the font of that text, its colour, the pixel density of the canvas, and the escaping
+of the tooltip's HTML.
 
 ---
 
@@ -54,6 +54,26 @@ only for page text that needs it: canvas text does not count. Two steps cover th
    first drawing, checks `chartFontLoaded()`. When the face is not in yet, it repaints the chart (`resize()`) once the
    request of `chartFontReady()` settles.
 
+## 🎨 Colour of drawn text and legends {: #chart-drawn-text }
+
+ECharts' own labels take their colour from `color` and their font from the theme above. A text drawn by hand, in a custom
+series' `renderItem`, does neither: zrender reads `fill`, ignores `color` without a warning, and knows nothing of the
+charts' font. The text comes out black in both themes.
+
+- **A drawn text** is written with `drawnText(style, element)` (`lib/components/charts/drawnText.ts`): its type asks for
+  the `fill`, it adds `CHART_FONT_FAMILY`, and it turns the `color` of a `rich` table into `fill`, so one table serves a
+  label and a drawn text.
+- **A legend** spreads `legendColours(neutrals, fontSize)` (`lib/components/charts/legendColours.ts`). ECharts has colours
+  of its own for the arrows and the counter of a paged legend, the same in both themes: on the dark card, the arrow that
+  goes nowhere is brighter than the one to press.
+- **A text over a coloured fill** takes `chartRoles(dark, element).readableText(fill)`, one colour per fill: white alone was
+  unreadable on the light greens and reds of the dark theme's positions map (`treemapTileLabel`).
+- **An axis pointer** names the colour of its line, its shadow, or its cross and the labels at the ends of it.
+
+```typescript
+renderItem: (params, api) => drawnText({text: '−12.50', fill: neutrals.performance.axisName, fontSize: 11}, {x, y, silent: true})
+```
+
 ## 🔍 Pixel density {: #chart-pixel-density }
 
 A chart's canvases hold its CSS size times a pixel density. zrender reads the screen's density once, when its module
@@ -97,6 +117,7 @@ The rule for every hand-built HTML string, and its other gates, is in
 | Test | Checks |
 |---|---|
 | `lib/components/charts/chartFlagFont.test.ts` | With the real ECharts, rendered server-side to SVG: a chart created with `CHART_INIT_THEME` draws its legend, axis and pie labels with `'LF Flags'` first, also after `setOption(option, true)`. A static scan of the production sources: every `echarts.init(` passes exactly `CHART_INIT_THEME` as its second argument and `chartInitOptions(<its element>)` as its third, every chart included. `PIXEL_RATIO_PENDING` is kept, empty, for a chart that cannot migrate at once: a listed file that passes it, has no call or is gone fails the gate. And no module reaches ECharts' `init` under another name. The scan skips `lib/dev/designer-lab/`, whose engine creates a 1×1 probe that never paints. |
+| `lib/components/charts/drawnText.test.ts`, `legendColours.test.ts` | With the real ECharts: what is painted of a drawn text, and of a legend with an entry switched off and more than one page. |
 | `lib/components/charts/chartFont.load.test.ts` | The face is requested before the first paint, and a chart that painted before it arrived paints again once it is in. |
 | `lib/components/charts/chartPixelRatio.test.ts` | A chart is created at the density of that moment; a change of density re-arms the query and brings every live chart to it; the update in place runs on the real zrender, so an upgrade that moves its painter's members fails here. What it does not recognise, an SVG chart or a disposed one, it leaves alone, never throwing. |
 | `*.tooltipEscape.test.ts`: `AllocationPieChart`, `CandlestickChart` and `PriceChartFull` beside the charts, `CorrelationHeatmap` in `lib/features/risk/` | Fed a value that carries markup, the tooltip injects no element and shows the value as text; the heatmap's also requires the shared `escapeHtml`'s output, quotes included. |
@@ -104,6 +125,9 @@ The rule for every hand-built HTML string, and its other gates, is in
 
 Beside them:
 
+- `src/drawnChartText.gate.test.ts` (`./dev.py test front-utility core-unit`) reads the sources: no text drawn without
+  `drawnText`, no legend without `legendColours`, no font family of a chart's own, no label or axis pointer that leaves
+  its colour to ECharts.
 - `SemiDonutChart.test.ts` checks that a chart's `init` receives the canvas renderer and the screen's density.
 - `./dev.py test front-portfolio chart-pixel-ratio` (`e2e/portfolio/chart-pixel-ratio.spec.ts`) changes the density of
   a live Dashboard through Chromium's device metrics: its charts follow in place, the same instances and canvases, and a
