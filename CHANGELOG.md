@@ -453,6 +453,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Asset page: when the prices of another period or currency cannot be loaded, the previous chart no longer stays on screen as if it were the new one. The page says the prices could not be loaded, and shows only what it already has of the period you chose.
 - Asset page: the currency beside the price is now always the price's own, also while another currency is loading or when the exchange rate is missing.
 - The buttons drawn over a chart (line or candles, absolute or percentage, candle width) were faded and hard to read, always so on a phone, which has no pointer to hover with. They are now fully opaque.
+- **Dark theme**: in a long legend of a chart, the arrow you can press now stands out from the one that goes nowhere (it was the other way round), and the page number can be read. On the candles, the date and the price at the ends of the cross take the theme's colours.
+- **«Your Positions», Map, dark theme**: the names of the assets and of the groups can now be read on every tile and header.
+- **«Share Broker»**: a percentage of the half ring that falls on a neighbour's slice can now be read.
+- **Lots analysis, on a phone**: the «Weekly» label no longer covers the first name of the legend in the price and comparison charts.
+- **Signals with an axis of their own (RSI, MACD, OBV…)**: the name of the axis no longer covers the last date, and the figure of a highest or lowest value read from the data no longer hides under the buttons.
+- **«Your Positions», Period, bars view**: an amount so small that it is written as zero is no longer green or red.
+- **Coupons, on a phone**: the line of today no longer cuts the names of the rows and the rate.
 
 #### 🗂️ Files and storage
 

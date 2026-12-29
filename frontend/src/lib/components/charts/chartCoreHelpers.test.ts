@@ -173,6 +173,24 @@ describe('canonical overlay axis and reference helpers', () => {
         });
     });
 
+    it('writes the name of a second axis right of its line, clear of the last date, and no longer than the axis has room for', () => {
+        const [axis] = buildSecondaryYAxes(assignOverlaySignalAxes([signal({id: 'rsi', yAxisIndex: 1, axisLabel: 'RSI'})]), false).axes;
+        expect(axis.nameTextStyle.align).toBe('left');
+        expect(axis.nameTruncate.maxWidth).toBeLessThan(computeRightMargin(2) - computeRightMargin(1));
+    });
+
+    it('blanks the figure of a bound read from the data, never one the user typed', () => {
+        const data = [
+            {date: '2026-01-01', value: 26.69},
+            {date: '2026-01-02', value: 85.66},
+        ];
+        const assigned = assignOverlaySignalAxes([signal({id: 'rsi', yAxisIndex: 1, axisLabel: 'RSI', data})]);
+        const [auto] = buildSecondaryYAxes(assigned, false).axes;
+        expect([auto.min, 40, auto.max].map(auto.axisLabel.formatter)).toEqual(['', expect.stringContaining('40'), '']);
+        const [typed] = buildSecondaryYAxes(assigned, false, 0, true, {'legacy:1': {mode: 'custom', min: 20, max: 80}}).axes;
+        expect([typed.min, typed.max].map(typed.axisLabel.formatter)).toEqual([expect.stringContaining('20'), expect.stringContaining('80')]);
+    });
+
     interface AxisLabelFallbackCase {
         name: string;
         expectedKey: string;
