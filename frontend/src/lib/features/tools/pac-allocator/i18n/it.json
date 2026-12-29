@@ -71,7 +71,7 @@
           "modesHelp": "Un blocco per ogni valuta in cui compri su questo Broker: un Asset quotato in quella valuta si compra con le sue regole.",
           "priorityHelp": "Conta solo fra piani con lo stesso punteggio e lo stesso numero di operazioni: fra questi, vince il numero più basso. 0 = preferita. Se rispettarla peggiorerebbe il punteggio, il piano non cambia.",
           "addedFor": "Modalità {currency} aggiunta per comprare {asset}, con valori di partenza: controlla tipo di ordine, incremento e commissioni, poi applica.",
-          "notYetSupported": "Non ancora supportati: regime fiscale, minusvalenze, commissioni di vendita.",
+          "notYetSupported": "Il PAC compra soltanto: regime fiscale, minusvalenze e commissioni di vendita si impostano nel Ribilanciatore.",
           "fixBeforeApplying": "Alcuni campi non sono validi: correggi quelli in rosso per applicare.",
           "profileSave": {
             "button": "Salva nel broker",
@@ -946,7 +946,8 @@
         },
         "strategy": {
           "table": {
-            "leadTotal": "Le cifre valgono per la base degli obiettivi: {total}."
+            "leadTotal": "Le cifre valgono per la base degli obiettivi: {total}.",
+            "lead": "Quanto il piano può spendere al massimo, in commissioni, per rimettere a posto quei soldi. Se costa di più, li lascia dove sono."
           }
         },
         "summary": {

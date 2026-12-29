@@ -13,6 +13,9 @@ The Rebalancer adds a second switch beside **Buy**: **Sell**, on every route
 where you hold something. It is on by default, has its own **Minimum sale** and
 **Maximum sale**, and counts only with [**Invest and sell**](strategy.md#strategy).
 
+The **Price margin** of a route works against you on both sides: at 0.5%, a
+share quoted at 100 counts as 100.50 when you buy it and 99.50 when you sell it.
+
 A route never forces a trade: **Minimum purchase** applies only if the plan buys
 there, **Minimum sale** only if it sells there. To make the plan reach a given
 value of an Asset, give the Asset
