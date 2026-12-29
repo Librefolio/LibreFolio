@@ -3580,7 +3580,7 @@ def services_ai_export_one_at_a_time(verbose: bool = False, test_names: list = N
     """Run the AI Export queue (EX-P5): one export at a time per process (own temporary database, no network)."""
     print_section("Services: AI Export One at a Time (EX-P5)")
     print_info("Testing: backend/app/services/ai_export/turns.py, runtime_service.py (build_snapshot), api/v1/ai_export.py")
-    print_info("Tests: order, failure, cancel, closed page, no database connection while waiting, the two 90 s limits, 499 and 504")
+    print_info("Tests: order, failure, cancel, a page that closes while waiting or building, no database connection while waiting, the two 90 s limits, 499 and 504")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_ai_export_one_at_a_time.py", test_names)
     return run_command(cmd, "AI Export queue tests", verbose=verbose)
 
@@ -6700,7 +6700,7 @@ Note: No backend server required.
         "ai-export-one-at-a-time",
         services_ai_export_one_at_a_time,
         name="AI Export One at a Time",
-        desc="EX-P5: one export at a time per process, first come first served; a failed, cancelled or stuck export lets the next one start, a waiting one holds no database connection and leaves when its page closes (own temporary database)",
+        desc="EX-P5: one export at a time per process, first come first served; a failed, cancelled or stuck export lets the next one start, a waiting one holds no database connection, and either stops when its page closes (own temporary database)",
         isolation="pure",
     )
     add_test(

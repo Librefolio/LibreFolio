@@ -307,6 +307,44 @@ async def test_a_waiting_export_whose_page_closed_never_starts(export, builds):
 
 
 @pytest.mark.asyncio
+async def test_an_export_whose_page_closes_while_it_is_built_stops_and_the_next_one_starts(export, builds, open_connections):
+    closed = asyncio.Event()
+
+    async def page_closed() -> None:
+        await closed.wait()
+
+    first = export(page_closed)
+    await builds.wait_started(1)
+    second = export()
+    await _until(lambda: _waiting() == 1)
+    closed.set()
+    async with asyncio.timeout(GUARD_SECONDS):
+        with pytest.raises(turns.ExportClientLeftError):
+            await first
+    await builds.wait_started(2)
+    assert builds.ended == [], "nobody waited for the first one to end"
+    assert len(open_connections) == 1, "the first one gave its connection back"
+    builds.let_end(2)
+    assert await _value(second) == 2
+
+
+@pytest.mark.asyncio
+async def test_an_export_that_ended_as_its_page_closed_is_answered():
+    """Both in one step of the loop: the answer is there, and it costs nothing to give it."""
+    ended = asyncio.Event()
+
+    async def build() -> str:
+        await ended.wait()
+        return "built"
+
+    first = asyncio.create_task(turns.build_in_turn(build, client_left=ended.wait))
+    await _until(_running)
+    ended.set()
+    async with asyncio.timeout(GUARD_SECONDS):
+        assert await first == "built"
+
+
+@pytest.mark.asyncio
 async def test_a_waiting_export_holds_no_database_connection(export, builds, open_connections):
     first = export()
     await builds.wait_started(1)
@@ -536,6 +574,24 @@ async def test_the_route_waits_inside_the_request_and_drops_a_closed_page(engine
         await first.task
     assert first.status == 200
     assert builds.started == [1]
+
+
+@pytest.mark.asyncio
+async def test_the_route_stops_the_export_of_a_page_that_closed(engine, builds):
+    served = _app(engine, builds)
+    first = _Call(served)
+    await builds.wait_started(1)
+    first.left.set()
+    async with asyncio.timeout(GUARD_SECONDS):
+        await first.task
+    assert (first.status, builds.ended) == (499, [])
+
+    second = _Call(served)
+    await builds.wait_started(2)
+    builds.let_end(2)
+    async with asyncio.timeout(GUARD_SECONDS):
+        await second.task
+    assert second.status == 200
 
 
 @pytest.mark.asyncio
