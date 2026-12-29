@@ -16,6 +16,8 @@ from pathlib import Path
 import numpy
 import psutil
 
+from backend.app.services.platform import calculation_chief
+
 WORK = f"{__name__}:work"
 #: No task waits longer, whatever became of its test.
 PATIENCE_SECONDS = 25.0
@@ -46,6 +48,26 @@ def _sign(folder: Path) -> None:
     draft.replace(folder / f"{os.getpid()}.json")
 
 
+def _read_from(folder: Path, reading: str) -> None:
+    """From now on this process finds one of its memory readings in the test's folder: a number, or nothing for «unknown».
+    What it read is written beside, once for each time it looked; ``taken-back`` says that no more tasks are handed out."""
+
+    def read(*_: object) -> int | None:
+        found = (folder / reading).read_text(encoding="utf-8")
+        with (folder / f"{reading}-read").open("a", encoding="utf-8") as told:
+            told.write(f"{found or 'unknown'}\n")
+        return int(found) if found else None
+
+    takes_back = calculation_chief._Round._take_back
+
+    def take_back(*crew_and_turns: object) -> None:
+        takes_back(*crew_and_turns)
+        (folder / "taken-back").touch()
+
+    setattr(calculation_chief, reading, read)
+    calculation_chief._Round._take_back = take_back
+
+
 def work(raw: bytes) -> bytes:
     order = json.loads(raw)
     action, away = order["action"], os.getpid() != order["server"]
@@ -57,6 +79,8 @@ def work(raw: bytes) -> bytes:
         time.sleep(order["seconds"])
     if action == "die" and away:
         os.kill(os.getpid(), signal.SIGKILL)
+    if action == "read-from" and away:
+        _read_from(Path(order["folder"]), order["reading"])
     if action == "thread":
         threading.Thread(target=_parked.wait, daemon=True).start()
     if action in ("meet", "hold") and away:

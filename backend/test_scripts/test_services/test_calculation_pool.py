@@ -396,6 +396,53 @@ async def test_over_the_ceiling_half_way_the_chief_does_the_rest_alone(pool: Non
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("left_mb", "by_chief"), [pytest.param(49, 10, id="under-half-of-the-reserve"), pytest.param(50, 0, id="half-is-still-enough")])
+async def test_with_the_memory_running_out_half_way_the_chief_does_the_rest_alone(pool: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, left_mb: int, by_chief: int) -> None:
+    """Somebody else takes the memory while the helpers work: each ends the task it holds, and no other is handed out."""
+    monkeypatch.setattr(calculation_pool, "RESERVE_BYTES", 100 * MB)
+    signed = tmp_path / "signed"
+    signed.mkdir()
+    free = tmp_path / "memory_free_bytes"
+    free.write_text(str(1000 * MB))
+    await run_tasks(WORK, [task("chief", "read-from", folder=str(tmp_path), reading=free.name)], max_processes=2)
+
+    names = [f"task-{place}" for place in range(12)]
+    job = asyncio.create_task(run_tasks(WORK, [task(name, "hold", folder=str(signed)) if place < 2 else task(name) for place, name in enumerate(names)], max_processes=3))
+    await _working(signed, 2)
+    free.write_text(str(left_mb * MB))
+    looks = tmp_path / f"{free.name}-read"
+    if by_chief:
+        await _until((tmp_path / "taken-back").exists, "the chief took the other tasks back")
+    else:  # by the second look, it has done what it does after the first
+        await _until(lambda: looks.read_text().split().count(str(left_mb * MB)) > 1, "the chief looked twice")
+        assert not (tmp_path / "taken-back").exists()
+    (signed / "go").touch()
+    answers = _read(await job)
+
+    assert [answer["name"] for answer in answers] == names
+    assert sum(answer["pid"] == _chief_pid() for answer in answers) == by_chief
+    assert os.getpid() not in {answer["pid"] for answer in answers}, "every task was done, the ones in hand too"
+
+
+@pytest.mark.asyncio
+async def test_the_system_ends_the_helpers_first_then_the_chief_and_the_server_last(pool: None, tmp_path: Path) -> None:
+    """``oom_score_adj``: what Linux adds to a process's size when it must end one for lack of memory; 1000 comes first."""
+
+    def score(pid: int) -> int:
+        return int(Path(f"/proc/{pid}/oom_score_adj").read_text())
+
+    before = score(os.getpid())
+    job = asyncio.create_task(run_tasks(WORK, [task(name, "hold", folder=str(tmp_path)) for name in "ab"], max_processes=3))
+    *helpers, chief = await _working(tmp_path, 2)
+    scores = [score(helper["pid"]) for helper in helpers], score(chief["pid"]), score(os.getpid())
+    (tmp_path / "go").touch()
+    await job
+
+    # A server that starts above 900 keeps its chief there: nobody may lower its own
+    assert scores == ([1000, 1000], max(900, before), before)
+
+
+@pytest.mark.asyncio
 async def test_the_chief_reads_the_memory_again_before_it_forks(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
     # Room in the server's eyes; when the chief's turn comes, no machine has this much
     monkeypatch.setattr(calculation_pool, "HELPER_BYTES", 1 << 60)

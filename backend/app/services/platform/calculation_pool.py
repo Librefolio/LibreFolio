@@ -41,7 +41,7 @@ logger = get_logger(__name__)
 _MB = 1024 * 1024
 
 # Provisional, and prudent: the measures of the export (EX-P7) decide them.
-#: The memory left to the rest of the server: never counted as free.
+#: The memory left to the rest of the server: never counted as free. Under half of it, a job at work hands out no more.
 RESERVE_BYTES = 512 * _MB
 #: The chief with its libraries, until it runs: then it is already part of the memory in use.
 CHIEF_BYTES = 250 * _MB
@@ -127,6 +127,7 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         seconds=round(time.monotonic() - started, 2),
         held_mb=None if result.held_bytes is None else result.held_bytes // _MB,
         over_ceiling=result.over_ceiling,
+        memory_short=result.memory_short,
     )
     return result.answers
 

@@ -16,7 +16,8 @@ process, and why:
 - **A task that fails, or whose helper dies, has no answer here** (None). The server computes it again itself, and there
   the error keeps its class.
 - **Over the memory ceiling it hands out nothing more:** each helper ends the task it holds, and the chief does the rest
-  alone.
+  alone. The same when somebody else takes the memory, and less than half of the reserve is left free.
+- **If the memory ends all the same**, the system ends a helper first, then the chief, and the server last.
 - **No helper outlives the server.** While the server lives, it ends them with the chief, as one process group; when it is
   gone, the chief does. A helper whose chief was killed cannot deliver its next answer, so it leaves.
 
@@ -39,7 +40,7 @@ from typing import NoReturn
 
 from backend.app.logging_config import configure_logging, get_logger
 from backend.app.services.platform.memory_limits import memory_free_bytes, memory_held_bytes
-from backend.app.services.platform.worker_process import resolve_handler, server_gone_signal
+from backend.app.services.platform.worker_process import end_before_the_others, resolve_handler, server_gone_signal
 
 logger = get_logger(__name__)
 
@@ -47,8 +48,10 @@ Calculation = Callable[[bytes], bytes]
 
 #: A task's place travels as one byte, which no two helpers can read by halves: more tasks go in more rounds.
 ROUND_TASKS = 255
-#: How often the chief looks at the memory that it and its helpers hold.
+#: How often the chief looks at the memory: what it and its helpers hold, and what is left free.
 _MEMORY_LOOK_SECONDS = 0.5
+#: A helper's number for the system's choice, the highest there is: above its chief's (``worker_process``).
+_HELPER_SCORE = 1000
 _FAILED, _DONE = b"\x00", b"\x01"
 
 _logging_ready = False
@@ -78,6 +81,8 @@ class CalculationResult:
     held_bytes: int | None
     #: The chief stopped handing out tasks because of the ceiling.
     over_ceiling: bool
+    #: Or because too little was left free.
+    memory_short: bool
 
 
 def compute(function: Calculation, task: bytes) -> bytes:
@@ -99,6 +104,7 @@ def lead(job: CalculationJob) -> CalculationResult:
     function = resolve_handler(job.function_path)
     answers: list[bytes | None] = [None] * len(job.tasks)
     most_helpers, held, over_ceiling = 0, None, False
+    memory_short = False
     for start in range(0, len(job.tasks), ROUND_TASKS):
         places = range(start, min(start + ROUND_TASKS, len(job.tasks)))
         helpers = 0 if over_ceiling else _helpers_now(job, len(places))
@@ -108,9 +114,10 @@ def lead(job: CalculationJob) -> CalculationResult:
             most_helpers = max(most_helpers, crew.helpers)
             held = max((share for share in (held, crew.held_bytes) if share is not None), default=None)
             over_ceiling = crew.over_ceiling
+            memory_short = memory_short or crew.memory_short
             places = crew.left
         _work_alone(function, job.tasks, places, answers)
-    return CalculationResult(answers=answers, helpers=most_helpers, held_bytes=held, over_ceiling=over_ceiling)
+    return CalculationResult(answers=answers, helpers=most_helpers, held_bytes=held, over_ceiling=over_ceiling, memory_short=memory_short)
 
 
 def _log_as_the_server(log_level: str) -> None:
@@ -160,6 +167,7 @@ class _Round:
         self.helpers = 0
         self.held_bytes: int | None = None
         self.over_ceiling = False
+        self.memory_short = False
         #: The places nobody was given: the chief's own work.
         self.left: list[int] = []
 
@@ -197,6 +205,7 @@ class _Round:
     def _help(self, turns: int, sender: Connection) -> NoReturn:
         """A helper's whole life. Nothing of the chief's may run in it, so it always ends here."""
         try:
+            end_before_the_others(_HELPER_SCORE)
             _let_go_of_the_pipes(keep={turns, sender.fileno()})
             while turn := os.read(turns, 1):
                 try:
@@ -217,7 +226,7 @@ class _Round:
                 os._exit(1)
             for receiver in ready:
                 self._receive(receiver)
-            if not self.over_ceiling and time.monotonic() >= self._look_at:
+            if not (self.over_ceiling or self.memory_short) and time.monotonic() >= self._look_at:
                 self._look_at = time.monotonic() + _MEMORY_LOOK_SECONDS
                 self._look_at_the_memory(turns)
 
@@ -234,11 +243,12 @@ class _Round:
 
     def _look_at_the_memory(self, turns: int) -> None:
         held = memory_held_bytes((os.getpid(), *self._crew.values()))
-        if held is None:
-            return
-        self.held_bytes = max(held, self.held_bytes or 0)
-        if held > self._job.ceiling_bytes:
-            self.over_ceiling = True
+        if held is not None:
+            self.held_bytes = max(held, self.held_bytes or 0)
+            self.over_ceiling = held > self._job.ceiling_bytes
+        free = memory_free_bytes()
+        self.memory_short = free is not None and free < self._job.reserve_bytes // 2
+        if self.over_ceiling or self.memory_short:
             self._take_back(turns)
 
     def _take_back(self, turns: int) -> None:

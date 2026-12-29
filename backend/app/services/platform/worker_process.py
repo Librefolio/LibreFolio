@@ -8,6 +8,7 @@ already imported them: they never fork.)
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import multiprocessing
 import os
@@ -18,10 +19,13 @@ import time
 import traceback
 from collections.abc import Callable
 from multiprocessing.connection import Connection
+from pathlib import Path
 from typing import Any, Protocol
 
 #: The libraries that open one thread per CPU, each limited to one.
 _THREAD_LIMITS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+#: What the system adds to the size of a worker its server owns, when it must end a process for lack of memory (0 … 1000).
+_OWNED_WORKER_SCORE = 900
 #: A request in a pipe: its length in this many bytes, then the request.
 REQUEST_HEADER_BYTES = 8
 _READ_BYTES = 1024 * 1024
@@ -65,6 +69,14 @@ def server_gone_signal() -> int:
     if parent is None:
         raise RuntimeError("only a process started by multiprocessing has a server to watch")
     return parent.sentinel
+
+
+def end_before_the_others(score: int) -> None:
+    """With no memory left, Linux ends the process with the highest score: about its thousandths of the memory, plus this
+    number. So a server that grew while its workers calculate outlives them. A process may only raise its own number."""
+    with contextlib.suppress(OSError, ValueError):  # not Linux, or closed to it: the system chooses by size alone
+        own = Path("/proc/self/oom_score_adj")
+        own.write_text(str(max(score, int(own.read_text()))))
 
 
 def limit_numeric_threads() -> None:
@@ -135,14 +147,17 @@ def serve(handler_path: str, requests: Requests, response_connection: Connection
 
 def owned_worker_main(handler_path: str, request_connection: Connection, response_connection: Connection) -> None:
     """The first function of a worker its server owns (``SpawnWorkerPool(owns_workers=True)``): a session, so a process
-    group, of its own, which the server ends whole; and it leaves when the server is gone."""
+    group, of its own, which the server ends whole; it leaves when the server is gone, and the system ends it before the
+    server."""
     os.setsid()
+    end_before_the_others(_OWNED_WORKER_SCORE)
     serve(handler_path, PipeRequests(request_connection), response_connection)
 
 
 __all__ = [
     "REQUEST_HEADER_BYTES",
     "PipeRequests",
+    "end_before_the_others",
     "limit_numeric_threads",
     "owned_worker_main",
     "peak_rss_bytes",
