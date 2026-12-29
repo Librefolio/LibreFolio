@@ -43,14 +43,14 @@ A **Plan available** carries one of two badges:
   an estimate, not a proof. When more searching can improve the plan, the page asks whether to
   [keep searching](strategy.md#keep-searching).
 
-In **How good it is**, a tick marks a proven plan. Otherwise the box, like the badge, goes from green to yellow the
+In **How good it is**, a tick marks a proven plan. Otherwise the box, like the badge, goes from green to amber the
 further the plan may be from the best, and a bar shows where it stands. When that distance is not known, the box is
-yellow.
+amber.
 
 !!! example "Local optimum within 2.00 €"
 
     The best possible plan should score at most 2.00 € less than this one. The larger the plan, the more euros it takes
-    to turn the colour yellow.
+    to turn the colour amber.
 
 <!-- [Screenshot Placeholder: pac-result-margin — the header of a plan «Local optimum within …», with the two boxes and the colour bar] -->
 
