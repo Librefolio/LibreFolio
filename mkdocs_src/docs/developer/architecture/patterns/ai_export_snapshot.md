@@ -87,6 +87,33 @@ An export takes about 14 s of CPU on a small server, and several at once share t
 The page waits `AI_EXPORT_TIMEOUT_MS` (90 s, `aiExportClient.ts`) for this call only. It cannot tell a wait from a
 slow calculation, so after 15 s it shows one generic line.
 
+### ⚙️ More Processes for Many Assets {: #processes }
+
+The indicators of the held assets are most of an export's work. With five assets or more they are shared out among
+processes (`components/technical_shared/series_processes.py`):
+
+```mermaid
+flowchart LR
+    R["Read the rows of every asset<br/>one database turn"] --> P["One task per asset<br/>plain values, pickled"]
+    P --> C["The chief<br/>imports the indicators once"]
+    C --> H1["Helper"]
+    C --> H2["Helper"]
+    H1 --> O["Answers<br/>in the order of the assets"]
+    H2 --> O
+```
+
+- **The bytes do not change.** Every process runs `compute_asset_series()`, as the server does for a page, so the
+  export is the same with one process or five. A new indicator must sort any `set` of texts before it reaches its
+  answer: each process orders a set its own way.
+- **How many.** One helper per five assets, from two to four; fewer when the machine lacks CPUs or free memory; at most
+  `LIBREFOLIO_AI_EXPORT_PROCESSES`, the server included. With one CPU, or fewer than five assets, the server does it all.
+- **The database is free meanwhile.** The rows are read first, in one turn; the calculation holds no connection.
+- **A fault costs time, never the export.** What a process does not deliver, because it died, was too slow or ran out of
+  memory, the server computes (`services/platform/calculation_pool.py`).
+- **Pages go first.** These processes have a lower CPU priority than the server, and end 15 s after the last export.
+
+Only the export does this: a chart or a page asks `get_prices_bulk()`, which stays in the server.
+
 ### 📅 The Period
 
 Before anything is built, `prepare_request()` bounds the requested period: it ends
