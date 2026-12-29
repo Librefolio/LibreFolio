@@ -7,7 +7,7 @@
  * - the axis is an axis of returns (`type: 'value'`) from the first lower bound to the last upper bound, with thresholds on it
  *   (a tick count, written by the caller's formatter) — the two ends alone were the CSS bars' axis;
  * - one datum per bin, carrying its real edges and count, so a non-uniform grid draws as it is;
- * - the fill: the bar holding the cut is the warning, the bars beyond it the loss at 80 %, the rest the neutral surface, and the
+ * - the fill: the bar holding the cut is the warning, the bars beyond it the loss at 80 %, the rest the neutral bar, and the
  *   straddling bar is never in the tail;
  * - the cut is a line at the published value, `0` included, and no line without one;
  * - a bar is as wide as its span less the gap, a bar with observations never rounds away to nothing, an empty bin draws no bar
@@ -25,7 +25,7 @@ import {barGeometry, binColor, buildReturnHistogramOption, histogramTooltipPosit
 
 const WARNING = '#ae4e00';
 const LOSS_80 = 'rgba(200,40,56,0.8)';
-const NEUTRAL = '#d8e0dc';
+const NEUTRAL = '#7e8984';
 
 /** Seven bars, the cut at −2.1 inside bar 2: bars 0 and 1 lie entirely beyond it. */
 const BINS: HistogramBin[] = [

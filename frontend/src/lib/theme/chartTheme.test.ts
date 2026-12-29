@@ -309,7 +309,7 @@ const NEUTRAL_READS: Readonly<Record<string, NeutralRead>> = {
     'trajectory.name': '--lf-text-primary',
     'trajectory.halo': '--lf-surface-card',
     'trajectory.hollow': translucent('--lf-surface-card', 0, 0),
-    'returnHistogram.bar': '--lf-surface-neutral',
+    'returnHistogram.bar': '--lf-border-input',
     'returnHistogram.axis': '--lf-chart-grid',
     'returnHistogram.axisText': '--lf-text-muted',
     'returnHistogram.hoverBand': translucent('--lf-text-muted', 0.16, 0.14),

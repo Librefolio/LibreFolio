@@ -82,7 +82,7 @@ export interface HistogramDatum {
     itemStyle: {color: string};
 }
 
-/** The bar's fill: the cut, the losses' tail, the gains' tail (RN-18), or the neutral surface. The cut wins over both tails. */
+/** The bar's fill: the cut, the losses' tail, the gains' tail (RN-18), or the neutral bar. The cut wins over both tails. */
 export function binColor(bin: Pick<HistogramBin, 'holdsCut' | 'belowCut' | 'aboveGain'>, dark: boolean, scope?: Element | null): string {
     if (bin.holdsCut) return themed(RETURN_HISTOGRAM_COLORS.cut, dark);
     if (bin.belowCut) return themed(RETURN_HISTOGRAM_COLORS.tail, dark);
