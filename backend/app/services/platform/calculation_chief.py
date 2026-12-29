@@ -143,6 +143,9 @@ def _helpers_now(job: CalculationJob, tasks: int) -> int:
         # Right answers, slowly, for ever: said aloud, or nobody would look for the library that opened it
         logger.warning("Calculation not shared out: its process has more than one thread", threads=threads, tasks=tasks)
         return 0
+    if memory_held_bytes((os.getpid(),)) is None:
+        logger.warning("Calculation not shared out: the memory it holds cannot be measured, so nothing would stop its helpers", tasks=tasks)
+        return 0
     free = memory_free_bytes()
     return 0 if free is None else helpers_that_fit(wanted, free - job.reserve_bytes, helper_bytes=job.helper_bytes)
 
