@@ -17,7 +17,7 @@ import signal
 import sys
 import time
 import weakref
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 
 import psutil
@@ -358,12 +358,51 @@ async def test_a_chief_that_works_alone_keeps_to_the_time_too(pool: None, monkey
 
 
 @pytest.mark.asyncio
-async def test_a_job_whose_time_was_up_before_its_turn_is_all_the_server_s(pool: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(calculation_pool, "HAND_BACK_SECONDS", 0.0)
-    for allowed in (2, 3):
-        answers = await run_tasks(WORK, [task(name) for name in "abc"], max_processes=allowed)
-        assert _names(answers) == ["a", "b", "c"] and _pids(answers) == {os.getpid()}
+@pytest.mark.parametrize("allowed", [pytest.param(2, id="the-chief-alone"), pytest.param(3, id="with-helpers")])
+async def test_a_job_whose_time_was_up_while_the_chief_started_is_all_the_server_s(pool: None, monkeypatch: pytest.MonkeyPatch, allowed: int) -> None:
+    monkeypatch.setattr(calculation_pool, "HAND_BACK_SECONDS", 0.05)
+    answers = await run_tasks(WORK, [task(name) for name in "abc"], max_processes=allowed)
+    assert _names(answers) == ["a", "b", "c"] and _pids(answers) == {os.getpid()}
     assert calculation_pool._pool is not None and calculation_pool._pool.process_ids, "barrier: a chief was asked, and is still there"
+
+
+@pytest.mark.asyncio
+async def test_a_call_still_in_line_when_its_time_is_up_asks_the_chief_nothing(pool: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    first = asyncio.create_task(run_tasks(WORK, [task(name, "hold", folder=str(tmp_path)) for name in "abc"], max_processes=3))
+    *helpers, chief = await _working(tmp_path, 2)
+    with capture_logs() as lines, monkeypatch.context() as short:
+        short.setattr(calculation_pool, "HAND_BACK_SECONDS", 0.5)
+        second = asyncio.create_task(run_tasks(WORK, [task(name) for name in "de"], max_processes=3))
+        await _until(second.done, "the second call answered while the first one is at work")
+    assert not first.done() and _names(await second) == ["d", "e"] and _pids(await second) == {os.getpid()}
+    assert [(line["log_level"], line["error_type"]) for line in lines] == [("warning", "SpawnWorkerLateError")]
+
+    (tmp_path / "go").touch()
+    assert {helper["pid"] for helper in helpers} <= _pids(await first), "the first call lost nothing"
+    assert _pids(await run_tasks(WORK, [task("next")], max_processes=2)) == {chief["pid"]}, "and the chief is free again"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "stuck_first",
+    [pytest.param(lambda: run_tasks(WORK, [task("a")], max_processes=2), id="a-call")],
+)
+async def test_two_stuck_chiefs_never_cost_a_call_twice(pool: None, monkeypatch: pytest.MonkeyPatch, stuck_first: Callable[[], Awaitable[object]]) -> None:
+    """The first one is ended after 3 s, with the second call in line behind it: a chief of its own, stuck too, would take
+    3 s more. With the real limits, the two together would last about as long as an export may."""
+
+    def nothing_yet(_: MessageReader) -> None:
+        time.sleep(0.05)
+
+    monkeypatch.setattr(calculation_pool, "JOB_SECONDS", 3.0)
+    monkeypatch.setattr(calculation_pool, "HAND_BACK_SECONDS", 2.0)
+    monkeypatch.setattr(spawn_worker.MessageReader, "read_part", nothing_yet)
+    first = asyncio.ensure_future(stuck_first())
+    await _until(lambda: calculation_pool._pool is not None and bool(calculation_pool._pool.process_ids), "the first chief starting")
+    asked = time.monotonic()
+    assert _pids(await run_tasks(WORK, [task("b")], max_processes=2)) == {os.getpid()}
+    assert time.monotonic() - asked < 4.5
+    await first
 
 
 @pytest.mark.asyncio

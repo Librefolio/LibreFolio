@@ -32,6 +32,7 @@ from backend.app.services.risk.quant.spawn_worker import (
     SpawnWorkerCancelledError,
     SpawnWorkerCrashedError,
     SpawnWorkerError,
+    SpawnWorkerLateError,
     SpawnWorkerPool,
     SpawnWorkerRemoteError,
     SpawnWorkerTimeoutError,
@@ -490,6 +491,33 @@ async def test_a_job_that_looks_at_its_worker_just_closed_ends_with_the_pool_s_o
             await job
         await asyncio.to_thread(shutdown.join, PATIENCE_SECONDS)
         assert closed.is_set() and _gone(worker)
+    finally:
+        await pool.shutdown()
+
+
+@pytest.mark.asyncio
+@KINDS
+async def test_the_wait_in_line_counts_only_for_a_job_that_says_so(monkeypatch: pytest.MonkeyPatch, owns_workers: bool) -> None:
+    pool = _pool(owns_workers=owns_workers)
+    seen: list[dict[str, float]] = []
+    monkeypatch.setattr(pool._lanes[0], "run", lambda payload, **times: seen.append(times) or payload)
+    try:
+        lane = pool._available.get_nowait()  # another job is at work
+        with pytest.raises(SpawnWorkerLateError):
+            await pool.submit("late", start_within=0.05)
+        assert seen == [] and pool._pending == 0
+
+        jobs = [asyncio.create_task(pool.submit(name, **times)) for name, times in (("in time", {"start_within": PATIENCE_SECONDS / 2}), ("any time", {}))]
+        await _until(lambda: pool._pending == 2, "both in line")
+        await asyncio.sleep(0.05)
+        pool._available.put_nowait(lane)
+        assert await asyncio.gather(*jobs) == ["in time", "any time"]
+        counted, not_counted = seen
+        assert counted["queue_wait_seconds"] >= 0.05 and counted["timeout_seconds"] == PATIENCE_SECONDS - counted["queue_wait_seconds"]
+        assert not_counted["queue_wait_seconds"] >= 0.05 and not_counted["timeout_seconds"] == PATIENCE_SECONDS
+
+        with pytest.raises(ValueError, match="before its time is over"):
+            await pool.submit("never", start_within=PATIENCE_SECONDS)
     finally:
         await pool.shutdown()
 
