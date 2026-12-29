@@ -9,6 +9,7 @@
     import {onMount, tick} from 'svelte';
     import type * as echarts from 'echarts';
     import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import {legendColours} from '$lib/components/charts/legendColours';
     import {t} from '$lib/i18n';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {buildGridColors, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
@@ -103,7 +104,7 @@
                 left: 0,
                 itemWidth: 10,
                 itemHeight: 10,
-                textStyle: {color: grid.textColor, fontSize: 11},
+                ...legendColours(neutrals, 11),
                 // The actual weight has a colour per row: its swatch is an outline in the text colour, on the card.
                 data: [
                     {name: tooltipText.target, itemStyle: {color: ideal}},
