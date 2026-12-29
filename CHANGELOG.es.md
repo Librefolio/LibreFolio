@@ -347,6 +347,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel y página del bróker**: cuando los datos no se podían cargar, mostraban cifras a cero y «No hay datos disponibles», como una cuenta vacía, sin decir que algo había fallado. Ahora dicen «No se han podido cargar los datos.», con **Reintentar**.
 - **Panel y página del bróker, pestaña Transacciones**: cuando la lista no se podía leer, nada lo decía, y al cambiar el periodo o los brókers seguían las filas anteriores. Ahora la pestaña dice «No se han podido cargar los datos.», con **Reintentar**.
 - **Panel y página del bróker, «Actualizar»**: cuando fallaba, el mensaje mostraba las palabras técnicas de la petición (como «Request failed with status code 500»). Ahora muestra el motivo que da el servidor, cuando lo hay.
+- **«Tus posiciones», Periodo, vista de barras, en el teléfono**: los nombres de los activos, las palabras «Abiertas» y «Cerradas» y el título de los otros efectos estaban en negro en los dos temas, ilegibles en el oscuro. Ahora toman los colores del tema, y los importes ya no quedan debajo de «Abiertas» y «Cerradas».
 
 #### 📦 Activos: lista, búsqueda y edición
 

@@ -347,6 +347,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard e pagina del broker**: se i dati non si potevano caricare, mostravano cifre a zero e «Nessun dato disponibile», come un conto vuoto, senza dire che qualcosa era andato storto. Ora dicono «Non è stato possibile caricare i dati.», con **Riprova**.
 - **Dashboard e pagina del broker, scheda Transazioni**: se l'elenco non si poteva leggere, niente lo diceva, e cambiando periodo o broker restavano le righe di prima. Ora la scheda dice «Non è stato possibile caricare i dati.», con **Riprova**.
 - **Dashboard e pagina del broker, «Aggiorna»**: se falliva, il messaggio mostrava le parole tecniche della richiesta (come «Request failed with status code 500»). Ora mostra il motivo dato dal server, quando c'è.
+- **«Le tue posizioni», Periodo, vista a barre, sul telefono**: i nomi degli asset, le parole «Aperte» e «Chiuse» e il titolo degli altri effetti erano neri in tutti e due i temi, illeggibili in quello scuro. Ora prendono i colori del tema, e gli importi non finiscono più sotto «Aperte» e «Chiuse».
 
 #### 📦 Asset: elenco, ricerca e modifica
 
