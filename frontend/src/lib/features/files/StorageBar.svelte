@@ -28,15 +28,17 @@
 
     // The fill of each part: a role of the design system, never a colour written by hand.
     const FILL: Record<StorageSegmentId | 'free', string> = {
-        database: 'bg-lf-brand',
+        database: 'bg-lf-cat-stock',
         uploads: 'bg-lf-info',
         brokerReports: 'bg-lf-success',
         backups: 'bg-lf-warning',
         restore: 'bg-lf-danger',
-        dataOther: 'bg-lf-checked',
+        dataOther: 'bg-lf-muted',
         disk: 'bg-lf-neutral',
         free: 'bg-transparent',
     };
+    // Empty, the free space has no colour to show in the legend: its dot takes an edge. The bar's track has its own.
+    const FREE_DOT = 'ring-1 ring-inset ring-lf-input';
 
     interface Props {
         /** Open the «Advanced» panel of the limit and bring it into view once the bar is drawn (C9-1, `/files?storage=limit`). */
@@ -138,7 +140,7 @@
     const barSegments = $derived.by((): LinkedSegment[] => {
         if (model === null) return [];
         const parts = model.segments.map((segment) => ({id: segment.id, percent: segment.percent, fill: FILL[segment.id], attrs: {'data-bytes': segment.bytes}}));
-        return model.mode === 'data' ? parts : [...parts, {id: 'free', percent: model.freePercent, fill: FILL.free, attrs: {'data-bytes': model.freeBytes}}];
+        return model.mode === 'data' ? parts : [...parts, {id: 'free', percent: model.freePercent, fill: FILL.free, dot: FREE_DOT, attrs: {'data-bytes': model.freeBytes}}];
     });
 
     const summary = $derived.by(() => {

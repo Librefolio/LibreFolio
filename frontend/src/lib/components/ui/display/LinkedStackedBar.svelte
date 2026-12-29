@@ -96,7 +96,7 @@
             onfocusin={() => (pointed = segment.id)}
             onfocusout={() => (pointed = null)}
         >
-            <span class="inline-block shrink-0 {dotClass} {segment.fill}" aria-hidden="true"></span>
+            <span class="inline-block shrink-0 {dotClass} {segment.fill} {segment.dot ?? ''}" aria-hidden="true"></span>
             {@render row(segment)}
         </li>
     {/each}
