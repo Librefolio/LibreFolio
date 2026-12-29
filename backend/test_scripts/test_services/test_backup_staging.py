@@ -214,10 +214,10 @@ import pytest
 from structlog.testing import capture_logs
 
 from backend.app.config import get_data_dir
+from backend.app.config.work_dir import work_dir
 from backend.app.db import post_migration
 from backend.app.db.post_migration.base import PostMigrationReport
 from backend.app.services.financial_math.ledger_totals import CONTROL_TOTALS_VERSION, ControlTotals, control_totals
-from backend.app.config.work_dir import work_dir
 from backend.app.services.platform.instance_backup import envelope, snapshot, staging
 from backend.app.services.platform.instance_backup.archive import BuiltArchive, build_archive
 from backend.app.services.platform.instance_backup.jobs import _RunLock
