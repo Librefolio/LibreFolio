@@ -1129,6 +1129,16 @@ def services_memory_limits(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Memory limits tests", verbose=verbose)
 
 
+def services_memory_cleanup(verbose: bool = False, test_names: list = None) -> bool:
+    """Test Python's cleaning of abandoned objects, made rarer once the server has started."""
+    print_section("Services: Memory Cleanup")
+    print_info("Testing: backend/app/services/platform/memory_cleanup.py")
+    print_info("Tests: the last step of the start, what it sets apart, called twice, a ring of abandoned objects still cleaned")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_memory_cleanup.py", test_names)
+    return run_command(cmd, "Memory cleanup tests", verbose=verbose)
+
+
 def services_owned_workers(verbose: bool = False, test_names: list = None) -> bool:
     """Test a spawned worker that its server ends at once, whole, and that leaves with its server."""
     print_section("Services: Owned Workers")
@@ -4419,6 +4429,15 @@ Note: No backend server required.
         services_memory_limits,
         name="Memory Limits",
         desc="platform/memory_limits.py on made-up /proc and cgroup folders: MemAvailable, cgroup v2 and v1, the tightest of every ancestor, the files the kernel can drop taken off, never below zero, unknown when a file cannot be read; the memory a set of processes holds, by share",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "memory-cleanup",
+        services_memory_cleanup,
+        name="Memory Cleanup",
+        desc="platform/memory_cleanup.py: the last startup step, never skipped, sets the thresholds and what the start leaves apart; nothing abandoned is kept; called twice it changes nothing more; a ring abandoned later is still cleaned, young or old",
+        # PURE: the collector of the pytest process, put back as it was after each test.
         isolation="pure",
     )
     add_test(

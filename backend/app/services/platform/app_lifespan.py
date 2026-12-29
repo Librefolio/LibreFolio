@@ -51,6 +51,7 @@ from backend.app.services.platform.instance_backup.owner import assign_restored_
 from backend.app.services.platform.instance_backup.restart_request import start_watching, stop_watching
 from backend.app.services.platform.instance_key_check import run_instance_key_check_at_start
 from backend.app.services.platform.lifecycle import Step, run_shutdown_steps, run_startup_steps
+from backend.app.services.platform.memory_cleanup import make_cleanup_rarer
 from backend.app.services.platform.plugin_secrets_check import log_plugin_secrets_check
 from backend.app.services.platform.restore_guard import probe_owner_assignment, probe_restore_state, restore_interrupted
 from backend.app.services.platform.scheduler import get_shutdown_event, scheduler_loop
@@ -338,6 +339,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     Step("idle-monitor", lambda: start_idle_monitor()),
     # The restart «dev.py backup restore» asks for, to apply its restore at once: also on an instance that serves no data
     Step("restart-requests", lambda: start_watching()),
+    # Last: what the start leaves in memory is set apart from Python's cleaning, which would stop every page to look at it
+    Step("memory-cleanup", lambda: make_cleanup_rarer()),
 )
 
 #: Run in the lifespan's ``finally``: also when serving ended with an error.
