@@ -62,7 +62,7 @@ class _Export:
     starts_early: bool = True
     start_works: bool = True
 
-    async def start(self, _context: BuildContext) -> asyncio.Task[None] | None:
+    async def start(self, context: BuildContext) -> asyncio.Task[None] | None:
         """The processes that start meanwhile: they take longer than any test, unless somebody ends them."""
 
         async def _starting() -> None:
@@ -72,9 +72,12 @@ class _Export:
                 self.start_ended_by = "cancelled"
                 raise
 
+        def _moved() -> int:
+            raise RuntimeError("the assets moved cannot be counted") from OSError("the disk cannot be read")
+
         self.steps.append("start")
         if not self.start_works:
-            raise RuntimeError("the assets moved cannot be counted")
+            await context.resource(ResourceKey("test.assets_moved", int), _moved)
         starting = asyncio.create_task(_starting()) if self.starts_early else None
         await asyncio.sleep(0)
         return starting
@@ -256,7 +259,9 @@ async def test_a_start_that_fails_costs_the_time_it_would_have_saved_and_nothing
         async with sections_built_ahead(context, [dataset], detail_level=DetailLevel.STANDARD):
             assert export.steps == ["start", "read"] and export.built == ["summary"], "the rest goes on as if it had not been tried"
             assert await _composed(context, [dataset]) == [[("portfolio.prices", "prices series"), ("portfolio.summary", "summary ")], []]
-    assert [(line["log_level"], line["error_type"]) for line in said] == [("warning", "RuntimeError")], "once, and without its text"
+    [line] = said
+    assert (line["log_level"], line["error_type"]) == ("warning", "OSError"), "the failure, not its wrapper"
+    assert str(line["exc_info"]) == "the assets moved cannot be counted"
 
 
 # =============================================================================
