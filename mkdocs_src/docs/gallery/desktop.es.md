@@ -1557,12 +1557,12 @@ Las exposiciones a las que apunta el plan frente a las que alcanza: por tipo de 
     <img class="gallery-img" data-category="tools" data-name="pac-result-exposures" alt="PAC — Exposiciones">
 </div>
 
-### 🔬 PAC — Prueba y solucionador
+### 🔬 PAC — Prueba y solver
 
-La prueba detrás del resultado y los detalles del solucionador.
+La prueba detrás del resultado y los detalles del solver.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prueba y solucionador">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="🔬 PAC — Prueba y solver">
 </div>
 
 ### ⚖️ Reequilibrador — Tus posiciones

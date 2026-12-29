@@ -1485,12 +1485,12 @@ Le catalogue des outils avec la carte de l'allocateur PAC, sa paire de versions 
     <img class="gallery-img" data-category="tools" data-name="hub" alt="🗂️ Hub des outils">
 </div>
 
-### 💶 PAC — Liquidité
+### 💶 PAC — Liquidités
 
-L'étape Liquidité avec la trésorerie provenant d'un courtier, un nouveau versement et un compte externe.
+L'étape Liquidités avec la trésorerie provenant d'un courtier, un nouveau versement et un compte externe.
 
 <div class="screenshot-container">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidité">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Liquidités">
 </div>
 
 ### 🏦 PAC — Courtiers

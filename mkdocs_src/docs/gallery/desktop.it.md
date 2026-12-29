@@ -1487,7 +1487,7 @@ Il catalogo Strumenti con la scheda dell'allocatore PAC, la sua coppia di versio
 
 ### 💶 PAC — Cassa
 
-Il passaggio Liquidità con contante da un broker, un nuovo versamento e un conto esterno.
+Il passaggio Cassa con contante da un broker, un nuovo versamento e un conto esterno.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="💶 PAC — Cassa">
