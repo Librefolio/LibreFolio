@@ -224,8 +224,9 @@ flowchart LR
    build is deleted first, so a checkout where git cannot answer gets `unknown`, not the old value.
 2. **Resource cache**: `scripts/update_js_cache.py`, strict (see [The resource cache](#resource-cache) below).
 3. **Frontend**: rebuilt in production mode when needed (see [When the frontend is rebuilt](#frontend-rebuild)).
-4. **Documentation**: `mkdocs build` when `mkdocs_src/site/index.html` is missing or older than any `.md` under
-   `mkdocs_src/docs/`.
+4. **Documentation**: `mkdocs build` when its last build did not finish (stopped, killed or failed), or when a `.md`
+   under `mkdocs_src/docs/` is newer than it. `dev.py` writes `mkdocs_src/.site-whole` only after a build that ended
+   with 0; `dev.py server` reads the same file.
 5. **`requirements.txt`**: regenerated with `pipenv requirements` when missing or older than `Pipfile.lock`.
 6. **`VERSION`**: the frozen version, written into a file, since the image has no `.git/`.
 
