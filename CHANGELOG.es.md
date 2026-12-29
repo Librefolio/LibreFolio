@@ -192,6 +192,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el Asignador PAC y el Reequilibrador de cartera, mantener pulsada una flecha en casi todos los campos numéricos cambia el valor cada vez más deprisa. En el Reequilibrador, el importe «Personalizada» del paso Estrategia también se cambia con las flechas, y cada posición muestra su bróker en una línea.
 - **Asignador PAC**: cuando no hay solución, la página dice cuánta de la liquidez elegida no puede alcanzar el plan, y cómo usarla.
 - Asignador PAC y Reequilibrador de cartera: el total bajo la tabla de liquidez ahora dice «Queda disponible al final del plan, en total». En el Reequilibrador, la ayuda de «Queda en liquidez» dice que los impuestos que reservaste no se cuentan ahí.
+- **Las barras del paso Objetivos** (Asignador PAC y Reequilibrador de cartera) están ahora entre «Objetivo %» y «Límites». Cuando no caben en la tabla se ocultan, y los nombres ya no quedan tapados; «Columnas» las vuelve a mostrar.
 
 #### 🤖 Exportación IA
 

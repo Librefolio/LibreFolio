@@ -192,6 +192,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Dans l'Allocateur PAC et le Rééquilibreur de portefeuille, maintenir une flèche dans la plupart des champs numériques change la valeur de plus en plus vite. Dans le Rééquilibreur, le montant « Personnalisée » de l'étape Stratégie se règle aussi avec les flèches, et chaque position affiche son courtier sur une ligne.
 - **Allocateur PAC** : quand il n'y a pas de solution, la page dit quelle part des liquidités choisies le plan ne peut pas atteindre, et comment l'utiliser.
 - Allocateur PAC et Rééquilibreur de portefeuille : le total sous le tableau des liquidités dit désormais « Reste disponible à la fin du plan, au total ». Dans le Rééquilibreur, l'aide de « Resté en liquidités » dit que les impôts que vous avez provisionnés n'y sont pas comptés.
+- **Les barres de l'étape Cibles** (Allocateur PAC et Rééquilibreur de portefeuille) se trouvent maintenant entre « Cible % » et « Limites ». Quand le tableau n'a pas la place, elles se masquent, et les noms ne sont plus recouverts ; « Colonnes » les fait revenir.
 
 #### 🤖 Export IA
 

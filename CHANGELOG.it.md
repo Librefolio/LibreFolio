@@ -192,6 +192,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nell'Allocatore PAC e nel Ribilanciatore, tenendo premuta una freccia in quasi tutti i campi numerici il valore cambia sempre più in fretta. Nel Ribilanciatore anche l'importo «Personalizzata» del passo Strategia si cambia con le frecce, e ogni posizione mostra il suo broker su una riga.
 - **Allocatore PAC**: quando non c'è una soluzione, la pagina dice quanta della cassa scelta il piano non può raggiungere, e come usarla.
 - Allocatore PAC e Ribilanciatore: il totale sotto la tabella della cassa ora dice «Resta disponibile a fine piano, in totale». Nel Ribilanciatore, l'aiuto di «Rimasto in cassa» dice che le imposte accantonate da te non sono contate lì.
+- **Le barre del passo Obiettivi** (Allocatore PAC e Ribilanciatore) stanno ora fra «Obiettivo %» e «Limiti». Quando nella tabella non c'è posto si nascondono, così i nomi non restano più coperti; «Colonne» le riporta.
 
 #### 🤖 AI Export
 
