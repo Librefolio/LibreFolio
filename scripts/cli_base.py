@@ -390,6 +390,9 @@ def configure_test_runtime(
     # No process of an AI Export beside a lane's own: the machine is shared by several lanes, and by their browsers.
     os.environ["LIBREFOLIO_AI_EXPORT_PROCESSES"] = "1"
     os.environ["PIPENV_DONT_LOAD_ENV"] = "1"
+    # No test speaks to a remote repository: git may use those on this disk alone, in every category and in the test
+    # server. backend/test_scripts/conftest.py says the same to a pytest started by itself.
+    os.environ["GIT_ALLOW_PROTOCOL"] = "file"
     _default_lane_tmpdir(resolved_port)
 
     return resolved_port, resolved_data_dir
