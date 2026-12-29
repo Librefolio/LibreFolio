@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import timedelta
@@ -34,7 +35,7 @@ from backend.app.schemas.common import (
     FxConversionIssue,
     MinStartDateRangeModel,
 )
-from backend.app.schemas.prices import FACurrentPriceItem, FACurrentValue, FAPriceQueryResult, FAPriceSampleBounds
+from backend.app.schemas.prices import FACurrentPriceItem, FACurrentValue, FAPriceQueryItem, FAPriceQueryResult, FAPriceSampleBounds
 from backend.app.schemas.provider import (
     FAVolumeKind,
 )
@@ -53,6 +54,7 @@ from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.fx.conversion_issues import day_issue, group_fx_issues, split_fx_issues
 from backend.app.services.plugin_settings import runtime
 from backend.app.services.signals.execution import SignalPreparedSeriesBundle
+from backend.app.services.signals.planning import SignalExecutionPlan
 from backend.app.services.signals.sampling import sample_signal_result
 from backend.app.services.signals.service import SignalService
 from backend.app.utils.date_range_limits import MAX_BULK_ITEM_DAYS, BulkTooManyDaysError
@@ -479,6 +481,116 @@ class PriceQueryOperations:
         return request.target_currency is None and request.asset_id not in event_assets and not plan.comparison_asset_ids and index not in sampled
 
     @staticmethod
+    def _cut_to_today(requests: list) -> tuple[list, set[int]]:
+        """The requests, each range ended at ``latest_range_end()`` at the latest, and the places of those that start after it."""
+        latest_end = latest_range_end()
+        cut: list = []
+        future_positions: set[int] = set()
+        for index, req in enumerate(requests):
+            if req.date_range.start > latest_end:
+                future_positions.add(index)
+            elif (req.date_range.end or req.date_range.start) > latest_end:
+                req = req.model_copy(update={"date_range": DateRangeModel(start=req.date_range.start, end=latest_end)})
+            cut.append(req)
+        return cut, future_positions
+
+    @staticmethod
+    def _signal_plans(requests: list) -> tuple[list[SignalExecutionPlan], list[tuple[date_type, date_type]]]:
+        """The plan of each item's signals, and the days the item loads for them."""
+        signal_service = SignalService()
+        plans: list[SignalExecutionPlan] = []
+        load_ranges: list[tuple[date_type, date_type]] = []
+        for req in requests:
+            plan = signal_service.prepare_plan(
+                req.signals,
+                signal_context(req),
+                req.annotation_requests,
+            )
+            # Point-derived warm-up, for every signal of the plan.
+            warmup_days = max(
+                plan.max_history_days_before_visible,
+                plan.max_prepared_history_points_before_visible * RISK_WARMUP_DAY_MULTIPLIER,
+            )
+            # E1: a full-history computation (e.g. underwater drawdown) loads
+            # from the beginning of the available history, FULL_HISTORY_LOAD_START
+            # (Z-30): the load starts at the earlier of that day and the warm-up's
+            # start above. An older stored row is at most the fill's seed.
+            if plan.requires_full_history:
+                warmup_days = max(warmup_days, (req.date_range.start - FULL_HISTORY_LOAD_START).days)
+            warmup_days = min(
+                warmup_days,
+                (req.date_range.start - date_type.min).days,
+            )
+            plans.append(plan)
+            load_ranges.append((req.date_range.start - timedelta(days=warmup_days), req.date_range.end or req.date_range.start))
+        return plans, load_ranges
+
+    @staticmethod
+    def _asset_ranges(requests: list, plans: list[SignalExecutionPlan], load_ranges: list[tuple[date_type, date_type]], without_rows: AbstractSet[int] = frozenset()) -> dict[int, tuple[date_type, date_type]]:
+        """The days each asset is read on, comparison assets included: the widest of the items that need it."""
+        asset_ranges: dict[int, tuple[date_type, date_type]] = {}
+        for index, (req, plan, load_range) in enumerate(zip(requests, plans, load_ranges, strict=True)):
+            if index in without_rows:
+                continue
+            for asset_id in (
+                req.asset_id,
+                *sorted(plan.comparison_asset_ids),
+            ):
+                existing = asset_ranges.get(asset_id)
+                asset_ranges[asset_id] = (
+                    min(existing[0], load_range[0]) if existing else load_range[0],
+                    max(existing[1], load_range[1]) if existing else load_range[1],
+                )
+        return asset_ranges
+
+    @staticmethod
+    def _within_day_budget(item_days: int) -> None:
+        if item_days > MAX_BULK_ITEM_DAYS:
+            raise BulkTooManyDaysError(item_days=item_days, max_item_days=MAX_BULK_ITEM_DAYS)
+
+    @staticmethod
+    def _seed_of(price_map: dict[date_type, PriceRow], start: date_type, stored_seed: PriceRow | None) -> PriceRow | None:
+        """The last row before ``start``: one read for another item of the asset, else the one read apart."""
+        in_memory_seed = max(
+            (price for point_date, price in price_map.items() if point_date < start),
+            key=lambda price: price.date,
+            default=None,
+        )
+        return in_memory_seed or stored_seed
+
+    @staticmethod
+    def _series_task(req: FAPriceQueryItem, load_range: tuple[date_type, date_type], price_map: dict[date_type, PriceRow], seed: PriceRow | None, market_holidays: frozenset[date_type]) -> AssetSeriesTask:
+        """What ``compute_asset_series`` needs to answer ``req`` alone (``_computed_apart``)."""
+        start, end = load_range
+        rows = tuple(row for point_date, row in price_map.items() if start <= point_date <= end)
+        capability = PriceQueryOperations._capability_of({row.source_plugin_key for row in rows if row.source_plugin_key}) if req.signals else SignalSourceCapability()
+        return AssetSeriesTask(request=req, load_start=start, load_end=end, rows=rows, seed=seed, market_holidays=market_holidays, source_capability=capability)
+
+    @staticmethod
+    async def read_series_tasks(requests: list[FAPriceQueryItem], session: AsyncSession) -> list[AssetSeriesTask] | None:
+        """What ``get_prices_bulk`` reads for these items, one ``compute_asset_series`` task each, for a caller that shares
+        them out among processes: the answers are the same. The database is not needed any more after this call.
+
+        None when an item needs more than its own rows (``_computed_apart``) or starts in the future: ask
+        ``get_prices_bulk``. Too many days raise ``BulkTooManyDaysError`` here too.
+        """
+        requests, future_positions = PriceQueryOperations._cut_to_today(await PriceQueryOperations._resolve_min_starts(requests, session))
+        plans, load_ranges = PriceQueryOperations._signal_plans(requests)
+        sampled = {index for index, req in enumerate(requests) if req.max_points is not None or req.resolution is not None or req.sample_like is not None}
+        event_assets = {req.asset_id for req, plan in zip(requests, plans, strict=True) if req.include_events or plan.requires_events}
+        if future_positions or not all(PriceQueryOperations._computed_apart(index, req, plan, sampled, event_assets) for index, (req, plan) in enumerate(zip(requests, plans, strict=True))):
+            return None
+        price_rows = await read_price_rows(session, PriceQueryOperations._asset_ranges(requests, plans, load_ranges))
+        price_maps = {asset_id: {row.date: row for row in read.rows} for asset_id, read in price_rows.items()}
+        PriceQueryOperations._within_day_budget(sum(PriceQueryOperations._fill_span(price_maps[req.asset_id], start, end, price_rows[req.asset_id].seed) for req, (start, end) in zip(requests, load_ranges, strict=True)))
+        market_holidays = await ensure_market_holidays() if any(req.signals for req in requests) else frozenset()
+        tasks: list[AssetSeriesTask] = []
+        for req, load_range in zip(requests, load_ranges, strict=True):
+            price_map = price_maps[req.asset_id]
+            tasks.append(PriceQueryOperations._series_task(req, load_range, price_map, PriceQueryOperations._seed_of(price_map, load_range[0], price_rows[req.asset_id].seed), market_holidays))
+        return tasks
+
+    @staticmethod
     async def get_prices_bulk(  # noqa: C901 — TODO(P2-refactor): multi-pass query/FX/signal pipeline, extract passes
         requests: list,
         session: AsyncSession,
@@ -513,15 +625,7 @@ class PriceQueryOperations:
         # FB-7b: a start of "min" is the day of the asset's first stored price; from here every range holds real days
         requests = await PriceQueryOperations._resolve_min_starts(requests, session)
 
-        latest_end = latest_range_end()
-        clamped: list = []
-        future_positions: set[int] = set()
-        for index, req in enumerate(requests):
-            if req.date_range.start > latest_end:
-                future_positions.add(index)
-            elif (req.date_range.end or req.date_range.start) > latest_end:
-                req = req.model_copy(update={"date_range": DateRangeModel(start=req.date_range.start, end=latest_end)})
-            clamped.append(req)
+        clamped, future_positions = PriceQueryOperations._cut_to_today(requests)
         if future_positions:
             present = [req for index, req in enumerate(clamped) if index not in future_positions]
             present_results = iter(await PriceQueryOperations.get_prices_bulk(present, session) if present else [])
@@ -543,48 +647,8 @@ class PriceQueryOperations:
         placeholders = {index for index, req in enumerate(requests) if not req.include_price and not req.signals and (req.max_points is not None or req.resolution is not None or req.sample_like is not None)}
 
         signal_service = SignalService()
-        signal_plans = []
-        load_ranges: list[tuple[date_type, date_type]] = []
-        asset_ranges: dict[int, tuple[date_type, date_type]] = {}
-        for index, req in enumerate(requests):
-            end = req.date_range.end or req.date_range.start
-            plan = signal_service.prepare_plan(
-                req.signals,
-                signal_context(req),
-                req.annotation_requests,
-            )
-            # Point-derived warm-up, for every signal of the plan.
-            warmup_days = max(
-                plan.max_history_days_before_visible,
-                plan.max_prepared_history_points_before_visible * RISK_WARMUP_DAY_MULTIPLIER,
-            )
-            # E1: a full-history computation (e.g. underwater drawdown) loads
-            # from the beginning of the available history, FULL_HISTORY_LOAD_START
-            # (Z-30): the load starts at the earlier of that day and the warm-up's
-            # start above. An older stored row is at most the fill's seed.
-            if plan.requires_full_history:
-                warmup_days = max(warmup_days, (req.date_range.start - FULL_HISTORY_LOAD_START).days)
-            warmup_days = min(
-                warmup_days,
-                (req.date_range.start - date_type.min).days,
-            )
-            load_range = (
-                req.date_range.start - timedelta(days=warmup_days),
-                end,
-            )
-            load_ranges.append(load_range)
-            signal_plans.append(plan)
-            if index in sample_plans or index in placeholders:
-                continue
-            for asset_id in (
-                req.asset_id,
-                *sorted(plan.comparison_asset_ids),
-            ):
-                existing = asset_ranges.get(asset_id)
-                asset_ranges[asset_id] = (
-                    min(existing[0], load_range[0]) if existing else load_range[0],
-                    max(existing[1], load_range[1]) if existing else load_range[1],
-                )
+        signal_plans, load_ranges = PriceQueryOperations._signal_plans(requests)
+        asset_ranges = PriceQueryOperations._asset_ranges(requests, signal_plans, load_ranges, without_rows=placeholders | sample_plans.keys())
 
         # Compute global min/max date for single query (none when every item is sampled, Z-29)
         global_start = min((r[0] for r in asset_ranges.values()), default=date_type.max)
@@ -613,8 +677,7 @@ class PriceQueryOperations:
                 for comparison_asset_id in plan.comparison_asset_ids:
                     if comparison_asset_id != req.asset_id:
                         item_days += PriceQueryOperations._fill_span(price_maps.get(comparison_asset_id, {}), start, end, seed_prices.get(comparison_asset_id))
-        if item_days > MAX_BULK_ITEM_DAYS:
-            raise BulkTooManyDaysError(item_days=item_days, max_item_days=MAX_BULK_ITEM_DAYS)
+        PriceQueryOperations._within_day_budget(item_days)
         sampled = await PriceQueryOperations._read_samples(requests, {index: plan for index, plan in sample_plans.items() if index not in placeholders}, session, price_maps, seed_prices, asset_ranges)
         sampled.update({index: ([], [], False) for index in placeholders})
 
@@ -677,16 +740,9 @@ class PriceQueryOperations:
                 results.append(FAPriceQueryResult(asset_id=aid, prices=points, errors=plain_errors, fx_issues=fx_issues, resolution=sample_plans[index].resolution if index in sample_plans else "daily"))
                 continue
             price_map = price_maps.get(aid, {})
-            in_memory_seed = max(
-                (price for point_date, price in price_map.items() if point_date < start),
-                key=lambda price: price.date,
-                default=None,
-            )
-            seed = in_memory_seed or seed_prices.get(aid)
+            seed = PriceQueryOperations._seed_of(price_map, start, seed_prices.get(aid))
             if index in computed_apart:
-                rows = tuple(row for point_date, row in price_map.items() if start <= point_date <= end)
-                capability = PriceQueryOperations._capability_of({row.source_plugin_key for row in rows if row.source_plugin_key}) if req.signals else SignalSourceCapability()
-                task = AssetSeriesTask(request=req, load_start=start, load_end=end, rows=rows, seed=seed, market_holidays=market_holidays, source_capability=capability)
+                task = PriceQueryOperations._series_task(req, (start, end), price_map, seed, market_holidays)
                 results.append(await asyncio.to_thread(compute_asset_series, task))
                 continue
             observed = await observe(session, aid, list(price_map.values()), seed, start, end, req.target_currency)
@@ -725,12 +781,7 @@ class PriceQueryOperations:
                     comparison_asset_id,
                     {},
                 )
-                in_memory_seed = max(
-                    (price for point_date, price in comparison_price_map.items() if point_date < start),
-                    key=lambda price: price.date,
-                    default=None,
-                )
-                comparison_seed = in_memory_seed or seed_prices.get(comparison_asset_id)
+                comparison_seed = PriceQueryOperations._seed_of(comparison_price_map, start, seed_prices.get(comparison_asset_id))
                 observed_comparison = await observe(session, comparison_asset_id, list(comparison_price_map.values()), comparison_seed, start, end, target)
                 comparison_errors, comparison_issues = split_fx_issues(observed_comparison.errors)
                 dependency_results[(request_index, comparison_asset_id)] = FAPriceQueryResult(

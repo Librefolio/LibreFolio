@@ -19,7 +19,9 @@ The contract pinned here:
 5. in one request, items of both roads answer in order, each what the road of before answers;
 6. the reader's seed: a row that is the only one of its asset, and a row on the very day the range starts;
 7. every indicator that needs one asset only gives the same bytes in an interpreter that orders the texts of a set in
-   another way and has its numeric libraries on another number of threads, as one worker process differs from another.
+   another way and has its numeric libraries on another number of threads, as one worker process differs from another;
+8. ``read_series_tasks`` reads for a caller that computes elsewhere what ``get_prices_bulk`` reads: same answers for every
+   shape, two items of one asset, a start of «min» and a period cut to today; no tasks at all when one item needs more.
 
 The road of before is forced by ``PriceQueryOperations._computed_apart`` answering False.
 
@@ -54,14 +56,14 @@ from sqlalchemy.pool import NullPool
 from backend.app.db.base import SQLModel
 from backend.app.db.models import Asset, AssetType, FxRate, PriceHistory
 from backend.app.schemas import SignalRequest
-from backend.app.schemas.common import DateRangeModel
+from backend.app.schemas.common import DateRangeModel, MinStartDateRangeModel
 from backend.app.schemas.prices import FAPriceQueryItem, FAPriceQueryResult
 from backend.app.services.assets import observed_prices, price_query, price_rows
-from backend.app.services.assets.asset_series import AssetSeriesTask
+from backend.app.services.assets.asset_series import AssetSeriesTask, compute_asset_series
 from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.assets.price_rows import read_price_rows
 from backend.app.services.signals.registry import SignalPluginRegistry
-from backend.app.utils.datetime_utils import utcnow
+from backend.app.utils.datetime_utils import latest_range_end, utcnow
 
 FETCHED_AT = utcnow()
 ROOT = Path(__file__).resolve().parents[3]
@@ -349,3 +351,40 @@ async def test_ex_p7b_7_another_interpreter_gives_the_same_bytes(world, monkeypa
     (first, order), (second, other_order) = said
     assert order != other_order, "barrier: the two order a set in different ways"
     assert first == second == json.dumps([_said(result) for result in here])
+
+
+async def _tasks(world: _World, *items: FAPriceQueryItem) -> list[AssetSeriesTask] | None:
+    async with AsyncSession(world.engine, expire_on_commit=False) as session:
+        return await PriceQueryOperations.read_series_tasks(list(items), session)
+
+
+@pytest.mark.asyncio
+async def test_ex_p7b_8_the_tasks_read_for_another_process_give_the_answers_of_the_price_query(world):
+    first, second = IDS["bars"], IDS["late"]
+    items = [
+        *[_item(IDS[name], signals=SIGNALS) for name in SHAPES],
+        FAPriceQueryItem(asset_id=first, date_range=DateRangeModel(start=date(2025, 3, 3), end=END)),  # its asset's rows are read for a wider item: its seed is among them
+        FAPriceQueryItem(asset_id=second, date_range=MinStartDateRangeModel(start="min", end=END), signals=list(SIGNALS[:2])),
+        FAPriceQueryItem(asset_id=first, date_range=DateRangeModel(start=START, end=latest_range_end() + timedelta(days=30))),
+    ]
+    tasks = await _tasks(world, *items)
+    assert tasks is not None
+    with _price_statements(world.engine) as statements:
+        answers = [compute_asset_series(pickle.loads(pickle.dumps(task))) for task in tasks]
+    assert statements == [], "the rows are all there"
+    assert [_said(answer) for answer in answers] == [_said(result) for result in await _query(world, *items)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "extra",
+    [
+        pytest.param({"target_currency": "USD"}, id="conversion"),
+        pytest.param({"include_events": True}, id="events"),
+        pytest.param({"max_points": 5}, id="sampling"),
+        pytest.param({"date_range": DateRangeModel(start=date(9990, 1, 1), end=date(9990, 2, 1))}, id="future"),
+    ],
+)
+async def test_ex_p7b_8_no_tasks_when_one_item_needs_more_than_its_rows(world, extra):
+    needs_more = FAPriceQueryItem(**{"asset_id": IDS["bars"], "date_range": DateRangeModel(start=START, end=END), **extra})
+    assert await _tasks(world, _item(IDS["late"]), needs_more) is None
