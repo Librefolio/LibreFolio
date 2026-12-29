@@ -2,7 +2,7 @@
  * The restore's codes, as whole i18n keys (lot B5b): every key written out, so that the completeness test of the four
  * catalogues reads them all, and an unknown code falls back to a generic sentence instead of showing a key.
  */
-import type {RestoreSpace} from './backupApi';
+import {DEMO_READ_ONLY, DEMO_READ_ONLY_KEY, type RestoreSpace} from './backupApi';
 
 /** The rollback reasons of a restore (`RestoreStatus.reason`). */
 export const REASON_KEYS: Record<string, string> = {
@@ -120,6 +120,8 @@ export const ERROR_KEYS: Record<string, string> = {
     owner_choice_invalid: 'backup.restore.errors.owner_choice_invalid',
     owner_email_not_set: 'backup.restore.errors.owner_email_not_set',
     owner_conflict: 'backup.restore.errors.owner_conflict',
+    // The public demo, which restores nothing
+    [DEMO_READ_ONLY]: DEMO_READ_ONLY_KEY,
     // No usable answer
     network: 'backup.restore.errors.network',
     unexpected: 'backup.restore.errors.unexpected',
