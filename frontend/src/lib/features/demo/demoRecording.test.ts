@@ -220,11 +220,13 @@ describe('the sections of a recording', () => {
                 one.close();
             };
             answer('dashboard-one-broker-EUR', '10.50');
-            answer('brokers-pages', '10.5000', true);
-            const both = () => sections('dashboard-one-broker-EUR', 'brokers-pages');
-            expect(Object.values(both().answers)).toEqual([expect.stringContaining(`${path.sep}dashboard-one-broker-EUR${path.sep}`)]);
-            answer('brokers-pages', '10.51', true);
-            for (const words of [/dashboard-one-broker-EUR and brokers-pages/, new RegExp(url), /10\.50" ≠ "10\.51/]) expect(both).toThrow(words);
+            for (const pages of ['brokers-pages', 'brokers-one-press-EUR']) {
+                answer(pages, '10.5000', true);
+                const both = () => sections('dashboard-one-broker-EUR', pages);
+                expect(Object.values(both().answers)).toEqual([expect.stringContaining(`${path.sep}dashboard-one-broker-EUR${path.sep}`)]);
+                answer(pages, '10.51', true);
+                for (const words of [new RegExp(`dashboard-one-broker-EUR and ${pages}`), new RegExp(url), /10\.50" ≠ "10\.51/]) expect(both).toThrow(words);
+            }
             // Two parts of the Dashboard ask the same thing: they receive the same text.
             answer('dashboard-indexes-EUR', '10.5000');
             expect(() => sections('dashboard-one-broker-EUR', 'dashboard-indexes-EUR')).toThrow(/10\.50" ≠ "10\.5000/);

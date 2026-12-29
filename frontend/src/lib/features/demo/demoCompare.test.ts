@@ -46,6 +46,31 @@ it.each([
     expect(differences({as_of: '2027-02-11'}, {as_of: '2027-02-12'}, {route})).toHaveLength(1);
 });
 
+describe('the brokers a report says it is of', () => {
+    const REPORT = 'POST /api/v1/portfolio/report';
+    const report = (broker_ids: number[] | null, more: object = {}) => ({metadata: {broker_ids, target_currency: 'EUR', ...more}, summary: {holdings: [{asset_id: 4}, {asset_id: 7}]}});
+
+    it('may be in the order of whoever asked first', () => {
+        expect(differences(report([11, 12, 10]), report([10, 11, 12]), {route: REPORT})).toEqual([]);
+    });
+
+    it.each([
+        ['another broker', [11, 12, 10], [10, 11, 13]],
+        ['one less', [11, 12, 10], [10, 11]],
+        ['one twice', [11, 11, 10], [10, 11, 12]],
+        ['none named', [11, 12, 10], null],
+    ])('are still the same ones: %s', (_what, ours, live) => {
+        expect(differences(report(ours), report(live), {route: REPORT})).not.toEqual([]);
+    });
+
+    it('is the one list without an order: not another of the report, nor the brokers of another answer', () => {
+        const moved = {...report([10, 11, 12]), summary: {holdings: [{asset_id: 7}, {asset_id: 4}]}};
+        expect(differences(report([11, 12, 10]), moved, {route: REPORT})).toEqual(['.summary.holdings.0.asset_id: 4 ≠ 7', '.summary.holdings.1.asset_id: 7 ≠ 4']);
+        expect(differences({broker_ids: [2, 1]}, {broker_ids: [1, 2]}, {route: REPORT})).toHaveLength(2);
+        expect(differences(report([2, 1]), report([1, 2]), {route: ALLOCATION})).toHaveLength(2);
+    });
+});
+
 describe('countValues', () => {
     it('counts the leaves, a null included', () => {
         expect(countValues({a: 1, b: [null, 'x'], c: {}})).toBe(3);
