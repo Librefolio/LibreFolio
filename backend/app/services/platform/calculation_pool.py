@@ -11,7 +11,8 @@ moment, and one helper per CPU, since the server mostly waits. With one CPU the 
 | 3 and more | the chief forks: one helper fewer than the processes |
 
 - **It never fails because of a process.** What a helper or the chief does not deliver, or the server has no memory to
-  receive, the server computes. So an error of the calculation itself is always raised by the server, with its own class.
+  receive or to open, the server computes. So an error of the calculation itself is always raised by the server, with its
+  own class.
   The same when it takes long: after ``HAND_BACK_SECONDS`` the chief gives back what is done, and the server does the rest.
 - **An error that only one process has never reaches an answer:** no memory, no file or no thread left there. A function
   that catches its own errors lets those leave (``utils/runtime/process_errors.py``).
@@ -126,6 +127,16 @@ def _compute_here(function_path: str, task: bytes) -> Any:
     return resolve_handler(function_path)(task)
 
 
+def _open(packed: list[bytes | None], place: int) -> tuple[bool, Any]:
+    """The answer at ``place``, and whether there was memory to open it. Its bytes leave the list here and end with this
+    call, whatever happens: an error that left the thread would hold them while the server computes."""
+    travelled, packed[place] = packed[place], None
+    try:
+        return True, pickle.loads(travelled)
+    except MemoryError:
+        return False, None
+
+
 def _write_lines(lines: list[ChildLine]) -> None:
     for line in lines:
         write_child_line(line, worker="calculation")
@@ -204,9 +215,21 @@ async def run_tasks(function_path: str, tasks: Sequence[bytes], *, max_processes
     packed: list[bytes | None] = [None] * len(waiting)
     processes = await asyncio.to_thread(_processes_now, max_processes, len(waiting))
     if processes > 1:
-        packed = await _ask_the_chief(function_path, waiting, processes)
+        packed = list(await _ask_the_chief(function_path, waiting, processes))
+    answers: list[Any] = []
+    too_big = 0
     # One thread per task: a cancelled call leaves at most the task in progress behind
-    return [await asyncio.to_thread(_compute_here, function_path, task) if answer is None else await asyncio.to_thread(pickle.loads, answer) for task, answer in zip(waiting, packed, strict=True)]
+    for place, task in enumerate(waiting):
+        if packed[place] is not None:
+            fits, answer = await asyncio.to_thread(_open, packed, place)
+            if fits:
+                answers.append(answer)
+                continue
+            too_big += 1
+        answers.append(await asyncio.to_thread(_compute_here, function_path, task))
+    if too_big:
+        logger.warning("Shared calculation answers did not fit in memory: computed again in the server", answers=too_big)
+    return answers
 
 
 def close_when_idle(seconds: float) -> None:

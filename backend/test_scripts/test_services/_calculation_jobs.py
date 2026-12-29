@@ -15,6 +15,7 @@ import signal
 import stat
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from fcntl import F_GETFL, fcntl
 from pathlib import Path
@@ -47,6 +48,20 @@ class Told:
 
     def __reduce__(self) -> tuple[type[Told], tuple[str, int, bool]]:
         return Told, (self.name, self.pid, True)
+
+
+def _no_room(_: bytes) -> None:
+    raise MemoryError
+
+
+@dataclass(frozen=True)
+class TooBig:
+    """An answer that travels, and that nobody has the memory to open."""
+
+    megabytes: int
+
+    def __reduce__(self) -> tuple[Callable[[bytes], None], tuple[bytes]]:
+        return _no_room, (bytes(self.megabytes * 1024 * 1024),)
 
 
 def task(name: str, action: str = "tell", **details: object) -> bytes:
@@ -135,4 +150,4 @@ def work(raw: bytes) -> object:
             _until(lambda: len(list(folder.glob("*.json"))) >= order["count"])
         else:
             _until((folder / "go").exists)
-    return _answer(order)
+    return TooBig(order["megabytes"]) if action == "too-big" and away else _answer(order)
