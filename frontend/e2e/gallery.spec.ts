@@ -9495,22 +9495,27 @@ test.describe('Gallery Screenshots', () => {
                 await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? [], {message: 'the yearly bars have no MSCI World series'}).toContain(`benchmark-${benchmarkId}`);
                 await waitForChart(bars.getByTestId('risk-l3-bars-chart'), 30_000);
 
-                // From the top of the block: its title, «Compared with» and the table's first two rows in frame on every screen.
+                // From the top of the block: its title and «Compared with» — the picker, the rate and the comparison's figures — in
+                // frame on every screen; on the desktop, the table's first two rows as well. On a phone the row of the questions
+                // and the sentences above them, which wrap by language, can push those rows past the end of the screen.
                 await frameFromTop(page, level, await underRiskRow(page));
                 await settleRiskShot(page, level, 'Am I being paid for this risk?');
                 // DESKTOP — the simulation shot's rule (coordinator's decision, see its comment): a screen as tall as the whole block.
                 if (viewport === 'desktop') await fitScreenToRiskBlock(page, level, `desktop/${lang}/${theme}/dashboard/risk-paid`, 'Am I being paid for this risk?');
-                for (const part of [level.getByTestId('risk-level-3-title'), benchmark, portfolioRow, benchmarkRow]) await expect(part, 'the top of the block falls outside the shot').toBeInViewport({ratio: 1});
+                const framed = [level.getByTestId('risk-level-3-title'), benchmark];
+                if (viewport === 'desktop') framed.push(portfolioRow, benchmarkRow);
+                for (const part of framed) await expect(part, 'the top of the block falls outside the shot').toBeInViewport({ratio: 1});
                 await logFrame(page, `${viewport}/${lang}/${theme}/dashboard/risk-paid`, {table, chart: scatter, 'line note': lineNote});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid');
 
-                // The chart and the time bar that moves it (release 1.5, Trajectory): a shot of their own, on the project's own
-                // screen, since a phone's holds the top of the block alone.
+                // The chart, from its heading, and the time bar that moves it (release 1.5, Trajectory): a shot of their own, on
+                // the project's own screen, since a phone's holds the top of the block alone.
                 if (viewport === 'desktop') await resizeViewport(page, projectScreen);
                 const timeBar = level.getByTestId('risk-l3-time');
-                await frameFromTop(page, scatter, await underRiskRow(page));
+                const chartTitle = level.getByTestId('risk-l3-chart-title');
+                await frameFromTop(page, chartTitle, await underRiskRow(page));
                 await settleRiskShot(page, level, 'Am I being paid for this risk?, the chart through time');
-                for (const part of [scatter, timeBar]) await expect(part, 'the chart or its time bar falls outside the shot').toBeInViewport({ratio: 1});
+                for (const part of [chartTitle, scatter, timeBar]) await expect(part, 'the chart, its heading or its time bar falls outside the shot').toBeInViewport({ratio: 1});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-time');
 
                 // Return by year (TJ-F7): the badges and the bars, on the project's own screen.
