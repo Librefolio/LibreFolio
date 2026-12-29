@@ -42,6 +42,10 @@ class SpawnWorkerQueueFullError(SpawnWorkerError):
     """The bounded pool has no capacity for another job."""
 
 
+class SpawnWorkerLateError(SpawnWorkerError):
+    """The job's turn did not come within the time its caller gave it: no worker saw it."""
+
+
 class SpawnWorkerTimeoutError(SpawnWorkerError):
     """A native job exceeded its hard execution timeout."""
 
@@ -516,7 +520,14 @@ class SpawnWorkerPool:
     def process_ids(self) -> tuple[int, ...]:
         return tuple(process_id for lane in self._lanes if (process_id := lane.process_id) is not None)
 
-    async def submit(self, payload: Any) -> SpawnWorkerResult:
+    async def submit(self, payload: Any, *, start_within: float | None = None) -> SpawnWorkerResult:
+        """The worker's answer to ``payload``.
+
+        The pool's time for a job starts with its turn. ``start_within`` is for a caller whose own time counts the wait in
+        line too: a job still in line after so many seconds leaves it, and one whose turn came has the rest of the pool's
+        time."""
+        if start_within is not None and start_within >= self.timeout_seconds:
+            raise ValueError("a job must get its turn before its time is over")
         queued_at = time.perf_counter()
         async with self._state_lock:
             if self._closed:
@@ -532,7 +543,10 @@ class SpawnWorkerPool:
             self._pending += 1
         lane_index: int | None = None
         try:
-            lane_index = await self._available.get()
+            try:
+                lane_index = await asyncio.wait_for(self._available.get(), start_within)
+            except TimeoutError as exc:
+                raise SpawnWorkerLateError(f"{self.name} job was still in line after {start_within:g}s") from exc
             queue_wait_seconds = time.perf_counter() - queued_at
             if self.owns_workers:
                 self._lanes[lane_index].expect_job()
@@ -540,7 +554,7 @@ class SpawnWorkerPool:
                 asyncio.to_thread(
                     self._lanes[lane_index].run,
                     payload,
-                    timeout_seconds=self.timeout_seconds,
+                    timeout_seconds=self.timeout_seconds if start_within is None else self.timeout_seconds - queue_wait_seconds,
                     queue_wait_seconds=queue_wait_seconds,
                 ),
             )
@@ -621,6 +635,7 @@ __all__ = [
     "SpawnWorkerCancelledError",
     "SpawnWorkerCrashedError",
     "SpawnWorkerError",
+    "SpawnWorkerLateError",
     "SpawnWorkerPool",
     "SpawnWorkerQueueFullError",
     "SpawnWorkerRemoteError",

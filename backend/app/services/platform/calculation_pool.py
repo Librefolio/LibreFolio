@@ -19,7 +19,9 @@ moment, and one helper per CPU, since the server mostly waits. With one CPU the 
   kept as it is, so a calculation it does alone costs what it costs without this module.
 - **The server writes the log**, the lines of a task done elsewhere too, for the request that asked, each one once.
 - **One calculation at a time.** A second call waits for the chief, in line: never a second chief, never twice the memory.
-  With the line full, it is computed in the server.
+  With the line full, or still in line after ``HAND_BACK_SECONDS``, it is computed in the server.
+- **A call's time starts when it is made**, not when its turn comes: a chief that is stuck costs a call ``JOB_SECONDS`` at
+  most, even one that waited for another stuck chief before.
 - **A cancelled call returns at once**, and its processes are ended before the next call gets the chief.
 - **It gives way.** The chief and its helpers have a lower CPU priority than the server: pages and imports go first.
 - **Only on Linux.** Elsewhere, and where the machine does not say how much memory is free, the server does everything.
@@ -62,12 +64,13 @@ HELPER_BYTES = 60 * _MB
 CEILING_BYTES = 500 * _MB
 #: The processes of a job, the server included, whatever the caller allows: a fifth helper gains nothing.
 PROCESS_LIMIT = 5
-#: How long after a call, its wait in line included, the chief gives back what is done: the server does the rest.
+#: How long after a call, its wait in line included, the chief gives back what is done: the server does the rest. A call
+#: still in line then asks the chief nothing.
 HAND_BACK_SECONDS = 30.0
 #: How long after that a helper may go on with the task in its hands: then it is ended, and what the others did goes back.
 LET_GO_SECONDS = 5.0
-#: A chief that has still not answered so long after its turn began, its start included, is stuck: it is ended, and the
-#: server does everything.
+#: A chief that has still not answered so long after a call, the wait in line and its own start included, is stuck: it is
+#: ended, and the server does everything.
 JOB_SECONDS = 40.0
 #: How long the chief stays ready, until ``close_when_idle`` says otherwise. Starting it again costs 2 s of CPU and 1 s of
 #: wait; keeping it, 105 MB.
@@ -145,7 +148,7 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
     result: CalculationResult | None = None
     no_room = False
     try:
-        result = (await _chief().submit(job)).payload
+        result = (await _chief().submit(job, start_within=HAND_BACK_SECONDS)).payload
     except SpawnWorkerCancelledError:  # the server is stopping: nothing is computed any more
         raise
     except (SpawnWorkerError, OSError, MemoryError) as exc:
