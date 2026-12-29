@@ -472,6 +472,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página Archivos, subida de informes de bróker**: tras una subida interrumpida, al pulsar «Subir» otra vez se volvían a enviar los informes ya recibidos. Ahora un informe recibido sale de la ventana, los demás conservan su bróker, y al enviarlos de nuevo siguen en el mismo conjunto de informes. Mientras se envían, la ventana lo indica y no se puede modificar ni cerrar.
 - **Página Archivos, errores al subir informes**: un error distinto del límite de espacio se escribía en la página, oculto detrás de la ventana. Ahora aparece dentro de la ventana, con el motivo que da el servidor cuando lo hay, en lugar de las palabras técnicas de la petición. La lista que no se puede cargar, la subida de un archivo y la eliminación que fallan muestran ahora también el motivo que da el servidor, cuando lo hay.
 - **Página Archivos, eliminar un archivo desde su tarjeta** (**Mostrar como tarjetas**): bastaba con pulsar la papelera para eliminar el archivo para siempre. Ahora pide confirmación antes y dice qué archivo es, como en la lista.
+- **Página Archivos, la barra de espacio**: en el tema oscuro, la parte **Base de datos** y su punto apenas se veían, y **Otros archivos de LibreFolio** se confundía con **Informes de brókeres**. Ahora, en los dos temas, **Base de datos** es violeta y **Otros archivos de LibreFolio** gris, y el punto de **Libre**, en la lista bajo la barra, tiene un borde.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
