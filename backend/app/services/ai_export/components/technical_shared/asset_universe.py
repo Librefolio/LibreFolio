@@ -23,6 +23,7 @@ from backend.app.services.ai_export.components.resources import (
     PriceResultsResource,
 )
 from backend.app.services.ai_export.components.technical_shared.bundles import build_asset_annotation_requests, build_asset_signal_requests
+from backend.app.services.ai_export.components.technical_shared.series_processes import load_price_results
 from backend.app.services.ai_export.components.types import ResourceKey
 from backend.app.services.ai_export.dependencies import (
     BuildContext,
@@ -218,27 +219,21 @@ async def load_technical_universe_bundle(  # noqa: C901 — thin wrapper; comple
         contributor_asset_count = period_contributor_asset_count(report)
         weights = compute_nav_weights(positions)
 
-        async def _price_loader(session: AsyncSession) -> PriceResultsResource:
-            if not asset_ids:
-                return PriceResultsResource.from_results([])
-            signals = list(build_asset_signal_requests())
-            annotations = list(build_asset_annotation_requests())
-            items = [
-                FAPriceQueryItem(
-                    asset_id=asset_id,
-                    date_range=DateRangeModel(start=scope.period_start, end=scope.period_end),
-                    include_price=True,
-                    include_events=False,
-                    target_currency=None,
-                    signals=signals,
-                    annotation_requests=annotations,
-                )
-                for asset_id in asset_ids
-            ]
-            results = await AssetSourceManager.get_prices_bulk(items, session)
-            return PriceResultsResource.from_results(results)
-
-        price_results = await context.db_resource(price_key, _price_loader)
+        signals = list(build_asset_signal_requests())
+        annotations = list(build_asset_annotation_requests())
+        items = [
+            FAPriceQueryItem(
+                asset_id=asset_id,
+                date_range=DateRangeModel(start=scope.period_start, end=scope.period_end),
+                include_price=True,
+                include_events=False,
+                target_currency=None,
+                signals=signals,
+                annotation_requests=annotations,
+            )
+            for asset_id in asset_ids
+        ]
+        price_results = await load_price_results(context, price_key, items)
         return TechnicalUniverseBundle(
             positions=positions,
             asset_ids=asset_ids,

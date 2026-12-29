@@ -3585,6 +3585,15 @@ def services_ai_export_one_at_a_time(verbose: bool = False, test_names: list = N
     return run_command(cmd, "AI Export queue tests", verbose=verbose)
 
 
+def services_ai_export_processes(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the AI Export's processes (EX-P7c): the indicators of many assets shared out (own temporary database, no network)."""
+    print_section("Services: AI Export Processes (EX-P7c)")
+    print_info("Testing: technical_shared/series_processes.py, assets/asset_series_job.py, config/platform.py (LIBREFOLIO_AI_EXPORT_PROCESSES)")
+    print_info("Tests: same bytes with 1, 2, 3 and 4 processes; how many for so many assets; the database free meanwhile; a closed page, a time limit, a failure and a killed chief")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_ai_export_processes.py", test_names)
+    return run_command(cmd, "AI Export process tests", verbose=verbose)
+
+
 def services_provider_errors(verbose: bool = False, test_names: list = None) -> bool:
     """Run the provider error-path contracts (no DB, no server, no network)."""
     print_section("Services: Provider Error Paths")
@@ -6701,6 +6710,14 @@ Note: No backend server required.
         services_ai_export_one_at_a_time,
         name="AI Export One at a Time",
         desc="EX-P5: one export at a time per process, first come first served; a failed, cancelled or stuck export lets the next one start, a waiting one holds no database connection, and either stops when its page closes (own temporary database)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "ai-export-processes",
+        services_ai_export_processes,
+        name="AI Export Processes",
+        desc="EX-P7c: the indicators of five assets or more shared out among processes, with the bytes of the server alone; how many, LIBREFOLIO_AI_EXPORT_PROCESSES, the database free meanwhile, and an export that stops ends its processes (own temporary database)",
         isolation="pure",
     )
     add_test(
