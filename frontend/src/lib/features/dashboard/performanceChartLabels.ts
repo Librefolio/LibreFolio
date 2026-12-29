@@ -160,11 +160,11 @@ export function otherEffectDescriptionLabel(t: Translate, description: string, c
     return description;
 }
 
-export function signValueColor(amount: number, themeDark: boolean, scope: Element | null | undefined): string {
+/** The colour of a signed amount as it is written: one that rounds to zero in its currency is neutral, neither gain nor loss. */
+export function signValueColor(amount: number, currency: string, themeDark: boolean, scope: Element | null | undefined): string {
     const colors = palette(themeDark);
-    if (amount > 0) return colors.positive;
-    if (amount < 0) return colors.negative;
-    return chartNeutrals(themeDark, scope).performance.zeroValue;
+    if (Math.abs(amount) < 0.5 * 10 ** -cldrCurrencyDigits(currency)) return chartNeutrals(themeDark, scope).performance.zeroValue;
+    return amount > 0 ? colors.positive : colors.negative;
 }
 
 /** Every caption the chart writes, translated, with its English fallback. */

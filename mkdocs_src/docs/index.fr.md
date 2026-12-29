@@ -64,6 +64,21 @@ description: Libre de comprendre, libre d'agir. LibreFolio réunit tous vos inve
     <div class="lf-quick-install-card">
       <h2 class="lf-quick-install-title">Prêt à essayer<br><img id="quick-install-logo" alt="Logo LibreFolio" style="height: 1em; width: auto; vertical-align: text-bottom; margin-right: 0.2em; border-radius: 4px;"><script>(function(){var p=window.location.pathname.replace(/\/+$/,"");var base=p.replace(/\/(it|fr|es)$/,"");document.getElementById("quick-install-logo").src=base+"/static/logo.png";})();</script>LibreFolio ?</h2>
 
+      <div class="lf-quick-install-dev" style="display: block; padding: 1.5rem 2rem;">
+        <div class="lf-quick-install-dev-body">
+          <div class="lf-quick-install-heading">
+            <span class="lf-quick-install-icon lf-quick-install-icon-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/></svg>
+            </span>
+            <h3>Essayez-la dans le navigateur</h3>
+          </div>
+          <p>La vraie appli, avec un portefeuille d'exemple et de l'argent inventé. Aucun compte, rien à installer.</p>
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 1.25rem;">
+          <a href="https://librefolio.github.io/LibreFolio/demo/" target="_blank" rel="noopener noreferrer" class="lf-btn-primary">Essayer la démo &rarr;</a>
+        </div>
+      </div>
+
       <div class="lf-quick-install-docker" style="display: block; padding: 2rem;">
         <span class="lf-quick-install-eyebrow">Recommandé</span>
         <div class="lf-quick-install-docker-body">

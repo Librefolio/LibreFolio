@@ -100,11 +100,27 @@ describe('shortMoney and formatAxisAmount under privacy', () => {
 describe('the colour of a signed amount', () => {
     it('is the gain colour above zero, the loss colour below, and the neutral one at zero', () => {
         const colors = palette(false);
-        expect(signValueColor(1, false, undefined)).toBe(colors.positive);
-        expect(signValueColor(-1, false, undefined)).toBe(colors.negative);
-        expect(signValueColor(0, false, undefined)).not.toBe(colors.positive);
-        expect(signValueColor(0, false, undefined)).not.toBe(colors.negative);
+        expect(signValueColor(1, 'EUR', false, undefined)).toBe(colors.positive);
+        expect(signValueColor(-1, 'EUR', false, undefined)).toBe(colors.negative);
+        expect(signValueColor(0, 'EUR', false, undefined)).not.toBe(colors.positive);
+        expect(signValueColor(0, 'EUR', false, undefined)).not.toBe(colors.negative);
         expect(palette(true).positive).not.toBe(colors.positive);
+    });
+
+    it('is neutral for an amount written as zero, at the decimals of its currency', () => {
+        const colors = palette(false);
+        const zero = signValueColor(0, 'EUR', false, undefined);
+        for (const [amount, currency] of [
+            [0.004, 'EUR'],
+            [-0.004, 'EUR'],
+            [0.4, 'JPY'],
+            [-0.4, 'JPY'],
+        ] as const) {
+            expect(shortMoney(amount, currency), 'it is written without a sign').not.toMatch(/[+\-−]/);
+            expect(signValueColor(amount, currency, false, undefined), `${amount} ${currency}`).toBe(zero);
+        }
+        expect(signValueColor(0.005, 'EUR', false, undefined)).toBe(colors.positive);
+        expect(signValueColor(-0.5, 'JPY', false, undefined)).toBe(colors.negative);
     });
 
     it('colours an effect by its category: income, cost, or the other colour', () => {

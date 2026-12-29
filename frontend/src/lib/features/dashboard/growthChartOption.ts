@@ -5,6 +5,7 @@
  */
 import type * as echarts from 'echarts';
 import {CHART_ANIMATION_CONFIG} from '$lib/components/charts/echartsAnimationConfig';
+import {legendColours} from '$lib/components/charts/legendColours';
 import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartCoreHelpers';
 import {buildTooltipTheme, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
 import type {buildResponsiveXAxisPolicy} from '$lib/components/charts/responsiveXAxis';
@@ -125,7 +126,7 @@ export function buildGrowthFullOption(view: GrowthOptionView): echarts.EChartsOp
             type: 'scroll',
             bottom: 0,
             left: 'center',
-            textStyle: {color: textColor, fontSize: 14},
+            ...legendColours(neutrals, 14),
             itemWidth: 14,
             itemHeight: GROWTH_LEGEND_ITEM_HEIGHT,
             data: growthLegendNames(series),

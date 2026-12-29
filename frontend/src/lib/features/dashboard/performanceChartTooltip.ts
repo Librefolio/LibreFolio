@@ -24,7 +24,8 @@ export interface PerformanceView {
 }
 
 function signedMoneyWithReturnHtml(value: number, fraction: number | null, view: PerformanceView): string {
-    return `<span style="color:${signValueColor(value, view.isDark, view.scope)}">${escapeHtml(formatCurrencyAmountPlain(value, view.currency, {showSign: true}))}${returnSuffix(fraction)}</span>`;
+    const color = signValueColor(value, view.currency, view.isDark, view.scope);
+    return `<span style="color:${color}">${escapeHtml(formatCurrencyAmountPlain(value, view.currency, {showSign: true}))}${returnSuffix(fraction)}</span>`;
 }
 
 export function buildPerformanceTooltip(row: ChartRow, view: PerformanceView): string {
@@ -32,7 +33,8 @@ export function buildPerformanceTooltip(row: ChartRow, view: PerformanceView): s
     const theme = buildTooltipTheme(themeDark, scope);
 
     if (row.kind === 'other') {
-        const pnlHtml = `<span style="color:${signValueColor(row.net, themeDark, scope)}">${escapeHtml(formatCurrencyAmountPlain(row.net, currency, {showSign: true}))}</span>`;
+        const pnlColor = signValueColor(row.net, currency, themeDark, scope);
+        const pnlHtml = `<span style="color:${pnlColor}">${escapeHtml(formatCurrencyAmountPlain(row.net, currency, {showSign: true}))}</span>`;
         let html = buildTooltipHeader(escapeHtml(otherEffectDescriptionLabel(t, row.label, row.code)), theme.textColor);
         html += buildTooltipRow(labels.category, escapeHtml(categoryLabel(t, row.category)));
         html += buildTooltipRow(labels.periodPnl, pnlHtml, otherEffectColor(row.category, themeDark));

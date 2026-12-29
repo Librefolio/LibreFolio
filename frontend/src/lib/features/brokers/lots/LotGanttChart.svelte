@@ -730,12 +730,13 @@
             {$t('brokers.lots.ganttTitle') || 'Lot life & custody'}
         </h3>
 
-        <!-- 85 BTN-7: a group of pressed Buttons; the lot state's chart colour stays as a swatch before each word. -->
+        <!-- 85 BTN-7: a group of pressed Buttons; the lot state's chart colour stays as a swatch before each word. On the
+             chosen one a ring of the card's colour parts it from the button's green. -->
         {#snippet openSwatch()}
-            <span class="inline-block h-2.5 w-2.5 rounded-full" style={`background-color:${lotStateColor('OPEN', isDark)}`}></span>
+            <span class="inline-block h-2.5 w-2.5 rounded-full {openSelected ? 'ring-2 ring-lf-card' : ''}" style={`background-color:${lotStateColor('OPEN', isDark)}`}></span>
         {/snippet}
         {#snippet closedSwatch()}
-            <span class="inline-block h-2.5 w-2.5 rounded-full" style={`background-color:${lotStateColor('CLOSED', isDark)}`}></span>
+            <span class="inline-block h-2.5 w-2.5 rounded-full {closedSelected ? 'ring-2 ring-lf-card' : ''}" style={`background-color:${lotStateColor('CLOSED', isDark)}`}></span>
         {/snippet}
         <ButtonGroup label={$t('brokers.lots.status')} data-testid="lot-gantt-state-filter">
             <Button label={$t('brokers.lots.openOnly')} leading={openSwatch} size="sm" compact pressed={openSelected} onclick={() => onToggleOpen?.()} data-testid="lot-gantt-filter-open" />

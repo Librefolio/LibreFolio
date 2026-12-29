@@ -377,15 +377,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The lots analysis no longer fails when an asset is bought and transferred out the same day.
 - Lots analysis: for assets quoted per more than one unit (such as bonds quoted per 100 nominal), the purchase, sale and split prices in the price chart's tooltips, the opening price in the custody chart's tooltip, the lots table's opening price and the lot detail's opening and closing prices now read on the same scale as the market price. In privacy mode the custody chart shows a lot's opening price, as the other lot views do; value and cost stay hidden.
+- **Lots analysis, «Lot life & custody», dark theme**: the text on the bar of a lot you still hold can now be read whatever the broker's colour: it was white even on yellow or light green.
 - Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
 - Lots analysis: the return of the selected lots is the same in the table and in the comparison chart; an airdrop shows its gain in money, not a percentage, and a selection shows it apart from its return; a lot with an unknown cost shows no gain, and says why.
 - Lots analysis: with many purchases of the same asset (a monthly plan of several years), the other pages keep answering while the analysis is computed, instead of waiting for seconds; it also needs less memory.
+- **Lots analysis, price chart**: the line and the bubbles of each broker can now be told from the background: in the light theme they were almost as pale as it, in the dark one two brokers were too dim.
 
 #### 📉 Risk Analysis
 
 - Risk and return chart: the dashed line now takes its starting rate and its slope from the same answer as the dot it runs through. With a benchmark you do not hold, it can start at a different rate than before for a moment after you change the risk-free rate.
 - Risk Analysis, «How did each one move?»: the «Gains / losses» ratio and the «Extreme days» now use the decimal and thousands separators of your language.
+- **Risk Analysis, «Distribution of daily returns»**: the bars of ordinary days can now be told from the background, in both themes.
 - Risk Analysis: the volatility, Sharpe ratio and drawdown of a portfolio now read its return on the days the assets you held **then** were quoted, not only those you hold today. A return of −100% or less no longer blocks the whole tab: only the figures that need it are unavailable.
 - **An asset you still hold with a price of zero** no longer makes the whole risk page fail, nor the risk indicators on an asset's chart. That asset is left out of the measures on single assets, with the reason, and everything else answers; the measures of the portfolio's history still count that day. A price of zero can only come from version 1.2 or earlier: if it is a mistake, correct it on the asset's page and the asset comes back.
 - **Risk measures of the portfolio's history** no longer lose the days of an asset you still hold when it is left out of the measures on single assets, for example because its latest prices have no exchange rate to your currency.
@@ -450,8 +453,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📈 Charts
 
 - Percentage view: a chart whose first value is 0 no longer shows raw values on the % axis; candles and signals leave a gap, as the price line already did.
+- **Legends**: the names in use are now stronger in every chart, and one you switched off is always fainter than them. In the dark theme it was brighter in some charts.
 - Asset page: when the prices of another period or currency cannot be loaded, the previous chart no longer stays on screen as if it were the new one. The page says the prices could not be loaded, and shows only what it already has of the period you chose.
 - Asset page: the currency beside the price is now always the price's own, also while another currency is loading or when the exchange rate is missing.
+- The buttons drawn over a chart (line or candles, absolute or percentage, candle width) were faded and hard to read, always so on a phone, which has no pointer to hover with. They are now fully opaque.
+- **Dark theme**: in a long legend of a chart, the arrow you can press now stands out from the one that goes nowhere (it was the other way round), and the page number can be read. On the candles, the date and the price at the ends of the cross take the theme's colours.
+- **«Your Positions», Map, dark theme**: the names of the assets and of the groups can now be read on every tile and header.
+- **«Share Broker»**: a percentage of the half ring that falls on a neighbour's slice can now be read.
+- **Lots analysis, on a phone**: the «Weekly» label no longer covers the first name of the legend in the price and comparison charts.
+- **Signals with an axis of their own (RSI, MACD, OBV…)**: the name of the axis no longer covers the last date, and the figure of a highest or lowest value read from the data no longer hides under the buttons.
+- **«Your Positions», Period, bars view**: an amount so small that it is written as zero is no longer green or red.
+- **Coupons, on a phone**: the line of today no longer cuts the names of the rows and the rate.
 
 #### 🗂️ Files and storage
 
@@ -464,6 +476,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Files page, uploading broker reports**: after an upload that failed half way, pressing «Upload» again sent once more the reports already received. A report received now leaves the window, the others keep their broker, and sending them again keeps them in the same report set. While they are being sent, the window shows it and cannot be changed or closed.
 - **Files page, broker report upload errors**: an error other than the space limit was written on the page, hidden behind the window. It is now shown inside the window, with the reason the server gives when there is one, instead of the technical words of the request. A list that cannot be loaded, a file upload and a deletion that fail now show the reason the server gives too, when there is one.
 - **Files page, deleting a file from its card** (**Show as cards**): one press on the bin deleted the file for good. It now asks first and names the file, as the list does.
+- **Files page, the space bar**: in the dark theme the **Database** part and its dot could hardly be seen, and **Other LibreFolio files** looked like **Broker reports**. **Database** is now violet and **Other LibreFolio files** grey, in both themes, and the dot of **Free** in the list below the bar has an outline.
 
 #### ⚙️ Settings, plugins and accounts
 

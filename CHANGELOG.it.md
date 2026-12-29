@@ -377,15 +377,18 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - L'analisi dei lotti non fallisce più quando un asset viene comprato e trasferito fuori lo stesso giorno.
 - Analisi dei lotti: per gli asset quotati per più di un'unità (come le obbligazioni quotate per 100 di nominale), i prezzi di acquisto, vendita e split nei tooltip del grafico dei prezzi, il prezzo di apertura nel tooltip del grafico di custodia, il prezzo di apertura della tabella dei lotti e i prezzi di apertura e chiusura del dettaglio del lotto ora si leggono sulla stessa scala del prezzo di mercato. In modalità privacy il grafico di custodia mostra il prezzo di apertura di un lotto, come le altre viste dei lotti; valore e costo restano nascosti.
+- **Analisi dei lotti, «Vita e custodia dei lotti», tema scuro**: la scritta sulla barra di un lotto che possiedi ancora ora si legge qualunque sia il colore del broker: era bianca anche sul giallo o sul verde chiaro.
 - Lotti: un dividendo o un interesse pagato dopo aver venduto l'intera posizione va ai lotti che avevi nell'ultimo giorno, invece di restare non assegnato con un avviso, quando è pagato entro 90 giorni da quel giorno; le tasse e le commissioni che gli appartengono lo seguono.
 - Analisi dei lotti: i tooltip del grafico del WAC mostrano le stesse quantità e lo stesso costo unitario della tabella dei lotti, anche dopo trasferimenti e split fra più broker.
 - Analisi dei lotti: il rendimento dei lotti selezionati è lo stesso nella tabella e nel grafico di confronto; un airdrop mostra il suo guadagno in denaro, non in percentuale, e una selezione lo mostra a parte dal suo rendimento; un lotto con un costo sconosciuto non mostra alcun guadagno, e dice perché.
 - Analisi dei lotti: con molti acquisti dello stesso asset (un piano mensile di diversi anni), le altre pagine continuano a rispondere mentre l'analisi viene calcolata, invece di aspettare per secondi; serve anche meno memoria.
+- **Analisi dei lotti, grafico del prezzo**: la linea e le bolle di ogni broker ora si distinguono dallo sfondo: nel tema chiaro erano quasi pallide quanto lo sfondo, in quello scuro due broker erano troppo spenti.
 
 #### 📉 Analisi del rischio
 
 - Grafico rischio/rendimento: la linea tratteggiata prende ora il tasso di partenza e la pendenza dalla stessa risposta del punto per cui passa. Con un benchmark che non possiedi, per un momento dopo che cambi il tasso privo di rischio può partire da un tasso diverso da prima.
 - Analisi del rischio, «Come si è mosso ciascuno?»: il rapporto «Guadagni / perdite» e i «Giorni estremi» ora usano i separatori decimali e delle migliaia della tua lingua.
+- **Analisi del rischio, «Distribuzione dei rendimenti giornalieri»**: le barre dei giorni normali ora si distinguono dallo sfondo, in entrambi i temi.
 - Analisi del rischio: volatilità, indice di Sharpe e drawdown di un portafoglio leggono ora il suo rendimento nei giorni in cui erano quotati gli asset che possedevi **allora**, non solo quelli che possiedi oggi. Un rendimento di −100% o meno non blocca più tutta la scheda: mancano solo i numeri che ne hanno bisogno.
 - **Un asset che possiedi ancora con un prezzo a zero** non fa più fallire l'intera pagina del rischio, né gli indicatori di rischio sul grafico di un asset. Quell'asset resta fuori dalle misure sui singoli asset, con il motivo, e tutto il resto risponde; le misure sulla storia del portafoglio contano ancora quel giorno. Un prezzo a zero può venire solo dalla versione 1.2 o precedenti: se è un errore, correggilo nella pagina dell'asset e l'asset rientra.
 - **Le misure di rischio sulla storia del portafoglio** non perdono più i giorni di un asset che possiedi ancora quando resta fuori dalle misure sui singoli asset, per esempio perché i suoi ultimi prezzi non hanno un cambio verso la tua valuta.
@@ -450,8 +453,17 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📈 Grafici
 
 - Vista in percentuale: un grafico il cui primo valore è 0 non mostra più i valori grezzi sull'asse %; candele e segnali lasciano un buco, come già faceva la linea dei prezzi.
+- **Legende**: i nomi accesi ora sono più marcati in tutti i grafici, e un nome che hai spento è sempre più tenue. Nel tema scuro in alcuni grafici era più luminoso.
 - Pagina dell'asset: quando i prezzi di un altro periodo o di un'altra valuta non si possono caricare, il grafico precedente non resta più a schermo come se fosse quello nuovo. La pagina dice che i prezzi non si sono caricati e mostra solo quello che ha già del periodo scelto.
 - Pagina dell'asset: la valuta accanto al prezzo è ora sempre quella del prezzo, anche mentre si carica un'altra valuta o quando manca il tasso di cambio.
+- I pulsanti disegnati sopra un grafico (linea o candele, valori assoluti o percentuale, ampiezza della candela) erano sbiaditi e difficili da leggere, sempre su un telefono, dove non si può passarci sopra col puntatore. Ora sono del tutto opachi.
+- **Tema scuro**: nella legenda lunga di un grafico, la freccia che puoi premere ora risalta su quella che non porta da nessuna parte (prima era il contrario), e il numero di pagina si legge. Sulle candele, la data e il prezzo alle estremità della croce prendono i colori del tema.
+- **«Le tue posizioni», Mappa, tema scuro**: i nomi degli asset e dei gruppi ora si leggono su ogni riquadro e su ogni intestazione.
+- **«Condividi Broker»**: una percentuale del mezzo anello che cade sulla fetta vicina ora si legge.
+- **Analisi dei lotti, sul telefono**: l'etichetta «Settimanale» non copre più il primo nome della legenda nei grafici del prezzo e del confronto.
+- **Segnali con un asse proprio (RSI, MACD, OBV…)**: il nome dell'asse non copre più l'ultima data, e la cifra del valore più alto o più basso letto dai dati non finisce più sotto i pulsanti.
+- **«Le tue posizioni», Periodo, vista a barre**: un importo così piccolo da essere scritto come zero non è più verde o rosso.
+- **Cedole, sul telefono**: la linea di oggi non taglia più i nomi delle righe e il tasso.
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -464,6 +476,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina File, caricamento dei report dei broker**: dopo un caricamento interrotto, premendo di nuovo «Carica» si inviavano un'altra volta i report già ricevuti. Ora un report ricevuto esce dalla finestra, gli altri tengono il loro broker, e inviandoli di nuovo restano nello stesso set di report. Durante l'invio la finestra lo mostra e non si può modificare né chiudere.
 - **Pagina File, errori nel caricamento dei report**: un errore diverso dal limite di spazio veniva scritto sulla pagina, nascosto dietro la finestra. Ora compare dentro la finestra, con il motivo dato dal server quando c'è, invece delle parole tecniche della richiesta. Anche l'elenco che non si carica, il caricamento di un file e l'eliminazione che falliscono mostrano ora il motivo dato dal server, quando c'è.
 - **Pagina File, eliminare un file dalla sua scheda** (**Mostra come schede**): bastava premere il cestino e il file era eliminato per sempre. Ora chiede prima conferma e dice quale file, come nell'elenco.
+- **Pagina File, la barra dello spazio**: nel tema scuro la parte **Database** e il suo punto si vedevano a malapena, e **Altri file di LibreFolio** si confondeva con **Report dei broker**. Ora, in entrambi i temi, **Database** è viola e **Altri file di LibreFolio** è grigio, e il punto di **Libero**, nell'elenco sotto la barra, ha un bordo.
 
 #### ⚙️ Impostazioni, plugin e account
 

@@ -115,7 +115,7 @@ describe('the helpers', () => {
  * `$effect` or a template, follows the theme (`seriesRoles.reactive.svelte.test.ts`).
  */
 const GETTER_LEAVES =
-    /\b(?:PRICE_SERIES\.(?:pendingEditPoint|comparisonMarkerFallback)|CHART_GAIN_LOSS\.tooltipDelta\.(?:gain|loss)|candlestickBox\.seriesFallback|SIGNAL_COLORS\.(?:roles\.\w+|legendBarPreview\.(?:up|down)|measure|preview)|PERFORMANCE_COLORS\.badgeText|TREEMAP_COLORS\.(?:noPnl|tileLabel|tileLabelShadow)|RISK_OVERLAY_COLORS\.\w+|pulseBand\.glow|ALLOCATION_CHART_COLORS\.iconBubble)\b/;
+    /\b(?:PRICE_SERIES\.(?:pendingEditPoint|comparisonMarkerFallback)|CHART_GAIN_LOSS\.tooltipDelta\.(?:gain|loss)|candlestickBox\.seriesFallback|SIGNAL_COLORS\.(?:roles\.\w+|legendBarPreview\.(?:up|down)|measure|preview)|PERFORMANCE_COLORS\.badgeText|TREEMAP_COLORS\.(?:noPnl|tileLabelShadow)|RISK_OVERLAY_COLORS\.\w+|pulseBand\.glow|ALLOCATION_CHART_COLORS\.iconBubble)\b/;
 
 /**
  * Callers that copy a getter once, each with what it costs and who can cure it. The list only shrinks: a caller that

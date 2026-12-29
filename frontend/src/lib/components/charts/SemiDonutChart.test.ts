@@ -496,3 +496,18 @@ describe('SemiDonutChart — an avatar the canvas may not read back', () => {
         expect(ownerSlices()[0].label?.formatter?.split('|')[1]?.charAt(0)).toBe('A');
     });
 });
+
+describe('SemiDonutChart — the percentage under an avatar stands on the card, wherever it falls', () => {
+    it.each(THEMES)('$theme theme: over the arc of a neighbour it keeps its own background', async ({dark}) => {
+        document.documentElement.classList.toggle('dark', dark);
+        await mountDonut();
+        const card = chartRoles(dark, null).color('--lf-surface-card');
+        const slices = ownerSlices();
+        expect(slices.length).toBeGreaterThan(0);
+        for (const slice of slices) {
+            const pct = (slice.label?.rich as Record<string, {color?: string; backgroundColor?: string}> | undefined)?.pct;
+            expect(pct?.backgroundColor, slice.name).toBe(card);
+            expect(contrastRatio(String(pct?.color), card)).toBeGreaterThanOrEqual(4.5);
+        }
+    });
+});
