@@ -499,6 +499,15 @@ def services_price_query_observations(verbose: bool = False, test_names: list = 
     return run_command(cmd, "Price query observation tests", verbose=verbose)
 
 
+def services_price_asset_series(verbose: bool = False, test_names: list = None) -> bool:
+    """EX-P7b: the price rows of a call are read at once, and one asset's series is computed by a plain function."""
+    print_section("Services: Price Asset Series (EX-P7b)")
+    print_info("Testing: price_rows (read_price_rows), asset_series (compute_asset_series), PriceQueryOperations.get_prices_bulk")
+    print_info("Reads: two statements for any number of assets. Parity: the series computed from pickled values equals the road of before; no cache, source plugin or engine loaded with it; built off the serving thread")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_price_asset_series.py", test_names)
+    return run_command(cmd, "Price asset series tests", verbose=verbose)
+
+
 def services_price_point_fx_rate_parity(verbose: bool = False, test_names: list = None) -> bool:
     """MF-A13: a converted price point is its native price times the day's unit rate, the portfolio engine's formula."""
     print_section("Services: Price Point FX Rate Parity (MF-A13)")
@@ -4027,6 +4036,15 @@ Note: No backend server required.
         name="Price Query Observations",
         desc="X-Q1/Q2/S1: get_prices_bulk reads a series by observation and converts once for each stretch of unchanged price row and rate row; the public points and conversion errors equal the 14bb7d59e pipeline's (18 cases, 7 with signals); convert_bulk handed the stretches, not the days; ObservedPrices (first_point_date, observation_dates, point_on) for the risk",
         # PURE: a private SQLite file under tmp_path built with create_all; the market holiday table replaced by monkeypatch; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "price-asset-series",
+        services_price_asset_series,
+        name="Price Asset Series",
+        desc="EX-P7b: read_price_rows reads the rows and seeds of any number of assets in two statements; compute_asset_series, on pickled task and answer, gives the series and signals of the road of before (ten shapes of price rows), in a worker thread, loading no cache, source plugin or database engine; items of both roads answer in order in one request",
+        # PURE: a private SQLite file under tmp_path built with create_all; the market holiday table replaced by monkeypatch; one subprocess that imports modules only; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
