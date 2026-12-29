@@ -64,10 +64,11 @@ and the series a comparison on the card needs on the same buckets, reading each 
     refused for its sampled points has read, through the ORM, at most 2 ``PriceHistory`` rows of an asset it only
     samples.
 11. What a sample costs. A request of weekly and monthly items never builds the daily fill
-    (``price_query.observe``, the daily reading) and reads at most (buckets + 2) rows of an asset sampled
+    (``price_query.observe``, or ``compute_asset_series`` for an item computed apart) and reads at most (buckets + 2) rows of an asset sampled
     on a card. One read per asset: an asset a daily item of the request reads whole, on the same range, serves its
     sampled items from those rows, and no bucket statement names it; the assets read only sampled are read by one bucket
-    statement per (range, step), all of that group in it. Rows are counted by a ``load`` listener on ``PriceHistory``,
+    statement per (range, step), all of that group in it. Rows are counted by a ``load`` listener on ``PriceHistory`` and
+    by the answer of the day-by-day read (``read_price_rows``),
     statements by a ``before_cursor_execute`` listener on the engine, both registered and removed here. A bucket
     statement names ``price_history`` and groups or partitions by two terms or more, the asset and the bucket
     (``_is_bucket_statement``); it reads an asset when the asset's id is one of its parameters (``_names_asset``) — the
@@ -1158,11 +1159,12 @@ async def _route_refusal(make_call: Callable[[], Awaitable[Any]]) -> HTTPExcepti
 
 
 class _DailyFillBuilt(Exception):
-    """``price_query.observe``, the daily reading of a series, was called while the test forbids it."""
+    """A daily series was read while the test forbids it: ``price_query.observe``, or ``compute_asset_series``."""
 
 
 def _forbid_the_daily_fill(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
-    """Replaces ``price_query.observe`` (the daily reading of a series, X-Q1) with one that records its call and raises.
+    """Replaces ``price_query.observe`` (the daily reading of a series, X-Q1) and ``price_query.compute_asset_series``
+    (the same reading of an item computed apart, EX-P7b) with ones that record their call and raise.
 
     ``series_points`` stays allowed: a sampled item reads its few dates through it. ``test_pqs_q11b`` proves the guard
     fires on a daily item."""
@@ -1172,21 +1174,38 @@ def _forbid_the_daily_fill(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
         calls.append((args[1:3], kwargs))
         raise _DailyFillBuilt(f"the daily fill was read, arguments {args[1:3]}")
 
+    def refuse_apart(task: Any) -> Any:
+        calls.append(((task.request.asset_id,), {}))
+        raise _DailyFillBuilt(f"the daily fill was computed, asset {task.request.asset_id}")
+
     monkeypatch.setattr(price_query, "observe", refuse)
+    monkeypatch.setattr(price_query, "compute_asset_series", refuse_apart)
     return calls
 
 
 @contextlib.contextmanager
 def _counting_loads() -> Iterator[collections.Counter]:
-    """The ``PriceHistory`` rows the ORM builds meanwhile, by asset: a ``load`` listener registered here, removed on exit."""
+    """The price rows read meanwhile, by asset: the ``PriceHistory`` rows the ORM builds (a ``load`` listener) and the rows
+    and seed the day-by-day read answers as plain values (``read_price_rows``, EX-P7b). Both registered here, removed on
+    exit."""
     loads: collections.Counter = collections.Counter()
 
     def on_load(target: PriceHistory, _context: Any) -> None:
         loads[target.asset_id] += 1
 
+    real_read = price_query.read_price_rows
+
+    async def counted(session: Any, ranges: Any) -> Any:
+        read = await real_read(session, ranges)
+        for asset_id, found in read.items():
+            loads[asset_id] += len(found.rows) + (found.seed is not None)
+        return read
+
     event.listen(PriceHistory, "load", on_load)
     try:
-        yield loads
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(price_query, "read_price_rows", counted)
+            yield loads
     finally:
         event.remove(PriceHistory, "load", on_load)
 
