@@ -917,6 +917,8 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/dashboard/YieldOnCostCell.test.ts",
             "src/lib/features/dashboard/ExposureTreemap.test.ts",
             "src/lib/features/dashboard/GrowthChart.tooltip.test.ts",
+            # The controls over the plot are readable without a hover.
+            "src/lib/features/dashboard/GrowthChartControls.test.ts",
             "src/lib/features/dashboard/GrowthChart.steps.test.ts",
             # The marks of the operations (CO-1), on the real ECharts: their list, the chart's own tooltip beside it, every redraw.
             "src/lib/features/dashboard/GrowthChart.operations.test.ts",
