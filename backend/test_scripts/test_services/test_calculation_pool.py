@@ -339,8 +339,9 @@ async def test_an_error_of_the_calculation_keeps_its_class(pool: None) -> None:
         await run_tasks(WORK, [task("a"), task("wrong", "fail"), task("c")], max_processes=3)
     with pytest.raises(TooMuch, match="wrong"):
         await run_tasks(WORK, [task("wrong", "fail")], max_processes=2)
-    with pytest.raises(AttributeError):
+    with capture_logs() as lines, pytest.raises(AttributeError):
         await run_tasks(f"{WORK}-missing", [task("a")], max_processes=2)
+    assert [(line["log_level"], line["error_type"]) for line in lines] == [("warning", "AttributeError")], "the chief's own error has its name in the log"
 
 
 @pytest.mark.asyncio

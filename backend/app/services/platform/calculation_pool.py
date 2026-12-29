@@ -46,7 +46,7 @@ from backend.app.logging_config import ChildLine, get_logger, write_child_line
 from backend.app.services.platform.calculation_chief import CalculationJob, CalculationResult, helpers_that_fit
 from backend.app.services.platform.memory_limits import memory_free_bytes
 from backend.app.services.platform.worker_process import resolve_handler
-from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError, SpawnWorkerError, SpawnWorkerPool
+from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError, SpawnWorkerError, SpawnWorkerPool, SpawnWorkerRemoteError
 from backend.app.services.tools.cpus import cpu_count_usable
 
 logger = get_logger(__name__)
@@ -161,7 +161,8 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
     except SpawnWorkerCancelledError:  # the server is stopping: nothing is computed any more
         raise
     except (SpawnWorkerError, OSError, MemoryError) as exc:
-        logger.warning("Shared calculation fell back to the server", error_type=type(exc).__name__, tasks=len(tasks), seconds=round(time.monotonic() - started, 2))
+        failed = exc.remote_type.rpartition(".")[2] if isinstance(exc, SpawnWorkerRemoteError) else type(exc).__name__
+        logger.warning("Shared calculation fell back to the server", error_type=failed, tasks=len(tasks), seconds=round(time.monotonic() - started, 2))
         return [None] * len(tasks)  # after a MemoryError too: the answers came all together, the server's own may still fit
     if result.lines:
         await asyncio.to_thread(_write_lines, result.lines)
