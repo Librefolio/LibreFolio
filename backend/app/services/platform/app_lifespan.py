@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config import ensure_data_dirs, get_data_dir, get_settings, is_test_mode
 from backend.app.config.brim import BrimConfigError, brim_prewarm_enabled
-from backend.app.config.platform import awaiting_restore
+from backend.app.config.platform import ai_export_processes_unusable, awaiting_restore
 from backend.app.config.work_dir import ensure_cache_dir, ensure_work_dir, prepare_sqlite_tmp_dir
 from backend.app.db.session import get_async_engine
 from backend.app.logging_config import get_logger
@@ -105,6 +105,8 @@ def _announce() -> None:
 async def _check_configuration() -> None:
     # A configured secret that cannot be read stops the start; settings that weaken the instance are logged
     await asyncio.to_thread(log_configuration_audit)
+    if ai_export_processes_unusable():
+        logger.warning("Setting ignored: not a whole number from 1", variable="LIBREFOLIO_AI_EXPORT_PROCESSES")
 
 
 def _load_signal_plugins() -> None:
