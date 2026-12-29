@@ -54,7 +54,12 @@ async def _read_once(context: BuildContext, key: ResourceKey[PriceResultsResourc
         tasks = await AssetSourceManager.read_series_tasks(items, session)
         return _Read(tasks) if tasks is not None else _Read([], await AssetSourceManager.get_prices_bulk(items, session))
 
-    return await context.db_resource(ResourceKey(f"{key.name}.read", _Read), _read)
+    try:
+        return await context.db_resource(ResourceKey(f"{key.name}.read", _Read), _read)
+    except ResourceLoadError as error:
+        cause = error.cause
+    # Out of the block, where Python would give the cause its own wrapper as a cause, and hide what it really came from
+    raise cause
 
 
 async def read_what_is_shared_out(context: BuildContext, key: ResourceKey[PriceResultsResource], items: list[FAPriceQueryItem]) -> bool:
@@ -74,10 +79,7 @@ async def load_price_results(context: BuildContext, key: ResourceKey[PriceResult
         return PriceResultsResource.from_results(await AssetSourceManager.get_prices_bulk(items, session) if items else [])
 
     async def _shared_out() -> PriceResultsResource:
-        try:
-            read = await _read_once(context, key, items)
-        except ResourceLoadError as error:
-            raise error.cause from error  # said once, with the name of ``key``
+        read = await _read_once(context, key, items)
         if read.results is not None:
             return PriceResultsResource.from_results(read.results)
 

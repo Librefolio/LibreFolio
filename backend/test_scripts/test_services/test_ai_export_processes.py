@@ -21,6 +21,7 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 from collections.abc import AsyncIterator, Callable
 from datetime import date, timedelta
 from decimal import Decimal
@@ -53,16 +54,18 @@ from backend.app.services.ai_export.components.technical_shared.asset_universe i
 from backend.app.services.ai_export.components.technical_shared.bundles import build_asset_annotation_requests, build_asset_signal_requests
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, PeriodBehavior, ResourceKey
 from backend.app.services.ai_export.composer import Composer
-from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError, build_bucket_plan_for_scope
+from backend.app.services.ai_export.dependencies import BuildContext, RequiredComponentBuildError, ResourceLoadError, build_bucket_plan_for_scope
 from backend.app.services.assets import price_query
 from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.platform import app_lifespan, calculation_pool
 from backend.app.services.platform.calculation_chief import CalculationResult
 from backend.app.services.platform.calculation_pool import shutdown_calculation_pool
+from backend.app.services.platform.failure_report import cause_type
 from backend.app.services.risk.quant.spawn_worker import SpawnWorkerPool
 from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.utils.date_range_limits import BulkTooManyDaysError
 from backend.app.utils.datetime_utils import utcnow
+from backend.app.utils.runtime.errors import visible_causes
 from backend.test_scripts.test_services import _series_jobs
 from backend.test_scripts.test_services.test_ai_export_runtime_service import _dataset
 
@@ -422,6 +425,46 @@ async def test_too_many_days_are_refused_before_any_process(pool, universe, allo
         assert isinstance(cause, BulkTooManyDaysError)
     assert told[0] == told[1], "the same words, whoever computes"
     assert calculation_pool._pool is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("from_the_database", [True, False], ids=["the-database-s-own", "with-no-cause"])
+async def test_rows_that_cannot_be_read_are_said_with_the_same_error_whoever_computes(pool, engine, allow, monkeypatch, from_the_database):
+    """The answer names the error, and the log shows it down to where it came from."""
+
+    async def _the_report(_context: BuildContext, **_: object) -> SimpleNamespace:
+        return _report(IDS)
+
+    async def _prices(context: BuildContext, _dependencies) -> _Section:
+        return _Section(says=[str(await load_technical_universe_bundle(context, **PORTFOLIO_TECHNICAL_UNIVERSE_KWARGS))])
+
+    monkeypatch.setattr(asset_universe, "load_portfolio_or_broker_report", _the_report)
+    if from_the_database:
+        async with engine.begin() as connection:
+            await connection.execute(text("DROP TABLE price_history"))
+        last, shown_last = ["OperationalError", "OperationalError"], ["sqlite3.OperationalError", "sqlalchemy.exc.OperationalError"]
+    else:
+
+        async def _no_rows(*_: object) -> None:
+            raise LookupError("no rows today")
+
+        for road in ("get_prices_bulk", "read_series_tasks"):
+            monkeypatch.setattr(AssetSourceManager, road, _no_rows)
+        last, shown_last = ["LookupError"], ["LookupError"]
+    dataset = _dataset("portfolio.overview_and_history", Domain.PORTFOLIO, ("portfolio.prices",))
+    told = []
+    for processes in (1, None):
+        allow(processes)
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            context = _context(session, registry=ComponentRegistry((_section("prices", _prices, reads_held_series=True),)))
+            with capture_logs() as lines, pytest.raises(RequiredComponentBuildError) as failed:
+                async with sections_built_ahead(context, [dataset], detail_level=DetailLevel.STANDARD):
+                    await Composer().compose_dataset(dataset, context, detail_level=DetailLevel.STANDARD)
+        (line,) = (line for line in lines if line.get("component_id") == "portfolio.prices")
+        shown = [row.split(":")[0] for row in traceback.format_exception(line["exc_info"]) if not row.startswith(("  ", "Traceback", "\n"))]
+        told.append((cause_type(failed.value), line["error_type"], shown, [type(cause).__name__ for cause in visible_causes(failed.value)]))
+    assert told[0][:3] == (last[-1], last[-1], shown_last) and told[0][3][-len(last) :] == last, "barrier: the server alone says it all"
+    assert told[1] == told[0]
 
 
 # =============================================================================
