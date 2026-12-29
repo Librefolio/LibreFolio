@@ -27,6 +27,7 @@ from backend.app.services.ai_export.components.technical_shared.series_processes
 from backend.app.services.ai_export.components.types import DetailLevel
 from backend.app.services.ai_export.datasets.spec import DatasetSpec
 from backend.app.services.ai_export.dependencies import BuildContext
+from backend.app.utils.runtime.errors import root_cause, shown_error
 
 logger = get_logger(__name__)
 
@@ -42,7 +43,7 @@ async def _start_the_processes(context: BuildContext) -> list[asyncio.Task[None]
     try:
         start = await get_the_processes_ready(context)
     except Exception as exc:  # noqa: BLE001 — no section reads what it reads, so nobody else would say it
-        logger.warning("AI export could not start its processes early", error_type=type(exc.__cause__ or exc).__name__)
+        logger.warning("AI export could not start its processes early", error_type=type(root_cause(exc)).__name__, exc_info=shown_error(exc))
         return []
     return [start] if start is not None else []
 
