@@ -356,7 +356,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Quand un actif est enregistré mais que ses prix ne peuvent pas être mis à jour, un avertissement le signale désormais, au lieu du seul « enregistré ».
 - **Les prix sont à jour après la mise en veille de l'ordinateur.** Un ordinateur portable, un NAS ou une machine virtuelle mis en veille affichait pendant un moment, au réveil, les prix d'avant, car le temps de veille n'était pas compté. Ils sont maintenant relus à la première demande.
 - **Tableau des actifs.** Le filtre de «Tx» ne recouvre plus le titre «Type», et l'étiquette du type s'affiche en entier. Les colonnes que l'on peut afficher (mesures de risque, «Unités/cotation») ont aussi la place pour leur titre.
-- **Page de l'actif.** Ouverte directement, par rechargement ou depuis un favori, elle affiche désormais le drapeau de chaque devise au lieu d'un drapeau blanc.
+- **Actifs et taux de change.** Ouvertes directement, par rechargement ou depuis un favori, leurs listes et leurs pages affichent désormais le drapeau de chaque devise au lieu d'un drapeau blanc.
 
 #### 💱 Taux de change
 
@@ -390,6 +390,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **La fin de la période dans les mesures de risque** : quand la valeur du portefeuille bougeait après le dernier prix de ce que vous déteniez (une vente, des intérêts, des frais, un nouveau taux de change), les mesures laissaient ce mouvement de côté et pouvaient afficher un rendement différent de celui du tableau de bord. Elles le comptent désormais. Si ce mouvement est la perte de tout le capital, elles affichent « — », comme pour toute perte de ce type.
 - **La comparaison avec un indice de référence** : après la vente d'un actif, ou avec des liquidités seules, certains jours étaient laissés de côté. Votre rendement pouvait y différer de celui du tableau de bord, et une vente pouvait changer le bêta et la corrélation des mois précédents. Ces jours comptent désormais, avec l'indice à son dernier prix. Un indice dans une autre devise part du taux de change du premier jour de la période.
 - Analyse des risques, tableau de « Suis-je payé pour ce risque ? » : les lignes du portefeuille et de l'indice de référence s'éclairent désormais sous le pointeur, comme les autres.
+- Onglet Corrélation de la page Actifs, « Combien chacun a-t-il fait mal ? » et « Comment chacun a-t-il bougé ? » : la petite ligne sous un chiffre, avec ses dates et sa durée, passe à la ligne dans sa cellule au lieu d'être coupée.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 

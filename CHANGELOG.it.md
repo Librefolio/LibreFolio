@@ -356,7 +356,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
 - **I prezzi sono aggiornati dopo il sonno del computer.** Un portatile, un NAS o una macchina virtuale rimasti sospesi mostravano per un po', al risveglio, i prezzi di prima, perché il tempo di sospensione non veniva contato. Ora si rileggono alla prima richiesta.
 - **Tabella degli asset.** Il filtro di «Mov.» non copre più il titolo «Tipo», e l'etichetta del tipo si legge per intero. Anche le colonne che si possono accendere (dati di rischio, «Unità/prezzo») hanno spazio per il loro titolo.
-- **Pagina dell'asset.** Aperta direttamente, ricaricando o da un segnalibro, ora mostra la bandiera di ogni valuta invece di una bandiera bianca.
+- **Asset e tassi di cambio.** Aperti direttamente, ricaricando o da un segnalibro, i loro elenchi e le loro pagine ora mostrano la bandiera di ogni valuta invece di una bandiera bianca.
 
 #### 💱 Tassi di cambio
 
@@ -390,6 +390,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **La fine del periodo nelle misure di rischio**: quando il valore del portafoglio si muoveva dopo l'ultimo prezzo di quello che possedevi (una vendita, un interesse, una commissione, un nuovo tasso di cambio), le misure lasciavano fuori quel movimento e potevano mostrare un rendimento diverso dalla Dashboard. Ora lo contano. Se quel movimento è la perdita di tutto il capitale mostrano «—», come per ogni perdita di questo tipo.
 - **Il confronto con un benchmark**: dopo la vendita di un asset, o con sola liquidità, alcuni giorni restavano fuori. Il tuo rendimento lì poteva essere diverso dalla Dashboard, e una vendita poteva cambiare beta e correlazione dei mesi precedenti. Ora quei giorni contano, con il benchmark al suo ultimo prezzo. Un benchmark in un'altra valuta parte dal tasso di cambio del primo giorno del periodo.
 - Analisi del rischio, tabella di «Sto venendo pagato per questo rischio?»: le righe del portafoglio e del benchmark ora si illuminano sotto il mouse, come le altre.
+- Scheda Correlazione della pagina Asset, «Quanto ha fatto male ciascuno?» e «Come si è mosso ciascuno?»: la riga piccola sotto una cifra, con le date e la durata, va a capo nella sua cella invece di essere tagliata.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
