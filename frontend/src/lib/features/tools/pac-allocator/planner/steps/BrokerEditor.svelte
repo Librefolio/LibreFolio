@@ -393,7 +393,7 @@
         {/if}
 
         {#if !sales}
-            <p class={HINT}>{$t('tools.pacAllocator.planner.brokerEditor.notYetSupported', {default: 'Not supported yet: tax regime, losses, sell fees.'})}</p>
+            <p class={HINT}>{$t('tools.pacAllocator.planner.brokerEditor.notYetSupported', {default: 'The PAC only buys: tax regime, losses and sale fees are set in the Portfolio rebalancer.'})}</p>
         {/if}
     {/if}
 

@@ -53,12 +53,13 @@ virtualenv.
 
 ### What `server` does automatically
 1. Auto-builds frontend if missing/outdated (a debug build under `--test`)
-2. Auto-builds MkDocs if missing/outdated
+2. Auto-builds MkDocs if missing/outdated, or if its last build did not finish. When it fails the server starts all
+   the same, and says it
 3. Updates JS library cache
 4. Checks if port is in use, right before binding (with `--force`: kills blockers)
 5. Starts uvicorn with the app
 
-`--build-only` stops after step 3 and exits: 0, or the frontend build's exit code. The test runner and
+`--build-only` stops after step 3 and exits: 0, or the exit code of the build that failed (frontend or documentation). The test runner and
 `mkdocs gallery` run `dev.py server --test --build-only` in the foreground before they start a test server,
 with its output visible, so a rebuild after a merge never counts against the server's startup timeout
 (300 s, `LIBREFOLIO_TEST_STARTUP_TIMEOUT`), which measures the start only.

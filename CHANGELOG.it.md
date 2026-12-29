@@ -146,6 +146,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Le tabelle mostrano i numeri compatti**: 2 decimali, o le prime 2 cifre significative di un numero più piccolo (0,026 per 0,02600996), con il valore intero in «Copia cella» e «Copia righe»; i decimali di una colonna si allineano sulla pagina visibile. Dettagli, tooltip, avvisi dell'importazione (anche le commissioni in cripto) e campi di modifica mostrano ogni cifra, mai un esponente, e il valore di un evento programmato si salva esattamente come scritto. Nei grafici dei lotti il prezzo unitario è compatto, il rapporto di split esatto.
 - Anteprima del costo medio: i giorni senza tasso di cambio sono scritti come intervalli (3 – 5 mar 2026) invece di una data ciascuno.
 - Editor in blocco: gli eventi di interesse e scadenza mostrano le stesse icone del resto dell'app.
+- **Il prezzo unitario si legge intero**: nell'elenco delle transazioni e nell'editor in blocco la colonna «Prezzo unitario» è larga quanto l'importo accanto, e «Movimento» è più larga in «Ricollega eventi». Se in una di queste due tabelle avevi già ridimensionato una colonna, tiene le vecchie larghezze finché non ne ripristini la disposizione.
 
 #### 🪙 Premi in natura (staking, airdrop)
 
@@ -191,6 +192,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nell'Allocatore PAC e nel Ribilanciatore, tenendo premuta una freccia in quasi tutti i campi numerici il valore cambia sempre più in fretta. Nel Ribilanciatore anche l'importo «Personalizzata» del passo Strategia si cambia con le frecce, e ogni posizione mostra il suo broker su una riga.
 - **Allocatore PAC**: quando non c'è una soluzione, la pagina dice quanta della cassa scelta il piano non può raggiungere, e come usarla.
 - Allocatore PAC e Ribilanciatore: il totale sotto la tabella della cassa ora dice «Resta disponibile a fine piano, in totale». Nel Ribilanciatore, l'aiuto di «Rimasto in cassa» dice che le imposte accantonate da te non sono contate lì.
+- **Le barre del passo Obiettivi** (Allocatore PAC e Ribilanciatore) stanno ora fra «Obiettivo %» e «Limiti». Quando nella tabella non c'è posto si nascondono, così i nomi non restano più coperti; «Colonne» le riporta.
 
 #### 🤖 AI Export
 
@@ -345,6 +347,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Dashboard e pagina del broker**: se i dati non si potevano caricare, mostravano cifre a zero e «Nessun dato disponibile», come un conto vuoto, senza dire che qualcosa era andato storto. Ora dicono «Non è stato possibile caricare i dati.», con **Riprova**.
 - **Dashboard e pagina del broker, scheda Transazioni**: se l'elenco non si poteva leggere, niente lo diceva, e cambiando periodo o broker restavano le righe di prima. Ora la scheda dice «Non è stato possibile caricare i dati.», con **Riprova**.
 - **Dashboard e pagina del broker, «Aggiorna»**: se falliva, il messaggio mostrava le parole tecniche della richiesta (come «Request failed with status code 500»). Ora mostra il motivo dato dal server, quando c'è.
+- **«Le tue posizioni», Periodo, vista a barre, sul telefono**: i nomi degli asset, le parole «Aperte» e «Chiuse» e il titolo degli altri effetti erano neri in tutti e due i temi, illeggibili in quello scuro. Ora prendono i colori del tema, e gli importi non finiscono più sotto «Aperte» e «Chiuse».
 
 #### 📦 Asset: elenco, ricerca e modifica
 

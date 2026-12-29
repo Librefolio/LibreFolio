@@ -2,14 +2,14 @@
  * The static demo, visited as anyone would: no backend, no network, on the day of the recording and months later
  * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
  */
-import {expect, test, type BrowserContext, type Locator, type Page} from '@playwright/test';
+import {expect, test, type BrowserContext, type Locator, type Page, type Request} from '@playwright/test';
 import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWindow';
 import {ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
 import {pressEverything} from './fixtures/demoClicks';
 import {ADMIN_TABS, convertAsset, type Walk} from './fixtures/demoPages';
-import {isNamed, placeName, PLACES, REFUSED, TOLD, type Place} from './fixtures/demoPlaces';
+import {placeName, PLACES, REFUSED, toldAfter, type Place} from './fixtures/demoPlaces';
 import {addHeldAssets, fillExample, openHeldAssets, openWeights, PLAN_BROKER, PLAN_DRAFTS, readySets, type PlanDraft} from './fixtures/demoPlans';
 import {showRiskQuestion} from './fixtures/riskQuestion';
 
@@ -50,6 +50,9 @@ type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}; __LF_DEMO_MAN
 
 test.skip(!process.env.LF_DEMO_ORIGIN, 'needs the demo made: playwright.demo.config.ts');
 
+/** What each page is reading now, and how many reads it began: `still` waits for the end of them all. */
+const READS = new WeakMap<Page, {open: Set<Request>; begun: number}>();
+
 /** The demo open on a day, cut off from everything that is not its own site. What went wrong comes back in the list. */
 async function visit(page: Page, daysLater: number): Promise<string[]> {
     const wrong: string[] = [];
@@ -65,6 +68,13 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
             return route.abort();
         },
     );
+    const reads = {open: new Set<Request>(), begun: 0};
+    READS.set(page, reads);
+    page.on('request', (request) => {
+        reads.open.add(request);
+        reads.begun += 1;
+    });
+    for (const end of ['requestfinished', 'requestfailed'] as const) page.on(end as 'requestfinished', (request) => reads.open.delete(request));
     page.on('request', (request) => {
         if (new URL(request.url()).pathname.startsWith('/api/')) wrong.push(`backend: ${request.method()} ${request.url()}`);
     });
@@ -80,9 +90,18 @@ async function visit(page: Page, daysLater: number): Promise<string[]> {
 
 const logOf = (page: Page) => page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.log.map(({outcome, method, url}) => ({outcome, method, url})));
 const still = async (page: Page) => {
-    await expect.poll(() => page.evaluate(() => document.querySelectorAll('#app-splash, [data-busy="true"]').length), {message: 'the page comes to rest', timeout: 60_000}).toBe(0);
     // What a page left behind was still reading is cut off, and the app calls it a network error: a visitor's click does the same.
     await page.waitForLoadState('networkidle');
+    // That holds once for each page opened. After a press the rest is seen here: nothing busy, nothing being read, and nothing asked since the look before.
+    const reads = READS.get(page);
+    let before = -1;
+    const isAtRest = async () => {
+        const busy = await page.evaluate(() => document.querySelectorAll('#app-splash, [data-busy="true"]').length);
+        const last = before;
+        before = reads?.begun ?? 0;
+        return busy === 0 && (reads?.open.size ?? 0) === 0 && before === last;
+    };
+    await expect.poll(isAtRest, {message: 'the page comes to rest', timeout: 60_000, intervals: [50]}).toBe(true);
 };
 /** At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops. */
 const askedAtRest = async (page: Page) => {
@@ -108,7 +127,10 @@ const FAILURES = [
     ...['failed', 'missing'].map((status) => `[data-testid$="-calendar-primary-problem"][data-problem-status="${status}"]`),
     '[data-testid$="-card-calendar-problem"][data-state="error"]',
 ].join(', ');
-const failures = (page: Page) => page.evaluate((names) => [...document.querySelectorAll<HTMLElement>(names)].filter((one) => one.checkVisibility()).map((one) => `the page shows ${one.dataset.testid}`), FAILURES);
+const failures = (page: Page, allowed = '') => page.evaluate(({names, allowed}) => [...document.querySelectorAll<HTMLElement>(names)].filter((one) => one.checkVisibility() && (allowed === '' || !one.matches(allowed))).map((one) => `the page shows ${one.dataset.testid}`), {names: FAILURES, allowed});
+/** The risk's own words for a period too short for a figure, as the bad month of a week: a failure over any longer one. */
+const TOO_SHORT = '[data-code="insufficient_history"]';
+const SHORT_DAYS = 31;
 /** What the recording lacks and what the page says of it, from line `from` of the log on. */
 const missing = async (page: Page, from = 0) => [
     ...(await logOf(page))
@@ -301,8 +323,8 @@ async function onePressAway(page: Page, context: BrowserContext, place: Place): 
     const {priced, brokers, pairs} = await listed(page);
     const id = {'/brokers/[id]': brokers[0].id, '/assets/[id]': priced[0].id, '/fx/[pair]': pairs[0]}[place.route];
     const walk = walkOn(page, wrong);
-    const onBar = async (name: string) => {
-        const told = Object.entries(TOLD).find(([pattern]) => isNamed(pattern, name))?.[1] ?? 'normal';
+    const onBar = async (name: string, opener?: string) => {
+        const told = toldAfter(name, opener);
         const state = await page.getByTestId('demo-bar').getAttribute('data-state');
         if (state !== told) wrong.push(`${walk.step}: the bar says «${state}», not «${told}»`);
         return state === 'normal';
@@ -444,16 +466,18 @@ const closestSince = async (page: Page, from: number) => {
 /** Each ready period in turn, on the page that is open: exact when it was recorded, the closest one and the bar otherwise. */
 async function choosePeriods(page: Page, where: string, chosen: readonly string[], recorded: readonly string[]): Promise<string[]> {
     const wrong: string[] = [];
-    const {starts, reports} = await page.evaluate(() => {
-        const {periods, answers} = (globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__;
+    const {starts, reports, recordedOn} = await page.evaluate(() => {
+        const {periods, answers, recordedOn} = (globalThis as unknown as DemoPage).__LF_DEMO_MANIFEST__;
         const reports = Object.keys(answers).filter((key) => key.includes('/portfolio/report '));
-        return {starts: Object.fromEntries(periods.map(({name, start, firstDay}) => [name, firstDay ?? start])), reports: reports.map((key) => /"start":"([^"]+)"/.exec(key)?.[1])};
+        return {starts: Object.fromEntries(periods.map(({name, start, firstDay}) => [name, firstDay ?? start])), reports: reports.map((key) => /"start":"([^"]+)"/.exec(key)?.[1]), recordedOn};
     });
     for (const preset of chosen) {
         const before = (await logOf(page)).length;
         await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset.toLowerCase()}`).click();
         await still(page);
-        wrong.push(...(await failures(page)).map((line) => `${where}, ${preset}: ${line}`));
+        // Not a day for «everything»: it is never short.
+        const isShort = Date.parse(recordedOn) - Date.parse(starts[preset]) <= SHORT_DAYS * 86_400_000;
+        wrong.push(...(await failures(page, isShort ? TOO_SHORT : '')).map((line) => `${where}, ${preset}: ${line}`));
         const closest = await closestSince(page, before);
         // On some days of the year two ready periods begin together: recorded as one, they are both.
         if (recorded.some((name) => starts[name] === starts[preset])) {
@@ -1116,7 +1140,9 @@ test.describe('a first visit with a browser in Italian', () => {
         await row.getByTestId('setting-save').click();
         await expect(page.getByTestId('info-banner-error')).toContainText(refusalText('save', 'it'));
         await expect(page.getByTestId('demo-bar')).toHaveAttribute('data-state', 'currency');
-        expect(await missing(page)).toEqual([]);
+        // The refusal itself, in the page and in a message over it: nothing else failed.
+        const refusal = ['info-banner-error', 'toast-error'].map((name) => `the page shows ${name}`);
+        expect((await missing(page)).filter((line) => !refusal.includes(line))).toEqual([]);
     });
 });
 

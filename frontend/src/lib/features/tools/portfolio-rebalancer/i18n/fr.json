@@ -182,7 +182,7 @@
             "noLoss": "Aucun coût",
             "foreignWithholding": "Retenue à la source étrangère",
             "largestDeviation": "Écart maximal à l’objectif",
-            "largestDeviationHelp": "L’éloignement de la ligne la plus éloignée de son objectif, après et avant le plan, en points de pourcentage : l’écart entre sa part et sa part cible. Comptent les Actifs et les liquidités avec un objectif ; le non investi non.",
+            "largestDeviationHelp": "L’éloignement de la ligne la plus éloignée de son objectif, après et avant le plan, en points de pourcentage : l’écart entre sa part et sa part cible. Comptent les Actifs et les liquidités avec un objectif ; la ligne « Liquidités sans objectif » non.",
             "points": "{value} points",
             "beforePoints": "avant : {value} points",
             "transfers": "{count, plural, one {# virement} other {# virements}}",
@@ -365,6 +365,9 @@
         },
         "busy": {
           "snapshotSelling": "Instantané rév. {revision} · {assets, plural, one {# actif} other {# actifs}} · {brokers, plural, one {# courtier opérationnel} other {# courtiers opérationnels}} · {routes, plural, one {# route BUY} other {# routes BUY}} · {sellRoutes, plural, one {# route SELL} other {# routes SELL}} · {pairs, plural, one {# paire de change} other {# paires de change}}"
+        },
+        "route": {
+          "marginHelp": "Chaque achat est compté au prix × (1 + marge) et chaque vente au prix × (1 − marge), pour couvrir un prix qui change avant l’ordre. Exemple : 0,5 % sur 100 → 100,50 pour acheter, 99,50 pour vendre. La différence est une réserve : elle ne compte pas comme investie."
         }
       }
     }

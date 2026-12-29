@@ -146,6 +146,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Las tablas muestran los números compactos**: 2 decimales, o las 2 primeras cifras significativas de un número menor (0,026 para 0,02600996), con el valor entero en «Copiar celda» y «Copiar filas»; los decimales de una columna se alinean en la página visible. Los detalles, tooltips, avisos de importación (también las comisiones en cripto) y campos de edición muestran cada cifra, nunca un exponente, y el valor de un evento programado se guarda exactamente como se escribió. En los gráficos de lotes el precio unitario es compacto y la proporción de split exacta.
 - Vista previa del coste medio: los días sin tipo de cambio se escriben como rangos (3 – 5 mar 2026) en lugar de una fecha cada uno.
 - Editor masivo: los eventos de interés y vencimiento muestran los mismos iconos que el resto de la aplicación.
+- **El precio unitario se lee entero**: en la lista de transacciones y en el editor masivo la columna «Precio unitario» es tan ancha como el importe de al lado, y «Movimiento» es más ancha en «Reenlazar eventos». Si ya habías cambiado el ancho de una columna en una de estas dos tablas, conserva los anchos anteriores hasta que restablezcas su disposición.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -191,6 +192,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - En el Asignador PAC y el Reequilibrador de cartera, mantener pulsada una flecha en casi todos los campos numéricos cambia el valor cada vez más deprisa. En el Reequilibrador, el importe «Personalizada» del paso Estrategia también se cambia con las flechas, y cada posición muestra su bróker en una línea.
 - **Asignador PAC**: cuando no hay solución, la página dice cuánta de la liquidez elegida no puede alcanzar el plan, y cómo usarla.
 - Asignador PAC y Reequilibrador de cartera: el total bajo la tabla de liquidez ahora dice «Queda disponible al final del plan, en total». En el Reequilibrador, la ayuda de «Queda en liquidez» dice que los impuestos que reservaste no se cuentan ahí.
+- **Las barras del paso Objetivos** (Asignador PAC y Reequilibrador de cartera) están ahora entre «Objetivo %» y «Límites». Cuando no caben en la tabla se ocultan, y los nombres ya no quedan tapados; «Columnas» las vuelve a mostrar.
 
 #### 🤖 Exportación IA
 
@@ -345,6 +347,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Panel y página del bróker**: cuando los datos no se podían cargar, mostraban cifras a cero y «No hay datos disponibles», como una cuenta vacía, sin decir que algo había fallado. Ahora dicen «No se han podido cargar los datos.», con **Reintentar**.
 - **Panel y página del bróker, pestaña Transacciones**: cuando la lista no se podía leer, nada lo decía, y al cambiar el periodo o los brókers seguían las filas anteriores. Ahora la pestaña dice «No se han podido cargar los datos.», con **Reintentar**.
 - **Panel y página del bróker, «Actualizar»**: cuando fallaba, el mensaje mostraba las palabras técnicas de la petición (como «Request failed with status code 500»). Ahora muestra el motivo que da el servidor, cuando lo hay.
+- **«Tus posiciones», Periodo, vista de barras, en el teléfono**: los nombres de los activos, las palabras «Abiertas» y «Cerradas» y el título de los otros efectos estaban en negro en los dos temas, ilegibles en el oscuro. Ahora toman los colores del tema, y los importes ya no quedan debajo de «Abiertas» y «Cerradas».
 
 #### 📦 Activos: lista, búsqueda y edición
 

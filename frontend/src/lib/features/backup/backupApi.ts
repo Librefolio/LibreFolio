@@ -107,10 +107,17 @@ export async function saveCleanupSettings(settings: CleanupSettings): Promise<vo
     });
 }
 
-/** Why a save of the clean-up rules failed: a 422 (a value the server refuses), a 403, no answer, anything else. */
-export function cleanupSaveCode(error: unknown): 'invalid' | 'forbidden' | 'network' | 'unexpected' {
+/** The code with which the public demo refuses a write (`features/demo/demoBackend.ts`; the real server never sends it),
+ * and the sentence that says it, in the place of a server's error. */
+export const DEMO_READ_ONLY = 'demo_read_only';
+export const DEMO_READ_ONLY_KEY = 'demoBar.notice.readOnly.title';
+
+/** Why a save of the clean-up rules failed: a 422 (a value the server refuses), a 403, no answer, the public demo,
+ * anything else. */
+export function cleanupSaveCode(error: unknown): 'invalid' | 'forbidden' | 'network' | 'unexpected' | typeof DEMO_READ_ONLY {
     if (!isAxiosError(error)) return 'unexpected';
     if (!error.response) return 'network';
+    if (backupErrorCode(error) === DEMO_READ_ONLY) return DEMO_READ_ONLY;
     if (error.response.status === 422) return 'invalid';
     return error.response.status === 403 ? 'forbidden' : 'unexpected';
 }
@@ -151,7 +158,7 @@ export async function saveStorageLimit(limitMb: number): Promise<void> {
 }
 
 /** Why a save of the space limit failed: as `cleanupSaveCode`, and a 409 `SETTING_LOCKED_BY_ENV` (its hosting provider sets it) is `locked`. */
-export function storageLimitSaveCode(error: unknown): 'invalid' | 'forbidden' | 'locked' | 'network' | 'unexpected' {
+export function storageLimitSaveCode(error: unknown): ReturnType<typeof cleanupSaveCode> | 'locked' {
     if (isAxiosError(error) && error.response?.status === 409) {
         const detail: unknown = error.response.data?.detail;
         const code = detail !== null && typeof detail === 'object' ? (detail as {error_code?: unknown}).error_code : undefined;

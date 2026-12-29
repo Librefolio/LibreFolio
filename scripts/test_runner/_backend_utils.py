@@ -241,6 +241,15 @@ def utils_gate_docs_links(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "Docs link discovery tests", verbose=verbose)
 
 
+def utils_docs_build_whole(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a build of the guide counts only if it finished."""
+    print_section("Utils: Docs Build Whole")
+    print_info("Testing: scripts/cli_base.py (docs_build_reason, docs_site_is_whole), dev.py server, mkdocs build/deploy/clean, docker build")
+    print_info("Tests: killed, failed and hand-made builds built again; server --build-only ends with the failed build's exit code; a plain server starts and says it")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_build_whole.py", test_names)
+    return run_command(cmd, "Docs build tests", verbose=verbose)
+
+
 def utils_pwa_assets(verbose: bool = False, test_names: list = None) -> bool:
     """Test the committed PWA icons, manifest, apple-touch link and service-worker stamp."""
     print_section("Utils: PWA Assets")
@@ -347,6 +356,14 @@ def utils_release_image_contract(verbose: bool = False, test_names: list = None)
     print_info("Tests: production front build + docs rebuild between gallery and image builds, nightly report, the public demo in its own jobs, guarded frontend stage")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_release_image_contract.py", test_names)
     return run_command(cmd, "Release image contract tests", verbose=verbose)
+
+
+def utils_pages_site(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the one program that writes gh-pages, on repositories made on disk (SD-21)."""
+    print_section("Utils: the guide and the demo on gh-pages")
+    print_info("Testing: scripts/pages_site.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_pages_site.py", test_names)
+    return run_command(cmd, "gh-pages publishing tests", verbose=verbose)
 
 
 def utils_dev_cli_image(verbose: bool = False, test_names: list = None) -> bool:
@@ -1035,9 +1052,18 @@ Tests for utility modules and helper functions:
         "release-image-contract",
         utils_release_image_contract,
         name="Release Image Contract",
-        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), the public demo is recorded in a job of its own that only reads, and published by another that alone sees its key, after the images and on a stable release; cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy is one gh-deploy --force --no-history of mkdocs_src/mkdocs.yml with its exit code returned (gh-pages holds only the latest site)",
+        desc="release.yml rebuilds the frontend (production) and the docs between the gallery and both image builds, the nightly report reads every soft-gated step, the gallery fails a release (soft on dev only), the public demo is recorded in a job of its own that only reads, and published by another that alone may write, after the images and on a stable release; cache keys carry the runner image, tags follow the user guide (latest = light, X.Y.Z full, X.Y.Z-light, no v; a variant without tags is not pushed) and the release notes say so; the Dockerfile takes frontend/build only through the guarded frontend stage; dev.py mkdocs deploy (after its build) and mkdocs demo-publish hand gh-pages to scripts/pages_site.py and return its exit code",
         # Reads .github/workflows/release.yml, .github/actions/setup and Dockerfile, mutates copies in
         # memory: no DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pages-site",
+        utils_pages_site,
+        name="The guide and the demo on gh-pages",
+        desc="scripts/pages_site.py replaces the guide or the demo and keeps the other, in one commit with .nojekyll at its root; pushes gh-pages alone and leaves the checkout as it was; starts over when somebody else published meanwhile, three times at most; changes the «Cloud» link without downloading the site; refuses a part that is not whole (a guide without the pictures its pages show), a demo of another version, an address that is not https and a site over 1 GB; the demo's address is site_url plus its folder",
+        # Every repository is made under tmp_path, and git may use the file protocol alone: no DB, no server, no network.
         isolation="pure",
     )
     add_test(
@@ -1424,6 +1450,16 @@ Tests for utility modules and helper functions:
         # registration, and the site configuration MkDocs loads (plugins and hooks) to render one
         # page in memory (Page.render, no build) and to dispatch on_nav on navigations built in
         # the test. No DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-build-whole",
+        utils_docs_build_whole,
+        name="Docs Build Whole",
+        desc="A build of the guide counts only if it finished: one killed with SIGKILL while MkDocs empties the folder or writes the pages, one that failed (over a good one too) and a site written by something else are built again by the next dev.py server, a finished one only when a page is newer; a page that goes away during the comparison is skipped, any other error is printed and builds; mkdocs build and deploy leave the same proof, mkdocs clean removes it, and it stays out of the site and of Git; server --build-only ends with the failed build's exit code, the command to retry and no success line, a plain server starts and warns after the addresses; docker build builds half a site again, and stops when that fails",
+        # dev.py in-process with PROJECT_ROOT under tmp_path and mkdocs stood in for; the killed builds are one real child
+        # each, which kills itself; one git check-ignore, read only. No DB, no server, no network.
         isolation="pure",
     )
     add_test(

@@ -9,6 +9,7 @@ related:
   - decisions/gallery-is-a-release-gate-with-real-data
   - decisions/financial-math-one-home
   - decisions/icons-served-by-the-instance
+  - decisions/gh-pages-holds-only-the-latest-site
   - sources/release-1-5-demo-tools-method
 ---
 
@@ -32,9 +33,9 @@ go out, and the demo online stays.
 | The Python backend inside the browser | heavy, and a second product to maintain |
 | **A stand-in `fetch` compiled into a separate build** (chosen) | — |
 
-`./dev.py front build --demo` writes to a folder of its own; the normal build contains none of it. The demo goes on a
-site of its own, not under the guide: the app's addresses start at the root, and the images of the app carry a copy of
-the guide.
+`./dev.py front build --demo` writes to a folder of its own; the normal build contains none of it. Online the demo lives
+in `demo/` of the guide's site ([[decisions/gh-pages-holds-only-the-latest-site]]). The images of the app, which carry a
+copy of the guide, do not carry the demo.
 
 ## The rules
 
@@ -62,7 +63,7 @@ the guide.
 
 | Role | Path |
 |------|------|
-| Jobs that record and publish it | `.github/workflows/release.yml`, `frontend/scripts/demo/publish.mjs` |
+| Jobs that record and publish it | `.github/workflows/release.yml`, `scripts/pages_site.py` |
 | Build switch | `dev.py`, `frontend/scripts/demo/build.mjs`, `frontend/scripts/demo/vite-plugin.mjs` |
 | Stand-in backend, nearest answer, kept choices, clock | `frontend/src/lib/features/demo/demoBackend.ts`, `frontend/src/lib/features/demo/demoNearest.ts`, `frontend/src/lib/features/demo/demoChoices.ts`, `frontend/src/lib/features/demo/demoClock.ts` |
 | The bar and its notices | `frontend/src/lib/features/demo/DemoBar.svelte`, `frontend/src/lib/features/demo/demoNotice.ts` |

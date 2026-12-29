@@ -15,7 +15,7 @@
 <script lang="ts">
     import {tick, untrack} from 'svelte';
     import {HardDrive, LoaderCircle, Lock, RefreshCw, TriangleAlert} from 'lucide-svelte';
-    import {backupFailureCode, getInstanceStorage, saveStorageLimit, storageLimitSaveCode, type InstanceStorage} from '$lib/features/backup/backupApi';
+    import {backupFailureCode, DEMO_READ_ONLY, DEMO_READ_ONLY_KEY, getInstanceStorage, saveStorageLimit, storageLimitSaveCode, type InstanceStorage} from '$lib/features/backup/backupApi';
     import {backupListSignal} from '$lib/features/backup/backupList.svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -212,7 +212,7 @@
                 {#if limitState === 'error'}
                     <p class="flex items-center gap-2 text-sm text-lf-danger-on-soft" role="alert" data-testid="storage-limit-error" data-error-code={limitErrorCode}>
                         <TriangleAlert class="shrink-0" size={16} aria-hidden="true" />
-                        {$_(`storage.limit.errors.${limitErrorCode}`)}
+                        {$_(limitErrorCode === DEMO_READ_ONLY ? DEMO_READ_ONLY_KEY : `storage.limit.errors.${limitErrorCode}`)}
                     </p>
                 {/if}
             </FoldPanel>

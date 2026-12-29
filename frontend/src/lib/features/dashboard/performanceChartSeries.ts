@@ -5,8 +5,26 @@
  * what changes while the chart is on screen (the narrow layout, the hovered row) is read through a getter when ECharts paints.
  */
 import type * as echarts from 'echarts';
+import {CHART_FONT_FAMILY} from '$lib/components/charts/chartFont';
+import {drawnRich} from '$lib/components/charts/drawnText';
 import {chartNeutrals} from '$lib/theme/chartTheme';
-import {axisRowBadgeOnly, axisRowNameOnly, buildAxisRich, desktopNetValueAvailableWidth, DESKTOP_NET_LABEL_FONT_SIZE, DESKTOP_NET_LABEL_GAP, MOBILE_NET_AVAILABLE_START_RATIO, MOBILE_NET_LABEL_FONT_SIZE, netValueText, otherEffectColor, palette, signValueColor} from './performanceChartLabels';
+import {
+    axisRowBadgeOnly,
+    axisRowNameOnly,
+    buildAxisRich,
+    desktopNetValueAvailableWidth,
+    DESKTOP_NET_LABEL_FONT_SIZE,
+    DESKTOP_NET_LABEL_GAP,
+    measuredTextWidth,
+    MOBILE_NET_LABEL_FONT_SIZE,
+    MOBILE_ROW_GAP,
+    mobileRowLayout,
+    netValueText,
+    otherEffectColor,
+    palette,
+    SECTION_FONT_SIZE,
+    signValueColor,
+} from './performanceChartLabels';
 import {COMPONENT_KEYS, componentValue, lastNegativeKey, lastPositiveKey, type DisplaySlot} from './performanceChartRows';
 import type {PerformanceView} from './performanceChartTooltip';
 
@@ -188,11 +206,13 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
             if (!entry || entry.row.kind !== 'section' || entry.slot === 'bar') return null;
             const [, y] = api.coord([0, rowIndex]);
             const coordSys = params.coordSys as {x: number; width: number};
+            // On a narrow screen the title stands on this very line (`mobileRowTextSeries`): the rule starts after it.
+            const title = entry.slot === 'label' ? measuredTextWidth(entry.row.label, SECTION_FONT_SIZE) + MOBILE_ROW_GAP : 0;
             return {
                 type: 'line',
                 silent: true,
                 shape: {
-                    x1: coordSys.x,
+                    x1: coordSys.x + Math.min(title, coordSys.width),
                     y1: y,
                     x2: coordSys.x + coordSys.width,
                     y2: y,
@@ -231,6 +251,7 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
                 style: {
                     text: netValueText(entry.row, currency, DESKTOP_NET_LABEL_FONT_SIZE, availableWidth),
                     fill: signValueColor(entry.row.net, themeDark, scope),
+                    fontFamily: CHART_FONT_FAMILY,
                     fontSize: DESKTOP_NET_LABEL_FONT_SIZE,
                     fontWeight: 700,
                     textAlign: 'left',
@@ -262,8 +283,7 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
             if (!entry || entry.slot !== 'label') return null;
             const [, y] = api.coord([0, rowIndex]);
             const coordSys = params.coordSys as {x: number; width: number};
-            const rich = buildAxisRich(themeDark, scope);
-            const mobileNetAvailableWidth = coordSys.width * (1 - MOBILE_NET_AVAILABLE_START_RATIO);
+            const rich = drawnRich(buildAxisRich(themeDark, scope));
 
             if (entry.row.kind === 'section') {
                 return {
@@ -276,13 +296,14 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
             }
 
             const badge = axisRowBadgeOnly(entry.row, view.labels);
+            const layout = mobileRowLayout(entry.row, currency, view.labels, coordSys.width);
             const children: any[] = [
                 {
                     type: 'text',
                     x: coordSys.x,
                     y,
                     silent: true,
-                    style: {text: axisRowNameOnly(entry.row, t), rich, textAlign: 'left', textVerticalAlign: 'middle'},
+                    style: {text: axisRowNameOnly(entry.row, t), rich, width: layout.nameWidth, overflow: 'truncate', ellipsis: '…', textAlign: 'left', textVerticalAlign: 'middle'},
                 },
                 {
                     type: 'text',
@@ -290,8 +311,9 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
                     y,
                     silent: true,
                     style: {
-                        text: netValueText(entry.row, currency, MOBILE_NET_LABEL_FONT_SIZE, mobileNetAvailableWidth),
+                        text: layout.net,
                         fill: signValueColor(entry.row.net, themeDark, scope),
+                        fontFamily: CHART_FONT_FAMILY,
                         fontSize: MOBILE_NET_LABEL_FONT_SIZE,
                         fontWeight: 700,
                         textAlign: 'right',
@@ -300,12 +322,11 @@ export function buildPerformanceSeries(view: PerformanceSeriesView): echarts.Ser
                 },
             ];
             if (badge) {
-                // Center-right: not glued to the name (which can now be as long as
-                // ~60% of the full row width) nor overlapping the net value at the
-                // far right — a fixed anchor independent of the name's own length.
+                // Center-right: a fixed anchor, independent of the name's own length,
+                // which gives way only to a net too long for the room after it.
                 children.push({
                     type: 'text',
-                    x: coordSys.x + coordSys.width * 0.72,
+                    x: coordSys.x + layout.badgeX,
                     y,
                     silent: true,
                     style: {text: badge, rich, textAlign: 'left', textVerticalAlign: 'middle'},

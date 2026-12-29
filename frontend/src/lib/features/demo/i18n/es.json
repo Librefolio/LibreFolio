@@ -29,8 +29,7 @@
         "body": "La cartera de ejemplo está abierta a todos."
       },
       "readOnly": {
-        "title": "En la demo no se guarda nada.",
-        "body": "Las personas, las copias de seguridad y los ajustes son inventados: aquí solo se miran."
+        "title": "En la demo no es posible guardar."
       },
       "currency": {
         "title": "Esta moneda no está en la demo.",

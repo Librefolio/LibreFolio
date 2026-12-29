@@ -71,7 +71,7 @@
           "modesHelp": "One block for each currency you buy in at this Broker: an Asset priced in that currency is bought with its rules.",
           "priorityHelp": "It counts only between plans with the same score and the same number of operations: among them, the lowest number wins. 0 = preferred. If respecting it would worsen the score, the plan does not change.",
           "addedFor": "{currency} mode added to buy {asset}, with starting values: check order type, increment and fees, then apply.",
-          "notYetSupported": "Not supported yet: tax regime, losses, sell fees.",
+          "notYetSupported": "The PAC only buys: tax regime, losses and sale fees are set in the Portfolio rebalancer.",
           "fixBeforeApplying": "Some fields are not valid: fix the ones in red to apply.",
           "profileSave": {
             "button": "Save to the broker",
@@ -946,7 +946,8 @@
         },
         "strategy": {
           "table": {
-            "leadTotal": "The figures hold for the base of the targets: {total}."
+            "leadTotal": "The figures hold for the base of the targets: {total}.",
+            "lead": "The most the plan may spend, in fees, to put that money back. If it costs more, it leaves it where it is."
           }
         },
         "summary": {

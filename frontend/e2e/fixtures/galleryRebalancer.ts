@@ -228,22 +228,12 @@ async function scrollTableToEnd(element: Locator): Promise<void> {
 }
 
 /**
- * Desktop, Targets: at 1280 px the table is a little wider than its card, and scrolled to its end it loses the names. The
- * distribution bars step aside for this shot, as they do by default on a phone («Columns» brings them back), and the table
- * fits: names, «Now», targets and limits whole. The choice is kept for the next theme and language, so ask before clicking.
+ * Desktop, Targets: at 1280 px the card has no room for the distribution bars, which start hidden (`targetsTable.ts`), so the
+ * table fits: names, «Now», targets and limits whole.
  */
-async function hideDistributionColumn(page: Page, step: Locator, targets: Locator): Promise<void> {
+async function expectBarsStepAside(targets: Locator): Promise<void> {
     await expect(targets.getByTestId('dt-header-asset')).toBeVisible();
-    const header = targets.getByTestId('dt-header-bar');
-    if ((await header.count()) === 0) return;
-    await step.getByTestId(`${PREFIX}-targets-columns`).getByTestId('column-visibility-toggle').click();
-    const dropdown = page.getByTestId('column-visibility-dropdown');
-    await dropdown.getByTestId('column-visibility-item-bar').click();
-    await expect(header, 'the distribution column is still shown').toHaveCount(0);
-    // Closed by a click outside, which goes no further; then no control keeps the focus in the shot.
-    await page.mouse.click(2, 2);
-    await expect(dropdown, 'the column selector is still open').toBeHidden();
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expect(targets.getByTestId('dt-header-bar'), 'the bars are shown in a card without room for them').toHaveCount(0);
 }
 
 /**
@@ -305,7 +295,7 @@ export async function frameRebalancerTargets(page: Page, draft: RebalancerDraft)
     const step = await goToRebalancerStep(page, draft.planner, 'targets');
     const targets = step.getByTestId(`${PREFIX}-targets`);
     const phone = await isPhone(page);
-    if (!phone) await hideDistributionColumn(page, step, targets);
+    if (!phone) await expectBarsStepAside(targets);
     await framePacBlock(page, {first: step, last: targets, fallback: targets}, PREFIX);
     const maximum = targets.locator(`[data-testid="${PREFIX}-limit"][data-asset-key="${draft.keys.apple}"]`).getByTestId(`${PREFIX}-limit-maximum`);
     // A phone's table cannot hold both ends: it shows the limits. The desktop's is shown from its names.

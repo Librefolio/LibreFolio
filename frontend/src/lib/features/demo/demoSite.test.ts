@@ -1,8 +1,8 @@
 /**
- * What stops the public demo from being made or published (`scripts/demo/checks.mjs`): an answer the app would refuse, the
+ * What stops the public demo from being made (`scripts/demo/checks.mjs`): an answer the app would refuse, the
  * gallery's snapshot among the answers, a site too heavy.
  */
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -14,7 +14,6 @@ import {shownCurrencies} from '../../../../scripts/demo/currencies.mjs';
 import {markedIndexes} from '../../../../scripts/demo/indexes.mjs';
 import {asksWeights, weightedSets, weightQuestions} from '../../../../scripts/demo/weights.mjs';
 import {isOfHiddenPair, shownPairs} from '../../../../scripts/demo/pairs.mjs';
-import {linksText, publishable} from '../../../../scripts/demo/publish.mjs';
 import {openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import type {DemoRequest} from './demoKey';
 import {readQuestion} from './demoQuestion';
@@ -267,38 +266,4 @@ describe('the weights of today the planners copy', () => {
 it('a site over the ceiling is refused, with its weight', () => {
     expect(weightProblems(MOST_BYTES)).toEqual([]);
     expect(weightProblems(MOST_BYTES + 1e6)).toEqual([expect.stringMatching(/151\.0 MB/)]);
-});
-
-describe('the publication', () => {
-    const FILES = {'200.html': 'app', '404.html': 'app', '.nojekyll': '', 'demo/links.json': '{}', 'demo/manifest.js': '', 'demo/recording.json': JSON.stringify({versions: ['v1.5.0'], missing: []})};
-    const site = (files: Partial<typeof FILES>) => {
-        mkdirSync(path.join(folder, 'demo'), {recursive: true});
-        for (const [name, text] of Object.entries(files)) writeFileSync(path.join(folder, name), text);
-        return folder;
-    };
-
-    it('takes a whole site', () => {
-        expect(() => publishable(site(FILES), 'v1.5.0')).not.toThrow();
-    });
-
-    it('stops without the file of the links, the recording or the page every address opens', () => {
-        for (const name of ['demo/links.json', 'demo/manifest.js', '404.html'] as const) {
-            const {[name]: _left, ...files} = FILES;
-            rmSync(folder, {recursive: true, force: true});
-            expect(() => publishable(site(files), 'v1.5.0'), name).toThrow(name);
-        }
-    });
-
-    it('stops on a demo with parts missing, or recorded by another version of the app, and names them', () => {
-        const stops = (recording: object) => expect(() => publishable(site({...FILES, 'demo/recording.json': JSON.stringify(recording)}), 'v1.5.0'));
-        stops({versions: ['v1.5.0'], missing: ['dashboard USD']}).toThrow(/dashboard USD/);
-        stops({versions: ['v1.5.0', 'v1.4.9'], missing: []}).toThrow(/v1\.4\.9/);
-        stops({versions: ['v1.4.9'], missing: []}).toThrow(/v1\.4\.9/);
-    });
-
-    it('writes only an https address in the file of the links, or none', () => {
-        expect(linksText(null)).toBe('{}');
-        expect(JSON.parse(linksText('https://app.example.org/'))).toEqual({cloud: 'https://app.example.org/'});
-        for (const address of ['http://app.example.org', 'javascript:alert(1)', 'app.example.org', '', 'https://']) expect(() => linksText(address), address).toThrow(/https/);
-    });
 });

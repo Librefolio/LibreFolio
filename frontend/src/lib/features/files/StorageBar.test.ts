@@ -631,6 +631,19 @@ describe('StorageBar — the limit editor: a refused save', () => {
         expect(bar(), 'the bar is still drawn').toHaveAttribute('data-mode', 'limit');
     });
 
+    it('refused by the public demo: the demo’s sentence, not «try again»', async () => {
+        await mountReady(LIMIT_USAGE());
+        api.save.mockRejectedValueOnce(answered(400, {detail: {code: 'demo_read_only', message: 'Nothing can be saved in the demo'}}));
+        await typeLimit('2048');
+
+        await fireEvent.click(saveButton());
+
+        const error = await screen.findByTestId('storage-limit-error');
+        expect(error).toHaveAttribute('data-error-code', 'demo_read_only');
+        expect(error).toHaveTextContent('demoBar.notice.readOnly.title');
+        expect(error).not.toHaveTextContent('storage.limit.errors');
+    });
+
     it('sent again after a refusal, it can succeed: the error is gone', async () => {
         await mountReady(LIMIT_USAGE());
         api.save.mockRejectedValueOnce(noAnswer());

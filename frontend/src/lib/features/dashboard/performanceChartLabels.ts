@@ -4,6 +4,7 @@
  * a colour is read in (`scope`) come in as arguments; `PerformanceChart.svelte` keeps the state.
  */
 import {currencyParts} from '$lib/utils/currency/currencyFormat';
+import {CHART_FONT_FAMILY} from '$lib/components/charts/chartFont';
 import {CHART_GAIN_LOSS, chartNeutrals, PERFORMANCE_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
 import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -22,7 +23,13 @@ export const TEXT_WIDTH_ESTIMATE_EM = 0.6;
 export const DESKTOP_NET_LABEL_GAP = 8;
 export const DESKTOP_NET_LABEL_FONT_SIZE = 14;
 export const MOBILE_NET_LABEL_FONT_SIZE = 11;
-export const MOBILE_NET_AVAILABLE_START_RATIO = 0.8;
+/** Where the status badge of a narrow row starts, as a share of the row, unless the net needs the room (`mobileRowLayout`). */
+export const MOBILE_BADGE_START_RATIO = 0.72;
+/** The least room between two parts of a narrow row. */
+export const MOBILE_ROW_GAP = 8;
+const BADGE_FONT_SIZE = 9;
+const BADGE_PADDING_X = 6;
+export const SECTION_FONT_SIZE = 10;
 
 export function escapeRichText(value: string): string {
     return value.replace(/[{}]/g, '');
@@ -72,12 +79,12 @@ let netLabelMeasureCtx: CanvasRenderingContext2D | null = null;
 
 /** Accurate proportional-font width (the 0.6em estimate above wildly over-counts digits,
  *  which kept the optional "(pct)" suffix from ever fitting). Falls back to the estimate
- *  when no canvas is available (SSR). Font mirrors the ECharts net-label style (bold sans). */
+ *  when no canvas is available (SSR). Font mirrors the ECharts net-label style (bold, the font of the charts). */
 export function measuredTextWidth(text: string, fontSize: number): number {
     if (typeof document === 'undefined') return estimatedCanvasTextWidth(text, fontSize);
     if (!netLabelMeasureCtx) netLabelMeasureCtx = document.createElement('canvas').getContext('2d');
     if (!netLabelMeasureCtx) return estimatedCanvasTextWidth(text, fontSize);
-    netLabelMeasureCtx.font = `700 ${fontSize}px sans-serif`;
+    netLabelMeasureCtx.font = `700 ${fontSize}px ${CHART_FONT_FAMILY}`;
     return netLabelMeasureCtx.measureText(text).width;
 }
 
@@ -94,6 +101,21 @@ export function netValueText(row: ChartRow, currency: string, fontSize: number, 
 
     const combined = `${absolute}${suffix}`;
     return measuredTextWidth(combined, fontSize) <= availableWidth ? combined : absolute;
+}
+
+/**
+ * The parts of a narrow row, left to right: the name, the badge, the net at the right edge. The badge stands at its fixed share of
+ * the row and the return is written only if it fits after it; an amount too long for that room moves the badge left. So the
+ * net never goes under the badge, nor the name.
+ */
+export function mobileRowLayout(row: ChartRow, currency: string, labels: PerformanceLabels, rowWidth: number): {net: string; badgeX: number; nameWidth: number} {
+    const badge = badgeOf(row, labels);
+    const badgeWidth = badge ? measuredTextWidth(badge.text, BADGE_FONT_SIZE) + 2 * BADGE_PADDING_X : 0;
+    const badgeStart = rowWidth * MOBILE_BADGE_START_RATIO;
+    const net = netValueText(row, currency, MOBILE_NET_LABEL_FONT_SIZE, rowWidth - badgeStart - badgeWidth - MOBILE_ROW_GAP);
+    const netStart = rowWidth - measuredTextWidth(net, MOBILE_NET_LABEL_FONT_SIZE);
+    const badgeX = Math.min(badgeStart, netStart - MOBILE_ROW_GAP - badgeWidth);
+    return {net, badgeX, nameWidth: Math.max(0, (badge ? badgeX : netStart) - MOBILE_ROW_GAP)};
 }
 
 export function palette(themeDark: boolean) {
@@ -182,7 +204,7 @@ export function buildAxisRich(themeDark: boolean, scope: Element | null | undefi
         },
         section: {
             color: neutrals.performance.axisSection,
-            fontSize: 10,
+            fontSize: SECTION_FONT_SIZE,
             fontWeight: 700,
             padding: [4, 0, 0, 0],
         },
@@ -190,16 +212,16 @@ export function buildAxisRich(themeDark: boolean, scope: Element | null | undefi
             color: PERFORMANCE_COLORS.badgeText,
             backgroundColor: themed(PERFORMANCE_COLORS.openBadge, themeDark),
             borderRadius: 999,
-            padding: [2, 6],
-            fontSize: 9,
+            padding: [2, BADGE_PADDING_X],
+            fontSize: BADGE_FONT_SIZE,
             fontWeight: 700,
         },
         closedBadge: {
             color: PERFORMANCE_COLORS.badgeText,
             backgroundColor: themed(PERFORMANCE_COLORS.closedBadge, themeDark),
             borderRadius: 999,
-            padding: [2, 6],
-            fontSize: 9,
+            padding: [2, BADGE_PADDING_X],
+            fontSize: BADGE_FONT_SIZE,
             fontWeight: 700,
         },
     };
@@ -211,9 +233,7 @@ export function axisRowLabel(row: ChartRow, labels: PerformanceLabels, t: Transl
     }
 
     if (row.kind === 'asset') {
-        const badgeKey = row.isFullySold ? 'closedBadge' : 'openBadge';
-        const badgeText = row.isFullySold ? labels.closedShort : labels.openShort;
-        return `{name|${escapeRichText(truncateName(row.label, 31))}} {${badgeKey}|${escapeRichText(badgeText)}}`;
+        return `{name|${escapeRichText(truncateName(row.label, 31))}} ${axisRowBadgeOnly(row, labels)}`;
     }
 
     return `{name|${escapeRichText(truncateName(otherEffectDescriptionLabel(t, row.label, row.code), 31))}}`;
@@ -239,8 +259,12 @@ export function axisRowNameOnly(row: ChartRow, t: Translate): string {
 }
 
 export function axisRowBadgeOnly(row: ChartRow, labels: PerformanceLabels): string | null {
+    const badge = badgeOf(row, labels);
+    return badge && `{${badge.style}|${badge.text}}`;
+}
+
+/** The status badge of an asset's row: its rich style and its word; null for a row that has none. */
+function badgeOf(row: ChartRow, labels: PerformanceLabels): {style: 'openBadge' | 'closedBadge'; text: string} | null {
     if (row.kind !== 'asset') return null;
-    const badgeKey = row.isFullySold ? 'closedBadge' : 'openBadge';
-    const badgeText = row.isFullySold ? labels.closedShort : labels.openShort;
-    return `{${badgeKey}|${escapeRichText(badgeText)}}`;
+    return row.isFullySold ? {style: 'closedBadge', text: escapeRichText(labels.closedShort)} : {style: 'openBadge', text: escapeRichText(labels.openShort)};
 }
