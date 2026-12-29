@@ -113,7 +113,7 @@ it.each<[Language, string, string]>([
     expect(await written(language, {kind: 'curve', indexes: ['MSCI World Index', 'S&P 500']}, '2027-02-11')).toEqual([title, body]);
 });
 
-it.each<[Language, string, string]>([
+it.each<[Language, string, string, string]>([
     ['it', 'Questa finestra non è nella demo.', 'Puoi usare: 1S, 1M, 3M, 1A.', 'Puoi usare: 3M, 6M, 1A, Periodo.'],
     ['en', 'This window is not in the demo.', 'You can use: 1W, 1M, 3M, 1Y.', 'You can use: 3M, 6M, 1Y, Period.'],
     ['fr', 'Cette fenêtre n’est pas dans la démo.', 'Vous pouvez utiliser : 1S, 1M, 3M, 1A.', 'Vous pouvez utiliser : 3M, 6M, 1A, Période.'],
