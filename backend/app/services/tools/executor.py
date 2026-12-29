@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import multiprocessing
 import os
@@ -17,10 +16,9 @@ from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from multiprocessing.connection import Connection
 
-import structlog
 from pydantic import ValidationError
 
-from backend.app.logging_config import get_logger
+from backend.app.logging_config import ChildLine, get_logger, write_child_line
 from backend.app.schemas.tools import (
     ToolBatchMetrics,
     ToolClosedReason,
@@ -70,10 +68,6 @@ _PROGRESS_OPTIONAL_KEYS = frozenset({"step", "total"})
 TOOL_LOG_LINE_CAP = CHILD_LOG_FRAME_CAP + 1
 _LOG_KEYS = frozenset({"kind", "execution_id", "level", "logger", "message"})
 _LOG_LEVELS = frozenset({5, logging.DEBUG, logging.INFO, logging.WARNING, logging.ERROR, logging.CRITICAL})
-#: The keys of a child's rendered line that the parent's own processors write again, or that structlog reads as commands
-#: (``positional_args`` would be formatted into the event). The keys the parent's context binds (``request_id``) are
-#: dropped too, at each line: the child never overrides them.
-_CHILD_LINE_OWN_KEYS = frozenset({"event", "level", "logger", "timestamp", "exc_info", "stack_info", "positional_args"})
 
 #: What the executor calls with each accepted progress message, in the event loop of ``compute``.
 type ToolProgressListener = Callable[[ToolComputeProgress], None]
@@ -313,8 +307,7 @@ def _accept_progress(frame: dict[str, object], job: _OwnedJob) -> None:
 def _accept_log(frame: dict[str, object], job: _OwnedJob) -> None:
     """A child's log line after ``ready`` (lot LOGS of project 67): written to the server's log as one of its own lines, at
     the child's level, with ``worker`` and the job's ``execution_id`` (the request's id comes from this thread's context).
-    A structured line keeps its fields; a library's plain line is its text. A malformed frame, or one past the cap, is
-    dropped, never a crash."""
+    A malformed frame, or one past the cap, is dropped, never a crash."""
     level, name, message = frame.get("level"), frame.get("logger"), frame.get("message")
     if set(frame) != _LOG_KEYS or type(level) is not int or level not in _LOG_LEVELS:
         return
@@ -323,18 +316,7 @@ def _accept_log(frame: dict[str, object], job: _OwnedJob) -> None:
     if job.log_lines >= TOOL_LOG_LINE_CAP:
         return
     job.log_lines += 1
-    event, fields = message, {}
-    try:
-        rendered = json.loads(message)
-    except ValueError:  # a parsing probe: a library's plain line is not JSON, and is written as text
-        rendered = None
-    if isinstance(rendered, dict) and isinstance(rendered.get("event"), str):
-        event = rendered["event"]
-        bound = structlog.contextvars.get_contextvars()
-        fields = {key: value for key, value in rendered.items() if key not in _CHILD_LINE_OWN_KEYS and key not in bound}
-        if isinstance(rendered.get("timestamp"), str):
-            fields["worker_at"] = rendered["timestamp"]
-    get_logger(name).log(level, event, **{**fields, "worker": "tool", "worker_logger": name, "execution_id": job.spec.execution_id})
+    write_child_line(ChildLine(level, name, message), worker="tool", execution_id=job.spec.execution_id)
 
 
 def _check_limits(job: _OwnedJob) -> None:

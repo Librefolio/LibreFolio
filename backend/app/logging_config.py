@@ -33,6 +33,7 @@ not write it a second time, and uvicorn's own «Exception in ASGI application» 
 
 import contextlib
 import gzip
+import json
 import logging
 import logging.handlers
 import re
@@ -40,6 +41,7 @@ import shutil
 import sys
 from collections.abc import Iterator
 from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import unquote_plus
@@ -402,6 +404,38 @@ def configure_child_logging(handler: logging.Handler, level: int) -> None:
     root.addHandler(handler)
     root.setLevel(level)
     _configure_structlog(cache_logger_on_first_use=False)
+
+
+@dataclass(frozen=True, slots=True)
+class ChildLine:
+    """One rendered line of a child process, on its way to the server's log."""
+
+    level: int
+    logger: str
+    message: str
+
+
+#: The keys of a child's rendered line that the server's own processors write again, or that structlog reads as commands
+#: (``positional_args`` would be formatted into the event). The keys the server's context binds (``request_id``) are
+#: dropped too, at each line: the child never overrides them.
+_CHILD_LINE_OWN_KEYS = frozenset({"event", "level", "logger", "timestamp", "exc_info", "stack_info", "positional_args"})
+
+
+def write_child_line(line: ChildLine, **fields: Any) -> None:
+    """Write a child's line in this process's log as one of its own, at the child's level, with ``fields``. The request's id
+    comes from the context of the call. A structured line keeps its fields; a library's plain line is its text."""
+    event, said = line.message, {}
+    try:
+        rendered = json.loads(line.message)
+    except ValueError:  # a parsing probe: a library's plain line is not JSON, and is written as text
+        rendered = None
+    if isinstance(rendered, dict) and isinstance(rendered.get("event"), str):
+        event = rendered["event"]
+        bound = structlog.contextvars.get_contextvars()
+        said = {key: value for key, value in rendered.items() if key not in _CHILD_LINE_OWN_KEYS and key not in bound}
+        if isinstance(rendered.get("timestamp"), str):
+            said["worker_at"] = rendered["timestamp"]
+    get_logger(line.logger).log(line.level, event, **{**said, "worker_logger": line.logger, **fields})
 
 
 def client_log_level(log_level: str) -> Literal["error", "debug"]:
