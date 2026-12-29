@@ -82,7 +82,7 @@ Under each Asset, a **Positions** table lists them:
   the name shows your share of it.
 - **Quantity**: the units the plan starts from, that is your part of what the
   Broker holds; an icon in the field says it was copied from LibreFolio. Change
-  it to simulate a different portfolio: the icon turns into a yellow arrow that
+  it to simulate a different portfolio: the icon turns into an amber arrow that
   brings the copied value back, and LibreFolio is not changed. A quantity must be
   a number from $0$.
 - **Average cost**: what each unit cost you on average, in the valuation currency,

@@ -40,7 +40,7 @@ Ciò che cambia è che un asset di LibreFolio arriva con **le tue posizioni**:
 Sotto ogni asset, una tabella **Posizioni** le elenca:
 
 - **Broker**: dove detieni la posizione. Su un conto condiviso, un badge accanto al nome mostra la tua quota.
-- **Quantità**: le unità da cui parte il piano, cioè la tua parte di ciò che detiene il broker; un'icona nel campo dice che è stata copiata da LibreFolio. Cambiala per simulare un portafoglio diverso: l'icona diventa una freccia gialla che riporta il valore copiato, e LibreFolio non viene modificato. Una quantità deve essere un numero da $0$ in su.
+- **Quantità**: le unità da cui parte il piano, cioè la tua parte di ciò che detiene il broker; un'icona nel campo dice che è stata copiata da LibreFolio. Cambiala per simulare un portafoglio diverso: l'icona diventa una freccia ambra che riporta il valore copiato, e LibreFolio non viene modificato. Una quantità deve essere un numero da $0$ in su.
 - **Prezzo medio di carico**: quanto ti è costata in media ogni quota, nella valuta di valutazione, indicata nel titolo della colonna. «Auto» è il dato di LibreFolio; se scrivi il tuo diventa «Manuale». Un costo registrato in un'altra valuta lascia il campo vuoto.
 - **Valore**: quantità × prezzo, nella valuta del prezzo.
 - **Plus latente**: quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno prezzo medio di carico, nella valuta di valutazione. Quando non si può calcolare, passa il puntatore su «—» per leggere il motivo.
