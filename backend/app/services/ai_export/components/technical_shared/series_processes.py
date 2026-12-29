@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config import platform as platform_config
 from backend.app.schemas.prices import FAPriceQueryItem, FAPriceQueryResult
+from backend.app.services.ai_export.components.payloads.portfolio_broker import default_transaction_asset_ids_loader
 from backend.app.services.ai_export.components.resources import PriceResultsResource
 from backend.app.services.ai_export.components.types import ResourceKey
 from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError
@@ -39,6 +40,21 @@ def processes_for(assets: int) -> int:
         return 1
     processes = 1 + min(MAX_HELPERS, max(MIN_HELPERS, math.ceil(assets / ASSETS_PER_HELPER)))
     return processes if allowed is None else min(processes, allowed)
+
+
+async def get_the_processes_ready(context: BuildContext) -> asyncio.Task[None] | None:
+    """Start them now, before the report says which assets are held: the two take about as long. None when it is certain
+    that they will not be needed, because the brokers have moved too few assets.
+
+    That count only decides whether to start: which assets are computed, and by how many processes, comes from the report."""
+    scope = context.scope
+    assert scope is not None
+
+    async def _moved(session: AsyncSession) -> int:
+        return len(await default_transaction_asset_ids_loader(session, scope.broker_scope, scope.period_end))
+
+    processes = processes_for(await context.db_resource(ResourceKey("held_series.assets_moved", int), _moved))
+    return asyncio.create_task(calculation_pool.get_ready(SERIES_JOB, max_processes=processes)) if processes > 1 else None
 
 
 @dataclass(slots=True)
