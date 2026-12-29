@@ -33,7 +33,6 @@ The chief stays ready after a job, for ``close_when_idle``. Tasks and answers tr
 from __future__ import annotations
 
 import asyncio
-import gc
 import logging
 import pickle
 import sys
@@ -156,22 +155,13 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         log_level=logging.getLogger().getEffectiveLevel(),
     )
     started = time.monotonic()
-    result: CalculationResult | None = None
-    no_room = False
     try:
-        result = (await _chief().submit(job, start_within=HAND_BACK_SECONDS)).payload
+        result: CalculationResult = (await _chief().submit(job, start_within=HAND_BACK_SECONDS)).payload
     except SpawnWorkerCancelledError:  # the server is stopping: nothing is computed any more
         raise
     except (SpawnWorkerError, OSError, MemoryError) as exc:
-        no_room = isinstance(exc, MemoryError)
         logger.warning("Shared calculation fell back to the server", error_type=type(exc).__name__, tasks=len(tasks), seconds=round(time.monotonic() - started, 2))
-    if result is None:
-        if no_room:  # the answers came all together; the server's own come one at a time, and may still fit
-            # The error and its frames hold each other, and with them the part that had arrived; and the step of the event
-            # loop that brought it here holds the error until the next one
-            await asyncio.sleep(0)
-            gc.collect()
-        return [None] * len(tasks)
+        return [None] * len(tasks)  # after a MemoryError too: the answers came all together, the server's own may still fit
     if result.lines:
         await asyncio.to_thread(_write_lines, result.lines)
     logger.log(
