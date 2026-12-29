@@ -13,6 +13,9 @@ the memory free at that moment, and one helper per CPU, since the server mostly 
 - **It never fails because of a process.** What a helper or the chief does not deliver, or the server has no memory to
   receive, the server computes. So an error of the calculation itself is always raised by the server, with its own class.
   The same when it takes long: after ``HAND_BACK_SECONDS`` the chief gives back what is done, and the server does the rest.
+- **An error that only one process has never reaches an answer:** no memory, no file or no thread left there. A function
+  that catches its own errors lets those leave (``utils/runtime/process_errors.py``).
+- **The server writes the log**, the lines of a task done elsewhere too, for the request that asked, each one once.
 - **One calculation at a time.** A second call waits for the chief, in line: never a second chief, never twice the memory.
   With the line full, it is computed in the server.
 - **A cancelled call returns at once**, and its processes are ended before the next call gets the chief.
@@ -26,13 +29,13 @@ from __future__ import annotations
 
 import asyncio
 import gc
+import logging
 import sys
 import threading
 import time
 from collections.abc import Sequence
 
-from backend.app.config import get_settings
-from backend.app.logging_config import get_logger
+from backend.app.logging_config import ChildLine, get_logger, write_child_line
 from backend.app.services.platform.calculation_chief import CalculationJob, CalculationResult, compute, helpers_that_fit
 from backend.app.services.platform.memory_limits import memory_free_bytes
 from backend.app.services.platform.worker_process import resolve_handler
@@ -114,6 +117,11 @@ def _compute_here(function_path: str, task: bytes) -> bytes:
     return compute(resolve_handler(function_path), task)
 
 
+def _write_lines(lines: list[ChildLine]) -> None:
+    for line in lines:
+        write_child_line(line, worker="calculation")
+
+
 async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int) -> list[bytes | None]:
     job = CalculationJob(
         function_path=function_path,
@@ -123,7 +131,7 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         helper_bytes=HELPER_BYTES,
         ceiling_bytes=CEILING_BYTES,
         hand_back_at=time.monotonic() + HAND_BACK_SECONDS,
-        log_level=get_settings().LOG_LEVEL,
+        log_level=logging.getLogger().getEffectiveLevel(),
     )
     started = time.monotonic()
     result: CalculationResult | None = None
@@ -142,7 +150,10 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
             await asyncio.sleep(0)
             gc.collect()
         return [None] * len(tasks)
-    logger.info(
+    if result.lines:
+        await asyncio.to_thread(_write_lines, result.lines)
+    logger.log(
+        logging.WARNING if result.errors else logging.INFO,
         "Shared calculation done",
         tasks=len(tasks),
         helpers=result.helpers,
@@ -152,6 +163,7 @@ async def _ask_the_chief(function_path: str, tasks: list[bytes], processes: int)
         over_ceiling=result.over_ceiling,
         memory_short=result.memory_short,
         out_of_time=result.out_of_time,
+        errors=result.errors,
     )
     return result.answers
 
@@ -204,4 +216,4 @@ async def shutdown_calculation_pool() -> None:
         await pool.shutdown()
 
 
-__all__ = ["close_when_idle", "run_tasks", "shutdown_calculation_pool"]
+__all__ = ["can_share_out", "close_when_idle", "run_tasks", "shutdown_calculation_pool"]

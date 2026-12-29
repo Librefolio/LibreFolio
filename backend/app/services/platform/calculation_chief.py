@@ -16,7 +16,10 @@ process, and why:
 - **It never waits for one helper.** An answer is read a part at a time: a helper that stops half way through its own holds
   nobody.
 - **A task that fails, or whose helper dies, has no answer here** (None). The server computes it again itself, and there
-  the error keeps its class.
+  the error keeps its class. A task never says «failed» in its answer for want of memory, files or threads: that is true
+  of this process, not of the data (``utils/runtime/process_errors.py``).
+- **It writes no log.** The lines of a task travel with its answer, and the server writes them in its own file, for the
+  request that asked. A task without an answer leaves its lines here: the server writes them anew.
 - **Over the memory ceiling it hands out nothing more:** each helper ends the task it holds, and the chief does the rest
   alone. The same when somebody else takes the memory, and less than half of the reserve is left free.
 - **When its time is up** it hands out nothing more either: each helper ends the task it holds, and the rest has no answer.
@@ -32,19 +35,21 @@ from __future__ import annotations
 import contextlib
 import gc
 import os
+import pickle
 import signal
 import stat
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from multiprocessing import Pipe
 from multiprocessing.connection import Connection, wait
 from typing import NoReturn
 
-from backend.app.logging_config import configure_logging, get_logger
+from backend.app.logging_config import ChildLine, HeldLines, configure_child_logging, get_logger
 from backend.app.services.platform.memory_cleanup import clean_less_often
 from backend.app.services.platform.memory_limits import memory_free_bytes, memory_held_bytes
 from backend.app.services.platform.worker_process import MessageReader, end_before_the_others, resolve_handler, server_gone_signal, write_message
+from backend.app.utils.runtime.process_errors import process_errors_leave
 
 logger = get_logger(__name__)
 
@@ -58,7 +63,8 @@ _MEMORY_LOOK_SECONDS = 0.5
 _HELPER_SCORE = 1000
 _FAILED, _DONE = b"\x00", b"\x01"
 
-_logging_ready = False
+#: What this process has to say, until the job's result takes it to the server.
+_held = HeldLines()
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +80,8 @@ class CalculationJob:
     ceiling_bytes: int
     #: On ``time.monotonic()``, one clock for every process of the machine: from this moment no task is begun.
     hand_back_at: float
-    log_level: str
+    #: The server's: the lines under it are not kept.
+    log_level: int
 
     def time_is_up(self) -> bool:
         return time.monotonic() >= self.hand_back_at
@@ -94,6 +101,24 @@ class CalculationResult:
     memory_short: bool
     #: The time was up before the last task: those left are the server's.
     out_of_time: bool
+    #: The classes of the errors that left a task without an answer.
+    errors: list[str]
+    #: For the server's log: the chief's own, then those of each answer, in the order of the tasks.
+    lines: list[ChildLine]
+
+
+@dataclass(frozen=True, slots=True)
+class _Answer:
+    data: bytes
+    lines: list[ChildLine]
+
+
+@dataclass(slots=True)
+class _Done:
+    """What a job has so far."""
+
+    answers: list[_Answer | None]
+    errors: set[str] = field(default_factory=set)
 
 
 def compute(function: Calculation, task: bytes) -> bytes:
@@ -101,6 +126,11 @@ def compute(function: Calculation, task: bytes) -> bytes:
     if not isinstance(answer, bytes):
         raise TypeError(f"a calculation answers bytes, not {type(answer).__name__}")
     return answer
+
+
+def _compute_apart(function: Calculation, task: bytes) -> _Answer:
+    with process_errors_leave(), _held.apart() as lines:
+        return _Answer(compute(function, task), lines)
 
 
 def helpers_that_fit(wanted: int, free_bytes: int, *, helper_bytes: int) -> int:
@@ -111,10 +141,11 @@ def helpers_that_fit(wanted: int, free_bytes: int, *, helper_bytes: int) -> int:
 
 def lead(job: CalculationJob) -> CalculationResult:
     """The chief's work for one job (``SpawnWorkerPool`` calls it in the chief's process)."""
-    _log_as_the_server(job.log_level)
+    configure_child_logging(_held, job.log_level)
+    _held.lines = []  # those of a job that failed belong to another request
     clean_less_often()  # and no more: _Round sets the objects apart by itself, for as long as its helpers live
     function = resolve_handler(job.function_path)
-    answers: list[bytes | None] = [None] * len(job.tasks)
+    done = _Done([None] * len(job.tasks))
     most_helpers, held, over_ceiling = 0, None, False
     memory_short = False
     for start in range(0, len(job.tasks), ROUND_TASKS):
@@ -123,24 +154,24 @@ def lead(job: CalculationJob) -> CalculationResult:
         places = range(start, min(start + ROUND_TASKS, len(job.tasks)))
         helpers = 0 if over_ceiling else _helpers_now(job, len(places))
         if helpers:
-            crew = _Round(function, job, places, answers)
+            crew = _Round(function, job, places, done)
             crew.run(helpers)
             most_helpers = max(most_helpers, crew.helpers)
             held = max((share for share in (held, crew.held_bytes) if share is not None), default=None)
             over_ceiling = crew.over_ceiling
             memory_short = memory_short or crew.memory_short
             places = crew.left
-        _work_alone(function, job, places, answers)
-    out_of_time = None in answers and job.time_is_up()
-    return CalculationResult(answers=answers, helpers=most_helpers, held_bytes=held, over_ceiling=over_ceiling, memory_short=memory_short, out_of_time=out_of_time)
-
-
-def _log_as_the_server(log_level: str) -> None:
-    """The server's format, on the console only; once in the chief's life."""
-    global _logging_ready
-    if not _logging_ready:
-        configure_logging(log_level, enable_file_logging=False)
-        _logging_ready = True
+        _work_alone(function, job, places, done)
+    return CalculationResult(
+        answers=[answer and answer.data for answer in done.answers],
+        helpers=most_helpers,
+        held_bytes=held,
+        over_ceiling=over_ceiling,
+        memory_short=memory_short,
+        out_of_time=None in done.answers and job.time_is_up(),
+        errors=sorted(done.errors),
+        lines=_held.lines + [line for answer in done.answers if answer for line in answer.lines],
+    )
 
 
 def _threads() -> int:
@@ -163,25 +194,27 @@ def _helpers_now(job: CalculationJob, tasks: int) -> int:
     return 0 if free is None else helpers_that_fit(wanted, free - job.reserve_bytes, helper_bytes=job.helper_bytes)
 
 
-def _work_alone(function: Calculation, job: CalculationJob, places: range | list[int], answers: list[bytes | None]) -> None:
+def _work_alone(function: Calculation, job: CalculationJob, places: range | list[int], done: _Done) -> None:
     gone = server_gone_signal()
     for place in places:
         if wait([gone], 0):
             os._exit(1)
         if job.time_is_up():
             return
-        with contextlib.suppress(Exception):
-            answers[place] = compute(function, job.tasks[place])
+        try:
+            done.answers[place] = _compute_apart(function, job.tasks[place])
+        except Exception as error:
+            done.errors.add(type(error).__name__)
 
 
 class _Round:
     """At most ``ROUND_TASKS`` tasks shared out among helpers forked for them."""
 
-    def __init__(self, function: Calculation, job: CalculationJob, places: range, answers: list[bytes | None]) -> None:
+    def __init__(self, function: Calculation, job: CalculationJob, places: range, done: _Done) -> None:
         self._function = function
         self._job = job
         self._places = places
-        self._answers = answers
+        self._done = done
         self._crew: dict[Connection, int] = {}
         self._readers: dict[Connection, MessageReader] = {}
         self._look_at = 0.0
@@ -231,10 +264,10 @@ class _Round:
             _let_go_of_the_pipes(keep={turns, sender.fileno()})
             while turn := os.read(turns, 1):
                 try:
-                    answer = turn, _DONE, compute(self._function, self._job.tasks[self._places[turn[0]]])
-                except Exception:
-                    answer = turn, _FAILED
-                write_message(sender, *answer)
+                    answer = _DONE, pickle.dumps(_compute_apart(self._function, self._job.tasks[self._places[turn[0]]]), pickle.HIGHEST_PROTOCOL)
+                except Exception as error:
+                    answer = _FAILED, type(error).__name__.encode()
+                write_message(sender, turn, *answer)
         finally:
             os._exit(0)
 
@@ -265,8 +298,13 @@ class _Round:
             receiver.close()
             os.waitpid(pid, 0)
             return
-        if message is not None and message[1:2] == _DONE:
-            self._answers[self._places[message[0]]] = bytes(memoryview(message)[2:])
+        if message is None:
+            return
+        place, body = self._places[message[0]], memoryview(message)[2:]
+        if message[1:2] == _DONE:
+            self._done.answers[place] = pickle.loads(body)
+        else:
+            self._done.errors.add(str(body, "utf-8"))
 
     def _look_at_the_memory(self, turns: int) -> None:
         held = memory_held_bytes((os.getpid(), *self._crew.values()))

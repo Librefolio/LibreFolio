@@ -415,6 +415,29 @@ class ChildLine:
     message: str
 
 
+class HeldLines(logging.Handler):
+    """A child's handler (``configure_child_logging``) that keeps every line, for whoever brings them to the server."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.lines: list[ChildLine] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            self.lines.append(ChildLine(record.levelno, record.name, self.format(record)))
+        except Exception:  # noqa: BLE001 — an isolation boundary: a line that cannot be written never stops the calculation
+            self.handleError(record)
+
+    @contextlib.contextmanager
+    def apart(self) -> Iterator[list[ChildLine]]:
+        """The lines written in the block, in a list of their own."""
+        before, self.lines = self.lines, []
+        try:
+            yield self.lines
+        finally:
+            self.lines = before
+
+
 #: The keys of a child's rendered line that the server's own processors write again, or that structlog reads as commands
 #: (``positional_args`` would be formatted into the event). The keys the server's context binds (``request_id``) are
 #: dropped too, at each line: the child never overrides them.

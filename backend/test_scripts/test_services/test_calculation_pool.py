@@ -23,6 +23,8 @@ from pathlib import Path
 import psutil
 import pytest
 import pytest_asyncio
+import structlog
+from structlog.testing import capture_logs
 
 from backend.app.services.platform import calculation_chief, calculation_pool
 from backend.app.services.platform.calculation_pool import close_when_idle, run_tasks, shutdown_calculation_pool
@@ -563,15 +565,16 @@ async def test_with_the_memory_running_out_half_way_the_chief_does_the_rest_alon
 
 
 @pytest.mark.asyncio
-async def test_without_a_measure_of_what_they_hold_no_helper_starts_and_the_log_says_so(pool: None, tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+async def test_without_a_measure_of_what_they_hold_no_helper_starts_and_the_log_says_so(pool: None, tmp_path: Path) -> None:
     """An old system does not give the figure the ceiling is checked with: helpers would have no ceiling at all."""
     (tmp_path / "memory_held_bytes").write_text("")
     await run_tasks(WORK, [task("chief", "read-from", folder=str(tmp_path), reading="memory_held_bytes")], max_processes=2)
 
-    answers = await run_tasks(WORK, [task(name) for name in "abcd"], max_processes=4)
+    with capture_logs() as lines:
+        answers = await run_tasks(WORK, [task(name) for name in "abcd"], max_processes=4)
 
     assert _names(answers) == ["a", "b", "c", "d"] and _pids(answers) == {_chief_pid()}
-    assert capfd.readouterr().out.count("Calculation not shared out: the memory it holds cannot be measured") == 1
+    assert [line["event"].startswith("Calculation not shared out: the memory it holds cannot be measured") for line in lines if line["log_level"] == "warning"] == [True]
 
 
 @pytest.mark.asyncio
@@ -604,6 +607,24 @@ async def test_the_chief_reads_the_memory_again_before_it_forks(pool: None, monk
 # =============================================================================
 # THE LOG
 # =============================================================================
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("processes", [2, 3], ids=["the-chief", "its-helpers"])
+async def test_the_server_writes_the_lines_of_the_tasks_done_elsewhere_once_each(processes: int, pool: None, capfd: pytest.CaptureFixture[str]) -> None:
+    """In its own log, for the request that asked. A task handed back leaves its lines there: the server writes them anew."""
+    tasks = [task(name, "write-and-fail" if name == "b" else "write") for name in "abcd"]
+    with capture_logs(processors=[structlog.contextvars.merge_contextvars]) as lines, structlog.contextvars.bound_contextvars(request_id="the-request"):
+        answers = await run_tasks(WORK, tasks, max_processes=processes)
+
+    assert _names(answers) == ["a", "b", "c", "d"] and [answer["pid"] == os.getpid() for answer in _read(answers)] == [False, True, False, False]
+    *sent, done, by_server = lines
+    assert [(line["event"], line.get("about")) for line in sent] == [said for name in "acd" for said in (("A line of a task", name), (f"a plain line of {name}", None))]
+    assert {(line["log_level"], line["request_id"], line["worker"]) for line in sent} == {("warning", "the-request", "calculation")}
+    assert {line["worker_logger"] for line in sent} == {"a.calculation", "a.library"} and all("worker_at" in line for line in sent if "about" in line)
+    assert (done["event"], done["log_level"], done["unanswered"], done["errors"]) == ("Shared calculation done", "warning", 1, ["MemoryError"])
+    assert (by_server["event"], by_server["about"], by_server.get("worker")) == ("A line of a task", "b", None)
+    assert "a line of a task" not in "".join(capfd.readouterr()).lower(), "no other process writes them"
 
 
 @pytest.mark.asyncio

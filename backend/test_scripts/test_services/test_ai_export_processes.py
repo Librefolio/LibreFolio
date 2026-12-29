@@ -30,6 +30,7 @@ from types import SimpleNamespace
 import psutil
 import pytest
 import pytest_asyncio
+import structlog
 from pydantic import BaseModel
 from sqlalchemy import insert, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
@@ -300,6 +301,52 @@ async def test_what_needs_more_than_that_stays_in_the_server(pool, universe, all
     allow(None)
     assert _bytes(await universe()) == expected
     assert calculation_pool._pool is None
+
+
+# =============================================================================
+# AN INDICATOR THAT FAILS
+# =============================================================================
+
+
+def _break(monkeypatch: pytest.MonkeyPatch, part: str, *, memory: bool) -> None:
+    """From now on that part of an asset's calculation fails in every process but this one."""
+    monkeypatch.setattr(series_processes, "SERIES_JOB", _series_jobs.FAULTY)
+    monkeypatch.setenv(_series_jobs.FAULT, json.dumps({"part": part, "memory": memory, "server": os.getpid()}))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("processes", [2, 3], ids=["the-chief", "its-helpers"])
+@pytest.mark.parametrize("part", _series_jobs.PARTS)
+async def test_a_process_without_memory_never_says_that_an_indicator_failed(part: str, processes: int, pool, universe, allow, shared_out, monkeypatch):
+    """The answer would carry the error in place of the figures, and nobody would know: the server computes them."""
+    allow(1)
+    expected = _bytes(await universe(IDS[:5]))
+    _break(monkeypatch, part, memory=True)
+    allow(processes)
+    with capture_logs() as lines:
+        assert _bytes(await universe(IDS[:5])) == expected
+    assert shared_out[-1].answers == [None] * 5, "barrier: another process tried, and gave none"
+    assert [(line["event"], line["log_level"], line["errors"]) for line in lines] == [("Shared calculation done", "warning", ["MemoryError"])], "said once, and not as the indicator's own error"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("part", _series_jobs.PARTS)
+async def test_an_indicator_that_fails_everywhere_gives_the_same_answer_and_the_same_lines(part: str, pool, universe, allow, shared_out, monkeypatch):
+    """The server writes the lines of the others, in its own log, with the number of the request."""
+    _break(monkeypatch, part, memory=False)
+    monkeypatch.setattr(*_series_jobs.PARTS[part], staticmethod(_series_jobs.fails))
+    told = []
+    for processes in (1, 2, 3):
+        allow(processes)
+        with capture_logs(processors=[structlog.contextvars.merge_contextvars]) as lines, structlog.contextvars.bound_contextvars(request_id="the-request"):
+            answer = _bytes(await universe(IDS[:5]))
+        failures = [tuple(line.get(name) for name in ("event", "log_level", "request_id", "signal_code", "error_type", "error")) for line in lines if not line["event"].startswith("Shared calculation")]
+        told.append((answer, failures))
+        assert [line.get("worker") for line in lines if "error" in line] == ["calculation" if processes > 1 else None] * len(failures)
+    assert [None in result.answers for result in shared_out] == [False, False], "barrier: the other processes answered"
+    assert told[0] == told[1] == told[2], "the same bytes, and each line once"
+    if part != "an indicator's plan":  # planning keeps its error in the answer alone, wherever it runs
+        assert len(told[0][1]) >= 5 and {line[2] for line in told[0][1]} == {"the-request"}
 
 
 # =============================================================================
