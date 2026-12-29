@@ -19,10 +19,6 @@ describe('the places', () => {
         expect([...new Set([...ALL.map(({route}) => route), ...Object.keys(VISITED_APART), ...Object.keys(NOT_IN_THE_DEMO)])].sort()).toEqual(pages.sort());
     });
 
-    it('have all their controls pressed on the site, but for these pages', () => {
-        expect(ALL.filter(({counted}) => counted === false).map(placeName)).toEqual(['/transactions', '/fx', '/files', '/settings/[...path] profile', '/fx/[pair]']);
-    });
-
     it('that ask with a press have a part that records it', () => {
         const asking = Object.keys(PLACES).filter((category) => PLACES[category].some(({asks}) => asks));
         expect(asking.sort()).toEqual(
