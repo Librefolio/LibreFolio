@@ -4427,3 +4427,8 @@ Updated: [[decisions/pac-rounding-against-the-plan]] (the band uses a whole unit
 ## [2026-12-29] file | The AI Export's shared processes
 Why a chief that forks its helpers, why one core gains nothing, why an error of one process is never an answer, and
 Python's rarer cleaning. Created: [[decisions/ai-export-shared-calculation-processes]]. Graph: update queued, not run.
+
+## [2026-12-29] update | One program writes gh-pages
+The guide and the public demo share the branch, written by `scripts/pages_site.py`; no `gh-deploy`, no repository of the
+demo's own. Updated: [[decisions/gh-pages-holds-only-the-latest-site]], [[decisions/static-demo-recorded-answers]],
+[[decisions/docs-site-html-one-menu-per-language]]. Graph: update queued, not run.
