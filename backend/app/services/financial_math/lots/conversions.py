@@ -7,11 +7,11 @@ from collections import ChainMap, defaultdict
 from dataclasses import dataclass
 from datetime import date as date_type
 from decimal import Decimal
-from typing import Sequence
+from typing import Protocol, Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.db.models import PriceHistory, Transaction
+from backend.app.db.models import Transaction
 from backend.app.schemas.common import Currency
 from backend.app.schemas.portfolio.data_quality import StaleFxPair
 from backend.app.schemas.portfolio.lots import LotAnalysisType
@@ -249,6 +249,12 @@ def need_closure_rates(fx_resolver: FxRateResolver, closure: LotClosure, lot: Fi
     fx_resolver.need(lot.currency, lot.opening_date)
 
 
+class QuotedIn(Protocol):
+    """A price with its currency: all ``collect_fx_needs`` reads of one."""
+
+    currency: str
+
+
 def collect_fx_needs(  # noqa: C901 — independent per-analysis fx-need collection blocks, no decision tree
     *,
     fx_resolver: FxRateResolver,
@@ -257,7 +263,7 @@ def collect_fx_needs(  # noqa: C901 — independent per-analysis fx-need collect
     selected_ids: Sequence[int],
     transactions: Sequence[Transaction | FifoInputTransaction],
     price_series: AssetPriceSeries,
-    prices: Sequence[PriceHistory],
+    prices: Sequence[QuotedIn],
     fragments: Sequence[FragmentInterval],
     events: Sequence[FifoEvent],
     closures: Sequence[LotClosure],
