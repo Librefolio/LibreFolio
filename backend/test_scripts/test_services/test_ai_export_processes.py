@@ -43,7 +43,7 @@ from backend.app.config.platform import ai_export_processes  # the real reader: 
 from backend.app.db.base import SQLModel
 from backend.app.db.models import Asset, AssetType, PriceHistory
 from backend.app.schemas.common import DateRangeModel
-from backend.app.schemas.prices import FAPriceQueryItem
+from backend.app.schemas.prices import FAPriceQueryItem, FAPriceQueryResult
 from backend.app.services.ai_export import turns
 from backend.app.services.ai_export.build_ahead import sections_built_ahead
 from backend.app.services.ai_export.components.envelope import SectionEnvelope
@@ -304,6 +304,29 @@ async def test_what_needs_more_than_that_stays_in_the_server(pool, universe, all
     allow(None)
     assert _bytes(await universe()) == expected
     assert calculation_pool._pool is None
+
+
+@pytest.mark.asyncio
+async def test_without_memory_for_a_process_the_server_does_no_more_than_alone(pool, universe, allow, monkeypatch):
+    """An answer is packed to travel. Packing one the server computed, and reading it again, would be a third of its work."""
+    unpacked: list[None] = []
+    read = FAPriceQueryResult.__setstate__
+
+    def _read(self: FAPriceQueryResult, state: dict) -> None:
+        unpacked.append(None)
+        read(self, state)
+
+    monkeypatch.setattr(FAPriceQueryResult, "__setstate__", _read)
+    allow(None)
+    expected = _bytes(await universe(IDS[:5]))
+    assert len(unpacked) == 5, "barrier: every answer came from another process"
+
+    await shutdown_calculation_pool()
+    monkeypatch.setattr(calculation_pool, "memory_free_bytes", lambda: 0)
+    unpacked.clear()
+    assert _bytes(await universe(IDS[:5])) == expected
+    assert calculation_pool._pool is None, "barrier: the server did it all"
+    assert unpacked == []
 
 
 # =============================================================================

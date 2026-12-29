@@ -32,7 +32,7 @@ from backend.app.services.platform.memory_cleanup import CLEANUP_THRESHOLDS
 from backend.app.services.platform.worker_process import MessageReader
 from backend.app.services.risk.quant import spawn_worker
 from backend.app.services.risk.quant.spawn_worker import SpawnWorkerCancelledError
-from backend.test_scripts.test_services._calculation_jobs import WORK, TooMuch, task
+from backend.test_scripts.test_services._calculation_jobs import STAYS, WORK, TooMuch, task
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the calculation is shared out on Linux only")
 
@@ -229,6 +229,22 @@ async def test_a_helper_killed_loses_only_its_task_and_the_server_does_it(pool: 
 
 
 @pytest.mark.asyncio
+async def test_an_answer_is_packed_only_to_come_from_another_process(pool: None) -> None:
+    names = ["killer", "b", "c", "d"]
+    answers = await run_tasks(WORK, [task(name, "die" if name == "killer" else "tell", whole=True) for name in names], max_processes=3)
+    assert [answer.name for answer in answers] == names
+    assert [(answer.packed, answer.pid == os.getpid()) for answer in answers] == [(False, True)] + [(True, False)] * 3, "the server's own as it is"
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_cannot_be_packed_is_the_server_s(pool: None) -> None:
+    with capture_logs() as lines:
+        answers = await run_tasks(WORK, [task("a", "stay"), task("b")], max_processes=2)
+    assert answers[0] is STAYS and _names(answers[1:]) == ["b"]
+    assert [(line["log_level"], line["errors"]) for line in lines] == [("warning", ["TypeError"])]
+
+
+@pytest.mark.asyncio
 async def test_with_every_helper_killed_the_chief_does_the_tasks_nobody_took(pool: None) -> None:
     names = ["killer-1", "killer-2", "c", "d", "e", "f"]
     answers = await run_tasks(WORK, [task(name, "die" if name.startswith("killer") else "tell") for name in names], max_processes=3)
@@ -271,8 +287,6 @@ async def test_an_error_of_the_calculation_keeps_its_class(pool: None) -> None:
         await run_tasks(WORK, [task("a"), task("wrong", "fail"), task("c")], max_processes=3)
     with pytest.raises(TooMuch, match="wrong"):
         await run_tasks(WORK, [task("wrong", "fail")], max_processes=2)
-    with pytest.raises(TypeError, match="bytes"):
-        await run_tasks(WORK, [task("a", "text"), task("b")], max_processes=3)
     with pytest.raises(AttributeError):
         await run_tasks(f"{WORK}-missing", [task("a")], max_processes=2)
 

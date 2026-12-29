@@ -7,8 +7,8 @@ server ── job ──> chief ── forks ──> helper, helper, …
 server <── answers, in the order of the tasks
 ```
 
-What a task computes is the caller's: a function that takes bytes and gives bytes, named by its path. Rules of this
-process, and why:
+What a task computes is the caller's: a function of the task's bytes, named by its path. Its answer, whatever it is, is
+packed here to reach the server, which opens it. Rules of this process, and why:
 
 - **It never opens a thread.** A fork copies one thread only: a lock another one held would stay closed for ever. So one
   loop waits for the helpers' answers, the server's end and the next look at the memory; and with a second thread of the
@@ -54,7 +54,7 @@ from backend.app.utils.runtime.process_errors import process_errors_leave
 
 logger = get_logger(__name__)
 
-Calculation = Callable[[bytes], bytes]
+Calculation = Callable[[bytes], object]
 
 #: A task's place travels as one byte, which no two helpers can read by halves: more tasks go in more rounds.
 ROUND_TASKS = 255
@@ -92,7 +92,7 @@ class CalculationJob:
 
 @dataclass(frozen=True, slots=True)
 class CalculationResult:
-    #: One per task, in order; None where the server must compute it.
+    #: One per task, in order, packed; None where the server must compute it.
     answers: list[bytes | None]
     #: The most helpers a round had; 0 when the chief worked alone.
     helpers: int
@@ -124,16 +124,9 @@ class _Done:
     errors: set[str] = field(default_factory=set)
 
 
-def compute(function: Calculation, task: bytes) -> bytes:
-    answer = function(task)
-    if not isinstance(answer, bytes):
-        raise TypeError(f"a calculation answers bytes, not {type(answer).__name__}")
-    return answer
-
-
 def _compute_apart(function: Calculation, task: bytes) -> _Answer:
     with process_errors_leave(), _held.apart() as lines:
-        return _Answer(compute(function, task), lines)
+        return _Answer(pickle.dumps(function(task), pickle.HIGHEST_PROTOCOL), lines)
 
 
 def helpers_that_fit(wanted: int, free_bytes: int, *, helper_bytes: int) -> int:
