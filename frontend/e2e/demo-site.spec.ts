@@ -7,7 +7,7 @@ import {CALENDAR_RETURN_PRESETS} from '$lib/components/charts/calendarReturnWind
 import {ROLLING_RETURN, ROLLING_WINDOWS} from '$lib/features/demo/demoNearest';
 import {refusalText} from '$lib/features/demo/demoWords';
 import {DEMO_PREFIX} from '../scripts/demo/build.mjs';
-import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS} from '../scripts/demo/parts.mjs';
+import {CURRENCIES, PERIODS, PORTFOLIO_PERIODS, recordedCurrencies} from '../scripts/demo/parts.mjs';
 import {pressEverything} from './fixtures/demoClicks';
 import {ADMIN_TABS, convertAsset, type Walk} from './fixtures/demoPages';
 import {placeName, PLACES, REFUSED, toldAfter, type Place} from './fixtures/demoPlaces';
@@ -251,11 +251,8 @@ const listed = (page: Page) =>
             pairs: (await read<{items: Array<{base: string; quote: string}>}>('/api/v1/fx/providers/routes')).items.map(({base, quote}) => `${base}-${quote}`),
         };
     });
-/** The currencies this site has, of one part or of all: a nightly records the euro alone and visits it; a release with a part missing is red before this (`--strict`). */
-async function currenciesOf(page: Page, part = ''): Promise<string[]> {
-    const {missing: unrecorded} = await readRecordingNotes(page);
-    return CURRENCIES.filter((code: string) => !unrecorded.some((name) => name.startsWith(part) && name.endsWith(` ${code}`)));
-}
+/** The currencies this site was recorded in: a nightly records the euro alone, and visits it. The menus offer every currency of the demo all the same. */
+const currenciesOf = async (page: Page): Promise<string[]> => recordedCurrencies((await readRecordingNotes(page)).missing);
 
 /** From the next page opened on, the site is another one: without the answers whose question holds all the texts of `lost`, or recorded in these `currencies` alone. */
 const pretend = (page: Page, change: {lost?: string[]; currencies?: string[]}) =>
@@ -367,11 +364,10 @@ test('each asset, broker and pair opens, and asks nothing that is not recorded',
     expect([...new Set(wrong)]).toEqual([]);
 });
 
-const CONVERTED = 'assets converted';
 for (const code of CURRENCIES) {
     test(`each asset turns into ${code}: its line, its rolling return, its profile and its risk`, async ({page}, info) => {
         test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
-        test.skip(!(await currenciesOf(page, CONVERTED)).includes(code), 'this currency is not recorded in this site');
+        test.skip(!(await currenciesOf(page)).includes(code), 'this currency is not recorded in this site');
         test.setTimeout(300_000);
         const wrong = await visit(page, 40);
         const walk = walkOn(page, wrong);
@@ -394,7 +390,7 @@ test('an asset in another currency has its line in every ready period, and is ne
     await walk.go('brokers', '/brokers', 'brokers-page');
     const {assets} = await listed(page);
     const targets = Object.keys(PLAN_DRAFTS[1].targets).map((name) => assets.find(({display_name}) => display_name === name)!);
-    const recorded = await currenciesOf(page, CONVERTED);
+    const recorded = await currenciesOf(page);
     expect(recorded, 'premise: the euro is always recorded').toContain(CURRENCIES[0]);
     for (const code of recorded) {
         const asset = targets.find(({currency}) => currency !== code)!;
@@ -427,7 +423,9 @@ async function onePressAway(page: Page, context: BrowserContext, place: Place): 
         if (state !== told) wrong.push(`${walk.step}: the bar says «${state}», not «${told}»`);
         return state === 'normal';
     };
+    const recorded = await currenciesOf(page);
     const {pressed, left} = await pressEverything(walk, place, id, {
+        absent: CURRENCIES.filter((code: string) => !recorded.includes(code)).map((code: string) => `search-select-option-${code}`),
         asked: async () => (await logOf(page)).length,
         after: onBar,
         lost: (name) => wrong.push(`${walk.step}: ${name} is not there any more`),
@@ -620,7 +618,7 @@ test('the rolling return of each pair, both ways, and of each asset, in each cur
     await still(page);
     const {priced, pairs} = await listed(page);
     expect([priced.length > 0, pairs.length > 0], 'premise: assets with prices, and a pair').toEqual([true, true]);
-    const currencies = await currenciesOf(page, CONVERTED);
+    const currencies = await currenciesOf(page);
     const questions = [
         ...pairs.flatMap((slug) => [slug.split('-'), slug.split('-').reverse()]).map(([code, to]) => ({url: '/api/v1/fx/currencies/convert', entry: {from_amount: {code, amount: '1'}, to}})),
         ...priced.flatMap(({id, currency}) => [{}, ...currencies.filter((code) => code !== currency).map((target_currency) => ({target_currency}))].map((more) => ({url: '/api/v1/assets/prices/query', entry: {asset_id: id, include_price: false, ...more}}))),
@@ -930,7 +928,7 @@ test('a tab shown again days later is still on the day of the recording, and so 
 
 test('in dollars the laboratory leaves out other assets, and every ready period is recorded all the same', async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
-    test.skip(!(await currenciesOf(page, 'assets laboratory')).includes('USD'), 'the dollar is not recorded in this site');
+    test.skip(!(await currenciesOf(page)).includes('USD'), 'the dollar is not recorded in this site');
     test.setTimeout(180_000);
     const wrong = await visit(page, 40);
     await chooseDollars(page);
@@ -1019,7 +1017,7 @@ test('the brokers wear their own drawings, and each file listed shows its pictur
     expect([...wrong, ...(await missing(page))]).toEqual([]);
 });
 
-test('only the currencies there are figures for are offered, and every asset in the lists has its prices', async ({page}) => {
+test('only the currencies of the demo are offered, and every asset in the lists has its prices', async ({page}) => {
     const wrong = await visit(page, 40);
     await page.goto('/brokers');
     await still(page);
