@@ -308,8 +308,8 @@
                     <KeyRound class="shrink-0 text-lf-secondary" size={16} aria-hidden="true" />
                     {$_('backup.restore.verify.title')}
                 </p>
-                <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-                    <!-- The two fields are as tall as the taller one, so their labels stay on one line. -->
+                <div class="grid grid-rows-[1fr_1fr_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:grid-rows-none">
+                    <!-- The two fields are as tall as the taller one, side by side (their labels stay on one line) and one above the other. -->
                     <label class="flex flex-col gap-1">
                         <span class="block text-xs font-medium text-lf-secondary">{$_('backup.restore.verify.admin')}</span>
                         <select

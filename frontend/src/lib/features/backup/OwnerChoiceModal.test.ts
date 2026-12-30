@@ -11,7 +11,9 @@
  *   - props `open`, `ownerEmail`, `users: OwnerCandidate[]` (`{id, username, email, is_superuser, is_active}`), `onConfirm(id)`,
  *     `onCancel()`, `busy?`; closed: nothing is drawn;
  *   - `owner-choice-modal` (the root, `data-locked="true|false"`), one `owner-choice-option` per user (`data-user-id`,
- *     `data-matches-owner`, `data-selected`, `data-admin`, `data-active`), `owner-choice-notice` (always: the user gets the
+ *     `data-matches-owner`, `data-selected`, `data-admin`, `data-active`) holding `owner-choice-name`, `owner-choice-email` and
+ *     one `owner-choice-badge` per badge (their layout is measured in a browser: `e2e/settings/backup.spec.ts`, FBKP-112),
+ *     `owner-choice-notice` (always: the user gets the
  *     owner's email, the password is reset by a link — `backup.ownerChoice.notice` given the owner's email as `{email}`),
  *     `owner-choice-empty`, `owner-choice-confirm`, `owner-choice-cancel`;
  *   - a user whose email is the owner's (any A–Z case) is selected at once and the choice is forced: `data-locked="true"`, the

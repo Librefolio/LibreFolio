@@ -515,8 +515,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new installation whose very first start is interrupted while it creates the database no longer stays unusable: the next start creates it again. LibreFolio does so only when the database holds nothing but its own default settings; otherwise it leaves it as it is, and the log says what to do.
 - After **Restore and restart**, a restore that is still waiting says so, instead of «The restore did not go through».
 - When the state of a restore cannot be read, `backup pending` prints a command that restores the safety backup as it is.
-- In the restore report, the two fields of **Check a password before you restore** now line up when they stand side by side.
+- In the restore report, the two fields of **Check a password before you restore** now have the same height and line up, side by side or one above the other.
 - **A kept backup whose details cannot be read no longer blocks the others.** When the file with its details, `state.json`, was damaged in a certain way, the list of backups failed to load, the automatic clean-up stopped, and LibreFolio did not start while a restore was waiting. That backup is left out of the list and stays on the disk; the others work as usual.
+- **Managed instances, restore on a phone.** «Who is the owner of this instance?» shows the whole name and email address of each account: before, the badges could cover them entirely.
 
 #### 🛠️ Server, API and command line
 
