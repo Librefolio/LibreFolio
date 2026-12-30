@@ -533,6 +533,17 @@ describe('the restore requests (B5b §1)', () => {
         expect(bodies[1]).toStrictEqual({owner_user_id: null});
     });
 
+    it("confirmRestore with the owner's password: `owner_password` in the body, never in the address; without one the body has no such field", async () => {
+        zodios[CONFIRM].mockResolvedValue(restoreStatus({state: 'pending', stage_id: STAGE_ID}));
+        await backupApiModule.confirmRestore(STAGE_ID, 7, [], 'a-password-of-the-backup');
+        await backupApiModule.confirmRestore(STAGE_ID, 7, ['b1'], 'a-password-of-the-backup');
+        await backupApiModule.confirmRestore(STAGE_ID, 7, [], null);
+
+        const calls = zodios[CONFIRM].mock.calls;
+        expect(calls.map(([body]: unknown[]) => body)).toStrictEqual([{owner_user_id: 7, owner_password: 'a-password-of-the-backup'}, {owner_user_id: 7, owner_password: 'a-password-of-the-backup', allow_removing_backups: ['b1']}, {owner_user_id: 7}]);
+        expect(calls.map(([, config]: unknown[]) => config)).toStrictEqual(calls.map(() => ({params: {stage_id: STAGE_ID}})));
+    });
+
     it('confirmRestore with an owner: the body replay on the generated client is the JSON {"owner_user_id": 7}', async () => {
         zodios[CONFIRM].mockResolvedValue(undefined);
         await restore('confirmRestore')(STAGE_ID, 7);

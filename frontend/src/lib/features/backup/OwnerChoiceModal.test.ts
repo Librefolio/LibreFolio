@@ -12,7 +12,7 @@
  *     `onCancel()`, `busy?`; closed: nothing is drawn;
  *   - `owner-choice-modal` (the root, `data-locked="true|false"`), one `owner-choice-option` per user (`data-user-id`,
  *     `data-matches-owner`, `data-selected`, `data-admin`, `data-active`) holding `owner-choice-name`, `owner-choice-email` and
- *     one `owner-choice-badge` per badge (their layout is measured in a browser: `e2e/settings/backup.spec.ts`, FBKP-112),
+ *     one `owner-choice-badge` per badge (the layout is measured in a browser: `e2e/settings/backup.spec.ts`, FBKP-112 and FBKP-113),
  *     `owner-choice-notice` (always: the user gets the
  *     owner's email, the password is reset by a link — `backup.ownerChoice.notice` given the owner's email as `{email}`),
  *     `owner-choice-empty`, `owner-choice-confirm`, `owner-choice-cancel`;
@@ -22,6 +22,17 @@
  *   - «confirm» calls `onConfirm` once with the selected id; «cancel» and Escape call `onCancel`; with `busy` every control is off
  *     and Escape does nothing; no users: `owner-choice-empty` and «confirm» off;
  *   - the keys are sentences in the four catalogues, the notice naming `{email}` and nothing else.
+ *
+ * The password of the backup (OCM-15…25), only with `mayUsePassword` (the report's `may_use_password`: whoever confirms is
+ * the owner now); without it, everything above and nothing below:
+ *   - nothing under the list until an account is chosen; then `owner-choice-password` (a secret no browser offers to save),
+ *     `owner-choice-password-toggle` («I do not have this password» / «I have the password») and the notice of that way:
+ *     `owner-choice-notice` publishes `data-way="password|link"`. «Confirm» is off until a password is typed or the link
+ *     way is taken;
+ *   - an account with no password (`has_password`): `owner-choice-without-password` and the link way, no field;
+ *   - «confirm» with a password calls `onConfirm(id, password)` and waits: everything is off until it answers. `null`: done.
+ *     A code of `OWNER_PASSWORD_KEYS`: the window says it (`owner-choice-refusal`, `data-code`), the field empty again;
+ *   - after `owner_no_password` that account has no password; after `owner_password_not_owner` nobody is asked for one.
  *
  * Mocks: a translator that spies its values (the identity otherwise).
  */
@@ -39,20 +50,22 @@ vi.mock('$lib/i18n', () => ({_: readable(translate)}));
 
 import OwnerChoiceModal from './OwnerChoiceModal.svelte';
 
-type Candidate = {id: number; username: string; email: string; is_superuser: boolean; is_active: boolean};
+type Candidate = {id: number; username: string; email: string; is_superuser: boolean; is_active: boolean; has_password: boolean};
 
 const OWNER_EMAIL = 'Owner@Example.com';
-const MARIO: Candidate = {id: 11, username: 'mario', email: 'mario@example.com', is_superuser: true, is_active: true};
-const ANNA: Candidate = {id: 12, username: 'anna', email: 'anna@example.com', is_superuser: true, is_active: true};
-const LUCA: Candidate = {id: 13, username: 'luca', email: 'luca@example.com', is_superuser: false, is_active: false};
+const MARIO: Candidate = {id: 11, username: 'mario', email: 'mario@example.com', is_superuser: true, is_active: true, has_password: true};
+const ANNA: Candidate = {id: 12, username: 'anna', email: 'anna@example.com', is_superuser: true, is_active: true, has_password: true};
+const LUCA: Candidate = {id: 13, username: 'luca', email: 'luca@example.com', is_superuser: false, is_active: false, has_password: true};
 /** The user who already has the owner's email, in another case. */
-const HOLDER: Candidate = {id: 14, username: 'titolare', email: 'owner@example.com', is_superuser: true, is_active: true};
+const HOLDER: Candidate = {id: 14, username: 'titolare', email: 'owner@example.com', is_superuser: true, is_active: true, has_password: true};
+/** An administrator who signed in with a provider only. */
+const SARA: Candidate = {id: 15, username: 'sara', email: 'sara@example.com', is_superuser: true, is_active: true, has_password: false};
 
 const onConfirm = vi.fn();
 const onCancel = vi.fn();
 
-function mount(users: Candidate[], extra: {open?: boolean; busy?: boolean} = {}) {
-    return render(OwnerChoiceModal, {props: {open: extra.open ?? true, ownerEmail: OWNER_EMAIL, users, onConfirm, onCancel, busy: extra.busy ?? false}});
+function mount(users: Candidate[], extra: {open?: boolean; busy?: boolean; mayUsePassword?: boolean} = {}) {
+    return render(OwnerChoiceModal, {props: {open: true, ownerEmail: OWNER_EMAIL, users, onConfirm, onCancel, busy: false, ...extra}});
 }
 
 const modal = () => screen.getByTestId('owner-choice-modal');
@@ -207,6 +220,254 @@ describe('OwnerChoiceModal — leaving and waiting (OCM-10…12)', () => {
     });
 });
 
+describe('OwnerChoiceModal — the owner chosen with the password of the backup (OCM-15…25)', () => {
+    const SECRET = 'the password of then';
+    const withPassword = (users: Candidate[]) => mount(users, {mayUsePassword: true});
+    const field = () => within(modal()).queryByTestId('owner-choice-password') as HTMLInputElement | null;
+    const toggle = () => within(modal()).queryByTestId('owner-choice-password-toggle');
+    const notice = () => within(modal()).queryByTestId('owner-choice-notice');
+    const refusal = () => within(modal()).queryByTestId('owner-choice-refusal');
+    const withoutPassword = () => within(modal()).queryByTestId('owner-choice-without-password');
+    const typePassword = (text: string = SECRET) => fireEvent.input(field() as HTMLInputElement, {target: {value: text}});
+
+    /** The account chosen, its password typed, «confirm» pressed and answered with `code`. */
+    async function refusedWith(code: string, id: number = MARIO.id): Promise<void> {
+        onConfirm.mockResolvedValueOnce(code);
+        await fireEvent.click(optionOf(id));
+        await typePassword();
+        await fireEvent.click(confirm());
+        await vi.waitFor(() => expect(confirm()).not.toHaveAttribute('aria-busy'));
+    }
+
+    it.each([
+        ['not said', {}],
+        ['false', {mayUsePassword: false}],
+    ])('OCM-15: the password way %s — no field and no way to one, the words and the notice of the link, «confirm» on with the choice alone', async (_case, extra) => {
+        mount([MARIO, SARA], extra);
+        expect(notice(), 'the notice is there before the choice').toHaveAttribute('data-way', 'link');
+
+        for (const {id} of [MARIO, SARA]) {
+            await fireEvent.click(optionOf(id));
+            expect([field(), toggle(), withoutPassword()]).toEqual([null, null, null]);
+            expect(notice()).toHaveTextContent('backup.ownerChoice.notice');
+            expect(confirm()).toBeEnabled();
+        }
+        expect(modal()).toHaveTextContent(/backup\.ownerChoice\.intro(?!Password)/);
+        expect(modal()).not.toHaveTextContent('backup.ownerChoice.introPassword');
+    });
+
+    it('OCM-16: opened with a free choice — it asks for the user and the password in words, and shows no field and no notice yet', () => {
+        withPassword([MARIO, ANNA]);
+
+        expect(modal()).toHaveTextContent('backup.ownerChoice.introPassword');
+        expect([field(), toggle(), notice()]).toEqual([null, null, null]);
+        expect(confirm()).toBeDisabled();
+    });
+
+    it('OCM-17: an account chosen — its password is asked by name, the notice says it stays, and «confirm» waits for it', async () => {
+        withPassword([MARIO, ANNA]);
+
+        await fireEvent.click(optionOf(MARIO.id));
+
+        expect(within(modal()).getByLabelText('backup.ownerChoice.passwordLabel'), 'the label names the field').toBe(field());
+        expect(translate).toHaveBeenCalledWith('backup.ownerChoice.passwordLabel', {values: {username: 'mario'}});
+        expect(field(), 'a password no browser offers to save').toHaveAttribute('data-masked', 'true');
+        expect(notice()).toHaveAttribute('data-way', 'password');
+        expect(translate).toHaveBeenCalledWith('backup.ownerChoice.keepsNotice', {values: {username: 'mario', email: OWNER_EMAIL}});
+        expect(confirm()).toBeDisabled();
+        await typePassword();
+        expect(confirm()).toBeEnabled();
+        await fireEvent.click(confirm());
+
+        expect(onConfirm.mock.calls).toEqual([[MARIO.id, SECRET]]);
+    });
+
+    it('OCM-18: Enter in the field confirms once there is a password, and does nothing without one', async () => {
+        withPassword([MARIO, ANNA]);
+        await fireEvent.click(optionOf(MARIO.id));
+
+        await fireEvent.keyDown(field() as HTMLInputElement, {key: 'Enter'});
+        expect(onConfirm).not.toHaveBeenCalled();
+        await typePassword();
+        await fireEvent.keyDown(field() as HTMLInputElement, {key: 'Enter'});
+
+        expect(onConfirm.mock.calls).toEqual([[MARIO.id, SECRET]]);
+    });
+
+    it('OCM-19: a forced choice — its password is asked at once', async () => {
+        withPassword([HOLDER]);
+
+        expect(field()).toBeInTheDocument();
+        expect(confirm()).toBeDisabled();
+        await typePassword();
+        await fireEvent.click(confirm());
+
+        expect(onConfirm.mock.calls).toEqual([[HOLDER.id, SECRET]]);
+    });
+
+    it('OCM-20: another account — what was typed is gone; the same one pressed again keeps it', async () => {
+        withPassword([MARIO, ANNA]);
+        await fireEvent.click(optionOf(MARIO.id));
+        await typePassword();
+
+        await fireEvent.click(optionOf(MARIO.id));
+        expect(field()).toHaveValue(SECRET);
+        await fireEvent.click(optionOf(ANNA.id));
+
+        expect(field()).toHaveValue('');
+        expect(confirm()).toBeDisabled();
+    });
+
+    it('OCM-21: «I do not have this password» — the notice of the link, «confirm» with the id alone; «I have the password» brings an empty field back', async () => {
+        withPassword([MARIO, ANNA]);
+        await fireEvent.click(optionOf(MARIO.id));
+        await typePassword();
+        expect(toggle()).toHaveTextContent('backup.ownerChoice.noPassword');
+
+        await fireEvent.click(toggle() as HTMLElement);
+        expect(field()).toBeNull();
+        expect(notice()).toHaveAttribute('data-way', 'link');
+        expect(notice()).toHaveTextContent('backup.ownerChoice.notice');
+        expect(confirm()).toBeEnabled();
+        expect(toggle()).toHaveTextContent('backup.ownerChoice.havePassword');
+
+        await fireEvent.click(toggle() as HTMLElement);
+        expect(field()).toHaveValue('');
+        expect(confirm()).toBeDisabled();
+
+        await fireEvent.click(toggle() as HTMLElement);
+        await fireEvent.click(confirm());
+        expect(onConfirm.mock.calls).toEqual([[MARIO.id]]);
+    });
+
+    it('OCM-21b: «I do not have this password» is said of one account: the next one is asked for its own', async () => {
+        withPassword([MARIO, ANNA]);
+        await fireEvent.click(optionOf(MARIO.id));
+        await fireEvent.click(toggle() as HTMLElement);
+
+        await fireEvent.click(optionOf(ANNA.id));
+
+        expect(field()).toBeInTheDocument();
+        expect(confirm()).toBeDisabled();
+    });
+
+    it('OCM-22: an account with no password — it is said by name, with the notice of the link: no field, no way to one, «confirm» with the id alone', async () => {
+        withPassword([MARIO, SARA]);
+
+        await fireEvent.click(optionOf(SARA.id));
+
+        expect(withoutPassword()).toBeInTheDocument();
+        expect(translate).toHaveBeenCalledWith('backup.ownerChoice.withoutPassword', {values: {username: 'sara'}});
+        expect([field(), toggle()]).toEqual([null, null]);
+        expect(notice()).toHaveAttribute('data-way', 'link');
+        await fireEvent.click(confirm());
+        expect(onConfirm.mock.calls).toEqual([[SARA.id]]);
+    });
+
+    it.each([
+        ['owner_password_wrong', 'backup.ownerChoice.wrongPassword'],
+        ['TOO_MANY_ATTEMPTS', 'settings.tooManyPasswordAttempts'],
+    ])('OCM-23: refused with %s — the window says it, the field empty and ready to type again; the same refusal is said again', async (code, key) => {
+        withPassword([MARIO, ANNA]);
+
+        await refusedWith(code);
+        expect(refusal()).toHaveAttribute('data-code', code);
+        expect(refusal()).toHaveTextContent(key);
+        expect(translate).toHaveBeenCalledWith(key, {values: {username: 'mario'}});
+        expect(field()).toHaveValue('');
+        await vi.waitFor(() => expect(field()).toHaveFocus());
+        expect(confirm()).toBeDisabled();
+
+        onConfirm.mockResolvedValueOnce(code);
+        await typePassword('another one');
+        expect(refusal(), 'gone while a new one is typed').toBeNull();
+        await fireEvent.click(confirm());
+        await vi.waitFor(() => expect(refusal()).toHaveAttribute('data-code', code));
+        expect(onConfirm.mock.calls).toEqual([
+            [MARIO.id, SECRET],
+            [MARIO.id, 'another one'],
+        ]);
+
+        await fireEvent.click(optionOf(ANNA.id));
+        expect(refusal(), 'it was about the other account').toBeNull();
+    });
+
+    it('OCM-23b: refused with owner_no_password — that account has no password from now on, the others are still asked for theirs', async () => {
+        withPassword([MARIO, ANNA]);
+
+        await refusedWith('owner_no_password');
+
+        expect(withoutPassword()).toHaveTextContent('backup.ownerChoice.withoutPassword');
+        expect([field(), toggle(), refusal()]).toEqual([null, null, null]);
+        expect(notice()).toHaveAttribute('data-way', 'link');
+        await vi.waitFor(() => expect(optionOf(MARIO.id), 'the focus is on nothing that confirms').toHaveFocus());
+        await fireEvent.click(optionOf(ANNA.id));
+        expect(field()).toBeInTheDocument();
+        await fireEvent.click(optionOf(MARIO.id));
+        expect(field()).toBeNull();
+        onConfirm.mockClear();
+        await fireEvent.click(confirm());
+        expect(onConfirm.mock.calls).toEqual([[MARIO.id]]);
+    });
+
+    it('OCM-23c: refused with owner_password_not_owner — it is said, and nobody is asked for a password any more', async () => {
+        withPassword([MARIO, SARA, ANNA]);
+
+        await refusedWith('owner_password_not_owner');
+
+        expect(refusal()).toHaveTextContent('backup.restore.errors.owner_password_not_owner');
+        expect([field(), toggle()]).toEqual([null, null]);
+        expect(notice()).toHaveAttribute('data-way', 'link');
+        await fireEvent.click(optionOf(ANNA.id));
+        expect([field(), toggle(), refusal()]).toEqual([null, null, null]);
+        onConfirm.mockClear();
+        await fireEvent.click(confirm());
+        expect(onConfirm.mock.calls).toEqual([[ANNA.id]]);
+    });
+
+    it('OCM-24: while the answer is out everything is off, nothing is sent twice and nothing closes', async () => {
+        let answer!: (code: string | null) => void;
+        onConfirm.mockReturnValueOnce(new Promise<string | null>((resolve) => (answer = resolve)));
+        withPassword([MARIO, ANNA]);
+        await fireEvent.click(optionOf(MARIO.id));
+        await typePassword();
+        await fireEvent.click(confirm());
+
+        expect(confirm()).toHaveAttribute('aria-busy', 'true');
+        expect(field()).toBeDisabled();
+        expect(toggle()).toBeDisabled();
+        expect(within(modal()).getByTestId('owner-choice-cancel')).toBeDisabled();
+        for (const option of options()) expect(option).toBeDisabled();
+        await fireEvent.click(confirm());
+        await fireEvent.keyDown(field() as HTMLInputElement, {key: 'Enter'});
+        await fireEvent.keyDown(modal(), {key: 'Escape'});
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+        expect(onCancel).not.toHaveBeenCalled();
+
+        answer('owner_password_wrong');
+        await vi.waitFor(() => expect(field()).toBeEnabled());
+        await fireEvent.keyDown(modal(), {key: 'Escape'});
+        expect(onCancel, 'control: Escape closes again').toHaveBeenCalledTimes(1);
+    });
+
+    it('OCM-25: opened again — nothing chosen, nothing typed, nothing said', async () => {
+        const view = withPassword([HOLDER]);
+        onConfirm.mockResolvedValueOnce('owner_password_wrong');
+        await typePassword();
+        await fireEvent.click(confirm());
+        await vi.waitFor(() => expect(refusal()).toBeInTheDocument());
+        await typePassword('half a passw');
+
+        await view.rerender({open: false});
+        await vi.waitFor(() => expect(screen.queryByTestId('owner-choice-modal')).toBeNull());
+        await view.rerender({open: true});
+
+        expect(field()).toHaveValue('');
+        expect(refusal()).toBeNull();
+        expect(confirm()).toBeDisabled();
+    });
+});
+
 describe('OwnerChoiceModal — its words (OCM-13)', () => {
     const KEYS: Array<[string, string[]]> = [
         ['backup.ownerChoice.title', []],
@@ -218,6 +479,15 @@ describe('OwnerChoiceModal — its words (OCM-13)', () => {
         ['backup.ownerChoice.ownerBadge', []],
         ['backup.ownerChoice.empty', []],
         ['backup.ownerChoice.confirm', []],
+        ['backup.ownerChoice.introPassword', []],
+        ['backup.ownerChoice.passwordLabel', ['username']],
+        ['backup.ownerChoice.keepsNotice', ['email', 'username']],
+        ['backup.ownerChoice.noPassword', []],
+        ['backup.ownerChoice.havePassword', []],
+        ['backup.ownerChoice.withoutPassword', ['username']],
+        ['backup.ownerChoice.wrongPassword', ['username']],
+        ['settings.tooManyPasswordAttempts', []],
+        ['backup.restore.errors.owner_password_not_owner', []],
         ['common.cancel', []],
     ];
     const leafOf = (catalogue: unknown, key: string): unknown => key.split('.').reduce<unknown>((node, part) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), catalogue);

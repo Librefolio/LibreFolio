@@ -49,7 +49,7 @@ function entry(job_id: string, created_at: string, file_size: number, extra: Par
 /** What the server keeps, in an order that is not the report's, with one backup the report does not name. */
 const KEPT = [entry(OTHER, '2026-12-20T08:00:00Z', 5_000), entry(OLDEST, '2026-10-01T08:00:00Z', 1_000, {origin: 'cli', encrypted: true}), entry(NEWEST, '2026-12-01T08:00:00Z', 3_000), entry(MIDDLE, '2026-11-01T08:00:00Z', 2_000, {origin: 'panel', sealed: true, sealed_recipients: ['k1', 'k2']})];
 
-const OWNER = {user_id: 3, username: 'giulia.bianchi', email: 'giulia@example.org', owner_email: true, administrator: true, is_superuser: true, is_active: true};
+const OWNER = {user_id: 3, username: 'giulia.bianchi', email: 'giulia@example.org', owner_email: true, administrator: true, is_superuser: true, is_active: true, has_password: true};
 
 function report(overrides: Partial<RestoreStageReport> = {}): RestoreStageReport {
     return {
@@ -296,7 +296,7 @@ describe('L10 — what the confirmation sends', () => {
     });
 
     it("with an owner to choose, the ids go with the owner's account", async () => {
-        const {onConfirm} = mount(report({owner_choice: {owner_email: 'giulia@example.org', forced_user_id: OWNER.user_id, candidates: [OWNER]} as RestoreStageReport['owner_choice']}));
+        const {onConfirm} = mount(report({owner_choice: {owner_email: 'giulia@example.org', forced_user_id: OWNER.user_id, may_use_password: false, candidates: [OWNER]}}));
         await listed();
         await fireEvent.click(check());
         await type(WORD);
@@ -305,5 +305,17 @@ describe('L10 — what the confirmation sends', () => {
         await fireEvent.click(screen.getByTestId('owner-choice-confirm'));
 
         expect(onConfirm.mock.calls).toEqual([[OWNER.user_id, [NEWEST, MIDDLE, OLDEST]]]);
+    });
+
+    it("with the owner's password too, the ids go before it", async () => {
+        const {onConfirm} = mount(report({owner_choice: {owner_email: 'giulia@example.org', forced_user_id: OWNER.user_id, may_use_password: true, candidates: [OWNER]}}));
+        await listed();
+        await fireEvent.click(check());
+        await type(WORD);
+        await fireEvent.click(button());
+        await fireEvent.input(screen.getByTestId('owner-choice-password'), {target: {value: 'the password of then'}});
+        await fireEvent.click(screen.getByTestId('owner-choice-confirm'));
+
+        expect(onConfirm.mock.calls).toEqual([[OWNER.user_id, [NEWEST, MIDDLE, OLDEST], 'the password of then']]);
     });
 });

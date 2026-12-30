@@ -94,11 +94,12 @@
     const alreadyWaiting = $derived(!started && (controller.state === 'pending' || controller.state === 'in_progress'));
 </script>
 
-{#if controller.state === 'report' && controller.report}
+{#if controller.reportOpen && controller.report}
     <RestoreReportModal
         open
         report={controller.report}
-        onConfirm={(ownerUserId, removableBackups) => controller.confirm(ownerUserId, removableBackups)}
+        busy={controller.ownerChecking}
+        onConfirm={(ownerUserId, removableBackups, ownerPassword) => controller.confirm(ownerUserId, removableBackups, ownerPassword)}
         onDrop={() => controller.dropCheck()}
         onLater={() => void later()}
         stageId={controller.stage?.stage_id ?? null}

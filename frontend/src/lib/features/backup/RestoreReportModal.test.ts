@@ -664,16 +664,17 @@ type OwnerCandidate = OwnerChoice['candidates'][number];
 
 const OWNER_EMAIL = 'owner@example.org';
 
-const ADMIN_GIULIA: OwnerCandidate = {user_id: 3, username: 'giulia.bianchi', email: 'giulia@example.org', owner_email: false, administrator: true, is_superuser: true, is_active: true};
+const ADMIN_GIULIA: OwnerCandidate = {user_id: 3, username: 'giulia.bianchi', email: 'giulia@example.org', owner_email: false, administrator: true, is_superuser: true, is_active: true, has_password: true};
 /** An administrator without an address: mapped with `email: ''`. */
-const ADMIN_NO_EMAIL: OwnerCandidate = {user_id: 7, username: 'operator7', email: null, owner_email: false, administrator: true, is_superuser: true, is_active: true};
+const ADMIN_NO_EMAIL: OwnerCandidate = {user_id: 7, username: 'operator7', email: null, owner_email: false, administrator: true, is_superuser: true, is_active: true, has_password: true};
 /** Neither an administrator nor the owner's address (see the docblock): never offered. */
-const NOT_OFFERED: OwnerCandidate = {user_id: 5, username: 'former.admin', email: 'former@example.org', owner_email: false, administrator: false, is_superuser: true, is_active: false};
+const NOT_OFFERED: OwnerCandidate = {user_id: 5, username: 'former.admin', email: 'former@example.org', owner_email: false, administrator: false, is_superuser: true, is_active: false, has_password: true};
 /** The account whose address is the owner's, in another case: the forced choice. */
-const OWNER_ACCOUNT: OwnerCandidate = {user_id: 9, username: 'owner.mailbox', email: 'Owner@Example.org', owner_email: true, administrator: false, is_superuser: false, is_active: true};
+const OWNER_ACCOUNT: OwnerCandidate = {user_id: 9, username: 'owner.mailbox', email: 'Owner@Example.org', owner_email: true, administrator: false, is_superuser: false, is_active: true, has_password: true};
 
+/** Whoever reads the report is not the owner now: the choice goes on by the link sent by email. */
 function ownerChoice(overrides: Partial<OwnerChoice> = {}): OwnerChoice {
-    return {owner_email: OWNER_EMAIL, forced_user_id: null, candidates: [ADMIN_GIULIA, NOT_OFFERED, ADMIN_NO_EMAIL], ...overrides};
+    return {owner_email: OWNER_EMAIL, forced_user_id: null, may_use_password: false, candidates: [ADMIN_GIULIA, NOT_OFFERED, ADMIN_NO_EMAIL], ...overrides};
 }
 
 const forcedChoice = () => ownerChoice({forced_user_id: OWNER_ACCOUNT.user_id, candidates: [ADMIN_GIULIA, OWNER_ACCOUNT, ADMIN_NO_EMAIL]});
@@ -712,6 +713,15 @@ async function ownerModalOpen(choice: OwnerChoice = ownerChoice(), props: Record
  * worded by `backup.restore.report.ownerSignIn`, only when `owner_choice` is not null.
  */
 describe('RestoreReportModal: how the owner signs in after the restore', () => {
+    it.each<[string, boolean, string]>([
+        ['who may use the password reads the two ways', true, 'backup.restore.report.ownerSignInPassword'],
+        ['anyone else reads the link alone', false, 'backup.restore.report.ownerSignIn'],
+    ])('%s', (_case, mayUse, key) => {
+        mount(report({owner_choice: ownerChoice({may_use_password: mayUse})}));
+
+        expect(screen.getByTestId('restore-report-owner-sign-in').textContent?.trim()).toBe(key);
+    });
+
     it.each<[string, () => OwnerChoice]>([
         ['an owner to choose', () => ownerChoice()],
         ['an owner the backup already names', () => forcedChoice()],
@@ -874,6 +884,101 @@ describe('B5-1b — RestoreReportModal: the owner to choose (managed)', () => {
         await view.rerender({open: true, report: answer, busy: true, random: view.random, onConfirm: view.onConfirm, onDrop: view.onDrop, onClose: view.onClose});
 
         expect(within(ownerModal()).getByTestId('owner-choice-confirm')).toBeDisabled();
+    });
+});
+
+/*
+ * The owner chosen with the password of the backup, when `owner_choice.may_use_password`: the owner's window asks for it
+ * (its own file, OCM-15…25), and the report
+ *   - tells it who has a password (`has_password`);
+ *   - keeps it open until `onConfirm(id, removableBackups, password)` answers: a refusal is the window's to say, the report
+ *     as it was; `null`, and the window closes;
+ *   - without a password closes it first and calls `onConfirm(id)`, as ever.
+ * Where an owner is chosen the box that tries a password is not drawn: the one that counts is asked at the confirmation.
+ */
+describe('RestoreReportModal: the owner chosen with the password of the backup', () => {
+    const SECRET = 'the password of then';
+    const choice = (overrides: Partial<OwnerChoice> = {}) => ownerChoice({may_use_password: true, ...overrides});
+    const password = () => within(ownerModal()).queryByTestId('owner-choice-password') as HTMLInputElement | null;
+    const confirmOwner = () => within(ownerModal()).getByTestId('owner-choice-confirm');
+
+    it('the window stays until the answer, then says the refusal: the report still there, with the word typed', async () => {
+        let answer!: (code: string | null) => void;
+        const onConfirm = vi.fn(() => new Promise<string | null>((resolve) => (answer = resolve)));
+        await ownerModalOpen(choice(), {onConfirm});
+        const word = field();
+        await fireEvent.click(option(ADMIN_GIULIA.user_id));
+        await fireEvent.input(password() as HTMLInputElement, {target: {value: SECRET}});
+        await fireEvent.click(confirmOwner());
+
+        expect(onConfirm.mock.calls).toEqual([[ADMIN_GIULIA.user_id, undefined, SECRET]]);
+        expect(ownerModal(), 'the window waits').toBeInTheDocument();
+        answer('owner_password_wrong');
+
+        await waitFor(() => expect(within(ownerModal()).getByTestId('owner-choice-refusal')).toHaveAttribute('data-code', 'owner_password_wrong'));
+        expect(password()).toHaveValue('');
+        expect(field()).toBe(word);
+        expect(word).toHaveValue('violet');
+    });
+
+    it('accepted: the window closes', async () => {
+        const onConfirm = vi.fn(() => Promise.resolve(null));
+        await ownerModalOpen(choice(), {onConfirm});
+        await fireEvent.click(option(ADMIN_GIULIA.user_id));
+        await fireEvent.input(password() as HTMLInputElement, {target: {value: SECRET}});
+        await fireEvent.click(confirmOwner());
+
+        await waitFor(() => expect(screen.queryByTestId('owner-choice-modal')).toBeNull());
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    it('«I do not have this password»: the window closes at once and onConfirm(id) is called, with nothing more', async () => {
+        const {onConfirm} = await ownerModalOpen(choice());
+        await fireEvent.click(option(ADMIN_GIULIA.user_id));
+        await fireEvent.click(within(ownerModal()).getByTestId('owner-choice-password-toggle'));
+        await fireEvent.click(confirmOwner());
+
+        expect(onConfirm.mock.calls).toEqual([[ADMIN_GIULIA.user_id]]);
+        await waitFor(() => expect(screen.queryByTestId('owner-choice-modal')).toBeNull());
+    });
+
+    it('an account the backup keeps no password of is not asked for one', async () => {
+        const {onConfirm} = await ownerModalOpen(choice({candidates: [ADMIN_GIULIA, {...ADMIN_NO_EMAIL, has_password: false}]}));
+
+        await fireEvent.click(option(ADMIN_NO_EMAIL.user_id));
+        expect(password()).toBeNull();
+        expect(within(ownerModal()).getByTestId('owner-choice-without-password')).toBeInTheDocument();
+        await fireEvent.click(confirmOwner());
+
+        expect(onConfirm.mock.calls).toEqual([[ADMIN_NO_EMAIL.user_id]]);
+    });
+
+    it('the owner the backup already names is asked for the password at once', async () => {
+        await ownerModalOpen({...forcedChoice(), may_use_password: true});
+
+        expect(password()).toBeInTheDocument();
+        expect(confirmOwner()).toBeDisabled();
+    });
+
+    it('whoever is not the owner now is not asked for one', async () => {
+        const {onConfirm} = await ownerModalOpen(choice({may_use_password: false}));
+
+        await fireEvent.click(option(ADMIN_GIULIA.user_id));
+        expect(password()).toBeNull();
+        expect(within(ownerModal()).queryByTestId('owner-choice-password-toggle')).toBeNull();
+        await fireEvent.click(confirmOwner());
+
+        expect(onConfirm.mock.calls).toEqual([[ADMIN_GIULIA.user_id]]);
+    });
+
+    it.each<[string, boolean, Partial<RestoreStageReport>]>([
+        ['with an owner to choose, by the password', false, {owner_choice: choice()}],
+        ['with an owner to choose, by the link', false, {owner_choice: ownerChoice()}],
+        ['without one (self-hosted)', true, {owner_choice: null}],
+    ])('the box that tries a password, %s: drawn %s', (_case, drawn, overrides) => {
+        mount(report(overrides), {onVerify: vi.fn()});
+
+        expect(screen.queryByTestId('restore-verify') !== null).toBe(drawn);
     });
 });
 

@@ -313,9 +313,11 @@ export async function deleteRestoreCheck(stageId: string): Promise<void> {
 /**
  * `ownerUserId`: the account of the backup that becomes the owner's, required on a managed instance (B5-1).
  * `removableBackups`: the kept backups the administrator lets the restore delete to make room (L10), those they saw listed.
+ * `ownerPassword`: that account's password in the backup, which it then keeps; without it, the owner chooses a new one from
+ * the link sent by email.
  */
-export function confirmRestore(stageId: string, ownerUserId: number | null = null, removableBackups: string[] = []): Promise<RestoreStatus> {
-    const body = {owner_user_id: ownerUserId, ...(removableBackups.length > 0 ? {allow_removing_backups: removableBackups} : {})};
+export function confirmRestore(stageId: string, ownerUserId: number | null = null, removableBackups: string[] = [], ownerPassword: string | null = null): Promise<RestoreStatus> {
+    const body = {owner_user_id: ownerUserId, ...(ownerPassword !== null ? {owner_password: ownerPassword} : {}), ...(removableBackups.length > 0 ? {allow_removing_backups: removableBackups} : {})};
     return zodiosApi.confirm_restore_check_api_v1_backup_restore_stage__stage_id__confirm_post(body, {params: {stage_id: stageId}}) as Promise<RestoreStatus>;
 }
 
