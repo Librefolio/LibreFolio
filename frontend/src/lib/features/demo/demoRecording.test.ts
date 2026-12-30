@@ -406,6 +406,7 @@ describe('the site', () => {
     beforeEach(async () => {
         mkdirSync(app());
         for (const page of ['200.html', 'index.html']) writeFileSync(path.join(app(), page), PAGE);
+        writeFileSync(path.join(app(), 'faces.css'), "@font-face {src: url('/fonts/a.woff2')}");
         const one = section();
         one.keep(pieceOf(get('/api/v1/brokers')), {items: []}, 'backend');
         one.refuse(pieceOf(get('/api/v1/none')), {status: 404, body: {detail: 'none', source: 'yfinance'}}, 'backend');
