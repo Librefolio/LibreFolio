@@ -70,7 +70,8 @@
 </script>
 
 <ModalBase closeOnBackdropClick={!busy} closeOnEscape={!busy} labelledBy="{uid}-title" maxWidth="lg" {open} onRequestClose={onCancel}>
-    <div class="space-y-4 p-6 text-lf-primary" data-locked={String(locked)} data-testid="owner-choice-modal">
+    <!-- The frame cuts what is taller than the screen: the whole content scrolls, and nothing inside it on its own. -->
+    <div class="max-h-[85vh] space-y-4 overflow-y-auto p-6 text-lf-primary" data-locked={String(locked)} data-testid="owner-choice-modal">
         <div class="space-y-1">
             <h2 class="text-lg font-semibold" id="{uid}-title">{$_('backup.ownerChoice.title')}</h2>
             <p class="text-sm text-lf-secondary">{$_('backup.ownerChoice.intro')}</p>
@@ -82,7 +83,7 @@
         {#if users.length === 0}
             <p class="rounded-md border border-lf-subtle bg-lf-panel px-3 py-2 text-sm text-lf-muted" data-testid="owner-choice-empty">{$_('backup.ownerChoice.empty')}</p>
         {:else}
-            <div aria-labelledby="{uid}-title" class="max-h-72 space-y-2 overflow-y-auto" role="radiogroup">
+            <div aria-labelledby="{uid}-title" class="space-y-2" role="radiogroup">
                 {#each users as user (user.id)}
                     {@const matches = holder !== null && user.id === holder.id}
                     <button
