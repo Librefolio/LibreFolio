@@ -34,7 +34,7 @@ from backend.app.api.v1.auth_oidc import AUTH_ERROR_CODES, PROFILE_ERROR_CODES
 from backend.app.config import API_V1_PREFIX
 from backend.app.db.models import AccountToken, AccountTokenPurpose, GlobalSetting, User, UserIdentity
 from backend.app.main import app
-from backend.app.services.accounts import auth_service, login_throttle, oidc_flow, token_service, user_service
+from backend.app.services.accounts import auth_service, instance_owner, login_throttle, oidc_flow, token_service, user_service
 from backend.app.services.accounts.oidc_client import OidcProtocolError
 from backend.app.services.email import delivery, flows
 from backend.app.services.email.messages import EmailContent, EmailKind
@@ -468,6 +468,31 @@ async def test_no_reset_link_for_a_password_that_cannot_be_used(engine: AsyncEng
     async with AsyncSession(engine) as session:
         made = (await session.execute(select(AccountToken).where(AccountToken.user_id == user_id))).scalars().all()
     assert ([content.kind for _, content in mailed], len(made)) == ([EmailKind.PASSWORD_RESET] * sent, sent)
+
+
+@pytest.mark.asyncio
+async def test_the_owner_who_links_with_the_link_of_a_forgotten_password_confirms_the_address(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, mailed: list[tuple[str, EmailContent]], monkeypatch: pytest.MonkeyPatch) -> None:
+    """The account has no password left when the owner clicks: the link opens the provider instead, and says as much of the
+    mailbox as a new password would."""
+    owner_id = await _account(engine, is_superuser=True, is_instance_owner=True)
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", "anna@casa.example")
+
+    async def confirmed() -> bool | None:
+        async with AsyncSession(engine) as session:
+            return await instance_owner.owner_email_confirmed(session)
+
+    await flows.forgotten_password_work("anna", engine=engine)
+    assert [to for to, _content in mailed] == ["anna@casa.example"], "precondition: the email went"
+    token = next(line for line in mailed[0][1].text.splitlines() if line.startswith("http")).split("token=", 1)[1].strip()
+    async with AsyncSession(engine) as session:
+        await session.execute(update(User).where(User.id == owner_id).values(hashed_password=auth_service.NO_PASSWORD))
+        await session.commit()
+    begun = await browser.post(RESET_LINK, json={"token": token})
+    assert await confirmed() is None, "not used yet"
+    assert _ended(await _through(browser, provider, begun, CARLA)) == ("/", "linked")
+    assert await _links(engine, owner_id) == {ISSUER: CARLA["as_sub"]}
+    assert await confirmed() is True
 
 
 @pytest.mark.asyncio

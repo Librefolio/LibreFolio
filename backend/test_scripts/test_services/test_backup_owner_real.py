@@ -77,10 +77,11 @@ from backend.app.api.v1 import panel
 from backend.app.api.v1.backup import panel_restore
 from backend.app.api.v1.backup import restore as routes
 from backend.app.services.accounts import auth_service, token_service, user_service
-from backend.app.services.email import delivery, smtp
+from backend.app.services.email import delivery, flows, smtp
 from backend.app.services.email.messages import EmailContent
 from backend.app.services.platform import admin_notices, restore_guard
 from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY
+from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 from backend.test_scripts.test_services import test_backup_apply as base
 from backend.test_scripts.test_services import test_backup_staging as cases
 from backend.test_scripts.test_services import test_session_version as sessions
@@ -1849,15 +1850,25 @@ def confirmed(restored: Restored, monkeypatch: pytest.MonkeyPatch) -> bool | Non
     return run(answer())
 
 
-def choose_a_password(restored: Restored, instance_owner: ModuleType, outbox: Outbox) -> None:
+def choose_a_password(restored: Restored, instance_owner: ModuleType, outbox: Outbox, now: datetime | None = None) -> None:
     """The owner opens the link they received and chooses a password."""
     token = outbox.token_of()
 
     async def choose() -> None:
         async with AsyncSession(create_async_engine(f"sqlite+aiosqlite:///{restored.database}", poolclass=NullPool)) as session:
-            assert await instance_owner.user_service.complete_password_reset(session, token, "Chosen-Pass-2026!") is not None
+            assert await instance_owner.user_service.complete_password_reset(session, token, "Chosen-Pass-2026!", now=now) is not None
 
     run(choose())
+
+
+def forget_the_password(restored: Restored, monkeypatch: pytest.MonkeyPatch, outbox: Outbox, now: datetime) -> None:
+    """The owner asks «forgot password» instead of opening the link of the restore, and receives another."""
+    monkeypatch.setattr(flows, "send_email", outbox.send_email)
+    monkeypatch.setattr(flows, "FORGOT_BY_MAILBOX", SlidingWindowLimiter(3, 3600, max_keys=10))
+    monkeypatch.setattr(delivery, "INSTANCE_BUDGET", SlidingWindowLimiter(50, 3600, max_keys=1))
+    before = len(outbox.attempts)
+    run(flows.forgotten_password_work(OWNER_EMAIL, engine=create_async_engine(f"sqlite+aiosqlite:///{restored.database}", poolclass=NullPool), now=now))
+    assert [mail.to for mail in outbox.attempts[before:]] == [OWNER_EMAIL], "precondition: the email went"
 
 
 def vouched_for(restored: Restored) -> None:
@@ -1871,15 +1882,21 @@ def vouched_for(restored: Restored) -> None:
         )
 
 
-def test_the_address_is_confirmed_once_the_owner_opens_the_link_of_the_restore(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner):
-    """(j) Nothing while the owner waits for the account; then False, whatever was in the database; True after the link."""
+@pytest.mark.parametrize("back_in", ["restore-link", "forgotten-password"])
+def test_the_address_is_confirmed_once_the_owner_opens_a_link_they_received(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, instance_owner, back_in):
+    """(j) Nothing while the owner waits for the account; then False, whatever was in the database; True after the link of the
+    restore, or after the one of «forgot password» that took its place."""
     email_ready(monkeypatch)
     restored = restored_instance(tmp_path, databases, checked, monkeypatch)
     vouched_for(restored)
     assert (word(restored), confirmed(restored, monkeypatch)) == ("pending", None)
     step(owner, restored)
     assert (word(restored), confirmed(restored, monkeypatch)) == (None, False)
-    choose_a_password(restored, instance_owner, outbox)
+    moment = datetime.now(UTC) + timedelta(minutes=10)
+    if back_in == "forgotten-password":
+        forget_the_password(restored, monkeypatch, outbox, moment)
+        assert confirmed(restored, monkeypatch) is False, "asked, not used"
+    choose_a_password(restored, instance_owner, outbox, moment)
     assert confirmed(restored, monkeypatch) is True
     print_success("None, False, True")
 
