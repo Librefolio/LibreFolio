@@ -11,9 +11,13 @@ description: "Use this skill when the user needs to build, serve, or deploy MkDo
 ./dev.py mkdocs build                  # Build docs (strict mode, checks admonitions)
 ./dev.py mkdocs serve                  # Dev server on port 6042
 ./dev.py mkdocs clean                  # Remove build artifacts
-./dev.py mkdocs deploy                 # Deploy to GitHub Pages
+./dev.py mkdocs deploy                 # PUBLISHES on the public site, at once (GitHub Pages)
 ./dev.py mkdocs check-links           # Validate cross-boundary links (frontend/backend → docs)
 ```
+
+**`build` to check, `deploy` only to publish** (developer decision, 30/12/2026). To see whether the guide builds, or to try
+it on this machine, use `build` (and `serve` to look at it). `deploy` asks nothing and replaces the public site: it is not a
+check, no test runs it, and an agent runs it only when the developer asks for that publication.
 
 A full build takes about 2 min and 550 MB. With several sessions on one machine, docs runs take their own lock through
 `~/.cache/librefolio-test-tmp/docs.sh` (one at a time), not the heavy lock of the test suites; the gallery stays on the
