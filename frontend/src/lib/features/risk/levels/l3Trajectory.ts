@@ -33,6 +33,8 @@ export interface L3TrajectoryInput {
     benchmarkId: number | null;
     assetNames: Readonly<Record<number, string>>;
     portfolioLabel: string;
+    /** What a narrow chart writes beside the benchmark's dot, in place of its name (B26). */
+    benchmarkLabel: string;
     texts: L3TrajectoryTexts;
     /**
      * A selection, in the page's order (the lab): every selected asset has its row, figures or not, and an asset of older
@@ -164,7 +166,7 @@ function sampleOf(point: TrajectoryPoint, weight: number | null | undefined): Tr
 }
 
 /** The chart's subjects, under the ids of their rows (`pointIdOf`). */
-export function buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel, order}: Pick<L3TrajectoryInput, 'tracks' | 'benchmarkId' | 'assetNames' | 'portfolioLabel' | 'order'>): Trajectory {
+export function buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel, benchmarkLabel, order}: Pick<L3TrajectoryInput, 'tracks' | 'benchmarkId' | 'assetNames' | 'portfolioLabel' | 'benchmarkLabel' | 'order'>): Trajectory {
     const {portfolio} = tracks;
     const subjects: TrajectorySubject[] = [];
     if (portfolio) subjects.push({id: 'portfolio', name: portfolioLabel, role: 'portfolio', samples: Object.fromEntries(Object.entries(portfolio.points).map(([day, point]) => [day, sampleOf(point, undefined)]))});
@@ -178,7 +180,11 @@ export function buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLab
             const weight = portfolio ? weightOn(portfolio, track.assetId, day) : undefined;
             return [day, sampleOf(point, weight === 'unknown' ? undefined : weight)] as const;
         });
-        subjects.push({id: track.role === 'benchmark' ? 'benchmark' : `asset-${track.assetId}`, name: assetNames[track.assetId] ?? track.label, role: role(track), samples: Object.fromEntries(samples)});
+        const name = assetNames[track.assetId] ?? track.label;
+        const subject: TrajectorySubject = {id: track.role === 'benchmark' ? 'benchmark' : `asset-${track.assetId}`, name, role: role(track), samples: Object.fromEntries(samples)};
+        // Only where it is shorter: «SPY» stays «SPY».
+        if (subject.role === 'benchmark' && benchmarkLabel.length < name.length) subject.shortName = benchmarkLabel;
+        subjects.push(subject);
     }
     return {dates: tracks.instants, subjects};
 }

@@ -62,6 +62,7 @@ function input(changes: Partial<L3TrajectoryInput> = {}): L3TrajectoryInput {
         benchmarkId: 9,
         assetNames: NAMES,
         portfolioLabel: 'Portfolio',
+        benchmarkLabel: 'Bench',
         texts: {
             notHeld: (day) => `not held ${day}`,
             weightUnknown: (day) => `unknown ${day}`,
@@ -149,7 +150,7 @@ describe('buildL3TrajectoryRows', () => {
 
         expect(rows.map(rowIdOf)).toEqual(['ref-9', '2', '5']);
         expect(rows[2]).toMatchObject({name: 'Unquoted note', volatility: null, expectedReturn: null});
-        expect(buildL3Trajectory({tracks: without, order: [2, 5], benchmarkId: 9, assetNames: {}, portfolioLabel: 'Portfolio'}).subjects.map((subject) => subject.id)).toEqual(['benchmark', 'asset-2']);
+        expect(buildL3Trajectory({tracks: without, order: [2, 5], benchmarkId: 9, assetNames: {}, portfolioLabel: 'Portfolio', benchmarkLabel: 'Bench'}).subjects.map((subject) => subject.id)).toEqual(['benchmark', 'asset-2']);
     });
 
     it('sorts by the figures of another instant when one is given, and shows the current ones', () => {
@@ -178,6 +179,24 @@ describe('buildL3Trajectory', () => {
             ['asset-1', 'asset'],
             ['asset-2', 'asset'],
         ]);
+    });
+
+    // B26: on a phone the benchmark's dot says «Benchmark», not «iShares Core MSCI World…». The chart reads it when narrow.
+    it('gives the benchmark a short name for a narrow chart, and nobody else', () => {
+        expect(view().subjects.map((candidate) => [candidate.id, candidate.name, candidate.shortName])).toEqual([
+            ['portfolio', 'Portfolio', undefined],
+            ['benchmark', 'World index', 'Bench'],
+            ['asset-1', 'World shares ETF', undefined],
+            ['asset-2', 'Young fund', undefined],
+        ]);
+    });
+
+    it('gives it to a benchmark that is also a holding, unless its own name is no longer than that', () => {
+        const held = (name: string) => buildL3Trajectory(input({benchmarkId: 1, assetNames: {1: name}})).subjects.find((candidate) => candidate.id === 'asset-1');
+
+        expect(held('World shares ETF')).toMatchObject({role: 'benchmark', shortName: 'Bench'});
+        expect(held('SPY')).not.toHaveProperty('shortName');
+        expect(held('World')).not.toHaveProperty('shortName');
     });
 
     it('gives each sample the measures of its instant, the line only where published', () => {

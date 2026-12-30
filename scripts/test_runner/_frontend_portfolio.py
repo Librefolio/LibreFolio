@@ -165,6 +165,18 @@ def front_portfolio_yield_on_cost_real(verbose: bool = False, ui: bool = False, 
     return _run_playwright("portfolio/yield-on-cost-real.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_short_position_real(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the short-position E2E tests on real data (release 1.5, SH-5) on the desktop project, the runner default."""
+    print_section("Frontend Portfolio Short Position Real-Data Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/short-position-real.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_broker_list_failed(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the unread Broker list E2E (BRK-2) on the desktop project, the runner default."""
     print_section("Frontend Portfolio Broker List Failed Tests")
@@ -758,6 +770,14 @@ def populate_registry(registry: dict) -> None:
         name="Yield on Cost Real-Data Tests",
         desc="Release 1.2, gap 4, on disposable accounts with real data: one EUR manual asset bought at two brokers at different costs (WAC 100 and 125), each with its own dividend paid before the dashboard period but inside [T-364, T]; the summary report gives each (asset, broker) row its own available YOC, exactly the oracle (sum of income / quantity held the day before / later splits, over the WAC: 3.00% and 1.20%, where one value per asset would read 2.10%), with its window, first pair date, gross income per unit and no FX, and the Holdings table shows those digits, unsigned, in the YOC column shown by default, on the Dashboard and on the broker page; a position with a dividend but an acquisition without cost (P-10 closed the app's last path, so a legacy ADJUSTMENT-in without a cost written by legacy_cost_rows.py) is unavailable / missing_wac with its income counted, a dash with the info icon and no digit, until an explicit cost of 0 per unit makes it the oracle's 4.00%",
         tests="portfolio/yield-on-cost-real.spec.ts",
+    )
+    add_test(
+        cat,
+        "short-position-real",
+        front_portfolio_short_position_real,
+        name="Short Position Real-Data Tests",
+        desc="Release 1.5, SH-5, read-only on the mock's one portfolio with an asset sold short (e2e_user_short), Dashboard and broker page: in Positions its row alone carries the SHORT badge, in the holdings and in the period's table; the line under the overview's pie and under the Allocation tab's chart names it and no other asset; in Risk the diversification question refuses with short_position_open and names it",
+        tests="portfolio/short-position-real.spec.ts",
     )
     add_test(
         cat,

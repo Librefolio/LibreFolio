@@ -169,6 +169,13 @@ describe('L3Trajectory — one instant of the time bar', () => {
         expect((await screen.findByRole('tooltip', {}, {timeout: 3_000})).textContent).toContain(projection);
     });
 
+    it('hands the chart the benchmark’s short name, in the reader’s language', () => {
+        mount({...TRACKS, subjects: {...TRACKS.subjects, 'asset:9': {assetId: 9, label: 'World index, all countries', role: 'benchmark', absent: [], points: {[MARCH_20]: at(0.15)}}}}, 9);
+
+        const benchmark = chart.given.props?.trajectory?.data.subjects.find((subject) => subject.role === 'benchmark');
+        expect(benchmark).toMatchObject({name: 'World index, all countries', shortName: get(_)('risk.levels.l3.scatter.tooltip.benchmark')});
+    });
+
     it('hands the reader’s window back to the state', async () => {
         mount();
 

@@ -134,6 +134,21 @@ describe('the presses', () => {
         expect(lost).toEqual([]);
     });
 
+    it('leave what this site is not recorded for, say it, and still press another entry of the same list', async () => {
+        const chosenFrom = async (codes: string[]) => {
+            const {walk} = fakeWalk(() => {
+                document.body.replaceChildren();
+                button('currency', () => codes.forEach((code) => button(`x-select-option-${code}`).setAttribute('aria-selected', String(code === 'EUR'))));
+            });
+            const after: string[] = [];
+            const {left} = await pressEverything(walk, place, undefined, {asked: async () => 0, after: async (name) => (after.push(name), true), lost: () => {}, absent: ['x-select-option-USD']});
+            return {after, left};
+        };
+        const left = {'this site is not recorded for it': ['currency x-select-option-USD']};
+        expect(await chosenFrom(['EUR', 'USD'])).toEqual({after: ['currency'], left});
+        expect(await chosenFrom(['EUR', 'USD', 'GBP'])).toEqual({after: ['currency', 'x-select-option-GBP'], left});
+    });
+
     it('try a filter on the page as it opens, not on the choices pressed before it', async () => {
         const asked: string[] = [];
         let view = '';

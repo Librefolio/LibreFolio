@@ -92,7 +92,7 @@ import {
     scrollBackToHeader,
     seedLabStorage,
 } from './fixtures/galleryRiskLab';
-import {assetIdNamed, canvasStill, chooseReplayPreset, CRISIS_PRESET_ID, DASHBOARD_BENCHMARK_NAME, forgetDashboardRiskMemory, framedParts, historicalReplayPreset, injectCrisisReplay, seedDashboardBenchmark, textStill} from './fixtures/galleryRiskDashboard';
+import {assetIdNamed, canvasStill, chooseReplayPreset, CRISIS_PRESET_ID, DASHBOARD_BENCHMARK_NAME, forgetDashboardRiskMemory, framedParts, historicalReplayPreset, injectCrisisReplay, injectMissingYear, seedDashboardBenchmark, textStill} from './fixtures/galleryRiskDashboard';
 import {
     chartsDrawn,
     chooseOnboardingCategory,
@@ -155,7 +155,8 @@ import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, GALLERY_RESTORE_TO_ALL
 import {GALLERY_RESET_LINK_PATH, GALLERY_USERS_SETUP, GALLERY_USERS_TARGET, GALLERY_USERS_UNVERIFIED, serveGalleryUsers} from './fixtures/galleryUsers';
 import {serveGalleryCacheStatus} from './fixtures/galleryCache';
 import {expectGallerySecurityServed, GALLERY_SECURITY_ATTENTION_COUNT, GALLERY_SECURITY_FINDING_IDS, gallerySecurityReads, serveGallerySecurityChecks, serveGallerySecurityFindings} from './fixtures/gallerySecurity';
-import {showRiskQuestion} from './fixtures/riskQuestion';
+import {riskQuestionRow, showRiskQuestion} from './fixtures/riskQuestion';
+import {SHORT_ASSET, shortPortfolio} from './fixtures/shortPosition';
 import {extendScreenToBlock, fitScreenToDialog, PAGE_BLOCK, restoreTallScreen} from './fixtures/galleryTallShots';
 import {boxStill, bringIntoViewFromTop, CAPTURE_TIMEOUT_MS, captureShot, COLUMN_FILTER_GAP, DROPDOWN_GAP, expectDropdownAt, frameTarget, logApiOnFailure, scrollStill, settledToOpen, settleShot, type ShotOptions, trackApiRequests} from './fixtures/galleryShot';
 import {brimFileId, chooseTheme, closePreview, FILES_SAMPLES, filesTableReady, fontsLoaded, gridPreviewReady, imagePreviewReady, imagesInViewLoaded, languageMenuClosed, markdownPreviewReady, openPreview, pdfPreviewReady, staticFileId, textPreviewReady} from './fixtures/galleryFiles';
@@ -163,7 +164,7 @@ import {expectDrawnUnder, setBrowserLocale, stampDocumentLocale} from './fixture
 import {collectPhoneOverflow} from './fixtures/phone-overflow';
 import {completeWelcome, prepareOnboardingAccount} from './fixtures/onboarding-accounts';
 import {openSettingsTab} from './fixtures/settings-tabs';
-import {type Language, SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_DEMO, TEST_EMPTY, TEST_USER} from './fixtures/test-users';
+import {type Language, SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_DEMO, TEST_EMPTY, TEST_SHORT, TEST_USER} from './fixtures/test-users';
 import {goToFxDetailPage, goToFxPage, openAddPairModal} from './fx/fx-helpers';
 import {goToAssetsPage, openProfilePanels} from './assets/assets-helpers';
 import {schemas} from '../src/lib/api/generated';
@@ -9137,6 +9138,101 @@ test.describe('Gallery Screenshots', () => {
     });
 
     /**
+     * An asset sold short (SH-5 of release 1.5), on the live data of the one user who holds one (fixtures/shortPosition.ts):
+     * its row with the SHORT badge, the line that names it under the two pies, the Risk question that refuses, its broker.
+     */
+    test.describe('Short position', () => {
+        test('short position on the dashboard and its broker - all languages and themes', async ({page}, testInfo) => {
+            // Eight combinations, each two pages and four tabs, one of them the Risk tab's base waves.
+            test.setTimeout(600_000); // 10 minutes
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_SHORT);
+            const guard = await guardReadOnly(page);
+            const {brokerId, shortId} = await shortPortfolio(page);
+            const screen = page.viewportSize();
+            if (!screen) throw new Error('the page has no viewport');
+
+            /** From `block`'s top when the screen holds it down to the line about shorts; else the line at the foot of the screen. */
+            const frameNote = async (block: Locator, note: Locator, shot: string): Promise<void> => {
+                await expect(note).toBeVisible();
+                await expect(note.locator(`[data-asset-id="${shortId}"]`), `${shot}: the line does not name the short`).toBeVisible();
+                const top = await block.evaluate((element) => element.getBoundingClientRect().top);
+                const {bottom, height} = await note.evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
+                if (bottom - top + 24 <= screen.height) await frameTarget(page, block, shot);
+                else await frameTarget(page, note, shot, Math.floor(screen.height - height - 16));
+                await expect(note, `${shot}: the line falls outside the shot`).toBeInViewport({ratio: 1});
+            };
+            const shootPositions = async (lang: Language, theme: Theme, category: 'dashboard' | 'brokers'): Promise<void> => {
+                await setPositionsView(page, 'holdings', 'table');
+                const panel = page.getByTestId('positions-panel');
+                await waitForSettled(panel, 30_000);
+                const badge = panel.locator(`tr[data-row-id="${shortId}-${brokerId}"]`).getByTestId('direction-badge');
+                await expect(badge).toHaveAttribute('data-direction', 'SHORT');
+                await frameTarget(page, panel, `${viewport}/${lang}/${theme}/${category}/short-positions`);
+                await expect(badge, 'the SHORT badge falls outside the shot').toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, category, 'short-positions');
+            };
+
+            // The portfolio is ninety days old: 3M holds it whole.
+            await navigateTo(page, '/dashboard');
+            const threeMonths = page.getByTestId('date-preset-3m');
+            await expect(threeMonths).toBeVisible({timeout: 15_000});
+            if ((await threeMonths.getAttribute('data-active')) !== 'true') await threeMonths.click();
+            await expect(threeMonths).toHaveAttribute('data-active', 'true');
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const prefix = `${viewport}/${lang}/${theme}`;
+                await navigateTo(page, '/dashboard');
+                await expect(page.getByTestId('date-preset-3m'), 'the Dashboard opened on another period than 3M').toHaveAttribute('data-active', 'true', {timeout: 15_000});
+                await freezeAnimations(page);
+                await expectDashboardReportLoaded(page);
+                await showAllocation(page, 'type', 'now');
+                const pie = page.getByTestId('allocation-panel');
+                await frameNote(pie, pie.getByTestId('allocation-shorts-note'), `${prefix}/dashboard/short-allocation`);
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'short-allocation');
+
+                await scrollBackToHeader(page);
+                await page.getByTestId('dashboard-tab-posizioni').click();
+                await expect(page.getByTestId('dashboard-positions-tab')).toBeVisible({timeout: 10_000});
+                await shootPositions(lang, theme, 'dashboard');
+
+                await scrollBackToHeader(page);
+                await page.getByTestId('dashboard-tab-allocazione').click();
+                const tab = page.getByTestId('dashboard-allocation-tab');
+                await expect(tab).toBeVisible({timeout: 10_000});
+                await waitForSettled(tab, 20_000);
+                await expect(tab.getByTestId('dashboard-allocation-tab-results-chart')).toBeVisible();
+                await frameNote(tab, tab.getByTestId('dashboard-allocation-tab-results-shorts'), `${prefix}/dashboard/short-allocation-tab`);
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'short-allocation-tab');
+
+                await scrollBackToHeader(page);
+                await page.getByTestId('dashboard-tab-risk').click();
+                await expect(page.getByTestId('dashboard-risk-tab')).toBeVisible({timeout: 15_000});
+                const levels = page.getByTestId('risk-levels-panel');
+                await expect(levels).toHaveAttribute('data-catalog', 'ready', {timeout: 30_000});
+                await expect(levels).toHaveAttribute('data-busy', 'false', {timeout: 60_000});
+                await waitForSettled(page.getByTestId('dashboard-page'), 30_000);
+                await showRiskQuestion(levels, 'l2');
+                const level = levels.getByTestId('risk-level-2');
+                const refusal = level.locator('[data-testid="risk-level-2-error"][data-code="short_position_open"]');
+                await expect(refusal, 'the question does not refuse the short').toBeVisible();
+                await expect(refusal).toContainText(SHORT_ASSET);
+                // The row of the questions sticks at the top of the screen: the title stands under it.
+                const row = await riskQuestionRow(levels);
+                await frameFromTop(page, level, 8 + (await row.evaluate((element) => Math.ceil(element.getBoundingClientRect().height))));
+                for (const part of [level.getByTestId('risk-level-2-title'), refusal]) await expect(part, 'the refusal falls outside the shot').toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'short-risk');
+
+                await navigateTo(page, `/brokers/${brokerId}?tab=posizioni`);
+                await freezeAnimations(page);
+                await expect(page.getByTestId('broker-holdings')).toBeVisible({timeout: 20_000});
+                await shootPositions(lang, theme, 'brokers');
+                await scrollBackToHeader(page);
+            });
+            expect(guard.syncs, 'a sync, a metadata refresh or a provider probe was started').toEqual([]);
+        });
+    });
+
+    /**
      * The Dashboard's Risk tab (user/dashboard/risk.md), `dashboard` category: one shot per block — How much can it hurt?,
      * Am I as diversified as I think?, Am I being paid for this risk? (compared with the MSCI World Index) and What if…?
      * after a crisis replay. The tab measures the gallery database's own portfolio, Demo's — its three brokers — over the
@@ -9529,6 +9625,104 @@ test.describe('Gallery Screenshots', () => {
 
                 await scrollBackToHeader(page);
             });
+            await forgetDashboardRiskMemory(page, userId);
+            expect(guard.syncs, 'a sync, a metadata refresh or a provider probe was started').toEqual([]);
+        });
+
+        test('risk questions on a tablet and their three badges - all languages and themes', async ({page}, testInfo) => {
+            // Eight combinations, each one Dashboard load shot at two widths of its own, the same on both projects: the bar of
+            // names on a tablet, stuck over the section reached by its name (TJ-F8), and the menu at a width where a row holds
+            // its three figures on one line (TJ-F8b).
+            test.setTimeout(480_000); // 8 minutes
+            const viewport = getViewport(testInfo);
+            const guard = await guardReadOnly(page);
+            const projectScreen = page.viewportSize();
+            if (!projectScreen) throw new Error('the page has no viewport');
+            await seedDashboardBenchmark(page, await currentUserId(page), null);
+            await navigateTo(page, '/dashboard');
+            await selectOneYearPreset(page);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const levels = await openRiskTab(page);
+                // The menu writes the figures the sections draw: the last to come are those of the view through time.
+                const overTime = levels.getByTestId('risk-l3');
+                await expect(overTime).toHaveAttribute('data-trajectory', 'true', {timeout: 60_000});
+                await expect(overTime).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
+
+                await resizeViewport(page, {width: 768, height: 1024});
+                const row = await riskQuestionRow(levels);
+                await expect(row, 'a tablet shows the bar of names').toHaveAttribute('data-layout', 'wide');
+                await row.getByTestId('risk-level-nav-go-l2').click();
+                await expect(row).toHaveAttribute('data-current', 'l2');
+                await expect(row).toHaveAttribute('data-stuck', 'true');
+                await settleRiskShot(page, levels, 'the bar of the questions on a tablet');
+                await expect(row, 'the bar falls outside the shot').toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-questions-tablet');
+
+                await scrollBackToHeader(page);
+                await resizeViewport(page, {width: 600, height: 900});
+                await expect(await riskQuestionRow(levels), 'under the narrow width there is a menu').toHaveAttribute('data-layout', 'narrow');
+                await row.getByTestId('risk-level-nav-name').click();
+                const menu = row.getByTestId('risk-level-nav-menu');
+                await expect(menu).toBeVisible();
+                // The words' lengths decide which rows hold three: one at least, in every language.
+                const three = menu.locator('[data-badges="3"]');
+                await expect.poll(() => three.count(), {message: 'no question shows its three badges at 600 px'}).toBeGreaterThan(0);
+                await expect(three.locator('[data-measured="false"]'), 'a figure of these rows is missing').toHaveCount(0, {timeout: 30_000});
+                await settleRiskShot(page, levels, 'the menu of the questions');
+                console.log(`  🏷️ ${viewport}/${lang}/${theme}/dashboard/risk-questions-badges: ${await three.count()} rows with three badges`);
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-questions-badges');
+
+                await page.keyboard.press('Escape');
+                await resizeViewport(page, projectScreen);
+                await scrollBackToHeader(page);
+            });
+            expect(guard.syncs, 'a sync, a metadata refresh or a provider probe was started').toEqual([]);
+        });
+
+        test('dashboard risk return by year without a bar (injected gap) - all languages and themes', async ({page}, testInfo) => {
+            // Eight combinations, each a fresh Dashboard load with the MSCI World chosen, and the yearly bars it asks on its own.
+            test.setTimeout(420_000); // 7 minutes
+            const viewport = getViewport(testInfo);
+            const projectScreen = page.viewportSize();
+            if (!projectScreen) throw new Error('the page has no viewport');
+            const guard = await guardReadOnly(page);
+            const userId = await currentUserId(page);
+            const benchmarkId = await assetIdNamed(page, DASHBOARD_BENCHMARK_NAME);
+            await seedDashboardBenchmark(page, userId, benchmarkId);
+            // INJECTED (galleryRiskDashboard.ts, injectMissingYear): the seed prices the index over the portfolio's whole life.
+            const injection = await injectMissingYear(page, benchmarkId);
+            await navigateTo(page, '/dashboard');
+            await selectOneYearPreset(page);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const levels = await openRiskTab(page);
+                await showRiskQuestion(levels, 'l3');
+                const level = levels.getByTestId('risk-level-3');
+                const overTime = level.getByTestId('risk-l3');
+                await expect(overTime).toHaveAttribute('data-trajectory', 'true', {timeout: 60_000});
+                await expect(overTime).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
+                const bars = level.getByTestId('risk-l3-bars');
+                await expect(bars).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
+                expect(injection.problems, 'the gap could not be made').toEqual([]);
+                await expect.poll(async () => (await bars.getAttribute('data-gaps'))?.split(',') ?? [], {message: 'the index lacks a year and the box does not say it', timeout: 30_000}).toContain(String(benchmarkId));
+                const chart = bars.getByTestId('risk-l3-bars-chart');
+                await waitForChart(chart, 30_000);
+                const sync = bars.getByTestId('risk-l3-bars-sync');
+                await expect(bars.getByTestId('risk-l3-bars-sync-note')).toBeVisible();
+
+                // From the box's heading to its button. On a desktop the box is taller than the project's 720 px, and how much
+                // depends on the language: the screen is fitted to it, as for the other Risk blocks.
+                if (viewport === 'desktop') await fitScreenToRiskBlock(page, bars, `desktop/${lang}/${theme}/dashboard/risk-paid-sync`, 'the yearly bars and their button');
+                else await frameBlock(page, {first: bars, last: sync, fallback: chart}, await underRiskRow(page));
+                await settleRiskShot(page, level, 'Am I being paid for this risk?, a year without a bar');
+                for (const part of [chart, sync]) await expect(part, 'the bars or the button fall outside the shot').toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-sync');
+
+                if (viewport === 'desktop') await resizeViewport(page, projectScreen);
+                await scrollBackToHeader(page);
+            });
+            expect(injection.edited, 'no answer was edited').toBeGreaterThan(0);
             await forgetDashboardRiskMemory(page, userId);
             expect(guard.syncs, 'a sync, a metadata refresh or a provider probe was started').toEqual([]);
         });
